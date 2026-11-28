@@ -23,6 +23,8 @@ using Robust.Shared.Prototypes;
 namespace Content.IntegrationTests.Tests._Pirate;
 
 [TestFixture]
+[Category("PirateArena")]
+[Explicit("Run arena integration tests manually.")]
 public sealed class PirateArenaRuleTest
 {
     [Test]

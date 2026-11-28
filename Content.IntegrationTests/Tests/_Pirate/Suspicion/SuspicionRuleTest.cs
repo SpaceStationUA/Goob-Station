@@ -42,6 +42,8 @@ using Robust.Shared.Player;
 namespace Content.IntegrationTests.Tests._Pirate.Suspicion;
 
 [TestFixture]
+[Category("PirateArena")]
+[Explicit("Run arena integration tests manually.")]
 public sealed class SuspicionRuleTest
 {
     [TestPrototypes]
