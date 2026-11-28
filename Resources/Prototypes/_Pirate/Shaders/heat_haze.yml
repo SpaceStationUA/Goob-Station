@@ -1,0 +1,9 @@
+- type: shader
+  id: PirateHeatHaze
+  kind: source
+  path: /Textures/_Pirate/Shaders/heat_haze.swsl
+
+- type: shader
+  id: PirateHeatBlob
+  kind: source
+  path: /Textures/_Pirate/Shaders/heat_blob.swsl

@@ -11,7 +11,4 @@ public sealed partial class PirateVars
 
     public static readonly CVarDef<bool> HeatHaze =
         CVarDef.Create("light.heat_haze", true, CVar.CLIENTONLY | CVar.ARCHIVE);
-
-    public static readonly CVarDef<bool> PuddleReflections =
-        CVarDef.Create("light.puddle_reflections", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 }
