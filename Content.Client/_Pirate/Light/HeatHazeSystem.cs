@@ -6,22 +6,22 @@ using Robust.Client.Graphics;
 
 namespace Content.Client._Pirate.Light;
 
-public sealed class FireAndPuddleSystem : EntitySystem
+public sealed class HeatHazeSystem : EntitySystem
 {
     [Dependency] private readonly IOverlayManager _overlays = default!;
 
-    private FireAndPuddleOverlay? _overlay;
+    private HeatHazeOverlay? _overlay;
 
     public override void Initialize()
     {
         base.Initialize();
-        _overlay = new FireAndPuddleOverlay();
+        _overlay = new HeatHazeOverlay();
         _overlays.AddOverlay(_overlay);
     }
 
     public override void Shutdown()
     {
-        _overlays.RemoveOverlay<FireAndPuddleOverlay>();
+        _overlays.RemoveOverlay<HeatHazeOverlay>();
         _overlay?.Dispose();
         _overlay = null;
         base.Shutdown();

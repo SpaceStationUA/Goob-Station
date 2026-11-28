@@ -13,7 +13,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client._Pirate.Light;
 
-public sealed partial class FireAndPuddleOverlay
+public sealed partial class HeatHazeOverlay
 {
     private static readonly ProtoId<ShaderPrototype> _heatBlobShader = "PirateHeatBlob";
 

@@ -3,7 +3,6 @@ pirate-ai-radio-out-of-range = Мовець поза зоною досяжнос
 pirate-ai-radio-no-coordinates = Датчики костюма мовця не передають координат.
 ui-options-biomagnetic-symbols = Показувати знаки + і − для магнітних полюсів
 ui-options-heat-haze = Марево над вогнем
-ui-options-puddle-reflections = Відблиски світла в калюжах
 
 glowstone-bag-toggle-empty = У мішечку закінчилися камінці!
 glowstone-bag-toggle-on = Ви розв’язуєте мішечок. Тепер під час ходьби з нього випадатимуть світні камінці.
