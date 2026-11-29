@@ -18,6 +18,7 @@ using Content.Server.GameTicking;
 using Content.Server.Hands.Systems;
 using Content.Server.Preferences.Managers;
 using Content.Server._Pirate.CaptureTheFlag;
+using Content.Shared.Actions;
 using Content.Shared._Shitmed.Restrict;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
@@ -39,6 +40,7 @@ using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Client.State;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Server.Console;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Enums;
@@ -202,6 +204,7 @@ public sealed class CaptureTheFlagTest
 
             var redFlag = redHome.Comp.Flag;
             var blueFlag = blueHome.Comp.Flag;
+            var standPosition = Coordinates(pair, redFlag);
             GrabFlag(pair, red, blueFlag);
             GrabFlag(pair, blue, redFlag);
 
@@ -215,6 +218,10 @@ public sealed class CaptureTheFlagTest
             Assert.That(containers.Insert(blueFlag, bagStorage), Is.False, "Stowing a carried flag would hide it.");
 
             Assert.That(hands.TryDrop(blue, redFlag), Is.True);
+            server.System<SharedTransformSystem>().SetCoordinates(redFlag, standPosition);
+            Use(pair, red, redHome);
+            Use(pair, red, redFlag);
+            Assert.That(redHome.Comp.Score, Is.Zero, "Dropping the allied flag on its stand does not return it.");
             MoveTo(pair, red, redFlag);
             foreach (var item in hands.EnumerateHeld(red).Where(item => item != blueFlag).ToArray())
                 Assert.That(hands.TryDrop(red, item), Is.True);
@@ -226,7 +233,8 @@ public sealed class CaptureTheFlagTest
 
             SetActiveItem(pair, red, blueFlag);
             MoveTo(pair, red, redHome);
-            Use(pair, red, redHome);
+            Use(pair, red, redHome.Comp.Flag);
+            Assert.That(redHome.Comp.Score, Is.EqualTo(1));
             Use(pair, red, redHome);
             Assert.That(redHome.Comp.Score, Is.EqualTo(1), "The captured flag can only score once, even before its old entity is deleted.");
             Assert.That(rule.Tier, Is.EqualTo(2));
@@ -277,8 +285,25 @@ public sealed class CaptureTheFlagTest
             Assert.That(CountPrototype(pair, "WeaponLaserCarbine"), Is.EqualTo(2));
             AssertArenaGunUse(pair, oni, "WeaponLaserCarbine");
 
+            Assert.That(rule.MatchDuration, Is.EqualTo(TimeSpan.FromMinutes(20)));
+            Assert.That(rule.ScoreToWin, Is.EqualTo(20));
+        });
+
+        for (var score = 3; score < 20; score++)
+        {
+            await server.WaitAssertion(() =>
+            {
+                Capture(pair, red, blueHome, redHome);
+                Assert.That(redHome.Comp.Score, Is.EqualTo(score));
+                Assert.That(rule.Finished, Is.False);
+            });
+            await server.WaitRunTicks(1);
+        }
+
+        await server.WaitAssertion(() =>
+        {
             Capture(pair, red, blueHome, redHome);
-            Assert.That(redHome.Comp.Score, Is.EqualTo(3));
+            Assert.That(redHome.Comp.Score, Is.EqualTo(20));
             Assert.That(rule.Finished, Is.True);
             Assert.That(server.System<GameTicker>().RunLevel, Is.EqualTo(GameRunLevel.PostRound));
         });
@@ -580,6 +605,53 @@ public sealed class CaptureTheFlagTest
         await pair.RunTicksSync(Ticks(pair, TimeSpan.Zero));
         await server.WaitAssertion(() =>
             Assert.That(entMan.GetComponent<CaptureTheFlagFlagComponent>(enemyHome.Comp.Flag).AtHome, Is.True));
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(MobState.SoftCritical, true)]
+    [TestCase(MobState.Critical, false)]
+    [TestCase(MobState.Alive, false)]
+    public async Task VoluntaryGhostReturnsToTeamBase(MobState state, bool useAction)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        await StartMatch(pair, 1);
+        var server = pair.Server;
+        var session = pair.Player!;
+        var body = session.AttachedEntity!.Value;
+        var team = Team(pair, session);
+        var rule = GetRule(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            // Even a non-returnable ghost must stay enrolled when the original body survives.
+            server.CfgMan.SetCVar(CCVars.GhostKillCrit, false);
+            var mobs = server.System<MobStateSystem>();
+            var actions = server.System<SharedActionsSystem>();
+            if (state != MobState.Alive)
+                mobs.ChangeMobState(body, state);
+
+            var hasAction = actions.TryGetActionById(body, "ActionArenaRespawn", out var action);
+            Assert.That(hasAction, Is.EqualTo(state != MobState.Alive));
+            if (useAction)
+                actions.PerformAction(body, action!.Value);
+            else
+                server.ResolveDependency<IServerConsoleHost>().ExecuteCommand(session, "ghost");
+
+            Assert.That(server.EntMan.HasComponent<GhostComponent>(session.AttachedEntity), Is.True);
+            if (state != MobState.Alive)
+                mobs.ChangeMobState(body, MobState.Alive);
+        });
+
+        await pair.RunTicksSync(Ticks(pair, state == MobState.Alive ? rule.RespawnDelay : TimeSpan.Zero));
+        await server.WaitAssertion(() =>
+        {
+            var next = session.AttachedEntity!.Value;
+            Assert.That(next, Is.Not.EqualTo(body));
+            Assert.That(server.EntMan.HasComponent<CaptureTheFlagBodyComponent>(next), Is.True);
+            Assert.That(Team(pair, session), Is.EqualTo(team));
+            Assert.That(GetHome(pair, team).Comp.Spawns.Select(id => Coordinates(pair, id)), Does.Contain(Coordinates(pair, next)));
+            Assert.That(server.EntMan.EntityExists(body), Is.False);
+        });
         await pair.CleanReturnAsync();
     }
 

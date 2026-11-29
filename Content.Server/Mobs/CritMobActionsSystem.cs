@@ -40,7 +40,9 @@ public sealed partial class CritMobActionsSystem : EntitySystem
 
     private void OnSuccumb(EntityUid uid, MobStateActionsComponent component, CritSuccumbEvent args)
     {
-        if (!TryComp<ActorComponent>(uid, out var actor) || !_mobState.IsCritical(uid))
+        // Pirate: arena fighters can also choose to respawn from soft crit.
+        if (!TryComp<ActorComponent>(uid, out var actor) ||
+            (!_mobState.IsCritical(uid) && !_mobState.IsSoftCritical(uid)))
             return;
 
         // <GoobStation>

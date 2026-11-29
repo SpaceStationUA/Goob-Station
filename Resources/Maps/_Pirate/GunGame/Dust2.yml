@@ -16,7 +16,7 @@ nullspace:
 - 2563
 tilemap:
   1: Space
-  2: FloorAsteroidTile
+  2: GunGameFloorAsteroidTile
   6: FloorAstroAsteroidSand
   4: FloorDark
   8: FloorLino

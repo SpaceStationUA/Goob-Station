@@ -8,6 +8,7 @@ using Content.Server.GameTicking;
 using Content.Server._EinsteinEngines.Atmos.Components;
 using Content.Server.Store.Systems;
 using Content.Server.Preferences.Managers;
+using Content.Shared.Actions;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Components;
 using Content.Shared.Mobs;
@@ -164,6 +165,51 @@ public sealed class PirateArenaIsolationTest
             Assert.That(rule.PlayerInfo[opponent.UserId].RewardQueue, Has.Count.EqualTo(30));
             Assert.That(states.IsDead(other), Is.True);
             Assert.That(server.EntMan.GetComponent<GunGameTrackerComponent>(other).CurrentRewards, Is.Empty);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task GunGameCritActionRespawnsAtTheCurrentWeaponTier()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var ticker = server.System<GameTicker>();
+        var opponent = await Connect(pair, "ArenaRespawn");
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(CCVars.GhostKillCrit, false);
+            server.CfgMan.SetCVar(CCVars.GameMap, "MW-Dock");
+            ticker.SetGamePreset("GunGame", resetDelay: 1);
+            ticker.ToggleReadyAll(true);
+            ticker.StartRound();
+        });
+        var rule = server.EntMan.EntityQuery<GunGameRuleComponent>().Single();
+        var session = pair.Player!;
+        var body = session.AttachedEntity!.Value;
+        var stage = rule.PlayerInfo[session.UserId].RewardQueue.Count;
+
+        await server.WaitAssertion(() =>
+        {
+            // The opponent who incapacitated the player still earns the kill.
+            rule.KillsPerWeapon = 2;
+            var chest = server.System<SharedBodySystem>().GetBodyChildrenOfType(body, BodyPartType.Chest).Single().Id;
+            var damage = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 160);
+            server.System<DamageableSystem>().ChangeDamage(chest, damage, ignoreResistances: true, origin: opponent.AttachedEntity, canMiss: false);
+            Assert.That(server.System<MobStateSystem>().IsCritical(body), Is.True);
+            var actions = server.System<SharedActionsSystem>();
+            Assert.That(actions.TryGetActionById(body, "ActionArenaRespawn", out var action), Is.True);
+            actions.PerformAction(body, action!.Value);
+            Assert.That(rule.PlayerInfo[opponent.UserId].Kills, Is.EqualTo(1));
+        });
+
+        await pair.RunTicksSync((int) Math.Ceiling(rule.RespawnDelay.TotalSeconds * server.Timing.TickRate) + 2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(session.AttachedEntity, Is.Not.EqualTo(body));
+            Assert.That(server.EntMan.GetComponent<GunGameTrackerComponent>(session.AttachedEntity!.Value).CurrentRewards, Is.Not.Empty);
+            Assert.That(rule.PlayerInfo[session.UserId].RewardQueue.Count, Is.EqualTo(stage));
+            Assert.That(rule.PlayerInfo[opponent.UserId].Kills, Is.EqualTo(1));
         });
         await pair.CleanReturnAsync();
     }

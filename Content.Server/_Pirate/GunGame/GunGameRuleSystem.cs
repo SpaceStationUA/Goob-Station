@@ -4,6 +4,7 @@
 using System.Linq;
 using Content.Server._Pirate.GunGame.Components;
 using Content.Server.GameTicking;
+using Content.Server.Ghost;
 using Content.Server._Pirate.Arenas;
 using Content.Server.KillTracking;
 using Content.Server.Mind;
@@ -59,6 +60,7 @@ public sealed partial class GunGameRuleSystem : ArenaRuleSystem<GunGameRuleCompo
         base.Initialize();
 
         SubscribeLocalEvent<PlayerBeforeSpawnEvent>(OnBeforeSpawn);
+        SubscribeLocalEvent<GunGameTrackerComponent, PlayerGhostedViaCommandEvent>(OnPlayerGhosted);
         SubscribeLocalEvent<RoundStartAttemptEvent>(OnRoundStartAttempt);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
         SubscribeLocalEvent<GunGameTrackerComponent, KillReportedEvent>(OnKillReported);
@@ -145,6 +147,7 @@ public sealed partial class GunGameRuleSystem : ArenaRuleSystem<GunGameRuleCompo
         _mind.TransferTo(mindId.Value, mob, ghostCheckOverride: true);
         _kills.SetKillState(mob, MobState.Dead);
         EnsureComp<GunGameTrackerComponent>(mob).Player = session.UserId;
+        GiveRespawnActionOnCrit(mob);
 
         if (!gunGame.PlayerInfo.TryGetValue(session.UserId, out var player))
         {

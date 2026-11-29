@@ -7,6 +7,8 @@ using Content.Shared._Shitmed.Restrict;
 using Content.Server.Chat.Managers;
 using Content.Server.GameTicking;
 using Content.Shared.GameTicking.Components;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Timer = Robust.Shared.Timing.Timer;
@@ -83,6 +85,19 @@ public abstract partial class ArenaRuleSystem<T> : EntitySystem where T : Compon
         restriction.DoesntContain = [.. restriction.DoesntContain];
         restriction.DoesntContain.Remove("Oni");
         Dirty(weapon, restriction);
+    }
+
+    protected void GiveRespawnActionOnCrit(EntityUid fighter)
+    {
+        var actions = EnsureComp<MobStateActionsComponent>(fighter);
+        actions.Actions = new(actions.Actions);
+        foreach (var state in new[] { MobState.SoftCritical, MobState.Critical })
+        {
+            var list = new List<string>(actions.Actions.GetValueOrDefault(state) ?? []);
+            list.Remove("ActionCritSuccumb");
+            list.Add("ActionArenaRespawn");
+            actions.Actions[state] = list;
+        }
     }
 
     protected CancellationToken MatchToken => (_clock ??= new CancellationTokenSource()).Token;

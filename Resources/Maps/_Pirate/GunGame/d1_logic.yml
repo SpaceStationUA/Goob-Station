@@ -21,7 +21,7 @@ tilemap:
   3: FloorDarkMarble
   7: FloorFlesh
   6: FloorGold
-  8: FloorRedCircuit
+  8: GunGameFloorRedCircuit
   0: FloorReinforced
   5: FloorReinforcedHardened
   4: FloorShuttleBlack

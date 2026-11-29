@@ -2,6 +2,9 @@
 
 using Content.Server._Pirate.GunGame.Components;
 using Content.Server.GameTicking;
+using Content.Server.Ghost;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
 using Robust.Shared.Utility;
@@ -10,6 +13,18 @@ namespace Content.Server._Pirate.GunGame;
 
 public sealed partial class GunGameRuleSystem
 {
+    [Dependency] private readonly MobStateSystem _mobState = default!;
+
+    private void OnPlayerGhosted(EntityUid uid, GunGameTrackerComponent tracker, PlayerGhostedViaCommandEvent args)
+    {
+        if (tracker.Player != args.Player || tracker.DeathRecorded ||
+            ActiveRule is not { } rule || rule.Comp.Victor != null || GameTicker.RunLevel != GameRunLevel.InRound)
+            return;
+
+        // Use the normal kill report so the attacker gets credit and the player keeps their weapon tier.
+        _mobState.ChangeMobState(uid, MobState.Dead);
+    }
+
     private void QueueRespawn(Entity<GunGameTrackerComponent> victim, Entity<GunGameRuleComponent> rule)
     {
         if (victim.Comp.Player is not {} user || !rule.Comp.PlayerInfo.TryGetValue(user, out var player))

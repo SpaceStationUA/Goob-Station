@@ -40,6 +40,7 @@ using Robust.Server.GameObjects;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
+using Robust.Shared.Network; // Pirate
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
@@ -646,6 +647,10 @@ namespace Content.Server.Ghost
             if (ghost == null)
                 return false;
 
+            // Pirate: arena participants can give up their current life with the ghost command.
+            if (viaCommand && !forced && playerEntity is { } body && mind.UserId is { } player)
+                RaiseLocalEvent(body, new PlayerGhostedViaCommandEvent(player));
+
             return true;
         }
     }
@@ -655,5 +660,11 @@ namespace Content.Server.Ghost
         public MindComponent Mind { get; } = mind;
         public bool CanReturnGlobal { get; set; } = canReturnGlobal; // Goob - allow set
         public bool Result { get; set; }
+    }
+
+    // Pirate
+    public sealed class PlayerGhostedViaCommandEvent(NetUserId player) : EntityEventArgs
+    {
+        public NetUserId Player { get; } = player;
     }
 }

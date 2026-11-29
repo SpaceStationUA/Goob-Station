@@ -16,8 +16,8 @@ public enum CaptureTheFlagTeam : byte
 [RegisterComponent, Access(typeof(CaptureTheFlagRuleSystem))]
 public sealed partial class CaptureTheFlagRuleComponent : Component
 {
-    [DataField] public int ScoreToWin = 3;
-    [DataField] public TimeSpan MatchDuration = TimeSpan.FromMinutes(12);
+    [DataField] public int ScoreToWin = 20;
+    [DataField] public TimeSpan MatchDuration = TimeSpan.FromMinutes(20);
     [DataField] public TimeSpan RespawnDelay = TimeSpan.FromSeconds(7);
     [DataField] public TimeSpan DroppedFlagDuration = TimeSpan.FromSeconds(25);
     [DataField] public TimeSpan RebalanceDelay = TimeSpan.FromSeconds(5);
@@ -106,5 +106,6 @@ internal sealed class CaptureTheFlagPlayer(CaptureTheFlagTeam team, HumanoidChar
     public HumanoidCharacterProfile Profile = profile;
     public EntityUid Body;
     public TimeSpan? RespawnAt;
+    public bool RespawnRequested;
     public int ClaimedTier;
 }

@@ -28,7 +28,7 @@ tilemap:
   12: FloorAsteroidIronsandBorderless
   16: FloorAsteroidSandBorderless
   15: FloorAstroAsteroidSandBorderless
-  14: FloorAstroGrass
+  14: GunGameFloorAstroGrass
   20: FloorBrokenWood
   30: FloorCarpetClown
   24: FloorConcrete
@@ -36,7 +36,7 @@ tilemap:
   17: FloorConcreteSmooth
   3: FloorDark
   27: FloorDarkMarble
-  21: FloorDirt
+  21: GunGameFloorDirt
   9: FloorSteel
   22: FloorSteelMini
   11: FloorTechMaint2
