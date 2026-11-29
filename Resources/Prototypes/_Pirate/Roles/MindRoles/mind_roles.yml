@@ -37,4 +37,7 @@
   name: Ghost Role (Mage)
   components:
   - type: MindRole
+    # Role validation needs antag: true for any antagPrototype (the ghost role ban key).
+    # roleType stays Neutral, so the player is not told they are an antagonist.
+    antag: true
     antagPrototype: PirateMage
