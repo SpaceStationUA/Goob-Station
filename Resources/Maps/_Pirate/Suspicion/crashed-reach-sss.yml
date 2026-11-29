@@ -1920,6 +1920,11 @@ entities:
             ambientLightColor: '#04050B00'
           - type: MapAtmosphere
             space: False
+            mixture:
+              volume: 2500
+              temperature: 293.15
+              immutable: True
+              moles: [21.824879, 82.10312, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
           - type: LoadedMap
   - proto: AirAlarm
     entities:

@@ -2,19 +2,23 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets;
 using Content.Server.Maps;
+using Content.Server.Spawners.Components;
 using Content.Server.Voting;
 using Content.Server.Voting.Managers;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
+using Content.Shared.Interaction;
 using Content.Shared.Maps;
 using Content.Shared.Voting;
 using Robust.Shared.Enums;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Physics;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Pirate;
@@ -25,6 +29,34 @@ namespace Content.IntegrationTests.Tests._Pirate;
 public sealed class PirateArenaMapTest
 {
     private static readonly string[] ArenaPresets = ["Suspicion", "GunGame", "CaptureTheFlag"];
+
+    [Test]
+    public async Task RooftopsLateJoinNearTheSealedRoomOpensOntoTheStreet()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var prototype = server.ProtoMan.Index<GameMapPrototype>("RooftopsSSS");
+            Assert.That(server.System<MapLoaderSystem>().TryLoadMap(prototype.MapPath, out var map, out _));
+            var mapId = map!.Value.Comp.MapId;
+            var maps = server.System<SharedMapSystem>();
+            maps.InitializeMap(mapId);
+            var sealedRoom = new Vector2(19.5f, 22.5f);
+            var marker = server.EntMan.EntityQuery<SpawnPointComponent, TransformComponent>()
+                .Where(point => point.Item1.SpawnType == SpawnPointType.LateJoin && point.Item2.MapID == mapId)
+                .Select(point => point.Item2.Coordinates).MinBy(coords => Vector2.DistanceSquared(coords.Position, sealedRoom));
+            var transform = server.System<SharedTransformSystem>();
+            var start = transform.ToMapCoordinates(marker).Position;
+            var street = transform.ToMapCoordinates(new EntityCoordinates(marker.EntityId, 5.5f, 23.5f)).Position;
+            var direction = street - start;
+            var ray = new CollisionRay(start, Vector2.Normalize(direction), (int) SharedInteractionSystem.InRangeUnobstructedMask);
+            Assert.That(server.System<Robust.Shared.Physics.Systems.SharedPhysicsSystem>()
+                .IntersectRay(mapId, ray, direction.Length()), Is.Empty, "The late-join exit is blocked.");
+            maps.DeleteMap(mapId);
+        });
+        await pair.CleanReturnAsync();
+    }
 
     [Test]
     public async Task OrdinaryPresetsAndRotationExcludeArenaContent()
@@ -119,7 +151,7 @@ public sealed class PirateArenaMapTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase("CaptureTheFlag", "CaptureTheFlagArena", false)]
+    [TestCase("CaptureTheFlag", "CS-Dust2", false)]
     [TestCase("GunGame", "MW-Dock", true)]
     [TestCase("Suspicion", "RooftopsSSS", false)]
     [TestCase("PirateGreenshift", null, false)]
@@ -132,15 +164,31 @@ public sealed class PirateArenaMapTest
         var maps = server.ResolveDependency<IGameMapManager>();
         IVoteHandle stationVote = null!;
         IVoteHandle arenaVote = null!;
-        await server.AddDummySession("ArenaPresetVoter");
         await server.WaitAssertion(() =>
         {
             ticker.SetGamePreset("PirateGreenshift");
             server.CfgMan.SetCVar(CCVars.GameMap, "BoxTP");
-            server.CfgMan.SetCVar(CCVars.VoteTimerMap, stationVoteFinishedFirst ? 0 : 120);
+            if (stationVoteFinishedFirst)
+            {
+                server.CfgMan.SetCVar(CCVars.VoteTimerMap, 0);
+                votes.CreateStandardVote(null, StandardVoteType.Map);
+                stationVote = votes.ActiveVotes.Single();
+                stationVote.CastVote(pair.Player!, 0);
+                votes.Update();
+                Assert.That(stationVote.Finished && !stationVote.Cancelled);
+            }
+        });
+        await server.AddDummySession("ArenaPresetVoter");
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
             server.CfgMan.SetCVar(CCVars.VoteTimerPreset, 0);
-            votes.CreateStandardVote(null, StandardVoteType.Map);
-            stationVote = votes.ActiveVotes.Single();
+            if (!stationVoteFinishedFirst)
+            {
+                server.CfgMan.SetCVar(CCVars.VoteTimerMap, 120);
+                votes.CreateStandardVote(null, StandardVoteType.Map);
+                stationVote = votes.ActiveVotes.Single();
+            }
             votes.CreateStandardVote(null, StandardVoteType.Preset);
             var modeVote = votes.ActiveVotes.Single(v => v != stationVote);
             modeVote.CastVote(pair.Player!, modeVote.VotesPerOption.Keys.ToList().IndexOf(preset));
@@ -208,8 +256,9 @@ public sealed class PirateArenaMapTest
             Assert.That(ticker.CanUpdateMap(), Is.True);
             votes.CreateStandardVote(null, StandardVoteType.Map);
             var ballot = votes.ActiveVotes.Single();
-            Assert.That(ballot.VotesPerOption.Keys.Cast<GameMapPrototype>().Single().ID, Is.EqualTo("CaptureTheFlagArena"));
-            ballot.CastVote(pair.Player!, 0);
+            var choices = ballot.VotesPerOption.Keys.Cast<GameMapPrototype>().Select(map => map.ID).ToList();
+            Assert.That(choices, Is.EquivalentTo(new[] { "CaptureTheFlagArena", "CS-Dust2" }));
+            ballot.CastVote(pair.Player!, choices.IndexOf("CaptureTheFlagArena"));
 
             if (stationChosenBeforeMapResult)
             {

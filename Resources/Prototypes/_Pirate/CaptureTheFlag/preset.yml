@@ -35,6 +35,7 @@
   id: CaptureTheFlagMapPool
   maps:
   - CaptureTheFlagArena
+  - CS-Dust2
 
 - type: gameMap
   id: CaptureTheFlagArena

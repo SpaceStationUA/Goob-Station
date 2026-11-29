@@ -18,6 +18,40 @@
   mapName: CS Dust 2
   mapPath: /Maps/_Pirate/GunGame/Dust2.yml
   minPlayers: 0
+  captureTheFlagLayout:
+    place:
+      CaptureTheFlagRedStand:
+      - -7.5,-10.5
+      CaptureTheFlagRedSupply:
+      - -8.5,-11.5
+      CaptureTheFlagRedSpawn:
+      - -9.5,-12.5
+      - -7.5,-12.5
+      - -6.5,-11.5
+      - -6.5,-9.5
+      CaptureTheFlagBlueStand:
+      - 18.5,29.5
+      CaptureTheFlagBlueSupply:
+      - 19.5,29.5
+      CaptureTheFlagBlueSpawn:
+      - 17.5,30.5
+      - 18.5,28.5
+      - 18.5,31.5
+      - 19.5,30.5
+      CaptureTheFlagSupplyRelay:
+      - -1.5,9.5
+    remove:
+      Chair:
+      - -8.5,-10.5
+      - -7.5,-10.5
+      - -6.5,-10.5
+      - -8.5,-11.5
+      - -7.5,-11.5
+      - -6.5,-11.5
+      WallPlastitaniumIndestructible:
+      - -1.5,8.5
+      - -1.5,9.5
+      - -1.5,10.5
   stations:
     CS-Dust2:
       stationProto: StandardStationArena

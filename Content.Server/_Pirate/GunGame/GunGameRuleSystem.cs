@@ -76,7 +76,7 @@ public sealed partial class GunGameRuleSystem : ArenaRuleSystem<GunGameRuleCompo
         if (GameTicker.CurrentPreset?.ID != PresetId || args.Cancelled || args.Forced || args.Players.Length >= 2)
             return;
 
-        ChatManager.SendAdminAnnouncement(Loc.GetString("pirate-gun-game-too-few"));
+        ChatManager.DispatchServerAnnouncement(Loc.GetString("pirate-gun-game-too-few"));
         args.CancelWithoutFallback();
     }
 

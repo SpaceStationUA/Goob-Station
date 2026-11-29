@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using System.Numerics;
+using Content.Server.Atmos.Components;
+using Content.Server.Atmos.EntitySystems;
+using Content.Server.Body.Systems;
+using Content.Shared.Atmos;
 using Content.Client._Pirate.Arenas;
 using Content.Client._Pirate.GunGame;
 using Content.Goobstation.Common.CCVar;
@@ -10,6 +15,7 @@ using Content.Shared._Pirate.Arenas;
 using Content.Server._Pirate.GunGame.Components;
 using Content.IntegrationTests.Pair;
 using Content.Server.GameTicking;
+using Content.Server.Maps;
 using Content.Server._EinsteinEngines.Atmos.Components;
 using Content.Server.Store.Systems;
 using Content.Server.Preferences.Managers;
@@ -53,6 +59,68 @@ namespace Content.IntegrationTests.Tests._Pirate;
 [Explicit("Run arena integration tests manually.")]
 public sealed class PirateArenaIsolationTest
 {
+    [Test]
+    public async Task CrashedReachKeepsBreathableAirAfterAFuelBarrelExplodes()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var other = await Connect(pair, "CrashedReachWitness");
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(CCVars.SSSPreparingDuration, 120);
+            server.CfgMan.SetCVar(CCVars.GameMap, "CrashedReachSS");
+            var ticker = server.System<GameTicker>();
+            ticker.SetGamePreset("Suspicion", resetDelay: 1);
+            ticker.ToggleReadyAll(true);
+            ticker.StartRound();
+            Assert.That(ticker.CurrentPreset?.ID, Is.EqualTo("Suspicion"));
+        });
+        var west = pair.Player!.AttachedEntity!.Value;
+        var east = other.AttachedEntity!.Value;
+        var transform = server.System<SharedTransformSystem>();
+        var atmos = server.System<AtmosphereSystem>();
+        EntityUid barrel = default;
+        await server.WaitAssertion(() =>
+        {
+            var grid = em.GetComponent<TransformComponent>(west).GridUid!.Value;
+            var query = em.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out var meta, out var xform))
+            {
+                if (meta.EntityPrototype?.ID == "N14RedBarrelFull" && xform.GridUid == grid &&
+                    xform.Coordinates.Position == new Vector2(22.5f, -22.5f))
+                    barrel = uid;
+            }
+            Assert.That(barrel, Is.Not.EqualTo(EntityUid.Invalid));
+            transform.SetCoordinates(west, new EntityCoordinates(grid, -9.5f, -4.5f));
+            transform.SetCoordinates(east, new EntityCoordinates(grid, 31.5f, 12.5f));
+            var shot = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Piercing"), 100);
+            server.System<DamageableSystem>().ChangeDamage(barrel, shot, ignoreResistances: true);
+        });
+        await pair.RunTicksSync(server.Timing.TickRate * 45);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.EntityExists(barrel), Is.False);
+            var map = em.GetComponent<TransformComponent>(west).MapUid!.Value;
+            CheckAir("exterior", em.GetComponent<MapAtmosphereComponent>(map).Mixture);
+            foreach (var body in new[] { west, east })
+            {
+                CheckAir(em.GetComponent<TransformComponent>(body).Coordinates.ToString(), atmos.GetTileMixture(body)!);
+                Assert.That(server.System<RespiratorSystem>().IsBreathing(body), Is.True);
+                Assert.That(server.System<MobStateSystem>().IsAlive(body), Is.True);
+            }
+        });
+        await pair.CleanReturnAsync();
+
+        static void CheckAir(string location, GasMixture air)
+        {
+            var oxygen = air.GetMoles(Gas.Oxygen) / air.TotalMoles * air.Pressure;
+            TestContext.Out.WriteLine($"{location} — {air.Pressure:F1} kPa, oxygen {oxygen:F1} kPa");
+            Assert.That(air.Pressure, Is.InRange(85f, 115f), location);
+            Assert.That(oxygen, Is.InRange(16f, 25f), location);
+        }
+    }
+
     [Test]
     public async Task SuspicionStockIsPrivateAndSurvivesStoreRefresh()
     {
@@ -210,11 +278,9 @@ public sealed class PirateArenaIsolationTest
         await server.WaitAssertion(() =>
         {
             rule.KillsPerWeapon = 2;
-            var chest = server.System<SharedBodySystem>().GetBodyChildrenOfType(body, BodyPartType.Chest).Single().Id;
-            var damage = server.System<DamageableSystem>();
-            var blunt = server.ProtoMan.Index<DamageTypePrototype>("Blunt");
-            damage.ChangeDamage(chest, new DamageSpecifier(blunt, 12), ignoreResistances: true, origin: first.AttachedEntity, canMiss: false);
-            damage.ChangeDamage(chest, new DamageSpecifier(blunt, 2), ignoreResistances: true, origin: last.AttachedEntity, canMiss: false);
+            Hit(body, first.AttachedEntity!.Value, 12);
+            Hit(body, last.AttachedEntity!.Value, 2);
+            Hit(body, body, 3);
             server.ResolveDependency<IServerConsoleHost>().ExecuteCommand(session, "ghost");
             Assert.That(rule.PlayerInfo[first.UserId].Kills, Is.Zero);
             Assert.That(rule.PlayerInfo[last.UserId].Kills, Is.EqualTo(1));
@@ -236,10 +302,20 @@ public sealed class PirateArenaIsolationTest
         {
             Assert.That(server.EntMan.HasComponent<GunGameTrackerComponent>(session.AttachedEntity), Is.True);
             Assert.That(session.AttachedEntity, Is.Not.EqualTo(body));
+            var next = session.AttachedEntity!.Value;
+            Hit(next, next, 3);
             server.ResolveDependency<IServerConsoleHost>().ExecuteCommand(session, "ghost");
-            Assert.That(rule.PlayerInfo.Values.Sum(info => info.Kills), Is.EqualTo(1), "A fresh life has no last attacker.");
+            Assert.That(rule.PlayerInfo.Values.Sum(info => info.Kills), Is.EqualTo(1), "Self damage on a new life gives no kill.");
         });
         await pair.CleanReturnAsync();
+
+        void Hit(EntityUid victim, EntityUid attacker, int amount)
+        {
+            var chest = server.System<SharedBodySystem>().GetBodyChildrenOfType(victim, BodyPartType.Chest).Single().Id;
+            var blunt = server.ProtoMan.Index<DamageTypePrototype>("Blunt");
+            server.System<DamageableSystem>().ChangeDamage(chest, new DamageSpecifier(blunt, amount),
+                ignoreResistances: true, origin: attacker, canMiss: false);
+        }
     }
 
     [Test]
@@ -409,26 +485,40 @@ public sealed class PirateArenaIsolationTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task GunGameWithOneReadyPlayerStaysInLobby()
+    [TestCase("TF2-2Fort")]
+    [TestCase("D1-Logic")]
+    public async Task GunGameStartsOnTheSelectedMapWhenTwoPlayersReadyUp(string map)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var server = pair.Server;
+        var other = await Connect(pair, "GunGameReadyTest");
         await server.WaitAssertion(() =>
         {
             var ticker = server.System<GameTicker>();
             server.CfgMan.SetCVar(CCVars.GameLobbyFallbackEnabled, true);
-            server.CfgMan.SetCVar(CCVars.GameMap, "MW-Dock");
-            ticker.SetGamePreset("GunGame", resetDelay: 1);
-            ticker.ToggleReadyAll(true);
-            ticker.StartRound();
+            Start(allReady: false);
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.PreRoundLobby));
+
+            Start(allReady: true);
+            Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
+            Assert.That(server.ResolveDependency<IGameMapManager>().GetSelectedMap()?.ID, Is.EqualTo(map));
+            Assert.That(server.EntMan.HasComponent<GunGameTrackerComponent>(pair.Player!.AttachedEntity), Is.True);
+            Assert.That(server.EntMan.HasComponent<GunGameTrackerComponent>(other.AttachedEntity), Is.True);
+
+            void Start(bool allReady)
+            {
+                server.CfgMan.SetCVar(CCVars.GameMap, map);
+                ticker.SetGamePreset("GunGame", resetDelay: 1);
+                ticker.ToggleReadyAll(allReady);
+                ticker.ToggleReady(pair.Player!, true);
+                ticker.StartRound();
+            }
         });
         await pair.CleanReturnAsync();
     }
 
     [TestCase("CaptureTheFlag", "CaptureTheFlagArena")]
-    [TestCase("GunGame", "MW-Dock")]
+    [TestCase("GunGame", "CS-Dust2")]
     public async Task ArenaKeepsOocOpenAndCleansLooseItemsAndPuddles(string preset, string map)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
@@ -468,6 +558,15 @@ public sealed class PirateArenaIsolationTest
             Assert.That(em.EntityExists(saved), Is.True);
             if (preset == "CaptureTheFlag")
                 Assert.That(em.EntityQuery<CaptureTheFlagFlagComponent>().Count(), Is.EqualTo(2));
+            else
+            {
+                Assert.That(em.EntityQuery<CaptureTheFlagBaseComponent>().Count(), Is.Zero);
+                var fixtures = em.EntityQuery<MetaDataComponent, TransformComponent>().ToArray();
+                Assert.That(fixtures.Any(ent => ent.Item1.EntityPrototype?.ID == "Chair" &&
+                    ent.Item2.LocalPosition == new Vector2(-7.5f, -10.5f)), Is.True);
+                Assert.That(fixtures.Any(ent => ent.Item1.EntityPrototype?.ID == "WallPlastitaniumIndestructible" &&
+                    ent.Item2.LocalPosition == new Vector2(-1.5f, 9.5f)), Is.True);
+            }
         });
         await pair.CleanReturnAsync();
     }

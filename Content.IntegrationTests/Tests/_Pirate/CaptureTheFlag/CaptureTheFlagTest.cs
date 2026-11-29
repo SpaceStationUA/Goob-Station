@@ -358,6 +358,54 @@ public sealed class CaptureTheFlagTest
     }
 
     [Test]
+    public async Task Dust2HasWorkingOpposingBasesAndSupplyRelay()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        await StartMatch(pair, 1, map: "CS-Dust2");
+        var rule = GetRule(pair);
+        var session = pair.Player!;
+        var team = Team(pair, session);
+        var fighter = session.AttachedEntity!.Value;
+        var home = GetHome(pair, team);
+        var enemy = GetHome(pair, OtherTeam(team));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Coordinates(pair, GetHome(pair, CaptureTheFlagTeam.Red)).Position, Is.EqualTo(new Vector2(-7.5f, -10.5f)));
+            Assert.That(Coordinates(pair, GetHome(pair, CaptureTheFlagTeam.Blue)).Position, Is.EqualTo(new Vector2(18.5f, 29.5f)));
+            Assert.That(Coordinates(pair, rule.Relay).Position, Is.EqualTo(new Vector2(-1.5f, 9.5f)));
+            foreach (var baseEntity in new[] { home, enemy })
+            {
+                Assert.That(baseEntity.Comp.Spawns, Has.Count.EqualTo(4));
+                Assert.That(baseEntity.Comp.Supply.IsValid(), Is.True);
+            }
+
+            var obstacles = server.EntMan.EntityQuery<MetaDataComponent, TransformComponent>()
+                .Where(ent => ent.Item2.ParentUid == rule.Grid).ToArray();
+            var chairs = obstacles.Where(ent => ent.Item1.EntityPrototype?.ID == "Chair")
+                .Select(ent => ent.Item2.LocalPosition);
+            var walls = obstacles.Where(ent => ent.Item1.EntityPrototype?.ID == "WallPlastitaniumIndestructible")
+                .Select(ent => ent.Item2.LocalPosition);
+            Assert.That(chairs.Any(pos => pos.X is >= -8.5f and <= -6.5f && pos.Y is -10.5f or -11.5f), Is.False);
+            Assert.That(walls.Any(pos => pos.X == -1.5f && pos.Y is >= 8.5f and <= 10.5f), Is.False);
+
+            Capture(pair, fighter, enemy, home);
+            Assert.That(home.Comp.Score, Is.EqualTo(1));
+            MoveTo(pair, fighter, rule.Relay, -0.5f);
+        });
+        await AdvanceMatch(pair, 35);
+        await server.WaitAssertion(() =>
+        {
+            var relay = server.EntMan.GetComponent<CaptureTheFlagRelayComponent>(rule.Relay);
+            Assert.That(relay.Team, Is.EqualTo(team));
+            Assert.That(home.Comp.ReserveCharges, Is.EqualTo(1));
+            Assert.That(enemy.Comp.ReserveCharges, Is.Zero);
+            Assert.That(server.System<RespiratorSystem>().IsBreathing(fighter), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task RelayCaptureProducesAContestedSharedReserveWithoutScoring()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
@@ -894,7 +942,8 @@ public sealed class CaptureTheFlagTest
         await pair.CleanReturnAsync();
     }
 
-    private static async Task<ICommonSession[]> StartMatch(TestPair pair, int dummyCount, bool force = false, string? dummySpecies = null)
+    private static async Task<ICommonSession[]> StartMatch(TestPair pair, int dummyCount, bool force = false, string? dummySpecies = null,
+        string map = "CaptureTheFlagArena")
     {
         var server = pair.Server;
         // The integration loop does not run the round intro's rendered frame callback.
@@ -906,6 +955,7 @@ public sealed class CaptureTheFlagTest
 
         await server.WaitAssertion(() =>
         {
+            server.CfgMan.SetCVar(CCVars.GameMap, map);
             if (dummySpecies != null)
             {
                 var preferences = server.ResolveDependency<IServerPreferencesManager>();
