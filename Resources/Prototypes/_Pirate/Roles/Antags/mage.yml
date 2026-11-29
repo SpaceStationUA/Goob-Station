@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Ban key for the friendly mage ghost role (SpawnPointGhostMage), separate from the Goob Wizard antag.
+- type: antag
+  id: PirateMage
+  name: roles-antag-pirate-mage-name
+  antagonist: false
+  setPreference: false
+  objective: roles-antag-pirate-mage-objective
