@@ -169,7 +169,7 @@ public sealed class CaptureTheFlagTest
         var hands = server.System<HandsSystem>();
         var interaction = server.System<SharedInteractionSystem>();
         await SetPlayerSpecies(pair, "Oni");
-        await StartMatch(pair, 1);
+        await StartMatch(pair, 1, dummySpecies: "Human");
         // Newly equipped weapons have the usual hand-selection attack cooldown.
         await pair.RunTicksSync(server.Timing.TickRate * 2);
         await pair.Client.WaitAssertion(() =>
@@ -196,11 +196,18 @@ public sealed class CaptureTheFlagTest
             AssertUniform(pair, red, "ClothingUniformJumpsuitColorRed");
             AssertUniform(pair, blue, "ClothingUniformJumpsuitColorBlue");
             Assert.That(entMan.GetComponent<HumanoidAppearanceComponent>(oni).Species.Id, Is.EqualTo("Oni"));
-            AssertArenaGunUse(pair, oni, "WeaponPistolMk58");
+            AssertArenaGunUse(pair, oni, "CaptureTheFlagPistolMk58", "MagazinePistol", 13);
+            var inventory = server.System<InventorySystem>();
+            foreach (var player in new[] { red, blue })
+            {
+                Assert.That(inventory.TryGetSlotEntity(player, "pocket2", out var knife), Is.True);
+                Assert.That(entMan.GetComponent<MetaDataComponent>(knife!.Value).EntityPrototype?.ID, Is.EqualTo("CombatKnife"));
+                AssertSpareMagazines(pair, player, "MagazinePistol", 3, 12);
+            }
 
             MoveTo(pair, red, redSupply);
             Use(pair, red, redSupply);
-            Assert.That(CountPrototype(pair, "WeaponLaserSvalinn"), Is.Zero);
+            Assert.That(CountPrototype(pair, "WeaponSubMachineGunDrozd"), Is.Zero);
 
             var redFlag = redHome.Comp.Flag;
             var blueFlag = blueHome.Comp.Flag;
@@ -247,23 +254,23 @@ public sealed class CaptureTheFlagTest
         {
             MoveTo(pair, blue, redSupply);
             Use(pair, blue, redSupply);
-            Assert.That(CountPrototype(pair, "WeaponLaserSvalinn"), Is.Zero, "Only allied players can claim equipment.");
+            Assert.That(CountPrototype(pair, "WeaponSubMachineGunDrozd"), Is.Zero, "Only allied players can claim equipment.");
 
             foreach (var (player, supply) in new[] { (red, redSupply), (blue, blueSupply) })
             {
                 MoveTo(pair, player, supply);
                 Use(pair, player, supply);
                 Use(pair, player, supply);
+                AssertSpareMagazines(pair, player, "MagazinePistolSubMachineGun", 3, 30);
             }
 
-            Assert.That(CountPrototype(pair, "WeaponLaserSvalinn"), Is.EqualTo(2), "Each team gets one claim per player life.");
-            AssertArenaGunUse(pair, oni, "WeaponLaserSvalinn");
+            AssertArenaGunUse(pair, oni, "WeaponSubMachineGunDrozd", "MagazinePistolSubMachineGun", 30);
 
             server.PlayerMan.SetAttachedEntity(redSession, null);
             server.System<GameTicker>().MakeJoinGame(redSession, EntityUid.Invalid);
             Assert.That(redSession.AttachedEntity, Is.EqualTo(red));
             Use(pair, red, redSupply);
-            Assert.That(CountPrototype(pair, "WeaponLaserSvalinn"), Is.EqualTo(2), "Re-entry preserves the active life and claim history.");
+            Assert.That(CountPrototype(pair, "WeaponSubMachineGunDrozd"), Is.EqualTo(2), "Re-entry preserves the active life and claim history.");
 
             Capture(pair, blue, redHome, blueHome);
             Assert.That(blueHome.Comp.Score, Is.EqualTo(1));
@@ -280,16 +287,30 @@ public sealed class CaptureTheFlagTest
             {
                 MoveTo(pair, player, supply);
                 Use(pair, player, supply);
+                AssertSpareMagazines(pair, player, "MagazineRifle", 5, 25);
             }
 
-            Assert.That(CountPrototype(pair, "WeaponLaserCarbine"), Is.EqualTo(2));
-            AssertArenaGunUse(pair, oni, "WeaponLaserCarbine");
+            AssertArenaGunUse(pair, oni, "WeaponRifleLecter", "MagazineRifle", 25);
 
             Assert.That(rule.MatchDuration, Is.EqualTo(TimeSpan.FromMinutes(20)));
-            Assert.That(rule.ScoreToWin, Is.EqualTo(20));
+            Assert.That(rule.ScoreToWin, Is.EqualTo(10));
+            MoveTo(pair, red, rule.Relay);
         });
 
-        for (var score = 3; score < 20; score++)
+        await AdvanceMatch(pair, 32);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(redHome.Comp.ReserveCharges, Is.EqualTo(1));
+            MoveTo(pair, red, redSupply);
+            var verbs = server.System<SharedVerbSystem>();
+            var ammo = verbs.GetLocalVerbs(redSupply, red, typeof(Verb))
+                .Single(verb => verb.Text == Loc.GetString("ctf-reserve-ammo"));
+            verbs.ExecuteVerb(ammo, red, redSupply);
+            Assert.That(redHome.Comp.ReserveCharges, Is.Zero);
+            AssertSpareMagazines(pair, red, "MagazineRifle", 7, 25);
+        });
+
+        for (var score = 3; score < 10; score++)
         {
             await server.WaitAssertion(() =>
             {
@@ -303,7 +324,7 @@ public sealed class CaptureTheFlagTest
         await server.WaitAssertion(() =>
         {
             Capture(pair, red, blueHome, redHome);
-            Assert.That(redHome.Comp.Score, Is.EqualTo(20));
+            Assert.That(redHome.Comp.Score, Is.EqualTo(10));
             Assert.That(rule.Finished, Is.True);
             Assert.That(server.System<GameTicker>().RunLevel, Is.EqualTo(GameRunLevel.PostRound));
         });
@@ -499,14 +520,14 @@ public sealed class CaptureTheFlagTest
             Assert.That(home.Comp.ReserveCharges, Is.EqualTo(2));
             Assert.That(enemyHome.Comp.ReserveCharges, Is.Zero);
             var magazines = CountPrototype(pair, "MagazinePistol");
-            var kits = CountPrototype(pair, "Brutepack");
-            var ointments = CountPrototype(pair, "Ointment");
+            var kits = CountPrototype(pair, "MedkitFilled");
             var ammoText = Loc.GetString("ctf-reserve-ammo");
             var medicalText = Loc.GetString("ctf-reserve-medical");
+            var smokeText = Loc.GetString("ctf-reserve-smoke");
 
             MoveTo(pair, opponent, home.Comp.Supply);
             Assert.That(verbs.GetLocalVerbs(home.Comp.Supply, opponent, typeof(Verb)).Select(verb => verb.Text),
-                Does.Not.Contain(ammoText).And.Not.Contain(medicalText));
+                Does.Not.Contain(ammoText).And.Not.Contain(medicalText).And.Not.Contain(smokeText));
 
             MoveTo(pair, player, home.Comp.Supply);
             MoveTo(pair, teammate, home.Comp.Supply);
@@ -520,15 +541,21 @@ public sealed class CaptureTheFlagTest
             verbs.ExecuteVerb(medical, teammate, home.Comp.Supply);
             verbs.ExecuteVerb(ammo, player, home.Comp.Supply);
             Assert.That(home.Comp.ReserveCharges, Is.Zero);
-            Assert.That(CountPrototype(pair, "MagazinePistol"), Is.EqualTo(magazines + 1));
-            Assert.That(CountPrototype(pair, "Brutepack"), Is.EqualTo(kits + 1));
-            Assert.That(CountPrototype(pair, "Ointment"), Is.EqualTo(ointments + 1));
+            Assert.That(CountPrototype(pair, "MagazinePistol"), Is.EqualTo(magazines + 2));
+            Assert.That(CountPrototype(pair, "MedkitFilled"), Is.EqualTo(kits + 1));
         });
 
         await AdvanceMatch(pair, 28);
         await server.WaitAssertion(() =>
         {
             Assert.That(home.Comp.ReserveCharges, Is.EqualTo(1));
+            var grenades = CountPrototype(pair, "SmokeGrenade");
+            var smoke = verbs.GetLocalVerbs(home.Comp.Supply, player, typeof(Verb))
+                .Single(verb => verb.Text == Loc.GetString("ctf-reserve-smoke"));
+            verbs.ExecuteVerb(smoke, player, home.Comp.Supply);
+            Assert.That(home.Comp.ReserveCharges, Is.Zero);
+            Assert.That(CountPrototype(pair, "SmokeGrenade"), Is.EqualTo(grenades + 1));
+
             ticker.RestartRound();
             ticker.SetGamePreset("CaptureTheFlag", resetDelay: 1);
             ticker.ToggleReadyAll(true);
@@ -578,7 +605,8 @@ public sealed class CaptureTheFlagTest
             AssertUniform(pair, body, team == CaptureTheFlagTeam.Red ? "ClothingUniformJumpsuitColorRed" : "ClothingUniformJumpsuitColorBlue");
             var hands = server.System<HandsSystem>();
             var startingWeapon = hands.EnumerateHeld(body).Single();
-            Assert.That(entities.GetComponent<MetaDataComponent>(startingWeapon).EntityPrototype?.ID, Is.EqualTo("WeaponPistolMk58"));
+            Assert.That(entities.GetComponent<MetaDataComponent>(startingWeapon).EntityPrototype?.ID,
+                Is.EqualTo("CaptureTheFlagPistolMk58"));
             Assert.That(hands.TryGetEmptyHand(body, out _), Is.True);
         });
 
@@ -1056,9 +1084,24 @@ public sealed class CaptureTheFlagTest
         return report.Text;
     }
 
-    private static void AssertArenaGunUse(TestPair pair, EntityUid oni, string prototype)
+    private static void AssertSpareMagazines(TestPair pair, EntityUid player, string prototype, int magazines, int rounds)
+    {
+        var server = pair.Server;
+        Assert.That(server.System<InventorySystem>().TryGetSlotEntity(player, "back", out var backpack), Is.True);
+        var guns = server.System<SharedGunSystem>();
+        var ammo = server.EntMan.EntityQuery<MetaDataComponent, TransformComponent>()
+            .Where(item => item.Item2.ParentUid == backpack && item.Item1.EntityPrototype?.ID == prototype)
+            .Select(item => guns.GetAmmoCount(item.Item1.Owner))
+            .ToArray();
+        Assert.That(ammo, Has.Length.EqualTo(magazines), prototype);
+        Assert.That(ammo, Is.All.EqualTo(rounds), prototype);
+    }
+
+    private static void AssertArenaGunUse(TestPair pair, EntityUid oni, string prototype, string magazine, int rounds)
     {
         var entities = pair.Server.EntMan;
+        var guns = pair.Server.System<SharedGunSystem>();
+        var startingPistol = prototype == "CaptureTheFlagPistolMk58";
         var arena = GetRule(pair).Grid;
         var query = entities.AllEntityQueryEnumerator<GunComponent, MetaDataComponent, TransformComponent>();
         var issued = 0;
@@ -1069,8 +1112,13 @@ public sealed class CaptureTheFlagTest
 
             var restrictions = entities.GetComponent<RestrictGunshotsByUserTagComponent>(uid);
             Assert.That(restrictions.DoesntContain.Any(tag => tag.Id == "Oni"), Is.False, metadata.EntityPrototype.ID);
-            if (prototype == "WeaponPistolMk58")
+            Assert.That(guns.GetAmmoCount(uid), Is.EqualTo(rounds), prototype);
+            var loaded = guns.GetMagazineEntity(uid);
+            Assert.That(loaded, Is.Not.Null);
+            Assert.That(entities.GetComponent<MetaDataComponent>(loaded!.Value).EntityPrototype?.ID, Is.EqualTo(magazine));
+            if (startingPistol)
             {
+                Assert.That(gun.FireRate, Is.EqualTo(4f));
                 var shot = new ShotAttemptedEvent { User = oni, Used = (uid, gun) };
                 entities.EventBus.RaiseLocalEvent(uid, ref shot);
                 Assert.That(shot.Cancelled, Is.False);
@@ -1079,7 +1127,9 @@ public sealed class CaptureTheFlagTest
         }
 
         Assert.That(issued, Is.EqualTo(2), "Check the guns issued to both teams.");
-        var ordinaryGun = entities.SpawnAttachedTo(prototype, Coordinates(pair, oni));
+        var ordinaryGun = entities.SpawnAttachedTo(startingPistol ? "WeaponPistolMk58" : prototype, Coordinates(pair, oni));
+        if (startingPistol)
+            Assert.That(entities.GetComponent<GunComponent>(ordinaryGun).FireRate, Is.EqualTo(5f));
         Assert.That(entities.GetComponent<RestrictGunshotsByUserTagComponent>(ordinaryGun).DoesntContain.Any(tag => tag.Id == "Oni"));
         var ordinaryShot = new ShotAttemptedEvent { User = oni, Used = (ordinaryGun, entities.GetComponent<GunComponent>(ordinaryGun)) };
         entities.EventBus.RaiseLocalEvent(ordinaryGun, ref ordinaryShot);

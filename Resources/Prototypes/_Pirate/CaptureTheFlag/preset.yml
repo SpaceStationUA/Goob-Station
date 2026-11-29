@@ -23,13 +23,21 @@
   - type: GameRule
     minPlayers: 2
   - type: CaptureTheFlagRule
+    scoreToWin: 10
     tierTwoGear:
-    - WeaponLaserSvalinn
+    - WeaponSubMachineGunDrozd
     - Brutepack
     - Ointment
     tierThreeGear:
-    - WeaponLaserCarbine
+    - WeaponRifleLecter
     - MedkitFilled
+    tierAmmo:
+      2:
+        magazine: MagazinePistolSubMachineGun
+        spares: 3
+      3:
+        magazine: MagazineRifle
+        spares: 5
 
 - type: gameMapPool
   id: CaptureTheFlagMapPool

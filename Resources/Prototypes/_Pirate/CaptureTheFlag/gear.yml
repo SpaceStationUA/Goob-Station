@@ -9,10 +9,13 @@
     shoes: ClothingShoesBootsCombat
     outerClothing: ClothingOuterArmorBasicSlim
     back: ClothingBackpackSatchel
+    pocket2: CombatKnife
   inhand:
-  - WeaponPistolMk58
+  - CaptureTheFlagPistolMk58
   storage:
     back:
+    - MagazinePistol
+    - MagazinePistol
     - MagazinePistol
     - Gauze
     - Brutepack
@@ -26,13 +29,24 @@
     shoes: ClothingShoesBootsCombat
     outerClothing: ClothingOuterArmorBasicSlim
     back: ClothingBackpackSatchel
+    pocket2: CombatKnife
   inhand:
-  - WeaponPistolMk58
+  - CaptureTheFlagPistolMk58
   storage:
     back:
     - MagazinePistol
+    - MagazinePistol
+    - MagazinePistol
     - Gauze
     - Brutepack
+
+- type: entity
+  id: CaptureTheFlagPistolMk58
+  parent: WeaponPistolMk58
+  categories: [HideSpawnMenu]
+  components:
+  - type: Gun
+    fireRate: 4
 
 - type: entity
   id: CaptureTheFlagRedBeret

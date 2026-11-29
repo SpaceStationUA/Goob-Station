@@ -25,6 +25,7 @@ public sealed partial class CaptureTheFlagRuleComponent : Component
     [DataField] public TimeSpan ReconnectGrace = TimeSpan.FromSeconds(60);
     [DataField] public List<EntProtoId> TierTwoGear = new();
     [DataField] public List<EntProtoId> TierThreeGear = new();
+    [DataField] public Dictionary<int, CaptureTheFlagAmmoLoadout> TierAmmo = new();
 
     public EntityUid Grid;
     public EntityUid Relay;
@@ -43,6 +44,13 @@ public sealed partial class CaptureTheFlagRuleComponent : Component
     public TimeSpan? EmptyTeamSince;
     public readonly Dictionary<CaptureTheFlagTeam, EntityUid> Homes = new();
     internal readonly Dictionary<NetUserId, CaptureTheFlagPlayer> Players = new();
+}
+
+[DataDefinition]
+public sealed partial class CaptureTheFlagAmmoLoadout
+{
+    [DataField(required: true)] public EntProtoId Magazine { get; private set; }
+    [DataField(required: true)] public int Spares { get; private set; }
 }
 
 [RegisterComponent, Access(typeof(CaptureTheFlagRuleSystem))]
