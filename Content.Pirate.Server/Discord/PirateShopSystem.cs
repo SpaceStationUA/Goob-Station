@@ -38,6 +38,7 @@ public sealed class PirateShopSystem : EntitySystem
     [Dependency] private readonly SharedMindSystem _minds = default!;
     [Dependency] private readonly GhostRoleLoadoutSystem _loadouts = default!;
     [Dependency] private readonly SharedMapSystem _maps = default!;
+    [Dependency] private readonly SharedRoleSystem _roles = default!;
 
     // Keep the delivery outcome only while the database has not acknowledged settlement.
     private readonly Dictionary<Guid, string> _unsettled = new();
@@ -131,7 +132,7 @@ public sealed class PirateShopSystem : EntitySystem
             var mage = request.Item == "magespawn";
             if (_players.PlayerCount < (mage ? 20 : 5) || mage && _ticker.RoundDuration() < TimeSpan.FromMinutes(10))
                 return "ineligible";
-            List<ProtoId<AntagPrototype>> roles = [mage ? "Wizard" : "Mercenary"];
+            List<ProtoId<AntagPrototype>> roles = [mage ? "PirateMage" : "Mercenary"];
             return _bans.IsRoleBanned(session, roles) ? "ineligible" : null;
         }
         return HasComp<GhostComponent>(attached) ? "ineligible" : null;
@@ -188,6 +189,9 @@ public sealed class PirateShopSystem : EntitySystem
                 if (!session.Channel.IsConnected || session.AttachedEntity != source)
                     return false; // The finally block removes the unclaimed body with the map.
 
+                // Copy the ghost role's ban key and round-end role to the new mind.
+                var mindRoles = TryComp<GhostRoleComponent>(marker, out var ghostRole) ? ghostRole.MindRoles : null;
+
                 // Consume only the marker on this purchase's map before another player can claim it.
                 RemComp<GhostRoleComponent>(marker);
                 QueueDel(marker);
@@ -195,7 +199,10 @@ public sealed class PirateShopSystem : EntitySystem
                 _minds.TransferTo(mind, mage, true);
                 granted = _minds.TryGetMind(session.UserId, out _, out var current) && current.CurrentEntity == mage;
                 if (granted)
+                {
+                    _roles.MindAddRoles(mind, mindRoles, silent: true);
                     _loadouts.EquipLoadout(mage, session, marker);
+                }
                 return granted;
             }
             return false;
