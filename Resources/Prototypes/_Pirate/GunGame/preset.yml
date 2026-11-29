@@ -8,6 +8,7 @@
   minPlayers: 2
   maxPlayers: 20
   showInVote: true
+  allowOocDuringRound: true
   supportedMaps: GunGameMapPool
   arenaFallbackMap: MW-Dock
   rules:

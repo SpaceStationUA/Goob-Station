@@ -21,7 +21,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared.Weapons.Misc;
 
-public abstract class SharedGrapplingGunSystem : EntitySystem
+public abstract partial class SharedGrapplingGunSystem : EntitySystem // Pirate
 {
     [Dependency] protected readonly IGameTiming Timing = default!;
     [Dependency] private readonly INetManager _netManager = default!;
@@ -196,6 +196,14 @@ public abstract class SharedGrapplingGunSystem : EntitySystem
                 joint is not DistanceJoint distance)
             {
                 SetReeling(uid, grappling, false, null);
+                continue;
+            }
+
+            // Pirate: release fast hooks before a blocked rope can pull the holder through a wall.
+            if (grappling.StopReelingAtWalls && IsReelPathBlocked(uid, jointComp.Relay, distance))
+            {
+                SetReeling(uid, grappling, false, null);
+                _joints.RemoveJoint(distance);
                 continue;
             }
 

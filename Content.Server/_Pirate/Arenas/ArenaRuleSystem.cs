@@ -7,8 +7,6 @@ using Content.Shared._Shitmed.Restrict;
 using Content.Server.Chat.Managers;
 using Content.Server.GameTicking;
 using Content.Shared.GameTicking.Components;
-using Content.Shared.Mobs;
-using Content.Shared.Mobs.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Timer = Robust.Shared.Timing.Timer;
@@ -22,6 +20,7 @@ public abstract partial class ArenaRuleSystem<T> : EntitySystem where T : Compon
     [Dependency] protected readonly IChatManager ChatManager = default!;
     [Dependency] protected readonly IGameTiming Timing = default!;
     [Dependency] protected readonly IRobustRandom RobustRandom = default!;
+    [Dependency] private readonly ArenaCleanupSystem _arenaCleanup = default!;
 
     protected Entity<T>? ActiveRule { get; private set; }
     private CancellationTokenSource? _clock;
@@ -87,20 +86,12 @@ public abstract partial class ArenaRuleSystem<T> : EntitySystem where T : Compon
         Dirty(weapon, restriction);
     }
 
-    protected void GiveRespawnActionOnCrit(EntityUid fighter)
-    {
-        var actions = EnsureComp<MobStateActionsComponent>(fighter);
-        actions.Actions = new(actions.Actions);
-        foreach (var state in new[] { MobState.SoftCritical, MobState.Critical })
-        {
-            var list = new List<string>(actions.Actions.GetValueOrDefault(state) ?? []);
-            list.Remove("ActionCritSuccumb");
-            list.Add("ActionArenaRespawn");
-            actions.Actions[state] = list;
-        }
-    }
-
     protected CancellationToken MatchToken => (_clock ??= new CancellationTokenSource()).Token;
+
+    protected void StartArenaCleanup()
+    {
+        _arenaCleanup.Start(GameTicker.DefaultMap, MatchToken);
+    }
 
     protected void ScheduleOnce(TimeSpan delay, Action callback)
     {

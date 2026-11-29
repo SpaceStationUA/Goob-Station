@@ -614,6 +614,7 @@ public sealed class CaptureTheFlagTest
     public async Task VoluntaryGhostReturnsToTeamBase(MobState state, bool useAction)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        await SetPlayerSpecies(pair, "Experiment");
         await StartMatch(pair, 1);
         var server = pair.Server;
         var session = pair.Player!;

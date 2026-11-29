@@ -115,6 +115,7 @@ public sealed partial class CaptureTheFlagRuleSystem : ArenaRuleSystem<CaptureTh
         var (red, blue) = CountPlaying(rule);
         rule.HadOpponents = red > 0 && blue > 0;
         StartClock(ClockInterval, () => TickMatch(uid, rule));
+        StartArenaCleanup();
         SendScoreboard(rule);
         foreach (var session in _players.Sessions)
             SendTeam(rule, session);

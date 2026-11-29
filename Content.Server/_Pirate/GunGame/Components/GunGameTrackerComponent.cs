@@ -15,6 +15,7 @@ namespace Content.Server._Pirate.GunGame.Components;
 public sealed partial class GunGameTrackerComponent : Component
 {
     public NetUserId? Player;
+    public NetUserId? LastDamagingPlayer;
     public bool DeathRecorded;
 
     /// <summary>

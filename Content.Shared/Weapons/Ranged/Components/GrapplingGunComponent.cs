@@ -16,6 +16,9 @@ public sealed partial class GrapplingGunComponent : Component
     [DataField, AutoNetworkedField]
     public float ReelRate = 2.5f;
 
+    [DataField, AutoNetworkedField]
+    public bool StopReelingAtWalls; // Pirate: the fast ninja hook can pull a player through a wall.
+
     [DataField("jointId"), AutoNetworkedField]
     public string Joint = string.Empty;
 

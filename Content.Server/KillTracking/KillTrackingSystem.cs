@@ -5,6 +5,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 
 namespace Content.Server.KillTracking;
@@ -14,6 +15,8 @@ namespace Content.Server.KillTracking;
 /// </summary>
 public sealed class KillTrackingSystem : EntitySystem
 {
+    [Dependency] private readonly MobStateSystem _mobState = default!;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -23,9 +26,28 @@ public sealed class KillTrackingSystem : EntitySystem
     }
 
     // Pirate arenas distinguish recoverable incapacitation from a player's death.
-    public void SetKillState(EntityUid entity, MobState state)
+    public void SetKillState(EntityUid entity, MobState state, bool countWorseStates = false)
     {
-        EnsureComp<KillTrackerComponent>(entity).KillState = state;
+        var tracker = EnsureComp<KillTrackerComponent>(entity);
+        tracker.KillState = state;
+        tracker.CountWorseStates = countWorseStates;
+    }
+
+    // Pirate: keep the normal death event while using the arena's last attacker.
+    public void ForfeitLife(EntityUid uid, NetUserId? lastAttacker)
+    {
+        if (!TryComp<KillTrackerComponent>(uid, out var tracker))
+            return;
+
+        tracker.ForfeitSource = lastAttacker is { } player ? new KillPlayerSource(player) : new KillEnvironmentSource();
+        try
+        {
+            _mobState.ChangeMobState(uid, MobState.Dead);
+        }
+        finally
+        {
+            tracker.ForfeitSource = null;
+        }
     }
 
     private void OnDamageChanged(EntityUid uid, KillTrackerComponent component, DamageChangedEvent args)
@@ -50,8 +72,17 @@ public sealed class KillTrackingSystem : EntitySystem
 
     private void OnMobStateChanged(EntityUid uid, KillTrackerComponent component, MobStateChangedEvent args)
     {
-        if (args.NewMobState != component.KillState || args.OldMobState >= args.NewMobState)
+        if (args.NewMobState < component.KillState || args.OldMobState >= component.KillState ||
+            (!component.CountWorseStates && args.NewMobState != component.KillState)) // Pirate: include skipped states for arena thresholds.
             return;
+
+        // Pirate: a voluntary arena forfeit already has its kill source.
+        if (component.ForfeitSource is { } forfeitSource)
+        {
+            var forfeit = new KillReportedEvent(uid, forfeitSource, null, false);
+            RaiseLocalEvent(uid, ref forfeit, true);
+            return;
+        }
 
         // impulse is the entity that did the finishing blow.
         var killImpulse = GetKillSource(args.Origin);

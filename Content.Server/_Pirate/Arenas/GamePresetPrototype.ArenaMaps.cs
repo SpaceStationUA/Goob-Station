@@ -14,4 +14,8 @@ public sealed partial class GamePresetPrototype
     /// <summary>Optional arena an admin can select outside automatic rotation.</summary>
     [DataField]
     public ProtoId<GameMapPrototype>? ManualArenaMap { get; private set; }
+
+    /// <summary>Keep OOC available when ordinary rounds automatically close the channel.</summary>
+    [DataField]
+    public bool AllowOocDuringRound { get; private set; }
 }

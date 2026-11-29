@@ -10,6 +10,7 @@ using Content.Server.Mind;
 using Content.Server.Station.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences;
 using Robust.Server.Player;
@@ -161,6 +162,19 @@ public sealed partial class CaptureTheFlagRuleSystem
 
         if (previous.IsValid() && !TerminatingOrDeleted(previous))
             QueueDel(previous);
+    }
+
+    private void GiveRespawnActionOnCrit(EntityUid fighter)
+    {
+        var actions = EnsureComp<MobStateActionsComponent>(fighter);
+        actions.Actions = new(actions.Actions);
+        foreach (var state in new[] { MobState.SoftCritical, MobState.Critical })
+        {
+            var list = new List<string>(actions.Actions.GetValueOrDefault(state) ?? []);
+            list.Remove("ActionCritSuccumb");
+            list.Add("ActionArenaRespawn");
+            actions.Actions[state] = list;
+        }
     }
 
     private void OnMobStateChanged(EntityUid uid, CaptureTheFlagBodyComponent body, MobStateChangedEvent args)

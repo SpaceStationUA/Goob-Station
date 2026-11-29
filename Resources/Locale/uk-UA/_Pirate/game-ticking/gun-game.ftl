@@ -7,6 +7,8 @@ gun-game-scoreboard-header = [bold]Таблиця результатів[/bold]
 gun-game-scoreboard-list-entry = { $place }. [bold][color=orange]{ $name }[/color][/bold] — залишилося комплектів: { $weaponsLeft }. Остання зброя — [bold][color=orange]{ $weapon }[/color][/bold].
 gun-game-scoreboard-list-empty = Немає
 pirate-gun-game-stage = Комплект { $level }/{ $total } — { $weapon }.
+pirate-gun-game-hud-title = Топ 3
+pirate-gun-game-hud-leader = { $place }. { $name } — { $stage }/{ $total }
 
 
 ent-ClothingHeadHatBeretCentcomm = берет Центкому
