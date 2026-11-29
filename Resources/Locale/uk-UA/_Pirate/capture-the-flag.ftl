@@ -55,6 +55,9 @@ ctf-reserve-ammo = Витратити заряд на два магазини д
 ctf-reserve-medical = Витратити заряд на повну аптечку
 ctf-reserve-smoke = Витратити заряд на димову гранату
 
+ent-CaptureTheFlagPistolMk58 = { ent-WeaponPistolMk58 }
+    .desc = { ent-WeaponPistolMk58.desc }
+
 ent-CaptureTheFlagRedFlag = червоний прапор
     .desc = Прапор червоної команди. Щоб захопити, принесіть його до синього прапора на синій базі.
 ent-CaptureTheFlagBlueFlag = синій прапор

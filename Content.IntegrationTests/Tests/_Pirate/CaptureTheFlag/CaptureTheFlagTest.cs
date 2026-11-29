@@ -196,7 +196,7 @@ public sealed class CaptureTheFlagTest
             AssertUniform(pair, red, "ClothingUniformJumpsuitColorRed");
             AssertUniform(pair, blue, "ClothingUniformJumpsuitColorBlue");
             Assert.That(entMan.GetComponent<HumanoidAppearanceComponent>(oni).Species.Id, Is.EqualTo("Oni"));
-            AssertArenaGunUse(pair, oni, "WeaponPistolMk58", "MagazinePistol", 13);
+            AssertArenaGunUse(pair, oni, "CaptureTheFlagPistolMk58", "MagazinePistol", 13);
             var inventory = server.System<InventorySystem>();
             foreach (var player in new[] { red, blue })
             {
@@ -605,7 +605,8 @@ public sealed class CaptureTheFlagTest
             AssertUniform(pair, body, team == CaptureTheFlagTeam.Red ? "ClothingUniformJumpsuitColorRed" : "ClothingUniformJumpsuitColorBlue");
             var hands = server.System<HandsSystem>();
             var startingWeapon = hands.EnumerateHeld(body).Single();
-            Assert.That(entities.GetComponent<MetaDataComponent>(startingWeapon).EntityPrototype?.ID, Is.EqualTo("WeaponPistolMk58"));
+            Assert.That(entities.GetComponent<MetaDataComponent>(startingWeapon).EntityPrototype?.ID,
+                Is.EqualTo("CaptureTheFlagPistolMk58"));
             Assert.That(hands.TryGetEmptyHand(body, out _), Is.True);
         });
 
@@ -1100,6 +1101,7 @@ public sealed class CaptureTheFlagTest
     {
         var entities = pair.Server.EntMan;
         var guns = pair.Server.System<SharedGunSystem>();
+        var startingPistol = prototype == "CaptureTheFlagPistolMk58";
         var arena = GetRule(pair).Grid;
         var query = entities.AllEntityQueryEnumerator<GunComponent, MetaDataComponent, TransformComponent>();
         var issued = 0;
@@ -1114,8 +1116,9 @@ public sealed class CaptureTheFlagTest
             var loaded = guns.GetMagazineEntity(uid);
             Assert.That(loaded, Is.Not.Null);
             Assert.That(entities.GetComponent<MetaDataComponent>(loaded!.Value).EntityPrototype?.ID, Is.EqualTo(magazine));
-            if (prototype == "WeaponPistolMk58")
+            if (startingPistol)
             {
+                Assert.That(gun.FireRate, Is.EqualTo(4f));
                 var shot = new ShotAttemptedEvent { User = oni, Used = (uid, gun) };
                 entities.EventBus.RaiseLocalEvent(uid, ref shot);
                 Assert.That(shot.Cancelled, Is.False);
@@ -1124,7 +1127,9 @@ public sealed class CaptureTheFlagTest
         }
 
         Assert.That(issued, Is.EqualTo(2), "Check the guns issued to both teams.");
-        var ordinaryGun = entities.SpawnAttachedTo(prototype, Coordinates(pair, oni));
+        var ordinaryGun = entities.SpawnAttachedTo(startingPistol ? "WeaponPistolMk58" : prototype, Coordinates(pair, oni));
+        if (startingPistol)
+            Assert.That(entities.GetComponent<GunComponent>(ordinaryGun).FireRate, Is.EqualTo(5f));
         Assert.That(entities.GetComponent<RestrictGunshotsByUserTagComponent>(ordinaryGun).DoesntContain.Any(tag => tag.Id == "Oni"));
         var ordinaryShot = new ShotAttemptedEvent { User = oni, Used = (ordinaryGun, entities.GetComponent<GunComponent>(ordinaryGun)) };
         entities.EventBus.RaiseLocalEvent(ordinaryGun, ref ordinaryShot);
