@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  id: ActionArenaRespawn
+  parent: BaseCritAction
+  components:
+  - type: Action
+    icon:
+      sprite: _Pirate/Actions/misc.rsi
+      state: respawn
+  - type: InstantAction
+    event: !type:CritSuccumbEvent

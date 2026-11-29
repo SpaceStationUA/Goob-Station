@@ -9,6 +9,7 @@
   minPlayers: 2
   maxPlayers: 20
   showInVote: true
+  allowOocDuringRound: true
   supportedMaps: CaptureTheFlagMapPool
   arenaFallbackMap: CaptureTheFlagArena
   rules:
@@ -34,6 +35,7 @@
   id: CaptureTheFlagMapPool
   maps:
   - CaptureTheFlagArena
+  - CS-Dust2
 
 - type: gameMap
   id: CaptureTheFlagArena

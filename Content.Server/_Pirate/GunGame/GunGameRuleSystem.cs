@@ -4,6 +4,7 @@
 using System.Linq;
 using Content.Server._Pirate.GunGame.Components;
 using Content.Server.GameTicking;
+using Content.Server.Ghost;
 using Content.Server._Pirate.Arenas;
 using Content.Server.KillTracking;
 using Content.Server.Mind;
@@ -12,6 +13,7 @@ using Content.Server.RoundEnd;
 using Content.Shared.Administration.Systems;
 using Content.Shared.Body.Components;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Damage.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Mobs;
@@ -40,6 +42,8 @@ namespace Content.Server._Pirate.GunGame;
 /// </summary>
 public sealed partial class GunGameRuleSystem : ArenaRuleSystem<GunGameRuleComponent>
 {
+    private const string PresetId = "GunGame";
+
     [Dependency] private Content.Server.Chat.Managers.IChatManager _chat = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private MindSystem _mind = default!;
@@ -59,29 +63,37 @@ public sealed partial class GunGameRuleSystem : ArenaRuleSystem<GunGameRuleCompo
         base.Initialize();
 
         SubscribeLocalEvent<PlayerBeforeSpawnEvent>(OnBeforeSpawn);
+        SubscribeLocalEvent<GunGameTrackerComponent, PlayerGhostedViaCommandEvent>(OnPlayerGhosted);
+        SubscribeLocalEvent<GunGameTrackerComponent, DamageChangedEvent>(OnFighterDamaged);
         SubscribeLocalEvent<RoundStartAttemptEvent>(OnRoundStartAttempt);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
+        SubscribeLocalEvent<PlayerAttachedEvent>(OnLeaderboardPlayerAttached);
         SubscribeLocalEvent<GunGameTrackerComponent, KillReportedEvent>(OnKillReported);
     }
 
     private void OnRoundStartAttempt(RoundStartAttemptEvent args)
     {
-        if (GameTicker.CurrentPreset?.ID != "GunGame" || args.Cancelled || args.Forced || args.Players.Length >= 2)
+        if (GameTicker.CurrentPreset?.ID != PresetId || args.Cancelled || args.Forced || args.Players.Length >= 2)
             return;
 
-        ChatManager.SendAdminAnnouncement(Loc.GetString("pirate-gun-game-too-few"));
+        ChatManager.DispatchServerAnnouncement(Loc.GetString("pirate-gun-game-too-few"));
         args.CancelWithoutFallback();
     }
 
     private void OnRunLevelChanged(GameRunLevelChangedEvent args)
     {
-        if (ActiveRule == null)
+        if (ActiveRule is not { } active)
             return;
 
         if (args.New == GameRunLevel.InRound)
         {
             _player.PlayerStatusChanged += OnSessionStatusChanged;
             MatchToken.Register(() => _player.PlayerStatusChanged -= OnSessionStatusChanged);
+            if (GameTicker.CurrentPreset?.ID == PresetId)
+            {
+                StartArenaCleanup();
+                StartLeaderboard(active.Comp);
+            }
         }
         else
             StopClock();
@@ -143,13 +155,14 @@ public sealed partial class GunGameRuleSystem : ArenaRuleSystem<GunGameRuleCompo
             return false;
 
         _mind.TransferTo(mindId.Value, mob, ghostCheckOverride: true);
-        _kills.SetKillState(mob, MobState.Dead);
+        _kills.SetKillState(mob, MobState.SoftCritical, countWorseStates: true);
         EnsureComp<GunGameTrackerComponent>(mob).Player = session.UserId;
 
         if (!gunGame.PlayerInfo.TryGetValue(session.UserId, out var player))
         {
             player = new GunGamePlayerTrackingInfo(session.UserId, new Queue<ProtoId<StartingGearPrototype>>(gunGame.RewardSpawnsQueue));
             gunGame.PlayerInfo.Add(session.UserId, player);
+            SendLeaderboard(gunGame);
         }
         var previous = player.PendingRespawn;
         player.PendingRespawn = null;
@@ -181,17 +194,21 @@ public sealed partial class GunGameRuleSystem : ArenaRuleSystem<GunGameRuleCompo
 
         // Make sure the thing that killed them was a player, and that it was a player
         //  other than their own foolish self. Can't suicide your way to victory.
-        if (ev.Suicide || ev.Primary is not KillPlayerSource killer)
+        if (ev.Suicide || ev.Primary is not KillPlayerSource killer || killer.PlayerId == victim.Comp.Player)
             return;
 
         if (!gunGame.PlayerInfo.TryGetValue(killer.PlayerId, out var killerInfo))
             return;
         // Only allow the player to receive their next weapon after they get enough kills.
         if (++killerInfo.Kills < gunGame.KillsPerWeapon)
+        {
+            SendLeaderboard(gunGame);
             return;
+        }
 
         killerInfo.Kills = 0;
         ProgressPlayerReward(killerInfo, gunGame);
+        SendLeaderboard(gunGame);
         if (gunGame.Victor != null || !_player.TryGetSessionById(killer.PlayerId, out var session) ||
             session.AttachedEntity is not {} killerUid ||
             !TryComp<GunGameTrackerComponent>(killerUid, out var killerBody) || killerBody.DeathRecorded ||
@@ -362,8 +379,7 @@ public sealed partial class GunGameRuleSystem : ArenaRuleSystem<GunGameRuleCompo
         if (!Resolve(entity, ref entity.Comp))
             return msg;
 
-        foreach (var (idx, playerInfo) in entity.Comp.PlayerInfo.Values.OrderBy(p => p.RewardQueue.Count)
-                     .ThenByDescending(p => p.Kills).Select((value, index) => (index, value)))
+        foreach (var (idx, playerInfo) in RankPlayers(entity.Comp).Select((value, index) => (index, value)))
         {
             if (!_player.TryGetPlayerData(playerInfo.UserId, out var data))
                 continue;

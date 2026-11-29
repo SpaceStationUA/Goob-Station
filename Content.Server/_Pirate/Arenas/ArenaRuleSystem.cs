@@ -20,6 +20,7 @@ public abstract partial class ArenaRuleSystem<T> : EntitySystem where T : Compon
     [Dependency] protected readonly IChatManager ChatManager = default!;
     [Dependency] protected readonly IGameTiming Timing = default!;
     [Dependency] protected readonly IRobustRandom RobustRandom = default!;
+    [Dependency] private readonly ArenaCleanupSystem _arenaCleanup = default!;
 
     protected Entity<T>? ActiveRule { get; private set; }
     private CancellationTokenSource? _clock;
@@ -86,6 +87,11 @@ public abstract partial class ArenaRuleSystem<T> : EntitySystem where T : Compon
     }
 
     protected CancellationToken MatchToken => (_clock ??= new CancellationTokenSource()).Token;
+
+    protected void StartArenaCleanup()
+    {
+        _arenaCleanup.Start(GameTicker.DefaultMap, MatchToken);
+    }
 
     protected void ScheduleOnce(TimeSpan delay, Action callback)
     {

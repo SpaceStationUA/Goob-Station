@@ -18,11 +18,15 @@ public sealed partial class KillTrackerComponent : Component
     [DataField("killState")]
     public MobState KillState = MobState.Critical;
 
+    public bool CountWorseStates; // Pirate: arena modes can count any state at or beyond their elimination threshold.
+
     /// <summary>
     /// A dictionary of sources and how much damage they've done to this entity over time.
     /// </summary>
     [DataField("lifetimeDamage")]
     public Dictionary<KillSource, FixedPoint2> LifetimeDamage = new();
+
+    public KillSource? ForfeitSource; // Pirate: attribution for a surrendered arena life.
 }
 
 public abstract record KillSource;

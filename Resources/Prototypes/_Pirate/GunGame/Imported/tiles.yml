@@ -1,0 +1,28 @@
+# The Moffstation arenas use additional sprite variants of these floors.
+- type: tile
+  id: GunGameFloorAsteroidTile
+  parent: FloorAsteroidTile
+  sprite: /Textures/_Pirate/GunGame/Imported/Tiles/asteroid-tile.png
+  variants: 4
+  placementVariants: [1, 1, 1, 1]
+
+- type: tile
+  id: GunGameFloorAstroGrass
+  parent: FloorAstroGrass
+  sprite: /Textures/_Pirate/GunGame/Imported/Tiles/grass.png
+  variants: 6
+  placementVariants: [1, 1, 1, 1, 1, 1]
+
+- type: tile
+  id: GunGameFloorDirt
+  parent: FloorDirt
+  sprite: /Textures/_Pirate/GunGame/Imported/Tiles/dirt.png
+  variants: 5
+  placementVariants: [1, 1, 1, 1, 1]
+
+- type: tile
+  id: GunGameFloorRedCircuit
+  parent: FloorRedCircuit
+  sprite: /Textures/_Pirate/GunGame/Imported/Tiles/circuit-red.png
+  variants: 2
+  placementVariants: [1, 1]

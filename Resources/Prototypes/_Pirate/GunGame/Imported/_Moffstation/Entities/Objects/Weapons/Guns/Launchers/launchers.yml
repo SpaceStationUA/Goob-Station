@@ -7,6 +7,7 @@
   components:
   - type: GrapplingGun
     reelRate: 7.5 # Fast reeling - can move very quickly in combat with this
+    stopReelingAtWalls: true
     cycleSound: /Audio/_Pirate/GunGame/Imported/_Moffstation/Surgery/retractor1.ogg
     ropeSprite:
       sprite: _Pirate/GunGame/Imported/_Moffstation/Objects/Weapons/Guns/Launchers/chainsickle.rsi

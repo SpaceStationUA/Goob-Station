@@ -4,11 +4,13 @@ using System.Diagnostics.CodeAnalysis;
 using Content.Goobstation.Shared.MisandryBox.Mind;
 using Content.Server.Clothing.Systems;
 using Content.Server.GameTicking;
+using Content.Server.Ghost;
 using Content.Server.Hands.Systems;
 using Content.Server.Mind;
 using Content.Server.Station.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences;
 using Robust.Server.Player;
@@ -35,6 +37,7 @@ public sealed partial class CaptureTheFlagRuleSystem
         SubscribeLocalEvent<CaptureTheFlagBodyComponent, MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<CaptureTheFlagBodyComponent, EntityTerminatingEvent>(OnBodyTerminating);
         SubscribeLocalEvent<CaptureTheFlagBodyComponent, PlayerDetachedEvent>(OnPlayerDetached);
+        SubscribeLocalEvent<CaptureTheFlagBodyComponent, PlayerGhostedViaCommandEvent>(OnPlayerGhosted);
     }
 
     private void OnRoundStartSpawning(RulePlayerSpawningEvent args)
@@ -145,8 +148,10 @@ public sealed partial class CaptureTheFlagRuleSystem
         var body = AddComp<CaptureTheFlagBodyComponent>(mob);
         body.Rule = uid;
         body.Player = session.UserId;
+        GiveRespawnActionOnCrit(mob);
         player.Body = mob;
         player.RespawnAt = null;
+        player.RespawnRequested = false;
         player.ClaimedTier = 1;
 
         // Preserve the mind through automatic respawns, including a recoverable ghost visit.
@@ -159,6 +164,19 @@ public sealed partial class CaptureTheFlagRuleSystem
             QueueDel(previous);
     }
 
+    private void GiveRespawnActionOnCrit(EntityUid fighter)
+    {
+        var actions = EnsureComp<MobStateActionsComponent>(fighter);
+        actions.Actions = new(actions.Actions);
+        foreach (var state in new[] { MobState.SoftCritical, MobState.Critical })
+        {
+            var list = new List<string>(actions.Actions.GetValueOrDefault(state) ?? []);
+            list.Remove("ActionCritSuccumb");
+            list.Add("ActionArenaRespawn");
+            actions.Actions[state] = list;
+        }
+    }
+
     private void OnMobStateChanged(EntityUid uid, CaptureTheFlagBodyComponent body, MobStateChangedEvent args)
     {
         if (!TryGetMatch(body.Rule, out var rule) || !rule.Players.TryGetValue(body.Player, out var player) || player.Body != uid)
@@ -166,7 +184,8 @@ public sealed partial class CaptureTheFlagRuleSystem
 
         if (args.NewMobState == MobState.Alive)
         {
-            player.RespawnAt = null;
+            if (!player.RespawnRequested)
+                player.RespawnAt = null;
             return;
         }
 
@@ -186,6 +205,19 @@ public sealed partial class CaptureTheFlagRuleSystem
     {
         if (args.Player.UserId == body.Player && TryGetMatch(body.Rule, out var rule))
             DropFlag(rule, uid);
+    }
+
+    private void OnPlayerGhosted(EntityUid uid, CaptureTheFlagBodyComponent body, PlayerGhostedViaCommandEvent args)
+    {
+        if (body.Player != args.Player || !TryGetMatch(body.Rule, out var rule) ||
+            !rule.Players.TryGetValue(body.Player, out var player) || player.Body != uid)
+            return;
+
+        player.RespawnRequested = true;
+        if (_mobState.IsAlive(uid))
+            QueueRespawn(rule, body.Player, player);
+        else
+            player.RespawnAt = Timing.CurTime;
     }
 
     private void QueueRespawn(CaptureTheFlagRuleComponent rule, NetUserId user, CaptureTheFlagPlayer player)
@@ -289,7 +321,7 @@ public sealed partial class CaptureTheFlagRuleSystem
     private void RespawnPlayer(EntityUid uid, CaptureTheFlagRuleComponent rule, ICommonSession session, CaptureTheFlagPlayer player)
     {
         RefreshBalance(rule);
-        if (rule.LargerTeam == player.Team && Timing.CurTime - rule.LargerSince >= rule.RebalanceDelay)
+        if (!player.RespawnRequested && rule.LargerTeam == player.Team && Timing.CurTime - rule.LargerSince >= rule.RebalanceDelay)
             SwitchTeam(player, session);
 
         SpawnPlayer(uid, rule, session, player);

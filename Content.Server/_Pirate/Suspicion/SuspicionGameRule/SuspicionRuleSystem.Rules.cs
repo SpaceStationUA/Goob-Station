@@ -41,7 +41,7 @@ public sealed partial class SuspicionRuleSystem
         if (args.NewMobState is MobState.Critical or MobState.Dead && _playerManager.TryGetSessionByEntity(uid, out var session))
             RaiseNetworkEvent(new OnRadarOverlayToggledEvent(false), session);
 
-        if (args.NewMobState == MobState.Critical)
+        if (args.NewMobState == MobState.Critical && args.OldMobState < MobState.Critical)
         {
             var damageSpec = new DamageSpecifier(_prototypeManager.Index<DamageGroupPrototype>("Genetic"), 1000);
             _damageableSystem.TryChangeDamage(args.Target, damageSpec, origin: args.Origin);

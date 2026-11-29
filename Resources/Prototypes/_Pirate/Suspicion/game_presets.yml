@@ -5,7 +5,7 @@
   - sss
   - suspicion
   minPlayers: 2
-  maxPlayers: 20
+  maxPlayers: 25
   showInVote: true
   name: suspicion-title
   description: suspicion-description

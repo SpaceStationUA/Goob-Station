@@ -14,7 +14,7 @@ namespace Content.Shared.Mobs.Components
     /// </summary>
     [RegisterComponent]
     [NetworkedComponent]
-    [AutoGenerateComponentState]
+    [AutoGenerateComponentState(raiseAfterAutoHandleState: true)] // Pirate: refresh the TTT HUD on revival.
     [Access(typeof(MobStateSystem), typeof(MobThresholdSystem))]
     public sealed partial class MobStateComponent : Component
     {

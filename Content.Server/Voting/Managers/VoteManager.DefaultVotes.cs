@@ -257,8 +257,7 @@ namespace Content.Server.Voting.Managers
                         Loc.GetString("ui-vote-gamemode-win", ("winner", Loc.GetString(presets[picked]))));
                 }
                 _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"Preset vote finished: {picked}");
-                var ticker = _entityManager.EntitySysManager.GetEntitySystem<GameTicker>();
-                ticker.SetGamePreset(picked);
+                ApplyVotedPreset(picked); // Pirate: open the map ballot for the selected arena.
             }); // Pirate: voting penalties and runoffs
         }
 
@@ -314,7 +313,7 @@ namespace Content.Server.Voting.Managers
                 _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"Map vote finished: {picked.MapName}");
                 if (ticker.CanUpdateMap())
                 {
-                    if (_gameMapManager.TrySelectMapIfEligible(picked.ID))
+                    if (TrySelectVotedMap(ticker, picked)) // Pirate: apply the arena ballot's actual winner.
                     {
                         ticker.UpdateInfoText();
                         _gameMapManager.ProcessPirateMapRotationUnavailablePool(); // Pirate - map rotation

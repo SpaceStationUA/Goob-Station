@@ -156,7 +156,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         switch (ev.New)
         {
             case GameRunLevel.InRound:
-                if (!_configurationManager.GetCVar(CCVars.OocEnableDuringRound))
+                if (!_configurationManager.GetCVar(CCVars.OocEnableDuringRound) &&
+                    EntityManager.System<GameTicker>().CurrentPreset?.AllowOocDuringRound != true) // Pirate: arena OOC
                     _configurationManager.SetCVar(CCVars.OocEnabled, false);
                 break;
             case GameRunLevel.PostRound:

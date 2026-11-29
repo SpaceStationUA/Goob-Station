@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Client._Pirate.Arenas;
 using Content.Client.Gameplay;
-using Content.Client.UserInterface.Systems.Ghost.Widgets;
 using Content.Shared._Pirate.CaptureTheFlag;
-using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controllers;
 using Robust.Client.UserInterface.Controls;
@@ -40,16 +39,12 @@ public sealed class CaptureTheFlagScoreUIController : UIController, IOnStateChan
     {
         _widget?.Orphan();
         _widget = null;
-        if (_score == null || UIManager.GetActiveUIWidgetOrNull<GhostGui>()?.Parent is not LayoutContainer viewport)
+        if (_score == null || ArenaScoreboard.FindViewport(UIManager) is not { } viewport)
             return;
 
         _widget = new CaptureTheFlagScoreboard();
         _widget.SetScore(_score, _redTeam);
-        viewport.AddChild(_widget);
-        LayoutContainer.SetAnchorPreset(_widget, LayoutContainer.LayoutPreset.CenterTop);
-        LayoutContainer.SetMarginTop(_widget, 14);
-        LayoutContainer.SetMarginBottom(_widget, 14);
-        LayoutContainer.SetGrowHorizontal(_widget, LayoutContainer.GrowDirection.Both);
+        _widget.Attach(viewport);
     }
 
     private void OnScreenChanged((UIScreen? Old, UIScreen? New) screens) => AttachWidget();
@@ -90,7 +85,7 @@ public sealed class CaptureTheFlagScoreUIController : UIController, IOnStateChan
     }
 }
 
-internal sealed class CaptureTheFlagScoreboard : PanelContainer
+internal sealed class CaptureTheFlagScoreboard : ArenaScoreboard
 {
     private readonly Label _red = new() { MouseFilter = MouseFilterMode.Ignore, FontColorOverride = Color.FromHex("#FF8998") };
     private readonly Label _blue = new() { MouseFilter = MouseFilterMode.Ignore, FontColorOverride = Color.FromHex("#8DCDFF") };
@@ -100,14 +95,6 @@ internal sealed class CaptureTheFlagScoreboard : PanelContainer
 
     public CaptureTheFlagScoreboard()
     {
-        MouseFilter = MouseFilterMode.Ignore;
-        PanelOverride = new StyleBoxFlat
-        {
-            BackgroundColor = Color.FromHex("#17202CF2"),
-            BorderColor = Color.FromHex("#56657D"),
-            BorderThickness = new Thickness(1),
-        };
-
         var scores = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,

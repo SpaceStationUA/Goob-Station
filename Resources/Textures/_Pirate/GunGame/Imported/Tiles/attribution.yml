@@ -1,0 +1,19 @@
+- files: [asteroid-tile.png]
+  license: CC0-1.0
+  copyright: By AftrLite (GitHub).
+  source: https://github.com/Moff-Station/moff-station-14/blob/913528ee07af0b0ebfb8af25d36e40ad7070785b/Resources/Textures/Tiles/Asteroid/asteroid-tile.png
+
+- files: [grass.png]
+  license: CC-BY-SA-3.0
+  copyright: Created by TheShuEd.
+  source: https://github.com/crystallpunk-14/crystall-punk-14/pull/290
+
+- files: [dirt.png]
+  license: CC-BY-SA-4.0
+  copyright: Created by .vladimirs.
+  source: https://github.com/crystallpunk-14/crystall-punk-14/
+
+- files: [circuit-red.png]
+  license: CC-BY-SA-4.0
+  copyright: By AftrLite (GitHub).
+  source: https://github.com/space-wizards/space-station-14

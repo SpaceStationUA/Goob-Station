@@ -7,6 +7,8 @@ gun-game-scoreboard-header = [bold]Таблиця результатів[/bold]
 gun-game-scoreboard-list-entry = { $place }. [bold][color=orange]{ $name }[/color][/bold] — залишилося комплектів: { $weaponsLeft }. Остання зброя — [bold][color=orange]{ $weapon }[/color][/bold].
 gun-game-scoreboard-list-empty = Немає
 pirate-gun-game-stage = Комплект { $level }/{ $total } — { $weapon }.
+pirate-gun-game-hud-title = Топ 3
+pirate-gun-game-hud-leader = { $place }. { $name } — { $stage }/{ $total }
 
 
 ent-ClothingHeadHatBeretCentcomm = берет Центкому
@@ -39,7 +41,7 @@ tiles-exo-hull = зовнішня обшивка
 stack-exo-hull-floor = плитка зовнішньої обшивки
 ent-FloorTileItemExoHull = плитка зовнішньої обшивки
 
-pirate-gun-game-too-few = Для Gun Game потрібні двоє готових гравців.
+pirate-gun-game-too-few = Для старту Gun Game щонайменше двоє гравців мають натиснути «Готовий» у лобі.
 
 ent-GunGameIndustrialLaser = промислові аргон-ціанідні лазери AG435
     .desc = Четверена установка четвертого класу з нелегальними модифікаціями. Саме таке залізо й люблять тутешні умільці.

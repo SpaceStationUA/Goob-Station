@@ -29,12 +29,38 @@ public sealed partial class CaptureTheFlagRuleSystem : ArenaRuleSystem<CaptureTh
     {
         base.Initialize();
 
+        SubscribeLocalEvent<PostGameMapLoad>(OnMapLoaded);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
         SubscribeLocalEvent<PlayerAttachedEvent>(OnScoreboardPlayerAttached);
         SubscribeLocalEvent<CaptureTheFlagRuleComponent, EntityTerminatingEvent>(OnRuleTerminating);
         InitializePlayers();
         InitializeObjectives();
         InitializeRelay();
+    }
+
+    private void OnMapLoaded(PostGameMapLoad args)
+    {
+        if (GameTicker.CurrentPreset?.ID != PresetId || args.GameMap.CaptureTheFlagLayout is not { } layout ||
+            args.Grids.Count != 1)
+            return;
+
+        var grid = args.Grids[0];
+        if (layout.Remove.Count > 0)
+        {
+            var query = AllEntityQuery<MetaDataComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out var meta, out var transform))
+            {
+                if (transform.ParentUid == grid && meta.EntityPrototype is { } proto &&
+                    layout.Remove.TryGetValue(proto.ID, out var positions) && positions.Contains(transform.LocalPosition))
+                    QueueDel(uid);
+            }
+        }
+
+        foreach (var (prototype, positions) in layout.Place)
+        {
+            foreach (var position in positions)
+                SpawnAttachedTo(prototype, new EntityCoordinates(grid, position));
+        }
     }
 
     protected override void Started(EntityUid uid, CaptureTheFlagRuleComponent rule, GameRuleComponent gameRule, GameRuleStartedEvent args)
@@ -115,6 +141,7 @@ public sealed partial class CaptureTheFlagRuleSystem : ArenaRuleSystem<CaptureTh
         var (red, blue) = CountPlaying(rule);
         rule.HadOpponents = red > 0 && blue > 0;
         StartClock(ClockInterval, () => TickMatch(uid, rule));
+        StartArenaCleanup();
         SendScoreboard(rule);
         foreach (var session in _players.Sessions)
             SendTeam(rule, session);
