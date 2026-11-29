@@ -13,14 +13,14 @@ public sealed partial class CaptureTheFlagRuleSystem
 {
     private const float RelayRadius = 2.5f;
     private const int MaxReserveCharges = 2;
+    private const int MagazinesPerReserve = 2;
     private static readonly TimeSpan RelayCheckInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan RelayCaptureTime = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan RelayChargeTime = TimeSpan.FromSeconds(25);
     private static readonly Color NeutralRelayColor = Color.FromHex("#FFDB8B");
     private static readonly Color RedRelayColor = Color.FromHex("#FF5266");
     private static readonly Color BlueRelayColor = Color.FromHex("#62BAFF");
-    private static readonly EntProtoId[] AmmoPacket = ["MagazinePistol"];
-    private static readonly EntProtoId[] MedicalPacket = ["Brutepack", "Ointment"];
+    private static readonly EntProtoId StarterMagazine = "MagazinePistol";
 
     [Dependency] private readonly SharedPointLightSystem _relayLight = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
@@ -202,40 +202,63 @@ public sealed partial class CaptureTheFlagRuleSystem
     {
         var stand = (uid, supply);
         var user = args.User;
-        if (!args.CanAccess || !args.CanInteract || !TryGetReserve(stand, user, out _))
+        if (!args.CanAccess || !args.CanInteract || !TryGetReserve(stand, user, out _, out _, out _))
             return;
 
         args.Verbs.Add(new Verb
         {
             Text = Loc.GetString("ctf-reserve-ammo"),
-            Act = () => SpendReserve(stand, user, AmmoPacket),
+            Act = () => BuyReserveAmmo(stand, user),
         });
         args.Verbs.Add(new Verb
         {
             Text = Loc.GetString("ctf-reserve-medical"),
-            Act = () => SpendReserve(stand, user, MedicalPacket),
+            Act = () => BuyReserveItem(stand, user, "MedkitFilled"),
+        });
+        args.Verbs.Add(new Verb
+        {
+            Text = Loc.GetString("ctf-reserve-smoke"),
+            Act = () => BuyReserveItem(stand, user, "SmokeGrenade"),
         });
     }
 
     private bool TryGetReserve(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user,
-        [NotNullWhen(true)] out CaptureTheFlagBaseComponent? home)
+        [NotNullWhen(true)] out CaptureTheFlagBaseComponent? home,
+        [NotNullWhen(true)] out CaptureTheFlagRuleComponent? rule,
+        [NotNullWhen(true)] out CaptureTheFlagPlayer? player)
     {
         home = null;
-        return TryUseTeamSupply(supply, user, out var rule, out _) && TryGetHome(rule, supply.Comp.Team, out home) &&
+        return TryUseTeamSupply(supply, user, out rule, out player) && TryGetHome(rule, supply.Comp.Team, out home) &&
             home.Supply == supply.Owner && home.ReserveCharges > 0;
     }
 
-    private void SpendReserve(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user, EntProtoId[] packet)
+    private void BuyReserveAmmo(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user)
     {
-        if (!TryGetReserve(supply, user, out var home))
+        if (!TrySpendReserve(supply, user, out var rule, out var player))
             return;
 
+        var magazine = rule.TierAmmo.GetValueOrDefault(player.ClaimedTier)?.Magazine ?? StarterMagazine;
+        for (var i = 0; i < MagazinesPerReserve; i++)
+            GiveMagazine(user, magazine);
+    }
+
+    private void BuyReserveItem(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user, EntProtoId item)
+    {
+        if (TrySpendReserve(supply, user, out _, out _))
+            _hands.PickupOrDrop(user, SpawnAttachedTo(item, Transform(user).Coordinates), animate: false);
+    }
+
+    private bool TrySpendReserve(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user,
+        [NotNullWhen(true)] out CaptureTheFlagRuleComponent? rule,
+        [NotNullWhen(true)] out CaptureTheFlagPlayer? player)
+    {
+        if (!TryGetReserve(supply, user, out var home, out rule, out player))
+            return false;
+
         home.ReserveCharges--;
-        SendScoreboard(Comp<CaptureTheFlagRuleComponent>(supply.Comp.Rule));
-        var position = Transform(user).Coordinates;
-        foreach (var item in packet)
-            _hands.PickupOrDrop(user, SpawnAttachedTo(item, position), animate: false);
+        SendScoreboard(rule);
         if (TryComp<ActorComponent>(user, out var actor))
             ChatManager.DispatchServerMessage(actor.PlayerSession, Loc.GetString("ctf-reserve-spent", ("charges", home.ReserveCharges)));
+        return true;
     }
 }

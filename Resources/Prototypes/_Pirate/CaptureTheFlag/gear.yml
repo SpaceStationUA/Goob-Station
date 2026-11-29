@@ -9,10 +9,13 @@
     shoes: ClothingShoesBootsCombat
     outerClothing: ClothingOuterArmorBasicSlim
     back: ClothingBackpackSatchel
+    pocket2: CombatKnife
   inhand:
   - WeaponPistolMk58
   storage:
     back:
+    - MagazinePistol
+    - MagazinePistol
     - MagazinePistol
     - Gauze
     - Brutepack
@@ -26,10 +29,13 @@
     shoes: ClothingShoesBootsCombat
     outerClothing: ClothingOuterArmorBasicSlim
     back: ClothingBackpackSatchel
+    pocket2: CombatKnife
   inhand:
   - WeaponPistolMk58
   storage:
     back:
+    - MagazinePistol
+    - MagazinePistol
     - MagazinePistol
     - Gauze
     - Brutepack

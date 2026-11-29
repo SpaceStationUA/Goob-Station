@@ -5,7 +5,10 @@ using System.Numerics;
 using Content.Shared.Examine;
 using Content.Shared.Hands;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
 using Content.Shared.Item;
+using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Throwing;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -21,6 +24,8 @@ public sealed partial class CaptureTheFlagRuleSystem
     private static readonly Vector2 FlagOffset = new(0f, 0.3f);
 
     [Dependency] private readonly SharedMapSystem _maps = default!;
+    [Dependency] private readonly InventorySystem _inventory = default!;
+    [Dependency] private readonly SharedStorageSystem _storage = default!;
 
     private void InitializeObjectives()
     {
@@ -289,8 +294,25 @@ public sealed partial class CaptureTheFlagRuleSystem
             _hands.PickupOrDrop(user, issued, animate: false);
         }
 
+        if (rule.TierAmmo.TryGetValue(rule.Tier, out var ammo))
+        {
+            for (var i = 0; i < ammo.Spares; i++)
+                GiveMagazine(user, ammo.Magazine);
+        }
+
         _popups.PopupEntity(Loc.GetString("ctf-equipment-issued", ("tier", rule.Tier)), supply, user);
         return true;
+    }
+
+    private void GiveMagazine(EntityUid user, EntProtoId magazine)
+    {
+        var item = SpawnAttachedTo(magazine, Transform(user).Coordinates);
+        if (_inventory.TryGetSlotEntity(user, "back", out var backpack) &&
+            TryComp<StorageComponent>(backpack, out var storage) &&
+            _storage.Insert(backpack.Value, item, out _, storageComp: storage, playSound: false))
+            return;
+
+        _hands.PickupOrDrop(user, item, animate: false);
     }
 
     private bool TryUseTeamSupply(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user,
