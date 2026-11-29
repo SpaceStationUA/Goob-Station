@@ -5,6 +5,7 @@ using System.Linq;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets;
 using Content.Server.Maps;
+using Content.Server.Voting;
 using Content.Server.Voting.Managers;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
@@ -115,6 +116,77 @@ public sealed class PirateArenaMapTest
             votes.Update();
         });
         await pair.RunTicksSync(5);
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("CaptureTheFlag", "CaptureTheFlagArena", false)]
+    [TestCase("GunGame", "MW-Dock", true)]
+    [TestCase("Suspicion", "RooftopsSSS", false)]
+    [TestCase("PirateGreenshift", null, false)]
+    public async Task WinningArenaPresetOpensItsMapVoteBeforePreload(string preset, string expectedMap, bool stationVoteFinishedFirst)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var ticker = server.System<GameTicker>();
+        var votes = (VoteManager) server.ResolveDependency<IVoteManager>();
+        var maps = server.ResolveDependency<IGameMapManager>();
+        IVoteHandle stationVote = null!;
+        IVoteHandle arenaVote = null!;
+        await server.AddDummySession("ArenaPresetVoter");
+        await server.WaitAssertion(() =>
+        {
+            ticker.SetGamePreset("PirateGreenshift");
+            server.CfgMan.SetCVar(CCVars.GameMap, "BoxTP");
+            server.CfgMan.SetCVar(CCVars.VoteTimerMap, stationVoteFinishedFirst ? 0 : 120);
+            server.CfgMan.SetCVar(CCVars.VoteTimerPreset, 0);
+            votes.CreateStandardVote(null, StandardVoteType.Map);
+            stationVote = votes.ActiveVotes.Single();
+            votes.CreateStandardVote(null, StandardVoteType.Preset);
+            var modeVote = votes.ActiveVotes.Single(v => v != stationVote);
+            modeVote.CastVote(pair.Player!, modeVote.VotesPerOption.Keys.ToList().IndexOf(preset));
+            server.CfgMan.SetCVar(CCVars.VoteTimerMap, 2);
+        });
+        // Dummy sessions contribute to the mode ballot's population, but have no network transport.
+        await server.RemoveAllDummySessions();
+        await server.WaitAssertion(() =>
+        {
+            votes.Update();
+            Assert.That(ticker.Preset!.ID, Is.EqualTo(preset));
+            if (expectedMap == null)
+            {
+                Assert.That(votes.ActiveVotes.Single(v => !v.Finished), Is.SameAs(stationVote));
+                stationVote.Cancel();
+                return;
+            }
+
+            Assert.That(stationVote.Finished, Is.True);
+            Assert.That(stationVote.Cancelled, Is.EqualTo(!stationVoteFinishedFirst));
+            arenaVote = votes.ActiveVotes.Single(v => !v.Finished);
+            var choices = arenaVote.VotesPerOption.Keys.Cast<GameMapPrototype>().Select(map => map.ID).ToList();
+            Assert.That(choices, Is.EquivalentTo(maps.CurrentlyEligibleMaps().Select(map => map.ID)));
+            arenaVote.CastVote(pair.Player!, choices.IndexOf(expectedMap));
+
+            // Simulate an expiring lobby: the new ballot must move the countdown ahead of preload.
+            ticker.Paused = false;
+            ticker.DelayStart(-TimeSpan.FromDays(1));
+            Assert.That(ticker.CanUpdateMap(), Is.False);
+        });
+
+        if (expectedMap != null)
+        {
+            await pair.RunTicksSync(2);
+            await server.WaitAssertion(() => Assert.That(ticker.CanUpdateMap(), Is.True));
+            var remaining = votes.PirateSelectionTimeLeft;
+            if (remaining > TimeSpan.Zero)
+                await Task.Delay(remaining + TimeSpan.FromMilliseconds(10));
+            await server.WaitAssertion(() =>
+            {
+                votes.Update();
+                Assert.That(arenaVote.Finished, Is.True);
+                Assert.That(maps.GetSelectedMap()?.ID, Is.EqualTo(expectedMap));
+                Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.PreRoundLobby));
+            });
+        }
         await pair.CleanReturnAsync();
     }
 

@@ -2,6 +2,11 @@
 
 using System.Linq;
 using Content.Server._Pirate.Voting;
+using Content.Server.GameTicking;
+using Content.Shared.CCVar;
+using Content.Shared.GameTicking;
+using Content.Shared.Maps;
+using Content.Shared.Voting;
 using Robust.Shared.Random;
 
 namespace Content.Server.Voting.Managers;
@@ -9,6 +14,43 @@ namespace Content.Server.Voting.Managers;
 public sealed partial class VoteManager
 {
     private readonly HashSet<int> _pirateSelectionVotes = new();
+
+    private void ApplyVotedPreset(string picked)
+    {
+        var ticker = _entityManager.System<GameTicker>();
+        var previous = ticker.Preset;
+        ticker.SetGamePreset(picked);
+        if (ticker.RunLevel != GameRunLevel.PreRoundLobby || ticker.Preset?.ID != picked ||
+            (ticker.Preset.ArenaFallbackMap == null && previous?.ArenaFallbackMap == null))
+            return;
+
+        // The lobby starts its station and mode ballots together. Replace any map ballot,
+        // including a runoff, and give the winning mode a full map vote before preload.
+        foreach (var id in _pirateSelectionVotes.ToArray())
+        {
+            if (_votes[id].Entries[0].Data is GameMapPrototype)
+                _voteHandles[id].Cancel();
+        }
+
+        CreateStandardVote(null, StandardVoteType.Map);
+    }
+
+    private bool TrySelectVotedMap(GameTicker ticker, GameMapPrototype map)
+    {
+        if (ticker.Preset?.ArenaFallbackMap == null)
+            return _gameMapManager.TrySelectMapIfEligible(map.ID);
+
+        // The list includes the arena fallback when the entire pool is on cooldown.
+        if (!_gameMapManager.CurrentlyEligibleMaps().Contains(map))
+            return false;
+
+        _gameMapManager.SelectMap(map.ID);
+        // A station pinned before the arena was chosen would otherwise mask the vote at preload.
+        if (_gameMapManager.GetSelectedMap() is { } configured && !ticker.IsMapEligible(configured))
+            _cfg.SetCVar(CCVars.GameMap, string.Empty);
+
+        return true;
+    }
 
     public TimeSpan PirateSelectionTimeLeft => _pirateSelectionVotes
         .Where(id => _votes.TryGetValue(id, out var vote) && !vote.Finished)
