@@ -79,7 +79,7 @@ public sealed class PirateArenaMapTest
         }
 
         var online = 1;
-        foreach (var count in new[] { 1, 2, 20, 21 })
+        foreach (var count in new[] { 1, 2, 20, 21, 25, 26 })
         {
             await server.AddDummySessions(count - online);
             online = count;
@@ -87,8 +87,9 @@ public sealed class PirateArenaMapTest
             {
                 Assert.That(server.PlayerMan.PlayerCount, Is.EqualTo(count));
                 var choices = Options(StandardVoteType.Preset);
-                foreach (var arena in ArenaPresets)
-                    Assert.That(choices.Contains(arena), Is.EqualTo(count is >= 2 and <= 20), $"{arena}, online {count}");
+                Assert.That(choices.Contains("Suspicion"), Is.EqualTo(count is >= 2 and <= 25), $"TTT, online {count}");
+                Assert.That(choices.Contains("GunGame"), Is.EqualTo(count is >= 2 and <= 20), $"Gun Game, online {count}");
+                Assert.That(choices.Contains("CaptureTheFlag"), Is.EqualTo(count is >= 2 and <= 20), $"CTF, online {count}");
             });
         }
 
