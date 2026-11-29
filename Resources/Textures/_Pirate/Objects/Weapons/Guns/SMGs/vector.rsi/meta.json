@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "AGPL-3.0-or-later",
-  "copyright": "Vector by GeneralPantsu, based on Toriate, from Sojourn PR #2310. Magazines from Sojourn/CEV-Eris contributors. Converted to RSI for Lanos. Source license: sojourn-station/COPYING. https://github.com/sojourn-13/sojourn-station/pull/2310",
+  "copyright": "Vector by GeneralPantsu, based on Toriate, from Sojourn PR #2310. Magazines from Sojourn/CEV-Eris contributors. Converted to RSI for Lanos. equipped-BELT and equipped-SUITSTORAGE drawn for Lanos in the Vector palette. Source license: sojourn-station/COPYING. https://github.com/sojourn-13/sojourn-station/pull/2310",
   "size": {
     "x": 48,
     "y": 32
