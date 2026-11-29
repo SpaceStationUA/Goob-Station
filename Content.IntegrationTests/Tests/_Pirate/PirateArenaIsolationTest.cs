@@ -8,6 +8,7 @@ using Content.Server.Body.Systems;
 using Content.Shared.Atmos;
 using Content.Client._Pirate.Arenas;
 using Content.Client._Pirate.GunGame;
+using Content.Client._Pirate.Suspicion.UserInterface.Widgets;
 using Content.Goobstation.Common.CCVar;
 using Content.Server._Pirate.CaptureTheFlag;
 using Content.Server.Fluids.EntitySystems;
@@ -15,7 +16,9 @@ using Content.Shared._Pirate.Arenas;
 using Content.Server._Pirate.GunGame.Components;
 using Content.IntegrationTests.Pair;
 using Content.Server.GameTicking;
+using Content.Server.Ghost;
 using Content.Server.Maps;
+using Content.Server.Medical;
 using Content.Server._EinsteinEngines.Atmos.Components;
 using Content.Server.Store.Systems;
 using Content.Server.Preferences.Managers;
@@ -31,6 +34,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Item.ItemToggle;
 using Content.Shared.Preferences;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Store;
@@ -68,6 +72,10 @@ public sealed class PirateArenaIsolationTest
         var other = await Connect(pair, "CrashedReachWitness");
         await server.WaitAssertion(() =>
         {
+            var preferences = server.ResolveDependency<IServerPreferencesManager>();
+            var human = HumanoidCharacterProfile.DefaultWithSpecies("Human");
+            preferences.SetProfile(pair.Player!.UserId, 0, human).Wait();
+            preferences.SetProfile(other.UserId, 0, human).Wait();
             server.CfgMan.SetCVar(CCVars.SSSPreparingDuration, 120);
             server.CfgMan.SetCVar(CCVars.GameMap, "CrashedReachSS");
             var ticker = server.System<GameTicker>();
@@ -118,6 +126,73 @@ public sealed class PirateArenaIsolationTest
             TestContext.Out.WriteLine($"{location} — {air.Pressure:F1} kPa, oxygen {oxygen:F1} kPa");
             Assert.That(air.Pressure, Is.InRange(85f, 115f), location);
             Assert.That(oxygen, Is.InRange(16f, 25f), location);
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task SuspicionHudUpdatesWhenTheDetectiveDefibrillatorRevivesAPlayer(bool ghosted)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var medic = await Connect(pair, "ArenaDefibMedic");
+        var player = pair.Player!;
+        await pair.Client.WaitPost(() => pair.Client.CfgMan.SetCVar(GoobCVars.RoundIntroEnabled, false));
+        await server.WaitAssertion(() =>
+        {
+            var preferences = server.ResolveDependency<IServerPreferencesManager>();
+            var human = HumanoidCharacterProfile.DefaultWithSpecies("Human");
+            preferences.SetProfile(player.UserId, 0, human).Wait();
+            preferences.SetProfile(medic.UserId, 0, human).Wait();
+            server.CfgMan.SetCVar(CCVars.SSSPreparingDuration, 120);
+            server.CfgMan.SetCVar(CCVars.GameMap, "1v1CitySSS");
+            var ticker = server.System<GameTicker>();
+            ticker.SetGamePreset("Suspicion", resetDelay: 1);
+            ticker.ToggleReadyAll(true);
+            ticker.StartRound();
+            Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
+        });
+        await pair.RunUntilSynced();
+        var body = player.AttachedEntity!.Value;
+        var doctor = medic.AttachedEntity!.Value;
+        var states = server.System<MobStateSystem>();
+        await server.WaitPost(() => states.ChangeMobState(body, MobState.Dead));
+        await pair.RunTicksSync(4);
+        await pair.RunUntilSynced();
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(HealthLabel(), Is.EqualTo(Loc.GetString("suspicion-status-ui-health-dead"))));
+
+        await server.WaitAssertion(() =>
+        {
+            if (ghosted)
+            {
+                server.ResolveDependency<IServerConsoleHost>().ExecuteCommand(player, "ghost");
+                Assert.That(player.AttachedEntity, Is.Not.EqualTo(body));
+            }
+            var coords = server.EntMan.GetComponent<TransformComponent>(body).Coordinates;
+            server.System<SharedTransformSystem>().SetCoordinates(doctor, coords.Offset(new Vector2(0.5f, 0)));
+            var defib = server.EntMan.SpawnEntity("SSSDefibrillator", coords);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(doctor, defib));
+            Assert.That(server.System<ItemToggleSystem>().TryActivate(defib, doctor));
+            Assert.That(server.System<DefibrillatorSystem>().TryStartZap(defib, body, doctor));
+        });
+        await pair.RunTicksSync(server.Timing.TickRate * 21);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(states.IsDead(body), Is.False);
+            if (ghosted)
+                Assert.That(server.System<GhostSystem>().TryReturnToBody(player), Is.True);
+            Assert.That(player.AttachedEntity, Is.EqualTo(body));
+        });
+        await pair.RunTicksSync(4);
+        await pair.RunUntilSynced();
+        await pair.Client.WaitAssertion(() => Assert.That(HealthLabel(), Does.StartWith("♥")));
+        await pair.CleanReturnAsync();
+
+        string? HealthLabel()
+        {
+            var viewport = ArenaScoreboard.FindViewport(pair.Client.ResolveDependency<IUserInterfaceManager>());
+            return viewport?.Children.OfType<SSSStatusGui>().SingleOrDefault()?.FindControl<Label>("HealthNumber").Text;
         }
     }
 

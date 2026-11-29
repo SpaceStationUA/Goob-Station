@@ -362,6 +362,7 @@ public sealed class CaptureTheFlagTest
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var server = pair.Server;
+        await SetPlayerSpecies(pair, "Human");
         await StartMatch(pair, 1, map: "CS-Dust2");
         var rule = GetRule(pair);
         var session = pair.Player!;
@@ -377,7 +378,7 @@ public sealed class CaptureTheFlagTest
             foreach (var baseEntity in new[] { home, enemy })
             {
                 Assert.That(baseEntity.Comp.Spawns, Has.Count.EqualTo(4));
-                Assert.That(baseEntity.Comp.Supply.IsValid(), Is.True);
+                Assert.That(baseEntity.Comp.Supply, Is.Not.EqualTo(EntityUid.Invalid));
             }
 
             var obstacles = server.EntMan.EntityQuery<MetaDataComponent, TransformComponent>()
