@@ -87,7 +87,7 @@ public sealed class MageSystem : EntitySystem
         _power.UpdateAlert(uid, true, component.ManaLevel);
     }
 
-    private void OnShutdown(EntityUid uid, MageComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, MageComponent component, ref ComponentShutdown args)
     {
         _power.UpdateAlert(uid, false);
     }

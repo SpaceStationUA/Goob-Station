@@ -47,7 +47,7 @@ public sealed class StasisSystem : SharedStasisSystem
         base.Shutdown();
     }
 
-    private void OnComponentShutdown(EntityUid uid, StasisComponent component, ComponentShutdown args)
+    private void OnComponentShutdown(EntityUid uid, StasisComponent component, ref ComponentShutdown args)
     {
         CleanupStasisVisuals(uid, component);
     }

@@ -65,9 +65,9 @@ public sealed class EtherealSystem : SharedEtherealSystem
         SuppressFactions(uid, component, true);
     }
 
-    public override void OnShutdown(EntityUid uid, EtherealComponent component, ComponentShutdown args)
+    public override void OnShutdown(EntityUid uid, EtherealComponent component, ref ComponentShutdown args)
     {
-        base.OnShutdown(uid, component, args);
+        base.OnShutdown(uid, component, ref args);
 
         if (TryComp<VisibilityComponent>(uid, out var visibility))
         {

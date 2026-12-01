@@ -59,7 +59,7 @@ public sealed class LegendaryCQCSystem : EntitySystem
         RemCompDeferred<Content.Shared.NPC.Components.NpcFactionMemberComponent>(uid);
     }
 
-    private void OnEliminatedShutdown(EntityUid uid, NpcEliminatedComponent component, ComponentShutdown args)
+    private void OnEliminatedShutdown(EntityUid uid, NpcEliminatedComponent component, ref ComponentShutdown args)
     {
         if (TerminatingOrDeleted(uid))
             return;

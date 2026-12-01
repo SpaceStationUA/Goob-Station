@@ -652,7 +652,7 @@ public sealed class SharedLegendaryCQCSystem : EntitySystem
         _movementSpeed.RefreshMovementSpeedModifiers(uid);
     }
 
-    private void OnKnowledgeShutdown(EntityUid uid, LegendaryCQCKnowledgeComponent comp, ComponentShutdown args)
+    private void OnKnowledgeShutdown(EntityUid uid, LegendaryCQCKnowledgeComponent comp, ref ComponentShutdown args)
     {
         if (comp.OriginalAttackRate != null &&
             TryComp<MeleeWeaponComponent>(uid, out var melee))

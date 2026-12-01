@@ -59,6 +59,7 @@ ent-LavalandPuzzlePieceFloor1 = фрагмент зображення
 ent-LavalandPuzzlePillar1 = загадкова колона
     .desc = На одній із граней проступає частина малюнка.
 ent-LavalandPuzzleChest = скриня некрополя
+    .desc = { ent-LavalandCrateNecropolis.desc }
 
 resonance-cascade-announcement-begin = У вашому секторі стався резонансний зсув типу C. Сканери фіксують локальні коливання простору та гравітації. Виявлено кілька осередків резонансу. Очікуйте подальших повідомлень.
 resonance-cascade-announcement-middle = В осередках резонансу утворилися кристалічні зародки. Кристалічна маса розростається разом із посиленням гравітації. Прогнозуємо гравітаційний колапс матерії.
@@ -79,6 +80,7 @@ ent-CrystalMass = кристалічна маса
 ent-CrystalBulb = кристалічний наріст
     .desc = Велетенський яскравий кристал ледь помітно рухається. Зсередини лунає скрегіт.
 ent-CrystalMassSpreader = { ent-CrystalMass }
+    .desc = { ent-CrystalMass.desc }
 ent-CrystalBulbSpreader = { ent-CrystalBulb }
 ent-SupermatterCascadeDelamRule = Резонансний каскад суперматерії
 tiles-crystals-mass-plating = кристалічна обшивка

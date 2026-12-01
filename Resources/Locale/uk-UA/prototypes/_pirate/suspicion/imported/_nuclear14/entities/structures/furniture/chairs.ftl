@@ -1,0 +1,13 @@
+ent-N14ChairArmchair = крісло
+    .desc = М’яке крісло.
+ent-N14ChairMetalFolding = складаний стілець
+ent-N14ChairPlastic = пластиковий стілець
+    .desc = Пластиковий стілець. На вигляд незручний.
+ent-N14ChairWood = дерев’яний стілець
+    .desc = Дерев’яний стілець, цілком придатний для сидіння.
+ent-N14ChairMetalGreen = { ent-Chair }
+    .desc = Металевий стілець, на якому можна посидіти.
+ent-N14ChairOfficeRed = офісне крісло
+    .desc = { ent-SeatBase.desc }
+ent-N14ChairStoolBarRed = { ent-StoolBase }
+    .desc = Червоний барний табурет.

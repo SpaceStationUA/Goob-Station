@@ -2,7 +2,6 @@
 
 using System.IO;
 using JetBrains.Annotations;
-using Content.Shared._Pirate.Network; // Pirate
 using Lidgren.Network;
 using Robust.Shared.Network;
 using Robust.Shared.Serialization;

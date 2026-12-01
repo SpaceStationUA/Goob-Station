@@ -84,7 +84,7 @@ public sealed class AtmosMonitoringConsoleSystem : SharedAtmosMonitoringConsoleS
     }
 
     #region Pirate: multiz
-    private void OnConsoleShutdown(EntityUid uid, AtmosMonitoringConsoleComponent component, ComponentShutdown args)
+    private void OnConsoleShutdown(EntityUid uid, AtmosMonitoringConsoleComponent component, ref ComponentShutdown args) // Pirate: engine event compatibility
     {
         _selectedMonitorGrids.Remove(uid);
         _appliedMonitorGrids.Remove(uid);

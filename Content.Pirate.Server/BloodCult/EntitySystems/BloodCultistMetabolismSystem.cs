@@ -64,7 +64,7 @@ public sealed class BloodCultistMetabolismSystem : EntitySystem
         RestoreBlood(uid, component, " during termination");
     }
 
-    private void OnCultistShutdown(EntityUid uid, BloodCultistComponent component, ComponentShutdown args)
+    private void OnCultistShutdown(EntityUid uid, BloodCultistComponent component, ref ComponentShutdown args)
     {
         RestoreBlood(uid, component);
     }

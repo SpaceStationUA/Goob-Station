@@ -1,0 +1,16 @@
+ent-BaseWallIndestructible = стіна
+    .desc = Зламати її буде вкрай важко.
+ent-N14WallBrickAltSlanted = цегляна стіна
+ent-N14WallBrickAltSlantedIndestructible = цегляна стіна
+ent-N14WallBrickGraySlanted = цегляна стіна
+ent-N14WallBrickGraySlantedIndestructible = цегляна стіна
+ent-N14WallBrickSlanted = цегляна стіна
+ent-N14WallBrickSlantedIndestructible = цегляна стіна
+ent-N14WallRebar = арматура
+    .desc = Арматура, підготовлена до будівництва.
+ent-N14WallSidingBlueSlanted = стіна із синьою обшивкою
+ent-N14WallSidingBlueSlantedIndestructible = стіна із синьою обшивкою
+ent-N14WallSidingSlanted = стіна з обшивкою
+ent-N14WallSidingSlantedIndestructible = стіна з обшивкою
+ent-N14WallWoodSlanted = дерев’яна стіна
+ent-N14WallWoodSlantedIndestructible = дерев’яна стіна

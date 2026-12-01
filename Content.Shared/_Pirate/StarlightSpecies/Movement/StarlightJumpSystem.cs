@@ -65,7 +65,7 @@ public sealed partial class StarlightJumpSystem : EntitySystem
         Dirty(uid, component);
     }
 
-    private void OnShutdown(EntityUid uid, StarlightJumpComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, StarlightJumpComponent component, ref ComponentShutdown args)
     {
         if (Deleted(uid) || component.ActionEntity is null)
             return;

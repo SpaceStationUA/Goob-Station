@@ -62,7 +62,7 @@ public sealed class StasisSystem : SharedStasisSystem
         _actions.AddAction(uid, ref component.EnterStasisActionEntity, component.EnterStasisAction);
     }
 
-    private void OnComponentShutdown(EntityUid uid, StasisComponent component, ComponentShutdown args)
+    private void OnComponentShutdown(EntityUid uid, StasisComponent component, ref ComponentShutdown args)
     {
         _actions.RemoveAction(uid, component.EnterStasisActionEntity);
         _actions.RemoveAction(uid, component.ExitStasisActionEntity);

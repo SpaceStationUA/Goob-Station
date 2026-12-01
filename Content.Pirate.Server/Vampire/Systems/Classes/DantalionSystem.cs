@@ -293,7 +293,7 @@ public sealed class DantalionSystem : EntitySystem
             _euiMan.OpenEui(new VampireThrallEui(), session);
     }
 
-    private void OnThrallShutdown(EntityUid uid, VampireThrallComponent component, ComponentShutdown args)
+    private void OnThrallShutdown(EntityUid uid, VampireThrallComponent component, ref ComponentShutdown args)
     {
         _language.RemoveLanguage(uid, "Dantalion");
         RemoveDantalionCollectiveMind(uid, component.HadCollectiveMindComponent, component.PreviousCollectiveMindDefault);
@@ -312,7 +312,7 @@ public sealed class DantalionSystem : EntitySystem
         Dirty(uid, component);
     }
 
-    private void OnDantalionShutdown(EntityUid uid, DantalionComponent component, ComponentShutdown args)
+    private void OnDantalionShutdown(EntityUid uid, DantalionComponent component, ref ComponentShutdown args)
     {
         ReleaseAllThralls(uid, component);
         _language.RemoveLanguage(uid, "Dantalion");

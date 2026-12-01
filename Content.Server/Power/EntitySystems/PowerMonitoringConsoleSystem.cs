@@ -80,7 +80,7 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
     }
 
     #region Pirate: multiz
-    private void OnConsoleShutdown(EntityUid uid, PowerMonitoringConsoleComponent component, ComponentShutdown args)
+    private void OnConsoleShutdown(EntityUid uid, PowerMonitoringConsoleComponent component, ref ComponentShutdown args) // Pirate: engine event compatibility
     {
         _selectedMonitorGrids.Remove(uid);
     }

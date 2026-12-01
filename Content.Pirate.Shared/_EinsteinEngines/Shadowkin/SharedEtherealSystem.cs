@@ -70,7 +70,7 @@ public abstract class SharedEtherealSystem : EntitySystem
         _physics.SetCollisionLayer(uid, fixture.Key, fixture.Value, (int) CollisionGroup.FlyingMobLayer, fixtures);
     }
 
-    public virtual void OnShutdown(EntityUid uid, EtherealComponent component, ComponentShutdown args)
+    public virtual void OnShutdown(EntityUid uid, EtherealComponent component, ref ComponentShutdown args)
     {
         // DarkSwap: undo the pacification we applied whenever the shadow realm ends
         // for any reason (toggle off, mindbreak, death, etc.). This must not be gated

@@ -1,0 +1,10 @@
+ent-N14WallRockAndesiteCoal =
+    .desc = Жила, багата на кам’яне вугілля.
+ent-N14WallRockAndesiteGold =
+    .desc = Жила, багата на золото.
+ent-N14WallRockAndesiteSteel =
+    .desc = Жила, багата на сталь.
+ent-N14WallRock = скеля
+    .desc = { ent-BaseWall.desc }
+ent-N14WallRockAndesite = андезит
+    .desc = { ent-BaseWall.desc }

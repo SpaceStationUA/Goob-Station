@@ -1,0 +1,10 @@
+ent-SssSpawnerAmmo = спавнер набоїв для «Підозри»
+ent-SssSpawnerUtility = спавнер спорядження для «Підозри»
+ent-SssSpawnerWeapons = спавнер зброї для «Підозри»
+ent-SssWeaponSpawnerMelee = спавнер зброї ближнього бою
+ent-SssWeaponSpawnerPistol = спавнер пістолета
+ent-SssWeaponSpawnerPistolAmmo = спавнер пістолетних набоїв
+ent-SssWeaponSpawnerSMG = спавнер пістолета-кулемета
+ent-SssWeaponSpawnerSMGAmmo = спавнер набоїв до пістолета-кулемета
+ent-SssWeaponSpawnerShotgun = спавнер дробовика
+ent-SssWeaponSpawnerShotgunAmmo = спавнер набоїв до дробовика

@@ -1,0 +1,15 @@
+ent-N14CarpetSingleBase =
+    .desc = Краще, ніж гола підлога.
+ent-N14RugBlue = килимок
+    .desc = Синій килимок сучасного вигляду.
+ent-N14RugBrownFancy =
+    .desc = Вишуканий на вигляд килимок.
+ent-N14RugMat = килимок
+ent-N14RugMatRubberSingle = гумовий килимок
+    .desc = Захисний гумовий килимок на підлогу.
+ent-N14RugMatVulgar1 =
+    .desc = Чарівний килимок на підлогу.
+ent-N14RugRed =
+    .desc = Червоний килимок із візерунком.
+ent-N14RugYellow =
+    .desc = Жовтий килимок із візерунком.
