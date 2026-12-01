@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 using System.IO;
-using Content.Shared._Pirate.Network; // Pirate
 using Lidgren.Network;
 using Robust.Shared.Network;
 using Robust.Shared.Serialization;

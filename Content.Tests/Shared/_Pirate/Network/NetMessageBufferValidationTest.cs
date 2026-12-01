@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System;
-using Content.Shared._Pirate.Network;
 using Content.Shared.Chat;
 using Content.Shared.Eui;
 using Content.Shared.Preferences;
 using Lidgren.Network;
 using NUnit.Framework;
+using Robust.Shared.Network;
 
 namespace Content.Tests.Shared._Pirate.Network;
 
@@ -54,7 +54,7 @@ public sealed class NetMessageBufferValidationTest
     {
         var buffer = CreateBuffer();
         var count = 1 << 30; // Match a runtime count read from the packet, not constant-expression arithmetic.
-        var requiredSize = count * NetMessageBufferExtensions.SizeOfNetEntity;
+        var requiredSize = count * NetMessageExt.SizeOfNetEntity;
         Assert.That(requiredSize, Is.EqualTo(1L << 32));
         Assert.Throws<InvalidOperationException>(() => buffer.AssertAtLeastSize(requiredSize));
     }
