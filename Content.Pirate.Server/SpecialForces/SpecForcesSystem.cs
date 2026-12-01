@@ -54,7 +54,7 @@ public sealed class SpecialForcesSystem : EntitySystem
         SubscribeLocalEvent<SpecialForceComponent, ComponentShutdown>(OnShutdown);
     }
 
-    private void OnShutdown(EntityUid uid, SpecialForceComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, SpecialForceComponent component, ref ComponentShutdown args)
     {
         _actions.RemoveAction(uid, component.BssKey);
     }

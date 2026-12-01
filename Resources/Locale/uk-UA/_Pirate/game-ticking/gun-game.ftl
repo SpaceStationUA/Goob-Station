@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 
-gun-game-title = Gun Game
+gun-game-title = Перегони озброєнь
 gun-game-description = Кожне зараховане вбивство видає наступний комплект зброї. Перемагає той, хто першим пройде всі комплекти.
 gun-game-scoreboard-winner = Перемагає [color=orange]{ $player }[/color]!
 gun-game-scoreboard-header = [bold]Таблиця результатів[/bold]
@@ -40,8 +40,9 @@ ent-WeaponSniperElephant = рушниця на космічних слонів
 tiles-exo-hull = зовнішня обшивка
 stack-exo-hull-floor = плитка зовнішньої обшивки
 ent-FloorTileItemExoHull = плитка зовнішньої обшивки
+    .desc = { ent-FloorTileItemBase.desc }
 
-pirate-gun-game-too-few = Для старту Gun Game щонайменше двоє гравців мають натиснути «Готовий» у лобі.
+pirate-gun-game-too-few = Для старту режиму «{ gun-game-title }» щонайменше двоє гравців мають натиснути «Готовий» у лобі.
 
 ent-GunGameIndustrialLaser = промислові аргон-ціанідні лазери AG435
     .desc = Четверена установка четвертого класу з нелегальними модифікаціями. Саме таке залізо й люблять тутешні умільці.

@@ -13,7 +13,7 @@ public abstract class SpriteOverlaySystem<T> : EntitySystem where T : BaseSprite
         base.Initialize();
         SubscribeLocalEvent<T, AppearanceChangeEvent>((uid, comp, _) => AddOverlay(uid, comp));
         SubscribeLocalEvent<T, ComponentStartup>((uid, comp, _) => AddOverlay(uid, comp));
-        SubscribeLocalEvent<T, ComponentShutdown>((uid, comp, _) => RemoveOverlay(uid, comp));
+        SubscribeLocalEvent<T, ComponentShutdown>((EntityUid uid, T comp, ref ComponentShutdown _) => RemoveOverlay(uid, comp)); // Pirate: engine event compatibility
     }
 
     // comp is separate from ent so that it is possible other entity's component for overlays

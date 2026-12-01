@@ -57,7 +57,7 @@ public abstract partial class ArenaRuleSystem<T> : EntitySystem where T : Compon
         ActiveRule = null;
     }
 
-    private void OnRuleShutdown(EntityUid uid, T component, ComponentShutdown args)
+    private void OnRuleShutdown(EntityUid uid, T component, ref ComponentShutdown args)
     {
         if (ActiveRule?.Owner != uid)
             return;

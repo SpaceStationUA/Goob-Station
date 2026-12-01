@@ -1,0 +1,16 @@
+ent-N14DoorMetalBarSlanted = двері камери
+    .desc = Двері з металевих ґрат.
+ent-N14DoorMetalBlueAltSlanted = сині металеві двері іншого зразка
+ent-N14DoorMetalBlueSlanted = сині металеві двері
+    .desc = Старі сині двері з металу.
+ent-N14DoorMetalBlueWindowSlanted = металеві двері з вікном
+    .desc = Старі сині металеві двері з вікном.
+ent-N14DoorMetalFenceSlanted = хвіртка паркану
+    .desc = Металева хвіртка в паркані.
+ent-N14DoorMetalGrateSlanted = металеві ґратчасті двері
+    .desc = Двері з металевої сітки.
+ent-N14DoorMetalRedSlanted = червоні металеві двері
+    .desc = Старі червоні двері з металу.
+ent-N14DoorWoodSlanted = дерев’яні двері
+    .desc = Двері з дерева.
+ent-N14DoorWoodWhiteSlanted = білі дерев’яні двері

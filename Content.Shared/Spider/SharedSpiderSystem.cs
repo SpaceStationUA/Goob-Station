@@ -25,7 +25,7 @@ public abstract class SharedSpiderSystem : EntitySystem
             _action.AddAction(uid, ref component.BuildingAction, component.BuildingActionProto, uid);
     }
 
-    private void OnShutdown(EntityUid uid, SpiderComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, SpiderComponent component, ref ComponentShutdown args) // Pirate: engine event compatibility
     {
         _action.RemoveAction(uid, component.Action);
         _action.RemoveAction(uid, component.BuildingAction);

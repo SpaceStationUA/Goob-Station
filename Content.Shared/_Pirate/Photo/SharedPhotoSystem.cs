@@ -28,7 +28,7 @@ public abstract partial class SharedPhotoSystem : EntitySystem
         SubscribeLocalEvent<PhotoCameraUserComponent, ComponentShutdown>(OnShutdown);
     }
 
-    protected virtual void OnShutdown(EntityUid uid, PhotoCameraUserComponent component, ComponentShutdown args)
+    protected virtual void OnShutdown(EntityUid uid, PhotoCameraUserComponent component, ref ComponentShutdown args)
     {
         _actionBlockerSystem.UpdateCanMove(uid);
         _alerts.ClearAlert(uid, component.AlertPrototype);

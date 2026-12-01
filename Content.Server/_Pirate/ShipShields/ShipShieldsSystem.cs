@@ -156,7 +156,7 @@ public sealed partial class ShipShieldsSystem : EntitySystem
         }
     }
 
-    private void OnEmitterShutdown(EntityUid uid, ShipShieldEmitterComponent emitter, ComponentShutdown args) // Mono
+    private void OnEmitterShutdown(EntityUid uid, ShipShieldEmitterComponent emitter, ref ComponentShutdown args) // Mono
     {
         ClearShields(emitter);
         emitter.Active = false;

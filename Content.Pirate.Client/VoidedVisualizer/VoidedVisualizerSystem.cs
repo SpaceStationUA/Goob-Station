@@ -38,7 +38,7 @@ public sealed class VoidedVisualizerSystem : EntitySystem
             });
     }
 
-    private void OnComponentShutdown(EntityUid uid, VoidedVisualsComponent component, ComponentShutdown args)
+    private void OnComponentShutdown(EntityUid uid, VoidedVisualsComponent component, ref ComponentShutdown args)
     {
         if (TryComp<SpriteComponent>(uid, out var sprite))
             _sprite.RemovePostShader((uid, sprite), PostShaderId);

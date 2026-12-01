@@ -1,6 +1,6 @@
 - type: tile
   id: InvisibleTile
-  name: invisible tile
+  name: tiles-suspicion-invisible
   baseTurf: Space
   isSubfloor: true
   weather: true

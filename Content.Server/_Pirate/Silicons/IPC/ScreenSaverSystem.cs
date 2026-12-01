@@ -52,7 +52,7 @@ public sealed class ScreenSaverSystem : SharedScreenSaverSystem
         Dirty(uid, component);
     }
 
-    private void OnShutdown(EntityUid uid, ScreenSaverComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, ScreenSaverComponent component, ref ComponentShutdown args)
     {
         _actions.RemoveAction(uid, component.ActionEntity);
     }

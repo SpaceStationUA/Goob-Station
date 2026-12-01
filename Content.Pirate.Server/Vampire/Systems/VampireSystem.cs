@@ -480,7 +480,7 @@ public sealed partial class VampireSystem : EntitySystem
 
     }
 
-    private void OnShutdown(EntityUid uid, VampireComponent comp, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, VampireComponent comp, ref ComponentShutdown args)
     {
         if (TryComp<WeakToHolyComponent>(uid, out var weakToHoly))
         {

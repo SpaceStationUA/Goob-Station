@@ -69,7 +69,7 @@ public sealed class AtmosAlertsComputerSystem : SharedAtmosAlertsComputerSystem
     }
 
     #region Pirate: multiz
-    private void OnConsoleShutdown(EntityUid uid, AtmosAlertsComputerComponent component, ComponentShutdown args)
+    private void OnConsoleShutdown(EntityUid uid, AtmosAlertsComputerComponent component, ref ComponentShutdown args) // Pirate: engine event compatibility
     {
         _selectedMonitorGrids.Remove(uid);
     }

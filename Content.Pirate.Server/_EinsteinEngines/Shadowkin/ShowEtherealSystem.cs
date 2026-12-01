@@ -29,7 +29,7 @@ public sealed class ShowEtherealSystem : EntitySystem
         Toggle(uid, true);
     }
 
-    public void OnShutdown(EntityUid uid, ShowEtherealComponent component, ComponentShutdown args)
+    public void OnShutdown(EntityUid uid, ShowEtherealComponent component, ref ComponentShutdown args)
     {
         Toggle(uid, false);
     }

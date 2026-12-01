@@ -35,7 +35,7 @@ public sealed class VulpkaninJumpSystem : EntitySystem
     private void OnStartup(EntityUid uid, VulpkaninJumpComponent comp, ComponentStartup args) =>
         _actions.AddAction(uid, ref comp.JumpActionEntity, comp.JumpAction);
 
-    private void OnShutdown(EntityUid uid, VulpkaninJumpComponent comp, ComponentShutdown args) =>
+    private void OnShutdown(EntityUid uid, VulpkaninJumpComponent comp, ref ComponentShutdown args) =>
         _actions.RemoveAction(uid, comp.JumpActionEntity);
 
     private void OnJump(EntityUid uid, VulpkaninJumpComponent comp, VulpkaninJumpActionEvent args)

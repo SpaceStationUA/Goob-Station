@@ -76,7 +76,9 @@ uplink-one-shot-knife-desc = Що довше ніж летить, то біль�
 uplink-mango-name = Манго
 uplink-mango-desc = Стигле манго.
 ent-SusTraitorUplinkImplant = імплант аплінка зрадника
+    .desc = { ent-UplinkImplant.desc }
 ent-SusDetectiveUplinkImplant = імплант аплінка детектива
+    .desc = { ent-UplinkImplant.desc }
 
 pirate-ttt-latejoin = Розслідування вже почалося. Ви можете спостерігати до наступного раунду.
 
@@ -87,6 +89,7 @@ ent-SuspicionRadarImplantDetective = радар детектива
 ent-ActionPingRadarImplant = Сканувати радаром
     .desc = Показує поточне положення людей поблизу.
 ent-ClothingHeadsetGreySuspicion = пасажирська гарнітура
+    .desc = { ent-ClothingHeadset.desc }
 ent-ClothingUniformJumpsuitColorWhiteSuspicion = білий комбінезон
     .desc = Звичайний білий комбінезон без знаків розрізнення.
 ent-ClothingBackpackSuspicion = наплічник

@@ -127,7 +127,7 @@ public sealed class BarbellBenchSystem : SharedBarbellBenchSystem
         EnsureOverlay(uid, component);
     }
 
-    private void OnShutdown(EntityUid uid, BarbellBenchComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, BarbellBenchComponent component, ref ComponentShutdown args)
     {
         CancelRep(uid, component, updateAppearance: false);
         _repGenerations.Remove(uid);
@@ -433,7 +433,7 @@ public sealed class BarbellBenchSystem : SharedBarbellBenchSystem
         }
     }
 
-    private void OnPinnedShutdown(EntityUid uid, BarbellPinnedComponent component, ComponentShutdown args)
+    private void OnPinnedShutdown(EntityUid uid, BarbellPinnedComponent component, ref ComponentShutdown args)
     {
         RemComp<ActiveBarbellPinnedComponent>(uid);
     }

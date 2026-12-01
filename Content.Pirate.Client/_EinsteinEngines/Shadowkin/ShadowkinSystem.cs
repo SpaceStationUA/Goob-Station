@@ -40,7 +40,7 @@ public sealed partial class ShadowkinSystem : EntitySystem
         _overlayMan.AddOverlay(_overlay);
     }
 
-    private void Onhutdown(EntityUid uid, ShadowkinComponent component, ComponentShutdown args)
+    private void Onhutdown(EntityUid uid, ShadowkinComponent component, ref ComponentShutdown args)
     {
         if (uid != _playerMan.LocalEntity)
             return;
