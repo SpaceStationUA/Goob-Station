@@ -557,8 +557,10 @@
   - type: Sprite
     state: jetpack
   - type: ModularSuitItemModule
-    handId: jetpack-hand
     item: JetpackBlueModule
+  - type: ModularSuitActionModule
+    action: ToggleJetpackModuleAction
+  - type: ModularSuitJetpackModule
   - type: ModularSuitModule
     tags: [ JetpackSuitModule ]
     modulePart: Torso
@@ -741,8 +743,9 @@
   - type: Sprite
     state: gps
   - type: ModularSuitItemModule
-    handId: gps-hand
     item: BorgHandheldGPSBasic
+  - type: ModularSuitActionModule
+    action: OpenGpsModuleAction
   - type: ModularSuitModule
     verbIcon:
       sprite: *modules-rsi

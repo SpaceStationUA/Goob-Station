@@ -148,6 +148,10 @@ ent-ActivateBurgerDispenserModuleAction = [color=#58c4e8]Активувати д
     .desc = Створює їстівний бургер з енергії костюма. Результат може відрізнятися.
 ent-ActivateTanningModuleAction = [color=#58c4e8]Активувати засмагу[/color]
     .desc = Вмикає ультрафіолетові лампи для безпечної засмаги. Наявність функції "рак шкіри" не доведено.
+ent-ToggleJetpackModuleAction = [color=#58c4e8]Перемкнути джетпак[/color]
+    .desc = Вмикає або вимикає іонний джетпак костюма, що дозволяє рухатися поза станцією.
+ent-OpenGpsModuleAction = [color=#58c4e8]Відкрити GPS[/color]
+    .desc = Відкриває вбудований у костюм GPS.
 ent-ActivateAtrocinatorModuleAction = [color=#58c4e8]Активувати атроцинатор[/color]
     .desc = Активує таємничу сферу з непередбачуваними наслідками. Дивіться під ноги!
 

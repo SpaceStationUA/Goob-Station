@@ -8,7 +8,7 @@ public sealed partial class ModularSuitItemModuleComponent : Component
     [DataField]
     public string ContainerId = "module_item";
 
-    [DataField(required: true)]
+    [DataField]
     public string HandId = string.Empty;
 
     [DataField("item", required: true)]
