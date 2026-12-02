@@ -5,7 +5,7 @@ nuke-component-announcement-unarmed = Самознищення станції п
 nuke-component-announcement-send-codes = Увага! Коди самознищення надіслано на факси керівництва станції.
 nuke-component-doafter-warning = Ви починаєте возитися з дротами та ручками, щоб розмінувати ядерний заряд. Це може зайняти деякий час.
 # Nuke UI
-nuke-user-interface-title = Вибухівка з Ядерним Зарядом
+nuke-user-interface-title = Ядерний заряд
 nuke-user-interface-arm-button = ЗАМІНУВАТИ
 nuke-user-interface-disarm-button = РОЗМІНУВАТИ
 nuke-user-interface-anchor-button = ПРИКРУТИТИ

@@ -114,7 +114,8 @@
 
                     <controls:StripeBack>
                         <PanelContainer>
-                            <Label Text="{Loc 'Controls'}"
+                            <!-- Pirate: use the localized controls heading. -->
+                            <Label Text="{Loc 'ui-info-header-controls'}"
                                    HorizontalExpand="True"
                                    HorizontalAlignment="Center"/>
                         </PanelContainer>

@@ -9,7 +9,11 @@ SPDX-License-Identifier: MIT
         HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="8"/>
         <BoxContainer Orientation="Vertical">
             <Label Name="SongSelected" Text="{Loc 'jukebox-menu-selectedsong'}" />
-            <Label Name="SongName" Text="---" />
+            <!-- Pirate: keep the clock beside the song instead of squeezing the playback buttons. -->
+            <BoxContainer Orientation="Horizontal">
+                <Label Name="SongName" Text="---" HorizontalExpand="True" ClipText="True"/>
+                <Label Name="DurationLabel" Text="00:00 / 00:00"/>
+            </BoxContainer>
             <Slider Name="PlaybackSlider" HorizontalExpand="True" />
         </BoxContainer>
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True"
@@ -23,7 +27,6 @@ SPDX-License-Identifier: MIT
             <!-- Pirate: jukebox records -->
             <Button Name="EjectButton" Text="{Loc 'jukebox-menu-buttoneject'}" Disabled="True"/>
             <!-- End Pirate: jukebox records -->
-            <Label Name="DurationLabel" Text="00:00 / 00:00" HorizontalAlignment="Right" HorizontalExpand="True"/>
         </BoxContainer>
     </BoxContainer>
 </ui:FancyWindow>

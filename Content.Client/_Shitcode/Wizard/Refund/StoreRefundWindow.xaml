@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <BoxContainer Orientation="Vertical" HorizontalExpand="True" SizeFlagsStretchRatio="0.4">
         <Button Name="RefundAllButton" Text="{Loc 'store-refund-window-refund-all'}" HorizontalAlignment="Center" Margin="0 4" />
         <Label Name="NoRefundLabel" Text="{Loc 'store-refund-window-refund-disabled'}" Visible="False" HorizontalAlignment="Center" Margin="0 4" />
-        <LineEdit Name="SearchBar" PlaceHolder="Search" HorizontalExpand="True" Margin="0 4" />
+        <LineEdit Name="SearchBar" PlaceHolder="{Loc window-search-bar-placeholder}" HorizontalExpand="True" Margin="0 4" />
         <ScrollContainer Name="Scroll" VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
             <BoxContainer Name="ButtonContainer" Orientation="Vertical" VerticalExpand="True" SeparationOverride="5">
                 <!-- Refund buttons get added here by code -->

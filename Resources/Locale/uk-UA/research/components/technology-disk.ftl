@@ -5,5 +5,5 @@ tech-disk-examine-more = Там є ще зображення, але вони н
 tech-disk-ui-name = термінал дисків технологій
 tech-disk-ui-total-label = На вибраному сервері є {$amount} очок
 tech-disk-ui-cost-label = Друк кожного диска коштує {$amount} очок
-tech-disk-ui-print-button = Надрукувати Диск
+tech-disk-ui-print-button = Надрукувати диск
 tech-disk-name-format = {$baseName} ({$technology})

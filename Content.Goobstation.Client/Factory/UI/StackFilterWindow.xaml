@@ -6,12 +6,12 @@
         <BoxContainer Orientation="Horizontal" Margin="5">
             <Label Text="{Loc 'stack-filter-min-stack-size'}"/>
             <LineEdit Name="MinEdit" PlaceHolder="1" HorizontalExpand="True" MaxWidth="40"/>
-	        <Button Name="MinConfirmButton" Text="{Loc 'generic-confirm'}" MaxSize="100 50"/>
+	        <Button Name="MinConfirmButton" Text="{Loc 'generic-confirm'}"/>
         </BoxContainer>
         <BoxContainer Orientation="Horizontal" Margin="5">
             <Label Text="{Loc 'stack-filter-stack-chunk-size'}"/>
             <LineEdit Name="SizeEdit" PlaceHolder="1" HorizontalExpand="True" MaxWidth="40"/>
-	        <Button Name="SizeConfirmButton" Text="{Loc 'generic-confirm'}" MaxSize="100 50"/>
+	        <Button Name="SizeConfirmButton" Text="{Loc 'generic-confirm'}"/>
         </BoxContainer>
     </BoxContainer>
 </controls:FancyWindow>

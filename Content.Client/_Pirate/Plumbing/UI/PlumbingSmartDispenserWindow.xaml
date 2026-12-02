@@ -49,7 +49,7 @@
         <PanelContainer StyleClasses="LowDivider" />
         <Label Name="StatusLabel" StyleClasses="WindowFooterText"
                HorizontalAlignment="Center" Margin="0 2 0 0" />
-        <Label StyleClasses="LabelSubText" HorizontalAlignment="Center"
+        <RichTextLabel StyleClasses="LabelSubText" HorizontalExpand="True" Margin="4 0"
                Text="{Loc plumbing-smart-dispenser-hint}" />
     </BoxContainer>
 </DefaultWindow>
