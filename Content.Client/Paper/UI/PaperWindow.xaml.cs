@@ -115,7 +115,11 @@ namespace Content.Client.Paper.UI
             IoCManager.InjectDependencies(this);
             RobustXamlLoader.Load(this);
 
-            ScrollingContents.OnResized += UpdateDrawingLayout; // Pirate: drawings on paper
+            // Pirate: drawings on paper - subscribed once here; UpdateDrawingPreview only refits directly.
+            // The leaf (PaperContent, capped by MaxWidth) drives the doodle size, the scroll
+            // container drives the visible height the doodle has to fit into.
+            PaperContent.OnResized += UpdateDrawingLayout;
+            ScrollingContents.OnResized += UpdateDrawingLayout;
 
             #region Pirate: paperwork tags
             _macroPopupList = new BoxContainer
