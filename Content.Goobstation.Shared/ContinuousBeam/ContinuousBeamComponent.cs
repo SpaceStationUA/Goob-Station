@@ -3,6 +3,7 @@ using Content.Shared.Damage;
 using Content.Shared.Physics;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
+using Robust.Shared.Map;
 using Robust.Shared.Utility;
 
 namespace Content.Goobstation.Shared.ContinuousBeam;
@@ -18,6 +19,10 @@ public sealed partial class ContinuousBeamComponent : Component
 
     [DataField, AutoNetworkedField]
     public Vector2? AimDirection;
+
+    // Pirate: a cross-level shot starts on the adjacent map at the redirected muzzle.
+    [AutoNetworkedField, ViewVariables]
+    public MapCoordinates? RedirectedOrigin;
 
     [DataField, AutoNetworkedField]
     public EntityUid? Target;

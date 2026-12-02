@@ -21,6 +21,7 @@ public abstract partial class SharedContinuousBeamSystem : EntitySystem
     [Dependency] protected SharedTransformSystem Transforms = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedMapSystem _maps = default!; // Pirate: multiz beams
 
     private EntityQuery<MobStateComponent> _mobQuery;
     private EntityQuery<RequireProjectileTargetComponent> _requireTargetQuery;
@@ -64,6 +65,7 @@ public abstract partial class SharedContinuousBeamSystem : EntitySystem
         {
             ent.Comp.Shooter = null;
             ent.Comp.AimDirection = null;
+            ent.Comp.RedirectedOrigin = null; // Pirate: multiz
             ent.Comp.Target = null;
             ent.Comp.ActiveUntil = null;
             ent.Comp.Length = 0f;
@@ -91,6 +93,16 @@ public abstract partial class SharedContinuousBeamSystem : EntitySystem
 
         var (worldPos, worldRot) = Transforms.GetWorldPositionRotation(ent.Owner);
         var mapId = Transform(ent.Owner).MapID;
+        // Pirate: trace collisions on the same layer as the redirected shot.
+        if (beam.RedirectedOrigin is { } redirected)
+        {
+            if (!_maps.MapExists(redirected.MapId))
+                return false;
+
+            worldPos = redirected.Position;
+            mapId = redirected.MapId;
+        }
+
         if (mapId == MapId.Nullspace)
             return false;
 
@@ -156,6 +168,7 @@ public abstract partial class SharedContinuousBeamSystem : EntitySystem
         if (from.MapId != to.MapId || direction.LengthSquared() <= 0.0001f)
             return;
 
+        beam.RedirectedOrigin = from.MapId == Transform(ent).MapID ? null : from; // Pirate: multiz
         beam.AimDirection = Vector2.Normalize(direction);
         beam.Target = CompOrNull<GunComponent>(ent)?.Target;
         beam.ActiveUntil = Timing.CurTime + ent.Comp.KeepAlive;

@@ -79,8 +79,8 @@ public sealed partial class PTLWindow : FancyWindow
         ReserveBar.Value = state.Capacity > 0 ? (float) (state.Charge / state.Capacity) : 0f;
 
         var inputSetpoint = state.InputNumber * state.InputUnit.Multiplier();
-        var wanted = Math.Min(inputSetpoint, Math.Max(0, state.Capacity - state.Charge));
-        var saturation = state.GridSurplus > 0 ? wanted / state.GridSurplus : wanted > 0 ? 1 : 0;
+        // Pirate: use the power the input actually draws, including when charging is disabled.
+        var saturation = state.GridSurplus > 0 ? state.InputPulling / state.GridSurplus : 0;
         SaturationBar.Value = (float) Math.Clamp(saturation, 0, 1);
         SaturationLabel.Text = Loc.GetString("ptl-ui-percent", ("value", saturation));
         SurplusLabel.Text = Loc.GetString("ptl-ui-power", ("power", state.GridSurplus));

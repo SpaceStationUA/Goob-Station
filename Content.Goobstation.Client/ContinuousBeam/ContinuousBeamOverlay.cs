@@ -52,7 +52,8 @@ public sealed partial class ContinuousBeamOverlay : Overlay
                 continue;
 
             Vector2? aim = null;
-            if (beam.AimDirection != null
+            if (beam.RedirectedOrigin == null // Pirate: cross-level aim is already in the target map frame.
+                && beam.AimDirection != null
                 && localEntity != null
                 && beam.Shooter == localEntity
                 && mouse.MapId == args.MapId)

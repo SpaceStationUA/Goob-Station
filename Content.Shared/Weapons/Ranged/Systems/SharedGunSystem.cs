@@ -504,7 +504,10 @@ public abstract partial class SharedGunSystem : EntitySystem
         var overrideEv = new GunShootOverrideEvent(user, ev.Ammo, fromCoordinates, toCoordinates.Value);
         RaiseLocalEvent(gun, ref overrideEv);
         if (overrideEv.Handled)
+        {
+            _zLevelShooting.EndShotOffset(); // Pirate: this shot did not reach the projectile path.
             return true;
+        }
 
         // Shoot confirmed - sounds also played here in case it's invalid (e.g. cartridge already spent).
         Shoot(gun, ev.Ammo, fromCoordinates, toCoordinates.Value, out var userImpulse, user, throwItems: attemptEv.ThrowItems);
