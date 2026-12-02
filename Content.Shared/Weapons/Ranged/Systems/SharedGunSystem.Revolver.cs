@@ -23,6 +23,7 @@ public partial class SharedGunSystem
         SubscribeLocalEvent<RevolverAmmoProviderComponent, ComponentGetState>(OnRevolverGetState);
         SubscribeLocalEvent<RevolverAmmoProviderComponent, ComponentHandleState>(OnRevolverHandleState);
         SubscribeLocalEvent<RevolverAmmoProviderComponent, ComponentInit>(OnRevolverInit);
+        SubscribeLocalEvent<RevolverAmmoProviderComponent, EntRemovedFromContainerMessage>(OnRevolverAmmoRemoved); // Pirate
         SubscribeLocalEvent<RevolverAmmoProviderComponent, TakeAmmoEvent>(OnRevolverTakeAmmo);
         SubscribeLocalEvent<RevolverAmmoProviderComponent, GetVerbsEvent<AlternativeVerb>>(OnRevolverVerbs);
         SubscribeLocalEvent<RevolverAmmoProviderComponent, InteractUsingEvent>(OnRevolverInteractUsing);
@@ -60,14 +61,50 @@ public partial class SharedGunSystem
             args.Handled = true;
     }
 
+    // Pirate: cartridges can be removed or destroyed independently of the cylinder.
+    private void OnRevolverAmmoRemoved(Entity<RevolverAmmoProviderComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (Timing.ApplyingState || args.Container != ent.Comp.AmmoContainer || TerminatingOrDeleted(ent))
+            return;
+
+        var index = ent.Comp.AmmoSlots.IndexOf(args.Entity);
+        if (index < 0)
+            return;
+
+        ent.Comp.AmmoSlots[index] = null;
+        ent.Comp.Chambers[index] = null;
+        UpdateAmmoCount(ent);
+        UpdateRevolverAppearance(ent);
+        Dirty(ent);
+    }
+
     private void OnRevolverGetState(Entity<RevolverAmmoProviderComponent> ent, ref ComponentGetState args)
     {
-        args.State = new RevolverAmmoProviderComponentState
+        var state = new RevolverAmmoProviderComponentState
         {
             CurrentIndex = ent.Comp.CurrentIndex,
-            AmmoSlots = GetNetEntityList(ent.Comp.AmmoSlots),
-            Chambers = ent.Comp.Chambers,
+            AmmoSlots = new(ent.Comp.AmmoSlots.Count),
+            Chambers = (bool?[]) ent.Comp.Chambers.Clone(),
         };
+
+        // Pirate: keep chamber positions when an old slot points to a missing cartridge.
+        for (var i = 0; i < ent.Comp.AmmoSlots.Count; i++)
+        {
+            if (ent.Comp.AmmoSlots[i] is { } slot)
+            {
+                if (TryGetNetEntity(slot, out var netSlot))
+                {
+                    state.AmmoSlots.Add(netSlot);
+                    continue;
+                }
+
+                state.Chambers[i] = null;
+            }
+
+            state.AmmoSlots.Add(null);
+        }
+
+        args.State = state;
     }
 
     private void OnRevolverHandleState(Entity<RevolverAmmoProviderComponent> ent, ref ComponentHandleState args)
@@ -129,7 +166,8 @@ public partial class SharedGunSystem
                 return false;
             }
 
-            for (var i = 0; i < ent.Comp.Capacity; i++)
+            var loaded = false; // Pirate: report success only for rounds that entered the cylinder.
+            for (var i = 0; i < ent.Comp.Capacity && ev.Ammo.Count > 0; i++)
             {
                 var index = (ent.Comp.CurrentIndex + i) % ent.Comp.Capacity;
 
@@ -148,15 +186,18 @@ public partial class SharedGunSystem
                     continue;
                 }
 
-                ent.Comp.AmmoSlots[index] = ammoEnt.Value;
-                Containers.Insert(ammoEnt.Value, ent.Comp.AmmoContainer);
-                SetChamber(ent, ammoEnt.Value, index);
-
-                if (ev.Ammo.Count == 0)
-                    break;
+                if (Containers.Insert(ammoEnt.Value, ent.Comp.AmmoContainer)) // Pirate
+                {
+                    ent.Comp.AmmoSlots[index] = ammoEnt.Value;
+                    SetChamber(ent, ammoEnt.Value, index);
+                    loaded = true;
+                }
             }
 
             DebugTools.Assert(ammo.Count == 0);
+            if (!loaded)
+                return false;
+
             UpdateRevolverAppearance(ent);
             UpdateAmmoCount(ent);
             Dirty(ent);
@@ -177,8 +218,10 @@ public partial class SharedGunSystem
                 continue;
             }
 
+            if (!Containers.Insert(insertEnt, ent.Comp.AmmoContainer)) // Pirate
+                return false;
+
             ent.Comp.AmmoSlots[index] = insertEnt;
-            Containers.Insert(insertEnt, ent.Comp.AmmoContainer);
             SetChamber(ent, insertEnt, index);
             Audio.PlayPredicted(ent.Comp.SoundInsert, ent, user);
             Popup(Loc.GetString("gun-revolver-insert"), ent, user);
@@ -310,12 +353,16 @@ public partial class SharedGunSystem
             }
             else
             {
+                if (!TerminatingOrDeleted(slot.Value) && ent.Comp.AmmoContainer.Contains(slot.Value)) // Pirate
+                {
+                    if (!Containers.Remove(slot.Value, ent.Comp.AmmoContainer))
+                        continue;
+
+                    EjectCartridge(rand, user, slot.Value); // Trauma - predicted
+                }
+
                 ent.Comp.AmmoSlots[i] = null;
-                Containers.Remove(slot.Value, ent.Comp.AmmoContainer);
                 ent.Comp.Chambers[i] = null;
-
-                EjectCartridge(rand, user, slot.Value); // Trauma - predicted
-
                 anyEmpty = true;
             }
         }
@@ -372,9 +419,17 @@ public partial class SharedGunSystem
             EntityUid? ammoEnt = null;
 
             // Get contained entity if it exists.
-            if (ent.Comp.AmmoSlots[index] != null)
+            if (ent.Comp.AmmoSlots[index] is { } slot)
             {
-                ammoEnt = ent.Comp.AmmoSlots[index]!;
+                // Pirate: an old or externally edited cylinder may already contain a stale slot.
+                if (TerminatingOrDeleted(slot) || !ent.Comp.AmmoContainer.Contains(slot))
+                {
+                    ent.Comp.AmmoSlots[index] = null;
+                    ent.Comp.Chambers[index] = null;
+                    continue;
+                }
+
+                ammoEnt = slot;
                 ent.Comp.Chambers[index] = false;
             }
             // Try to spawn a round if it's available.
@@ -385,8 +440,12 @@ public partial class SharedGunSystem
                     // Pretend it's always been there.
                     // <Trauma> - predicted
                     ammoEnt = PredictedSpawnAtPosition(ent.Comp.FillPrototype, args.Coordinates);
+                    if (!Containers.Insert(ammoEnt.Value, ent.Comp.AmmoContainer)) // Pirate
+                    {
+                        PredictedQueueDel(ammoEnt.Value);
+                        continue;
+                    }
                     ent.Comp.AmmoSlots[index] = ammoEnt;
-                    Containers.Insert(ammoEnt.Value, ent.Comp.AmmoContainer);
                     // </Trauma>
 
                     ent.Comp.Chambers[index] = false;

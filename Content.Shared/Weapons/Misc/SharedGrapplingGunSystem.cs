@@ -39,6 +39,7 @@ public abstract partial class SharedGrapplingGunSystem : EntitySystem // Pirate
         base.Initialize();
         SubscribeLocalEvent<GrapplingProjectileComponent, ProjectileEmbedEvent>(OnGrappleCollide);
         SubscribeLocalEvent<GrapplingProjectileComponent, JointRemovedEvent>(OnGrappleJointRemoved);
+        SubscribeLocalEvent<GrapplingProjectileComponent, EntityTerminatingEvent>(OnHookTerminating); // Pirate
         SubscribeLocalEvent<CanWeightlessMoveEvent>(OnWeightlessMove);
         SubscribeAllEvent<RequestGrapplingReelMessage>(OnGrapplingReel);
 
@@ -53,6 +54,18 @@ public abstract partial class SharedGrapplingGunSystem : EntitySystem // Pirate
     {
         if (_netManager.IsServer)
             QueueDel(uid);
+    }
+
+    private void OnHookTerminating(Entity<GrapplingProjectileComponent> ent, ref EntityTerminatingEvent args)
+    {
+        if (_netManager.IsClient || !TryComp<JointVisualsComponent>(ent, out var visuals) ||
+            visuals.Target is not { } gun || !TryComp<GrapplingGunComponent>(gun, out var grappling) ||
+            grappling.Projectile != ent.Owner)
+            return;
+
+        // Pirate: a broken hook still needs cycling. Null means the gun is already ready to fire again.
+        grappling.Projectile = EntityUid.Invalid;
+        Dirty(gun, grappling);
     }
 
     private void OnGrapplingShot(EntityUid uid, GrapplingGunComponent component, ref GunShotEvent args)
@@ -136,6 +149,7 @@ public abstract partial class SharedGrapplingGunSystem : EntitySystem // Pirate
         DeleteProjectile(projectile);
 
         component.Projectile = null;
+        Dirty(uid, component); // Pirate: cycling also changes the gun when it was not reeling.
         SetReeling(uid, component, false, args.User);
         _gun.ChangeBasicEntityAmmoCount(uid, 1);
 

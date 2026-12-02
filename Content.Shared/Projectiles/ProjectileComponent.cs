@@ -6,19 +6,20 @@ using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Physics.Dynamics;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization; // Pirate
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 using System.Numerics;
 using Robust.Shared.Map; // Goobstation
 
 namespace Content.Shared.Projectiles;
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent] // Pirate: ProjectileStateSystem handles references that can outlive their source.
 public sealed partial class ProjectileComponent : Component
 {
     /// <summary>
     ///     The angle of the fired projectile.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField]
     public Angle Angle;
 
     /// <summary>
@@ -30,19 +31,19 @@ public sealed partial class ProjectileComponent : Component
     /// <summary>
     ///     User that shot this projectile.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField]
     public EntityUid? Shooter;
 
     /// <summary>
     ///     Weapon used to shoot.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField]
     public EntityUid? Weapon;
 
     /// <summary>
     ///     The projectile spawns inside the shooter most of the time, this prevents entities from shooting themselves.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField]
     public bool IgnoreShooter = true;
 
     /// <summary>
@@ -115,7 +116,6 @@ public sealed partial class ProjectileComponent : Component
     [DataField(customTypeSerializer: typeof(FlagSerializer<CollisionMask>))]
     public int NoPenetrateMask = 0;
 
-    [AutoNetworkedField] // Trauma - networked for prediction
     // Pirate: keep hit history valid even when a target is deleted before the next PVS update.
     public List<NetEntity> IgnoredEntities = new();
 
@@ -126,4 +126,15 @@ public sealed partial class ProjectileComponent : Component
     // Pirate: Omu's .30 long rifle ammunition carries its own speed multiplier.
     [DataField]
     public FixedPoint2 ProjectileSpeedModifier = 1f;
+
+    // Pirate: preserve the generated state's name and fields for existing replays.
+    [Serializable, NetSerializable]
+    public sealed class ProjectileComponent_AutoState : IComponentState
+    {
+        public Angle Angle;
+        public NetEntity? Shooter;
+        public NetEntity? Weapon;
+        public bool IgnoreShooter;
+        public List<NetEntity> IgnoredEntities = default!;
+    }
 }
