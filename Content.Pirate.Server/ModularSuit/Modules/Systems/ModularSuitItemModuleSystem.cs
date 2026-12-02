@@ -37,6 +37,8 @@ public sealed partial class ModularSuitItemModuleSystem : EntitySystem
         }
         else
         {
+            EnsureComp<ModularSuitModuleItemComponent>(item);
+
             var ev = new ModularSuitModuleItemCreatedEvent(ent.Owner);
             RaiseLocalEvent(item, ref ev);
         }
