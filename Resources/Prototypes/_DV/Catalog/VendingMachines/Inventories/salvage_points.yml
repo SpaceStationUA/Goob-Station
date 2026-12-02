@@ -44,6 +44,8 @@
     cost: 600
   - id: MedkitBurnFilled
     cost: 600
+  - id: GPSSuitModule # Pirate: salvage modsuit modules
+    cost: 600 # Pirate: salvage modsuit modules
   - id: DoubleEmergencyOxygenTankFilled
     cost: 650
   - id: DoubleEmergencyNitrogenTankFilled
@@ -81,12 +83,20 @@
     cost: 1150
   - id: PKAUpgradeDamage
     cost: 1200
+  - id: OreBagSuitModule # Pirate: salvage modsuit modules
+    cost: 1200 # Pirate: salvage modsuit modules
+  - id: MagnetSuitModule # Pirate: salvage modsuit modules
+    cost: 1200 # Pirate: salvage modsuit modules
   - id: ClothingBackpackDuffelSalvageConscription
     cost: 1250
+  - id: DrillSuitModule # Pirate: salvage modsuit modules
+    cost: 1400 # Pirate: salvage modsuit modules
   - id: LuxuryMedipen
     cost: 1500
   - id: WeaponPlasmaCutter
     cost: 1500
+  - id: HolsterSuitModule # Pirate: salvage modsuit modules
+    cost: 1500 # Pirate: salvage modsuit modules
   - id: BorgModuleAdvancedMining
     cost: 2000
   - id: ClothingHandsGlovesCombat
@@ -114,12 +124,24 @@
     cost: 3000
   - id: ClothingEyesNightVisionGoggles
     cost: 3500
+  - id: MagnetAdvancedSuitModule # Pirate: salvage modsuit modules
+    cost: 3500 # Pirate: salvage modsuit modules
   - id: MiningDrillDiamond
     cost: 4000 #Mostly for flexing
+  #region Pirate: salvage modsuit modules
+  - id: NightVisorSuitModule
+    cost: 4000
+  - id: ArmorBossterSuitModule
+    cost: 4000
+  - id: JetpackAdvancedSuitModule
+    cost: 4500
+  #endregion Pirate: salvage modsuit modules
   - id: ClothingModularControllerMiningPreassembled # Pirate
     cost: 5000
   - id: ClothingModularControllerAsteroidPreassembled # Pirate
     cost: 6000
+  - id: ProjectileDampenerSuitModule # Pirate: salvage modsuit modules
+    cost: 8000 # Pirate: salvage modsuit modules
   - id: ClothingNeckEnsembleSalvager #Earn. It.
     cost: 10000
   - id: CrateCargoClarkeAssembly
