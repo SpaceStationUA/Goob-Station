@@ -8,20 +8,18 @@ SPDX-License-Identifier: MIT
     xmlns:ui="clr-namespace:Content.Client.MassMedia.Ui"
     xmlns:graphics="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
     Title="{Loc 'news-write-ui-default-title'}"
-    MinSize="348 443"
-    SetSize="348 443">
+    MinSize="420 340"
+    SetSize="480 440">
 
-    <ui:ArticleEditorPanel Name="ArticleEditorPanel" HorizontalAlignment="Left" VerticalExpand="True"
-                           MinWidth="410" MinHeight="370" Margin="0 0 0 30" Access="Public" Visible="False"/>
-
-    <BoxContainer Orientation="Vertical" VerticalExpand="True">
+    <!-- Pirate: open the list and editor in the same window at every UI scale. -->
+    <BoxContainer Name="ArticleListPanel" Orientation="Vertical" VerticalExpand="True">
         <Control VerticalExpand="True" HorizontalExpand="True" Margin="10 10 10 0">
             <PanelContainer Name="MainPanel" HorizontalExpand="False" VerticalExpand="True">
                 <PanelContainer.PanelOverride>
                     <graphics:StyleBoxFlat BackgroundColor="#202023" />
                 </PanelContainer.PanelOverride>
             </PanelContainer>
-            <ScrollContainer Name="ArticleListScrollbar" HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="True">
+            <ScrollContainer Name="ArticleListScrollbar" HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="False">
                 <BoxContainer Name="ArticlesContainer" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="6 6 6 6">
                 </BoxContainer>
             </ScrollContainer>
@@ -46,4 +44,5 @@ SPDX-License-Identifier: MIT
             </BoxContainer>
         </Control>
     </BoxContainer>
+    <ui:ArticleEditorPanel Name="ArticleEditorPanel" Access="Public" Visible="False"/>
 </controls:FancyWindow>

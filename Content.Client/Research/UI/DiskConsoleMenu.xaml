@@ -30,7 +30,6 @@ SPDX-License-Identifier: MIT
                 <Button
                     Name="PrintButton"
                     Text="{Loc 'tech-disk-ui-print-button'}"
-                    MaxWidth="120"
                     HorizontalAlignment="Center"
                     VerticalExpand="False">
                 </Button>

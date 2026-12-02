@@ -35,7 +35,8 @@
                             </PanelContainer.PanelOverride>
                             <BoxContainer Orientation="Vertical" Margin="5 5">
                                 <Label Text="{Loc 'gps-window-gps-position-label'}" HorizontalAlignment="Center" />
-                                <Label Name="GpsPositionLabel" Text="{Loc 'gps-window-position-unknown'}" HorizontalAlignment="Center" />
+                                <!-- Pirate: use the same empty position as the tracking panel. -->
+                                <Label Name="GpsPositionLabel" Text="{Loc 'gps-window-position-none'}" HorizontalAlignment="Center" />
                             </BoxContainer>
                         </PanelContainer>
 

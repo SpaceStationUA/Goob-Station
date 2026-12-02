@@ -11,14 +11,15 @@ SPDX-License-Identifier: MIT
         <BoxContainer Orientation="Horizontal">
             <Label Text="{Loc 'cargo-pallet-menu-appraisal-label'}"
                    StyleClasses="LabelKeyText" />
+            <!-- Pirate: the first appraisal supplies the amounts. -->
             <Label Name="AppraisalLabel"
-                   Text="{Loc 'cargo-pallet-menu-no-goods-text'}" />
+                   Text="—" />
         </BoxContainer>
         <BoxContainer Orientation="Horizontal">
             <Label Text="{Loc 'cargo-pallet-menu-count-label'}"
                    StyleClasses="LabelKeyText" />
             <Label Name="CountLabel"
-                   Text="{Loc 'cargo-pallet-menu-no-goods-text'}" />
+                   Text="—" />
         </BoxContainer>
         <Button Name="AppraiseButton"
                 Text="{Loc 'cargo-pallet-appraise-button'}"/>
