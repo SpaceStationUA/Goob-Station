@@ -403,6 +403,7 @@ public sealed partial class NanoChatCartridgeSystem : EntitySystem
         _adminLogger.Add(LogType.Chat,
             LogImpact.Low,
             $"{ToPrettyString(msg.Actor):user} sent NanoChat message to {recipientsText}: {content}{attachmentText}{(deliveryFailed ? " [DELIVERY FAILED]" : "")}"); // Pirate: camera (nanochat gallery)
+        LogPdaChatMessage(msg.Actor, card, msg.RecipientNumber.Value, recipients, msg.Content, attachment?.FileName, deliveryFailed); // Pirate: pda chat log
 
         var msgEv = new NanoChatMessageReceivedEvent(card);
         RaiseLocalEvent(ref msgEv);

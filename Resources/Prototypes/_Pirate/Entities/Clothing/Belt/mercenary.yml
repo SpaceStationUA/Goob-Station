@@ -53,3 +53,15 @@
       amount: 3
     - id: MagazineBoxMagnum
       amount: 3
+
+- type: entity
+  parent: ClothingBeltMercWebbing
+  id: ClothingBeltMercWebbingSniperFilled
+  suffix: Sniper, Filled
+  components:
+  - type: StorageFill
+    contents:
+    - id: MagazineAntiMateriel
+      amount: 4
+    - id: MagazineBoxAntiMaterielExtended
+      amount: 2

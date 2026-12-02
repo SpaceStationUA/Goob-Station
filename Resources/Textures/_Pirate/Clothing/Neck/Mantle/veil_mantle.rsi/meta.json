@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Recolour of _Goobstation/Clothing/Neck/Mantle/bsomantle.rsi (taken from https://discord.com/channels/1202734573247795300/1282475354723713080/1282475354723713080) onto the mercenary palette of _Goobstation/Clothing/Uniforms/Jumpsuit/Syndicate/mercenary.rsi and Clothing/Belt/mercwebbing.rsi. Recoloured by CyberLanos (GitHub)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "equipped-NECK",
+      "directions": 4
+    },
+    {
+      "name": "equipped-NECK-vox",
+      "directions": 4
+    }
+  ]
+}

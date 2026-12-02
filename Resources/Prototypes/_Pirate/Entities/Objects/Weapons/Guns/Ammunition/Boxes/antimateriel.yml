@@ -1,0 +1,6 @@
+# Sniper kit only. Keep this box out of vendors, lathes and uplinks.
+- type: entity
+  parent: MagazineBoxAntiMaterielBig
+  id: MagazineBoxAntiMaterielExtended
+  name: extended ammunition box (.60 anti-materiel)
+  description: A long cardboard box packed tight with .60 anti-materiel rounds.

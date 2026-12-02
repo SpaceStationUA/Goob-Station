@@ -11,7 +11,8 @@
     gloves: ClothingHandsGlovesColorYellow
     outerClothing: ClothingOuterWizard
     shoes: ClothingShoesWizard
-  #   id: AgentIDCard
+    # Keep the account on a card with no access.
+    id: PirateMageIDCard
   #   ears: ClothingHeadsetGrey
   #   pocket1: SpiderCharge
   #   pocket2: PinpointerStation

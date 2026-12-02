@@ -59,6 +59,14 @@ public sealed partial class ActivateAtrocinatorModuleEvent : InstantActionEvent
 
 public sealed partial class ActivateTanningModuleEvent : InstantActionEvent { }
 
+public sealed partial class ToggleJetpackModuleEvent : InstantActionEvent { }
+
+public sealed partial class OpenItemModuleUiEvent : InstantActionEvent
+{
+    [DataField(required: true)]
+    public Enum Key = default!;
+}
+
 [Serializable, NetSerializable]
 public sealed partial class ModuleGrabberDoAfterEvent : SimpleDoAfterEvent;
 

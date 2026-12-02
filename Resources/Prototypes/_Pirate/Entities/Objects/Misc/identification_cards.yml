@@ -233,3 +233,13 @@
     - state: idmantis # Pirate: use the existing local Mantis ID icon instead of porting DV job icons.
   - type: PresetIdCard
     job: ForensicMantis
+
+- type: entity
+  parent: IDCardStandard
+  id: PirateMageIDCard
+  name: mage ID card
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - state: idvisitor

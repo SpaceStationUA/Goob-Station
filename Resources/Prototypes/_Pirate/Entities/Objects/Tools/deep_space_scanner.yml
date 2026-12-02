@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: entity
-  id: HandHeldDeepSpaceScanner
+  abstract: true
+  id: BaseHandHeldDeepSpaceScanner
   parent: HandHeldMassScanner
-  name: '"Echo" void tracker'
-  description: A security tracker, for people who think open space is a good place to hide.
   components:
   - type: Item
     sprite: _Pirate/Objects/Tools/deep_space_scanner.rsi
@@ -39,8 +38,28 @@
     drawRate: 1
     useCharge: 0 # Draw while the radar is open; opening it costs no charge.
   - type: DeepSpaceScanner
+  - type: StaticPrice
+    price: 400
+
+- type: entity
+  id: HandHeldDeepSpaceScanner
+  parent: BaseHandHeldDeepSpaceScanner
+  name: '"Echo" void tracker'
+  description: A security tracker, for people who think open space is a good place to hide.
+  components:
   - type: AlertLevelRestricted
     requirement:
       minimum: blue
-  - type: StaticPrice
-    price: 400
+
+- type: entity
+  id: HandHeldDeepSpaceScannerMerc
+  parent: BaseHandHeldDeepSpaceScanner
+  name: '"Echo" void tracker mk. II'
+  description: A void tracker in olive drab, its security markings scraped off.
+  components:
+  - type: Item
+    sprite: _Pirate/Objects/Tools/deep_space_scanner_merc.rsi
+  - type: Sprite
+    sprite: _Pirate/Objects/Tools/deep_space_scanner_merc.rsi
+  - type: DeepSpaceScanner
+    range: 150

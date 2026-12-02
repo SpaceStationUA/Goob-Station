@@ -15,3 +15,6 @@
     # Pirate: skill chips end
     - type: Loadout
       prototypes: [ MercenaryGear ]
+    # Match nuke operative cash.
+    - type: StartingBankBalance
+      balance: 1000

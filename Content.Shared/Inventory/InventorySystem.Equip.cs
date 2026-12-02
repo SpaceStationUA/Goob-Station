@@ -3,6 +3,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Armor;
 using Content.Shared.Clothing.Components;
+using Content.Shared.Clothing.EntitySystems; // Pirate: veil hood
 using Content.Shared.DoAfter;
 using Content.Shared.Hands;
 using Content.Shared.Hands.Components;
@@ -35,6 +36,7 @@ public abstract partial class InventorySystem
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly EntityWhitelistSystem _whitelistSystem = default!;
     [Dependency] private readonly SharedStrippableSystem _strippable = default!;
+    [Dependency] private readonly ToggleableClothingSystem _toggleableClothing = default!; // Pirate: veil hood
 
     public static readonly ProtoId<ItemSizePrototype> PocketableItemSize = "Small"; // Goobstation - make it public
 
@@ -96,6 +98,9 @@ public abstract partial class InventorySystem
         // unequip the item.
         if (itemUid != null)
         {
+            if (_toggleableClothing.TryStowAttached(actor, itemUid.Value)) // Pirate: veil hood
+                return; // Pirate: veil hood
+
             if (!TryUnequip(actor, ev.Slot, out var item, predicted: true, inventory: inventory, checkDoafter: true, triggerHandContact: true))
                 return;
 

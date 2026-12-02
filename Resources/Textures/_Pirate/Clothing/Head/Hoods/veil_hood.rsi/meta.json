@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Recolour of Clothing/Head/Hoods/goliathcloak.rsi (taken from tgstation PR https://github.com/tgstation/tgstation/pull/27537, original sprite by TechnoAlchemisto (https://github.com/TechnoAlchemisto), modified by FantasticFwoosh (https://github.com/FantasticFwoosh)) onto the mercenary palette of _Goobstation/Clothing/Uniforms/Jumpsuit/Syndicate/mercenary.rsi. Recoloured by CyberLanos (GitHub)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "equipped-HELMET",
+      "directions": 4
+    },
+    {
+      "name": "equipped-HELMET-vulpkanin",
+      "directions": 4
+    }
+  ]
+}

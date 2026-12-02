@@ -69,12 +69,19 @@ public sealed class JetpackSystem : SharedJetpackSystem
     {
         var uidXform = Transform(uid);
         // Don't show particles unless the user is moving.
-        if (Container.TryGetContainingContainer((uid, uidXform, null), out var container) &&
-            TryComp<PhysicsComponent>(container.Owner, out var body) &&
+        #region Pirate: modsuit jetpack module
+        // The module does not move; use the wearer's speed when available.
+        EntityUid? mover = CompOrNull<JetpackComponent>(uid)?.JetpackUser;
+        if (mover == null && Container.TryGetContainingContainer((uid, uidXform, null), out var container))
+            mover = container.Owner;
+
+        if (mover != null &&
+            TryComp<PhysicsComponent>(mover, out var body) &&
             body.LinearVelocity.LengthSquared() < 1f)
         {
             return;
         }
+        #endregion Pirate: modsuit jetpack module
 
         var coordinates = uidXform.Coordinates;
         var gridUid = _transform.GetGrid(coordinates);

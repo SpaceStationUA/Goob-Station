@@ -1,7 +1,7 @@
 - type: entity
   id: MercUndeterminedClass
   name: mercenary specialization requisition
-  description: Choose one mercenary specialization. Assault provides weapon requisitions, while Medic, Recon, Augment and Vanguard provide specialized equipment.
+  description: Choose one mercenary specialization. Assault provides weapon requisitions, while Medic, Recon, Augment, Vanguard and Sniper provide specialized equipment.
   parent: [ BaseItem, BaseSetSelector ]
   components:
   - type: Sprite
@@ -14,6 +14,7 @@
     - MercReconSet
     - MercAugmentSet
     - MercVanguardSet
+    - MercSniperSet
     maxSelectedSets: 1
 
 - type: entity

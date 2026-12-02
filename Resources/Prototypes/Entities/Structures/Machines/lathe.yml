@@ -718,6 +718,15 @@
     - ClothingCasualJumpsuits
     - ClothingCommandSummer
     - ClothingSecurityHoSSheriff # Pirate: sheriff outfit
+    #region Pirate: uniform printer
+    - PirateClothingCommand
+    - PirateClothingCargo
+    - PirateClothingEngineering
+    - PirateClothingMedical
+    - PirateClothingScience
+    - PirateClothingSecurity
+    - PirateClothingService
+    #endregion Pirate: uniform printer
   - type: EmagLatheRecipes
     emagStaticPacks:
     - ClothingCentComm

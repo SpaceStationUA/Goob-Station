@@ -22,3 +22,5 @@ records-log-print-title-psionics = Psionics history
 records-log-print-title-crew = Personnel history
 records-log-print-more = ...and { $count } older entries that did not fit.
 records-log-add-note-confirm = Add
+
+records-locked-popup = Records cannot be changed in this game mode.

@@ -17,4 +17,7 @@ public sealed partial class PirateVars
     /// </summary>
     public static readonly CVarDef<bool> RoundEndIsOOCVote =
         CVarDef.Create("pirate.round_end_is_ooc_vote", true, CVar.SERVERONLY);
+
+    public static readonly CVarDef<int> BlueshiftShuttleVoteTime =
+        CVarDef.Create("pirate.blueshift_shuttle_vote_time", 150, CVar.SERVERONLY);
 }

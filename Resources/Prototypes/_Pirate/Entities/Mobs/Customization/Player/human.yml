@@ -16,6 +16,9 @@
     randomizeName: false
   - type: Loadout
     prototypes: [MageGear]
+  # Match nuke operative cash.
+  - type: StartingBankBalance
+    balance: 1000
   - type: NpcFactionMember
     factions:
     - Wizard

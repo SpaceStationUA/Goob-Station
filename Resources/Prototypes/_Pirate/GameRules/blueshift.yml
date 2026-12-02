@@ -762,3 +762,11 @@
   - type: SelectedGameRules
     scheduledGameRules: !type:NestedSelector
       tableId: BlueshiftEventsTable
+
+- type: entity
+  id: BlueshiftShuttleVote
+  parent: BaseGameRule
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ShuttleVoteRule
+    firstVoteCVar: pirate.blueshift_shuttle_vote_time

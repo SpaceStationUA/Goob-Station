@@ -1,0 +1,1197 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Restricted loadout items and combat gear are excluded.
+
+- type: latheRecipe
+  abstract: true
+  parent: BaseNeckClothingRecipe
+  id: PirateBaseCommandNeckClothingRecipe
+  categories:
+  - Neck
+  - Command
+  materials:
+    Cloth: 200
+    Durathread: 100
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryCaptain
+  result: ClothingUniformJumpsuitMilitaryCaptain
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryHoP
+  result: ClothingUniformJumpsuitMilitaryHoP
+
+- type: latheRecipe
+  parent: BaseCommandHatRecipe
+  id: ClothingHeadHatBunnyearsCaptain
+  result: ClothingHeadHatBunnyearsCaptain
+
+- type: latheRecipe
+  parent: BaseCommandHatRecipe
+  id: ClothingHeadHatBunnyearsHOP
+  result: ClothingHeadHatBunnyearsHOP
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingNeckCloakCap
+  result: ClothingNeckCloakCap
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingNeckCloakCapFormal
+  result: ClothingNeckCloakCapFormal
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingNeckCloakHop
+  result: ClothingNeckCloakHop
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtSalvageSpecialist
+  result: ClothingUniformJumpskirtSalvageSpecialist
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtShaftMiner
+  result: ClothingUniformJumpskirtShaftMiner
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryCargo
+  result: ClothingUniformJumpsuitMilitaryCargo
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryMailCarrier
+  result: ClothingUniformJumpsuitMilitaryMailCarrier
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryQM
+  result: ClothingUniformJumpsuitMilitaryQM
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitarySalvageSpecialist
+  result: ClothingUniformJumpsuitMilitarySalvageSpecialist
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryShaftMiner
+  result: ClothingUniformJumpsuitMilitaryShaftMiner
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformMailCarrier
+  result: ClothingUniformMailCarrier
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformOverallsCargo
+  result: ClothingUniformOverallsCargo
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformOverallsSalvageSpecialist
+  result: ClothingUniformOverallsSalvageSpecialist
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformOverallsShaftMiner
+  result: ClothingUniformOverallsShaftMiner
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformSkirtMailCarrier
+  result: ClothingUniformSkirtMailCarrier
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadBandBrown
+  result: ClothingHeadBandBrown
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBeanieBlackAbsurd
+  result: ClothingHeadHatBeanieBlackAbsurd
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBeanieBlackWithPinAbsurd
+  result: ClothingHeadHatBeanieBlackWithPinAbsurd
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBeanieKhakiAbsurd
+  result: ClothingHeadHatBeanieKhakiAbsurd
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsCargo
+  result: ClothingHeadHatBunnyearsCargo
+
+- type: latheRecipe
+  parent: BaseCommandHatRecipe
+  id: ClothingHeadHatBunnyearsQM
+  result: ClothingHeadHatBunnyearsQM
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatCargosoft
+  result: ClothingHeadHatCargosoft
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatFlatcapBartenderOrion
+  result: ClothingHeadHatFlatcapBartenderOrion
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadMailCarrier
+  result: ClothingHeadMailCarrier
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterWinterCoatMail
+  result: ClothingOuterWinterCoatMail
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingNeckCloakQm
+  result: ClothingNeckCloakQm
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtAtmos
+  result: ClothingUniformJumpskirtAtmos
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtColorYellow
+  result: ClothingUniformJumpskirtColorYellow
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitAtmos
+  result: ClothingUniformJumpsuitAtmos
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitAtmosCasual
+  result: ClothingUniformJumpsuitAtmosCasual
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitColorYellow
+  result: ClothingUniformJumpsuitColorYellow
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitEngineeringHazard
+  result: ClothingUniformJumpsuitEngineeringHazard
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryAtmospherics
+  result: ClothingUniformJumpsuitMilitaryAtmospherics
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryEngineering
+  result: ClothingUniformJumpsuitMilitaryEngineering
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryEngineeringChief
+  result: ClothingUniformJumpsuitMilitaryEngineeringChief
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsAtmos
+  result: ClothingHeadHatBunnyearsAtmos
+
+- type: latheRecipe
+  parent: BaseCommandHatRecipe
+  id: ClothingHeadHatBunnyearsCE
+  result: ClothingHeadHatBunnyearsCE
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsEngineers
+  result: ClothingHeadHatBunnyearsEngineers
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterVestHazard
+  result: ClothingOuterVestHazard
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingNeckCloakGreenCe
+  result: ClothingNeckCloakGreenCe
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingNeckCloakWhiteCe
+  result: ClothingNeckCloakWhiteCe
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtColorWhite
+  result: ClothingUniformJumpskirtColorWhite
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtPsychologist
+  result: ClothingUniformJumpskirtPsychologist
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtVirology
+  result: ClothingUniformJumpskirtVirology
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitColorWhite
+  result: ClothingUniformJumpsuitColorWhite
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryCMO
+  result: ClothingUniformJumpsuitMilitaryCMO
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryChemistry
+  result: ClothingUniformJumpsuitMilitaryChemistry
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryMedicalDoctor
+  result: ClothingUniformJumpsuitMilitaryMedicalDoctor
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryParamedic
+  result: ClothingUniformJumpsuitMilitaryParamedic
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryVirology
+  result: ClothingUniformJumpsuitMilitaryVirology
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitPsychologist
+  result: ClothingUniformJumpsuitPsychologist
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitVirology
+  result: ClothingUniformJumpsuitVirology
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: UniformScrubsColorBlue
+  result: UniformScrubsColorBlue
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: UniformScrubsColorGreen
+  result: UniformScrubsColorGreen
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: UniformScrubsColorPurple
+  result: UniformScrubsColorPurple
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsChem
+  result: ClothingHeadHatBunnyearsChem
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsDoctor
+  result: ClothingHeadHatBunnyearsDoctor
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsVirologist
+  result: ClothingHeadHatBunnyearsVirologist
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatSurgcapBlue
+  result: ClothingHeadHatSurgcapBlue
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatSurgcapGreen
+  result: ClothingHeadHatSurgcapGreen
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatSurgcapPurple
+  result: ClothingHeadHatSurgcapPurple
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadNurseHat
+  result: ClothingHeadNurseHat
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterCoatLab
+  result: ClothingOuterCoatLab
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterCoatLabChem
+  result: ClothingOuterCoatLabChem
+
+- type: latheRecipe
+  parent: BaseCommandCoatRecipe
+  id: ClothingOuterCoatLabCmo
+  result: ClothingOuterCoatLabCmo
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterCoatLabViro
+  result: ClothingOuterCoatLabViro
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterCoatParamedicWB
+  result: ClothingOuterCoatParamedicWB
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterHospitalGown
+  result: ClothingOuterHospitalGown
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingCloakCmo
+  result: ClothingCloakCmo
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtGenetics
+  result: ClothingUniformJumpskirtGenetics
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpskirtResearchDirectorAlt
+  result: ClothingUniformJumpskirtResearchDirectorAlt
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtRoboticist
+  result: ClothingUniformJumpskirtRoboticist
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitGenetics
+  result: ClothingUniformJumpsuitGenetics
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryResearchDirector
+  result: ClothingUniformJumpsuitMilitaryResearchDirector
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryScientist
+  result: ClothingUniformJumpsuitMilitaryScientist
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpsuitResearchDirectorAlt
+  result: ClothingUniformJumpsuitResearchDirectorAlt
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitRoboticist
+  result: ClothingUniformJumpsuitRoboticist
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitScientistFormal
+  result: ClothingUniformJumpsuitScientistFormal
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadBandSkull
+  result: ClothingHeadBandSkull
+
+- type: latheRecipe
+  parent: BaseCommandHatRecipe
+  id: ClothingHeadHatBeretMysta
+  result: ClothingHeadHatBeretMysta
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsGenetics
+  result: ClothingHeadHatBunnyearsGenetics
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsRoboticist
+  result: ClothingHeadHatBunnyearsRoboticist
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsScience
+  result: ClothingHeadHatBunnyearsScience
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatCorpsoft
+  result: ClothingHeadHatCorpsoft
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterCoatLabGene
+  result: ClothingOuterCoatLabGene
+
+- type: latheRecipe
+  parent: BaseCommandCoatRecipe
+  id: ClothingOuterCoatRD
+  result: ClothingOuterCoatRD
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterCoatRnd
+  result: ClothingOuterCoatRnd
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterCoatRobo
+  result: ClothingOuterCoatRobo
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingNeckCloakRd
+  result: ClothingNeckCloakRd
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtColorRed
+  result: ClothingUniformJumpskirtColorRed
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtDetectiveGrey
+  result: ClothingUniformJumpskirtDetectiveGrey
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtSecGrey
+  result: ClothingUniformJumpskirtSecGrey
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtSecurityBlue
+  result: ClothingUniformJumpskirtSecurityBlue
+
+- type: latheRecipe
+  parent: BaseCommandJumpsuitRecipe
+  id: ClothingUniformJumpskirtSecurityHosBlue
+  result: ClothingUniformJumpskirtSecurityHosBlue
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitCadet
+  result: ClothingUniformJumpsuitCadet
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitColorRed
+  result: ClothingUniformJumpsuitColorRed
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitDetectiveGrey
+  result: ClothingUniformJumpsuitDetectiveGrey
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryBrigmedic
+  result: ClothingUniformJumpsuitMilitaryBrigmedic
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryColorRed
+  result: ClothingUniformJumpsuitMilitaryColorRed
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryWarden
+  result: ClothingUniformJumpsuitMilitaryWarden
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitSecBlue
+  result: ClothingUniformJumpsuitSecBlue
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitSecGrey
+  result: ClothingUniformJumpsuitSecGrey
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadBandBlack
+  result: ClothingHeadBandBlack
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBeretSecurityOfficer
+  result: ClothingHeadHatBeretSecurityOfficer
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsDetective
+  result: ClothingHeadHatBunnyearsDetective
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsDetectiveNoir
+  result: ClothingHeadHatBunnyearsDetectiveNoir
+
+- type: latheRecipe
+  parent: BaseCommandHatRecipe
+  id: ClothingHeadHatBunnyearsHOS
+  result: ClothingHeadHatBunnyearsHOS
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsSecurity
+  result: ClothingHeadHatBunnyearsSecurity
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatFedoraBrown
+  result: ClothingHeadHatFedoraBrown
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatFedoraGrey
+  result: ClothingHeadHatFedoraGrey
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatSecsoft
+  result: ClothingHeadHatSecsoft
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatSecsoftOfficer
+  result: ClothingHeadHatSecsoftOfficer
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatSecurityTrooper
+  result: ClothingHeadHatSecurityTrooper
+
+- type: latheRecipe
+  parent: PirateBaseCommandNeckClothingRecipe
+  id: ClothingNeckCloakHos
+  result: ClothingNeckCloakHos
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtCurator
+  result: ClothingUniformJumpskirtCurator
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtLawyerBlue
+  result: ClothingUniformJumpskirtLawyerBlue
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtLawyerGood
+  result: ClothingUniformJumpskirtLawyerGood
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtLawyerPink
+  result: ClothingUniformJumpskirtLawyerPink
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtLawyerPurple
+  result: ClothingUniformJumpskirtLawyerPurple
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtLawyerRed
+  result: ClothingUniformJumpskirtLawyerRed
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtLibrarian
+  result: ClothingUniformJumpskirtLibrarian
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtMusician
+  result: ClothingUniformJumpskirtMusician
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpskirtWaitress
+  result: ClothingUniformJumpskirtWaitress
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitBartenderPurple
+  result: ClothingUniformJumpsuitBartenderPurple
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitCurator
+  result: ClothingUniformJumpsuitCurator
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitHawaiBlack
+  result: ClothingUniformJumpsuitHawaiBlack
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitHawaiBlue
+  result: ClothingUniformJumpsuitHawaiBlue
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitHawaiGreen
+  result: ClothingUniformJumpsuitHawaiGreen
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitHawaiRed
+  result: ClothingUniformJumpsuitHawaiRed
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitHawaiYellow
+  result: ClothingUniformJumpsuitHawaiYellow
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitJacketMonkey
+  result: ClothingUniformJumpsuitJacketMonkey
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitJester
+  result: ClothingUniformJumpsuitJester
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitJesterAlt
+  result: ClothingUniformJumpsuitJesterAlt
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitJournalist
+  result: ClothingUniformJumpsuitJournalist
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitLawyerBlue
+  result: ClothingUniformJumpsuitLawyerBlue
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitLawyerGood
+  result: ClothingUniformJumpsuitLawyerGood
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitLawyerPink
+  result: ClothingUniformJumpsuitLawyerPink
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitLawyerPurple
+  result: ClothingUniformJumpsuitLawyerPurple
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitLawyerRed
+  result: ClothingUniformJumpsuitLawyerRed
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryHydroponics
+  result: ClothingUniformJumpsuitMilitaryHydroponics
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMilitaryService
+  result: ClothingUniformJumpsuitMilitaryService
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMonasticRobeDark
+  result: ClothingUniformJumpsuitMonasticRobeDark
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitMonasticRobeLight
+  result: ClothingUniformJumpsuitMonasticRobeLight
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitSodaJerk
+  result: ClothingUniformJumpsuitSodaJerk
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformJumpsuitWaiter
+  result: ClothingUniformJumpsuitWaiter
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: ClothingUniformOveralls
+  result: ClothingUniformOveralls
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadBandBotany
+  result: ClothingHeadBandBotany
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBeret
+  result: ClothingHeadHatBeret
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBeretArtistBlack
+  result: ClothingHeadHatBeretArtistBlack
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBeretArtistRed
+  result: ClothingHeadHatBeretArtistRed
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBeretFrench
+  result: ClothingHeadHatBeretFrench
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBowlerHat
+  result: ClothingHeadHatBowlerHat
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyears
+  result: ClothingHeadHatBunnyears
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsBotany
+  result: ClothingHeadHatBunnyearsBotany
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsChaplain
+  result: ClothingHeadHatBunnyearsChaplain
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsChef
+  result: ClothingHeadHatBunnyearsChef
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsDark
+  result: ClothingHeadHatBunnyearsDark
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsJanitor
+  result: ClothingHeadHatBunnyearsJanitor
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatBunnyearsLawyer
+  result: ClothingHeadHatBunnyearsLawyer
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatChef
+  result: ClothingHeadHatChef
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatFez
+  result: ClothingHeadHatFez
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatFlatcapBartenderIdris
+  result: ClothingHeadHatFlatcapBartenderIdris
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatFlatcapBartenderNanotrasen
+  result: ClothingHeadHatFlatcapBartenderNanotrasen
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatFuzzyEarmuffsBlack
+  result: ClothingHeadHatFuzzyEarmuffsBlack
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatHijabBlack
+  result: ClothingHeadHatHijabBlack
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatHoodNunHood
+  result: ClothingHeadHatHoodNunHood
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatImam
+  result: ClothingHeadHatImam
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatJester
+  result: ClothingHeadHatJester
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatJesterAlt
+  result: ClothingHeadHatJesterAlt
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatMimesoft
+  result: ClothingHeadHatMimesoft
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatPlaguedoctor
+  result: ClothingHeadHatPlaguedoctor
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatPurplesoft
+  result: ClothingHeadHatPurplesoft
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatSodaJerkCap
+  result: ClothingHeadHatSodaJerkCap
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatTophat
+  result: ClothingHeadHatTophat
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatTrucker
+  result: ClothingHeadHatTrucker
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatWitch
+  result: ClothingHeadHatWitch
+
+- type: latheRecipe
+  parent: BaseHatRecipe
+  id: ClothingHeadHatWitch1
+  result: ClothingHeadHatWitch1
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterApronBar
+  result: ClothingOuterApronBar
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterApronBotanist
+  result: ClothingOuterApronBotanist
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterApronChef
+  result: ClothingOuterApronChef
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterClownPriest
+  result: ClothingOuterClownPriest
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterHoodieBlack
+  result: ClothingOuterHoodieBlack
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterHoodieChaplain
+  result: ClothingOuterHoodieChaplain
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterJacketChef
+  result: ClothingOuterJacketChef
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterNunRobe
+  result: ClothingOuterNunRobe
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterPlagueSuit
+  result: ClothingOuterPlagueSuit
+
+- type: latheRecipe
+  parent: BaseCoatRecipe
+  id: ClothingOuterVest
+  result: ClothingOuterVest
+
+- type: latheRecipe
+  parent: BaseNeckClothingRecipe
+  id: ClothingNeckStoleChaplain
+  result: ClothingNeckStoleChaplain
+
+- type: latheRecipePack
+  id: PirateClothingCommand
+  recipes:
+  - ClothingUniformJumpskirtAdminAssistant
+  - ClothingUniformJumpskirtHeadMaid
+  - ClothingUniformJumpsuitAdminAssistant
+  - ClothingUniformJumpsuitMilitaryCaptain
+  - ClothingUniformJumpsuitMilitaryHoP
+  - ClothingHeadHatBunnyearsCaptain
+  - ClothingHeadHatBunnyearsHOP
+  - ClothingNeckCloakCap
+  - ClothingNeckCloakCapFormal
+  - ClothingNeckCloakHop
+
+- type: latheRecipePack
+  id: PirateClothingCargo
+  recipes:
+  - ClothingUniformJumpskirtSalvageSpecialist
+  - ClothingUniformJumpskirtShaftMiner
+  - ClothingUniformJumpsuitMilitaryCargo
+  - ClothingUniformJumpsuitMilitaryMailCarrier
+  - ClothingUniformJumpsuitMilitaryQM
+  - ClothingUniformJumpsuitMilitarySalvageSpecialist
+  - ClothingUniformJumpsuitMilitaryShaftMiner
+  - ClothingUniformMailCarrier
+  - ClothingUniformOverallsCargo
+  - ClothingUniformOverallsSalvageSpecialist
+  - ClothingUniformOverallsShaftMiner
+  - ClothingUniformSkirtMailCarrier
+  - ClothingHeadBandBrown
+  - ClothingHeadHatBeanieBlackAbsurd
+  - ClothingHeadHatBeanieBlackWithPinAbsurd
+  - ClothingHeadHatBeanieKhakiAbsurd
+  - ClothingHeadHatBunnyearsCargo
+  - ClothingHeadHatBunnyearsQM
+  - ClothingHeadHatCargosoft
+  - ClothingHeadHatFlatcapBartenderOrion
+  - ClothingHeadMailCarrier
+  - ClothingOuterWinterCoatMail
+  - ClothingNeckCloakQm
+
+- type: latheRecipePack
+  id: PirateClothingEngineering
+  recipes:
+  - ClothingUniformJumpskirtAtmos
+  - ClothingUniformJumpskirtColorYellow
+  - ClothingUniformJumpsuitAtmos
+  - ClothingUniformJumpsuitAtmosCasual
+  - ClothingUniformJumpsuitColorYellow
+  - ClothingUniformJumpsuitEngineeringHazard
+  - ClothingUniformJumpsuitMilitaryAtmospherics
+  - ClothingUniformJumpsuitMilitaryEngineering
+  - ClothingUniformJumpsuitMilitaryEngineeringChief
+  - ClothingHeadHatBunnyearsAtmos
+  - ClothingHeadHatBunnyearsCE
+  - ClothingHeadHatBunnyearsEngineers
+  - ClothingOuterVestHazard
+  - ClothingNeckCloakGreenCe
+  - ClothingNeckCloakWhiteCe
+
+- type: latheRecipePack
+  id: PirateClothingMedical
+  recipes:
+  - ClothingUniformJumpskirtColorWhite
+  - ClothingUniformJumpskirtPsychologist
+  - ClothingUniformJumpskirtVirology
+  - ClothingUniformJumpsuitColorWhite
+  - ClothingUniformJumpsuitMilitaryCMO
+  - ClothingUniformJumpsuitMilitaryChemistry
+  - ClothingUniformJumpsuitMilitaryMedicalDoctor
+  - ClothingUniformJumpsuitMilitaryParamedic
+  - ClothingUniformJumpsuitMilitaryVirology
+  - ClothingUniformJumpsuitPsychologist
+  - ClothingUniformJumpsuitVirology
+  - UniformScrubsColorBlue
+  - UniformScrubsColorGreen
+  - UniformScrubsColorPurple
+  - ClothingHeadHatBeretMedic
+  - ClothingHeadHatBunnyearsChem
+  - ClothingHeadHatBunnyearsDoctor
+  - ClothingHeadHatBunnyearsVirologist
+  - ClothingHeadHatSurgcapBlue
+  - ClothingHeadHatSurgcapGreen
+  - ClothingHeadHatSurgcapPurple
+  - ClothingHeadNurseHat
+  - ClothingOuterCoatLab
+  - ClothingOuterCoatLabChem
+  - ClothingOuterCoatLabCmo
+  - ClothingOuterCoatLabViro
+  - ClothingOuterCoatParamedicWB
+  - ClothingOuterHospitalGown
+  - ClothingCloakCmo
+
+- type: latheRecipePack
+  id: PirateClothingScience
+  recipes:
+  - ClothingUniformJumpskirtGenetics
+  - ClothingUniformJumpskirtResearchDirectorAlt
+  - ClothingUniformJumpskirtRoboticist
+  - ClothingUniformJumpsuitGenetics
+  - ClothingUniformJumpsuitMilitaryResearchDirector
+  - ClothingUniformJumpsuitMilitaryScientist
+  - ClothingUniformJumpsuitResearchDirectorAlt
+  - ClothingUniformJumpsuitRoboticist
+  - ClothingUniformJumpsuitScientistFormal
+  - ClothingHeadBandSkull
+  - ClothingHeadHatBeretMysta
+  - ClothingHeadHatBunnyearsGenetics
+  - ClothingHeadHatBunnyearsRoboticist
+  - ClothingHeadHatBunnyearsScience
+  - ClothingHeadHatCorpsoft
+  - ClothingOuterCoatLabGene
+  - ClothingOuterCoatRD
+  - ClothingOuterCoatRnd
+  - ClothingOuterCoatRobo
+  - ClothingNeckCloakRd
+
+- type: latheRecipePack
+  id: PirateClothingSecurity
+  recipes:
+  - ClothingUniformJumpskirtColorRed
+  - ClothingUniformJumpskirtDetectiveGrey
+  - ClothingUniformJumpskirtSecGrey
+  - ClothingUniformJumpskirtSecurityBlue
+  - ClothingUniformJumpskirtSecurityHosBlue
+  - ClothingUniformJumpsuitCadet
+  - ClothingUniformJumpsuitColorRed
+  - ClothingUniformJumpsuitDetectiveGrey
+  - ClothingUniformJumpsuitMilitaryBrigmedic
+  - ClothingUniformJumpsuitMilitaryColorRed
+  - ClothingUniformJumpsuitMilitaryWarden
+  - ClothingUniformJumpsuitSecBlue
+  - ClothingUniformJumpsuitSecGrey
+  - ClothingHeadBandBlack
+  - ClothingHeadHatBeretSecurityOfficer
+  - ClothingHeadHatBunnyearsDetective
+  - ClothingHeadHatBunnyearsDetectiveNoir
+  - ClothingHeadHatBunnyearsHOS
+  - ClothingHeadHatBunnyearsSecurity
+  - ClothingHeadHatFedoraBrown
+  - ClothingHeadHatFedoraGrey
+  - ClothingHeadHatSecsoft
+  - ClothingHeadHatSecsoftOfficer
+  - ClothingHeadHatSecurityTrooper
+  - ClothingNeckCloakHos
+
+- type: latheRecipePack
+  id: PirateClothingService
+  recipes:
+  - ClothingUniformJumpskirtCurator
+  - ClothingUniformJumpskirtLawyerBlue
+  - ClothingUniformJumpskirtLawyerGood
+  - ClothingUniformJumpskirtLawyerPink
+  - ClothingUniformJumpskirtLawyerPurple
+  - ClothingUniformJumpskirtLawyerRed
+  - ClothingUniformJumpskirtLibrarian
+  - ClothingUniformJumpskirtMusician
+  - ClothingUniformJumpskirtWaitress
+  - ClothingUniformJumpsuitBartenderPurple
+  - ClothingUniformJumpsuitCurator
+  - ClothingUniformJumpsuitHawaiBlack
+  - ClothingUniformJumpsuitHawaiBlue
+  - ClothingUniformJumpsuitHawaiGreen
+  - ClothingUniformJumpsuitHawaiRed
+  - ClothingUniformJumpsuitHawaiYellow
+  - ClothingUniformJumpsuitJacketMonkey
+  - ClothingUniformJumpsuitJester
+  - ClothingUniformJumpsuitJesterAlt
+  - ClothingUniformJumpsuitJournalist
+  - ClothingUniformJumpsuitLawyerBlue
+  - ClothingUniformJumpsuitLawyerGood
+  - ClothingUniformJumpsuitLawyerPink
+  - ClothingUniformJumpsuitLawyerPurple
+  - ClothingUniformJumpsuitLawyerRed
+  - ClothingUniformJumpsuitMilitaryHydroponics
+  - ClothingUniformJumpsuitMilitaryService
+  - ClothingUniformJumpsuitMonasticRobeDark
+  - ClothingUniformJumpsuitMonasticRobeLight
+  - ClothingUniformJumpsuitSodaJerk
+  - ClothingUniformJumpsuitWaiter
+  - ClothingUniformOveralls
+  - ClothingHeadBandBotany
+  - ClothingHeadHatBeret
+  - ClothingHeadHatBeretArtistBlack
+  - ClothingHeadHatBeretArtistRed
+  - ClothingHeadHatBeretFrench
+  - ClothingHeadHatBowlerHat
+  - ClothingHeadHatBunnyears
+  - ClothingHeadHatBunnyearsBotany
+  - ClothingHeadHatBunnyearsChaplain
+  - ClothingHeadHatBunnyearsChef
+  - ClothingHeadHatBunnyearsDark
+  - ClothingHeadHatBunnyearsJanitor
+  - ClothingHeadHatBunnyearsLawyer
+  - ClothingHeadHatChef
+  - ClothingHeadHatFez
+  - ClothingHeadHatFlatcapBartenderIdris
+  - ClothingHeadHatFlatcapBartenderNanotrasen
+  - ClothingHeadHatFuzzyEarmuffsBlack
+  - ClothingHeadHatHijabBlack
+  - ClothingHeadHatHoodNunHood
+  - ClothingHeadHatImam
+  - ClothingHeadHatJester
+  - ClothingHeadHatJesterAlt
+  - ClothingHeadHatMimesoft
+  - ClothingHeadHatPlaguedoctor
+  - ClothingHeadHatPurplesoft
+  - ClothingHeadHatSodaJerkCap
+  - ClothingHeadHatTophat
+  - ClothingHeadHatTrucker
+  - ClothingHeadHatWitch
+  - ClothingHeadHatWitch1
+  - ClothingOuterApronBar
+  - ClothingOuterApronBotanist
+  - ClothingOuterApronChef
+  - ClothingOuterClownPriest
+  - ClothingOuterHoodieBlack
+  - ClothingOuterHoodieChaplain
+  - ClothingOuterJacketChef
+  - ClothingOuterNunRobe
+  - ClothingOuterPlagueSuit
+  - ClothingOuterVest
+  - ClothingNeckStoleChaplain

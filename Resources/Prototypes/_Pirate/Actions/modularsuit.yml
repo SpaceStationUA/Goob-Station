@@ -170,6 +170,35 @@
 
 - type: entity
   parent: BaseAction
+  id: ToggleJetpackModuleAction
+  name: "[color=#58c4e8]Toggle Jetpack[/color]"
+  description: "Toggles the suit's ion jetpack, giving you movement outside the station."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 1.0
+    icon: { sprite: Objects/Tanks/Jetpacks/blue.rsi, state: icon }
+    iconOn: { sprite: Objects/Tanks/Jetpacks/blue.rsi, state: icon-on }
+    itemIconStyle: NoItem
+  - type: InstantAction
+    event: !type:ToggleJetpackModuleEvent
+
+- type: entity
+  parent: BaseAction
+  id: OpenGpsModuleAction
+  name: "[color=#58c4e8]Open GPS[/color]"
+  description: "Opens the suit's integrated GPS."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    icon: { sprite: Objects/Devices/gps.rsi, state: icon }
+    itemIconStyle: NoItem
+  - type: InstantAction
+    event: !type:OpenItemModuleUiEvent
+      key: enum.GpsUiKey.Key
+
+- type: entity
+  parent: BaseAction
   id: ActivateAtrocinatorModuleAction
   name: "[color=#58c4e8]Activate Atrocinator[/color]"
   description: "Activates the mysterious orb. Effects vary. Watch your step!"

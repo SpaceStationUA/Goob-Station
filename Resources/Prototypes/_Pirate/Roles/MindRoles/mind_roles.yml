@@ -30,3 +30,12 @@
   - type: MindRole
     roleType: Cybersun
     antagPrototype: Cybersun
+
+- type: entity
+  parent: MindRoleGhostRoleNeutral
+  id: MindRoleGhostRolePirateMage
+  name: Ghost Role (Mage)
+  components:
+  - type: MindRole
+    roleType: Neutral
+    subtype: roles-antag-pirate-mage-name

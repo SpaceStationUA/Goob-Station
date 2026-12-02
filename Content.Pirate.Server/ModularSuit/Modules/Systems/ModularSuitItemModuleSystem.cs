@@ -37,6 +37,8 @@ public sealed partial class ModularSuitItemModuleSystem : EntitySystem
         }
         else
         {
+            EnsureComp<ModularSuitModuleItemComponent>(item);
+
             var ev = new ModularSuitModuleItemCreatedEvent(ent.Owner);
             RaiseLocalEvent(item, ref ev);
         }
@@ -76,6 +78,9 @@ public sealed partial class ModularSuitItemModuleSystem : EntitySystem
 
     private void TryAddHand(EntityUid suit, Entity<ModularSuitItemModuleComponent> module)
     {
+        if (string.IsNullOrEmpty(module.Comp.HandId))
+            return;
+
         if (!TryComp<ModularSuitComponent>(suit, out var suitComp) || suitComp.Wearer == null)
             return;
 
@@ -97,6 +102,9 @@ public sealed partial class ModularSuitItemModuleSystem : EntitySystem
 
     private void TryRemoveHand(EntityUid suit, Entity<ModularSuitItemModuleComponent> module)
     {
+        if (string.IsNullOrEmpty(module.Comp.HandId))
+            return;
+
         if (!TryComp<ModularSuitComponent>(suit, out var suitComp) || suitComp.Wearer == null)
             return;
 

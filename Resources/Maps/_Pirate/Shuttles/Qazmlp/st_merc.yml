@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/18/2026 13:24:00
-  entityCount: 1846
+  entityCount: 1859
 maps:
 - 1
 grids:
@@ -4731,6 +4731,24 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 424
+- proto: ClothingBeltMilitaryWebbing
+  entities:
+  - uid: 1857
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
+  - uid: 1858
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: ClothingBeltSecurityWebbing
   entities:
   - uid: 485
@@ -4782,6 +4800,24 @@ entities:
     - type: Transform
       parent: 2
       pos: -22.397533,-5.5286818
+- proto: ClothingEyesEyepatchOlive
+  entities:
+  - uid: 1865
+    components:
+    - type: Transform
+      parent: 424
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 424
+  - uid: 1866
+    components:
+    - type: Transform
+      parent: 424
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 424
 - proto: ClothingEyesGlassesMedChemFlash
   entities:
   - uid: 530
@@ -4802,6 +4838,16 @@ entities:
 - proto: ClothingHandsGlovesColorBlack
   entities:
   - uid: 483
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
+- proto: ClothingHandsGlovesCombat
+  entities:
+  - uid: 1860
     components:
     - type: Transform
       parent: 480
@@ -4966,9 +5012,29 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 424
+- proto: ClothingShoesBootsCombatFilled
+  entities:
+  - uid: 1863
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: ClothingShoesBootsCowboyBlackFilled
   entities:
   - uid: 484
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
+- proto: ClothingShoesBootsJackFilled
+  entities:
+  - uid: 1864
     components:
     - type: Transform
       parent: 480
@@ -4993,6 +5059,16 @@ entities:
     - type: Transform
       parent: 2
       pos: -2.5291295,-9.520671
+- proto: ClothingUniformJumpsuitCamoGreen
+  entities:
+  - uid: 1862
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: ClothingUniformJumpsuitColorBlack
   entities:
   - uid: 481
@@ -5020,6 +5096,16 @@ entities:
     - type: Transform
       parent: 2
       pos: -9.736944,-14.50882
+- proto: ClothingUniformJumpsuitMilitaryColorBlackAlt
+  entities:
+  - uid: 1859
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: ClothingUniformJumpsuitMilitaryTurtleneckBlueMercenary
   entities:
   - uid: 434
@@ -5047,6 +5133,16 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 424
+- proto: ClothingUniformJumpsuitSyndieCombat
+  entities:
+  - uid: 1861
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: CombatKnife
   entities:
   - uid: 390
@@ -5219,6 +5315,14 @@ entities:
           - 485
           - 841
           - 1192
+          - 1857
+          - 1858
+          - 1859
+          - 1860
+          - 1861
+          - 1862
+          - 1863
+          - 1864
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -8780,6 +8884,32 @@ entities:
       parent: 823
       rot: -1.5707963267948966 rad
       pos: -2.5,-0.5
+- proto: HandHeldDeepSpaceScannerMerc
+  entities:
+  - uid: 1854
+    components:
+    - type: Transform
+      parent: 645
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 645
+  - uid: 1855
+    components:
+    - type: Transform
+      parent: 656
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 656
+  - uid: 1856
+    components:
+    - type: Transform
+      parent: 659
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 659
 - proto: Handcuffs
   entities:
   - uid: 1577
@@ -8970,6 +9100,8 @@ entities:
           - 104
           - 258
           - 627
+          - 1865
+          - 1866
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -12141,6 +12273,7 @@ entities:
           - 646
           - 329
           - 323
+          - 1854
           showEnts: False
           occludes: True
   - uid: 656
@@ -12167,6 +12300,7 @@ entities:
           - 647
           - 466
           - 406
+          - 1855
           showEnts: False
           occludes: True
   - uid: 659
@@ -12193,6 +12327,7 @@ entities:
           - 657
           - 1142
           - 1079
+          - 1856
           showEnts: False
           occludes: True
 - proto: SurvivalKnife
@@ -12622,12 +12757,24 @@ entities:
     - type: Transform
       parent: 823
       pos: -0.47654176,0.8216392
-- proto: UndeterminedSuitBountyHunter
+- proto: ClothingModularControllerMercenaryPreassembled
   entities:
   - uid: 646
     components:
     - type: Transform
       parent: 645
+    - type: ModularSuitPreassembled
+      modules:
+      - MagnetSuitModule
+      - ArmorBossterSuitModule
+      - StorageSyndicateSuitModule
+      - AdvancedFlashlightSuitModuleDarkOrange
+      - JetpackSuitModule
+      - ApparatusSuitModule
+      - HolsterSuitModule
+      - GPSSuitModule
+      - TetherSuitModule
+      - ChameleonSuitModule
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
@@ -12636,6 +12783,18 @@ entities:
     components:
     - type: Transform
       parent: 656
+    - type: ModularSuitPreassembled
+      modules:
+      - MagnetSuitModule
+      - ArmorBossterSuitModule
+      - StorageSyndicateSuitModule
+      - AdvancedFlashlightSuitModuleDarkOrange
+      - JetpackSuitModule
+      - ApparatusSuitModule
+      - HolsterSuitModule
+      - GPSSuitModule
+      - TetherSuitModule
+      - ChameleonSuitModule
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
@@ -12644,6 +12803,18 @@ entities:
     components:
     - type: Transform
       parent: 659
+    - type: ModularSuitPreassembled
+      modules:
+      - MagnetSuitModule
+      - ArmorBossterSuitModule
+      - StorageSyndicateSuitModule
+      - AdvancedFlashlightSuitModuleDarkOrange
+      - JetpackSuitModule
+      - ApparatusSuitModule
+      - HolsterSuitModule
+      - GPSSuitModule
+      - TetherSuitModule
+      - ChameleonSuitModule
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
