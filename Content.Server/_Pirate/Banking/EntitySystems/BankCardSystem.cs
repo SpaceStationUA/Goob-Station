@@ -97,6 +97,7 @@ public sealed partial class BankCardSystem : EntitySystem
     {
         var paidAccounts = new HashSet<int>();
         foreach (var account in _accounts.Where(account =>
+                     !account.NoSalary &&
                      account.Mind != null &&
                      TryComp(GetEntity(account.Mind.Value), out MindComponent? mindComp) &&
                      mindComp.UserId != null &&
@@ -243,6 +244,8 @@ public sealed partial class BankCardSystem : EntitySystem
 
         if (!TryChangeBalance(bankAccount.AccountId, balance - bankAccount.Balance, BankTransactionType.OpeningBalance))
             return false;
+        // Reused minds may still carry their previous job.
+        bankAccount.NoSalary = true;
         bankAccount.Name = Name(mob);
         RaiseAccountLinked(bankAccount.AccountId);
 
