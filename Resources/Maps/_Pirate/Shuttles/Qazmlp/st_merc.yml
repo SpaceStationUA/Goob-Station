@@ -12622,7 +12622,7 @@ entities:
     - type: Transform
       parent: 823
       pos: -0.47654176,0.8216392
-- proto: UndeterminedSuitBountyHunter
+- proto: ClothingModularControllerMercenaryPreassembled
   entities:
   - uid: 646
     components:
