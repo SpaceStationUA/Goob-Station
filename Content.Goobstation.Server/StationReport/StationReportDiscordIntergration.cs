@@ -7,6 +7,7 @@ using Content.Goobstation.Common.CCVar;
 using Content.Goobstation.Common.StationReport;
 using Content.Server.Discord;
 using Content.Server.GameTicking;
+using Content.Shared.Paper; // Pirate
 using Robust.Shared.Configuration;
 
 namespace Content.Goobstation.Server.StationReportDiscordIntergrationSystem;
@@ -59,7 +60,11 @@ public sealed partial class StationReportDiscordIntergration : EntitySystem
 
         // Pirate: an admin can reopen the scoreboard and raise this event again.
         if (_ticker.RunLevel != GameRunLevel.PostRound || _lastReportRound == _ticker.RoundId ||
-            string.IsNullOrWhiteSpace(report) || string.IsNullOrWhiteSpace(_webhookUrl))
+            string.IsNullOrWhiteSpace(_webhookUrl))
+            return;
+
+        report = FindReportForDiscord(report); // Pirate
+        if (report == null)
             return;
 
         if (!Uri.TryCreate(_webhookUrl, UriKind.Absolute, out var url) ||
@@ -74,6 +79,25 @@ public sealed partial class StationReportDiscordIntergration : EntitySystem
 
         _lastReportRound = _ticker.RoundId;
         _ = SendMessageAsync(url, report, _ticker.RoundId);
+    }
+
+    // Pirate: multiple representatives can have a form. Compare the original paper before Discord formatting.
+    public string? FindReportForDiscord(string? firstReport)
+    {
+        var template = Loc.GetString("station-report-text");
+        bool IsEdited(string? text) => !string.IsNullOrWhiteSpace(text) && text != template;
+
+        if (IsEdited(firstReport))
+            return firstReport;
+
+        var reports = EntityQueryEnumerator<StationReportComponent, PaperComponent>();
+        while (reports.MoveNext(out _, out var paper))
+        {
+            if (IsEdited(paper.Content))
+                return paper.Content;
+        }
+
+        return null;
     }
 
     private async Task SendMessageAsync(Uri url, string message, int roundId)

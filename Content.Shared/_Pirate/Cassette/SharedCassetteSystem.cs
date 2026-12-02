@@ -37,6 +37,7 @@ public abstract partial class SharedCassetteSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<PlayerDetachedEvent>(OnPlayerDetached);
+        SubscribeLocalEvent<CassettePlaybackComponent, EntityTerminatingEvent>(OnPlaybackEnded);
 
         SubscribeLocalEvent<CassettePlayerComponent, GetItemActionsEvent>(OnPlayerGetItemActions);
         SubscribeLocalEvent<CassettePlayerComponent, CassettePlayPauseActionEvent>(OnPlayerPlayPause);
@@ -186,6 +187,8 @@ public abstract partial class SharedCassetteSystem : EntitySystem
             }
 
             player.Comp.AudioStream = _audio.PlayGlobal(song, actor, audioParams)?.Entity;
+            if (player.Comp.AudioStream is { } stream)
+                EnsureComp<CassettePlaybackComponent>(stream).Player = player;
         }
 
         player.Comp.Tape = tape.Value;
@@ -263,10 +266,11 @@ public abstract partial class SharedCassetteSystem : EntitySystem
 
     private void OnPlayerRemovedFromContainer(Entity<CassettePlayerComponent> ent, ref EntRemovedFromContainerMessage args)
     {
-        _audio.Stop(_net.IsServer ? ent.Comp.AudioStream : ent.Comp.CustomAudioStream);
-        ent.Comp.State = AudioState.Stopped;
+        if (args.Container.ID != ent.Comp.ContainerId)
+            return;
+
         ent.Comp.Tape = 0;
-        Dirty(ent);
+        StopAllAudio(ent);
     }
 
     private void OnPlayerGetVerbsAlternative(Entity<CassettePlayerComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
@@ -362,10 +366,24 @@ public abstract partial class SharedCassetteSystem : EntitySystem
     {
     }
 
+    private void OnPlaybackEnded(Entity<CassettePlaybackComponent> ent, ref EntityTerminatingEvent args)
+    {
+        var player = ent.Comp.Player;
+        if (!TryComp<CassettePlayerComponent>(player, out var cassette) || cassette.AudioStream != ent.Owner)
+            return;
+
+        cassette.AudioStream = null;
+        cassette.State = AudioState.Stopped;
+        Dirty(player, cassette);
+        _item.VisualsChanged(player);
+    }
+
     private void StopAllAudio(Entity<CassettePlayerComponent> ent)
     {
-        _audio.Stop(ent.Comp.AudioStream);
-        _audio.Stop(ent.Comp.CustomAudioStream);
+        if (_net.IsServer)
+            ent.Comp.AudioStream = _audio.Stop(ent.Comp.AudioStream);
+        else
+            ent.Comp.CustomAudioStream = _audio.Stop(ent.Comp.CustomAudioStream);
 
         ent.Comp.State = AudioState.Stopped;
         Dirty(ent);

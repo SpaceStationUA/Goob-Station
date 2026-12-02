@@ -45,9 +45,9 @@ public sealed class UserDbDataManager : IPostInjectInit
 
     public void ClientDisconnected(ICommonSession session)
     {
-        _users.Remove(session.UserId, out var data);
-        if (data == null)
-            throw new InvalidOperationException("Did not have cached data in ClientDisconnect!");
+        // Pirate: a client can leave before its user-data load has started.
+        if (!_users.Remove(session.UserId, out var data))
+            return;
 
         data.Cancel.Cancel();
         data.Cancel.Dispose();

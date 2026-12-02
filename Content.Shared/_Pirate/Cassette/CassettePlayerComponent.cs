@@ -14,19 +14,19 @@ public sealed partial class CassettePlayerComponent : Component
     [DataField, AutoNetworkedField]
     public EntProtoId PlayPauseActionId = "RMCActionCassettePlayPause";
 
-    [DataField, AutoNetworkedField]
+    [DataField] // The server grants these actions through GetItemActionsEvent.
     public EntityUid? PlayPauseAction;
 
     [DataField, AutoNetworkedField]
     public EntProtoId NextActionId = "RMCActionCassetteNext";
 
-    [DataField, AutoNetworkedField]
+    [DataField]
     public EntityUid? NextAction;
 
     [DataField, AutoNetworkedField]
     public EntProtoId RestartActionId = "RMCActionCassetteRestart";
 
-    [DataField, AutoNetworkedField]
+    [DataField]
     public EntityUid? RestartAction;
 
     [DataField, AutoNetworkedField]
