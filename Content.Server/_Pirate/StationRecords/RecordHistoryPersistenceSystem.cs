@@ -31,6 +31,7 @@ public sealed class RecordHistoryPersistenceSystem : EntitySystem
     [Dependency] private readonly RecordLogSystem _logs = default!;
     [Dependency] private readonly StationRecordsSystem _records = default!;
     [Dependency] private readonly CitationAccountArrestSystem _citationArrests = default!;
+    [Dependency] private readonly RecordsLockSystem _lock = default!;
 
     private bool _enabled;
     private int _limit;
@@ -59,7 +60,7 @@ public sealed class RecordHistoryPersistenceSystem : EntitySystem
 
     private async void OnPlayerSpawn(PlayerSpawnCompleteEvent args)
     {
-        if (!_enabled || !TryGetRecordKey(args.Mob, out var key))
+        if (!_enabled || _lock.IsLocked() || !TryGetRecordKey(args.Mob, out var key))
             return;
 
         // A random character for the round isn't one of the player's slots, so it has no history.
@@ -132,7 +133,7 @@ public sealed class RecordHistoryPersistenceSystem : EntitySystem
 
     private void Save()
     {
-        if (!_enabled)
+        if (!_enabled || _lock.IsLocked())
             return;
 
         var snapshots = CollectSnapshots();

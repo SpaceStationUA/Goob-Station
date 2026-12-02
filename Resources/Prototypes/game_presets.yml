@@ -186,6 +186,7 @@
   maxPlayers: 5
   rules:
     - Sandbox
+    - RecordsLocked # Pirate: records lock
 
 - type: gamePreset
   id: Traitor

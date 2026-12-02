@@ -1,0 +1,5 @@
+- type: entity
+  id: RecordsLocked
+  parent: BaseGameRule
+  components:
+  - type: RecordsLockedRule

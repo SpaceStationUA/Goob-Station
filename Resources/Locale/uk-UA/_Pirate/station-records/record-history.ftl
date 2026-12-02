@@ -22,3 +22,4 @@ records-log-print-title-psionics = Псіонічна історія
 records-log-print-title-crew = Кадрова історія
 records-log-print-more = ...і ще { $count } давніших записів не вмістилось.
 records-log-add-note-confirm = Додати
+records-locked-popup = У цьому режимі гри записи не можна змінювати.
