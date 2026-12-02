@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/18/2026 13:24:00
-  entityCount: 1849
+  entityCount: 1857
 maps:
 - 1
 grids:
@@ -4731,6 +4731,24 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 424
+- proto: ClothingBeltMilitaryWebbing
+  entities:
+  - uid: 1857
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
+  - uid: 1858
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: ClothingBeltSecurityWebbing
   entities:
   - uid: 485
@@ -4802,6 +4820,16 @@ entities:
 - proto: ClothingHandsGlovesColorBlack
   entities:
   - uid: 483
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
+- proto: ClothingHandsGlovesCombat
+  entities:
+  - uid: 1860
     components:
     - type: Transform
       parent: 480
@@ -4966,9 +4994,29 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 424
+- proto: ClothingShoesBootsCombatFilled
+  entities:
+  - uid: 1863
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: ClothingShoesBootsCowboyBlackFilled
   entities:
   - uid: 484
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
+- proto: ClothingShoesBootsJackFilled
+  entities:
+  - uid: 1864
     components:
     - type: Transform
       parent: 480
@@ -4993,6 +5041,16 @@ entities:
     - type: Transform
       parent: 2
       pos: -2.5291295,-9.520671
+- proto: ClothingUniformJumpsuitCamoGreen
+  entities:
+  - uid: 1862
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: ClothingUniformJumpsuitColorBlack
   entities:
   - uid: 481
@@ -5020,6 +5078,16 @@ entities:
     - type: Transform
       parent: 2
       pos: -9.736944,-14.50882
+- proto: ClothingUniformJumpsuitMilitaryColorBlackAlt
+  entities:
+  - uid: 1859
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: ClothingUniformJumpsuitMilitaryTurtleneckBlueMercenary
   entities:
   - uid: 434
@@ -5047,6 +5115,16 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 424
+- proto: ClothingUniformJumpsuitSyndieCombat
+  entities:
+  - uid: 1861
+    components:
+    - type: Transform
+      parent: 480
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 480
 - proto: CombatKnife
   entities:
   - uid: 390
@@ -5219,6 +5297,14 @@ entities:
           - 485
           - 841
           - 1192
+          - 1857
+          - 1858
+          - 1859
+          - 1860
+          - 1861
+          - 1862
+          - 1863
+          - 1864
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
