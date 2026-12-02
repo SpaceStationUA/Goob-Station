@@ -1,6 +1,7 @@
 ent-N14DoorMetalBarSlanted = двері камери
     .desc = Двері з металевих ґрат.
 ent-N14DoorMetalBlueAltSlanted = сині металеві двері іншого зразка
+    .desc = { ent-N14DoorMetalBlueSlanted.desc }
 ent-N14DoorMetalBlueSlanted = сині металеві двері
     .desc = Старі сині двері з металу.
 ent-N14DoorMetalBlueWindowSlanted = металеві двері з вікном
@@ -14,3 +15,4 @@ ent-N14DoorMetalRedSlanted = червоні металеві двері
 ent-N14DoorWoodSlanted = дерев’яні двері
     .desc = Двері з дерева.
 ent-N14DoorWoodWhiteSlanted = білі дерев’яні двері
+    .desc = { ent-N14DoorWoodSlanted.desc }
