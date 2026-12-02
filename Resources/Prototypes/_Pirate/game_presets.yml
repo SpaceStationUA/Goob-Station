@@ -109,6 +109,7 @@
     - SpaceTrafficControlFriendlyEventScheduler
     - BasicRoundstartVariation
     - GlimmerEventScheduler # Pirate
+    - BlueshiftShuttleVote
 
 - type: gamePreset
   id: PirateGreenshift
@@ -232,3 +233,4 @@
     - BlueshiftDirector
     - BlueshiftAntagScheduler
     - GlimmerEventScheduler
+    - BlueshiftShuttleVote

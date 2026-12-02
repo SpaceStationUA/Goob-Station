@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Pirate port: DeltaV OOC automatic shuttle vote.
 using Content.Server.Voting;
 using Content.Server.Voting.Managers;
 using Content.Shared._Pirate.CCVars;
+using Content.Server._Pirate.RoundEnd;
+using Content.Shared.CCVar;
+using Content.Shared.GameTicking.Components;
 
 namespace Content.Server.RoundEnd;
 
@@ -30,5 +32,41 @@ public sealed partial class RoundEndSystem
             if (args.Winner == null || (bool)args.Winner)
                 RequestRoundEnd(checkCooldown: false, text: "round-end-system-vote-shuttle-called-announcement");
         };
+    }
+
+    private TimeSpan GetShuttleVoteDelay()
+    {
+        var query = EntityQueryEnumerator<ShuttleVoteRuleComponent, ActiveGameRuleComponent>();
+        while (query.MoveNext(out var rule, out _))
+        {
+            var cvar = _autoCalledBefore ? rule.RepeatVoteCVar : rule.FirstVoteCVar;
+            if (cvar != null && TryGetMinutesCVar(cvar, out var minutes))
+                return TimeSpan.FromMinutes(minutes);
+
+            var delay = _autoCalledBefore ? rule.RepeatVote : rule.FirstVote;
+            if (delay != null)
+                return delay.Value;
+        }
+
+        return TimeSpan.FromMinutes(_autoCalledBefore
+            ? _cfg.GetCVar(CCVars.EmergencyShuttleAutoCallExtensionTime)
+            : _cfg.GetCVar(CCVars.EmergencyShuttleAutoCallTime));
+    }
+
+    private readonly HashSet<string> _badShuttleVoteCVars = new();
+
+    // Validate string CVar names before typed reads.
+    private bool TryGetMinutesCVar(string name, out int minutes)
+    {
+        minutes = 0;
+        if (!_cfg.IsCVarRegistered(name) || _cfg.GetCVarType(name) != typeof(int))
+        {
+            if (_badShuttleVoteCVars.Add(name))
+                Log.Error($"Shuttle vote rule uses CVar '{name}', which is not a registered int CVar.");
+            return false;
+        }
+
+        minutes = _cfg.GetCVar<int>(name);
+        return true;
     }
 }

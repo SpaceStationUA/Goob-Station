@@ -407,9 +407,8 @@ namespace Content.Server.RoundEnd
         public override void Update(float frameTime)
         {
             // Check if we should auto-call.
-            int mins = _autoCalledBefore ? _cfg.GetCVar(CCVars.EmergencyShuttleAutoCallExtensionTime)
-                                        : _cfg.GetCVar(CCVars.EmergencyShuttleAutoCallTime);
-            if (mins != 0 && _gameTiming.CurTime - AutoCallStartTime > TimeSpan.FromMinutes(mins))
+            var delay = GetShuttleVoteDelay(); // Pirate: per-gamemode shuttle vote time
+            if (delay > TimeSpan.Zero && _gameTiming.CurTime - AutoCallStartTime > delay) // Pirate: per-gamemode shuttle vote time
             {
                 if (!_shuttle.EmergencyShuttleArrived && ExpectedCountdownEnd is null)
                 {
