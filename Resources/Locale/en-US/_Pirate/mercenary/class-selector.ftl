@@ -2,7 +2,7 @@ ent-EncryptionKeyStationMasterReceiveOnly = station listening encryption key
     .desc = An encryption key that receives all eight station channels but cannot transmit on them.
 
 ent-MercUndeterminedClass = mercenary specialization requisition
-    .desc = Choose one mercenary specialization. Assault provides weapon requisitions, while Medic, Recon, Augment and Vanguard provide specialized equipment.
+    .desc = Choose one mercenary specialization. Assault provides weapon requisitions, while Medic, Recon, Augment, Vanguard and Sniper provide specialized equipment.
 ent-MercUndeterminedAssaultWeapon = mercenary weapon requisition
     .desc = A small remote utilizing bluespace technology to drop in a weapon loadout directly to you. Choose wisely.
 ent-ClothingBeltMercWebbingAssaultFilled = mercenary webbing
@@ -41,6 +41,9 @@ ent-ClothingBackpackMercenaryVanguardFilled = mercenary bag
 ent-ClothingBackpackMercenaryAssaultFilled = mercenary bag
     .desc = A reliable combat backpack supplied with a medical kit, two explosive grenades and two C4 charges.
     .suffix = Assault, Filled
+ent-ClothingBackpackMercenarySniperFilled = mercenary bag
+    .desc = A reliable combat backpack packed with smoke grenades, combat medipens and binoculars.
+    .suffix = Sniper, Filled
 
 selectable-set-merc-assault-name = Assault
 selectable-set-merc-assault-description = Frontline rifleman. Choose a primary and a sidearm from the requisitions in your webbing. The two C4 charges are for breaching.
@@ -56,3 +59,14 @@ selectable-set-merc-augment-description = Cyber-enhanced close-quarters fighter.
 
 selectable-set-merc-vanguard-name = Vanguard
 selectable-set-merc-vanguard-description = Melee breacher. No-slip boots. Wield the katana with both hands to deflect blows and bullets.
+
+selectable-set-merc-sniper-name = Sniper
+selectable-set-merc-sniper-description = Long-range marksman with a Hristov rifle. Pull up the veil mantle's hood and stand still to hide. Choose a sidearm from the requisition.
+
+ent-ClothingEyesNightVisionGogglesMercenary = panoramic night vision goggles
+    .desc = A four-tube night vision headset with a wide field of view. The lenses give off a faint teal glow.
+ent-ClothingBeltMercWebbingSniperFilled = mercenary webbing
+    .desc = Mercenary webbing stocked with .60 anti-materiel magazines and extended ammunition boxes.
+    .suffix = Sniper, Filled
+ent-MagazineBoxAntiMaterielExtended = extended ammunition box (.60 anti-materiel)
+    .desc = A long cardboard box packed tight with .60 anti-materiel rounds.

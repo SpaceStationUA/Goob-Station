@@ -13,11 +13,13 @@
 			</GridContainer>
 			<controls:HLine Color="#404040" Thickness="1" Margin="0 5"/>
 			<!-- Icon and Description -->
-			<GridContainer Margin="0 5" Columns="2">
+			<!-- Pirate: set selector wrap -->
+			<BoxContainer Margin="0 5" Orientation="Horizontal" HorizontalExpand="True">
 				<TextureRect Name="Icon" Margin="10" Stretch="KeepAspectCentered"
 							VerticalAlignment="Center" HorizontalAlignment="Right" SetSize="64 64"/>
-				<Label Name="SetDescription" Text="Description"></Label>
-			</GridContainer>
+				<RichTextLabel Name="SetDescription" HorizontalExpand="True" VerticalAlignment="Center" Margin="0 0 10 0"/>
+			</BoxContainer>
+			<!-- End Pirate: set selector wrap -->
 		</BoxContainer>
 	</PanelContainer>
 </Control>

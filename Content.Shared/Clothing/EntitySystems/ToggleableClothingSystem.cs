@@ -400,7 +400,7 @@ public sealed class ToggleableClothingSystem : EntitySystem
             return;
 
         // Handle re-equipping contained items
-        UnequipClothing(args.Equipee, (comp.AttachedUid, toggleableComp), attached.Owner, slot);
+        UnequipClothing(args.Equipee, (comp.AttachedUid, toggleableComp), attached.Owner, slot, wearer: args.Equipee); // Pirate: veil hood; wearer may already be unequipped
 
         if (toggleableComp.Container != null)
             _containerSystem.Insert(attached.Owner, toggleableComp.Container);
@@ -539,14 +539,30 @@ public sealed class ToggleableClothingSystem : EntitySystem
     }
     // </Goobstation>
 
+    #region Pirate: veil hood
+    // Pirate: veil hood; normal unequip is cancelled for attached parts.
+    public bool TryStowAttached(EntityUid user, EntityUid item)
+    {
+        if (!TryComp<AttachedClothingComponent>(item, out var attached)
+            || !TryComp<ToggleableClothingComponent>(attached.AttachedUid, out var toggleable)
+            || !toggleable.ClothingUids.ContainsKey(item)
+            || toggleable.Container.Contains(item)
+            || Transform(item).ParentUid != user)
+            return false;
+
+        ToggleClothing(user, (attached.AttachedUid, toggleable), item);
+        return true;
+    }
+    #endregion Pirate: veil hood
+
     private bool CanToggleClothing(Entity<ToggleableClothingComponent> toggleable)
     {
         return toggleable.Comp.Container != null && toggleable.Comp.ClothingUids.Count != 0;
     }
 
-    private void UnequipClothing(EntityUid user, Entity<ToggleableClothingComponent> toggleable, EntityUid clothing, string slot)
+    private void UnequipClothing(EntityUid user, Entity<ToggleableClothingComponent> toggleable, EntityUid clothing, string slot, EntityUid? wearer = null) // Pirate: veil hood
     {
-        var parent = Transform(toggleable.Owner).ParentUid;
+        var parent = wearer ?? Transform(toggleable.Owner).ParentUid; // Pirate: veil hood
         var clothingQuery = GetEntityQuery<ClothingComponent>();
         if (_inventorySystem.TryUnequip(parent, slot, force: true))
         {

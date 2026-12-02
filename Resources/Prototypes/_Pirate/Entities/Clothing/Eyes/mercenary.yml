@@ -1,0 +1,12 @@
+- type: entity
+  parent: ClothingEyesNightVisionGoggles
+  id: ClothingEyesNightVisionGogglesMercenary
+  name: panoramic night vision goggles
+  description: A four-tube night vision headset with a wide field of view. The lenses give off a faint teal glow.
+  components:
+  - type: MonolithNightVision # Gen 4 quadtube, same as ClothingEyesNightVisionGogglesGen4
+    viewCircleRadius: 400
+    viewCircleCount: 4
+    viewCircleSpacing: 260
+    phosphorColor: "#41D7D9"
+    amplification: 18

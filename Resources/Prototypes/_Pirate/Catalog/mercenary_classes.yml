@@ -79,3 +79,19 @@
   - ClothingHeadHatSolidHeadband
   - ClothingEyesEyepatch
   - ClothingEyesEyepatchOlive
+
+- type: selectableSet
+  id: MercSniperSet
+  name: selectable-set-merc-sniper-name
+  description: selectable-set-merc-sniper-description
+  sprite:
+    sprite: Objects/Weapons/Guns/Snipers/heavy_sniper.rsi
+    state: base
+  content:
+  - WeaponSniperHristov
+  - ClothingBackpackMercenarySniperFilled
+  - ClothingBeltMercWebbingSniperFilled
+  - SkillChipProprioception
+  - ClothingEyesNightVisionGogglesMercenary
+  - ClothingNeckMantleVeil
+  - MercUndeterminedSidearm

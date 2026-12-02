@@ -1,0 +1,46 @@
+- type: entity
+  parent: [ ClothingNeckBase, BaseSyndicateContraband ]
+  id: ClothingNeckMantleVeil
+  name: veil mantle
+  description: An olive mantle of thin, close-woven cloth. Its color seems to change with the light around it.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Neck/Mantle/veil_mantle.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Neck/Mantle/veil_mantle.rsi
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHatHoodVeil
+    action: ActionToggleVeilHood
+    requiredSlot:
+    - neck
+    slot: head
+    replaceCurrentClothing: true
+    stripDelay: 0.5
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:Container {}
+
+- type: entity
+  parent: [ ClothingHeadBase, BaseSyndicateContraband ]
+  id: ClothingHeadHatHoodVeil
+  categories: [ HideSpawnMenu ]
+  name: veil hood
+  description: A loose hood of the same shifting cloth, cut deep enough to hide the face in shadow.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Head/Hoods/veil_hood.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Head/Hoods/veil_hood.rsi
+  - type: HideLayerClothing
+    slots:
+    - Hair
+  # Same stealth as the Cybersun suit and helmet, while the hood is up.
+  - type: ClothingGrantComponent
+    component:
+    - type: Stealth
+      enabledOnDeath: false
+      enabledOnCrit: false
+      thermalsImmune: true
+    - type: StealthOnMove
+      passiveVisibilityRate: -0.5
+      movementVisibilityRate: 0.6
