@@ -53,7 +53,7 @@
     overrideName: shop-listing-deathrattle-implant-lavaland-pirate # Pirates: death rattle update
   - id: ClothingMaskWeldingGas
     cost: 750
-  - id: SpaceCash5000
+  - id: SpaceCash2000 # Pirate: mining cash rate
     cost: 750
   - id: MiningDrill
     cost: 800
