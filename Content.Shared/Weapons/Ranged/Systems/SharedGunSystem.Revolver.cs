@@ -62,7 +62,7 @@ public partial class SharedGunSystem
     }
 
     // Pirate: cartridges can be removed or destroyed independently of the cylinder.
-    private void OnRevolverAmmoRemoved(Entity<RevolverAmmoProviderComponent> ent, ref EntRemovedFromContainerMessage args)
+    protected virtual void OnRevolverAmmoRemoved(Entity<RevolverAmmoProviderComponent> ent, ref EntRemovedFromContainerMessage args)
     {
         if (Timing.ApplyingState || args.Container != ent.Comp.AmmoContainer || TerminatingOrDeleted(ent))
             return;
