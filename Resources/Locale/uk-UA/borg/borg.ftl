@@ -21,7 +21,7 @@ borg-select-type-menu-title = Виберіть Тип Шасі
 borg-select-type-menu-bottom-text = Вибір шасі незворотний
 borg-select-type-menu-available = Доступні типи
 borg-select-type-menu-information = Інформація
-borg-select-type-menu-select-type = Виберіть тип для перегляду інформації
+borg-select-type-menu-select-type = Виберіть шасі для опису
 borg-select-type-menu-confirm = Підтвердити вибір
 borg-select-type-menu-guidebook = Довідник
 

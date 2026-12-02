@@ -2,7 +2,7 @@ gunnery-window-title = Керування зброєю
 gunnery-window-disconnected = ВІДКЛЮЧЕНО
 gunnery-window-connected = ПІДКЛЮЧЕНО
 gunnery-select-all = Вибрати все
-gunnery-unselect-all = Зняти вибір з усього
+gunnery-unselect-all = Скасувати вибір
 gunnery-guns = Зброя
 gunnery-server-examine-detail = Сервер використовує [color={$valueColor}]{$usedProcessingPower}/{$processingPower}[/color] своєї обчислювальної потужності.
 gunnery-select-ballistics = Балістика

@@ -1,7 +1,7 @@
 gps-window-title = ГЛОБАЛЬНА СИСТЕМА ПОЗИЦІОНУВАННЯ
 gps-window-name-label = Позначення
 gps-window-gps-position-label = GPS-координати
-gps-window-tracked-position-label = Відстежувані координати
+gps-window-tracked-position-label = Ціль
 gps-window-position-none = Н/Д
 gps-window-clear-tracking-button = Очистити
 gps-window-visibility-on = Видимість: Увімкнено

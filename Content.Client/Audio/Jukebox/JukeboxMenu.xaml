@@ -8,7 +8,11 @@ SPDX-License-Identifier: MIT
         <ItemList Name="MusicList" SelectMode="Button" Margin="3 3 3 3"
         HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="8"/>
         <BoxContainer Orientation="Vertical">
-            <Label Name="SongSelected" Text="{Loc 'jukebox-menu-selectedsong'}" />
+            <!-- Pirate: keep the record action apart from the playback controls. -->
+            <BoxContainer Orientation="Horizontal">
+                <Label Name="SongSelected" Text="{Loc 'jukebox-menu-selectedsong'}" HorizontalExpand="True" />
+                <Button Name="EjectButton" Text="{Loc 'jukebox-menu-buttoneject'}" Disabled="True" />
+            </BoxContainer>
             <!-- Pirate: keep the clock beside the song instead of squeezing the playback buttons. -->
             <BoxContainer Orientation="Horizontal">
                 <Label Name="SongName" Text="---" HorizontalExpand="True" ClipText="True"/>
@@ -24,9 +28,6 @@ SPDX-License-Identifier: MIT
             <Button Name="ShuffleButton" Text="{Loc 'jukebox-menu-buttonshuffle'}" ToggleMode="True"/>
             <Button Name="RepeatButton" Text="{Loc 'jukebox-menu-buttonrepeat'}" ToggleMode="True"/>
             <!-- End Pirate: Shuffle & Repeat -->
-            <!-- Pirate: jukebox records -->
-            <Button Name="EjectButton" Text="{Loc 'jukebox-menu-buttoneject'}" Disabled="True"/>
-            <!-- End Pirate: jukebox records -->
         </BoxContainer>
     </BoxContainer>
 </ui:FancyWindow>

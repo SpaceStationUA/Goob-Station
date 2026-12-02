@@ -1,6 +1,6 @@
 node-scan-popup = Ідентифікатор вузла {$id}
 node-scan-tooltip = Сканувати артефакт
-node-scan-no-data = Не знайдено даних про активний вузол
+node-scan-no-data = Даних про активний вузол немає
 node-scan-display-title = Сканер вузлів
 node-scanner-artifact-scanned-time = Артефакт востаннє проскановано о {$time}
 node-scanner-artifact-state-ready = Артефакт готовий до взаємодії
