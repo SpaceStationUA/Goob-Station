@@ -1,6 +1,10 @@
 ent-N14BenchBaseMiddle = лава
     .desc = Кілька місць для сидіння в одному предметі. Справжнє диво науки.
 ent-N14BenchParkMiddle = паркова лава
+    .desc = { ent-N14BenchBaseMiddle.desc }
 ent-N14BenchSofaCorpMiddle = сірий диван
+    .desc = { ent-N14BenchBaseMiddle.desc }
 ent-N14BenchSofaMiddle = диван
+    .desc = { ent-N14BenchBaseMiddle.desc }
 ent-N14BenchSteelMiddle = сталева лава
+    .desc = { ent-N14BenchBaseMiddle.desc }

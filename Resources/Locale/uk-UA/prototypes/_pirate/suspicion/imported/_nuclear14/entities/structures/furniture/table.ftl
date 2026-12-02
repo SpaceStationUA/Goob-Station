@@ -5,6 +5,7 @@ ent-N14TableCasinoCards = картярський стіл
 ent-N14TableCasinoPool = більярдний стіл
     .desc = Вишуканий стіл для гри в більярд.
 ent-N14TableCounter = дерев’яний прилавок
+    .desc = Дерев’яний прилавок для обслуговування покупців.
 ent-N14TableCounterBar = барна стійка
     .desc = Барна стійка в плямах від алкоголю.
 ent-N14TableCounterMetal = металевий прилавок

@@ -1,6 +1,7 @@
 ent-N14ChairArmchair = крісло
     .desc = М’яке крісло.
 ent-N14ChairMetalFolding = складаний стілець
+    .desc = { ent-N14ChairMetalGreen.desc }
 ent-N14ChairPlastic = пластиковий стілець
     .desc = Пластиковий стілець. На вигляд незручний.
 ent-N14ChairWood = дерев’яний стілець

@@ -1,8 +1,8 @@
-ent-N14WallRockAndesiteCoal =
+ent-N14WallRockAndesiteCoal = { ent-N14WallRockAndesite }
     .desc = Жила, багата на кам’яне вугілля.
-ent-N14WallRockAndesiteGold =
+ent-N14WallRockAndesiteGold = { ent-N14WallRockAndesite }
     .desc = Жила, багата на золото.
-ent-N14WallRockAndesiteSteel =
+ent-N14WallRockAndesiteSteel = { ent-N14WallRockAndesite }
     .desc = Жила, багата на сталь.
 ent-N14WallRock = скеля
     .desc = { ent-BaseWall.desc }
