@@ -1,8 +1,12 @@
 ent-N14WindowBase = вікно
     .desc = Крізь це вікно можна зазирнути по той бік стіни.
-ent-N14WindowBaseAirtight =
+ent-N14WindowBaseAirtight = { ent-N14WindowBase }
     .desc = Крізь це вікно можна зазирнути по той бік стіни.
 ent-N14WindowStoreLeft = вітринне вікно
+    .desc = { ent-N14WindowBaseAirtight.desc }
 ent-N14WindowStoreMiddleHorizontal = вітринне вікно
+    .desc = { ent-N14WindowBaseAirtight.desc }
 ent-N14WindowStoreMiddleVertical = вітринне вікно
+    .desc = { ent-N14WindowBaseAirtight.desc }
 ent-N14WindowStoreRight = вітринне вікно
+    .desc = { ent-N14WindowBaseAirtight.desc }

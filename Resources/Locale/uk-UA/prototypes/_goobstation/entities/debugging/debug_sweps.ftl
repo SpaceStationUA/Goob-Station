@@ -4,3 +4,6 @@ ent-MeleeDebugGibHoly200 = свята вибухова палиця 200 шкод
     .desc = Ось, сила БОГА!!
 ent-MeleeDebugGibHoly200000 = свята караюча палиця
     .desc = ЗГИНИ, ГРІШНИКУ
+
+ent-WeaponContinuousBeamDebug = лазер «Бах!»
+    .desc = ВБИВАЙ ВБИВАЙ ВБИВАЙ
