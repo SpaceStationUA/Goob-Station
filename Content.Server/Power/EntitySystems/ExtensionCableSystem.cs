@@ -106,8 +106,7 @@ namespace Content.Server.Power.EntitySystems
                 // No point resetting what the receiver is doing if it's deleting, plus significant perf savings
                 // in not doing needless lookups
                 var receiverId = receiver.Owner;
-                if (!EntityManager.IsQueuedForDeletion(receiverId)
-                    && MetaData(receiverId).EntityLifeStage <= EntityLifeStage.MapInitialized)
+                if (!EntityManager.IsQueuedForDeletion(receiverId) && !TerminatingOrDeleted(receiverId)) // Pirate
                 {
                     TryFindAndSetProvider(receiver);
                 }
@@ -129,13 +128,14 @@ namespace Content.Server.Power.EntitySystems
                 if (entity == owner)
                     continue;
 
-                if (EntityManager.IsQueuedForDeletion(entity) || MetaData(entity).EntityLifeStage > EntityLifeStage.MapInitialized)
-                    continue;
-
                 if (!TryComp(entity, out ExtensionCableReceiverComponent? receiver))
                     continue;
 
                 if (!receiver.Connectable || receiver.Provider != null)
+                    continue;
+
+                // Pirate: a grid cell can still contain an ID whose entity has already been deleted.
+                if (EntityManager.IsQueuedForDeletion(entity) || TerminatingOrDeleted(entity))
                     continue;
 
                 if ((Transform(entity).LocalPosition - xform.LocalPosition).Length() <= Math.Min(range, receiver.ReceptionRange))

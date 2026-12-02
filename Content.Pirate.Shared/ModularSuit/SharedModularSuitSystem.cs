@@ -49,6 +49,7 @@ public abstract partial class SharedModularSuitSystem : EntitySystem
 
         SubscribeLocalEvent<ModularSuitComponent, ClothingGotEquippedEvent>(OnEquipped);
         SubscribeLocalEvent<ModularSuitComponent, GotUnequippedEvent>(OnUnequipped);
+        SubscribeLocalEvent<ModularSuitHiddenClothingComponent, EntRemovedFromContainerMessage>(OnHiddenClothingRemoved);
         SubscribeLocalEvent<ModularSuitCarrierComponent, MobStateChangedEvent>(OnWearerMobStateChanged);
 
         SubscribeLocalEvent<ModularSuitPartComponent, BeingEquippedAttemptEvent>(OnPartEquippedAttempt);
@@ -445,14 +446,34 @@ public abstract partial class SharedModularSuitSystem : EntitySystem
         if (hiddenComp.HiddenItems.ContainsKey(slot))
             return;
 
-        hiddenComp.HiddenItems[slot] = existingItem.Value;
-        if (Inventory.TryUnequip(wearer, slot, out var removedItem, force: true))
+        if (!Inventory.TryUnequip(wearer, slot, out var removedItem, force: true))
+            return;
+
+        var hiddenContainer = Container.GetContainer(suit.Owner, HiddenClothingContainer);
+        if (!Container.Insert(removedItem.Value, hiddenContainer))
         {
-            var hiddenContainer = Container.GetContainer(suit.Owner, HiddenClothingContainer);
-            Container.Insert(removedItem.Value, hiddenContainer);
+            Inventory.TryEquip(wearer, removedItem.Value, slot, force: true);
+            return;
         }
 
+        hiddenComp.HiddenItems[slot] = removedItem.Value;
         Dirty(suit.Owner, hiddenComp);
+    }
+
+    private void OnHiddenClothingRemoved(Entity<ModularSuitHiddenClothingComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (GameTiming.ApplyingState || args.Container.ID != HiddenClothingContainer)
+            return;
+
+        foreach (var (slot, item) in ent.Comp.HiddenItems)
+        {
+            if (item != args.Entity)
+                continue;
+
+            ent.Comp.HiddenItems.Remove(slot);
+            Dirty(ent);
+            break;
+        }
     }
 
     private void RestoreHiddenClothingInSlot(Entity<ModularSuitComponent> suit, EntityUid wearer, string slot)
@@ -479,9 +500,6 @@ public abstract partial class SharedModularSuitSystem : EntitySystem
 
         if (Container.Remove(itemUid, hiddenContainer))
             Inventory.TryEquip(wearer, itemUid, slot, force: true);
-
-        hiddenComp.HiddenItems.Remove(slot);
-        Dirty(suit.Owner, hiddenComp);
     }
 
     // Remove dependent-slot items first: clothing swaps otherwise drop them.
