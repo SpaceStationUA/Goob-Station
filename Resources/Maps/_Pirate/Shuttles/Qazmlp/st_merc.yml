@@ -12657,6 +12657,18 @@ entities:
     components:
     - type: Transform
       parent: 645
+    - type: ModularSuitPreassembled
+      modules:
+      - MagnetSuitModule
+      - ArmorBossterSuitModule
+      - StorageSyndicateSuitModule
+      - AdvancedFlashlightSuitModuleDarkOrange
+      - JetpackSuitModule
+      - ApparatusSuitModule
+      - HolsterSuitModule
+      - GPSSuitModule
+      - TetherSuitModule
+      - ChameleonSuitModule
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
@@ -12665,6 +12677,18 @@ entities:
     components:
     - type: Transform
       parent: 656
+    - type: ModularSuitPreassembled
+      modules:
+      - MagnetSuitModule
+      - ArmorBossterSuitModule
+      - StorageSyndicateSuitModule
+      - AdvancedFlashlightSuitModuleDarkOrange
+      - JetpackSuitModule
+      - ApparatusSuitModule
+      - HolsterSuitModule
+      - GPSSuitModule
+      - TetherSuitModule
+      - ChameleonSuitModule
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
@@ -12673,6 +12697,18 @@ entities:
     components:
     - type: Transform
       parent: 659
+    - type: ModularSuitPreassembled
+      modules:
+      - MagnetSuitModule
+      - ArmorBossterSuitModule
+      - StorageSyndicateSuitModule
+      - AdvancedFlashlightSuitModuleDarkOrange
+      - JetpackSuitModule
+      - ApparatusSuitModule
+      - HolsterSuitModule
+      - GPSSuitModule
+      - TetherSuitModule
+      - ChameleonSuitModule
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
