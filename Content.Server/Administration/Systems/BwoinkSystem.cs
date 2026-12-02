@@ -545,7 +545,8 @@ namespace Content.Server.Administration.Systems
 
             // Actually do the on call relay last, we just need to grab it before we dequeue every message above.
             if (onCallRelay &&
-                _onCallData != null)
+                _onCallData != null &&
+                !HasRecentDiscordReply(userId)) // Pirate: a Discord reply can arrive while the embed is being updated.
             {
                 existingEmbed.OnCall = true;
                 // Pirate: accept comma-separated role IDs while preserving single-role configs.

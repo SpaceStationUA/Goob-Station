@@ -10,6 +10,8 @@ namespace Content.Server.Administration.Systems;
 
 public sealed partial class BwoinkSystem
 {
+    private static readonly TimeSpan DiscordReplyPingCooldown = TimeSpan.FromMinutes(10);
+    private readonly Dictionary<NetUserId, TimeSpan> _lastDiscordReplies = new();
     private readonly Dictionary<NetUserId, TicketRatingTracker> _ticketRatingTracker = new();
     private readonly Dictionary<string, Dictionary<NetUserId, byte>> _adminRatings = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _adminDisplayNames = new(StringComparer.OrdinalIgnoreCase);
@@ -81,6 +83,10 @@ public sealed partial class BwoinkSystem
         if (bwoinkParams.Message.AdminOnly)
             return;
 
+        // Private webhook messages include automated Discord linking codes.
+        if (bwoinkParams.FromWebhook && !bwoinkParams.UserOnly)
+            _lastDiscordReplies[bwoinkParams.Message.UserId] = _timing.RealTime;
+
         if (!_ticketRatingTracker.TryGetValue(bwoinkParams.Message.UserId, out var tracker))
         {
             tracker = new TicketRatingTracker();
@@ -100,6 +106,12 @@ public sealed partial class BwoinkSystem
                 _adminDisplayNames[adminKey] = bwoinkParams.SenderName;
             }
         }
+    }
+
+    private bool HasRecentDiscordReply(NetUserId player)
+    {
+        return _lastDiscordReplies.TryGetValue(player, out var lastReply)
+            && _timing.RealTime - lastReply <= DiscordReplyPingCooldown;
     }
 
     private void OnPirateAHelpWindowClosed(BwoinkAHelpWindowClosed msg, EntitySessionEventArgs args)
@@ -181,6 +193,12 @@ public sealed partial class BwoinkSystem
     {
         _ticketRatingTracker.Clear();
         _pendingRatingTargets.Clear();
+
+        foreach (var player in _lastDiscordReplies.Keys)
+        {
+            if (!HasRecentDiscordReply(player))
+                _lastDiscordReplies.Remove(player);
+        }
     }
 
     private string? GetAdminRatingKey(BwoinkParams bwoinkParams)
