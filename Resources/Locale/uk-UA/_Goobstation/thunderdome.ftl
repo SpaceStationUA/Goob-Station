@@ -51,7 +51,7 @@ thunderdome-streak-12 = {$player} ПЕРЕВЕРШУЄ БОГІВ!
 thunderdome-revival-title = Тіло відновлено
 thunderdome-revival-offer = Тіло відновлено. Повернутися?
 thunderdome-revival-accept = Повернутися в тіло
-thunderdome-revival-decline = Лишитися на арені
+thunderdome-revival-decline = Лишитися
 
 # Чат / повідомлення
 thunderdome-join = У Тандердом заходить {$player}!

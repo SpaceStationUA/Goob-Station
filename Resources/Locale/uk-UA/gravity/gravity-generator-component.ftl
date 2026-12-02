@@ -7,7 +7,7 @@ gravity-generator-window-title = Гравітаційний Генератор
 ## Назви полів інтерфейсу
 gravity-generator-window-status = Статус:
 gravity-generator-window-power = Напруга:
-gravity-generator-window-eta = ОРІЄНТОВНИЙ ЧАС ПРИБУТТЯ:
+gravity-generator-window-eta = Залишилося:
 gravity-generator-window-charge = Заряд:
 
 ## Статуси інтерфейсу
