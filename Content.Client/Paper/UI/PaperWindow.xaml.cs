@@ -90,8 +90,18 @@ namespace Content.Client.Paper.UI
 
         // Pirate: persistent diary pages
         public event Action<PaperComponent.PaperPageAction, int, string?, int>? OnPageAction;
+
+        /// <summary>
+        /// Pirate: persistent diary pages - text still in the editor for a leaf that is no
+        /// longer on screen (a sheet was tucked in while writing), so the page it was typed
+        /// on keeps it instead of the fresh state overwriting the editor.
+        /// </summary>
+        public event Action<string, int>? OnPendingTextFlush;
         private int _currentPage;
         private int _pageCount;
+
+        /// <summary>Leaf whose text the last page turn already carried to the server.</summary>
+        private int _textHandedOffPage = -1;
 
         /// <summary>Leaf on screen, so saves and flips can name the page they edit.</summary>
         public int CurrentPage => _currentPage;
@@ -203,7 +213,10 @@ namespace Content.Client.Paper.UI
             if (page < 0 || page >= _pageCount || page == _currentPage)
                 return;
 
-            OnPageAction?.Invoke(PaperComponent.PaperPageAction.Turn, page, TakePendingText(), _currentPage);
+            var pending = TakePendingText();
+            OnPageAction?.Invoke(PaperComponent.PaperPageAction.Turn, page, pending, _currentPage);
+            // The turn carries this text along, so the leaf change it causes must not save it twice.
+            _textHandedOffPage = pending != null ? _currentPage : -1;
         }
 
         /// <summary>
@@ -473,9 +486,21 @@ namespace Content.Client.Paper.UI
             // Pirate: persistent diary pages - the leaf on screen changed, so the editor
             // must follow it even when it still holds text.
             var leafChanged = state.CurrentPage != _currentPage || state.PageCount != _pageCount;
+            var leftPage = _currentPage; // Pirate: persistent diary pages - the leaf the editor was on
             _currentPage = state.CurrentPage;
             _pageCount = state.PageCount;
             UpdatePageBar(state);
+
+            if (leafChanged)
+            {
+                // Pirate: persistent diary pages - the leaf changed on its own (a sheet was
+                // tucked in, so the state no longer describes what is being typed): save the
+                // editor's text into the leaf it was typed on before replacing it below.
+                if (leftPage != _textHandedOffPage && TakePendingText() is { } pending)
+                    OnPendingTextFlush?.Invoke(pending, leftPage);
+
+                _textHandedOffPage = -1;
+            }
 
             // For premade documents, we want to be able to edit them rather than
             // replace them.

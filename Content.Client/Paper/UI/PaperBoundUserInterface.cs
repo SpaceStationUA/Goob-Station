@@ -28,6 +28,7 @@ public sealed class PaperBoundUserInterface : BoundUserInterface
         _window.OnMacroMenuUsed += OnMacroMenuUsed; // Pirate: paperwork tags
         _window.OnSignatureRequested += OnSignatureRequested; // Starlight-edit
         _window.OnPageAction += OnPageAction; // Pirate: persistent diary pages
+        _window.OnPendingTextFlush += OnPendingTextFlush; // Pirate: persistent diary pages
 
         if (EntMan.TryGetComponent<PaperComponent>(Owner, out var paper))
         {
@@ -72,5 +73,14 @@ public sealed class PaperBoundUserInterface : BoundUserInterface
     private void OnPageAction(PaperPageAction action, int page, string? text, int textPage)
     {
         SendMessage(new PaperPageActionMessage(action, page, text, textPage));
+    }
+
+    /// <summary>
+    /// Pirate: persistent diary pages - the leaf under the editor changed by itself, so the
+    /// text being typed is saved into the page it was typed on instead of being lost.
+    /// </summary>
+    private void OnPendingTextFlush(string text, int page)
+    {
+        SendMessage(new PaperInputTextMessage(text, page));
     }
 }
