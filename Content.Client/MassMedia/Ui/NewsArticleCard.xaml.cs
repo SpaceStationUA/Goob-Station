@@ -28,6 +28,7 @@ public sealed partial class NewsArticleCard : Control
         {
             _authorMarkup = value;
             AuthorLabel.Text = _authorMarkup ?? "";
+            AuthorLabel.ToolTip = value; // Pirate: show the full name when the row clips it.
         }
     }
 
