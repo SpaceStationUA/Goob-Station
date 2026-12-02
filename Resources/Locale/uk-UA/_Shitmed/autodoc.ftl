@@ -79,6 +79,7 @@ autodoc-add-step-set-label-prompt = Мітка
 autodoc-add-step-wait = ЧЕКАТИ
 autodoc-add-step-wait-prompt = Кількість секунд для очікування
 autodoc-body-part-Other = Інше
+autodoc-body-part-Vital = Життєво важливі частини
 autodoc-body-part-Torso = Торс
 autodoc-body-part-Chest = Груди
 autodoc-body-part-Groin = Пах
