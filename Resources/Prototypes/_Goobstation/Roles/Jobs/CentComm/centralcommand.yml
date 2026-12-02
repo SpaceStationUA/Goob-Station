@@ -140,8 +140,8 @@
 
 - type: job
   id: SpecialOperationsOfficer
-  name: job-name-special-operations-officer
-  description: job-description-operations-officer
+  name: ghost-role-information-special-operations-officer-name # Pirate: reuse the localized CentComm role
+  description: job-description-navy-special-operations-officer # Pirate
   playTimeTracker: JobSpecialOperationsOfficer
   setPreference: false
   startingGear: SpecialOperationsOfficerGear

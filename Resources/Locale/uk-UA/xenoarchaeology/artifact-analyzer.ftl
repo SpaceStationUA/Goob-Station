@@ -7,7 +7,7 @@ analysis-console-print-tooltip-info = Надрукувати поточну ін
 analysis-console-extract-button = Вилучити
 analysis-console-extract-button-info = Вилучіть бали з артефакту на основі нещодовно досліджених вузлів.
 analysis-console-info-no-scanner = Аналізатор не підключено! Будь ласка, підключіть його за допомогою мультитула.
-analysis-console-info-no-artifact = Артефакт відсутній! Помістіть артефакт на платформу, щоб переглянути інформацію про вузол.
+analysis-console-info-no-artifact = Покладіть артефакт на платформу, щоб переглянути вузол.
 analysis-console-info-ready = Системи працюють і готові до сканування.
 analysis-console-info-id = [font="Monospace" size=11]ID:[/font]
 analysis-console-info-effect = [font="Monospace" size=11]Ефект:[/font]

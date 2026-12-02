@@ -38,7 +38,7 @@ pirate-plumbing-filter-invalid-reagent = Невідомий реагент: {$re
 pirate-plumbing-filter-max-reagents = Можна фільтрувати щонайбільше {$count} реагентів.
 
 # Інтерфейс синтезатора
-plumbing-synthesizer-window-title = Трубопровідний синтезатор
+plumbing-synthesizer-window-title = Синтезатор реагентів
 plumbing-synthesizer-status = Стан:
 plumbing-synthesizer-enabled = Увімкнено
 plumbing-synthesizer-disabled = Вимкнено

@@ -25,7 +25,7 @@ turret-controls-window-access-group-label = {$prefix} {$label}
 turret-controls-window-all-checkbox = Всі
 
 # Опис
-turret-controls-window-footer = Несанкціонований персонал повинен переконатися, що захист неактивний, перш ніж продовжувати
+turret-controls-window-footer = Перед входом без допуску переконайтеся, що захист вимкнено.
 
 # Попередження
 turret-controls-access-denied = Доступ заборонено

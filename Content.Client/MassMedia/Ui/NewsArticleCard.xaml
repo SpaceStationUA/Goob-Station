@@ -15,14 +15,15 @@ SPDX-License-Identifier: MIT
                     <gfx:StyleBoxFlat BorderColor="#3B3E56" BorderThickness="0 0 0 1"/>
                 </PanelContainer.PanelOverride>
             </PanelContainer>
-            <Label Name="TitleLabel" Margin="12 0 6 0" HorizontalAlignment="Left"/>
+            <Label Name="TitleLabel" Margin="12 0 6 0" ClipText="True"/> <!-- Pirate: fit the article list. -->
         </Control>
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
-            <Label FontColorOverride="#b1b1b2" StyleClasses="font-small" Name="AuthorLabel" Margin="14 6 6 6"/> <!-- Pirate: ui fixes (legacy style migration; prefer upstream on conflict) -->
-            <Control HorizontalExpand="True"/>
+            <!-- Pirate: reserve space for the time and the delete or confirm button. -->
+            <Label FontColorOverride="#b1b1b2" StyleClasses="font-small" Name="AuthorLabel" Margin="14 6 6 6"
+                   HorizontalExpand="True" ClipText="True" MouseFilter="Pass"/>
             <Label FontColorOverride="#b1b1b2" StyleClasses="font-small" Name="PublishTimeLabel" Margin="6 6 6 6"/> <!-- Pirate: ui fixes (legacy style migration; prefer upstream on conflict) -->
             <controls:ConfirmButton Name="DeleteButton" Text="{Loc news-write-ui-delete-text}"
-                    HorizontalAlignment="Right" Margin="8 6 6 6" SetHeight="19" SetWidth="52" Access="Public" StyleClasses="ButtonSmall negative">
+                    HorizontalAlignment="Right" Margin="8 6 6 6" SetHeight="19" MinWidth="52" Access="Public" StyleClasses="ButtonSmall negative">
             </controls:ConfirmButton>
         </BoxContainer>
     </BoxContainer>

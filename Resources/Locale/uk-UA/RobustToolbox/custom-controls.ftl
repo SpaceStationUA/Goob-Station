@@ -11,3 +11,4 @@ entity-spawn-window-override-menu-tooltip = Перевизначити розм�
 console-line-edit-placeholder = Команда тут
 
 ## OutputPanel
+window-search-bar-placeholder = Пошук

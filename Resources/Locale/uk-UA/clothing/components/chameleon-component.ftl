@@ -1,6 +1,6 @@
 
 ## UI
-chameleon-component-ui-window-name = Налаштування хамелеону
+chameleon-component-ui-window-name = Маскування хамелеона
 chameleon-component-ui-search-placeholder = Пошук...
 
 ## Verb

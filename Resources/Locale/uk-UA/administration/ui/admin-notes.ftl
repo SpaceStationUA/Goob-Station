@@ -41,7 +41,7 @@ admin-notes-minutes = {$minutes} хвилин
 
 # Note editor UI
 admin-note-editor-title-new = Створення нової примітки для {$player}
-admin-note-editor-title-existing = Редагування примітки {$id} гравця {$player} від {$author}
+admin-note-editor-title-existing = Примітка №{$id} · {$player} · автор {$author}
 admin-note-editor-pop-out = Виходь
 admin-note-editor-secret = Таємниця?
 admin-note-editor-secret-tooltip = Якщо позначити цю опцію, нотатка буде невидимою для гравця

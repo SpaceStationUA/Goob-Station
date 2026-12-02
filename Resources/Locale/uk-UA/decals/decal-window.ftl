@@ -1,8 +1,8 @@
-decal-placer-window-title = Встановлювач декалей
+decal-placer-window-title = Декалі
 decal-placer-window-use-color = Індивідуальний Колір
 decal-placer-window-rotation = Обертанння
 decal-placer-window-zindex = Глибина Промальовування
-decal-placer-window-enable-auto = Використати Автоматичні Налаштування
+decal-placer-window-enable-auto = Автоналаштування
 decal-placer-window-enable-snap = Прив’язка До Плитки
 decal-placer-window-enable-cleanable = Можна мити
 decal-placer-window-palette = Палітра

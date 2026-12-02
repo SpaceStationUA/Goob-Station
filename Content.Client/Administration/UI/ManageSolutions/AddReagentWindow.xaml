@@ -2,8 +2,9 @@
 SPDX-License-Identifier: MIT
 -->
 
+<!-- Pirate: allow room for the solution name in the title. -->
 <DefaultWindow
-    SetSize="250 300"
+    SetSize="320 300"
     Margin="4 0"
     xmlns="https://spacestation14.io">
     <BoxContainer Orientation="Vertical">

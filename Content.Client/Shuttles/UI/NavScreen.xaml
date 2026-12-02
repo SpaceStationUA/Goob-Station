@@ -142,22 +142,23 @@ SPDX-License-Identifier: MIT
                                 <controls:BoxContainer Orientation="Vertical"
                                              HorizontalExpand="True"
                                              Name="NetworkPortsBox">
+                                    <!-- Pirate: match the default port names supplied by the server. -->
                                     <controls:Button Name="DeviceButton1"
-                                                     Text="{controls:Loc 'shuttle-console-device-button-1'}"
+                                                     Text="{controls:Loc 'signal-port-name-shuttle-1'}"
                                                      TextAlign="Center"
                                                      Margin="0 2 0 2"/>
                                     <controls:Button Name="DeviceButton2"
-                                                     Text="{controls:Loc 'shuttle-console-device-button-2'}"
+                                                     Text="{controls:Loc 'signal-port-name-shuttle-2'}"
                                                      TextAlign="Center"
                                                      Margin="0 2 0 2"/>
                                     <controls:Button Name="DeviceButton3"
-                                                     Text="{controls:Loc 'shuttle-console-device-button-3'}"
+                                                     Text="{controls:Loc 'signal-port-name-shuttle-3'}"
                                                      TextAlign="Center"
                                                      Margin="0 2 0 2"/>
                                     <controls:Button Name="DeviceButton4"
-                                                     Text="{controls:Loc 'shuttle-console-device-button-8'}"
+                                                     Text="{controls:Loc 'signal-port-name-shuttle-4'}"
                                                      TextAlign="Center"
-                                                     ToolTip="{controls:Loc 'shuttle-console-network-connect-tooltip'}"
+                                                     ToolTip="{controls:Loc 'signal-port-description-shuttle-4'}"
                                                      Margin="0 2 0 2"/>
                                 </controls:BoxContainer>
                             </controls:ScrollContainer>

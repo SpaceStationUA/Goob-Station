@@ -7,13 +7,13 @@
             <Label Text="{Loc 'pressure-filter-min-pressure'}" Margin="5 0"/>
             <LineEdit Name="MinEdit" PlaceHolder="0" HorizontalExpand="True"/>
             <Label Text="{Loc 'units-k-pascal'}" MinWidth="40"/>
-	        <Button Name="MinConfirmButton" Text="{Loc 'generic-confirm'}" MaxSize="100 50"/>
+	        <Button Name="MinConfirmButton" Text="{Loc 'generic-confirm'}"/>
         </BoxContainer>
         <BoxContainer Orientation="Horizontal" Margin="5">
             <Label Text="{Loc 'pressure-filter-max-pressure'}" Margin="5 0"/>
             <LineEdit Name="MaxEdit" PlaceHolder="101.325" HorizontalExpand="True"/>
             <Label Text="{Loc 'units-k-pascal'}" MinWidth="40"/>
-	        <Button Name="MaxConfirmButton" Text="{Loc 'generic-confirm'}" MaxSize="100 50"/>
+	        <Button Name="MaxConfirmButton" Text="{Loc 'generic-confirm'}"/>
         </BoxContainer>
     </BoxContainer>
 </controls:FancyWindow>

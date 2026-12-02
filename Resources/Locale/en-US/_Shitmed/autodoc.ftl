@@ -93,6 +93,7 @@ autodoc-add-step-wait = WAIT 等
 autodoc-add-step-wait-prompt = Seconds to wait
 
 autodoc-body-part-Other = Other
+autodoc-body-part-Vital = Vital parts
 autodoc-body-part-Torso = Torso
 autodoc-body-part-Chest = Chest
 autodoc-body-part-Groin = Groin
