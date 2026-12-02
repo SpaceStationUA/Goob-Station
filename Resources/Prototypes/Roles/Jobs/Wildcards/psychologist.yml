@@ -13,6 +13,10 @@
       - Idris
       - ZengHu
       - PMCG
+    # Pirate: 1984 role time requirements
+    - !type:DepartmentTimeRequirement
+      department: Medical
+      time: 5h # Pirate: 1984 role time requirements
   # Pirate Employment end
   startingGear: PsychologistGear
   icon: "JobIconPsychologist"

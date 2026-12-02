@@ -8,6 +8,23 @@
   requirements:
     - !type:OverallPlaytimeRequirement
       time: 10h # Pirate
+    #region Pirate: 1984 role time requirements
+    - !type:DepartmentTimeRequirement
+      department: Engineering
+      time: 5h
+    - !type:DepartmentTimeRequirement
+      department: Medical
+      time: 5h
+    - !type:DepartmentTimeRequirement
+      department: Cargo
+      time: 5h
+    - !type:DepartmentTimeRequirement
+      department: Service
+      time: 5h
+    - !type:DepartmentTimeRequirement
+      department: Science
+      time: 5h
+    #endregion Pirate: 1984 role time requirements
     - !type:TraitsRequirement # Pirate
       inverted: true
       traits:
