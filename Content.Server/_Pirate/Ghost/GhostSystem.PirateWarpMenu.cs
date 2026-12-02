@@ -3,10 +3,12 @@
 using Content.Shared.Damage.Components; // Pirate: upstream damage namespace migration.
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server.Administration.Managers;
 using Content.Server.Ghost;
 using Content.Server.Ghost.Roles.Components;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
+using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.Damage;
 using Content.Shared.Follower;
@@ -43,6 +45,7 @@ namespace Content.Server.Ghost;
 public sealed partial class GhostSystem
 {
     [Dependency] private readonly AccessReaderSystem _accessReader = default!;
+    [Dependency] private readonly IAdminManager _adminManager = default!;
     [Dependency] private readonly SharedContainerSystem _container = default!;
     [Dependency] private readonly NpcFactionSystem _npcFaction = default!;
     [Dependency] private readonly EntityWhitelistSystem _whitelist = default!;
@@ -436,10 +439,16 @@ public sealed partial class GhostSystem
     /// </summary>
     private IEnumerable<GhostWarp> GetGhostWarps(EntityUid except)
     {
+        // Stealthed ghosts are visible only to admins with the Stealth flag.
+        var seeStealth = _adminManager.HasAdminFlag(except, AdminFlags.Stealth);
+
         var query = AllEntityQuery<GhostComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out var _, out var meta))
         {
             if (uid == except)
+                continue;
+
+            if (!seeStealth && IsStealthedAdmin(uid))
                 continue;
 
             var name = meta.EntityName;
@@ -448,6 +457,11 @@ public sealed partial class GhostSystem
 
             yield return new GhostWarp(GetNetEntity(uid), name, GhostWarpType.Ghost, _followerSystem.GetGhostFollowerCount(uid));
         }
+    }
+
+    private bool IsStealthedAdmin(EntityUid uid)
+    {
+        return _adminManager.GetAdminData(uid, includeDeAdmin: true) is { Stealth: true };
     }
 
     /// <summary>
