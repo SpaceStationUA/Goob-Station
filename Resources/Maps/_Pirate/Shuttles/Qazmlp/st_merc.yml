@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/18/2026 13:24:00
-  entityCount: 1857
+  entityCount: 1859
 maps:
 - 1
 grids:
@@ -4800,6 +4800,24 @@ entities:
     - type: Transform
       parent: 2
       pos: -22.397533,-5.5286818
+- proto: ClothingEyesEyepatchOlive
+  entities:
+  - uid: 1865
+    components:
+    - type: Transform
+      parent: 424
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 424
+  - uid: 1866
+    components:
+    - type: Transform
+      parent: 424
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 424
 - proto: ClothingEyesGlassesMedChemFlash
   entities:
   - uid: 530
@@ -9082,6 +9100,8 @@ entities:
           - 104
           - 258
           - 627
+          - 1865
+          - 1866
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
