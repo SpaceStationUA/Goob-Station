@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/18/2026 13:24:00
-  entityCount: 1846
+  entityCount: 1849
 maps:
 - 1
 grids:
@@ -8780,6 +8780,32 @@ entities:
       parent: 823
       rot: -1.5707963267948966 rad
       pos: -2.5,-0.5
+- proto: HandHeldDeepSpaceScannerMerc
+  entities:
+  - uid: 1854
+    components:
+    - type: Transform
+      parent: 645
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 645
+  - uid: 1855
+    components:
+    - type: Transform
+      parent: 656
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 656
+  - uid: 1856
+    components:
+    - type: Transform
+      parent: 659
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 659
 - proto: Handcuffs
   entities:
   - uid: 1577
@@ -12141,6 +12167,7 @@ entities:
           - 646
           - 329
           - 323
+          - 1854
           showEnts: False
           occludes: True
   - uid: 656
@@ -12167,6 +12194,7 @@ entities:
           - 647
           - 466
           - 406
+          - 1855
           showEnts: False
           occludes: True
   - uid: 659
@@ -12193,6 +12221,7 @@ entities:
           - 657
           - 1142
           - 1079
+          - 1856
           showEnts: False
           occludes: True
 - proto: SurvivalKnife
