@@ -189,7 +189,7 @@ public sealed class PirateShopSystem : EntitySystem
                 if (!session.Channel.IsConnected || session.AttachedEntity != source)
                     return false; // The finally block removes the unclaimed body with the map.
 
-                // Copy the ghost role's ban key and round-end role to the new mind.
+                // Pirate: mage role ban - Copy the mage's role to the new mind.
                 var mindRoles = TryComp<GhostRoleComponent>(marker, out var ghostRole) ? ghostRole.MindRoles : null;
 
                 // Consume only the marker on this purchase's map before another player can claim it.

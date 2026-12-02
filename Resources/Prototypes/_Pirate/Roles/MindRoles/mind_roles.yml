@@ -37,4 +37,5 @@
   name: Ghost Role (Mage)
   components:
   - type: MindRole
-    antagPrototype: PirateMage
+    roleType: Neutral
+    subtype: roles-antag-pirate-mage-name

@@ -16,6 +16,8 @@
     # - !type:DepartmentTimeRequirement # DeltaV - Security dept time requirement
     #   department: Security
     #   time: 10000 # PIRATE
+  - type: GhostRoleRequiredAntags
+    antags: [PirateMage]
   - type: GhostRoleMobSpawner
     prototype: MobHumanMage
   - type: Sprite

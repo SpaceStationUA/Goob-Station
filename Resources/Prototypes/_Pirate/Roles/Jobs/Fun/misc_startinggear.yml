@@ -12,7 +12,7 @@
     outerClothing: ClothingOuterWizard
     shoes: ClothingShoesWizard
     # Keep the account on a card with no access.
-    id: VisitorIDCard
+    id: PirateMageIDCard
   #   ears: ClothingHeadsetGrey
   #   pocket1: SpiderCharge
   #   pocket2: PinpointerStation

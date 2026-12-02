@@ -624,7 +624,7 @@ namespace Content.Server.GameTicking
                     PlayerNetEntity = GetNetEntity(entity),
                     Role = antag
                         ? roles.First(role => role.Antagonist).Name
-                        : roles.FirstOrDefault().Name ?? Loc.GetString("game-ticker-unknown-role"),
+                        : roles.FirstOrDefault().Name ?? (mind.RoleType == "Neutral" ? mind.Subtype?.Id : null) ?? Loc.GetString("game-ticker-unknown-role"), // Pirate: mage role ban
                     Antag = antag,
                     JobPrototypes = roles.Where(role => !role.Antagonist).Select(role => role.Prototype).ToArray(),
                     AntagPrototypes = roles.Where(role => role.Antagonist).Select(role => role.Prototype).ToArray(),

@@ -526,6 +526,11 @@ public sealed class GhostRoleSystem : EntitySystem
             jobs.AddRange(requiredJobs.Jobs);
         #endregion Pirate: ghost role whitelist
 
+        #region Pirate: mage role ban
+        if (TryComp<GhostRoleRequiredAntagsComponent>(roleEnt, out var requiredAntags))
+            antags.AddRange(requiredAntags.Antags);
+        #endregion Pirate: mage role ban
+
         // If there is a mind already, check its mind roles.
         // Not sure if this can ever actually happen.
         if (TryComp<MindContainerComponent>(roleEnt, out var mindCont)

@@ -76,7 +76,7 @@ public sealed class RecordHistoryPersistenceSystem : EntitySystem
 
             var history = await _db.GetRecordHistoryAsync(profileId.Value, _limit);
             var citations = await _db.GetRecordCitationsAsync(profileId.Value, _limit);
-            if (round != _ticker.RoundId || !_records.TryGetRecord<GeneralStationRecord>(key, out _))
+            if (round != _ticker.RoundId || _lock.IsLocked() || !_records.TryGetRecord<GeneralStationRecord>(key, out _))
                 return;
 
             _records.AddRecordEntry(key, new RecordHistoryOwner(profileId.Value));

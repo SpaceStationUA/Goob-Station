@@ -38,7 +38,8 @@ public sealed partial class NanoChatCartridgeSystem
         var photo = string.IsNullOrWhiteSpace(photoFileName) ? string.Empty : $" [PHOTO: {photoFileName}]";
         var failed = deliveryFailed ? " [DELIVERY FAILED]" : string.Empty;
 
-        _pdaChatSawmill.Info($"{player}:pda {senderName} -> {recipientName}: \"{text}\"{photo}{failed}");
+        var entry = $"{player}:pda {senderName} -> {recipientName}: \"{text}\"{photo}{failed}";
+        _pdaChatSawmill.Info(entry.ReplaceLineEndings("\\n"));
     }
 
     private string? GetPdaChatCardName(EntityUid card)
