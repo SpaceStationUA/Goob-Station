@@ -1,7 +1,7 @@
 - type: tile
   id: PlatingCrystalMass
   name: tiles-crystals-mass-plating
-  sprite: /Textures/_Pirate/Tiles/Plating/plating_crystal_cascade.png
+  sprite: /Textures/_Pirate/Tiles/plating/plating_crystal_cascade.png
   variants: 5
   placementVariants:
   - 1.0

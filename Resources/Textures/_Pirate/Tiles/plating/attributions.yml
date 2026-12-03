@@ -7,3 +7,8 @@
   license: "CC-BY-SA-3.0"
   copyright: "Modified from plating.png by github user SonicHDC"
   source: "https://github.com/space-wizards/space-station-14/"
+  
+- files: ["plating_crystal_cascade.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from tgstation"
+  source: "https://github.com/tgstation/tgstation/commit/c8f27896c08b779d4d30a117ef6a93bf8ed6fe07"
