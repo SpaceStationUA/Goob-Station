@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Andrevs",
+    "size": {
+      "x": 32,
+      "y": 46
+    },
+    "states": [
+        {
+          "name": "animated"
+        }
+      ]
+  }
