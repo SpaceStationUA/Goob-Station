@@ -123,8 +123,7 @@ public abstract partial class SharedPaintSurfaceSystem : EntitySystem
 
     private void OnInteractUsing(EntityUid uid, PaintSurfaceComponent component, InteractUsingEvent args)
     {
-        // Pirate: paper drawing - paper opens its own surface (see PaperDrawingSystem).
-        if (args.Handled || !component.OpenOnInteract || !HasComp<PaintToolComponent>(args.Used) || !_ui.HasUi(uid, PaintUiKey.Key))
+        if (args.Handled || !component.OpenOnInteract || !HasComp<PaintToolComponent>(args.Used) || !_ui.HasUi(uid, PaintUiKey.Key)) // Pirate: paper drawings
             return;
 
         _ui.OpenUi(uid, PaintUiKey.Key, args.User);

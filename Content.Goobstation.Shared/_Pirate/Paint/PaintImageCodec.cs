@@ -1,7 +1,4 @@
-// Pirate: diary drawings - compact text encoding of a painting so it can be stored
-// next to the persistent text of a diary between rounds.
-// NOTE: content assemblies are sandboxed, so this deliberately avoids System.IO types
-// that are not whitelisted for the client (BinaryWriter, etc.).
+// The client sandbox does not allow BinaryReader or BinaryWriter.
 using System;
 using System.Collections.Generic;
 
@@ -37,10 +34,6 @@ public static class PaintImageCodec
         return Convert.ToBase64String(buffer);
     }
 
-    /// <summary>
-    /// Decodes a painting previously produced by <see cref="Encode"/>. Returns null for
-    /// corrupt data or a drawing that no longer matches the surface it belongs to.
-    /// </summary>
     public static PaintImage? Decode(string text, Vector2i size)
     {
         if (string.IsNullOrWhiteSpace(text))

@@ -18,9 +18,8 @@ public sealed partial class PaintFaxSystem : EntitySystem
 
     private void OnFaxCopied(Entity<PaintSurfaceComponent> ent, ref GettingFaxedCopiedEvent args)
     {
-        // Pirate: papers carry a paint surface as well, so only block the ones that actually have a drawing
-        if (!HasDrawing(ent.Comp))
-            return;
+        if (!HasDrawing(ent.Comp)) // Pirate: paper drawings
+            return; // Pirate: paper drawings
 
         args.Handled = true;
 
@@ -30,9 +29,8 @@ public sealed partial class PaintFaxSystem : EntitySystem
 
     private void OnFaxSent(Entity<PaintSurfaceComponent> ent, ref GettingFaxedSentEvent args)
     {
-        // Pirate: papers carry a paint surface as well, so only block the ones that actually have a drawing
-        if (!HasDrawing(ent.Comp))
-            return;
+        if (!HasDrawing(ent.Comp)) // Pirate: paper drawings
+            return; // Pirate: paper drawings
 
         args.Handled = true;
 
@@ -40,12 +38,13 @@ public sealed partial class PaintFaxSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString("paint-fax-use-photocopier"), args.Fax, args.Args.Actor);
     }
 
-    // Pirate: an untouched surface is filled with palette entry 0, so only non-zero pixels count as a drawing
+    #region Pirate: paper drawings
     private static bool HasDrawing(PaintSurfaceComponent surface)
     {
         if (surface.Image is not { } image)
             return false;
 
+        // Palette entry zero represents the untouched surface.
         foreach (var pixel in image.Pixels)
         {
             if (pixel != 0)
@@ -54,4 +53,5 @@ public sealed partial class PaintFaxSystem : EntitySystem
 
         return false;
     }
+    #endregion
 }

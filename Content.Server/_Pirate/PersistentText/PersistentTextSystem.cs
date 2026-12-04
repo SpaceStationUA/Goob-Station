@@ -5,7 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Content.Server._Pirate.Paint; // Pirate: diary drawings
+using Content.Server._Pirate.Paint;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.Paper;
@@ -14,7 +14,7 @@ using Content.Shared._Pirate.Paper;
 using Content.Server._Pirate.PersistentText;
 using Content.Shared._Pirate.PersistentText;
 using Content.Shared._Pirate.Photo;
-using Content.Shared.Bed.Cryostorage; // Pirate: save diaries on cryo
+using Content.Shared.Bed.Cryostorage;
 using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Content.Shared.Paper;
@@ -32,7 +32,7 @@ public sealed class PersistentTextSystem : EntitySystem
     [Dependency] private readonly PaperSystem _paper = default!;
     [Dependency] private readonly SharedMindSystem _mind = default!;
     [Dependency] private readonly IServerPreferencesManager _preferences = default!;
-    [Dependency] private readonly DiaryDrawingSystem _diaryDrawings = default!; // Pirate: diary drawings
+    [Dependency] private readonly DiaryDrawingSystem _diaryDrawings = default!;
     private readonly Dictionary<EntityUid, ResolvedTextPersistenceState> _resolvedTextStates = new();
     private Task? _persistTask;
 
@@ -44,8 +44,7 @@ public sealed class PersistentTextSystem : EntitySystem
         SubscribeLocalEvent<PersistentTextComponent, ComponentShutdown>(OnPersistentTextShutdown);
         SubscribeLocalEvent<PersistentTextComponent, SelectedLoadoutEntitySpawnedEvent>(OnSelectedLoadoutTextSpawned);
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
-        // Pirate: save diaries on cryo - a global handler, because CryostorageSystem already
-        // owns the directed CryostorageComponent/EntInsertedIntoContainerMessage subscription.
+        // CryostorageSystem already owns the directed subscription.
         SubscribeLocalEvent<EntInsertedIntoContainerMessage>(OnCryostorageInserted);
         SubscribeLocalEvent<RoundEndTextAppendEvent>(OnRoundEndTextAppend);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
@@ -161,7 +160,6 @@ public sealed class PersistentTextSystem : EntitySystem
 
                 _paper.SetContent((uid, paper), restoredContent);
 
-                // Pirate: diary drawings - the restored leaves carry their own chalk layers.
                 _diaryDrawings.Refresh(uid);
             }
             catch (Exception ex)
@@ -233,20 +231,13 @@ public sealed class PersistentTextSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Pirate: diary drawings - saves queued mid-round (cryo) must not be dropped by a
-    /// later round-end save, so every queued task is awaited by <see cref="WaitForPendingPersistence"/>.
-    /// </summary>
+    // Keep pending cryo saves in the task that round cleanup waits for.
     private void QueuePersistence(List<PersistentTextSnapshot> snapshots)
     {
         var task = Task.Run(() => PersistSnapshotsAsync(snapshots));
         _persistTask = _persistTask == null ? task : Task.WhenAll(_persistTask, task);
     }
 
-    /// <summary>
-    /// Pirate: save diaries (text and drawings) the moment their owner is put into cryo,
-    /// so leaving the round through cryo never loses the last page or doodle.
-    /// </summary>
     private void OnCryostorageInserted(EntInsertedIntoContainerMessage args)
     {
         if (!TryComp<CryostorageComponent>(args.Container.Owner, out var cryo)
@@ -287,8 +278,7 @@ public sealed class PersistentTextSystem : EntitySystem
             if (!TryResolvePersistenceState(uid, persistence, out var state))
                 continue;
 
-            // Pirate: diary drawings - the chalk layer lives on the leaf on screen, so it is
-            // tucked into that leaf first; drawings then travel inside the text content.
+            // Save the live drawing into the page before taking the text snapshot.
             _diaryDrawings.Flush(uid);
 
             var key = (state.OwnerKind, state.ProfileId, state.OwnerId, state.StorageKey);
@@ -369,7 +359,6 @@ public sealed class PersistentTextSystem : EntitySystem
 
             _paper.SetContent((uid, paper), restoredContent);
 
-            // Pirate: diary drawings - load the chalk layer of the leaf on screen.
             _diaryDrawings.Refresh(uid);
         }
         catch (Exception ex)

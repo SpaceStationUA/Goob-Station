@@ -75,12 +75,10 @@ public sealed class PaperBoundUserInterface : BoundUserInterface
         SendMessage(new PaperPageActionMessage(action, page, text, textPage));
     }
 
-    /// <summary>
-    /// Pirate: persistent diary pages - the leaf under the editor changed by itself, so the
-    /// text being typed is saved into the page it was typed on instead of being lost.
-    /// </summary>
+    #region Pirate: persistent diary pages
     private void OnPendingTextFlush(string text, int page)
     {
         SendMessage(new PaperInputTextMessage(text, page));
     }
+    #endregion
 }

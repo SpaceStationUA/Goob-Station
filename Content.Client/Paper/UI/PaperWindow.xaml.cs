@@ -14,8 +14,8 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Utility;
 using Robust.Client.UserInterface.RichText;
 using Content.Client.UserInterface.RichText;
-using Content.Goobstation.Shared.Paint; // Pirate: drawings on paper
-using SixLabors.ImageSharp.PixelFormats; // Pirate: drawings on paper
+using Content.Goobstation.Shared.Paint; // Pirate: paper drawings
+using SixLabors.ImageSharp.PixelFormats; // Pirate: paper drawings
 using Robust.Shared.Input;
 using Robust.Client.UserInterface; // Pirate: paperwork tags
 using Robust.Shared.Maths; // Pirate: paperwork tags
@@ -31,8 +31,8 @@ namespace Content.Client.Paper.UI
         [Dependency] private readonly IInputManager _inputManager = default!;
         [Dependency] private readonly IResourceCache _resCache = default!;
         [Dependency] private readonly IGameTiming _timing = default!; // Pirate: persistent diary pages
-        [Dependency] private readonly IClyde _clyde = default!; // Pirate: drawings on paper
-        [Dependency] private readonly IEntityManager _entityManager = default!; // Pirate: drawings on paper
+        [Dependency] private readonly IClyde _clyde = default!; // Pirate: paper drawings
+        [Dependency] private readonly IEntityManager _entityManager = default!; // Pirate: paper drawings
 
         private static Color DefaultTextColor = new(25, 25, 25);
 
@@ -55,7 +55,7 @@ namespace Content.Client.Paper.UI
         // Store original margin to restore when switching modes // Starlight-edit
         private Thickness _originalContentMargin; // Starlight-edit
 
-        #region Pirate: drawings on paper
+        #region Pirate: paper drawings
         private EntityUid? _paperEntity;
         private OwnedTexture? _drawingTexture;
         private Rgba32[] _drawingBuffer = Array.Empty<Rgba32>();
@@ -63,9 +63,6 @@ namespace Content.Client.Paper.UI
         private PaintImage? _drawingImage;
         private TimeSpan _nextDrawingProbe;
 
-        /// <summary>
-        /// Pirate: drawings on paper - small margin kept around the doodle so the sheet border stays visible.
-        /// </summary>
         private const float DrawingPageMargin = 0.96f;
         #endregion
 
@@ -91,17 +88,11 @@ namespace Content.Client.Paper.UI
         // Pirate: persistent diary pages
         public event Action<PaperComponent.PaperPageAction, int, string?, int>? OnPageAction;
 
-        /// <summary>
-        /// Pirate: persistent diary pages - text still in the editor for a leaf that is no
-        /// longer on screen (a sheet was tucked in while writing), so the page it was typed
-        /// on keeps it instead of the fresh state overwriting the editor.
-        /// </summary>
-        public event Action<string, int>? OnPendingTextFlush;
+        public event Action<string, int>? OnPendingTextFlush; // Pirate: persistent diary pages
         private int _currentPage;
         private int _pageCount;
 
-        /// <summary>Leaf whose text the last page turn already carried to the server.</summary>
-        private int _textHandedOffPage = -1;
+        private int _textHandedOffPage = -1; // Pirate: persistent diary pages
 
         /// <summary>Leaf on screen, so saves and flips can name the page they edit.</summary>
         public int CurrentPage => _currentPage;
@@ -125,11 +116,8 @@ namespace Content.Client.Paper.UI
             IoCManager.InjectDependencies(this);
             RobustXamlLoader.Load(this);
 
-            // Pirate: drawings on paper - subscribed once here; UpdateDrawingPreview only refits directly.
-            // The leaf (PaperContent, capped by MaxWidth) drives the doodle size, the scroll
-            // container drives the visible height the doodle has to fit into.
-            PaperContent.OnResized += UpdateDrawingLayout;
-            ScrollingContents.OnResized += UpdateDrawingLayout;
+            PaperContent.OnResized += UpdateDrawingLayout; // Pirate: paper drawings
+            ScrollingContents.OnResized += UpdateDrawingLayout; // Pirate: paper drawings
 
             #region Pirate: paperwork tags
             _macroPopupList = new BoxContainer
@@ -157,11 +145,11 @@ namespace Content.Client.Paper.UI
 
             // Hook up the close button:
             CloseButton.OnPressed += _ => Close();
-            OnClose += () =>
+            OnClose += () => // Pirate: paper drawings
             {
                 _macroPopup.Close(); // Pirate: paperwork tags
-                _drawingTexture?.Dispose(); // Pirate: drawings on paper
-                _drawingTexture = null;
+                _drawingTexture?.Dispose(); // Pirate: paper drawings
+                _drawingTexture = null; // Pirate: paper drawings
             };
 
             Input.OnKeyBindDown += args => // Solution while TextEdit don't have events
@@ -233,7 +221,6 @@ namespace Content.Client.Paper.UI
 
         private void UpdatePageBar(PaperComponent.PaperBoundUserInterfaceState state)
         {
-            // Plain paper has no leaves, so it gets no page controls.
             PageBar.Visible = state.PageCount > 0;
             if (state.PageCount <= 0)
                 return;
@@ -300,8 +287,8 @@ namespace Content.Client.Paper.UI
             // so that there's some variety in different papers.
             StampDisplay.PlacementSeed = (int)entity;
 
-            _paperEntity = entity; // Pirate: drawings on paper
-            UpdateDrawingPreview(); // Pirate: drawings on paper
+            _paperEntity = entity; // Pirate: paper drawings
+            UpdateDrawingPreview(); // Pirate: paper drawings
 
             // Initialize the background:
             PaperBackground.ModulateSelfOverride = visuals.BackgroundModulate;
@@ -414,16 +401,14 @@ namespace Content.Client.Paper.UI
         /// </summary>
         protected override void Draw(DrawingHandleScreen handle)
         {
-            // Pirate: diary drawings - each leaf has its own drawing, swapped by the server;
-            // the surface's state can land before or after the paper state, so poll it so the
-            // preview never keeps the previous leaf's doodle.
+            #region Pirate: paper drawings
+            // Paper and paint states can arrive separately. Paint deltas modify the image in place.
             if (_paperEntity != null && _timing.CurTime >= _nextDrawingProbe)
             {
                 _nextDrawingProbe = _timing.CurTime + TimeSpan.FromMilliseconds(250);
-                // Pirate: drawings on paper - state deltas patch the image in place, so the same image
-                // may change its pixels: refresh on every probe, the texture is only uploaded on change.
                 UpdateDrawingPreview();
             }
+            #endregion
 
             // Now do the deferred setup of the written area. At the point
             // that InitVisuals runs, the label hasn't had it's style initialized
@@ -478,29 +463,30 @@ namespace Content.Client.Paper.UI
             BlankPaperIndicator.Visible = !isEditing && state.Text.Length == 0;
             // End
 
-            // Pirate: drawings on paper - render the chalk layer and hide the blank hint for a doodle
+            #region Pirate: paper drawings
             UpdateDrawingPreview();
             if (_hasDrawing)
                 BlankPaperIndicator.Visible = false;
+            #endregion
 
             // Pirate: persistent diary pages - the leaf on screen changed, so the editor
             // must follow it even when it still holds text.
             var leafChanged = state.CurrentPage != _currentPage || state.PageCount != _pageCount;
-            var leftPage = _currentPage; // Pirate: persistent diary pages - the leaf the editor was on
+            var leftPage = _currentPage; // Pirate: persistent diary pages
             _currentPage = state.CurrentPage;
             _pageCount = state.PageCount;
             UpdatePageBar(state);
 
+            #region Pirate: persistent diary pages
             if (leafChanged)
             {
-                // Pirate: persistent diary pages - the leaf changed on its own (a sheet was
-                // tucked in, so the state no longer describes what is being typed): save the
-                // editor's text into the leaf it was typed on before replacing it below.
+                // An external page change must save to the original page. A local turn already sent its text.
                 if (leftPage != _textHandedOffPage && TakePendingText() is { } pending)
                     OnPendingTextFlush?.Invoke(pending, leftPage);
 
                 _textHandedOffPage = -1;
             }
+            #endregion
 
             // For premade documents, we want to be able to edit them rather than
             // replace them.
@@ -551,11 +537,7 @@ namespace Content.Client.Paper.UI
             }
         }
 
-        #region Pirate: drawings on paper
-        /// <summary>
-        /// Renders the chalk drawing stored on the sheet behind the text. Palette entry 0
-        /// is the untouched surface, so it stays transparent and the paper shows through.
-        /// </summary>
+        #region Pirate: paper drawings
         private void UpdateDrawingPreview()
         {
             if (_paperEntity is not { } paper
@@ -588,6 +570,7 @@ namespace Content.Client.Paper.UI
             _hasDrawing = false;
             for (var i = 0; i < _drawingBuffer.Length; i++)
             {
+                // Palette entry zero stays transparent so the paper shows through.
                 var pixel = default(Rgba32);
                 if (image.Pixels[i] != 0)
                 {
@@ -608,24 +591,18 @@ namespace Content.Client.Paper.UI
                 texture.SetSubImage(Vector2i.Zero, image.Size, new ReadOnlySpan<Rgba32>(_drawingBuffer));
                 DrawingPreview.Texture = texture;
                 UpdateDrawingLayout();
-                PaperContent.OnResized += UpdateDrawingLayout; // Pirate: drawings on paper
+                PaperContent.OnResized += UpdateDrawingLayout; // Pirate: paper drawings
             }
 
             DrawingPreview.Visible = _hasDrawing;
         }
 
-        /// <summary>
-        /// Pirate: drawings on paper - fits the doodle into the visible leaf with the canvas aspect ratio
-        /// kept, so it is equally readable on a small sheet and on a wide document.
-        /// </summary>
         private void UpdateDrawingLayout()
         {
             if (!_hasDrawing || _drawingImage is not { } image)
                 return;
 
-            // Pirate: drawings on paper - the sheet itself (PaperContent, which is capped by MaxWidth),
-            // in virtual pixels, so the doodle never spills outside the sheet.
-            // The height is capped by the visible leaf so a long note cannot inflate it.
+            // Cap the height at the visible area so long text cannot enlarge the preview.
             var page = PaperContent.Size;
             page.Y = MathF.Min(page.Y, ScrollingContents.Size.Y);
 

@@ -76,12 +76,12 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
 
     private void TryStroke(Entity<PaintSurfaceComponent> ent, EntityUid user, PaintStrokeMessage args)
     {
-        // Pirate: diary ownership - a stroke arriving from an already open painting UI
-        // obeys the same owner-only rule as opening it, so a non-owner can never draw
-        // in (or erase) a bound diary even with a hand-crafted message.
+        #region Pirate: diary ownership
+        // A stroke request can arrive without opening the painting UI.
         if (TryComp<PersistentTextComponent>(ent, out var persistentText)
             && !_paper.CanWrite(ent.Owner, persistentText, user))
             return;
+        #endregion
 
         if (ent.Comp.Finished
             || ent.Comp.Image is not { } image
@@ -187,8 +187,7 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
     private void OnFinish(Entity<PaintSurfaceComponent> ent, ref PaintFinishMessage args)
     {
         var user = args.Actor;
-        // Pirate: paper drawings never finish.
-        if (!ent.Comp.AllowFinish || ent.Comp.Finished || ent.Comp.Image is not { } image || !CheckRate(user) || !TryGetActiveTool(user, out _))
+        if (!ent.Comp.AllowFinish || ent.Comp.Finished || ent.Comp.Image is not { } image || !CheckRate(user) || !TryGetActiveTool(user, out _)) // Pirate: paper drawings
             return;
 
         var title = args.Title.Trim();

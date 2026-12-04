@@ -10,9 +10,6 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.Client._Pirate.Paper;
 
-/// <summary>
-/// Shows the ink from a drawing on the paper's item sprite.
-/// </summary>
 public sealed partial class PaperDrawingPreviewSystem : EntitySystem
 {
     private const string PreviewLayer = "paper-drawing-preview";
@@ -121,7 +118,6 @@ public sealed partial class PaperDrawingPreviewSystem : EntitySystem
         texture.SetSubImage(Vector2i.Zero, size, new ReadOnlySpan<Rgba32>(_previewBuffer, 0, pixelCount));
         if (!hasLayer)
         {
-            // Stamps must still render above the drawing.
             var beforeStamp = _sprite.LayerMapTryGet(spriteEnt, PaperVisualLayers.Stamp, out var stamp, false)
                 ? (int?) stamp
                 : null;
@@ -134,7 +130,6 @@ public sealed partial class PaperDrawingPreviewSystem : EntitySystem
         _sprite.LayerSetVisible(spriteEnt, index, true);
     }
 
-    // The top-left pixel and size of an area inside each paper sprite's edges.
     private static (Vector2i Size, Vector2i Origin) GetPreviewArea(string? state)
     {
         return state switch
