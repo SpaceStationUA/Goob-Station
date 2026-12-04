@@ -113,6 +113,15 @@ public sealed partial class BluespaceArtilleryCannonComponent : Component
     [ViewVariables] public EntityUid? PendingUser;
     [ViewVariables] public string PendingLabel = string.Empty;
     [ViewVariables] public BsaFireMode PendingMode;
+
+    // Explosion settings validated when the charge starts, so the shot uses exactly what was accepted.
+    [ViewVariables] public string PendingExplosionType = string.Empty;
+    [ViewVariables] public float PendingTotal;
+    [ViewVariables] public float PendingSlope;
+    [ViewVariables] public float PendingMax;
+
+    /// <summary>When the current power outage started (null while powered).</summary>
+    [ViewVariables] public TimeSpan? PowerLostAt;
 }
 
 /// <summary>

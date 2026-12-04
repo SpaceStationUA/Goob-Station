@@ -1,5 +1,4 @@
-# TODO: fill in the real license/copyright/source of this file before publishing the fork.
 - files: ["bsa_sequence.ogg"]
-  license: "TODO"
-  copyright: "TODO"
-  source: "TODO"
+  license: "CC-BY-SA-3.0"
+  copyright: "Created by dynexust (Discord: @dynexust)"
+  source: "https://github.com/SpaceStationUA/Goob-Station"

@@ -13,6 +13,7 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Construction.Components;
 using Content.Shared.Database;
 using Content.Shared.Ghost;
+using Content.Shared.Item;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Tools.Systems;
@@ -65,7 +66,7 @@ public sealed class BluespaceArtillerySystem : EntitySystem
     /// <summary>The muzzle is this many tiles ahead of the fusor tile (just past the sprite).</summary>
     private const int MuzzleDistance = 7;
 
-    private const int MaxBeamTiles = 80;
+    private const int MaxBeamTiles = 2000; // safety cap only: the beam runs to the edge of the grid
 
     private const string SplashEast = "BluespaceArtillerySplashEast";
     private const string SplashWest = "BluespaceArtillerySplashWest";
@@ -123,7 +124,7 @@ public sealed class BluespaceArtillerySystem : EntitySystem
 
     private void OnUiOpened(EntityUid uid, BluespaceArtilleryConsoleComponent console, BoundUIOpenedEvent args)
     {
-        UpdateUi(uid, console);
+        UpdateUi(uid, console, force: true);
     }
 
     private void OnConsoleShutdown(EntityUid uid, BluespaceArtilleryConsoleComponent console, ComponentShutdown args)
@@ -151,21 +152,22 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         if (console.Status != BsaStatus.Unassembled)
             return;
 
-        // A cannon that is already standing nearby (e.g. after the console was rebuilt) is just re-linked.
-        if (TryFindExistingCannon(uid, console, out var existing))
-        {
-            console.Cannon = existing;
-            // Adopt the cannon's own state: a charge or cooldown in progress carries on.
-            console.Status = TryComp<BluespaceArtilleryCannonComponent>(existing, out var existingComp)
-                ? existingComp.Phase
-                : BsaStatus.Idle;
-            _popup.PopupEntity(Loc.GetString("bsa-assembled"), uid, user);
-            UpdateUi(uid, console);
-            return;
-        }
-
+        // A valid kit next to the console always wins. Only when there is none is an already standing cannon
+        // (e.g. after the console was rebuilt) re-linked.
         if (!TryFindParts(uid, console, out var gen, out var fus, out var bore, out var dir, out var error))
         {
+            if (TryFindExistingCannon(uid, console, out var existing))
+            {
+                console.Cannon = existing;
+                // Adopt the cannon's own state: a charge or cooldown in progress carries on.
+                console.Status = TryComp<BluespaceArtilleryCannonComponent>(existing, out var existingComp)
+                    ? existingComp.Phase
+                    : BsaStatus.Idle;
+                _popup.PopupEntity(Loc.GetString("bsa-assembled"), uid, user);
+                UpdateUi(uid, console, force: true);
+                return;
+            }
+
             Popup(uid, user, error);
             return;
         }
@@ -515,7 +517,19 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         var cannon = console.Cannon!.Value;
         if (!TryComp<ApcPowerReceiverComponent>(cannon, out var receiver) || !receiver.Powered)
         {
-            Popup(uid, user, "bsa-error-no-power");
+            Popup(uid, user, "bsa-error-cannon-no-power");
+            return;
+        }
+
+        // Validate the explosion settings before any charge is spent: QueueExplosion silently does nothing
+        // for a non-positive intensity or slope, which would burn the shot with no blast.
+        var sniper = mode == BsaFireMode.Sniper;
+        var total = _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperTotalIntensity : BluespaceArtilleryCVars.ExplosionTotalIntensity);
+        var slope = _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperSlope : BluespaceArtilleryCVars.ExplosionSlope);
+        var maxTile = _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperMaxTileIntensity : BluespaceArtilleryCVars.ExplosionMaxTileIntensity);
+        if (total <= 0f || slope <= 0f || maxTile <= 0f)
+        {
+            Popup(uid, user, "bsa-error-bad-config");
             return;
         }
 
@@ -524,6 +538,11 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         cannonComp.PendingUser = user;
         cannonComp.PendingLabel = label;
         cannonComp.PendingMode = mode;
+        cannonComp.PendingExplosionType = _cfg.GetCVar(BluespaceArtilleryCVars.ExplosionType);
+        cannonComp.PendingTotal = total;
+        cannonComp.PendingSlope = slope;
+        cannonComp.PendingMax = maxTile;
+        cannonComp.PowerLostAt = null;
         cannonComp.Phase = BsaStatus.Charging;
         cannonComp.BeamFired = false;
         cannonComp.ChargeStart = cur;
@@ -594,13 +613,12 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         // The beam has already left and gone; now the blast lands.
         Spawn(ImpactProto, targetCoords);
 
-        var sniper = mode == BsaFireMode.Sniper;
         _explosion.QueueExplosion(
             targetCoords,
-            _cfg.GetCVar(BluespaceArtilleryCVars.ExplosionType),
-            _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperTotalIntensity : BluespaceArtilleryCVars.ExplosionTotalIntensity),
-            _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperSlope : BluespaceArtilleryCVars.ExplosionSlope),
-            _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperMaxTileIntensity : BluespaceArtilleryCVars.ExplosionMaxTileIntensity),
+            comp.PendingExplosionType,
+            comp.PendingTotal,
+            comp.PendingSlope,
+            comp.PendingMax,
             user);
 
         var who = user is { } u && !TerminatingOrDeleted(u) ? ToPrettyString(u).ToString() : "unknown";
@@ -675,6 +693,7 @@ public sealed class BluespaceArtillerySystem : EntitySystem
                 HasComp<BluespaceArtilleryCannonComponent>(ent) ||
                 HasComp<BluespaceArtilleryConsoleComponent>(ent) ||
                 HasComp<GhostComponent>(ent) ||
+                HasComp<ItemComponent>(ent) || // loose items lying in the beam's path are spared
                 MetaData(ent).EntityPrototype?.ID == HolofanProto)
             {
                 continue;
@@ -714,11 +733,28 @@ public sealed class BluespaceArtillerySystem : EntitySystem
                 case BsaStatus.Charging:
                     var powered = TryComp<ApcPowerReceiverComponent>(cannon, out var receiver) && receiver.Powered;
 
-                    // Once the beam is out the shot is committed, power or not.
-                    if (!comp.BeamFired && !powered && cur - comp.ChargeStart > PowerGrace)
+                    // Switched off by an admin before the beam is out: stop the charge.
+                    if (!comp.BeamFired && !_cfg.GetCVar(BluespaceArtilleryCVars.Enabled))
                     {
-                        AbortCharge(cannon, comp, "bsa-fizzle-no-power");
+                        AbortCharge(cannon, comp, "bsa-error-disabled");
                         break;
+                    }
+
+                    // The grace period counts from the start of the outage, not from the start of the charge.
+                    if (powered)
+                    {
+                        comp.PowerLostAt = null;
+                    }
+                    else
+                    {
+                        comp.PowerLostAt ??= cur;
+
+                        // Once the beam is out the shot is committed, power or not.
+                        if (!comp.BeamFired && cur - comp.PowerLostAt.Value > PowerGrace)
+                        {
+                            AbortCharge(cannon, comp, "bsa-fizzle-no-power");
+                            break;
+                        }
                     }
 
                     if (!comp.BeamFired && cur >= comp.ChargeEnd)
@@ -766,11 +802,12 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             // somebody is looking at the console, so a GPS that gets switched on (or moves) updates the list.
             if (cur >= console.NextUiUpdate)
             {
-                var busy = console.Status is BsaStatus.Charging or BsaStatus.Cooldown;
-                if (busy || _ui.IsUiOpen(uid, BsaUiKey.Key))
+                // A closed console needs nothing: OnUiOpened sends the current state when someone opens it.
+                if (_ui.IsUiOpen(uid, BsaUiKey.Key))
                 {
+                    var busy = console.Status is BsaStatus.Charging or BsaStatus.Cooldown;
                     console.NextUiUpdate = cur + (busy ? UiRefresh : IdleUiRefresh);
-                    UpdateUi(uid, console);
+                    UpdateUi(uid, console, force: true);
                 }
             }
         }
@@ -780,8 +817,12 @@ public sealed class BluespaceArtillerySystem : EntitySystem
     // UI state
     // ------------------------------------------------------------------
 
-    private void UpdateUi(EntityUid uid, BluespaceArtilleryConsoleComponent console)
+    private void UpdateUi(EntityUid uid, BluespaceArtilleryConsoleComponent console, bool force = false)
     {
+        // No point scanning locators and GPS and sorting them for a screen nobody is looking at.
+        if (!force && !_ui.IsUiOpen(uid, BsaUiKey.Key))
+            return;
+
         var cur = _timing.CurTime;
         var state = new BsaConsoleBoundUserInterfaceState { Status = console.Status };
 

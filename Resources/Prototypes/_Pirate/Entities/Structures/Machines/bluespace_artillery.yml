@@ -160,6 +160,7 @@
         volume: 3 # dB, raise or lower to taste
   - type: ActivatableUI
     key: enum.BsaUiKey.Key
+  - type: ActivatableUIRequiresAccess
   - type: UserInterface
     interfaces:
       enum.BsaUiKey.Key:

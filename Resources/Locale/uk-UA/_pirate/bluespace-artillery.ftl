@@ -32,7 +32,7 @@ bsa-status-charging = заряджається ({ $percent }%)
 bsa-status-cooldown = перезарядка ({ $seconds } с)
 bsa-ui-cannon = Клітинка фузора: X={ $x }, Y={ $y }. Гармата дивиться на { $dir }.
 bsa-ui-assemble = Завершити збірку
-bsa-ui-gps-header = Постріл по GPS / сигналу маяка
+bsa-ui-gps-header = Постріл по GPS
 bsa-ui-gps-empty = Активних сигналів немає. Увімкніть видимість у GPS, щоб він з'явився тут.
 bsa-ui-fire = Вогонь
 bsa-ui-fire-confirm = Підтвердити!
@@ -61,14 +61,16 @@ bsa-error-alignment = Генератор, фузор і ствол мають с
 bsa-error-blocked = Гарматі потрібна зона 11×3 без стін, машин і людей. Консоль має стояти поза нею.
 bsa-error-no-floor = Уся зона гармати 11×3 має мати підлогу.
 bsa-error-no-power = Фузор без живлення. Перевірте АПЦ кімнати.
+bsa-error-cannon-no-power = Гармата "Новалісс" без живлення. Перевірте АПЦ кімнати.
+bsa-error-bad-config = Параметри вибуху гармати "Новалісс" налаштовано некоректно. Зверніться до адміністратора.
 bsa-error-bad-target = Цей сигнал зник.
 
 bsa-announce-sender = Гармата "Новалісс"
-bsa-announce-charge = Гармата "Новалісс" заряджається! Наведення на мітку { $target }, покиньте небезпечну зону!
-bsa-announce-fire = Гармата "Новалісс" здійснила постріл по мітці: { $target }
+bsa-announce-charge = Гармата "Новалісс" заряджається! Приготуйтесь до пострілу!
+bsa-announce-fire = Гармата "Новалісс" здійснила постріл по: { $target }
 
 bsa-ui-mode-header = Режим пострілу
 bsa-ui-mode-standard = Стандартний
 bsa-ui-mode-sniper = Прицільний
 bsa-ui-mode-standard-desc = Потужний вибух із середнім радіусом.
-bsa-ui-mode-sniper-desc = Дуже потужний вибуз із маленьким радіусом.
+bsa-ui-mode-sniper-desc = Дуже потужний вибух із маленьким радіусом.

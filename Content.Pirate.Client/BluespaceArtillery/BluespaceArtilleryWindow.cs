@@ -201,6 +201,12 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
                 ("dir", Loc.GetString(DirectionKey(state.Direction))));
 
         var idle = state.Status == BsaStatus.Idle;
+
+        // A pending "confirm" must not survive the cannon leaving the ready state (another console may have
+        // started the charge). Routine list updates while idle leave it alone.
+        if (!idle)
+            _armed = null;
+
         _assembleButton.Disabled = state.Status != BsaStatus.Unassembled;
 
         UpdateFireButtonText();
