@@ -37,6 +37,7 @@
     colorMode: Crayon
     maxBrushSize: 3
     pixelsPerCharge: 256
+    canErase: true # Pirate: paper drawings
 
 - type: entity
   abstract: true

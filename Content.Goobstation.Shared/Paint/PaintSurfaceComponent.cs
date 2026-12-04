@@ -16,6 +16,14 @@ public sealed partial class PaintSurfaceComponent : Component
     [DataField]
     public string Layer = "paint";
 
+    #region Pirate: paper drawings
+    [DataField]
+    public bool OpenOnInteract = true;
+
+    [DataField]
+    public bool AllowFinish = true;
+    #endregion
+
     [DataField]
     public bool Finished;
 

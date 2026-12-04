@@ -28,6 +28,12 @@
     - DiaryLoadout
 
 - type: loadout
+  id: TrinketsBlackCrayon
+  storage:
+    back:
+    - CrayonBlack
+
+- type: loadout
   id: TrinketsPhotoCameraFilled
   storage:
     back:

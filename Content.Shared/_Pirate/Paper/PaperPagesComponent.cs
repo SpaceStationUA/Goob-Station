@@ -51,6 +51,25 @@ public sealed partial class PaperPage
     /// </summary>
     [DataField]
     public List<StampDisplayInfo> Signatures = new();
+
+    // Opaque paint data stored inside the persisted paper text.
+    [DataField]
+    public string Drawing = string.Empty;
+}
+
+[ByRefEvent]
+public readonly record struct PaperPageChangingEvent(int Page);
+
+[ByRefEvent]
+public readonly record struct PaperPageChangedEvent(int Page);
+
+[ByRefEvent]
+public readonly record struct PaperDrawingDetachedEvent(string Drawing);
+
+[ByRefEvent]
+public struct PaperDrawingAttachingEvent
+{
+    public string Drawing;
 }
 
 /// <summary>
@@ -67,6 +86,8 @@ public static class PaperPageFormat
 
     /// <summary>Record separator; separates individual signatures of one leaf.</summary>
     public const char SignatureSeparator = '\u001E';
+
+    public const char DrawingMarker = '\u0019';
 
     // Stamp frame: \u0017#RRGGBBAA\u0017name.
     public const char StampMarker = '\u0017';
@@ -89,21 +110,24 @@ public static class PaperPageFormat
             var page = pages[i];
             builder.Append(page.Content);
 
-            if (page.Signatures.Count == 0)
-                continue;
-
-            builder.Append(SignaturesMarker);
-            for (var j = 0; j < page.Signatures.Count; j++)
+            if (page.Signatures.Count > 0)
             {
-                if (j > 0)
-                    builder.Append(SignatureSeparator);
+                builder.Append(SignaturesMarker);
+                for (var j = 0; j < page.Signatures.Count; j++)
+                {
+                    if (j > 0)
+                        builder.Append(SignatureSeparator);
 
-                var signature = page.Signatures[j];
-                if (IsStamp(signature))
-                    builder.Append(StampMarker).Append(signature.StampedColor.ToHex()).Append(StampMarker);
+                    var signature = page.Signatures[j];
+                    if (IsStamp(signature))
+                        builder.Append(StampMarker).Append(signature.StampedColor.ToHex()).Append(StampMarker);
 
-                builder.Append(signature.StampedName);
+                    builder.Append(signature.StampedName);
+                }
             }
+
+            if (page.Drawing.Length > 0)
+                builder.Append(DrawingMarker).Append(page.Drawing);
         }
 
         return builder.ToString();
@@ -122,8 +146,8 @@ public static class PaperPageFormat
         var builder = new StringBuilder(text.Length);
         foreach (var c in text)
         {
-            // Reserve document separators, legacy cover delimiters (U+001C/U+001F), and the stamp marker.
-            if (c == LeafSeparator || c is '\u001C' or '\u001D' or '\u001E' or '\u001F' or StampMarker)
+            // Strip delimiters so typed text cannot create a page, signature, or drawing.
+            if (c == LeafSeparator || c is '\u001C' or '\u001D' or '\u001E' or '\u001F' or StampMarker or DrawingMarker)
                 continue;
 
             builder.Append(c);
@@ -162,9 +186,18 @@ public static class PaperPageFormat
     {
         var pages = new List<PaperPage>();
 
-        foreach (var leaf in content.Split(LeafSeparator))
+        foreach (var rawLeaf in content.Split(LeafSeparator))
         {
             var page = new PaperPage();
+            var leaf = rawLeaf;
+
+            var drawingMarker = leaf.LastIndexOf(DrawingMarker);
+            if (drawingMarker >= 0)
+            {
+                page.Drawing = leaf[(drawingMarker + 1)..];
+                leaf = leaf[..drawingMarker];
+            }
+
             var marker = leaf.IndexOf(SignaturesMarker);
 
             page.Content = marker < 0 ? leaf : leaf[..marker];

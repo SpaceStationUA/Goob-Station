@@ -21,6 +21,12 @@ public sealed partial class DiaryCoverComponent : Component
     [DataField, AutoNetworkedField]
     public bool PageRight;
 
+    [AutoNetworkedField]
+    public int CurrentPage;
+
+    [AutoNetworkedField]
+    public string FacingPageDrawing = string.Empty;
+
     [DataField]
     public SoundSpecifier? OpenSound;
 

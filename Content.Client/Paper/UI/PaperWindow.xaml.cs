@@ -14,6 +14,8 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Utility;
 using Robust.Client.UserInterface.RichText;
 using Content.Client.UserInterface.RichText;
+using Content.Goobstation.Shared.Paint; // Pirate: paper drawings
+using SixLabors.ImageSharp.PixelFormats; // Pirate: paper drawings
 using Robust.Shared.Input;
 using Robust.Client.UserInterface; // Pirate: paperwork tags
 using Robust.Shared.Maths; // Pirate: paperwork tags
@@ -29,6 +31,8 @@ namespace Content.Client.Paper.UI
         [Dependency] private readonly IInputManager _inputManager = default!;
         [Dependency] private readonly IResourceCache _resCache = default!;
         [Dependency] private readonly IGameTiming _timing = default!; // Pirate: persistent diary pages
+        [Dependency] private readonly IClyde _clyde = default!; // Pirate: paper drawings
+        [Dependency] private readonly IEntityManager _entityManager = default!; // Pirate: paper drawings
 
         private static Color DefaultTextColor = new(25, 25, 25);
 
@@ -51,6 +55,17 @@ namespace Content.Client.Paper.UI
         // Store original margin to restore when switching modes // Starlight-edit
         private Thickness _originalContentMargin; // Starlight-edit
 
+        #region Pirate: paper drawings
+        private EntityUid? _paperEntity;
+        private OwnedTexture? _drawingTexture;
+        private Rgba32[] _drawingBuffer = Array.Empty<Rgba32>();
+        private bool _hasDrawing;
+        private PaintImage? _drawingImage;
+        private TimeSpan _nextDrawingProbe;
+
+        private const float DrawingPageMargin = 0.96f;
+        #endregion
+
         #region Pirate: paperwork tags
         private readonly (string Label, string Token)[] _macroOptions = new[]
         {
@@ -72,13 +87,12 @@ namespace Content.Client.Paper.UI
 
         // Pirate: persistent diary pages
         public event Action<PaperComponent.PaperPageAction, int, string?, int>? OnPageAction;
+
+        public event Action<string, int>? OnPendingTextFlush; // Pirate: persistent diary pages
         private int _currentPage;
         private int _pageCount;
-        private bool _canAddPage = true;
-        private TimeSpan _nextSheetProbe;
 
-        /// <summary>Probed live so picking paper up or dropping it updates the add button.</summary>
-        public Func<bool>? SheetAvailableProbe { get; set; }
+        private int _textHandedOffPage = -1; // Pirate: persistent diary pages
 
         /// <summary>Leaf on screen, so saves and flips can name the page they edit.</summary>
         public int CurrentPage => _currentPage;
@@ -101,6 +115,9 @@ namespace Content.Client.Paper.UI
         {
             IoCManager.InjectDependencies(this);
             RobustXamlLoader.Load(this);
+
+            PaperContent.OnResized += UpdateDrawingLayout; // Pirate: paper drawings
+            ScrollingContents.OnResized += UpdateDrawingLayout; // Pirate: paper drawings
 
             #region Pirate: paperwork tags
             _macroPopupList = new BoxContainer
@@ -128,7 +145,12 @@ namespace Content.Client.Paper.UI
 
             // Hook up the close button:
             CloseButton.OnPressed += _ => Close();
-            OnClose += () => _macroPopup.Close(); // Pirate: paperwork tags
+            OnClose += () => // Pirate: paper drawings
+            {
+                _macroPopup.Close(); // Pirate: paperwork tags
+                _drawingTexture?.Dispose(); // Pirate: paper drawings
+                _drawingTexture = null; // Pirate: paper drawings
+            };
 
             Input.OnKeyBindDown += args => // Solution while TextEdit don't have events
             {
@@ -167,15 +189,9 @@ namespace Content.Client.Paper.UI
             #region Pirate: persistent diary pages
             PrevPageButton.Text = Loc.GetString("paper-ui-page-prev");
             NextPageButton.Text = Loc.GetString("paper-ui-page-next");
-            AddPageButton.Text = Loc.GetString("paper-ui-page-add");
-            RemovePageButton.Text = Loc.GetString("paper-ui-page-remove");
 
             PrevPageButton.OnPressed += _ => RequestPageTurn(_currentPage - 1);
             NextPageButton.OnPressed += _ => RequestPageTurn(_currentPage + 1);
-            AddPageButton.OnPressed += _ =>
-                OnPageAction?.Invoke(PaperComponent.PaperPageAction.Add, 0, TakePendingText(), _currentPage);
-            RemovePageButton.OnPressed += _ =>
-                OnPageAction?.Invoke(PaperComponent.PaperPageAction.Remove, 0, null, _currentPage);
             #endregion
         }
 
@@ -185,7 +201,10 @@ namespace Content.Client.Paper.UI
             if (page < 0 || page >= _pageCount || page == _currentPage)
                 return;
 
-            OnPageAction?.Invoke(PaperComponent.PaperPageAction.Turn, page, TakePendingText(), _currentPage);
+            var pending = TakePendingText();
+            OnPageAction?.Invoke(PaperComponent.PaperPageAction.Turn, page, pending, _currentPage);
+            // The turn carries this text along, so the leaf change it causes must not save it twice.
+            _textHandedOffPage = pending != null ? _currentPage : -1;
         }
 
         /// <summary>
@@ -202,7 +221,6 @@ namespace Content.Client.Paper.UI
 
         private void UpdatePageBar(PaperComponent.PaperBoundUserInterfaceState state)
         {
-            // Plain paper has no leaves, so it gets no bar.
             PageBar.Visible = state.PageCount > 0;
             if (state.PageCount <= 0)
                 return;
@@ -212,21 +230,6 @@ namespace Content.Client.Paper.UI
                 ("total", state.PageCount));
             PrevPageButton.Disabled = state.CurrentPage <= 0;
             NextPageButton.Disabled = state.CurrentPage >= state.PageCount - 1;
-            RemovePageButton.Disabled = state.PageCount <= 1; // the last leaf stays in the book
-        }
-
-        /// <summary>
-        /// Pirate: enables "+ Листок" only while the player actually carries a sheet that
-        /// could become a leaf; a disabled button explains itself with the need-paper message.
-        /// </summary>
-        public void SetCanAddPage(bool available)
-        {
-            if (_canAddPage == available)
-                return;
-
-            _canAddPage = available;
-            AddPageButton.Disabled = !available;
-            AddPageButton.ToolTip = available ? null : Loc.GetString("paper-page-add-need-paper");
         }
         #endregion
 
@@ -283,6 +286,9 @@ namespace Content.Client.Paper.UI
             // Randomize the placement of any stamps based on the entity UID
             // so that there's some variety in different papers.
             StampDisplay.PlacementSeed = (int)entity;
+
+            _paperEntity = entity; // Pirate: paper drawings
+            UpdateDrawingPreview(); // Pirate: paper drawings
 
             // Initialize the background:
             PaperBackground.ModulateSelfOverride = visuals.BackgroundModulate;
@@ -395,13 +401,14 @@ namespace Content.Client.Paper.UI
         /// </summary>
         protected override void Draw(DrawingHandleScreen handle)
         {
-            // Pirate: persistent diary pages - keep the add button in sync with the paper
-            // the player carries while the window stays open.
-            if (PageBar.Visible && SheetAvailableProbe != null && _timing.CurTime >= _nextSheetProbe)
+            #region Pirate: paper drawings
+            // Paper and paint states can arrive separately. Paint deltas modify the image in place.
+            if (_paperEntity != null && _timing.CurTime >= _nextDrawingProbe)
             {
-                _nextSheetProbe = _timing.CurTime + TimeSpan.FromMilliseconds(250);
-                SetCanAddPage(SheetAvailableProbe());
+                _nextDrawingProbe = _timing.CurTime + TimeSpan.FromMilliseconds(250);
+                UpdateDrawingPreview();
             }
+            #endregion
 
             // Now do the deferred setup of the written area. At the point
             // that InitVisuals runs, the label hasn't had it's style initialized
@@ -456,12 +463,30 @@ namespace Content.Client.Paper.UI
             BlankPaperIndicator.Visible = !isEditing && state.Text.Length == 0;
             // End
 
+            #region Pirate: paper drawings
+            UpdateDrawingPreview();
+            if (_hasDrawing)
+                BlankPaperIndicator.Visible = false;
+            #endregion
+
             // Pirate: persistent diary pages - the leaf on screen changed, so the editor
             // must follow it even when it still holds text.
             var leafChanged = state.CurrentPage != _currentPage || state.PageCount != _pageCount;
+            var leftPage = _currentPage; // Pirate: persistent diary pages
             _currentPage = state.CurrentPage;
             _pageCount = state.PageCount;
             UpdatePageBar(state);
+
+            #region Pirate: persistent diary pages
+            if (leafChanged)
+            {
+                // An external page change must save to the original page. A local turn already sent its text.
+                if (leftPage != _textHandedOffPage && TakePendingText() is { } pending)
+                    OnPendingTextFlush?.Invoke(pending, leftPage);
+
+                _textHandedOffPage = -1;
+            }
+            #endregion
 
             // For premade documents, we want to be able to edit them rather than
             // replace them.
@@ -511,6 +536,83 @@ namespace Content.Client.Paper.UI
                 StampDisplay.AddStamp(new StampWidget{ StampInfo = stamper });
             }
         }
+
+        #region Pirate: paper drawings
+        private void UpdateDrawingPreview()
+        {
+            if (_paperEntity is not { } paper
+                || !_entityManager.TryGetComponent<PaintSurfaceComponent>(paper, out var surface)
+                || surface.Image is not { } image)
+            {
+                _drawingImage = null;
+                _hasDrawing = false;
+                DrawingPreview.Visible = false;
+                return;
+            }
+
+            _drawingImage = image;
+
+            var changed = false;
+            OwnedTexture texture;
+            if (_drawingTexture == null || _drawingTexture.Size != image.Size)
+            {
+                _drawingTexture?.Dispose();
+                texture = _clyde.CreateBlankTexture<Rgba32>(image.Size, "paper-drawing");
+                _drawingTexture = texture;
+                _drawingBuffer = new Rgba32[image.Width * image.Height];
+                changed = true;
+            }
+            else
+            {
+                texture = _drawingTexture;
+            }
+
+            _hasDrawing = false;
+            for (var i = 0; i < _drawingBuffer.Length; i++)
+            {
+                // Palette entry zero stays transparent so the paper shows through.
+                var pixel = default(Rgba32);
+                if (image.Pixels[i] != 0)
+                {
+                    var color = image.GetPixel(i);
+                    pixel = new Rgba32(color.RByte, color.GByte, color.BByte, (byte) 255);
+                    _hasDrawing = true;
+                }
+
+                if (_drawingBuffer[i] == pixel)
+                    continue;
+
+                _drawingBuffer[i] = pixel;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                texture.SetSubImage(Vector2i.Zero, image.Size, new ReadOnlySpan<Rgba32>(_drawingBuffer));
+                DrawingPreview.Texture = texture;
+                UpdateDrawingLayout();
+                PaperContent.OnResized += UpdateDrawingLayout; // Pirate: paper drawings
+            }
+
+            DrawingPreview.Visible = _hasDrawing;
+        }
+
+        private void UpdateDrawingLayout()
+        {
+            if (!_hasDrawing || _drawingImage is not { } image)
+                return;
+
+            // Cap the height at the visible area so long text cannot enlarge the preview.
+            var page = PaperContent.Size;
+            page.Y = MathF.Min(page.Y, ScrollingContents.Size.Y);
+
+            if (page.X <= 0f || page.Y <= 0f)
+                return;
+
+            var scale = MathF.Min(page.X / (float) image.Width, page.Y / (float) image.Height) * DrawingPageMargin;
+            DrawingPreview.SetSize = new Vector2(image.Width, image.Height) * scale;
+        }
+        #endregion
 
         /// <summary>
         ///     BaseWindow interface. Allow users to drag UI around by grabbing

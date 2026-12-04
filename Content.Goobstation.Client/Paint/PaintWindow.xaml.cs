@@ -107,6 +107,13 @@ public sealed partial class PaintWindow : FancyWindow
         SetTool(null, false, Color.Black);
     }
 
+    #region Pirate: paper drawings
+    public void SetCanFinish(bool canFinish)
+    {
+        FinishPanel.Visible = canFinish;
+    }
+    #endregion
+
     public void SetFinished(bool finished, string? title, string? artist)
     {
         _finished = finished;

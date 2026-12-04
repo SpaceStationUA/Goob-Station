@@ -2,6 +2,7 @@
 
 using System.Linq;
 using Content.Shared.Administration.Logs;
+using Content.Shared.Crayon; // Pirate: paper drawings
 using Content.Shared._Pirate.Knowledge; // Pirate: literacy training
 using Content.Shared.UserInterface;
 using Content.Shared.Database;
@@ -32,6 +33,9 @@ using Content.Shared._Pirate.PersistentText;
 using Content.Shared.Nutrition;
 using Content.Shared.Hands.EntitySystems;
 using Robust.Shared.Audio;
+using Content.Shared.Sound.Components; // Pirate: persistent diary pages
+using Content.Shared.Verbs; // Pirate: persistent diary pages
+using Robust.Shared.Utility; // Pirate: persistent diary pages
 #endregion
 #region Pirate: paperwork tags
 using System.Globalization;
@@ -98,6 +102,8 @@ public sealed partial class PaperSystem : EntitySystem // Goob
         SubscribeLocalEvent<PaperComponent, PaperMacroMenuUsedMessage>(OnMacroMenuUsedMessage); // Pirate: paperwork tags
         SubscribeLocalEvent<PaperComponent, PaperSignatureRequestMessage>(OnSignatureRequest); // Starlight-edit
         SubscribeLocalEvent<PaperComponent, PaperPageActionMessage>(OnPageActionMessage); // Pirate: persistent diary pages
+        // PaperComponent already has an alternative-verb subscription for signatures.
+        SubscribeLocalEvent<PaperPagesComponent, GetVerbsEvent<AlternativeVerb>>(OnGetPaperVerbs); // Pirate: persistent diary pages
         SubscribeLocalEvent<PaperPagesComponent, IngestibleEvent>(OnPagesIngestible); // Pirate: persistent diary pages
 
 
@@ -186,6 +192,19 @@ public sealed partial class PaperSystem : EntitySystem // Goob
             args.Handled = true;
             return;
         }
+
+        #region Pirate: paper drawings
+        if (HasComp<CrayonComponent>(args.Used))
+        {
+            var drawAttempt = new PaperDrawingAttemptEvent(args.Used, args.User);
+            RaiseLocalEvent(entity, ref drawAttempt);
+            if (drawAttempt.Handled)
+            {
+                args.Handled = true;
+                return;
+            }
+        }
+        #endregion
 
         // only allow editing if there are no stamps or when using a cyberpen
         var editable = !IsWriteLocked(entity) || _tagSystem.HasTag(args.Used, WriteIgnoreStampsTag); // Pirate: persistent diary pages
@@ -443,6 +462,21 @@ public sealed partial class PaperSystem : EntitySystem // Goob
         return userId != null && component.OwnerUserId == userId.Value;
     }
 
+    #region Pirate: diary ownership
+    // Prediction has the character name. Only the server can check the account.
+    public bool CanWritePredicted(EntityUid uid, PersistentTextComponent component, EntityUid actor)
+    {
+        if (_net.IsServer)
+            return CanWrite(uid, component, actor);
+
+        if (component.OwnerCharacterName == null
+            || !string.Equals(component.OwnerKind, PersistentTextOwnerKinds.Profile, StringComparison.Ordinal))
+            return true;
+
+        return string.Equals(Name(actor), component.OwnerCharacterName, StringComparison.Ordinal);
+    }
+    #endregion
+
     /// <summary>
     /// Binds the persistent text entity to the first writer's character and renames it after them.
     /// </summary>
@@ -538,7 +572,9 @@ public sealed partial class PaperSystem : EntitySystem // Goob
                 if (args.Text != null && !TryWriteText(entity, args.Actor, args.Text, args.TextPage))
                     return;
 
+                RaisePageChanging(entity, pages); // Pirate: paper drawings
                 SetCurrentPage(entity, pages, args.Page);
+                RaisePageChanged(entity, pages); // Pirate: paper drawings
                 return;
 
             case PaperPageAction.Add:
@@ -564,7 +600,9 @@ public sealed partial class PaperSystem : EntitySystem // Goob
 
                 if (_net.IsServer) // Pirate: persistent diary pages - a predicted client must never queue-delete networked entities
                     QueueDel(material);
+                RaisePageChanging(entity, pages); // Pirate: paper drawings
                 AddPage(entity, pages);
+                RaisePageChanged(entity, pages); // Pirate: paper drawings
                 _audio.PlayPvs(LeafInsertSound, entity); // Pirate: server-only BUI handler - PlayPredicted would exclude the actor and nothing predicts this locally
 
                 _adminLogger.Add(LogType.Chat, LogImpact.Low,
@@ -575,21 +613,7 @@ public sealed partial class PaperSystem : EntitySystem // Goob
                 if (!CanEditPages(entity, args.Actor))
                     return;
 
-                // Pirate: persistent diary pages - tearing a leaf out hands you the sheet
-                // itself, with the very same text and signatures, instead of destroying it.
-                var torn = RemovePage(entity, pages);
-                if (torn == null)
-                    return;
-
-                TornOutSheet(args.Actor, torn);
-                _audio.PlayPvs(LeafRemoveSound, entity); // Pirate: server-only BUI handler - PlayPredicted would exclude the actor entirely
-                _popupSystem.PopupClient(
-                    Loc.GetString("paper-page-torn-out", ("target", entity.Owner)),
-                    args.Actor,
-                    args.Actor);
-
-                _adminLogger.Add(LogType.Chat, LogImpact.Medium,
-                    $"{ToPrettyString(args.Actor):player} tore a page out of {ToPrettyString(entity):entity}");
+                TryRemovePage(entity, pages, args.Actor); // Pirate: persistent diary pages
                 return;
         }
     }
@@ -609,6 +633,74 @@ public sealed partial class PaperSystem : EntitySystem // Goob
         _popupSystem.PopupClient(Loc.GetString("persistent-text-cant-write"), entity.Owner, actor);
         return false;
     }
+
+    #region Pirate: persistent diary pages
+    // Keep the label independent of page number so the client and server verbs can merge.
+    private void OnGetPaperVerbs(Entity<PaperPagesComponent> entity, ref GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract
+            || !TryComp<PaperComponent>(entity, out var paper)
+            || entity.Comp.Pages.Count <= 1)
+            return;
+
+        var pages = entity.Comp;
+        var paperEntity = (entity.Owner, paper);
+
+        if (TryComp<DiaryCoverComponent>(entity, out var cover) && !cover.Open)
+            return;
+
+        if (TryComp<PersistentTextComponent>(entity, out var persistentText)
+            && !CanWritePredicted(entity.Owner, persistentText, args.User))
+            return;
+
+        var user = args.User;
+        args.Verbs.Add(new AlternativeVerb
+        {
+            Text = Loc.GetString("paper-verb-tear-out-page"),
+            Icon = new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/VerbIcons/eject.svg.192dpi.png")),
+            Act = () => TryRemovePage(paperEntity, pages, user),
+            Priority = 2,
+        });
+    }
+
+    private bool TryRemovePage(Entity<PaperComponent> entity, PaperPagesComponent pages, EntityUid actor)
+    {
+        if (pages.Pages.Count <= 1)
+            return false;
+
+        RaisePageChanging(entity, pages); // Pirate: paper drawings
+        var torn = RemovePage(entity, pages);
+        RaisePageChanged(entity, pages); // Pirate: paper drawings
+        if (torn == null)
+            return false;
+
+        // Pickup or drop plays the tear sound.
+        TornOutSheet(actor, torn);
+        _popupSystem.PopupClient(
+            Loc.GetString("paper-page-torn-out", ("target", entity.Owner)),
+            actor,
+            actor);
+
+        _adminLogger.Add(LogType.Chat, LogImpact.Medium,
+            $"{ToPrettyString(actor):player} tore a page out of {ToPrettyString(entity):entity}");
+        return true;
+    }
+
+    #endregion
+
+    #region Pirate: paper drawings
+    private void RaisePageChanging(Entity<PaperComponent> entity, PaperPagesComponent pages)
+    {
+        var ev = new PaperPageChangingEvent(CurrentPageIndex(pages));
+        RaiseLocalEvent(entity.Owner, ref ev);
+    }
+
+    private void RaisePageChanged(Entity<PaperComponent> entity, PaperPagesComponent pages)
+    {
+        var ev = new PaperPageChangedEvent(CurrentPageIndex(pages));
+        RaiseLocalEvent(entity.Owner, ref ev);
+    }
+    #endregion
 
     private void SetCurrentPage(Entity<PaperComponent> entity, PaperPagesComponent pages, int page)
     {
@@ -682,7 +774,18 @@ public sealed partial class PaperSystem : EntitySystem // Goob
     /// </summary>
     private void TornOutSheet(EntityUid actor, PaperPage leaf)
     {
-        var sheet = Spawn(SheetPrototype, Transform(actor).Coordinates);
+        #region Pirate: persistent diary pages
+        // Only the server can spawn a sheet that later network updates can remove.
+        if (!_net.IsServer)
+            return;
+
+        EntityUid sheet;
+        if (_hands.TryGetEmptyHand(actor, out _) || !TrySpawnNextTo(SheetPrototype, actor, out var beside) || beside == null)
+            sheet = Spawn(SheetPrototype, Transform(actor).Coordinates);
+        else
+            sheet = beside.Value;
+        #endregion
+
         if (!TryComp<PaperComponent>(sheet, out var paper))
             return;
 
@@ -697,8 +800,16 @@ public sealed partial class PaperSystem : EntitySystem // Goob
 
         SetContent((sheet, paper), PaperPageFormat.Sanitize(leaf.Content));
 
-        // Hands full? The sheet just stays where it was dropped.
-        _hands.TryPickupAnyHand(actor, sheet);
+        var detached = new PaperDrawingDetachedEvent(leaf.Drawing); // Pirate: paper drawings
+        RaiseLocalEvent(sheet, ref detached); // Pirate: paper drawings
+
+        #region Pirate: persistent diary pages
+        // A new sheet can spawn overlapping another entity and play both collision and pickup sounds.
+        RemComp<EmitSoundOnCollideComponent>(sheet);
+
+        if (!_hands.TryPickupAnyHand(actor, sheet))
+            _audio.PlayPvs(LeafRemoveSound, sheet);
+        #endregion
     }
 
     /// <summary>
@@ -714,13 +825,20 @@ public sealed partial class PaperSystem : EntitySystem // Goob
             return false;
 
         var index = CurrentPageIndex(pages);
+        RaisePageChanging(entity, pages); // Pirate: paper drawings
+
+        var attaching = new PaperDrawingAttachingEvent { Drawing = string.Empty }; // Pirate: paper drawings
+        RaiseLocalEvent(sheet, ref attaching); // Pirate: paper drawings
+
         pages.Pages.Insert(index + 1, new PaperPage
         {
             Content = PaperPageFormat.Sanitize(sheetPaper.Content),
             Signatures = new List<StampDisplayInfo>(sheetPaper.StampedBy),
+            Drawing = attaching.Drawing, // Pirate: paper drawings
         });
         pages.CurrentPage = index + 1;
         SyncPages(entity, pages);
+        RaisePageChanged(entity, pages); // Pirate: paper drawings
 
         var sheetName = ToPrettyString(sheet);
         if (_net.IsServer) // Pirate: persistent diary pages - predicting a networked deletion logs errors on the client
@@ -789,7 +907,7 @@ public sealed partial class PaperSystem : EntitySystem // Goob
     /// Pirate: persistent diary pages - keeps PaperComponent.Content, the flat string that
     /// everything else reads and that gets persisted between rounds, in sync with the leaves.
     /// </summary>
-    private void SyncPages(Entity<PaperComponent> entity, PaperPagesComponent pages)
+    public void SyncPages(Entity<PaperComponent> entity, PaperPagesComponent pages) // Pirate: paper drawings
     {
         pages.CurrentPage = CurrentPageIndex(pages);
         SetPaperContent(entity, PaperPageFormat.Encode(pages.Pages));

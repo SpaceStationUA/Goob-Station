@@ -29,11 +29,13 @@
                 <Label Text="{Loc 'paint-window-color'}" StyleClasses="LabelSubText" />
                 <PanelContainer Name="ColorSwatch" MinHeight="24" />
                 <ColorSelectorSliders Name="ColorPicker" Visible="False" />
-                <Label Text="{Loc 'paint-window-finish'}" StyleClasses="LabelSubText" Margin="0 6 0 0" />
-                <LineEdit Name="TitleEdit" PlaceHolder="{Loc 'paint-window-title-placeholder'}" />
-                <controls:ConfirmButton Name="FinishButton"
-                                        Text="{Loc 'paint-window-finish-button'}"
-                                        ConfirmationText="{Loc 'paint-window-finish-confirm'}" />
+                <BoxContainer Name="FinishPanel" Orientation="Vertical" SeparationOverride="6"> <!-- Pirate: paper drawings -->
+                    <Label Text="{Loc 'paint-window-finish'}" StyleClasses="LabelSubText" Margin="0 6 0 0" />
+                    <LineEdit Name="TitleEdit" PlaceHolder="{Loc 'paint-window-title-placeholder'}" />
+                    <controls:ConfirmButton Name="FinishButton"
+                                            Text="{Loc 'paint-window-finish-button'}"
+                                            ConfirmationText="{Loc 'paint-window-finish-confirm'}" />
+                </BoxContainer> <!-- Pirate: paper drawings -->
             </BoxContainer>
             <RichTextLabel Name="FinishedLabel" Visible="False" />
             <Control VerticalExpand="True" />

@@ -116,6 +116,13 @@
     interfaces:
       enum.PaperUiKey.Key:
         type: PaperBoundUserInterface
+      enum.PaintUiKey.Key: # Pirate: paper drawings
+        type: Content.Goobstation.Client.Paint.PaintBoundUserInterface # Pirate: paper drawings
+  - type: PaintSurface # Pirate: paper drawings
+    size: 48, 64 # Pirate: paper drawings
+    background: White # Pirate: paper drawings
+    openOnInteract: false # Pirate: paper drawings
+    allowFinish: false # Pirate: paper drawings
   - type: FaxableObject
   - type: PaperVisuals
   # Goobstation - needed so you can click with spray painter
