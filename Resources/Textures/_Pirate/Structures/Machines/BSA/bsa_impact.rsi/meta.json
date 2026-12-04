@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Converted from tgstation icons/effects/96x160.dmi at https://github.com/tgstation/tgstation/tree/21ce3d66d4ceff1e547f6e2c137231c599efcf2a; source contributors.",
+  "size": {
+    "x": 96,
+    "y": 160
+  },
+  "states": [
+    {
+      "name": "bsa_impact_ex",
+      "delays": [
+        [
+          0.075,
+          0.09,
+          0.125,
+          0.125,
+          0.15,
+          0.075,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    }
+  ]
+}
