@@ -10,6 +10,7 @@ using Content.Shared.Popups;
 using Content.Shared.UserInterface;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Network;
 
 namespace Content.Shared._Pirate.Paper;
 
@@ -19,6 +20,7 @@ public sealed class DiaryCoverSystem : EntitySystem
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private readonly INetManager _net = default!;
 
     public override void Initialize()
     {
@@ -26,6 +28,7 @@ public sealed class DiaryCoverSystem : EntitySystem
 
         SubscribeLocalEvent<DiaryCoverComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<DiaryCoverComponent, PaperContentChangedEvent>(OnContentChanged);
+        SubscribeLocalEvent<DiaryCoverComponent, PaperPageChangedEvent>(OnPageChanged);
         SubscribeLocalEvent<DiaryCoverComponent, UseInHandEvent>(OnUseInHand,
             before: new[] { typeof(PaperSystem), typeof(ActivatableUISystem) });
         SubscribeLocalEvent<DiaryCoverComponent, InteractUsingEvent>(OnInteractUsing,
@@ -41,6 +44,11 @@ public sealed class DiaryCoverSystem : EntitySystem
     }
 
     private void OnContentChanged(Entity<DiaryCoverComponent> ent, ref PaperContentChangedEvent args)
+    {
+        UpdatePages(ent);
+    }
+
+    private void OnPageChanged(Entity<DiaryCoverComponent> ent, ref PaperPageChangedEvent args)
     {
         UpdatePages(ent);
     }
@@ -115,15 +123,22 @@ public sealed class DiaryCoverSystem : EntitySystem
 
     private void UpdatePages(Entity<DiaryCoverComponent> ent)
     {
-        if (!TryComp<PaperComponent>(ent, out var paper))
+        if (!_net.IsServer || !TryComp<PaperPagesComponent>(ent, out var pages))
             return;
 
-        var leaves = PaperPageFormat.Decode(paper.Content);
-        var left = HasWriting(leaves, 0);
-        var right = HasWriting(leaves, 1);
-        if (ent.Comp.PageLeft == left && ent.Comp.PageRight == right)
+        var current = pages.CurrentPage;
+        var leftPage = current - current % 2;
+        var rightPage = leftPage + 1;
+        var facingPage = current == leftPage ? rightPage : leftPage;
+        var facingDrawing = facingPage < pages.Pages.Count ? pages.Pages[facingPage].Drawing : string.Empty;
+        var left = HasWriting(pages.Pages, leftPage);
+        var right = HasWriting(pages.Pages, rightPage);
+        if (ent.Comp.CurrentPage == current && ent.Comp.FacingPageDrawing == facingDrawing
+            && ent.Comp.PageLeft == left && ent.Comp.PageRight == right)
             return;
 
+        ent.Comp.CurrentPage = current;
+        ent.Comp.FacingPageDrawing = facingDrawing;
         ent.Comp.PageLeft = left;
         ent.Comp.PageRight = right;
         Dirty(ent);
@@ -142,8 +157,7 @@ public sealed class DiaryCoverSystem : EntitySystem
             return false;
 
         var leaf = leaves[index];
-        // Pirate: diary drawings - a leaf holding only a doodle still counts as written.
-        return !string.IsNullOrWhiteSpace(leaf.Content) || leaf.Signatures.Count > 0 || leaf.Drawing.Length > 0;
+        return !string.IsNullOrWhiteSpace(leaf.Content) || leaf.Signatures.Count > 0;
     }
 
     private void PopupClosed(Entity<DiaryCoverComponent> ent, EntityUid user)

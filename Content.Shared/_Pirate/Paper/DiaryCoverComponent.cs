@@ -21,6 +21,13 @@ public sealed partial class DiaryCoverComponent : Component
     [DataField, AutoNetworkedField]
     public bool PageRight;
 
+    [AutoNetworkedField]
+    public int CurrentPage;
+
+    /// <summary>The saved drawing on the page opposite the live paint surface.</summary>
+    [AutoNetworkedField]
+    public string FacingPageDrawing = string.Empty;
+
     [DataField]
     public SoundSpecifier? OpenSound;
 

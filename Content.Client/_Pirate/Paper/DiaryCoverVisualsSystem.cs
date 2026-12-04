@@ -11,6 +11,7 @@ namespace Content.Client._Pirate.Paper;
 public sealed class DiaryCoverVisualsSystem : EntitySystem
 {
     [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private readonly PaperDrawingPreviewSystem _drawings = default!;
 
     private const string ClosedState = "closed";
     private const string OpenState = "open";
@@ -40,5 +41,6 @@ public sealed class DiaryCoverVisualsSystem : EntitySystem
         _sprite.LayerSetRsiState(sprite, DiaryCoverLayers.Cover, open ? OpenState : ClosedState);
         _sprite.LayerSetVisible(sprite, DiaryCoverLayers.PageLeft, open && ent.Comp.PageLeft);
         _sprite.LayerSetVisible(sprite, DiaryCoverLayers.PageRight, open && ent.Comp.PageRight);
+        _drawings.UpdateDiaryPreview(ent);
     }
 }
