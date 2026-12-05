@@ -116,30 +116,34 @@
         ejectSound: /Audio/Weapons/Guns/MagOut/sfrifle_magout.ogg
         priority: 2
         whitelist:
-          prototypes: [CaptureTheFlagAntiMaterielMagazine]
+          tags: [CaptureTheFlagAntiMaterielMagazine]
         whitelistFailPopup: gun-magazine-whitelist-fail
       gun_chamber:
         name: Chamber
         startingItem: CaptureTheFlagAntiMaterielCartridge
         priority: 1
         whitelist:
-          prototypes: [CaptureTheFlagAntiMaterielCartridge]
+          tags: [CaptureTheFlagAntiMaterielCartridge]
 
 - type: entity
   id: CaptureTheFlagAntiMaterielMagazine
   parent: MagazineAntiMateriel
   categories: [HideSpawnMenu]
   components:
+  - type: Tag
+    tags: [CaptureTheFlagAntiMaterielMagazine]
   - type: BallisticAmmoProvider
     proto: CaptureTheFlagAntiMaterielCartridge
     whitelist:
-      prototypes: [CaptureTheFlagAntiMaterielCartridge]
+      tags: [CaptureTheFlagAntiMaterielCartridge]
 
 - type: entity
   id: CaptureTheFlagAntiMaterielCartridge
   parent: CartridgeAntiMateriel
   categories: [HideSpawnMenu]
   components:
+  - type: Tag
+    tags: [CaptureTheFlagAntiMaterielCartridge]
   - type: CartridgeAmmo
     proto: CaptureTheFlagAntiMaterielBullet
 
@@ -150,3 +154,9 @@
   components:
   - type: StaminaDamageOnCollide
     damage: 0
+
+- type: Tag
+  id: CaptureTheFlagAntiMaterielMagazine
+
+- type: Tag
+  id: CaptureTheFlagAntiMaterielCartridge

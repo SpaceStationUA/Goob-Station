@@ -23,6 +23,7 @@ using Content.Shared._Pirate.Ghost;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.CCVar;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
@@ -374,6 +375,42 @@ public sealed class CaptureTheFlagTest
         await pair.RunUntilSynced();
         await pair.RunTicksSync(1);
         await pair.Client.WaitAssertion(() => Assert.That(GetScoreboard(pair), Is.Null));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task HristovReloadsWithArenaAmmoOnly()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var slots = server.System<ItemSlotsSystem>();
+        var guns = server.System<SharedGunSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var rifle = entities.SpawnEntity("CaptureTheFlagHristov", map.GridCoords);
+            var spare = entities.SpawnEntity("CaptureTheFlagAntiMaterielMagazine", map.GridCoords);
+            var standardMagazine = entities.SpawnEntity("MagazineAntiMateriel", map.GridCoords);
+            var arenaRound = entities.SpawnEntity("CaptureTheFlagAntiMaterielCartridge", map.GridCoords);
+            var standardRound = entities.SpawnEntity("CartridgeAntiMateriel", map.GridCoords);
+
+            Assert.That(slots.TryEject(rifle, "gun_magazine", null, out _, doAfter: false), Is.True);
+            Assert.That(slots.TryInsert(rifle, "gun_magazine", standardMagazine, null), Is.False);
+            Assert.That(slots.TryInsert(rifle, "gun_magazine", spare, null), Is.True);
+
+            Assert.That(slots.TryEject(rifle, "gun_chamber", null, out _, doAfter: false), Is.True);
+            Assert.That(slots.TryInsert(rifle, "gun_chamber", standardRound, null), Is.False);
+            Assert.That(slots.TryInsert(rifle, "gun_chamber", arenaRound, null), Is.True);
+
+            var magazine = (spare, entities.GetComponent<BallisticAmmoProviderComponent>(spare));
+            guns.SetBallisticUnspawned(magazine, 0);
+            Assert.That(guns.TryBallisticInsert(magazine, standardRound, null), Is.False);
+            var looseRound = entities.SpawnEntity("CaptureTheFlagAntiMaterielCartridge", map.GridCoords);
+            Assert.That(guns.TryBallisticInsert(magazine, looseRound, null), Is.True);
+            Assert.That(guns.GetAmmoCount(rifle), Is.EqualTo(2));
+        });
         await pair.CleanReturnAsync();
     }
 
