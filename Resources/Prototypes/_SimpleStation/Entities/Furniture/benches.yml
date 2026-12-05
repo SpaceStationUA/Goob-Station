@@ -111,6 +111,12 @@
   components:
   - type: Sprite
     state: left
+  #region Pirate: buckle overlays
+  - type: StrapOverlay
+    layers:
+    - sprite: _SimpleStation/Structures/Furniture/Benches/pews.rsi
+      state: arm_right
+  #endregion Pirate: buckle overlays
   - type: Construction # Frontier
     graph: BenchesGraph # Frontier
     node: BenchPewLeftNode # Frontier
@@ -122,6 +128,12 @@
   components:
   - type: Sprite
     state: right
+  #region Pirate: buckle overlays
+  - type: StrapOverlay
+    layers:
+    - sprite: _SimpleStation/Structures/Furniture/Benches/pews.rsi
+      state: arm_left
+  #endregion Pirate: buckle overlays
   - type: Construction # Frontier
     graph: BenchesGraph # Frontier
     node: BenchPewRightNode # Frontier

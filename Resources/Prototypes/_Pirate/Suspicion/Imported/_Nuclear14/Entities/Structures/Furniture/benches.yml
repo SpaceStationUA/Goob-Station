@@ -51,6 +51,10 @@
   components:
   - type: Sprite
     state: left
+  - type: StrapOverlay
+    layers:
+    - sprite: _Pirate/Suspicion/Imported/_Nuclear14/Structures/Furniture/Benches/sofa_corp.rsi
+      state: arm_left
 
 - type: entity
   name: grey sofa
@@ -69,6 +73,10 @@
   components:
   - type: Sprite
     state: left
+  - type: StrapOverlay
+    layers:
+    - sprite: _Pirate/Suspicion/Imported/_Nuclear14/Structures/Furniture/Benches/sofa.rsi
+      state: arm_right
 
 - type: entity
   name: sofa
@@ -87,6 +95,10 @@
   components:
   - type: Sprite
     state: right
+  - type: StrapOverlay
+    layers:
+    - sprite: _Pirate/Suspicion/Imported/_Nuclear14/Structures/Furniture/Benches/sofa.rsi
+      state: arm_left
 
 - type: entity
   id: N14BenchSteelLeft

@@ -70,10 +70,7 @@ public sealed partial class BuckleComponent : Component
     [DataField]
     public int Size = 100;
 
-    /// <summary>
-    /// Used for client rendering
-    /// </summary>
-    [ViewVariables] public int? OriginalDrawDepth;
+    // Pirate: buckle overlays - draw depth is no longer changed on buckle.
 
     /// <summary>
     /// Pirate/Starlight: original sprite visibility before a strap hid this entity.

@@ -5,7 +5,7 @@
         "y": 32
     },
     "license": "CC-BY-NC-SA-3.0",
-    "copyright": "Made by brainfood1183 (github) for ss14, modified Nimfar11",
+    "copyright": "Made by brainfood1183 (github) for ss14, modified Nimfar11. Seat overlays (*-overlay, overlay) from space-wizards/space-station-14 PR 45966 by AndrewFenriz and Codubreku (github)",
     "states": [
         {
             "name": "condisposal",
@@ -238,6 +238,10 @@
                     1.0
                 ]
             ]
+        },
+        {
+            "name": "overlay",
+            "directions": 4
         }
     ]
 }

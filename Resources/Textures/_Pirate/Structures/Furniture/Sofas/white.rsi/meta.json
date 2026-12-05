@@ -1,7 +1,7 @@
 {
     "version": 1,
     "license": "CC-BY-SA-3.0",
-    "copyright": "Made by prazat911 (discord), white version by Vareniko",
+    "copyright": "Made by prazat911 (discord), white version by Vareniko. sofa_left_armrest and sofa_right_armrest are cut from this RSI's own sofa_left and sofa_right sprites (front armrest in one side view, as tgstation sofa armrests)",
     "size": {
         "x": 32,
         "y": 32
@@ -21,6 +21,14 @@
         },
         {
             "name": "sofa_corner",
+            "directions": 4
+        },
+        {
+            "name": "sofa_left_armrest",
+            "directions": 4
+        },
+        {
+            "name": "sofa_right_armrest",
             "directions": 4
         }
     ]
