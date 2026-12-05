@@ -33,6 +33,12 @@
     whitelist:
       components:
       - HumanoidAppearance
+  #region Pirate: buckle overlays
+  - type: StrapOverlay
+    layers:
+    - sprite: Structures/Furniture/toilet.rsi
+      state: overlay
+  #endregion Pirate: buckle overlays
   - type: DisposalUnit
     blacklist:
       components:
@@ -200,6 +206,12 @@
   components:
   - type: Sprite
     sprite: Structures/Furniture/golden_toilet.rsi
+  #region Pirate: buckle overlays
+  - type: StrapOverlay
+    layers:
+    - sprite: Structures/Furniture/golden_toilet.rsi
+      state: overlay
+  #endregion Pirate: buckle overlays
   - type: StaticPrice
     price: 1500
   - type: Destructible

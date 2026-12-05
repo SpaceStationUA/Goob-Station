@@ -25,6 +25,7 @@
   - type: Sprite
     sprite: Structures/Furniture/chairs.rsi
     noRot: true
+  - type: Appearance # Pirate: buckle overlays
   - type: Strap
     position: Stand
     buckleOffset: "0,-0.05"
@@ -199,6 +200,10 @@
   components:
   - type: Sprite
     state: stool
+  #region Pirate: buckle overlays
+  - type: StrapSitterRaise
+    pixels: 4
+  #endregion Pirate: buckle overlays
   - type: Construction
     graph: Seat
     node: stool
@@ -210,6 +215,10 @@
   components:
   - type: Sprite
     state: bar
+  #region Pirate: buckle overlays
+  - type: StrapSitterRaise
+    pixels: 7
+  #endregion Pirate: buckle overlays
   - type: Construction
     graph: Seat
     node: stoolBar
@@ -221,6 +230,12 @@
   components:
   - type: Sprite
     state: brass_chair
+  #region Pirate: buckle overlays
+  - type: StrapOverlay
+    layers:
+    - sprite: Structures/Furniture/chairs.rsi
+      state: brass_chair-overlay
+  #endregion Pirate: buckle overlays
   - type: Construction
     graph: Seat
     node: chairBrass
@@ -257,6 +272,12 @@
   components:
   - type: Sprite
     state: comfy
+  #region Pirate: buckle overlays
+  - type: StrapOverlay
+    layers:
+    - sprite: Structures/Furniture/chairs.rsi
+      state: comfy-overlay
+  #endregion Pirate: buckle overlays
   - type: Construction
     graph: Seat
     node: chairComfy
@@ -271,6 +292,12 @@
   components:
   - type: Sprite
     state: shuttle
+  #region Pirate: buckle overlays
+  - type: StrapOverlay
+    layers:
+    - sprite: Structures/Furniture/chairs.rsi
+      state: shuttle-overlay
+  #endregion Pirate: buckle overlays
   - type: Construction
     graph: Seat
     node: chairPilotSeat
@@ -495,6 +522,10 @@
   components:
   - type: Sprite
     state: card-stool
+  #region Pirate: buckle overlays
+  - type: StrapSitterRaise
+    pixels: 4
+  #endregion Pirate: buckle overlays
   - type: Construction
     graph: Seat
     node: stoolCard

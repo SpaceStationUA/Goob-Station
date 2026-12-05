@@ -73,6 +73,10 @@
   components:
   - type: Sprite
     state: sofa_left
+  - type: StrapOverlay
+    layers:
+    - sprite: _Pirate/Structures/Furniture/Sofas/black.rsi
+      state: sofa_left_armrest
   - type: Construction
     node: sofablackleft
 
@@ -82,6 +86,10 @@
   components:
   - type: Sprite
     state: sofa_right
+  - type: StrapOverlay
+    layers:
+    - sprite: _Pirate/Structures/Furniture/Sofas/black.rsi
+      state: sofa_right_armrest
   - type: Construction
     node: sofablackright
 
@@ -118,6 +126,10 @@
   components:
   - type: Sprite
     state: sofa_left
+  - type: StrapOverlay
+    layers:
+    - sprite: _Pirate/Structures/Furniture/Sofas/white.rsi
+      state: sofa_left_armrest
   - type: Construction
     node: sofawhiteleft
 
@@ -127,6 +139,10 @@
   components:
   - type: Sprite
     state: sofa_right
+  - type: StrapOverlay
+    layers:
+    - sprite: _Pirate/Structures/Furniture/Sofas/white.rsi
+      state: sofa_right_armrest
   - type: Construction
     node: sofawhiteright
 

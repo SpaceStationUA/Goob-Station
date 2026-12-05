@@ -34,6 +34,8 @@
   components:
   - type: Sprite
     state: plastic_chair
+  - type: StrapSitterRaise
+    pixels: 2
   - type: Construction
     graph: N14Seat
     node: N14ChairPlastic
@@ -47,6 +49,8 @@
   - type: Sprite
     sprite: _Pirate/Suspicion/Imported/_Nuclear14/Structures/Furniture/chairs.rsi
     state: barstool
+  - type: StrapSitterRaise
+    pixels: 7
   - type: Construction
     graph: N14Seat
     node: N14ChairStoolBarRed
