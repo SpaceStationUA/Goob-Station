@@ -15,32 +15,21 @@ using Robust.Shared.Utility;
 
 namespace Content.Pirate.Client.BluespaceArtillery;
 
-/// <summary>
-/// Console window in a "blue CRT" style: dark navy screen, monospace phosphor-blue text,
-/// scanlines and a blinking cursor. Built in code (no XAML).
-/// Firing needs two clicks (arm, then confirm) so a misclick can't level a department.
-///
-/// All colours are the constants right below, tweak them freely.
-/// </summary>
 public sealed class BluespaceArtilleryWindow : DefaultWindow
 {
-    // ---- CRT palette --------------------------------------------------
     private static readonly Color ScreenBg = Color.FromHex("#04101c");
     private static readonly Color PanelBg = Color.FromHex("#071b2e");
     private static readonly Color Border = Color.FromHex("#2a7fb8");
-    private static readonly Color Phosphor = Color.FromHex("#7fd4ff");     // main text
-    private static readonly Color PhosphorDim = Color.FromHex("#3d83ad");  // secondary text, rules, disabled text
-    private static readonly Color PhosphorOff = Color.FromHex("#1e4a68");  // disabled button border
-    private static readonly Color Warn = Color.FromHex("#ffcf6b");         // charging / armed
-    private static readonly Color Bad = Color.FromHex("#ff7a8a");          // errors, "not assembled"
+    private static readonly Color Phosphor = Color.FromHex("#7fd4ff");
+    private static readonly Color PhosphorDim = Color.FromHex("#3d83ad");
+    private static readonly Color PhosphorOff = Color.FromHex("#1e4a68");
+    private static readonly Color Warn = Color.FromHex("#ffcf6b");
+    private static readonly Color Bad = Color.FromHex("#ff7a8a");
     private static readonly Color Scanline = new(0f, 0f, 0f, 0.28f);
-    private const int ScanlineStep = 3;   // px between scanlines
+    private const int ScanlineStep = 3;
     private const int FontSize = 11;
 
-    /// <summary>
-    /// Fonts that exist in this fork, in order of preference. Both cover Latin, Cyrillic (including the
-    /// Ukrainian letters) and the block cursor. One that fails to load is skipped, so there is always text.
-    /// </summary>
+    // Fonts must cover Latin, Cyrillic, and the block cursor.
     private static readonly string[] FontCandidates =
     {
         "/Fonts/_Goobstation/NotoSansMono/NotoSansMono-Regular.ttf",
@@ -60,7 +49,7 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
     private readonly BoxContainer _beaconList = new() { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4 };
     private readonly Label _noBeaconsLabel = new();
 
-    /// <summary>One row per target. Rows are updated in place so a click is never lost to a rebuild.</summary>
+    // Update rows in place to avoid losing clicks.
     private readonly Dictionary<NetEntity, BeaconRow> _rows = new();
 
     private BsaConsoleBoundUserInterfaceState? _last;
@@ -81,7 +70,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         Title = T("bsa-ui-title");
         MinSize = new Vector2(460, 540);
 
-        // Screen: the content panel with the scanline overlay drawn on top of it.
         var screen = new Control();
         var panel = new PanelContainer
         {
@@ -101,14 +89,12 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         };
         panel.AddChild(root);
 
-        // Header: "> TITLE █"
         var header = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
         header.AddChild(Style(new Label { Text = "> " + T("bsa-ui-title") }, Phosphor));
         header.AddChild(Style(_cursor, Phosphor));
         root.AddChild(header);
         root.AddChild(Rule());
 
-        // Status block.
         Style(_statusLabel, Phosphor);
         Style(_cannonLabel, PhosphorDim);
         StyleBar(_progress);
@@ -123,7 +109,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
 
         root.AddChild(Rule());
 
-        // Fire mode.
         root.AddChild(Style(new Label { Text = "[ " + T("bsa-ui-mode-header") + " ]" }, Phosphor));
         var modeRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
         _standardButton.HorizontalExpand = true;
@@ -138,7 +123,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
 
         root.AddChild(Rule());
 
-        // GPS / beacons.
         root.AddChild(Style(new Label { Text = "[ " + T("bsa-ui-gps-header") + " ]" }, Phosphor));
 
         _noBeaconsLabel.Text = "  " + T("bsa-ui-gps-empty");
@@ -158,7 +142,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
     {
         base.FrameUpdate(args);
 
-        // Blinking terminal cursor.
         _blink += args.DeltaSeconds;
         if (_blink >= 0.5f)
         {
@@ -171,7 +154,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
     {
         _last = state;
 
-        // Status line.
         var statusText = state.Status switch
         {
             BsaStatus.Unassembled => T("bsa-status-unassembled"),
@@ -192,7 +174,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         _progress.Visible = state.Status == BsaStatus.Charging;
         _progress.Value = state.ChargeProgress;
 
-        // Cannon / grid info, so players can orient themselves.
         _cannonLabel.Text = state.Status == BsaStatus.Unassembled
             ? string.Empty
             : "  " + T("bsa-ui-cannon",
@@ -212,8 +193,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         UpdateFireButtonText();
         UpdateBeacons(state, idle);
     }
-
-    // ---- beacons / GPS --------------------------------------------------
 
     private static string BeaconKey(NetEntity entity) => $"beacon:{entity}";
 
@@ -275,7 +254,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
             row.Fire.Disabled = !canFire;
         }
 
-        // Targets that disappeared (GPS switched off, locator destroyed...).
         var gone = new List<NetEntity>();
         foreach (var key in _rows.Keys)
         {
@@ -294,8 +272,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
 
         _noBeaconsLabel.Visible = state.Beacons.Count == 0;
     }
-
-    // ---- helpers --------------------------------------------------------
 
     private void SetMode(BsaFireMode mode)
     {
@@ -336,13 +312,10 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         _ => "bsa-dir-unknown",
     };
 
-    /// <summary>Localized text in capitals, like an old terminal.</summary>
     private static string T(string key) => Loc.GetString(key).ToUpperInvariant();
 
     private static string T(string key, params (string, object)[] args) =>
         Loc.GetString(key, args).ToUpperInvariant();
-
-    // ---- styling --------------------------------------------------------
 
     private static Font? LoadFont()
     {
@@ -409,11 +382,7 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         }
     }
 
-    /// <summary>
-    /// A button that draws its own dark box and text colour for every state (normal, hover, pressed,
-    /// disabled). The stock stylesheet tints buttons with a palette colour; tinting one with the same
-    /// colour as its text makes the text vanish into the background, so the tint is switched off here.
-    /// </summary>
+    // Disable stylesheet tint to prevent text from blending into the background.
     private sealed class CrtButton : Button
     {
         private readonly Font? _buttonFont;
@@ -430,7 +399,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
             ApplyStyle();
         }
 
-        /// <summary>Border and text colour in the normal state.</summary>
         public Color Accent
         {
             get => _accent;
@@ -484,7 +452,7 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
             box.SetContentMarginOverride(StyleBox.Margin.Horizontal, 10);
             box.SetContentMarginOverride(StyleBox.Margin.Vertical, 3);
 
-            ModulateSelfOverride = Color.White; // no stylesheet tint, our colours are final
+            ModulateSelfOverride = Color.White;
             StyleBoxOverride = box;
             Label.FontColorOverride = text;
             if (_buttonFont != null)
@@ -492,7 +460,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         }
     }
 
-    /// <summary>Thin dark horizontal lines over everything, like CRT scanlines.</summary>
     private sealed class ScanlineOverlay : Control
     {
         private readonly Color _color;

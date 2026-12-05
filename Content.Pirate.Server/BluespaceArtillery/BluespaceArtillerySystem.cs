@@ -5,8 +5,6 @@ using Content.Goobstation.Shared.GPS.Components;
 using Content.Pirate.Shared.BluespaceArtillery;
 using Content.Server.Chat.Systems;
 using Content.Server.Explosion.EntitySystems;
-// NOTE: in newer upstream versions this component lives in Content.Shared.Power.Components.
-// If the line below does not compile, swap the namespace.
 using Content.Server.Power.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Administration.Logs;
@@ -50,20 +48,16 @@ public sealed class BluespaceArtillerySystem : EntitySystem
 
     private static readonly TimeSpan UiRefresh = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>How often an idle console refreshes its target list while somebody has the UI open.</summary>
     private static readonly TimeSpan IdleUiRefresh = TimeSpan.FromSeconds(1);
 
     private static readonly TimeSpan PowerGrace = TimeSpan.FromSeconds(3);
 
-    // Cannon footprint, in tiles relative to the old fusor tile.
-    // East-facing: columns -4..+6, west-facing: columns -6..+4, rows -1..+1 (11 x 3 tiles).
     private const int EastMinDx = -4;
     private const int EastMaxDx = 6;
     private const int WestMinDx = -6;
     private const int WestMaxDx = 4;
-    private const int Rows = 1; // rows -1..+1
+    private const int Rows = 1;
 
-    /// <summary>The muzzle is this many tiles ahead of the fusor tile (just past the sprite).</summary>
     private const int MuzzleDistance = 7;
 
     private const int MaxBeamTiles = 2000; // safety cap only: the beam runs to the edge of the grid
@@ -71,7 +65,7 @@ public sealed class BluespaceArtillerySystem : EntitySystem
     private const string SplashEast = "BluespaceArtillerySplashEast";
     private const string SplashWest = "BluespaceArtillerySplashWest";
     private const string BeamProto = "BluespaceArtilleryBeam";
-    private const string HolofanProto = "HoloFan"; // the beam passes through holofans
+    private const string HolofanProto = "HoloFan";
     private const string ImpactProto = "BluespaceArtilleryImpact";
 
     public override void Initialize()
@@ -87,10 +81,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaAssembleMessage>(OnAssemble);
         SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaFireBeaconMessage>(OnFireBeacon);
     }
-
-    // ------------------------------------------------------------------
-    // Linking with a multitool
-    // ------------------------------------------------------------------
 
     private void OnPartInteractUsing(EntityUid uid, BluespaceArtilleryPartComponent part, InteractUsingEvent args)
     {
@@ -118,10 +108,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         Popup(uid, args.User, "bsa-link-done");
     }
 
-    // ------------------------------------------------------------------
-    // UI handlers
-    // ------------------------------------------------------------------
-
     private void OnUiOpened(EntityUid uid, BluespaceArtilleryConsoleComponent console, BoundUIOpenedEvent args)
     {
         UpdateUi(uid, console, force: true);
@@ -129,7 +115,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
 
     private void OnConsoleShutdown(EntityUid uid, BluespaceArtilleryConsoleComponent console, ComponentShutdown args)
     {
-        // The cannon itself stays; a rebuilt console can adopt it again.
         Unbind(uid, console, notify: false, updateUi: false);
     }
 
@@ -152,14 +137,11 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         if (console.Status != BsaStatus.Unassembled)
             return;
 
-        // A valid kit next to the console always wins. Only when there is none is an already standing cannon
-        // (e.g. after the console was rebuilt) re-linked.
         if (!TryFindParts(uid, console, out var gen, out var fus, out var bore, out var dir, out var error))
         {
             if (TryFindExistingCannon(uid, console, out var existing))
             {
                 console.Cannon = existing;
-                // Adopt the cannon's own state: a charge or cooldown in progress carries on.
                 console.Status = TryComp<BluespaceArtilleryCannonComponent>(existing, out var existingComp)
                     ? existingComp.Phase
                     : BsaStatus.Idle;
@@ -175,16 +157,14 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         var grid = Transform(uid).GridUid!.Value;
         var origin = TilePos(fus);
 
-        // The three machines turn into one big cannon.
         Del(gen);
         Del(fus);
         Del(bore);
 
-        var center = origin + new Vector2i(dir.X, 0); // footprint centre: +1 east, -1 west
+        var center = origin + new Vector2i(dir.X, 0);
         var coords = new EntityCoordinates(grid, new Vector2(center.X + 0.5f, center.Y + 0.5f));
         var cannon = SpawnAtPosition(console.CannonPrototype, coords);
 
-        // Make sure nobody can wrench it loose. (The prototype is not constructible either.)
         RemComp<AnchorableComponent>(cannon);
         _xform.AnchorEntity(cannon, Transform(cannon));
 
@@ -200,10 +180,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         UpdateUi(uid, console);
     }
 
-    /// <summary>
-    /// A cannon that appears already built (admin spawn, map) has no assembly data: take the direction from the
-    /// prototype (east by default), work out the old fusor tile from where it stands and make it immovable.
-    /// </summary>
     private void OnCannonMapInit(EntityUid uid, BluespaceArtilleryCannonComponent comp, MapInitEvent args)
     {
         if (comp.Direction.X == 0)
@@ -215,7 +191,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         if (xform.GridUid is { } grid)
         {
             var local = xform.LocalPosition;
-            // The footprint centre is one tile ahead of the fusor.
             comp.OriginTile = new Vector2i((int) MathF.Floor(local.X) - comp.Direction.X, (int) MathF.Floor(local.Y));
 
             RemComp<AnchorableComponent>(uid);
@@ -241,13 +216,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         StartCharge(uid, console, user, target, label, args.Mode);
     }
 
-    /// <summary>
-    /// Turns an entity into a shootable target. Valid targets are:
-    /// <list type="bullet">
-    /// <item>a BSA target locator (<see cref="BluespaceArtilleryTrackableComponent"/>), always on;</item>
-    /// <item>any Goobstation GPS (<see cref="GPSComponent"/>) whose Visibility is switched on, listed under its designation.</item>
-    /// </list>
-    /// </summary>
     private bool TryResolveTarget(EntityUid target, out string label, out MapCoordinates coordinates)
     {
         label = string.Empty;
@@ -272,10 +240,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         coordinates = _xform.GetMapCoordinates(target);
         return coordinates.MapId != MapId.Nullspace;
     }
-
-    // ------------------------------------------------------------------
-    // Assembly
-    // ------------------------------------------------------------------
 
     private bool TryFindExistingCannon(EntityUid console, BluespaceArtilleryConsoleComponent comp, out EntityUid cannon)
     {
@@ -360,7 +324,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             return false;
         }
 
-        // Generator -> fusor -> bore: three adjacent tiles in a horizontal line (the sprite faces east or west).
         var d1 = TilePos(f) - TilePos(g);
         var d2 = TilePos(b) - TilePos(f);
         if (d1 != d2 || d1.Y != 0 || Math.Abs(d1.X) != 1)
@@ -385,7 +348,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         return true;
     }
 
-    /// <summary>The whole 11x3 area must have floor and nothing solid (except the three machines).</summary>
     private bool CheckFootprint(
         EntityUid grid,
         MapGridComponent gridComp,
@@ -414,7 +376,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             }
         }
 
-        // Solid entities (walls, machines, mobs...) inside the footprint.
         var centerDx = (minDx + maxDx) / 2f;
         var localCenter = new Vector2(origin.X + centerDx + 0.5f, origin.Y + 0.5f);
         var worldCenter = _xform.ToMapCoordinates(new EntityCoordinates(grid, localCenter));
@@ -451,10 +412,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         return cannon is { } e && !TerminatingOrDeleted(e) && HasComp<BluespaceArtilleryCannonComponent>(e);
     }
 
-    /// <summary>
-    /// Detaches a console from its cannon. The cannon keeps its own state (charge, cooldown, sound), so a
-    /// console that is rebuilt just picks it up again.
-    /// </summary>
     private void Unbind(EntityUid uid, BluespaceArtilleryConsoleComponent console, bool notify, bool updateUi)
     {
         console.Cannon = null;
@@ -467,7 +424,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             UpdateUi(uid, console);
     }
 
-    /// <summary>Copies the cannon's phase to every console linked to it and refreshes their screens.</summary>
     private void RefreshConsoles(EntityUid cannon)
     {
         var phase = TryComp<BluespaceArtilleryCannonComponent>(cannon, out var comp) ? comp.Phase : BsaStatus.Idle;
@@ -481,10 +437,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             UpdateUi(uid, console);
         }
     }
-
-    // ------------------------------------------------------------------
-    // Charging and firing
-    // ------------------------------------------------------------------
 
     private void StartCharge(
         EntityUid uid,
@@ -551,8 +503,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         cannonComp.BaseLoad = receiver.Load;
         receiver.Load = cannonComp.ChargingLoad;
 
-        // The sound starts now and its climax is the shot (charge_time defaults to 14.7 s).
-        // Heard by every connected player, on any map; volume comes from the sound's params in the prototype.
         var played = _audio.PlayGlobal(console.ChargeSound, Filter.Broadcast(), false);
         cannonComp.ChargeAudio = played?.Entity;
 
@@ -610,7 +560,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             return;
         }
 
-        // The beam has already left and gone; now the blast lands.
         Spawn(ImpactProto, targetCoords);
 
         _explosion.QueueExplosion(
@@ -638,7 +587,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         RefreshConsoles(cannon);
     }
 
-    /// <summary>Muzzle splash and the beam along the barrel to the edge of the grid; the beam destroys what it crosses.</summary>
     private void FireBeam(EntityUid cannon, BluespaceArtilleryCannonComponent comp)
     {
         if (Transform(cannon).GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var gridComp))
@@ -660,13 +608,11 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             beamTiles.Add(local + new Vector2(0f, comp.BeamOffsetY));
         }
 
-        // The beam destroys everything in its path, silently: no explosion, no gibs, just deletion.
         DisintegrateAlongBeam(grid, cannon, beamTiles);
 
         foreach (var local in beamTiles)
         {
             var beam = SpawnAtPosition(BeamProto, new EntityCoordinates(grid, local));
-            // The beam sprite is vertical, the barrel is horizontal.
             _xform.SetLocalRotation(beam, Angle.FromDegrees(90));
         }
     }
@@ -688,12 +634,11 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             if (ent == grid || ent == cannon || TerminatingOrDeleted(ent))
                 continue;
 
-            // Never delete the grid, the map, the cannon or its console, or observers.
             if (HasComp<MapGridComponent>(ent) || HasComp<MapComponent>(ent) ||
                 HasComp<BluespaceArtilleryCannonComponent>(ent) ||
                 HasComp<BluespaceArtilleryConsoleComponent>(ent) ||
                 HasComp<GhostComponent>(ent) ||
-                HasComp<ItemComponent>(ent) || // loose items lying in the beam's path are spared
+                HasComp<ItemComponent>(ent) ||
                 MetaData(ent).EntityPrototype?.ID == HolofanProto)
             {
                 continue;
@@ -714,17 +659,12 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             receiver.Load = comp.BaseLoad;
     }
 
-    // ------------------------------------------------------------------
-    // Update loop
-    // ------------------------------------------------------------------
-
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
         var cur = _timing.CurTime;
 
-        // The firing sequence belongs to the cannon, whatever happens to the consoles.
         var cannons = EntityQueryEnumerator<BluespaceArtilleryCannonComponent>();
         while (cannons.MoveNext(out var cannon, out var comp))
         {
@@ -733,7 +673,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
                 case BsaStatus.Charging:
                     var powered = TryComp<ApcPowerReceiverComponent>(cannon, out var receiver) && receiver.Powered;
 
-                    // Switched off by an admin before the beam is out: stop the charge.
                     if (!comp.BeamFired && !_cfg.GetCVar(BluespaceArtilleryCVars.Enabled))
                     {
                         AbortCharge(cannon, comp, "bsa-error-disabled");
@@ -759,7 +698,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
 
                     if (!comp.BeamFired && cur >= comp.ChargeEnd)
                     {
-                        // The sound reaches its climax: the beam leaves the muzzle, the blast waits until it is gone.
                         comp.BeamFired = true;
                         comp.ImpactTime = cur + TimeSpan.FromSeconds(comp.ImpactDelay);
                         FireBeam(cannon, comp);
@@ -788,7 +726,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             if (console.Status == BsaStatus.Unassembled)
                 continue;
 
-            // Someone deleted the cannon.
             if (!IsValidCannon(console.Cannon))
             {
                 Unbind(uid, console, notify: true, updateUi: true);
@@ -798,11 +735,8 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             if (TryComp<BluespaceArtilleryCannonComponent>(console.Cannon, out var linked))
                 console.Status = linked.Phase;
 
-            // While charging or cooling down the progress changes constantly. Otherwise refresh only when
-            // somebody is looking at the console, so a GPS that gets switched on (or moves) updates the list.
             if (cur >= console.NextUiUpdate)
             {
-                // A closed console needs nothing: OnUiOpened sends the current state when someone opens it.
                 if (_ui.IsUiOpen(uid, BsaUiKey.Key))
                 {
                     var busy = console.Status is BsaStatus.Charging or BsaStatus.Cooldown;
@@ -813,13 +747,8 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         }
     }
 
-    // ------------------------------------------------------------------
-    // UI state
-    // ------------------------------------------------------------------
-
     private void UpdateUi(EntityUid uid, BluespaceArtilleryConsoleComponent console, bool force = false)
     {
-        // No point scanning locators and GPS and sorting them for a screen nobody is looking at.
         if (!force && !_ui.IsUiOpen(uid, BsaUiKey.Key))
             return;
 
@@ -849,7 +778,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         _ui.SetUiState(uid, BsaUiKey.Key, state);
     }
 
-    /// <summary>Fills the console's target list: BSA locators plus every GPS whose Visibility is on.</summary>
     private void AddTargets(BsaConsoleBoundUserInterfaceState state)
     {
         var seen = new HashSet<EntityUid>();

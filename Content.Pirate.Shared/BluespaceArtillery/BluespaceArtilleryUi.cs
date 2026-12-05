@@ -11,7 +11,6 @@ public enum BsaUiKey : byte
     Key,
 }
 
-/// <summary>Standard = the big blast; Sniper = a very powerful strike confined to 3x3 tiles.</summary>
 [Serializable, NetSerializable]
 public enum BsaFireMode : byte
 {
@@ -39,7 +38,7 @@ public sealed class BsaConsoleBoundUserInterfaceState : BoundUserInterfaceState
 {
     public BsaStatus Status;
     public float ChargeProgress;       // 0..1
-    public float CooldownRemaining;    // seconds
+    public float CooldownRemaining;
     public Vector2i CannonTile;        // fusor tile, grid-local
     public Vector2i Direction;         // cardinal unit vector, grid-local
     public List<BsaBeaconEntry> Beacons = new();

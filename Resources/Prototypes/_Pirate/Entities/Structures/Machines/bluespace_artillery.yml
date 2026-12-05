@@ -1,13 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-#
-# Bluespace Artillery.
-#   1. Build the generator / fusor / bore machines and a console, link the machines with a multitool.
-#   2. Press "Finalize assembly" on the console: the three machines are replaced by one 11x3 cannon
-#      (BluespaceArtilleryCannon) that is impassable, cannot be unwrenched and cannot be destroyed.
-#
 # Sprites/animations: tgstation (CC BY-SA 3.0), see the meta.json of each RSI.
-
-# ---------------------------------------------------------------- machines (before assembly)
 
 - type: entity
   id: BluespaceArtilleryPartBase
@@ -64,12 +56,6 @@
   - type: Machine
     board: BluespaceArtilleryBoreMachineCircuitboard
 
-# ---------------------------------------------------------------- the assembled cannon
-# Not constructible and not deconstructible: no Construction component, the Anchorable component is
-# removed on spawn, Destructible has no thresholds. The fixture covers every tile of the sprite
-# (11 x 3 tiles, centred on the entity). The sprite is 355 x 76 px, so its layers are shifted so the
-# bottom two rows line up with the machine row; the top row only holds the roof of the cannon.
-
 - type: entity
   id: BluespaceArtilleryCannon
   parent: BaseMachinePowered
@@ -114,10 +100,9 @@
     thresholds: []
   - type: BluespaceArtilleryCannon
     chargingLoad: 30000
-    impactDelay: 3 # seconds from beam to blast; keep equal to the beam's TimedDespawn lifetime below
-    beamOffsetY: 0.4 # tiles, + = up. Raise it if the beam is still too low, lower it if too high.
+    impactDelay: 3 # Keep equal to the beam TimedDespawn lifetime.
+    beamOffsetY: 0.4
 
-# Ready-built cannon firing west (the default prototype fires east). Admin spawn only.
 - type: entity
   id: BluespaceArtilleryCannonWest
   parent: BluespaceArtilleryCannon
@@ -126,11 +111,7 @@
   - type: BluespaceArtilleryCannon
     direction: -1, 0
 
-# ---------------------------------------------------------------- console
-# Built like every computer in this fork (see ComputerComms): the five layers BaseComputer's visualizers look
-# up by key (including the maintenance panel one) and the inherited computers.rsi, only the screen differs.
-# Replacing the layers with fewer or custom ones makes those visualizers fail and the screen disappear.
-# To use your own screen art later, point computerLayerScreen at a state of your own RSI (add `sprite:` to it).
+# BaseComputer visualizers require the inherited layer keys.
 
 - type: entity
   id: ComputerBluespaceArtillery
@@ -157,7 +138,7 @@
     chargeSound:
       path: /Audio/_Pirate/BSA/bsa_sequence.ogg
       params:
-        volume: 3 # dB, raise or lower to taste
+        volume: 3
   - type: ActivatableUI
     key: enum.BsaUiKey.Key
   - type: ActivatableUIRequiresAccess
@@ -173,8 +154,6 @@
     color: "#3c8fd5"
   - type: AccessReader
     access: [ [ "Command" ] ]
-
-# ---------------------------------------------------------------- boards
 
 - type: entity
   id: BluespaceArtilleryGeneratorMachineCircuitboard
@@ -214,8 +193,6 @@
   - type: ComputerBoard
     prototype: ComputerBluespaceArtillery
 
-# ---------------------------------------------------------------- cargo
-
 - type: entity
   id: CrateEngineeringBluespaceArtillery
   parent: CrateEngineeringSecure
@@ -239,12 +216,6 @@
   category: cargoproduct-category-name-engineering
   group: market
 
-# ---------------------------------------------------------------- target locator
-# Always-on target for the console's list. It is breakable (Damageable + Destructible, same pattern as
-# payload.yml), so the blast of the shot itself will destroy it.
-# Real GPS devices need nothing here: the console reads the Goobstation GPSComponent directly and lists
-# every GPS whose "Visibility" is switched on, under its designation.
-
 - type: entity
   id: BluespaceArtilleryLocator
   parent: BaseItem
@@ -266,8 +237,6 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
 
-# ---------------------------------------------------------------- shot effects (spawned by code)
-
 - type: entity
   id: BluespaceArtilleryEffectBase
   abstract: true
@@ -278,7 +247,6 @@
   - type: TimedDespawn
     lifetime: 5
 
-# Flash at the muzzle. 32x64 px: centred on the muzzle tile.
 - type: entity
   id: BluespaceArtillerySplashEast
   parent: BluespaceArtilleryEffectBase
@@ -303,7 +271,6 @@
     - state: beam_splash_w
       shader: unshaded
 
-# One tile of the beam. The sprite is vertical; the code rotates the entity by 90 degrees.
 - type: entity
   id: BluespaceArtilleryBeam
   parent: BluespaceArtilleryEffectBase
@@ -315,10 +282,9 @@
     - state: bsa_beam
       shader: unshaded
   - type: TimedDespawn
-    lifetime: 3 # = impactDelay of the cannon: the blast lands the moment the beam is gone
+    lifetime: 3
 
-# 96x160 px, played once (the entity is removed after ~1 s). The blast sits near the bottom of the
-# frame, so it is shifted one tile up to land on the target tile.
+# Shift the impact sprite up to align its blast with the target tile.
 - type: entity
   id: BluespaceArtilleryImpact
   parent: BluespaceArtilleryEffectBase

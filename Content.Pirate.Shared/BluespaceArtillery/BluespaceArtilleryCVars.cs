@@ -6,22 +6,16 @@ namespace Content.Pirate.Shared.BluespaceArtillery;
 [CVarDefs]
 public sealed class BluespaceArtilleryCVars
 {
-    /// <summary>Master switch. Set to false to make the cannon unusable on the live server.</summary>
     public static readonly CVarDef<bool> Enabled =
         CVarDef.Create("bsa.enabled", true, CVar.SERVERONLY);
 
-    /// <summary>
-    /// Seconds from pressing Fire to the shot. The supplied charge sound builds up and peaks at
-    /// about 15 s, so keep this at 15 unless you change the sound.
-    /// </summary>
+    // Keep the charge time aligned with the sound peak.
     public static readonly CVarDef<float> ChargeTime =
         CVarDef.Create("bsa.charge_time", 14.7f, CVar.SERVERONLY);
 
-    /// <summary>Seconds between two shots.</summary>
     public static readonly CVarDef<float> Cooldown =
         CVarDef.Create("bsa.cooldown", 300f, CVar.SERVERONLY);
 
-    /// <summary>Explosion prototype id.</summary>
     public static readonly CVarDef<string> ExplosionType =
         CVarDef.Create("bsa.explosion_type", "Default", CVar.SERVERONLY);
 
@@ -38,8 +32,6 @@ public sealed class BluespaceArtilleryCVars
         CVarDef.Create("bsa.announce", true, CVar.SERVERONLY);
 
     // Sniper mode: a real explosion with a huge peak and a very steep falloff so it covers only a few tiles.
-    // The step is slope / 2 per ring, total is the budget spent on those rings: raise total for a bigger area,
-    // lower it for a smaller one. Tune in-game.
     public static readonly CVarDef<float> SniperTotalIntensity =
         CVarDef.Create("bsa.sniper_total_intensity", 15000f, CVar.SERVERONLY);
 
