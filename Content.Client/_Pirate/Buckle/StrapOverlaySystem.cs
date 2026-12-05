@@ -87,7 +87,7 @@ public sealed class StrapOverlaySystem : EntitySystem
     private void OnStrapMove(Entity<StrapComponent> ent, ref MoveEvent args)
     {
         // A view rotation is handled in FrameUpdate.
-        if (args.NewRotation == args.OldRotation)
+        if (args.NewRotation == args.OldRotation || TerminatingOrDeleted(ent))
             return;
 
         UpdateProxy(ent, null, rebuild: false);
@@ -97,6 +97,13 @@ public sealed class StrapOverlaySystem : EntitySystem
 
     private void UpdateProxy(Entity<StrapComponent> ent, AppearanceComponent? appearance, bool rebuild)
     {
+        if (appearance == null && !TryComp(ent, out appearance))
+        {
+            _occupied.Remove(ent);
+            RemoveProxy(ent);
+            return;
+        }
+
         _appearance.TryGetData<bool>(ent, StrapVisuals.State, out var occupied, appearance);
 
         if (occupied)
