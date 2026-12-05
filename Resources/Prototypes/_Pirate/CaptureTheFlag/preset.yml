@@ -24,20 +24,37 @@
     minPlayers: 2
   - type: CaptureTheFlagRule
     scoreToWin: 10
-    tierTwoGear:
-    - WeaponSubMachineGunDrozd
-    - Brutepack
-    - Ointment
-    tierThreeGear:
-    - WeaponRifleLecter
-    - MedkitFilled
-    tierAmmo:
-      2:
-        magazine: MagazinePistolSubMachineGun
-        spares: 3
-      3:
-        magazine: MagazineRifle
-        spares: 5
+    kits:
+    - captures: 1
+      weapon: WeaponSubMachineGunDrozd
+      gear: [Brutepack, Ointment]
+      magazine: MagazinePistolSubMachineGun
+      spares: 3
+    - captures: 3
+      weapon: WeaponRifleLecter
+      gear: [MedkitFilled]
+      magazine: MagazineRifle
+      spares: 5
+    - captures: 5
+      weapon: WeaponShotgunBulldog
+      magazine: MagazineShotgun
+      spares: 2
+    - captures: 7
+      weapon: WeaponRifleAnnie
+      magazine: MagazineLightRifle
+      spares: 3
+    - captures: 9
+      weapon: WeaponLaserCannon
+    - captures: 11
+      weapon: WeaponLightMachineGunL6
+    - captures: 13
+      weapon: CaptureTheFlagPulseCarbine
+    - captures: 15
+      weapon: CaptureTheFlagHristov
+      magazine: CaptureTheFlagAntiMaterielMagazine
+      spares: 1
+    - captures: 17
+      weapon: CaptureTheFlagPulseRifle
 
 - type: gameMapPool
   id: CaptureTheFlagMapPool

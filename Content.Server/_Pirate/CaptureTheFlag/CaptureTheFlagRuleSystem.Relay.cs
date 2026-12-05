@@ -29,7 +29,7 @@ public sealed partial class CaptureTheFlagRuleSystem
     {
         SubscribeLocalEvent<CaptureTheFlagRelayComponent, ExaminedEvent>(OnRelayExamine);
         SubscribeLocalEvent<CaptureTheFlagSupplyComponent, ExaminedEvent>(OnTeamSupplyExamine);
-        SubscribeLocalEvent<CaptureTheFlagSupplyComponent, GetVerbsEvent<Verb>>(OnReserveVerbs);
+        SubscribeLocalEvent<CaptureTheFlagSupplyComponent, GetVerbsEvent<Verb>>(OnSupplyVerbs);
     }
 
     private bool BindRelay(EntityUid uid, CaptureTheFlagRuleComponent rule)
@@ -198,18 +198,25 @@ public sealed partial class CaptureTheFlagRuleSystem
             args.PushMarkup(Loc.GetString("ctf-supply-reserves", ("charges", home.ReserveCharges), ("max", MaxReserveCharges)));
     }
 
-    private void OnReserveVerbs(EntityUid uid, CaptureTheFlagSupplyComponent supply, GetVerbsEvent<Verb> args)
+    private void OnSupplyVerbs(EntityUid uid, CaptureTheFlagSupplyComponent supply, GetVerbsEvent<Verb> args)
     {
-        var stand = (uid, supply);
+        Entity<CaptureTheFlagSupplyComponent> stand = (uid, supply);
         var user = args.User;
-        if (!args.CanAccess || !args.CanInteract || !TryGetReserve(stand, user, out _, out _, out _))
+        if (!args.CanAccess || !args.CanInteract || !TryUseTeamSupply(stand, user, out var rule, out var player))
             return;
 
-        args.Verbs.Add(new Verb
+        AddKitVerbs(stand, user, rule, player, args.Verbs);
+        if (!TryGetHome(rule, supply.Team, out var home) || home.ReserveCharges <= 0)
+            return;
+
+        if (GetReserveMagazine(player) is { } magazine)
         {
-            Text = Loc.GetString("ctf-reserve-ammo"),
-            Act = () => BuyReserveAmmo(stand, user),
-        });
+            args.Verbs.Add(new Verb
+            {
+                Text = Loc.GetString("ctf-reserve-ammo", ("magazine", _prototypes.Index(magazine).Name)),
+                Act = () => BuyReserveAmmo(stand, user, magazine),
+            });
+        }
         args.Verbs.Add(new Verb
         {
             Text = Loc.GetString("ctf-reserve-medical"),
@@ -232,33 +239,36 @@ public sealed partial class CaptureTheFlagRuleSystem
             home.Supply == supply.Owner && home.ReserveCharges > 0;
     }
 
-    private void BuyReserveAmmo(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user)
+    private static EntProtoId? GetReserveMagazine(CaptureTheFlagPlayer player)
     {
-        if (!TrySpendReserve(supply, user, out var rule, out var player))
+        // Energy weapons and the SAW's single large box do not get reserve magazines.
+        return player.ClaimedKit == null ? StarterMagazine : player.ClaimedKit.Magazine;
+    }
+
+    private void BuyReserveAmmo(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user, EntProtoId magazine)
+    {
+        if (!TryGetReserve(supply, user, out var home, out var rule, out var player) || GetReserveMagazine(player) != magazine)
             return;
 
-        var magazine = rule.TierAmmo.GetValueOrDefault(player.ClaimedTier)?.Magazine ?? StarterMagazine;
+        SpendReserve(home, rule, user);
         for (var i = 0; i < MagazinesPerReserve; i++)
             GiveMagazine(user, magazine);
     }
 
     private void BuyReserveItem(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user, EntProtoId item)
     {
-        if (TrySpendReserve(supply, user, out _, out _))
-            _hands.PickupOrDrop(user, SpawnAttachedTo(item, Transform(user).Coordinates), animate: false);
+        if (!TryGetReserve(supply, user, out var home, out var rule, out _))
+            return;
+
+        SpendReserve(home, rule, user);
+        _hands.PickupOrDrop(user, SpawnAttachedTo(item, Transform(user).Coordinates), animate: false);
     }
 
-    private bool TrySpendReserve(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user,
-        [NotNullWhen(true)] out CaptureTheFlagRuleComponent? rule,
-        [NotNullWhen(true)] out CaptureTheFlagPlayer? player)
+    private void SpendReserve(CaptureTheFlagBaseComponent home, CaptureTheFlagRuleComponent rule, EntityUid user)
     {
-        if (!TryGetReserve(supply, user, out var home, out rule, out player))
-            return false;
-
         home.ReserveCharges--;
         SendScoreboard(rule);
         if (TryComp<ActorComponent>(user, out var actor))
             ChatManager.DispatchServerMessage(actor.PlayerSession, Loc.GetString("ctf-reserve-spent", ("charges", home.ReserveCharges)));
-        return true;
     }
 }

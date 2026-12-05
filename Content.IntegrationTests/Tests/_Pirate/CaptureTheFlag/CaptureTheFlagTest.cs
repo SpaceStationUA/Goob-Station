@@ -9,6 +9,7 @@ using Content.Client._Pirate.CaptureTheFlag;
 using Content.Client.Gameplay;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
 using Content.Goobstation.Common.CCVar;
+using Content.Goobstation.Server.MisandryBox.Mind;
 using Content.IntegrationTests.Pair;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server._EinsteinEngines.Atmos.Components;
@@ -18,17 +19,20 @@ using Content.Server.GameTicking;
 using Content.Server.Hands.Systems;
 using Content.Server.Preferences.Managers;
 using Content.Server._Pirate.CaptureTheFlag;
-using Content.Shared.Actions;
 using Content.Shared._Shitmed.Restrict;
+using Content.Shared._Pirate.Ghost;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.CCVar;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences;
@@ -206,8 +210,7 @@ public sealed class CaptureTheFlagTest
             }
 
             MoveTo(pair, red, redSupply);
-            Use(pair, red, redSupply);
-            Assert.That(CountPrototype(pair, "WeaponSubMachineGunDrozd"), Is.Zero);
+            Assert.That(GetKitVerbs(pair, red, redSupply), Is.Empty);
 
             var redFlag = redHome.Comp.Flag;
             var blueFlag = blueHome.Comp.Flag;
@@ -253,24 +256,13 @@ public sealed class CaptureTheFlagTest
         await server.WaitAssertion(() =>
         {
             MoveTo(pair, blue, redSupply);
-            Use(pair, blue, redSupply);
-            Assert.That(CountPrototype(pair, "WeaponSubMachineGunDrozd"), Is.Zero, "Only allied players can claim equipment.");
+            Assert.That(GetKitVerbs(pair, blue, redSupply), Is.Empty, "Only allied players can claim equipment.");
 
             foreach (var (player, supply) in new[] { (red, redSupply), (blue, blueSupply) })
             {
                 MoveTo(pair, player, supply);
-                Use(pair, player, supply);
-                Use(pair, player, supply);
-                AssertSpareMagazines(pair, player, "MagazinePistolSubMachineGun", 3, 30);
+                Assert.That(GetKitVerbs(pair, player, supply).Select(kit => kit.Priority), Is.EqualTo(new[] { -2 }));
             }
-
-            AssertArenaGunUse(pair, oni, "WeaponSubMachineGunDrozd", "MagazinePistolSubMachineGun", 30);
-
-            server.PlayerMan.SetAttachedEntity(redSession, null);
-            server.System<GameTicker>().MakeJoinGame(redSession, EntityUid.Invalid);
-            Assert.That(redSession.AttachedEntity, Is.EqualTo(red));
-            Use(pair, red, redSupply);
-            Assert.That(CountPrototype(pair, "WeaponSubMachineGunDrozd"), Is.EqualTo(2), "Re-entry preserves the active life and claim history.");
 
             Capture(pair, blue, redHome, blueHome);
             Assert.That(blueHome.Comp.Score, Is.EqualTo(1));
@@ -280,46 +272,94 @@ public sealed class CaptureTheFlagTest
             Assert.That(rule.Tier, Is.EqualTo(3));
         });
 
-        await server.WaitRunTicks(1);
+        var (oniHome, oniSupply) = oni == red ? (redHome, redSupply) : (blueHome, blueSupply);
+        await server.WaitAssertion(() => MoveTo(pair, oni, rule.Relay));
+        await AdvanceMatch(pair, 32);
+        ExecuteVerbEvent staleAmmo = null!;
         await server.WaitAssertion(() =>
         {
-            foreach (var (player, supply) in new[] { (red, redSupply), (blue, blueSupply) })
-            {
-                MoveTo(pair, player, supply);
-                Use(pair, player, supply);
-                AssertSpareMagazines(pair, player, "MagazineRifle", 5, 25);
-            }
+            MoveTo(pair, red, redSupply);
+            MoveTo(pair, blue, blueSupply);
+            var redKits = GetKitVerbs(pair, red, redSupply);
+            var blueKits = GetKitVerbs(pair, blue, blueSupply);
+            Assert.That(redKits.Select(kit => kit.Priority), Is.EqualTo(new[] { -2, -3 }));
+            Assert.That(blueKits.Select(kit => kit.Priority), Is.EqualTo(new[] { -2, -3 }));
 
-            AssertArenaGunUse(pair, oni, "WeaponRifleLecter", "MagazineRifle", 25);
+            var verbs = server.System<SharedVerbSystem>();
+            Assert.That(oniHome.Comp.ReserveCharges, Is.EqualTo(1));
+            var starterAmmo = verbs.GetLocalVerbs(oniSupply, oni, typeof(Verb))
+                .Single(verb => verb.Text == ReserveAmmoText(pair, "MagazinePistol"));
+            staleAmmo = new ExecuteVerbEvent(entMan.GetNetEntity(oniSupply), starterAmmo);
+            verbs.ExecuteVerb(redKits[1], red, redSupply);
+            verbs.ExecuteVerb(redKits[0], red, redSupply);
+            verbs.ExecuteVerb(blueKits[0], blue, blueSupply);
+            Assert.That(CountPrototype(pair, "WeaponSubMachineGunDrozd"), Is.EqualTo(1), "One choice per life, including stale menu actions.");
+            AssertSpareMagazines(pair, red, "MagazineRifle", 5, 25);
+            AssertSpareMagazines(pair, blue, "MagazinePistolSubMachineGun", 3, 30);
+            if (oni == red)
+                AssertArenaGunUse(pair, oni, "WeaponRifleLecter", "MagazineRifle", 25);
+            else
+                AssertArenaGunUse(pair, oni, "WeaponSubMachineGunDrozd", "MagazinePistolSubMachineGun", 30);
+
+            server.PlayerMan.SetAttachedEntity(redSession, null);
+            server.System<GameTicker>().MakeJoinGame(redSession, EntityUid.Invalid);
+            Assert.That(redSession.AttachedEntity, Is.EqualTo(red));
+            Assert.That(GetKitVerbs(pair, red, redSupply), Is.Empty, "Re-entry without disconnect preserves the life and its choice.");
 
             Assert.That(rule.MatchDuration, Is.EqualTo(TimeSpan.FromMinutes(20)));
             Assert.That(rule.ScoreToWin, Is.EqualTo(10));
+        });
+        await pair.Client.WaitPost(() => pair.Client.EntMan.EntityNetManager!.SendSystemNetworkMessage(staleAmmo));
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(oniHome.Comp.ReserveCharges, Is.EqualTo(1), "An outdated ammo request must not spend a charge.");
             MoveTo(pair, red, rule.Relay);
         });
 
-        await AdvanceMatch(pair, 32);
+        if (oni != red)
+            await AdvanceMatch(pair, 32);
         await server.WaitAssertion(() =>
         {
             Assert.That(redHome.Comp.ReserveCharges, Is.EqualTo(1));
             MoveTo(pair, red, redSupply);
             var verbs = server.System<SharedVerbSystem>();
             var ammo = verbs.GetLocalVerbs(redSupply, red, typeof(Verb))
-                .Single(verb => verb.Text == Loc.GetString("ctf-reserve-ammo"));
+                .Single(verb => verb.Text == ReserveAmmoText(pair, "MagazineRifle"));
             verbs.ExecuteVerb(ammo, red, redSupply);
             Assert.That(redHome.Comp.ReserveCharges, Is.Zero);
             AssertSpareMagazines(pair, red, "MagazineRifle", 7, 25);
         });
 
-        for (var score = 3; score < 10; score++)
+        for (var total = 4; total <= 18; total++)
         {
             await server.WaitAssertion(() =>
             {
-                Capture(pair, red, blueHome, redHome);
-                Assert.That(redHome.Comp.Score, Is.EqualTo(score));
+                if (total % 2 == 0)
+                    Capture(pair, blue, redHome, blueHome);
+                else
+                    Capture(pair, red, blueHome, redHome);
+                Assert.That(redHome.Comp.Score + blueHome.Comp.Score, Is.EqualTo(total));
+                Assert.That(rule.Tier, Is.EqualTo(1 + (total + 1) / 2));
                 Assert.That(rule.Finished, Is.False);
             });
             await server.WaitRunTicks(1);
         }
+
+        var late = await AddSession(pair, "ctf_final_kit");
+        await server.WaitAssertion(() =>
+        {
+            server.System<GameTicker>().MakeJoinGame(late, EntityUid.Invalid);
+            var body = late.AttachedEntity!.Value;
+            var supply = GetHome(pair, Team(pair, late)).Comp.Supply;
+            MoveTo(pair, body, supply);
+            var kits = GetKitVerbs(pair, body, supply);
+            Assert.That(kits.Select(kit => kit.Priority), Is.EqualTo(Enumerable.Range(2, 9).Select(tier => -tier)));
+            var rifle = server.ResolveDependency<IPrototypeManager>().Index(new EntProtoId("CaptureTheFlagPulseRifle"));
+            Assert.That(kits[^1].Text, Is.EqualTo(Loc.GetString("ctf-equipment-option", ("tier", 10), ("weapon", rifle.Name))));
+            server.System<SharedVerbSystem>().ExecuteVerb(kits[^1], body, supply);
+            Assert.That(CountPrototype(pair, "CaptureTheFlagPulseRifle"), Is.EqualTo(1));
+        });
 
         await server.WaitAssertion(() =>
         {
@@ -352,6 +392,54 @@ public sealed class CaptureTheFlagTest
         await pair.RunUntilSynced();
         await pair.RunTicksSync(1);
         await pair.Client.WaitAssertion(() => Assert.That(GetScoreboard(pair), Is.Null));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task HristovReloadsWithArenaAmmoOnly()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var slots = server.System<ItemSlotsSystem>();
+        var guns = server.System<SharedGunSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var rifle = entities.SpawnEntity("CaptureTheFlagHristov", map.GridCoords);
+            var spare = entities.SpawnEntity("CaptureTheFlagAntiMaterielMagazine", map.GridCoords);
+            var standardMagazine = entities.SpawnEntity("MagazineAntiMateriel", map.GridCoords);
+            var arenaRound = entities.SpawnEntity("CaptureTheFlagAntiMaterielCartridge", map.GridCoords);
+            var standardRound = entities.SpawnEntity("CartridgeAntiMateriel", map.GridCoords);
+
+            Assert.That(slots.TryEject(rifle, "gun_magazine", null, out var factoryMagazine, doAfter: false), Is.True);
+            Assert.That(entities.GetComponent<MetaDataComponent>(factoryMagazine!.Value).EntityPrototype?.ID,
+                Is.EqualTo("CaptureTheFlagAntiMaterielMagazine"));
+            Assert.That(slots.TryInsert(rifle, "gun_magazine", standardMagazine, null), Is.False);
+            Assert.That(slots.TryInsert(rifle, "gun_magazine", spare, null), Is.True);
+
+            Assert.That(slots.TryEject(rifle, "gun_chamber", null, out var factoryRound, doAfter: false), Is.True);
+            Assert.That(entities.GetComponent<MetaDataComponent>(factoryRound!.Value).EntityPrototype?.ID,
+                Is.EqualTo("CaptureTheFlagAntiMaterielCartridge"));
+            Assert.That(guns.GetAmmoCount(spare), Is.EqualTo(5));
+            var chamber = entities.GetComponent<ChamberMagazineAmmoProviderComponent>(rifle);
+            guns.SetBoltClosed(rifle, chamber, true);
+            var fedRound = guns.GetChamberEntity(rifle);
+            Assert.That(fedRound, Is.Not.Null);
+            Assert.That(entities.GetComponent<MetaDataComponent>(fedRound!.Value).EntityPrototype?.ID,
+                Is.EqualTo("CaptureTheFlagAntiMaterielCartridge"));
+            guns.SetBoltClosed(rifle, chamber, false);
+            Assert.That(slots.TryInsert(rifle, "gun_chamber", standardRound, null), Is.False);
+            Assert.That(slots.TryInsert(rifle, "gun_chamber", arenaRound, null), Is.True);
+
+            var magazine = (spare, entities.GetComponent<BallisticAmmoProviderComponent>(spare));
+            guns.SetBallisticUnspawned(magazine, 0);
+            Assert.That(guns.TryBallisticInsert(magazine, standardRound, null), Is.False);
+            var looseRound = entities.SpawnEntity("CaptureTheFlagAntiMaterielCartridge", map.GridCoords);
+            Assert.That(guns.TryBallisticInsert(magazine, looseRound, null), Is.True);
+            Assert.That(guns.GetAmmoCount(rifle), Is.EqualTo(2));
+        });
         await pair.CleanReturnAsync();
     }
 
@@ -463,7 +551,7 @@ public sealed class CaptureTheFlagTest
         await pair.RunUntilSynced();
         await pair.Client.WaitAssertion(() =>
         {
-            var center = GetScoreboard(pair)!.GetChild(0).Children.OfType<Label>().Single();
+            var center = GetScoreboard(pair)!.GetChild(0).Children.OfType<Label>().Single(label => label.Visible);
             Assert.That(center.Text, Is.EqualTo(Loc.GetString("ctf-hud-center",
                 ("state", Loc.GetString("ctf-center-contested")), ("red", 0), ("blue", 0))));
         });
@@ -521,7 +609,7 @@ public sealed class CaptureTheFlagTest
             Assert.That(enemyHome.Comp.ReserveCharges, Is.Zero);
             var magazines = CountPrototype(pair, "MagazinePistol");
             var kits = CountPrototype(pair, "MedkitFilled");
-            var ammoText = Loc.GetString("ctf-reserve-ammo");
+            var ammoText = ReserveAmmoText(pair, "MagazinePistol");
             var medicalText = Loc.GetString("ctf-reserve-medical");
             var smokeText = Loc.GetString("ctf-reserve-smoke");
 
@@ -658,7 +746,12 @@ public sealed class CaptureTheFlagTest
         });
 
         var rule = GetRule(pair);
-        await pair.RunTicksSync(Ticks(pair, rule.RespawnDelay));
+        await pair.RunTicksSync(3);
+        await pair.Client.WaitAssertion(() => AssertRespawnLabel(pair, 10));
+        await pair.RunTicksSync(server.Timing.TickRate);
+        await pair.Client.WaitAssertion(() => AssertRespawnLabel(pair, 9));
+        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<GhostComponent>(player.AttachedEntity), Is.True));
+        await pair.RunTicksSync(Ticks(pair, rule.RespawnDelay - TimeSpan.FromSeconds(1)));
         await server.WaitAssertion(() =>
         {
             var newBody = player.AttachedEntity!.Value;
@@ -667,6 +760,8 @@ public sealed class CaptureTheFlagTest
             Assert.That(Team(pair, player), Is.EqualTo(team));
             Assert.That(GetHome(pair, team).Comp.Spawns.Select(id => Coordinates(pair, id)), Does.Contain(Coordinates(pair, newBody)));
         });
+        await pair.RunTicksSync(3);
+        await pair.Client.WaitAssertion(() => AssertRespawnLabel(pair, null));
 
         await pair.RunTicksSync(Ticks(pair, rule.DroppedFlagDuration - rule.RespawnDelay));
         await server.WaitAssertion(() =>
@@ -685,10 +780,10 @@ public sealed class CaptureTheFlagTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase(MobState.SoftCritical, true)]
-    [TestCase(MobState.Critical, false)]
-    [TestCase(MobState.Alive, false)]
-    public async Task VoluntaryGhostReturnsToTeamBase(MobState state, bool useAction)
+    [TestCase(MobState.SoftCritical)]
+    [TestCase(MobState.Critical)]
+    [TestCase(MobState.Alive)]
+    public async Task CriticalInjuryOrVoluntaryGhostRequiresAFullRespawnCountdown(MobState state)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         await SetPlayerSpecies(pair, "Experiment");
@@ -701,26 +796,31 @@ public sealed class CaptureTheFlagTest
 
         await server.WaitAssertion(() =>
         {
-            // Even a non-returnable ghost must stay enrolled when the original body survives.
-            server.CfgMan.SetCVar(CCVars.GhostKillCrit, false);
-            var mobs = server.System<MobStateSystem>();
-            var actions = server.System<SharedActionsSystem>();
-            if (state != MobState.Alive)
-                mobs.ChangeMobState(body, state);
-
-            var hasAction = actions.TryGetActionById(body, "ActionArenaRespawn", out var action);
-            Assert.That(hasAction, Is.EqualTo(state != MobState.Alive));
-            if (useAction)
-                actions.PerformAction(body, action!.Value);
-            else
+            // Without the CTF guard the normal lobby request would be allowed immediately.
+            server.CfgMan.SetCVar(CCVars.GhostRespawnDelay, 0);
+            if (state == MobState.Alive)
                 server.ResolveDependency<IServerConsoleHost>().ExecuteCommand(session, "ghost");
-
-            Assert.That(server.EntMan.HasComponent<GhostComponent>(session.AttachedEntity), Is.True);
-            if (state != MobState.Alive)
-                mobs.ChangeMobState(body, MobState.Alive);
+            else
+                server.System<MobStateSystem>().ChangeMobState(body, state);
         });
 
-        await pair.RunTicksSync(Ticks(pair, state == MobState.Alive ? rule.RespawnDelay : TimeSpan.Zero));
+        await pair.RunTicksSync(Ticks(pair, TimeSpan.Zero));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<MobStateSystem>().IsDead(body), Is.True);
+            Assert.That(server.EntMan.TryGetComponent<GhostComponent>(session.AttachedEntity, out var ghost), Is.True);
+            Assert.That(ghost!.CanReturnToBody, Is.False);
+        });
+        await pair.RunTicksSync(server.Timing.TickRate);
+        await pair.Client.WaitAssertion(() =>
+        {
+            AssertRespawnLabel(pair, 9);
+            Assert.That(GetLobbyRespawnButton(pair).Visible, Is.False);
+            pair.Client.EntMan.EntityNetManager!.SendSystemNetworkMessage(new GhostRespawnLobbyRequest());
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() => Assert.That(server.EntMan.HasComponent<GhostComponent>(session.AttachedEntity), Is.True));
+        await pair.RunTicksSync(Ticks(pair, rule.RespawnDelay - TimeSpan.FromSeconds(1)));
         await server.WaitAssertion(() =>
         {
             var next = session.AttachedEntity!.Value;
@@ -734,7 +834,7 @@ public sealed class CaptureTheFlagTest
     }
 
     [Test]
-    public async Task EmptyTeamRebalancesOnRespawnAndReconnectKeepsAssignment()
+    public async Task DisconnectRemovesFightersAndRejoinFillsSmallerTeam()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var server = pair.Server;
@@ -747,6 +847,8 @@ public sealed class CaptureTheFlagTest
         var remainingTeammate = initialDummies.Single(s => Team(pair, s) == startingTeam);
         var opponents = initialDummies.Where(s => Team(pair, s) != startingTeam).ToArray();
         Assert.That(opponents, Has.Length.EqualTo(2));
+        var opponentBodies = opponents.Select(s => s.AttachedEntity!.Value).ToArray();
+        var rule = GetRule(pair);
 
         var spectator = await AddSession(pair, "ctf_spectator");
         var opponentFlag = GetHome(pair, OtherTeam(startingTeam)).Comp.Flag;
@@ -756,14 +858,19 @@ public sealed class CaptureTheFlagTest
             ticker.JoinAsObserver(spectator);
             Assert.That(server.EntMan.HasComponent<CaptureTheFlagBodyComponent>(spectator.AttachedEntity), Is.False);
             GrabFlag(pair, carrierBody, opponentFlag);
+            GrabFlag(pair, opponentBodies[0], GetHome(pair, startingTeam).Comp.Flag);
         });
 
         foreach (var opponent in opponents)
             await server.RemoveDummySession(opponent);
+        await server.WaitRunTicks(1);
 
         var home = GetHome(pair, startingTeam);
         await server.WaitAssertion(() =>
         {
+            Assert.That(rule.Players.Keys, Is.EquivalentTo(new[] { carrier.UserId, remainingTeammate.UserId }));
+            Assert.That(opponentBodies.Any(server.EntMan.EntityExists), Is.False);
+            Assert.That(server.EntMan.GetComponent<CaptureTheFlagFlagComponent>(home.Comp.Flag).Carrier, Is.Null);
             MoveTo(pair, carrierBody, home);
             Use(pair, carrierBody, home);
             Assert.That(home.Comp.Score, Is.Zero, "An empty team cannot concede a point.");
@@ -780,22 +887,40 @@ public sealed class CaptureTheFlagTest
         });
 
         var rebalancedBody = remainingTeammate.AttachedEntity!.Value;
+        await server.WaitAssertion(() =>
+        {
+            server.System<MobStateSystem>().ChangeMobState(rebalancedBody, MobState.Dead);
+            Assert.That(server.EntMan.HasComponent<GhostComponent>(remainingTeammate.AttachedEntity), Is.True);
+            var temporaryBody = server.EntMan.SpawnEntity(null, Coordinates(pair, rebalancedBody));
+            server.EntMan.EnsureComponent<MindContainerComponent>(temporaryBody);
+            Assert.That(server.System<TemporaryMindSystem>().TrySwapTempMind(remainingTeammate, temporaryBody), Is.True);
+        });
         await server.RemoveDummySession(remainingTeammate);
+        var firstLate = await AddSession(pair, "ctf_late_1");
+        await server.WaitAssertion(() =>
+        {
+            ticker.MakeJoinGame(firstLate, EntityUid.Invalid);
+            Assert.That(Team(pair, firstLate), Is.EqualTo(OtherTeam(startingTeam)));
+        });
         var reconnected = await AddSession(pair, remainingTeammate.Name);
         await server.WaitAssertion(() =>
         {
             Assert.That(reconnected.UserId, Is.EqualTo(remainingTeammate.UserId));
-            Assert.That(reconnected.AttachedEntity, Is.EqualTo(rebalancedBody));
-            Assert.That(Team(pair, reconnected), Is.EqualTo(OtherTeam(startingTeam)));
+            Assert.That(rule.Players, Does.Not.ContainKey(reconnected.UserId));
+            Assert.That(server.EntMan.EntityExists(rebalancedBody), Is.False);
+            ticker.MakeJoinGame(reconnected, EntityUid.Invalid);
+            Assert.That(reconnected.AttachedEntity, Is.Not.Null.And.Not.EqualTo(rebalancedBody));
+            Assert.That(server.EntMan.EntityQuery<MindComponent>(includePaused: true)
+                .Count(mind => mind.OriginalOwnerUserId == reconnected.UserId), Is.EqualTo(1));
         });
 
-        var firstLate = await AddSession(pair, "ctf_late_1");
+        // With two on one side and one on the other, the next join restores 2:2.
         var secondLate = await AddSession(pair, "ctf_late_2");
         await server.WaitAssertion(() =>
         {
-            ticker.MakeJoinGame(firstLate, EntityUid.Invalid);
+            var expected = Team(pair, firstLate) == Team(pair, reconnected) ? startingTeam : OtherTeam(startingTeam);
             ticker.MakeJoinGame(secondLate, EntityUid.Invalid);
-            Assert.That(Team(pair, firstLate), Is.Not.EqualTo(Team(pair, secondLate)));
+            Assert.That(Team(pair, secondLate), Is.EqualTo(expected));
             Assert.That(Team(pair, carrier), Is.EqualTo(startingTeam));
             Assert.That(server.System<HandsSystem>().IsHolding(carrierBody, opponentFlag), Is.True);
         });
@@ -829,7 +954,9 @@ public sealed class CaptureTheFlagTest
             Assert.That(Team(pair, carrier), Is.EqualTo(team));
         });
 
+        var ticker = server.System<GameTicker>();
         var returned = await AddSession(pair, opponent.Name);
+        await server.WaitPost(() => ticker.MakeJoinGame(returned, EntityUid.Invalid));
         await pair.RunTicksSync(Ticks(pair, TimeSpan.Zero));
         await server.WaitAssertion(() =>
         {
@@ -897,6 +1024,12 @@ public sealed class CaptureTheFlagTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var server = pair.Server;
         await StartMatch(pair, 1);
+        var player = pair.Player!;
+        await server.WaitAssertion(() =>
+            server.System<MobStateSystem>().ChangeMobState(player.AttachedEntity!.Value, MobState.Dead));
+        await pair.RunTicksSync(Ticks(pair, TimeSpan.Zero));
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(GetLobbyRespawnButton(pair).Visible, Is.False));
         var late = await AddSession(pair, "ctf_postround_viewer");
         await server.WaitAssertion(() =>
         {
@@ -909,6 +1042,9 @@ public sealed class CaptureTheFlagTest
             Assert.That(server.EntMan.HasComponent<GhostComponent>(late.AttachedEntity), Is.True);
             Assert.That(rule.Players, Does.Not.ContainKey(late.UserId));
         });
+        await pair.RunTicksSync(Ticks(pair, TimeSpan.Zero));
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(GetLobbyRespawnButton(pair).Visible, Is.True));
         await pair.CleanReturnAsync();
     }
 
@@ -935,8 +1071,9 @@ public sealed class CaptureTheFlagTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task TiedMatchEndsAtTimeLimit()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task TimeLimitFinishesUnlessWaitingForReconnect(bool reconnectGrace)
     {
         const string shortRule = """
             - type: entity
@@ -946,7 +1083,7 @@ public sealed class CaptureTheFlagTest
               - type: GameRule
                 minPlayers: 2
               - type: CaptureTheFlagRule
-                matchDuration: 1
+                matchDuration: 2
             """;
 
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Destructive = true });
@@ -959,14 +1096,43 @@ public sealed class CaptureTheFlagTest
             prototypes.ReloadPrototypes(changed);
         });
 
-        await StartMatch(pair, 1);
+        var opponent = (await StartMatch(pair, 1)).Single();
         var rule = GetRule(pair);
-        Assert.That(rule.MatchDuration, Is.EqualTo(TimeSpan.FromSeconds(1)));
-        await pair.RunTicksSync(Ticks(pair, rule.MatchDuration));
+        Assert.That(rule.MatchDuration, Is.EqualTo(TimeSpan.FromSeconds(2)));
+        if (reconnectGrace)
+        {
+            var player = pair.Player!;
+            await server.RemoveDummySession(opponent);
+            await server.WaitAssertion(() =>
+            {
+                server.CfgMan.SetCVar(CCVars.GhostRespawnDelay, 0);
+                server.System<MobStateSystem>().ChangeMobState(player.AttachedEntity!.Value, MobState.Dead);
+            });
+            await pair.RunTicksSync(Ticks(pair, rule.RespawnDelay));
+            await pair.Client.WaitAssertion(() =>
+            {
+                AssertRespawnLabel(pair, 0);
+                Assert.That(GetLobbyRespawnButton(pair).Visible, Is.False);
+                pair.Client.EntMan.EntityNetManager!.SendSystemNetworkMessage(new GhostRespawnLobbyRequest());
+            });
+            await pair.RunTicksSync(3);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(server.System<GameTicker>().RunLevel, Is.EqualTo(GameRunLevel.InRound));
+                Assert.That(server.EntMan.HasComponent<GhostComponent>(player.AttachedEntity), Is.True);
+            });
+            await WaitForForfeit(pair, rule);
+            await pair.Client.WaitAssertion(() => Assert.That(GetLobbyRespawnButton(pair).Visible, Is.True));
+        }
+        else
+        {
+            await pair.RunTicksSync(Ticks(pair, rule.MatchDuration));
+        }
         await server.WaitAssertion(() =>
         {
             Assert.That(server.System<GameTicker>().RunLevel, Is.EqualTo(GameRunLevel.PostRound));
-            Assert.That(GetRoundEndReport(pair), Does.Contain(Loc.GetString("ctf-round-draw")));
+            if (!reconnectGrace)
+                Assert.That(GetRoundEndReport(pair), Does.Contain(Loc.GetString("ctf-round-draw")));
         });
         await pair.CleanReturnAsync();
     }
@@ -1072,6 +1238,31 @@ public sealed class CaptureTheFlagTest
         }));
     }
 
+    private static Verb[] GetKitVerbs(TestPair pair, EntityUid player, EntityUid supply)
+    {
+        return pair.Server.System<SharedVerbSystem>().GetLocalVerbs(supply, player, typeof(Verb))
+            .Where(verb => verb.Category?.Text == Loc.GetString("ctf-equipment-menu"))
+            .ToArray();
+    }
+
+    private static void AssertRespawnLabel(TestPair pair, int? seconds)
+    {
+        var scoreboard = GetScoreboard(pair);
+        Assert.That(scoreboard, Is.Not.Null);
+        var countdown = scoreboard!.Children.Single().Children.OfType<Label>().Last();
+        Assert.That(countdown.Visible, Is.EqualTo(seconds != null));
+        if (seconds is { } time)
+            Assert.That(countdown.Text, Is.EqualTo(time == 0 ? Loc.GetString("ctf-hud-respawn-waiting") :
+                Loc.GetString("ctf-hud-respawn", ("seconds", time))));
+    }
+
+    private static Button GetLobbyRespawnButton(TestPair pair)
+    {
+        var ui = pair.Client.ResolveDependency<IUserInterfaceManager>();
+        var ghostGui = ui.GetActiveUIWidgetOrNull<GhostGui>()!;
+        return ghostGui.FindControl<Button>("ReturnToRoundButton");
+    }
+
     private static int CountPrototype(TestPair pair, string id)
     {
         return pair.Server.EntMan.EntityQuery<MetaDataComponent>().Count(c => c.EntityPrototype?.ID == id);
@@ -1082,6 +1273,12 @@ public sealed class CaptureTheFlagTest
         var report = new RoundEndTextAppendEvent();
         pair.Server.EntMan.EventBus.RaiseEvent(EventSource.Local, report);
         return report.Text;
+    }
+
+    private static string ReserveAmmoText(TestPair pair, EntProtoId magazine)
+    {
+        var name = pair.Server.ResolveDependency<IPrototypeManager>().Index(magazine).Name;
+        return Loc.GetString("ctf-reserve-ammo", ("magazine", name));
     }
 
     private static void AssertSpareMagazines(TestPair pair, EntityUid player, string prototype, int magazines, int rounds)
@@ -1126,7 +1323,7 @@ public sealed class CaptureTheFlagTest
             issued++;
         }
 
-        Assert.That(issued, Is.EqualTo(2), "Check the guns issued to both teams.");
+        Assert.That(issued, Is.EqualTo(startingPistol ? 2 : 1), "Check every issued copy of the weapon.");
         var ordinaryGun = entities.SpawnAttachedTo(startingPistol ? "WeaponPistolMk58" : prototype, Coordinates(pair, oni));
         if (startingPistol)
             Assert.That(entities.GetComponent<GunComponent>(ordinaryGun).FireRate, Is.EqualTo(5f));

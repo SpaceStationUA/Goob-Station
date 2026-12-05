@@ -5,7 +5,7 @@
         "y": 32
     },
     "license": "CC-BY-SA-4.0",
-    "copyright": "Created by TheShuEd: down, eye, up taken from crystalledge (Resources/Textures/_CE/Actions/zLevels.rsi); respawn taken from crystalledge (Resources/Textures/_CE/Actions/respawn.rsi). Source: https://github.com/crystallpunk-14/crystalledge. toggle_flight and toggle_flight_on added during the z-level port.",
+    "copyright": "Created by TheShuEd: down, eye, up taken from crystalledge (Resources/Textures/_CE/Actions/zLevels.rsi). Source: https://github.com/crystallpunk-14/crystalledge. toggle_flight and toggle_flight_on added during the z-level port.",
     "states": [
         {
             "name": "down"
@@ -15,9 +15,6 @@
         },
         {
             "name": "up"
-        },
-        {
-            "name": "respawn"
         },
         {
             "name": "toggle_flight"

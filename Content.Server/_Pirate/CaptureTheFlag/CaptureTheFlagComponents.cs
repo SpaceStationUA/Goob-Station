@@ -18,14 +18,13 @@ public sealed partial class CaptureTheFlagRuleComponent : Component
 {
     [DataField] public int ScoreToWin = 20;
     [DataField] public TimeSpan MatchDuration = TimeSpan.FromMinutes(20);
-    [DataField] public TimeSpan RespawnDelay = TimeSpan.FromSeconds(7);
+    [DataField] public TimeSpan RespawnDelay = TimeSpan.FromSeconds(10);
     [DataField] public TimeSpan DroppedFlagDuration = TimeSpan.FromSeconds(25);
     [DataField] public TimeSpan RebalanceDelay = TimeSpan.FromSeconds(5);
     [DataField] public TimeSpan EmptyTeamRebalanceDelay = TimeSpan.FromSeconds(20);
     [DataField] public TimeSpan ReconnectGrace = TimeSpan.FromSeconds(60);
-    [DataField] public List<EntProtoId> TierTwoGear = new();
-    [DataField] public List<EntProtoId> TierThreeGear = new();
-    [DataField] public Dictionary<int, CaptureTheFlagAmmoLoadout> TierAmmo = new();
+    // Ordered by the total number of captures needed to unlock each kit. Tier 1 is the spawn outfit.
+    [DataField] public List<CaptureTheFlagKit> Kits = new();
 
     public EntityUid Grid;
     public EntityUid Relay;
@@ -44,13 +43,17 @@ public sealed partial class CaptureTheFlagRuleComponent : Component
     public TimeSpan? EmptyTeamSince;
     public readonly Dictionary<CaptureTheFlagTeam, EntityUid> Homes = new();
     internal readonly Dictionary<NetUserId, CaptureTheFlagPlayer> Players = new();
+    internal readonly Dictionary<NetUserId, EntityUid> DisconnectedMinds = new();
 }
 
 [DataDefinition]
-public sealed partial class CaptureTheFlagAmmoLoadout
+public sealed partial class CaptureTheFlagKit
 {
-    [DataField(required: true)] public EntProtoId Magazine { get; private set; }
-    [DataField(required: true)] public int Spares { get; private set; }
+    [DataField(required: true)] public int Captures { get; private set; }
+    [DataField(required: true)] public EntProtoId Weapon { get; private set; }
+    [DataField] public List<EntProtoId> Gear { get; private set; } = new();
+    [DataField] public EntProtoId? Magazine { get; private set; }
+    [DataField] public int Spares { get; private set; }
 }
 
 [RegisterComponent, Access(typeof(CaptureTheFlagRuleSystem))]
@@ -115,5 +118,7 @@ internal sealed class CaptureTheFlagPlayer(CaptureTheFlagTeam team, HumanoidChar
     public EntityUid Body;
     public TimeSpan? RespawnAt;
     public bool RespawnRequested;
-    public int ClaimedTier;
+    public CaptureTheFlagKit? ClaimedKit;
 }
+
+internal sealed record CaptureTheFlagRespawnChangedEvent(NetUserId UserId);
