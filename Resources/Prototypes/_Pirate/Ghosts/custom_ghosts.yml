@@ -471,3 +471,13 @@
   alpha: 1
   ghostName: xD
   ghostDescription: Слава Атмосії!
+
+- type: customGhost
+  id: Olena-ghost
+  ckey: OlenaTixonova
+  sprite:
+    - _Pirate/Ghosts/OlenaTixonova.rsi
+  alpha: 1
+  ghostName: Гарфільдина.
+  ghostDescription: Now where could my pipe be... Garfieldina!!!
+
