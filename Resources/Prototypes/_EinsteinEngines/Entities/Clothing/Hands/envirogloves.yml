@@ -698,6 +698,9 @@
   name: insulated envirogloves
   description: These gloves will protect the wearer from electric shocks. Covers up those scandalous boney hands.
   components:
+  - type: Butcherable # Pirate: keep the insulated glove cut result with the enviro parent first.
+    spawned:
+    - id: ClothingHandsGlovesFingerlessInsulated
   - type: Armor
     modifiers:
       coefficients:
@@ -714,6 +717,13 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Hands/Gloves/surgery_gloves.rsi
+  - type: Armor # Pirate: keep physical protection alongside the enviro base's caustic resistance.
+    modifiers:
+      coefficients:
+        Blunt: 0.95
+        Slash: 0.95
+        Piercing: 0.95
+        Caustic: 0.95
 
 - type: entity
   parent: [ ClothingHandsGlovesEnviroglovesBase, ClothingHandsGlovesKravMaga ]
@@ -723,3 +733,10 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Hands/Gloves/kravenvirogloves.rsi
+  - type: Armor # Pirate: keep physical protection alongside the enviro base's caustic resistance.
+    modifiers:
+      coefficients:
+        Blunt: 0.95
+        Slash: 0.95
+        Piercing: 0.95
+        Caustic: 0.95
