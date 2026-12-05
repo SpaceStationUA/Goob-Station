@@ -10,6 +10,7 @@ using Content.Shared.Item;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Throwing;
+using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -26,6 +27,7 @@ public sealed partial class CaptureTheFlagRuleSystem
     [Dependency] private readonly SharedMapSystem _maps = default!;
     [Dependency] private readonly InventorySystem _inventory = default!;
     [Dependency] private readonly SharedStorageSystem _storage = default!;
+    [Dependency] private readonly IPrototypeManager _prototypes = default!;
 
     private void InitializeObjectives()
     {
@@ -157,7 +159,9 @@ public sealed partial class CaptureTheFlagRuleSystem
             ("team", GetTeamName(home.Comp.Team)), ("score", GetScore(rule))));
 
         var total = home.Comp.Score + enemyHome.Score;
-        var tier = total >= 3 ? 3 : 2;
+        var tier = rule.Tier;
+        while (tier <= rule.Kits.Count && total >= rule.Kits[tier - 1].Captures)
+            tier++;
         if (tier > rule.Tier)
         {
             rule.Tier = tier;
@@ -259,49 +263,69 @@ public sealed partial class CaptureTheFlagRuleSystem
     private void OnSupplyInteract(EntityUid uid, CaptureTheFlagSupplyComponent supply, InteractHandEvent args)
     {
         if (!args.Handled)
-            args.Handled = TryClaimSupply((uid, supply), args.User);
+            args.Handled = ExplainSupply((uid, supply), args.User);
     }
 
     private void OnSupplyUsing(EntityUid uid, CaptureTheFlagSupplyComponent supply, InteractUsingEvent args)
     {
         if (!args.Handled)
-            args.Handled = TryClaimSupply((uid, supply), args.User);
+            args.Handled = ExplainSupply((uid, supply), args.User);
     }
 
-    private bool TryClaimSupply(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user)
+    private bool ExplainSupply(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user)
     {
         if (!TryUseTeamSupply(supply, user, out var rule, out var player))
             return false;
 
-        if (rule.Tier == 1)
-        {
-            _popups.PopupEntity(Loc.GetString("ctf-equipment-locked"), supply, user);
-            return true;
-        }
-
-        if (player.ClaimedTier >= rule.Tier)
-        {
-            _popups.PopupEntity(Loc.GetString("ctf-equipment-claimed"), supply, user);
-            return true;
-        }
-
-        player.ClaimedTier = rule.Tier;
-        var equipment = rule.Tier == 2 ? rule.TierTwoGear : rule.TierThreeGear;
-        foreach (var item in equipment)
-        {
-            var issued = SpawnAttachedTo(item, Transform(user).Coordinates);
-            AllowArenaGunUse(issued);
-            _hands.PickupOrDrop(user, issued, animate: false);
-        }
-
-        if (rule.TierAmmo.TryGetValue(rule.Tier, out var ammo))
-        {
-            for (var i = 0; i < ammo.Spares; i++)
-                GiveMagazine(user, ammo.Magazine);
-        }
-
-        _popups.PopupEntity(Loc.GetString("ctf-equipment-issued", ("tier", rule.Tier)), supply, user);
+        var message = player.ClaimedKit != null ? "ctf-equipment-claimed" :
+            rule.Tier == 1 ? "ctf-equipment-locked" : "ctf-equipment-choose";
+        _popups.PopupEntity(Loc.GetString(message), supply, user);
         return true;
+    }
+
+    private void AddKitVerbs(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user,
+        CaptureTheFlagRuleComponent rule, CaptureTheFlagPlayer player, SortedSet<Verb> verbs)
+    {
+        if (rule.Tier == 1 || player.ClaimedKit != null)
+            return;
+
+        var category = new VerbCategory("ctf-equipment-menu", null);
+        for (var tier = 2; tier <= rule.Tier; tier++)
+        {
+            var selected = tier;
+            verbs.Add(new Verb
+            {
+                Category = category,
+                Text = Loc.GetString("ctf-equipment-option", ("tier", tier),
+                    ("weapon", _prototypes.Index(rule.Kits[tier - 2].Weapon).Name)),
+                Priority = -tier,
+                Act = () => ClaimKit(supply, user, selected),
+            });
+        }
+    }
+
+    private void ClaimKit(Entity<CaptureTheFlagSupplyComponent> supply, EntityUid user, int tier)
+    {
+        if (!TryUseTeamSupply(supply, user, out var rule, out var player) ||
+            tier < 2 || tier > rule.Tier || player.ClaimedKit != null)
+            return;
+
+        var kit = rule.Kits[tier - 2];
+        player.ClaimedKit = kit;
+        var weapon = SpawnAttachedTo(kit.Weapon, Transform(user).Coordinates);
+        AllowArenaGunUse(weapon);
+        _hands.PickupOrDrop(user, weapon, animate: false);
+
+        foreach (var item in kit.Gear)
+            _hands.PickupOrDrop(user, SpawnAttachedTo(item, Transform(user).Coordinates), animate: false);
+
+        if (kit.Magazine is { } magazine)
+        {
+            for (var i = 0; i < kit.Spares; i++)
+                GiveMagazine(user, magazine);
+        }
+
+        _popups.PopupEntity(Loc.GetString("ctf-equipment-issued", ("tier", tier)), supply, user);
     }
 
     private void GiveMagazine(EntityUid user, EntProtoId magazine)

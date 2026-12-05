@@ -38,6 +38,12 @@ public sealed partial class CaptureTheFlagRuleSystem : ArenaRuleSystem<CaptureTh
         InitializeRelay();
     }
 
+    public override void Shutdown()
+    {
+        _players.PlayerStatusChanged -= OnPlayerStatusChanged;
+        base.Shutdown();
+    }
+
     private void OnMapLoaded(PostGameMapLoad args)
     {
         if (GameTicker.CurrentPreset?.ID != PresetId || args.GameMap.CaptureTheFlagLayout is not { } layout ||

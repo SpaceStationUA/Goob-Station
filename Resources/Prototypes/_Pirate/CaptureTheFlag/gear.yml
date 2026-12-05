@@ -57,3 +57,96 @@
     sprite: Clothing/Head/Hats/beret_security.rsi
   - type: Clothing
     sprite: Clothing/Head/Hats/beret_security.rsi
+
+- type: entity
+  id: CaptureTheFlagPulseCarbine
+  parent: WeaponPulseCarbine
+  categories: [HideSpawnMenu]
+  components:
+  - type: AmmoSelector
+    prototypes: [Pulse]
+
+- type: entity
+  id: CaptureTheFlagPulseRifle
+  parent: WeaponPulseRifle
+  categories: [HideSpawnMenu]
+  components:
+  - type: AmmoSelector
+    prototypes: [CaptureTheFlagHeavyPulse]
+  - type: BatteryAmmoProvider
+    proto: CaptureTheFlagHeavyPulse
+    fireCost: 250
+  - type: Battery
+    maxCharge: 3000
+    startingCharge: 3000
+
+- type: selectableAmmo
+  id: CaptureTheFlagHeavyPulse
+  desc: ctf-heavy-pulse-mode
+  icon:
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
+    state: omnilaser
+  color: "#00B2FF"
+  protoId: CaptureTheFlagHeavyPulse
+  fireCost: 250
+
+- type: entity
+  id: CaptureTheFlagHeavyPulse
+  parent: HeavyPulse
+  categories: [HideSpawnMenu]
+  components:
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 35
+        Blunt: 10
+        Structural: 0
+
+- type: entity
+  id: CaptureTheFlagHristov
+  parent: WeaponSniperHristov
+  categories: [HideSpawnMenu]
+  components:
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: CaptureTheFlagAntiMaterielMagazine
+        insertSound: /Audio/Weapons/Guns/MagIn/rifle_load.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/sfrifle_magout.ogg
+        priority: 2
+        whitelist:
+          prototypes: [CaptureTheFlagAntiMaterielMagazine]
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        startingItem: CaptureTheFlagAntiMaterielCartridge
+        priority: 1
+        whitelist:
+          prototypes: [CaptureTheFlagAntiMaterielCartridge]
+
+- type: entity
+  id: CaptureTheFlagAntiMaterielMagazine
+  parent: MagazineAntiMateriel
+  categories: [HideSpawnMenu]
+  components:
+  - type: BallisticAmmoProvider
+    proto: CaptureTheFlagAntiMaterielCartridge
+    whitelist:
+      prototypes: [CaptureTheFlagAntiMaterielCartridge]
+
+- type: entity
+  id: CaptureTheFlagAntiMaterielCartridge
+  parent: CartridgeAntiMateriel
+  categories: [HideSpawnMenu]
+  components:
+  - type: CartridgeAmmo
+    proto: CaptureTheFlagAntiMaterielBullet
+
+- type: entity
+  id: CaptureTheFlagAntiMaterielBullet
+  parent: BulletAntiMateriel
+  categories: [HideSpawnMenu]
+  components:
+  - type: StaminaDamageOnCollide
+    damage: 0

@@ -6,15 +6,40 @@ using Content.Shared._Pirate.CaptureTheFlag;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controllers;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.CaptureTheFlag;
 
 public sealed class CaptureTheFlagScoreUIController : UIController, IOnStateChanged<GameplayState>,
     IOnSystemChanged<CaptureTheFlagScoreSystem>
 {
+    [Dependency] private readonly IGameTiming _timing = default!;
+
     private CaptureTheFlagScoreEvent? _score;
     private CaptureTheFlagScoreboard? _widget;
     private bool? _redTeam;
+    private TimeSpan? _respawnAt;
+
+    private void OnRespawn(TimeSpan? respawnAt)
+    {
+        _respawnAt = respawnAt;
+        UpdateCountdown();
+    }
+
+    public override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        if (_respawnAt != null)
+            UpdateCountdown();
+    }
+
+    private void UpdateCountdown()
+    {
+        var seconds = _respawnAt is { } deadline
+            ? Math.Max(1, (int) Math.Ceiling((deadline - _timing.CurTime).TotalSeconds))
+            : 0;
+        _widget?.SetRespawnCountdown(seconds);
+    }
 
     private void OnAssignment(bool? red)
     {
@@ -45,6 +70,7 @@ public sealed class CaptureTheFlagScoreUIController : UIController, IOnStateChan
         _widget = new CaptureTheFlagScoreboard();
         _widget.SetScore(_score, _redTeam);
         _widget.Attach(viewport);
+        UpdateCountdown();
     }
 
     private void OnScreenChanged((UIScreen? Old, UIScreen? New) screens) => AttachWidget();
@@ -62,6 +88,7 @@ public sealed class CaptureTheFlagScoreUIController : UIController, IOnStateChan
         system.ScoreChanged += OnScore;
         system.AssignmentChanged += OnAssignment;
         system.ScoreClosed += Reset;
+        system.RespawnChanged += OnRespawn;
     }
 
     public void OnSystemUnloaded(CaptureTheFlagScoreSystem system)
@@ -69,12 +96,14 @@ public sealed class CaptureTheFlagScoreUIController : UIController, IOnStateChan
         system.ScoreChanged -= OnScore;
         system.AssignmentChanged -= OnAssignment;
         system.ScoreClosed -= Reset;
+        system.RespawnChanged -= OnRespawn;
         Reset();
     }
 
     private void Reset()
     {
         _redTeam = null;
+        _respawnAt = null;
         if (_score == null)
             return;
 
@@ -92,6 +121,14 @@ internal sealed class CaptureTheFlagScoreboard : ArenaScoreboard
     private readonly Label _tier = new() { MouseFilter = MouseFilterMode.Ignore, FontColorOverride = Color.FromHex("#EBDBC1") };
 
     private readonly Label _center = new() { MouseFilter = MouseFilterMode.Ignore, FontColorOverride = Color.FromHex("#C1CEDD") };
+    private readonly Label _respawn = new()
+    {
+        HorizontalAlignment = HAlignment.Center,
+        MouseFilter = MouseFilterMode.Ignore,
+        FontColorOverride = Color.FromHex("#FFE089"),
+        Visible = false,
+    };
+    private int _respawnSeconds;
 
     public CaptureTheFlagScoreboard()
     {
@@ -116,7 +153,19 @@ internal sealed class CaptureTheFlagScoreboard : ArenaScoreboard
         _center.HorizontalAlignment = HAlignment.Center;
         rows.AddChild(scores);
         rows.AddChild(_center);
+        rows.AddChild(_respawn);
         AddChild(rows);
+    }
+
+    public void SetRespawnCountdown(int seconds)
+    {
+        if (_respawnSeconds == seconds)
+            return;
+
+        _respawnSeconds = seconds;
+        _respawn.Visible = seconds > 0;
+        if (_respawn.Visible)
+            _respawn.Text = Loc.GetString("ctf-hud-respawn", ("seconds", seconds));
     }
 
     public void SetScore(CaptureTheFlagScoreEvent score, bool? redTeam)

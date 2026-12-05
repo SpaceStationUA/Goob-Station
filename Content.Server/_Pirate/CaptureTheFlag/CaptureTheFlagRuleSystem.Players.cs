@@ -8,9 +8,10 @@ using Content.Server.Ghost;
 using Content.Server.Hands.Systems;
 using Content.Server.Mind;
 using Content.Server.Station.Systems;
+using Content.Shared._Pirate.CaptureTheFlag;
 using Content.Shared.GameTicking;
+using Content.Shared.Ghost;
 using Content.Shared.Mobs;
-using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences;
 using Robust.Server.Player;
@@ -23,6 +24,7 @@ namespace Content.Server._Pirate.CaptureTheFlag;
 
 public sealed partial class CaptureTheFlagRuleSystem
 {
+    [Dependency] private readonly GhostSystem _ghost = default!;
     [Dependency] private readonly HandsSystem _hands = default!;
     [Dependency] private readonly MindSystem _mind = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
@@ -38,6 +40,7 @@ public sealed partial class CaptureTheFlagRuleSystem
         SubscribeLocalEvent<CaptureTheFlagBodyComponent, EntityTerminatingEvent>(OnBodyTerminating);
         SubscribeLocalEvent<CaptureTheFlagBodyComponent, PlayerDetachedEvent>(OnPlayerDetached);
         SubscribeLocalEvent<CaptureTheFlagBodyComponent, PlayerGhostedViaCommandEvent>(OnPlayerGhosted);
+        _players.PlayerStatusChanged += OnPlayerStatusChanged;
     }
 
     private void OnRoundStartSpawning(RulePlayerSpawningEvent args)
@@ -148,33 +151,30 @@ public sealed partial class CaptureTheFlagRuleSystem
         var body = AddComp<CaptureTheFlagBodyComponent>(mob);
         body.Rule = uid;
         body.Player = session.UserId;
-        GiveRespawnActionOnCrit(mob);
         player.Body = mob;
         player.RespawnAt = null;
         player.RespawnRequested = false;
-        player.ClaimedTier = 1;
+        player.ClaimedKit = null;
 
-        // Preserve the mind through automatic respawns, including a recoverable ghost visit.
+        // Keep the player's mind across lives, including the time spent as a ghost.
         var mind = _mind.TryGetMind(session.UserId, out var existing)
             ? existing.Value
             : _mind.CreateMind(session.UserId, player.Profile.Name);
         _mind.TransferTo(mind, mob, ghostCheckOverride: true, mind: mind.Comp);
+        if (previous.IsValid())
+            RaiseNetworkEvent(new CaptureTheFlagRespawnEvent(null), session);
 
         if (previous.IsValid() && !TerminatingOrDeleted(previous))
             QueueDel(previous);
     }
 
-    private void GiveRespawnActionOnCrit(EntityUid fighter)
+    private void EliminateFighter(EntityUid uid, EntityUid ruleId, NetUserId user, EntityUid? origin = null)
     {
-        var actions = EnsureComp<MobStateActionsComponent>(fighter);
-        actions.Actions = new(actions.Actions);
-        foreach (var state in new[] { MobState.SoftCritical, MobState.Critical })
-        {
-            var list = new List<string>(actions.Actions.GetValueOrDefault(state) ?? []);
-            list.Remove("ActionCritSuccumb");
-            list.Add("ActionArenaRespawn");
-            actions.Actions[state] = list;
-        }
+        if (!TryGetMatch(ruleId, out var rule) || !rule.Players.TryGetValue(user, out var player) ||
+            player.Body != uid || TerminatingOrDeleted(uid))
+            return;
+
+        _mobState.ChangeMobState(uid, MobState.Dead, origin: origin);
     }
 
     private void OnMobStateChanged(EntityUid uid, CaptureTheFlagBodyComponent body, MobStateChangedEvent args)
@@ -182,15 +182,31 @@ public sealed partial class CaptureTheFlagRuleSystem
         if (!TryGetMatch(body.Rule, out var rule) || !rule.Players.TryGetValue(body.Player, out var player) || player.Body != uid)
             return;
 
-        if (args.NewMobState == MobState.Alive)
+        if (args.NewMobState is MobState.SoftCritical or MobState.Critical)
         {
-            if (!player.RespawnRequested)
-                player.RespawnAt = null;
+            // Do not change mob state recursively during a MobStateChangedEvent.
+            var origin = args.Origin;
+            ScheduleOnce(TimeSpan.Zero, () => EliminateFighter(uid, body.Rule, body.Player, origin));
             return;
         }
 
+        if (args.NewMobState != MobState.Dead)
+            return;
+
         DropFlag(rule, uid);
         QueueRespawn(rule, body.Player, player);
+        if (!_mind.TryGetMind(body.Player, out var mind) || mind.Value.Comp.OwnedEntity != uid)
+            return;
+
+        if (mind.Value.Comp.VisitingEntity is { } ghost && TryComp<GhostComponent>(ghost, out var ghostComp))
+        {
+            _ghost.SetCanReturnToBody((ghost, ghostComp), false);
+            _mind.TransferTo(mind.Value, ghost, ghostCheckOverride: true, mind: mind.Value.Comp);
+        }
+        else
+        {
+            _ghost.SpawnGhost((mind.Value.Owner, mind.Value.Comp), uid);
+        }
     }
 
     private void OnBodyTerminating(EntityUid uid, CaptureTheFlagBodyComponent body, ref EntityTerminatingEvent args)
@@ -199,6 +215,24 @@ public sealed partial class CaptureTheFlagRuleSystem
             return;
 
         QueueRespawn(rule, body.Player, player);
+    }
+
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)
+    {
+        if (args.NewStatus != SessionStatus.Disconnected || ActiveRule is not { } active ||
+            !active.Comp.Players.Remove(args.Session.UserId, out var player))
+            return;
+
+        var rule = active.Comp;
+        if (player.Body.IsValid() && !TerminatingOrDeleted(player.Body))
+        {
+            DropFlag(rule, player.Body);
+            QueueDel(player.Body);
+        }
+
+        // A reconnect goes through the normal join flow, not GameTicker's old-body reattachment.
+        _mind.WipeMind(args.Session);
+        RefreshBalance(rule);
     }
 
     private void OnPlayerDetached(EntityUid uid, CaptureTheFlagBodyComponent body, PlayerDetachedEvent args)
@@ -214,10 +248,8 @@ public sealed partial class CaptureTheFlagRuleSystem
             return;
 
         player.RespawnRequested = true;
-        if (_mobState.IsAlive(uid))
-            QueueRespawn(rule, body.Player, player);
-        else
-            player.RespawnAt = Timing.CurTime;
+        QueueRespawn(rule, body.Player, player);
+        ScheduleOnce(TimeSpan.Zero, () => EliminateFighter(uid, body.Rule, body.Player));
     }
 
     private void QueueRespawn(CaptureTheFlagRuleComponent rule, NetUserId user, CaptureTheFlagPlayer player)
@@ -227,10 +259,7 @@ public sealed partial class CaptureTheFlagRuleSystem
 
         player.RespawnAt = Timing.CurTime + rule.RespawnDelay;
         if (_players.TryGetSessionById(user, out var session) && session.Status == SessionStatus.InGame)
-        {
-            ChatManager.DispatchServerMessage(session, Loc.GetString("ctf-respawn-pending",
-                ("seconds", (int) rule.RespawnDelay.TotalSeconds)));
-        }
+            RaiseNetworkEvent(new CaptureTheFlagRespawnEvent(player.RespawnAt), session);
     }
 
     private bool TryGetParticipant(EntityUid uid, EntityUid ruleId, CaptureTheFlagRuleComponent rule,
