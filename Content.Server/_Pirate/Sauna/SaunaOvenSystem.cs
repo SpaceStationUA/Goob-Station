@@ -28,6 +28,7 @@ public sealed class SaunaOvenSystem : EntitySystem
     [Dependency] private readonly SharedPointLightSystem _light = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedSolutionContainerSystem _solution = default!;
+    [Dependency] private readonly SharedStackSystem _stack = default!;
     [Dependency] private readonly OpenableSystem _openable = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
 
@@ -136,20 +137,26 @@ public sealed class SaunaOvenSystem : EntitySystem
         var user = args.User;
         var oven = ent.Comp;
 
-        // Stacks of wood / logs
+        // Stacks of wood: only as many items as fit into the remaining fuel capacity
         if (TryComp<StackComponent>(used, out var stack)
-            && oven.StackFuel.TryGetValue(stack.StackTypeId, out var perItem))
+            && oven.StackFuel.TryGetValue(stack.StackTypeId, out var perItem)
+            && perItem > 0)
         {
             args.Handled = true;
 
-            if (oven.Fuel > oven.MaxFuel)
+            var free = oven.MaxFuel - oven.Fuel;
+            var count = Math.Min(stack.Count, free / perItem);
+            if (count <= 0)
             {
                 _popup.PopupEntity(Loc.GetString("sauna-oven-full"), ent, user);
                 return;
             }
 
-            oven.Fuel += perItem * stack.Count;
-            QueueDel(used);
+            // TryUse removes only "count" items and deletes the stack if it becomes empty
+            if (!_stack.TryUse((used, stack), count))
+                return;
+
+            oven.Fuel += perItem * count;
             PopupBoth(ent, user, "sauna-oven-add-fuel-self", "sauna-oven-add-fuel-others");
             return;
         }
@@ -158,6 +165,13 @@ public sealed class SaunaOvenSystem : EntitySystem
         if (HasComp<PaperComponent>(used))
         {
             args.Handled = true;
+
+            if (oven.MaxFuel - oven.Fuel < oven.PaperFuel)
+            {
+                _popup.PopupEntity(Loc.GetString("sauna-oven-full"), ent, user);
+                return;
+            }
+
             oven.Fuel += oven.PaperFuel;
             QueueDel(used);
             PopupBoth(ent, user, "sauna-oven-add-paper-self", "sauna-oven-add-paper-others");
@@ -172,16 +186,16 @@ public sealed class SaunaOvenSystem : EntitySystem
             if (_openable.IsClosed(used, user))
                 return;
 
-            var available = solution.GetTotalPrototypeQuantity(WaterId);
-            if (available <= FixedPoint2.Zero)
+            // Only whole units are taken, so what is removed equals what is credited
+            var units = Math.Min(solution.GetTotalPrototypeQuantity(WaterId).Int(), oven.PourAmount);
+            if (units <= 0)
             {
                 _popup.PopupEntity(Loc.GetString("sauna-oven-no-water"), ent, user);
                 return;
             }
 
-            var amount = FixedPoint2.Min(available, FixedPoint2.New(oven.PourAmount));
-            _solution.RemoveReagent(soln.Value, WaterId, amount);
-            oven.Water += amount.Int() * oven.WaterTicksPerUnit;
+            _solution.RemoveReagent(soln.Value, WaterId, FixedPoint2.New(units));
+            oven.Water += units * oven.WaterTicksPerUnit;
             PopupBoth(ent, user, "sauna-oven-pour-water-self", "sauna-oven-pour-water-others");
         }
     }

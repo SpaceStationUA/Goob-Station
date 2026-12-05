@@ -39,12 +39,11 @@ public sealed partial class SaunaOvenComponent : Component
     [DataField]
     public int PaperFuel = 5;
 
-    /// <summary>Stack type id -> fuel per single item in the stack.</summary>
+    /// <summary>Stack type id -> fuel per single item in the stack. Add more stack types in YAML if needed.</summary>
     [DataField]
     public Dictionary<string, int> StackFuel = new()
     {
         { "WoodPlank", 150 },
-        { "Log", 150 },
     };
 
     /// <summary>How much water (solution units) is taken per pour.</summary>
