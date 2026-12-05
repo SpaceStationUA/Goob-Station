@@ -19,6 +19,7 @@ using Content.Server.Hands.Systems;
 using Content.Server.Preferences.Managers;
 using Content.Server._Pirate.CaptureTheFlag;
 using Content.Shared._Shitmed.Restrict;
+using Content.Shared._Pirate.Ghost;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.CCVar;
@@ -729,6 +730,8 @@ public sealed class CaptureTheFlagTest
 
         await server.WaitAssertion(() =>
         {
+            // Without the CTF guard the normal lobby request would be allowed immediately.
+            server.CfgMan.SetCVar(CCVars.GhostRespawnDelay, 0);
             if (state == MobState.Alive)
                 server.ResolveDependency<IServerConsoleHost>().ExecuteCommand(session, "ghost");
             else
@@ -743,7 +746,14 @@ public sealed class CaptureTheFlagTest
             Assert.That(ghost!.CanReturnToBody, Is.False);
         });
         await pair.RunTicksSync(server.Timing.TickRate);
-        await pair.Client.WaitAssertion(() => AssertRespawnLabel(pair, 9));
+        await pair.Client.WaitAssertion(() =>
+        {
+            AssertRespawnLabel(pair, 9);
+            Assert.That(GetLobbyRespawnButton(pair).Visible, Is.False);
+            pair.Client.EntMan.EntityNetManager!.SendSystemNetworkMessage(new GhostRespawnLobbyRequest());
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() => Assert.That(server.EntMan.HasComponent<GhostComponent>(session.AttachedEntity), Is.True));
         await pair.RunTicksSync(Ticks(pair, rule.RespawnDelay - TimeSpan.FromSeconds(1)));
         await server.WaitAssertion(() =>
         {
@@ -938,6 +948,12 @@ public sealed class CaptureTheFlagTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var server = pair.Server;
         await StartMatch(pair, 1);
+        var player = pair.Player!;
+        await server.WaitAssertion(() =>
+            server.System<MobStateSystem>().ChangeMobState(player.AttachedEntity!.Value, MobState.Dead));
+        await pair.RunTicksSync(Ticks(pair, TimeSpan.Zero));
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(GetLobbyRespawnButton(pair).Visible, Is.False));
         var late = await AddSession(pair, "ctf_postround_viewer");
         await server.WaitAssertion(() =>
         {
@@ -950,6 +966,9 @@ public sealed class CaptureTheFlagTest
             Assert.That(server.EntMan.HasComponent<GhostComponent>(late.AttachedEntity), Is.True);
             Assert.That(rule.Players, Does.Not.ContainKey(late.UserId));
         });
+        await pair.RunTicksSync(Ticks(pair, TimeSpan.Zero));
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(GetLobbyRespawnButton(pair).Visible, Is.True));
         await pair.CleanReturnAsync();
     }
 
@@ -1128,6 +1147,13 @@ public sealed class CaptureTheFlagTest
         Assert.That(countdown.Visible, Is.EqualTo(seconds != null));
         if (seconds is { } time)
             Assert.That(countdown.Text, Is.EqualTo(Loc.GetString("ctf-hud-respawn", ("seconds", time))));
+    }
+
+    private static Button GetLobbyRespawnButton(TestPair pair)
+    {
+        var ui = pair.Client.ResolveDependency<IUserInterfaceManager>();
+        var ghostGui = ui.GetActiveUIWidgetOrNull<GhostGui>()!;
+        return ghostGui.FindControl<Button>("ReturnToRoundButton");
     }
 
     private static int CountPrototype(TestPair pair, string id)

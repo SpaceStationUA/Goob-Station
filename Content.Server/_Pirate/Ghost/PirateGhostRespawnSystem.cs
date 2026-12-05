@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Content.Goobstation.Common.Cloning;
+using Content.Server._Pirate.CaptureTheFlag;
 using Content.Server._Pirate.CorticalBorer;
 using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles.Components;
@@ -25,6 +26,7 @@ namespace Content.Server._Pirate.Ghost;
 
 public sealed class PirateGhostRespawnSystem : EntitySystem
 {
+    [Dependency] private readonly CaptureTheFlagRuleSystem _captureTheFlag = default!;
     [Dependency] private readonly IConfigurationManager _cfg = default!;
     [Dependency] private readonly GameTicker _gameTicker = default!;
     [Dependency] private readonly MindSystem _mind = default!;
@@ -39,6 +41,7 @@ public sealed class PirateGhostRespawnSystem : EntitySystem
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
         SubscribeLocalEvent<PlayerJoinedLobbyEvent>(OnPlayerJoinedLobby);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
+        SubscribeLocalEvent<CaptureTheFlagRespawnChangedEvent>(OnCaptureTheFlagRespawnChanged);
         SubscribeLocalEvent<MindContainerComponent, MindRemovedMessage>(OnMindRemoved);
         SubscribeLocalEvent<MindContainerComponent, MindAddedMessage>(OnMindAdded);
         SubscribeLocalEvent<MindContainerComponent, MobStateChangedEvent>(OnMobStateChanged);
@@ -62,6 +65,11 @@ public sealed class PirateGhostRespawnSystem : EntitySystem
     {
         _states.Clear();
         _pendingTransitions.Clear();
+    }
+
+    private void OnCaptureTheFlagRespawnChanged(CaptureTheFlagRespawnChangedEvent ev)
+    {
+        SendStatusToUser(ev.UserId);
     }
 
     private void OnMindRemoved(Entity<MindContainerComponent> ent, ref MindRemovedMessage args)
@@ -366,7 +374,7 @@ public sealed class PirateGhostRespawnSystem : EntitySystem
 
     private bool HasRespawnStatus(ICommonSession session, EntityUid? attached = null)
     {
-        if (!_gameTicker.LobbyEnabled)
+        if (!_gameTicker.LobbyEnabled || _captureTheFlag.IsAwaitingRespawn(session.UserId))
             return false;
 
         var entity = attached ?? session.AttachedEntity;

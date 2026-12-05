@@ -288,6 +288,12 @@ public sealed partial class CaptureTheFlagRuleSystem : ArenaRuleSystem<CaptureTh
         rule.LargerTeam = null;
         rule.LargerSince = default;
         rule.EmptyTeamSince = null;
+        foreach (var (user, player) in rule.Players)
+        {
+            if (player.RespawnAt != null)
+                RaiseLocalEvent(new CaptureTheFlagRespawnChangedEvent(user));
+        }
+
         rule.Players.Clear();
     }
 

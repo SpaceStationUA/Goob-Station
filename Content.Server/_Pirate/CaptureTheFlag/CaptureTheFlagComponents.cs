@@ -119,3 +119,5 @@ internal sealed class CaptureTheFlagPlayer(CaptureTheFlagTeam team, HumanoidChar
     public bool RespawnRequested;
     public CaptureTheFlagKit? ClaimedKit;
 }
+
+internal sealed record CaptureTheFlagRespawnChangedEvent(NetUserId UserId);

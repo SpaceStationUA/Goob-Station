@@ -260,6 +260,9 @@ public sealed partial class CaptureTheFlagRuleSystem
         player.RespawnAt = Timing.CurTime + rule.RespawnDelay;
         if (_players.TryGetSessionById(user, out var session) && session.Status == SessionStatus.InGame)
             RaiseNetworkEvent(new CaptureTheFlagRespawnEvent(player.RespawnAt), session);
+
+        // A voluntary ghost can attach before the arena queues their respawn.
+        RaiseLocalEvent(new CaptureTheFlagRespawnChangedEvent(user));
     }
 
     private bool TryGetParticipant(EntityUid uid, EntityUid ruleId, CaptureTheFlagRuleComponent rule,
@@ -271,6 +274,12 @@ public sealed partial class CaptureTheFlagRuleSystem
             !TerminatingOrDeleted(uid) && Transform(uid).GridUid == rule.Grid && _mobState.IsAlive(uid) &&
             _players.TryGetSessionById(body.Player, out var session) &&
             session.Status == SessionStatus.InGame && session.AttachedEntity == uid;
+    }
+
+    internal bool IsAwaitingRespawn(NetUserId user)
+    {
+        return ActiveRule is { } active && TryGetMatch(active.Owner, out var rule) &&
+            rule.Players.TryGetValue(user, out var player) && player.RespawnAt != null;
     }
 
     private bool TryGetPlayingSession(NetUserId user, CaptureTheFlagPlayer player, [NotNullWhen(true)] out ICommonSession? session)
