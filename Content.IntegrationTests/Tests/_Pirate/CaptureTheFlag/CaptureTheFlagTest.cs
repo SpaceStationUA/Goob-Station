@@ -832,7 +832,7 @@ public sealed class CaptureTheFlagTest
         await server.WaitAssertion(() =>
         {
             Assert.That(reconnected.UserId, Is.EqualTo(remainingTeammate.UserId));
-            Assert.That(rule.Players.ContainsKey(reconnected.UserId), Is.False);
+            Assert.That(rule.Players, Does.Not.ContainKey(reconnected.UserId));
             Assert.That(server.EntMan.EntityExists(rebalancedBody), Is.False);
             ticker.MakeJoinGame(reconnected, EntityUid.Invalid);
             Assert.That(reconnected.AttachedEntity, Is.Not.Null.And.Not.EqualTo(rebalancedBody));
