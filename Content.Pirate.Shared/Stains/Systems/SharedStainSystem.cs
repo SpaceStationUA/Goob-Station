@@ -98,11 +98,9 @@ public abstract class SharedStainSystem : EntitySystem
         if (args.Handled)
             return;
 
-        if (HasComp<FootprintOwnerComponent>(ent.Owner) &&
-            (args.TargetSlots & (SlotFlags.FEET | SlotFlags.GLOVES)) != 0)
-        {
+        // Mob body stains come from the hand and foot handlers; a slot spill must reach the worn items instead.
+        if (HasComp<FootprintOwnerComponent>(ent.Owner) && args.TargetSlots != SlotFlags.NONE)
             return;
-        }
 
         TryStain(ent, args.Solution);
     }

@@ -3,6 +3,7 @@
 using Content.Goobstation.Common.Tools;
 using Content.Shared._Pirate.Tools;
 using Content.Shared.Timing;
+using Content.Shared.Tools.Components;
 using Robust.Shared.Audio.Systems;
 
 namespace Content.Server._Pirate.Tools;
@@ -15,15 +16,19 @@ public sealed partial class ToolStartSoundSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<ToolStartSoundComponent, ToolUseAttemptEvent>(OnUseAttempt);
         SubscribeLocalEvent<ToolStartSoundComponent, UseToolEvent>(OnUseTool);
+    }
+
+    // Tile use checks the delay before it starts; construction steps do not, so they wait here too.
+    private void OnUseAttempt(EntityUid uid, ToolStartSoundComponent comp, ToolUseAttemptEvent args)
+    {
+        if (TryComp<UseDelayComponent>(uid, out var delay) && _delay.IsDelayed((uid, delay)))
+            args.Cancel();
     }
 
     private void OnUseTool(Entity<ToolStartSoundComponent> ent, ref UseToolEvent args)
     {
-        // Tile use checks the delay; construction steps do not.
-        if (TryComp<UseDelayComponent>(ent, out var delay) && _delay.IsDelayed((ent.Owner, delay)))
-            return;
-
         // Construction steps are not predicted, so play the sound on the server for nearby users.
         _audio.PlayPvs(ent.Comp.Sound, ent);
     }
