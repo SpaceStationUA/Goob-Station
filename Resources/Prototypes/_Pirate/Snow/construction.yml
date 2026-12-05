@@ -1,0 +1,72 @@
+- type: construction
+  id: PirateSnowball
+  graph: PirateSnowball
+  startNode: start
+  targetNode: snowball
+  category: construction-category-weapons
+  objectType: Item
+  theory: {}
+  practical: {}
+  useQuality: false
+
+- type: constructionGraph
+  id: PirateSnowball
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: snowball
+      completed:
+      # The graph creates one snowball; add two more.
+      - !type:PirateSpawnPrototypeInHands
+        prototype: PirateSnowball
+        amount: 2
+      steps:
+      - material: PirateSnow
+        amount: 1
+        doAfter: 1
+  - node: snowball
+    entity: PirateSnowball
+
+- type: construction
+  id: PirateSnowWall
+  graph: PirateSnowWall
+  startNode: start
+  targetNode: wall
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: false
+  canBuildInImpassable: false
+  conditions:
+  - !type:TileNotBlocked
+  theory: {}
+  practical: {}
+  useQuality: false
+
+- type: constructionGraph
+  id: PirateSnowWall
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: wall
+      completed:
+      - !type:SnapToGrid
+        southRotation: true
+      steps:
+      - material: PirateSnow
+        amount: 5
+        doAfter: 4
+  - node: wall
+    entity: PirateSnowWall
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: PirateMaterialSnow1
+        amount: 5
+      - !type:DeleteEntity {}
+      steps:
+      - tool: Digging
+        doAfter: 3

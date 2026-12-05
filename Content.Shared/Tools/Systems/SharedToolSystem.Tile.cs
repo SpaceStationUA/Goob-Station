@@ -10,6 +10,8 @@ using Content.Shared.Tools.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Network;
+using Robust.Shared.Random; // Pirate: snowballs
+using System.Numerics; // Pirate: snowballs
 using Robust.Shared.Utility;
 using Robust.Shared.Prototypes;
 
@@ -95,7 +97,8 @@ public abstract partial class SharedToolSystem
             return false;
 
         var args = new TileToolDoAfterEvent(GetNetEntity(gridUid), tileRef.GridIndices);
-        UseTool(ent, user, ent, comp.Delay * tileDef.DeconstructTimeMultiplier, tool.Qualities, args, out _, toolComponent: tool); // Goob edit
+        var multiplier = tool.Qualities.Contains("Digging") && IsSnowTile(tileDef.ID) ? 2f : tileDef.DeconstructTimeMultiplier; // Pirate: snowballs
+        UseTool(ent, user, ent, comp.Delay * multiplier, tool.Qualities, args, out _, toolComponent: tool); // Goob edit // Pirate: snowballs
         return true;
     }
 
@@ -104,9 +107,36 @@ public abstract partial class SharedToolSystem
         var tileDef = (ContentTileDefinition) _tileDefManager[tileRef.Tile.TypeId];
         if (withToolQualities.Overlaps(tileDef.DeconstructTools))
         {
+            #region Pirate: snowballs
+            if (withToolQualities.Contains("Digging") && IsSnowTile(tileDef.ID))
+            {
+                if (!_net.IsClient)
+                    SpawnSnowDrop(tileRef);
+                return true;
+            }
+            #endregion
             // don't do this on the client or else the tile entity spawn mispredicts and looks horrible
             return _net.IsClient || _tiles.DeconstructTile(tileRef);
         }
         return false;
     }
+
+    #region Pirate: snowballs
+    [Dependency] private IRobustRandom _snowRandom = default!;
+
+    private void SpawnSnowDrop(TileRef tileRef)
+    {
+        var grid = Comp<MapGridComponent>(tileRef.GridUid);
+        var bounds = grid.TileSize - 0.2f;
+        var coords = _maps.GridTileToLocal(tileRef.GridUid, grid, tileRef.GridIndices)
+            .Offset(new Vector2((_snowRandom.NextFloat() - 0.5f) * bounds, (_snowRandom.NextFloat() - 0.5f) * bounds));
+        var drop = SpawnAtPosition("PirateMaterialSnow2", coords);
+        _transformSystem.SetLocalRotation(drop, _snowRandom.NextDouble() * Math.Tau);
+    }
+
+    private static bool IsSnowTile(string id)
+    {
+        return id is "FloorSnow" or "FloorSnowBorderless" or "FloorSnowDug" or "FloorAstroSnow" or "PlatingSnow";
+    }
+    #endregion
 }

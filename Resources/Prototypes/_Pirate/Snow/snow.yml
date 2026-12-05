@@ -1,0 +1,142 @@
+- type: tool
+  id: Digging
+  name: tool-quality-digging-name
+  toolName: tool-quality-digging-tool-name
+  spawn: Shovel
+  icon: { sprite: Objects/Tools/shovel.rsi, state: icon }
+
+- type: reagent
+  id: PirateSnow
+  name: reagent-name-pirate-snow
+  desc: reagent-desc-pirate-snow
+  physicalDesc: reagent-physical-desc-frosty
+  color: "#edf6ff"
+  puddleSpriteSet: Splotchy
+  recognizable: true
+
+- type: stack
+  id: PirateSnow
+  parent: BaseMediumStack
+  name: stack-pirate-snow
+  icon: { sprite: /Textures/_Pirate/Objects/Materials/snow.rsi, state: snow }
+  spawn: PirateMaterialSnow1
+
+- type: entity
+  id: PirateMaterialSnow
+  parent: MaterialBase
+  name: snow blocks
+  description: Blocks of packed snow.
+  components:
+  - type: Stack
+    stackType: PirateSnow
+    count: 30
+    baseLayer: base
+    layerStates: [ snow, snow_2, snow_3 ]
+  - type: Sprite
+    sprite: _Pirate/Objects/Materials/snow.rsi
+    layers:
+    - state: snow_3
+      map: [ base ]
+  - type: Appearance
+  - type: Item
+    sprite: _Pirate/Objects/Materials/snow.rsi
+  - type: UserInterface
+    interfaces:
+      enum.StackCustomSplitUiKey.Key:
+        type: StackCustomSplitBoundUserInterface
+
+- type: entity
+  id: PirateMaterialSnow1
+  parent: PirateMaterialSnow
+  suffix: Single
+  components:
+  - type: Stack
+    count: 1
+
+- type: entity
+  id: PirateMaterialSnow2
+  parent: PirateMaterialSnow
+  suffix: 2
+  components:
+  - type: Stack
+    count: 2
+
+- type: entity
+  id: PirateSnowball
+  parent: BaseItem
+  name: snowball
+  description: Get ready for a snowball fight!
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Fun/snowball.rsi
+    state: icon
+  - type: Item
+    size: Tiny
+  - type: LandAtCursor
+  # BaseItem's collide sound cannot be removed, so this threshold must be unreachable.
+  - type: EmitSoundOnCollide
+    minVelocity: 1000
+  - type: Construction
+    graph: PirateSnowball
+    node: snowball
+  - type: StaminaDamageOnCollide
+    damage: 10
+  - type: PirateSnowball
+
+- type: entity
+  id: PirateSnowballInfinite
+  parent: PirateSnowball
+  suffix: Infinite
+  components:
+  - type: PirateSnowball
+    returnToThrower: true
+
+- type: entity
+  id: PirateSnowballHard
+  parent: PirateSnowball
+  suffix: Hard
+  components:
+  - type: DamageOtherOnHit
+    ignoreResistances: true
+    damage:
+      types:
+        Blunt: 20
+
+- type: entity
+  id: PirateSnowballHardInfinite
+  parent: PirateSnowballHard
+  suffix: Hard, Infinite
+  components:
+  - type: PirateSnowball
+    returnToThrower: true
+
+- type: entity
+  id: PirateSnowWall
+  parent: BaseWall
+  name: packed snow wall
+  description: A wall made of densely packed snow blocks.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Walls/snow.rsi
+  - type: Icon
+    sprite: _Pirate/Structures/Walls/snow.rsi
+    state: full
+  - type: Construction
+    graph: PirateSnowWall
+    node: wall
+  - type: IconSmooth
+    key: pirateSnowWalls
+    base: snow
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          PirateMaterialSnow1:
+            min: 5
+            max: 5
+      - !type:DoActsBehavior
+        acts: [ Destruction ]

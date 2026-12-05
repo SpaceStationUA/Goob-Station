@@ -1,0 +1,23 @@
+stack-pirate-snow = снігові блоки
+reagent-name-pirate-snow = сніг
+reagent-desc-pirate-snow = М’який сніг, що тане й перетворюється на воду.
+
+ent-PirateMaterialSnow = снігові блоки
+    .desc = Блоки щільно втрамбованого снігу.
+ent-PirateMaterialSnow1 = { ent-PirateMaterialSnow }
+    .desc = { ent-PirateMaterialSnow.desc }
+ent-PirateMaterialSnow2 = { ent-PirateMaterialSnow }
+    .desc = { ent-PirateMaterialSnow.desc }
+ent-PirateSnowball = сніжка
+    .desc = Готуйтеся до гри в сніжки!
+ent-PirateSnowWall = стіна з утрамбованого снігу
+    .desc = Стіна зі щільно втрамбованих снігових блоків.
+ent-PirateSnowballInfinite = { ent-PirateSnowball }
+    .desc = { ent-PirateSnowball.desc }
+    .suffix = Нескінченна
+ent-PirateSnowballHard = { ent-PirateSnowball }
+    .desc = { ent-PirateSnowball.desc }
+    .suffix = Тверда
+ent-PirateSnowballHardInfinite = { ent-PirateSnowball }
+    .desc = { ent-PirateSnowball.desc }
+    .suffix = Тверда, Нескінченна

@@ -87,6 +87,10 @@
 - type: tile
   id: FloorSnow
   parent: BaseFloorPlanet
+  baseTurf: FloorSnowDug # Pirate: snowballs
+  deconstructTools: [ Digging ] # Pirate: snowballs
+  deconstructTimeMultiplier: 2 # Pirate: snowballs
+  itemDrop: PirateMaterialSnow2 # Pirate: snowballs
   name: tiles-snow
   sprite: /Textures/Tiles/Planet/Snow/snow.png
   variants: 13
@@ -129,6 +133,10 @@
 - type: tile
   id: FloorSnowDug
   parent: BaseFloorPlanet
+  baseTurf: FloorSnowDug # Pirate: snowballs
+  deconstructTools: [ Digging ] # Pirate: snowballs
+  deconstructTimeMultiplier: 2 # Pirate: snowballs
+  itemDrop: PirateMaterialSnow2 # Pirate: snowballs
   name: tiles-snow-dug
   sprite: /Textures/Tiles/Planet/Snow/snow_dug.png
   edgeSpritePriority: 1

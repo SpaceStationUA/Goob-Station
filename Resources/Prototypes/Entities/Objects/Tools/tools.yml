@@ -641,6 +641,12 @@
   - type: StaticPrice
     price: 25
   - type: Shovel
+  - type: Tool # Pirate: snowballs
+    qualities: [ Digging ] # Pirate: snowballs
+  - type: ToolTileCompatible # Pirate: snowballs
+  - type: ToolStartSound # Pirate: snowballs
+    sound: /Audio/_Pirate/Snow/shovel_dig.ogg # Pirate: snowballs
+  - type: UseDelay # Pirate: snowballs
 
 - type: entity
   parent: BaseItem
