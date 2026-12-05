@@ -114,6 +114,8 @@
   - id: JetpackBlue #goob
     cost: 2250
     #TODO: super resonator for 2500
+  - id: WeaponSuperPlasmaCutter # Pirate
+    cost: 3000
   - id: ClothingOuterHardsuitLuxury
     cost: 3000 #still costs more than just buying it with spesos you got from vendor but whatever
   - id: ClothingModularControllerPrototypePreassembled # Pirate
