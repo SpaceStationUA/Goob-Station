@@ -87,7 +87,6 @@
 - type: tile
   id: FloorSnow
   parent: BaseFloorPlanet
-  baseTurf: FloorSnowDug # Pirate: snowballs
   deconstructTools: [ Digging ] # Pirate: snowballs
   deconstructTimeMultiplier: 2 # Pirate: snowballs
   itemDrop: PirateMaterialSnow2 # Pirate: snowballs
@@ -133,7 +132,6 @@
 - type: tile
   id: FloorSnowDug
   parent: BaseFloorPlanet
-  baseTurf: FloorSnowDug # Pirate: snowballs
   deconstructTools: [ Digging ] # Pirate: snowballs
   deconstructTimeMultiplier: 2 # Pirate: snowballs
   itemDrop: PirateMaterialSnow2 # Pirate: snowballs

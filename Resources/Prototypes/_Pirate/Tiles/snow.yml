@@ -2,7 +2,6 @@
 - type: tile
   id: FloorSnowBorderless
   parent: BaseFloorPlanet
-  baseTurf: FloorSnowDug
   deconstructTools: [ Digging ]
   deconstructTimeMultiplier: 2
   itemDrop: PirateMaterialSnow2

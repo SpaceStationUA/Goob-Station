@@ -86,7 +86,8 @@ public abstract partial class SharedToolSystem
         if (!tool.Qualities.Overlaps(tileDef.DeconstructTools))
             return false;
 
-        if (string.IsNullOrWhiteSpace(tileDef.BaseTurf))
+        var digSnow = tool.Qualities.Contains("Digging") && IsSnowTile(tileDef.ID); // Pirate: snowballs
+        if (string.IsNullOrWhiteSpace(tileDef.BaseTurf) && !digSnow) // Pirate: snowballs, digging leaves the snow tile in place
             return false;
 
         if (comp.RequiresUnobstructed && _turfs.IsTileBlocked(gridUid, tileRef.GridIndices, CollisionGroup.MobMask))
@@ -97,7 +98,7 @@ public abstract partial class SharedToolSystem
             return false;
 
         var args = new TileToolDoAfterEvent(GetNetEntity(gridUid), tileRef.GridIndices);
-        var multiplier = tool.Qualities.Contains("Digging") && IsSnowTile(tileDef.ID) ? 2f : tileDef.DeconstructTimeMultiplier; // Pirate: snowballs
+        var multiplier = digSnow ? 2f : tileDef.DeconstructTimeMultiplier; // Pirate: snowballs
         UseTool(ent, user, ent, comp.Delay * multiplier, tool.Qualities, args, out _, toolComponent: tool); // Goob edit // Pirate: snowballs
         return true;
     }
