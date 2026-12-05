@@ -158,6 +158,13 @@ public sealed partial class CaptureTheFlagRuleSystem
         ChatManager.DispatchServerAnnouncement(Loc.GetString("ctf-flag-captured",
             ("team", GetTeamName(home.Comp.Team)), ("score", GetScore(rule))));
 
+        if (home.Comp.Score >= rule.ScoreToWin)
+        {
+            SendScoreboard(rule);
+            Finish(rule);
+            return;
+        }
+
         var total = home.Comp.Score + enemyHome.Score;
         var tier = rule.Tier;
         while (tier <= rule.Kits.Count && total >= rule.Kits[tier - 1].Captures)
@@ -169,8 +176,6 @@ public sealed partial class CaptureTheFlagRuleSystem
         }
 
         SendScoreboard(rule);
-        if (home.Comp.Score >= rule.ScoreToWin)
-            Finish(rule);
     }
 
     private void OnBaseExamine(EntityUid uid, CaptureTheFlagBaseComponent home, ExaminedEvent args)

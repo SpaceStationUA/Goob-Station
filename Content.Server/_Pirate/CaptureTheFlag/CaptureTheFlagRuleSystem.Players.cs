@@ -92,6 +92,8 @@ public sealed partial class CaptureTheFlagRuleSystem
 
             player = new CaptureTheFlagPlayer(team, profile);
             rule.Players.Add(session.UserId, player);
+            if (rule.DisconnectedMinds.Remove(session.UserId, out var previousMind))
+                Del(previousMind);
         }
         else if (player.RespawnAt is { } readyAt)
         {
@@ -230,8 +232,14 @@ public sealed partial class CaptureTheFlagRuleSystem
             QueueDel(player.Body);
         }
 
-        // A reconnect goes through the normal join flow, not GameTicker's old-body reattachment.
-        _mind.WipeMind(args.Session);
+        // Detaching first lets temporary bodies restore the original mind before we unbind it.
+        _players.SetAttachedEntity(args.Session, null);
+        if (_mind.TryGetMind(args.Session.UserId, out var mind))
+        {
+            _mind.WipeMind(mind.Value.Owner, mind.Value.Comp);
+            // Keep the summary entry unless the player rejoins with a fresh life.
+            rule.DisconnectedMinds[args.Session.UserId] = mind.Value.Owner;
+        }
         RefreshBalance(rule);
     }
 
@@ -278,8 +286,9 @@ public sealed partial class CaptureTheFlagRuleSystem
 
     internal bool IsAwaitingRespawn(NetUserId user)
     {
-        return ActiveRule is { } active && TryGetMatch(active.Owner, out var rule) &&
-            rule.Players.TryGetValue(user, out var player) && player.RespawnAt != null;
+        return ActiveRule is { } active && !active.Comp.Finished && active.Comp.EndAt != null &&
+            GameTicker.RunLevel == GameRunLevel.InRound &&
+            active.Comp.Players.TryGetValue(user, out var player) && player.RespawnAt != null;
     }
 
     private bool TryGetPlayingSession(NetUserId user, CaptureTheFlagPlayer player, [NotNullWhen(true)] out ICommonSession? session)

@@ -295,6 +295,7 @@ public sealed partial class CaptureTheFlagRuleSystem : ArenaRuleSystem<CaptureTh
         }
 
         rule.Players.Clear();
+        rule.DisconnectedMinds.Clear();
     }
 
     internal bool TryGetActiveArena(out EntityUid uid, [NotNullWhen(true)] out CaptureTheFlagRuleComponent? rule)

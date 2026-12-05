@@ -213,7 +213,7 @@ public sealed partial class CaptureTheFlagRuleSystem
         {
             args.Verbs.Add(new Verb
             {
-                Text = Loc.GetString("ctf-reserve-ammo"),
+                Text = Loc.GetString("ctf-reserve-ammo", ("magazine", _prototypes.Index(magazine).Name)),
                 Act = () => BuyReserveAmmo(stand, user, magazine),
             });
         }

@@ -43,6 +43,7 @@ public sealed partial class CaptureTheFlagRuleComponent : Component
     public TimeSpan? EmptyTeamSince;
     public readonly Dictionary<CaptureTheFlagTeam, EntityUid> Homes = new();
     internal readonly Dictionary<NetUserId, CaptureTheFlagPlayer> Players = new();
+    internal readonly Dictionary<NetUserId, EntityUid> DisconnectedMinds = new();
 }
 
 [DataDefinition]

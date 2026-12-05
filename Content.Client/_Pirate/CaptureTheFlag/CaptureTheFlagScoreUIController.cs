@@ -36,8 +36,8 @@ public sealed class CaptureTheFlagScoreUIController : UIController, IOnStateChan
     private void UpdateCountdown()
     {
         var seconds = _respawnAt is { } deadline
-            ? Math.Max(1, (int) Math.Ceiling((deadline - _timing.CurTime).TotalSeconds))
-            : 0;
+            ? Math.Max(0, (int) Math.Ceiling((deadline - _timing.CurTime).TotalSeconds))
+            : (int?) null;
         _widget?.SetRespawnCountdown(seconds);
     }
 
@@ -128,7 +128,7 @@ internal sealed class CaptureTheFlagScoreboard : ArenaScoreboard
         FontColorOverride = Color.FromHex("#FFE089"),
         Visible = false,
     };
-    private int _respawnSeconds;
+    private int? _respawnSeconds;
 
     public CaptureTheFlagScoreboard()
     {
@@ -157,15 +157,17 @@ internal sealed class CaptureTheFlagScoreboard : ArenaScoreboard
         AddChild(rows);
     }
 
-    public void SetRespawnCountdown(int seconds)
+    public void SetRespawnCountdown(int? seconds)
     {
         if (_respawnSeconds == seconds)
             return;
 
         _respawnSeconds = seconds;
-        _respawn.Visible = seconds > 0;
-        if (_respawn.Visible)
-            _respawn.Text = Loc.GetString("ctf-hud-respawn", ("seconds", seconds));
+        _respawn.Visible = seconds != null;
+        if (seconds is { } remaining)
+            _respawn.Text = remaining > 0
+                ? Loc.GetString("ctf-hud-respawn", ("seconds", remaining))
+                : Loc.GetString("ctf-hud-respawn-waiting");
     }
 
     public void SetScore(CaptureTheFlagScoreEvent score, bool? redTeam)

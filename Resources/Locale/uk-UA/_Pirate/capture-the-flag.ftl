@@ -46,6 +46,7 @@ ctf-equipment-menu = Комплекти
 ctf-equipment-option = { $tier }. { $weapon }
 ctf-equipment-issued = Комплект рівня { $tier } видано. Перевірте наплічник, руки та підлогу поруч.
 ctf-hud-respawn = До відродження: { $seconds } с
+ctf-hud-respawn-waiting = Очікування відродження…
 ctf-rebalanced = Автобаланс перевів вас до команди «{ $team }».
 ctf-relay-captured = Команда «{ $team }» захопила центральний пункт постачання.
 ctf-relay-owned = Пункт постачання контролює команда «{ $team }».
@@ -54,7 +55,7 @@ ctf-relay-reserves = Заряди резерву — червоні { $red }, с
 ctf-relay-guide = Утримуйте пункт без суперників, щоб захопити його. Витрачайте заряди через контекстне меню своєї стійки спорядження.
 ctf-supply-reserves = Резерв команди — { $charges } з { $max }. Заряди можна витратити через контекстне меню.
 ctf-reserve-spent = Комплект видано. Зарядів у резерві команди — { $charges }.
-ctf-reserve-ammo = Витратити заряд на два магазини до виданої зброї
+ctf-reserve-ammo = Витратити заряд на два магазини: { $magazine }
 ctf-reserve-medical = Витратити заряд на повну аптечку
 ctf-reserve-smoke = Витратити заряд на димову гранату
 
