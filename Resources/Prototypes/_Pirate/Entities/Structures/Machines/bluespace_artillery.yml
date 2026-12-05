@@ -1,0 +1,301 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Sprites/animations: tgstation (CC BY-SA 3.0), see the meta.json of each RSI.
+
+- type: entity
+  id: BluespaceArtilleryPartBase
+  abstract: true
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  components:
+  - type: ApcPowerReceiver
+    powerLoad: 2000
+
+- type: entity
+  id: BluespaceArtilleryGenerator
+  parent: BluespaceArtilleryPartBase
+  name: Novaliss Cannon generator
+  description: The rear section of the Novaliss Cannon. Link it to the fusor with a multitool.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_parts.rsi
+    layers:
+    - state: power_box
+  - type: BluespaceArtilleryPart
+    role: Generator
+  - type: Machine
+    board: BluespaceArtilleryGeneratorMachineCircuitboard
+
+- type: entity
+  id: BluespaceArtilleryFusor
+  parent: BluespaceArtilleryPartBase
+  name: Novaliss Cannon fusor
+  description: The middle section of the Novaliss Cannon. Stand the generator and the bore next to it.
+  components:
+  - type: ApcPowerReceiver
+    powerLoad: 5000
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_parts.rsi
+    layers:
+    - state: fuel_chamber
+  - type: BluespaceArtilleryPart
+    role: Fusor
+  - type: Machine
+    board: BluespaceArtilleryFusorMachineCircuitboard
+
+- type: entity
+  id: BluespaceArtilleryBore
+  parent: BluespaceArtilleryPartBase
+  name: Novaliss Cannon bore
+  description: The front section of the Novaliss Cannon. Never stand in front of it.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_parts.rsi
+    layers:
+    - state: emitter_center
+  - type: BluespaceArtilleryPart
+    role: Bore
+  - type: Machine
+    board: BluespaceArtilleryBoreMachineCircuitboard
+
+- type: entity
+  id: BluespaceArtilleryCannon
+  parent: BaseMachinePowered
+  name: Novaliss Cannon
+  suffix: East
+  description: A huge cannon, the Novaliss Cannon. Stay away from the muzzle.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_cannon.rsi
+    drawdepth: Mobs
+    layers:
+    - state: cannon_east
+      map: [ "base" ]
+      offset: 0, -0.3125
+    - state: top_east
+      map: [ "top" ]
+      offset: 0, -0.3125
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.BsaCannonVisuals.Facing:
+        base:
+          East: { state: cannon_east }
+          West: { state: cannon_west }
+        top:
+          East: { state: top_east }
+          West: { state: top_west }
+  - type: Fixtures
+    fixtures:
+      bsa_body:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-5.5,-1.5,5.5,1.5"
+        density: 1000
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: ApcPowerReceiver
+    powerLoad: 9000
+  - type: Destructible
+    thresholds: []
+  - type: BluespaceArtilleryCannon
+    chargingLoad: 30000
+    impactDelay: 3 # Keep equal to the beam TimedDespawn lifetime.
+    beamOffsetY: 0.4
+
+- type: entity
+  id: BluespaceArtilleryCannonWest
+  parent: BluespaceArtilleryCannon
+  suffix: West
+  components:
+  - type: BluespaceArtilleryCannon
+    direction: -1, 0
+
+# BaseComputer visualizers require the inherited layer keys.
+
+- type: entity
+  id: ComputerBluespaceArtillery
+  parent: BaseComputer
+  name: Novaliss Cannon control computer
+  description: Aims, charges and fires the Novaliss Cannon.
+  components:
+  - type: Sprite
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerScreen"]
+      state: comm
+    - map: ["computerLayerKeys"]
+      state: generic_keys
+    - map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      state: generic_panel_open
+  - type: Computer
+    board: BluespaceArtilleryConsoleCircuitboard
+  - type: BluespaceArtilleryConsole
+    assembleRange: 15
+    chargeSound:
+      path: /Audio/_Pirate/BSA/bsa_sequence.ogg
+      params:
+        volume: 3
+  - type: ActivatableUI
+    key: enum.BsaUiKey.Key
+  - type: ActivatableUIRequiresAccess
+  - type: UserInterface
+    interfaces:
+      enum.BsaUiKey.Key:
+        type: BluespaceArtilleryBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+  - type: PointLight
+    radius: 1.5
+    energy: 4.0
+    color: "#3c8fd5"
+  - type: AccessReader
+    access: [ [ "Command" ] ]
+
+- type: entity
+  id: BluespaceArtilleryGeneratorMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: Novaliss Cannon generator machine board
+  components:
+  - type: MachineBoard
+    prototype: BluespaceArtilleryGenerator
+    stackRequirements:
+      BSCrystal: 20
+
+- type: entity
+  id: BluespaceArtilleryFusorMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: Novaliss Cannon fusor machine board
+  components:
+  - type: MachineBoard
+    prototype: BluespaceArtilleryFusor
+    stackRequirements:
+      Manipulator: 5
+
+- type: entity
+  id: BluespaceArtilleryBoreMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: Novaliss Cannon bore machine board
+  components:
+  - type: MachineBoard
+    prototype: BluespaceArtilleryBore
+    stackRequirements:
+      Manipulator: 5
+
+- type: entity
+  id: BluespaceArtilleryConsoleCircuitboard
+  parent: BaseComputerCircuitboard
+  name: Novaliss Cannon control computer board
+  components:
+  - type: ComputerBoard
+    prototype: ComputerBluespaceArtillery
+
+- type: entity
+  id: CrateEngineeringBluespaceArtillery
+  parent: CrateEngineeringSecure
+  name: Novaliss Cannon circuit boards crate
+  description: Circuit boards for the Novaliss Cannon and its control computer.
+  components:
+  - type: StorageFill
+    contents:
+    - id: BluespaceArtilleryGeneratorMachineCircuitboard
+    - id: BluespaceArtilleryFusorMachineCircuitboard
+    - id: BluespaceArtilleryBoreMachineCircuitboard
+    - id: BluespaceArtilleryConsoleCircuitboard
+
+- type: cargoProduct
+  id: EngineeringBluespaceArtillery
+  icon:
+    sprite: Objects/Misc/module.rsi
+    state: id_mod
+  product: CrateEngineeringBluespaceArtillery
+  cost: 100000
+  category: cargoproduct-category-name-engineering
+  group: market
+
+- type: entity
+  id: BluespaceArtilleryLocator
+  parent: BaseItem
+  name: Novaliss Cannon target locator
+  description: Emits a signal the Novaliss Cannon console can lock onto.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_locator.rsi
+    state: locator
+  - type: BluespaceArtilleryTrackable
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 50
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  id: BluespaceArtilleryEffectBase
+  abstract: true
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+  - type: TimedDespawn
+    lifetime: 5
+
+- type: entity
+  id: BluespaceArtillerySplashEast
+  parent: BluespaceArtilleryEffectBase
+  name: Novaliss Cannon muzzle flash
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_splash.rsi
+    noRot: true
+    layers:
+    - state: beam_splash_e
+      shader: unshaded
+
+- type: entity
+  id: BluespaceArtillerySplashWest
+  parent: BluespaceArtilleryEffectBase
+  name: Novaliss Cannon muzzle flash
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_splash.rsi
+    noRot: true
+    layers:
+    - state: beam_splash_w
+      shader: unshaded
+
+- type: entity
+  id: BluespaceArtilleryBeam
+  parent: BluespaceArtilleryEffectBase
+  name: Novaliss Cannon beam
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_beam.rsi
+    layers:
+    - state: bsa_beam
+      shader: unshaded
+  - type: TimedDespawn
+    lifetime: 3
+
+# Shift the impact sprite up to align its blast with the target tile.
+- type: entity
+  id: BluespaceArtilleryImpact
+  parent: BluespaceArtilleryEffectBase
+  name: Novaliss Cannon impact
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/BSA/bsa_impact.rsi
+    noRot: true
+    layers:
+    - state: bsa_impact_ex
+      offset: 0, 1
+      shader: unshaded
+  - type: TimedDespawn
+    lifetime: 1.1
