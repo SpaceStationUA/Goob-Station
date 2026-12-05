@@ -21,7 +21,11 @@ public sealed class LiquidSplashEffectSystem : EntitySystem
 
     private void OnLiquidSplashed(LiquidSplashEffectEvent args)
     {
-        var target = GetEntity(args.Target);
+        ShowSplash(GetEntity(args.Target), args.Color);
+    }
+
+    public void ShowSplash(EntityUid target, Color color)
+    {
         if (!TryComp<SpriteComponent>(target, out var sprite))
             return;
 
@@ -30,7 +34,7 @@ public sealed class LiquidSplashEffectSystem : EntitySystem
 
         var layer = _sprite.AddLayer((target, sprite), SplashSprite);
         _sprite.LayerMapSet((target, sprite), SplashLayerKey, layer);
-        _sprite.LayerSetColor((target, sprite), layer, args.Color);
+        _sprite.LayerSetColor((target, sprite), layer, color);
         sprite.LayerSetShader(layer, "unshaded");
 
         var generation = _generations.GetValueOrDefault(target) + 1;

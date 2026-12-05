@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Snow sprites from Paradise Station https://github.com/ParadiseSS13/Paradise/blob/d187f6895290a4b2ae31e1b04a317e59bb3eb693/icons/obj/stacks/minerals.dmi",
+  "states": [
+    {
+      "name": "snow"
+    },
+    {
+      "name": "snow_2"
+    },
+    {
+      "name": "snow_3"
+    }
+  ]
+}

@@ -96,7 +96,7 @@
   baseTurf: Lattice
   isSubfloor: true
   # Goobstation - Fireaxe plating prying
-  deconstructTools: [ Axing ]
+  deconstructTools: [ Axing, Digging ] # Pirate: snowballs
   deconstructTimeMultiplier: 5 # Goobstation
   friction: 0.75 #a little less then actual snow
 

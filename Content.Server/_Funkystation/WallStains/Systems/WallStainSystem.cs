@@ -4,6 +4,7 @@ using Content.Server._Pirate.Fluids; // Pirate
 using Content.Server.Atmos.Components;
 using Content.Shared._Funkystation.WallStains;
 using Content.Shared._Funkystation.WallStains.Components;
+using Content.Shared._Pirate.Snow; // Pirate: snowballs
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Components.SolutionManager; // Pirate
@@ -126,6 +127,25 @@ public sealed partial class WallStainSystem : EntitySystem
     {
         return HasComp<AirtightComponent>(uid) || _tag.HasTag(uid, WallTag) || _tag.HasTag(uid, WindowTag);
     }
+
+    #region Pirate: snowballs
+    public bool TryApplyImpactStain(EntityUid target, EntityUid source, Solution solution)
+    {
+        if (!IsWall(target))
+            return false;
+
+        var offset = _transform.GetGridTilePositionOrDefault(source) - _transform.GetGridTilePositionOrDefault(target);
+        var direction = new Vector2i(Math.Sign(offset.X), Math.Sign(offset.Y));
+        var transferred = ApplyStainToWall(target, solution, direction);
+        solution.SplitSolution(transferred);
+        return true;
+    }
+
+    public void RefreshStainVisuals(Entity<WallStainComponent?> stain)
+    {
+        UpdateVisuals(stain.Owner, stain.Comp);
+    }
+    #endregion
 
     private FixedPoint2 ApplyStainToWall(EntityUid wallUid, Solution solution, Vector2i direction, float fraction = 1.0f)
     {
@@ -372,6 +392,10 @@ public sealed partial class WallStainSystem : EntitySystem
         var color = solution.GetColor(ProtoMan);
         comp.Color = color.WithAlpha(color.A * 0.6f);
         comp.StainState = solution.ContainsPrototype(WaterReagent) || solution.ContainsPrototype(SpaceCleanerReagent) ? "drip" : "splatter";
+        #region Pirate: snowballs
+        if (solution.GetTotalPrototypeQuantity(SnowSolutionChangedEvent.SnowReagent) > solution.GetTotalPrototypeQuantity(WaterReagent))
+            comp.StainState = "splatter";
+        #endregion
         comp.FillLevel = comp.MaxStainVolume > 0 ? (float) (solution.Volume / comp.MaxStainVolume) : 0f;
         Dirty(uid, comp);
     }
@@ -393,6 +417,14 @@ public sealed partial class WallStainSystem : EntitySystem
 
     private void UpdateEvaporation(EntityUid uid, Solution solution)
     {
+        #region Pirate: snowballs
+        if (solution.ContainsPrototype(SnowSolutionChangedEvent.SnowReagent))
+        {
+            RemComp<EvaporatingWallStainComponent>(uid);
+            return;
+        }
+        #endregion
+
         if (solution.Volume == 0 || solution.ContainsPrototype(WaterReagent) || solution.ContainsPrototype(SpaceCleanerReagent))
             EnsureComp<EvaporatingWallStainComponent>(uid);
         else
