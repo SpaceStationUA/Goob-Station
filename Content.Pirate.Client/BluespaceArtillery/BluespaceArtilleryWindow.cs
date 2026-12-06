@@ -39,7 +39,7 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
 
     public event Action<NetEntity, NetEntity, BsaFireMode>? OnFireBeacon;
 
-    public event Action<NetEntity, int, int>? OnSetOffset;
+    public event Action<NetEntity, int, int, bool>? OnChangeOffset;
 
     private readonly Font? _font;
 
@@ -188,12 +188,7 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         reset.OnPressed += _ =>
         {
             if (_selEntry is { } sel)
-            {
-                sel.OffsetX = 0;
-                sel.OffsetY = 0;
-                OnSetOffset?.Invoke(sel.Cannon, 0, 0);
-                Refresh();
-            }
+                OnChangeOffset?.Invoke(sel.Cannon, 0, 0, true);
         };
         _offsetButtons.Add(reset);
         box.AddChild(reset);
@@ -224,13 +219,7 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         if (_selEntry is not { } sel)
             return;
 
-        if (isX)
-            sel.OffsetX = Math.Clamp(sel.OffsetX + delta, -BsaOffset.Max, BsaOffset.Max);
-        else
-            sel.OffsetY = Math.Clamp(sel.OffsetY + delta, -BsaOffset.Max, BsaOffset.Max);
-
-        OnSetOffset?.Invoke(sel.Cannon, sel.OffsetX, sel.OffsetY);
-        Refresh();
+        OnChangeOffset?.Invoke(sel.Cannon, isX ? delta : 0, isX ? 0 : delta, false);
     }
 
     private static string Wrap(string text, int width)
@@ -272,7 +261,13 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         var count = state.Cannons.Count;
 
         if (_knownCount >= 0 && count > _knownCount)
-            _selected = state.Cannons[count - 1].Cannon;
+        {
+            var added = state.Cannons[count - 1].Cannon;
+            if (_selected != added)
+                _armed = null;
+
+            _selected = added;
+        }
 
         _knownCount = count;
 

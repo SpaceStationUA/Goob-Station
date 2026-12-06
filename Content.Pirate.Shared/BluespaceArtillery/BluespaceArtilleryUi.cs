@@ -81,16 +81,18 @@ public sealed class BsaFireBeaconMessage : BoundUserInterfaceMessage
 }
 
 [Serializable, NetSerializable]
-public sealed class BsaSetOffsetMessage : BoundUserInterfaceMessage
+public sealed class BsaChangeOffsetMessage : BoundUserInterfaceMessage
 {
     public NetEntity Cannon;
-    public int X;
-    public int Y;
+    public int DeltaX;
+    public int DeltaY;
+    public bool Reset;
 
-    public BsaSetOffsetMessage(NetEntity cannon, int x, int y)
+    public BsaChangeOffsetMessage(NetEntity cannon, int deltaX, int deltaY, bool reset = false)
     {
         Cannon = cannon;
-        X = x;
-        Y = y;
+        DeltaX = deltaX;
+        DeltaY = deltaY;
+        Reset = reset;
     }
 }

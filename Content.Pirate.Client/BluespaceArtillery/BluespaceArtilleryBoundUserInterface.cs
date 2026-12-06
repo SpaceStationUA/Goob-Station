@@ -22,7 +22,7 @@ public sealed class BluespaceArtilleryBoundUserInterface : BoundUserInterface
 
         _window = this.CreateWindow<BluespaceArtilleryWindow>();
         _window.OnAssemble += () => SendMessage(new BsaAssembleMessage());
-        _window.OnSetOffset += (cannon, x, y) => SendMessage(new BsaSetOffsetMessage(cannon, x, y));
+        _window.OnChangeOffset += (cannon, dx, dy, reset) => SendMessage(new BsaChangeOffsetMessage(cannon, dx, dy, reset));
         _window.OnFireBeacon += (cannon, target, mode) => SendMessage(new BsaFireBeaconMessage(cannon, target, mode));
     }
 

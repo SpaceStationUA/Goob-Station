@@ -90,7 +90,7 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
         SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BoundUIOpenedEvent>(OnUiOpened);
         SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaAssembleMessage>(OnAssemble);
         SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaFireBeaconMessage>(OnFireBeacon);
-        SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaSetOffsetMessage>(OnSetOffset);
+        SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaChangeOffsetMessage>(OnSetOffset);
     }
 
     private void OnPartInteractUsing(EntityUid uid, BluespaceArtilleryPartComponent part, InteractUsingEvent args)
@@ -291,7 +291,7 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
         _appearance.SetData(uid, BsaCannonVisuals.Facing, comp.Direction.X > 0 ? BsaFacing.East : BsaFacing.West);
     }
 
-    private void OnSetOffset(EntityUid uid, BluespaceArtilleryConsoleComponent console, BsaSetOffsetMessage args)
+    private void OnSetOffset(EntityUid uid, BluespaceArtilleryConsoleComponent console, BsaChangeOffsetMessage args)
     {
         var user = args.Actor;
         var cannon = GetEntity(args.Cannon);
@@ -310,8 +310,17 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
             return;
         }
 
-        comp.OffsetX = Math.Clamp(args.X, -BsaOffset.Max, BsaOffset.Max);
-        comp.OffsetY = Math.Clamp(args.Y, -BsaOffset.Max, BsaOffset.Max);
+        if (args.Reset)
+        {
+            comp.OffsetX = 0;
+            comp.OffsetY = 0;
+        }
+        else
+        {
+            comp.OffsetX = Math.Clamp(comp.OffsetX + Math.Clamp(args.DeltaX, -BsaOffset.Max, BsaOffset.Max), -BsaOffset.Max, BsaOffset.Max);
+            comp.OffsetY = Math.Clamp(comp.OffsetY + Math.Clamp(args.DeltaY, -BsaOffset.Max, BsaOffset.Max), -BsaOffset.Max, BsaOffset.Max);
+        }
+
         RefreshConsoles(cannon);
     }
 
@@ -718,7 +727,9 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
             spaceBeam.Add(local);
         }
 
-        DisintegrateAlongBeam(grid, cannon, gridBeam);
+        var beamPath = new List<Vector2>(gridBeam);
+        beamPath.AddRange(spaceBeam);
+        DisintegrateAlongBeam(grid, cannon, beamPath);
 
         var gridRot = _xform.GetWorldRotation(grid);
         var offset = new Vector2(0f, comp.BeamOffsetY);
