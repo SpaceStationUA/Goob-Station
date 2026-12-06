@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+using System.Collections.Generic;
 using Robust.Shared.Audio;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -62,14 +63,12 @@ public sealed partial class BluespaceArtilleryCannonComponent : Component
     [ViewVariables]
     public Vector2i OriginTile;
 
-    // Align the beam and muzzle splash with the barrel sprite.
     [DataField]
     public float BeamOffsetY = 0.4f;
 
     [DataField]
     public Vector2i Direction;
 
-    // Keep equal to the beam prototype's TimedDespawn lifetime.
     [DataField]
     public float ImpactDelay = 3f;
 
@@ -88,7 +87,9 @@ public sealed partial class BluespaceArtilleryCannonComponent : Component
     [ViewVariables] public string PendingLabel = string.Empty;
     [ViewVariables] public BsaFireMode PendingMode;
 
-    // Explosion settings validated when the charge starts, so the shot uses exactly what was accepted.
+    [ViewVariables] public int OffsetX;
+    [ViewVariables] public int OffsetY;
+
     [ViewVariables] public string PendingExplosionType = string.Empty;
     [ViewVariables] public float PendingTotal;
     [ViewVariables] public float PendingSlope;
@@ -102,6 +103,9 @@ public sealed partial class BluespaceArtilleryLinkBufferComponent : Component
 {
     [ViewVariables]
     public EntityUid? Fusor;
+
+    [ViewVariables]
+    public EntityUid? Cannon;
 }
 
 [RegisterComponent]
@@ -114,10 +118,15 @@ public sealed partial class BluespaceArtilleryConsoleComponent : Component
     public EntProtoId CannonPrototype = "BluespaceArtilleryCannon";
 
     [DataField]
+    public int MaxCannons = 5;
+
+    [DataField]
+    public float LinkRange = 60f;
+
+    [DataField]
     public SoundSpecifier? ChargeSound;
 
-    [ViewVariables] public BsaStatus Status = BsaStatus.Unassembled;
-    [ViewVariables] public EntityUid? Cannon;
+    [ViewVariables] public List<EntityUid> Cannons = new();
 
     [ViewVariables] public TimeSpan NextUiUpdate;
 }

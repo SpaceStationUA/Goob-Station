@@ -29,7 +29,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
     private const int ScanlineStep = 3;
     private const int FontSize = 11;
 
-    // Fonts must cover Latin, Cyrillic, and the block cursor.
     private static readonly string[] FontCandidates =
     {
         "/Fonts/_Goobstation/NotoSansMono/NotoSansMono-Regular.ttf",
@@ -37,19 +36,33 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
     };
 
     public event Action? OnAssemble;
-    public event Action<NetEntity, BsaFireMode>? OnFireBeacon;
+
+    public event Action<NetEntity, NetEntity, BsaFireMode>? OnFireBeacon;
+
+    public event Action<NetEntity, int, int>? OnSetOffset;
 
     private readonly Font? _font;
+
+    private readonly Label _offsetX = new();
+    private readonly Label _offsetY = new();
+    private readonly List<CrtButton> _offsetButtons = new();
+    private BsaCannonEntry? _selEntry;
 
     private readonly Label _statusLabel = new();
     private readonly Label _cannonLabel = new();
     private readonly Label _cursor = new() { Text = "█" };
     private readonly ProgressBar _progress = new() { MinValue = 0, MaxValue = 1, MinHeight = 16, Visible = false };
-    private readonly CrtButton _assembleButton;
+    private readonly BoxContainer _tabRow = new() { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4 };
+    private readonly CrtButton _addTab;
+    private readonly Label _hintLabel = new() { Visible = false };
+
+    private readonly Dictionary<NetEntity, CrtButton> _tabs = new();
+
+    private NetEntity? _selected;
+    private int _knownCount = -1;
     private readonly BoxContainer _beaconList = new() { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4 };
     private readonly Label _noBeaconsLabel = new();
 
-    // Update rows in place to avoid losing clicks.
     private readonly Dictionary<NetEntity, BeaconRow> _rows = new();
 
     private BsaConsoleBoundUserInterfaceState? _last;
@@ -63,12 +76,12 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
     public BluespaceArtilleryWindow()
     {
         _font = LoadFont();
-        _assembleButton = new CrtButton(_font);
+        _addTab = new CrtButton(_font);
         _standardButton = new CrtButton(_font);
         _sniperButton = new CrtButton(_font);
 
         Title = T("bsa-ui-title");
-        MinSize = new Vector2(460, 540);
+        MinSize = new Vector2(880, 560);
 
         var screen = new Control();
         var panel = new PanelContainer
@@ -87,12 +100,32 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
             Margin = new Thickness(12),
             SeparationOverride = 6,
         };
-        panel.AddChild(root);
+        var outer = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
+        root.HorizontalExpand = true;
+        outer.AddChild(root);
+        outer.AddChild(new PanelContainer
+        {
+            PanelOverride = new StyleBoxFlat { BackgroundColor = PhosphorDim },
+            MinWidth = 1,
+            VerticalExpand = true,
+        });
+        outer.AddChild(BuildOffsetPanel());
+        panel.AddChild(outer);
 
         var header = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
         header.AddChild(Style(new Label { Text = "> " + T("bsa-ui-title") }, Phosphor));
         header.AddChild(Style(_cursor, Phosphor));
         root.AddChild(header);
+        root.AddChild(Rule());
+
+        _addTab.Text = "[ + ]";
+        _addTab.OnPressed += _ => OnAssemble?.Invoke();
+        _tabRow.AddChild(_addTab);
+        root.AddChild(_tabRow);
+
+        _hintLabel.Text = "  " + T("bsa-ui-assemble-hint");
+        Style(_hintLabel, PhosphorDim);
+        root.AddChild(_hintLabel);
         root.AddChild(Rule());
 
         Style(_statusLabel, Phosphor);
@@ -102,10 +135,6 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         root.AddChild(_statusLabel);
         root.AddChild(_progress);
         root.AddChild(_cannonLabel);
-
-        _assembleButton.Text = "[ " + T("bsa-ui-assemble") + " ]";
-        _assembleButton.OnPressed += _ => OnAssemble?.Invoke();
-        root.AddChild(_assembleButton);
 
         root.AddChild(Rule());
 
@@ -138,6 +167,93 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         UpdateFireButtonText();
     }
 
+    private Control BuildOffsetPanel()
+    {
+        var box = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            Margin = new Thickness(12),
+            SeparationOverride = 6,
+            SetWidth = 260,
+        };
+
+        box.AddChild(Style(new Label { Text = "[ " + T("bsa-ui-offset-header") + " ]" }, Phosphor));
+        box.AddChild(Rule());
+        box.AddChild(Style(new Label { Text = Wrap(T("bsa-ui-offset-desc", ("max", BsaOffset.Max)), 30) }, PhosphorDim));
+
+        AddOffsetAxis(box, _offsetX, true);
+        AddOffsetAxis(box, _offsetY, false);
+
+        var reset = new CrtButton(_font) { Text = "[ " + T("bsa-ui-offset-reset") + " ]" };
+        reset.OnPressed += _ =>
+        {
+            if (_selEntry is { } sel)
+            {
+                sel.OffsetX = 0;
+                sel.OffsetY = 0;
+                OnSetOffset?.Invoke(sel.Cannon, 0, 0);
+                Refresh();
+            }
+        };
+        _offsetButtons.Add(reset);
+        box.AddChild(reset);
+
+        return box;
+    }
+
+    private void AddOffsetAxis(BoxContainer box, Label value, bool isX)
+    {
+        Style(value, Phosphor);
+        box.AddChild(value);
+
+        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4 };
+        foreach (var delta in new[] { -5, -1, 1, 5 })
+        {
+            var d = delta;
+            var button = new CrtButton(_font) { Text = d > 0 ? $"[+{d}]" : $"[{d}]" };
+            button.OnPressed += _ => Nudge(isX, d);
+            _offsetButtons.Add(button);
+            row.AddChild(button);
+        }
+
+        box.AddChild(row);
+    }
+
+    private void Nudge(bool isX, int delta)
+    {
+        if (_selEntry is not { } sel)
+            return;
+
+        if (isX)
+            sel.OffsetX = Math.Clamp(sel.OffsetX + delta, -BsaOffset.Max, BsaOffset.Max);
+        else
+            sel.OffsetY = Math.Clamp(sel.OffsetY + delta, -BsaOffset.Max, BsaOffset.Max);
+
+        OnSetOffset?.Invoke(sel.Cannon, sel.OffsetX, sel.OffsetY);
+        Refresh();
+    }
+
+    private static string Wrap(string text, int width)
+    {
+        var lines = new List<string>();
+        var line = "  ";
+        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.Length + word.Length + 1 > width && line.Trim().Length > 0)
+            {
+                lines.Add(line);
+                line = "  ";
+            }
+
+            line += (line.Trim().Length > 0 ? " " : string.Empty) + word;
+        }
+
+        lines.Add(line);
+        return string.Join("\n", lines);
+    }
+
+    private static string Signed(int value) => value > 0 ? "+" + value : value.ToString();
+
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
@@ -153,17 +269,48 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
     public void UpdateState(BsaConsoleBoundUserInterfaceState state)
     {
         _last = state;
+        var count = state.Cannons.Count;
 
-        var statusText = state.Status switch
+        if (_knownCount >= 0 && count > _knownCount)
+            _selected = state.Cannons[count - 1].Cannon;
+
+        _knownCount = count;
+
+        BsaCannonEntry? sel = null;
+        foreach (var entry in state.Cannons)
+        {
+            if (_selected == entry.Cannon)
+                sel = entry;
+        }
+
+        if (sel == null && count > 0)
+        {
+            sel = state.Cannons[0];
+            _selected = sel.Cannon;
+            _armed = null;
+        }
+        else if (count == 0)
+        {
+            _selected = null;
+        }
+
+        _selEntry = sel;
+        UpdateTabs(state);
+        _addTab.Disabled = count >= state.MaxCannons;
+        _hintLabel.Visible = count == 0;
+
+        var status = sel?.Status ?? BsaStatus.Unassembled;
+
+        var statusText = status switch
         {
             BsaStatus.Unassembled => T("bsa-status-unassembled"),
             BsaStatus.Idle => T("bsa-status-idle"),
-            BsaStatus.Charging => T("bsa-status-charging", ("percent", (int) (state.ChargeProgress * 100))),
-            BsaStatus.Cooldown => T("bsa-status-cooldown", ("seconds", (int) MathF.Ceiling(state.CooldownRemaining))),
+            BsaStatus.Charging => T("bsa-status-charging", ("percent", (int) ((sel?.ChargeProgress ?? 0f) * 100))),
+            BsaStatus.Cooldown => T("bsa-status-cooldown", ("seconds", (int) MathF.Ceiling(sel?.CooldownRemaining ?? 0f))),
             _ => string.Empty,
         };
         _statusLabel.Text = "> " + T("bsa-ui-status", ("status", statusText));
-        _statusLabel.FontColorOverride = state.Status switch
+        _statusLabel.FontColorOverride = status switch
         {
             BsaStatus.Unassembled => Bad,
             BsaStatus.Charging => Warn,
@@ -171,27 +318,91 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
             _ => Phosphor,
         };
 
-        _progress.Visible = state.Status == BsaStatus.Charging;
-        _progress.Value = state.ChargeProgress;
+        _progress.Visible = status == BsaStatus.Charging;
+        _progress.Value = sel?.ChargeProgress ?? 0f;
 
-        _cannonLabel.Text = state.Status == BsaStatus.Unassembled
+        _cannonLabel.Text = sel == null
             ? string.Empty
             : "  " + T("bsa-ui-cannon",
-                ("x", state.CannonTile.X),
-                ("y", state.CannonTile.Y),
-                ("dir", Loc.GetString(DirectionKey(state.Direction))));
+                ("x", sel.CannonTile.X),
+                ("y", sel.CannonTile.Y),
+                ("dir", Loc.GetString(DirectionKey(sel.Direction))));
 
-        var idle = state.Status == BsaStatus.Idle;
+        var idle = status == BsaStatus.Idle;
 
-        // A pending "confirm" must not survive the cannon leaving the ready state (another console may have
-        // started the charge). Routine list updates while idle leave it alone.
         if (!idle)
             _armed = null;
 
-        _assembleButton.Disabled = state.Status != BsaStatus.Unassembled;
+        _offsetX.Text = "  " + T("bsa-ui-offset-x", ("value", Signed(sel?.OffsetX ?? 0)));
+        _offsetY.Text = "  " + T("bsa-ui-offset-y", ("value", Signed(sel?.OffsetY ?? 0)));
+        foreach (var button in _offsetButtons)
+        {
+            button.Disabled = !idle;
+        }
 
         UpdateFireButtonText();
         UpdateBeacons(state, idle);
+    }
+
+    private void UpdateTabs(BsaConsoleBoundUserInterfaceState state)
+    {
+        var seen = new HashSet<NetEntity>();
+        var index = 0;
+
+        foreach (var entry in state.Cannons)
+        {
+            seen.Add(entry.Cannon);
+
+            if (!_tabs.TryGetValue(entry.Cannon, out var tab))
+            {
+                var id = entry.Cannon;
+                tab = new CrtButton(_font) { HorizontalExpand = true };
+                tab.OnPressed += _ => SelectTab(id);
+                _tabs[id] = tab;
+                _tabRow.AddChild(tab);
+            }
+
+            tab.SetPositionInParent(index);
+            index++;
+
+            var selected = _selected == entry.Cannon;
+            var label = T("bsa-ui-tab", ("n", index));
+            var text = selected ? "[>" + label + "<]" : "[ " + label + " ]";
+            if (tab.Text != text)
+                tab.Text = text;
+
+            tab.Accent = entry.Status switch
+            {
+                BsaStatus.Charging => Warn,
+                BsaStatus.Cooldown => selected ? PhosphorDim : PhosphorOff,
+                _ => selected ? Phosphor : PhosphorDim,
+            };
+        }
+
+        var gone = new List<NetEntity>();
+        foreach (var key in _tabs.Keys)
+        {
+            if (!seen.Contains(key))
+                gone.Add(key);
+        }
+
+        foreach (var key in gone)
+        {
+            _tabRow.RemoveChild(_tabs[key]);
+            _tabs.Remove(key);
+        }
+
+        _addTab.SetPositionInParent(index);
+    }
+
+    private void SelectTab(NetEntity cannon)
+    {
+        if (_selected == cannon)
+            return;
+
+        _selected = cannon;
+        _armed = null;
+        Refresh();
     }
 
     private static string BeaconKey(NetEntity entity) => $"beacon:{entity}";
@@ -208,7 +419,8 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
             if (_armed == key)
             {
                 _armed = null;
-                OnFireBeacon?.Invoke(entity, _mode);
+                if (_selected is { } cannon)
+                    OnFireBeacon?.Invoke(cannon, entity, _mode);
             }
             else
             {
@@ -382,14 +594,11 @@ public sealed class BluespaceArtilleryWindow : DefaultWindow
         }
     }
 
-    // Disable stylesheet tint to prevent text from blending into the background.
     private sealed class CrtButton : Button
     {
         private readonly Font? _buttonFont;
         private Color _accent = Phosphor;
 
-        // The base ContainerButton constructor calls DrawModeChanged() before our fields and the
-        // Label exist, so styling is skipped until the constructor below has run.
         private bool _ready;
 
         public CrtButton(Font? font)

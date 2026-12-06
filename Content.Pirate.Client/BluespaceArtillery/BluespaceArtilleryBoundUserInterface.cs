@@ -22,7 +22,8 @@ public sealed class BluespaceArtilleryBoundUserInterface : BoundUserInterface
 
         _window = this.CreateWindow<BluespaceArtilleryWindow>();
         _window.OnAssemble += () => SendMessage(new BsaAssembleMessage());
-        _window.OnFireBeacon += (target, mode) => SendMessage(new BsaFireBeaconMessage(target, mode));
+        _window.OnSetOffset += (cannon, x, y) => SendMessage(new BsaSetOffsetMessage(cannon, x, y));
+        _window.OnFireBeacon += (cannon, target, mode) => SendMessage(new BsaFireBeaconMessage(cannon, target, mode));
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

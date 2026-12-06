@@ -5,15 +5,19 @@ using Content.Goobstation.Shared.GPS.Components;
 using Content.Pirate.Shared.BluespaceArtillery;
 using Content.Server.Chat.Systems;
 using Content.Server.Explosion.EntitySystems;
+
 using Content.Server.Power.Components;
+using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Construction.Components;
 using Content.Shared.Database;
+using Content.Shared.Emag.Systems;
 using Content.Shared.Ghost;
 using Content.Shared.Item;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
+using Content.Shared.Tools;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
@@ -25,13 +29,15 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Pirate.Server.BluespaceArtillery;
 
-public sealed class BluespaceArtillerySystem : EntitySystem
+public sealed partial class BluespaceArtillerySystem : EntitySystem
 {
     [Dependency] private AccessReaderSystem _access = default!;
+    [Dependency] private EmagSystem _emag = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
@@ -45,6 +51,8 @@ public sealed class BluespaceArtillerySystem : EntitySystem
     [Dependency] private SharedToolSystem _tool = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
+
+    private static readonly ProtoId<ToolQualityPrototype> PulsingQuality = "Pulsing";
 
     private static readonly TimeSpan UiRefresh = TimeSpan.FromMilliseconds(500);
 
@@ -60,10 +68,10 @@ public sealed class BluespaceArtillerySystem : EntitySystem
 
     private const int MuzzleDistance = 7;
 
-    private const int MaxBeamTiles = 2000; // safety cap only: the beam runs to the edge of the grid
+    private const int MaxBeamTiles = 2000;
 
-    private const string SplashEast = "BluespaceArtillerySplashEast";
-    private const string SplashWest = "BluespaceArtillerySplashWest";
+    private const int SpaceBeamTiles = 80;
+
     private const string BeamProto = "BluespaceArtilleryBeam";
     private const string HolofanProto = "HoloFan";
     private const string ImpactProto = "BluespaceArtilleryImpact";
@@ -73,18 +81,21 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<BluespaceArtilleryPartComponent, InteractUsingEvent>(OnPartInteractUsing);
+        SubscribeLocalEvent<BluespaceArtilleryCannonComponent, InteractUsingEvent>(OnCannonInteractUsing);
+        SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, InteractUsingEvent>(OnConsoleInteractUsing);
+        SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, GotEmaggedEvent>(OnConsoleEmagged);
 
         SubscribeLocalEvent<BluespaceArtilleryCannonComponent, MapInitEvent>(OnCannonMapInit);
         SubscribeLocalEvent<BluespaceArtilleryCannonComponent, ComponentShutdown>(OnCannonShutdown);
         SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BoundUIOpenedEvent>(OnUiOpened);
-        SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, ComponentShutdown>(OnConsoleShutdown);
         SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaAssembleMessage>(OnAssemble);
         SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaFireBeaconMessage>(OnFireBeacon);
+        SubscribeLocalEvent<BluespaceArtilleryConsoleComponent, BsaSetOffsetMessage>(OnSetOffset);
     }
 
     private void OnPartInteractUsing(EntityUid uid, BluespaceArtilleryPartComponent part, InteractUsingEvent args)
     {
-        if (args.Handled || !_tool.HasQuality(args.Used, "Pulsing"))
+        if (args.Handled || !_tool.HasQuality(args.Used, PulsingQuality))
             return;
 
         args.Handled = true;
@@ -108,14 +119,91 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         Popup(uid, args.User, "bsa-link-done");
     }
 
-    private void OnUiOpened(EntityUid uid, BluespaceArtilleryConsoleComponent console, BoundUIOpenedEvent args)
+    private void OnCannonInteractUsing(EntityUid uid, BluespaceArtilleryCannonComponent cannon, InteractUsingEvent args)
     {
+        if (args.Handled || !_tool.HasQuality(args.Used, PulsingQuality))
+            return;
+
+        args.Handled = true;
+
+        var buffer = EnsureComp<BluespaceArtilleryLinkBufferComponent>(args.Used);
+        buffer.Cannon = uid;
+        Popup(uid, args.User, "bsa-link-cannon-buffered");
+    }
+
+    private void OnConsoleInteractUsing(EntityUid uid, BluespaceArtilleryConsoleComponent console, InteractUsingEvent args)
+    {
+        if (args.Handled || !_tool.HasQuality(args.Used, PulsingQuality))
+            return;
+
+        if (!TryComp<BluespaceArtilleryLinkBufferComponent>(args.Used, out var buffer) ||
+            buffer.Cannon is not { } cannon)
+        {
+            return;
+        }
+
+        args.Handled = true;
+
+        if (!IsValidCannon(cannon))
+        {
+            buffer.Cannon = null;
+            Popup(uid, args.User, "bsa-link-cannon-no-buffer");
+            return;
+        }
+
+        if (!_access.IsAllowed(args.User, uid))
+        {
+            Popup(uid, args.User, "bsa-error-access-denied");
+            return;
+        }
+
+        if (console.Cannons.Remove(cannon))
+        {
+            Popup(uid, args.User, "bsa-link-cannon-removed");
+            UpdateUi(uid, console, force: true);
+            return;
+        }
+
+        var consoleXform = Transform(uid);
+        var cannonXform = Transform(cannon);
+        if (consoleXform.GridUid == null || consoleXform.GridUid != cannonXform.GridUid ||
+            (consoleXform.LocalPosition - cannonXform.LocalPosition).Length() > console.LinkRange)
+        {
+            Popup(uid, args.User, "bsa-link-cannon-far");
+            return;
+        }
+
+        if (console.Cannons.Count >= console.MaxCannons)
+        {
+            Popup(uid, args.User, "bsa-link-cannon-limit");
+            return;
+        }
+
+        console.Cannons.Add(cannon);
+        Popup(uid, args.User, "bsa-link-cannon-done");
         UpdateUi(uid, console, force: true);
     }
 
-    private void OnConsoleShutdown(EntityUid uid, BluespaceArtilleryConsoleComponent console, ComponentShutdown args)
+    private void OnConsoleEmagged(EntityUid uid, BluespaceArtilleryConsoleComponent console, ref GotEmaggedEvent args)
     {
-        Unbind(uid, console, notify: false, updateUi: false);
+        if (!_emag.CompareFlag(args.Type, EmagType.Interaction))
+            return;
+
+        if (!TryComp<AccessReaderComponent>(uid, out var reader) || !reader.Enabled)
+            return;
+
+        _access.SetActive((uid, reader), false);
+        args.Handled = true;
+    }
+
+    private bool IsLinkedTo(BluespaceArtilleryConsoleComponent console, EntityUid cannon)
+    {
+        return console.Cannons.Contains(cannon);
+    }
+
+    private void OnUiOpened(EntityUid uid, BluespaceArtilleryConsoleComponent console, BoundUIOpenedEvent args)
+    {
+        UpdateUi(uid, console, force: true);
     }
 
     private void OnCannonShutdown(EntityUid uid, BluespaceArtilleryCannonComponent comp, ComponentShutdown args)
@@ -134,17 +222,19 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             return;
         }
 
-        if (console.Status != BsaStatus.Unassembled)
+        console.Cannons.RemoveAll(c => !IsValidCannon(c));
+
+        if (console.Cannons.Count >= console.MaxCannons)
+        {
+            Popup(uid, user, "bsa-error-max-cannons");
             return;
+        }
 
         if (!TryFindParts(uid, console, out var gen, out var fus, out var bore, out var dir, out var error))
         {
             if (TryFindExistingCannon(uid, console, out var existing))
             {
-                console.Cannon = existing;
-                console.Status = TryComp<BluespaceArtilleryCannonComponent>(existing, out var existingComp)
-                    ? existingComp.Phase
-                    : BsaStatus.Idle;
+                console.Cannons.Add(existing);
                 _popup.PopupEntity(Loc.GetString("bsa-assembled"), uid, user);
                 UpdateUi(uid, console, force: true);
                 return;
@@ -173,11 +263,10 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         cannonComp.Direction = dir;
         _appearance.SetData(cannon, BsaCannonVisuals.Facing, dir.X > 0 ? BsaFacing.East : BsaFacing.West);
 
-        console.Cannon = cannon;
-        console.Status = BsaStatus.Idle;
+        console.Cannons.Add(cannon);
 
         _popup.PopupEntity(Loc.GetString("bsa-assembled"), uid, user);
-        UpdateUi(uid, console);
+        UpdateUi(uid, console, force: true);
     }
 
     private void OnCannonMapInit(EntityUid uid, BluespaceArtilleryCannonComponent comp, MapInitEvent args)
@@ -191,6 +280,7 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         if (xform.GridUid is { } grid)
         {
             var local = xform.LocalPosition;
+
             comp.OriginTile = new Vector2i((int) MathF.Floor(local.X) - comp.Direction.X, (int) MathF.Floor(local.Y));
 
             RemComp<AnchorableComponent>(uid);
@@ -201,19 +291,41 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         _appearance.SetData(uid, BsaCannonVisuals.Facing, comp.Direction.X > 0 ? BsaFacing.East : BsaFacing.West);
     }
 
+    private void OnSetOffset(EntityUid uid, BluespaceArtilleryConsoleComponent console, BsaSetOffsetMessage args)
+    {
+        var user = args.Actor;
+        var cannon = GetEntity(args.Cannon);
+
+        if (!_access.IsAllowed(user, uid))
+        {
+            Popup(uid, user, "bsa-error-access-denied");
+            return;
+        }
+
+        if (!IsValidCannon(cannon) || !IsLinkedTo(console, cannon) ||
+            !TryComp<BluespaceArtilleryCannonComponent>(cannon, out var comp) ||
+            comp.Phase != BsaStatus.Idle)
+        {
+            Popup(uid, user, "bsa-error-not-ready");
+            return;
+        }
+
+        comp.OffsetX = Math.Clamp(args.X, -BsaOffset.Max, BsaOffset.Max);
+        comp.OffsetY = Math.Clamp(args.Y, -BsaOffset.Max, BsaOffset.Max);
+        RefreshConsoles(cannon);
+    }
+
     private void OnFireBeacon(EntityUid uid, BluespaceArtilleryConsoleComponent console, BsaFireBeaconMessage args)
     {
         var user = args.Actor;
 
-        // The client only sends an entity id; the server decides whether it is a valid target right now
-        // (a locator, or a GPS whose Visibility is on).
         if (!TryResolveTarget(GetEntity(args.Target), out var label, out var target))
         {
             Popup(uid, user, "bsa-error-bad-target");
             return;
         }
 
-        StartCharge(uid, console, user, target, label, args.Mode);
+        StartCharge(uid, console, GetEntity(args.Cannon), user, target, label, args.Mode);
     }
 
     private bool TryResolveTarget(EntityUid target, out string label, out MapCoordinates coordinates)
@@ -255,6 +367,9 @@ public sealed class BluespaceArtillerySystem : EntitySystem
                 continue;
 
             if ((xform.LocalPosition - consoleXform.LocalPosition).Length() > comp.AssembleRange)
+                continue;
+
+            if (comp.Cannons.Contains(uid))
                 continue;
 
             cannon = uid;
@@ -412,35 +527,20 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         return cannon is { } e && !TerminatingOrDeleted(e) && HasComp<BluespaceArtilleryCannonComponent>(e);
     }
 
-    private void Unbind(EntityUid uid, BluespaceArtilleryConsoleComponent console, bool notify, bool updateUi)
-    {
-        console.Cannon = null;
-        console.Status = BsaStatus.Unassembled;
-
-        if (notify)
-            _popup.PopupEntity(Loc.GetString("bsa-disassembled"), uid);
-
-        if (updateUi)
-            UpdateUi(uid, console);
-    }
-
     private void RefreshConsoles(EntityUid cannon)
     {
-        var phase = TryComp<BluespaceArtilleryCannonComponent>(cannon, out var comp) ? comp.Phase : BsaStatus.Idle;
         var query = EntityQueryEnumerator<BluespaceArtilleryConsoleComponent>();
         while (query.MoveNext(out var uid, out var console))
         {
-            if (console.Cannon != cannon)
-                continue;
-
-            console.Status = phase;
-            UpdateUi(uid, console);
+            if (IsLinkedTo(console, cannon))
+                UpdateUi(uid, console);
         }
     }
 
     private void StartCharge(
         EntityUid uid,
         BluespaceArtilleryConsoleComponent console,
+        EntityUid cannon,
         EntityUid user,
         MapCoordinates target,
         string label,
@@ -458,23 +558,20 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             return;
         }
 
-        if (!IsValidCannon(console.Cannon) ||
-            !TryComp<BluespaceArtilleryCannonComponent>(console.Cannon, out var cannonComp) ||
+        if (!IsValidCannon(cannon) || !IsLinkedTo(console, cannon) ||
+            !TryComp<BluespaceArtilleryCannonComponent>(cannon, out var cannonComp) ||
             cannonComp.Phase != BsaStatus.Idle)
         {
             Popup(uid, user, "bsa-error-not-ready");
             return;
         }
 
-        var cannon = console.Cannon!.Value;
         if (!TryComp<ApcPowerReceiverComponent>(cannon, out var receiver) || !receiver.Powered)
         {
             Popup(uid, user, "bsa-error-cannon-no-power");
             return;
         }
 
-        // Validate the explosion settings before any charge is spent: QueueExplosion silently does nothing
-        // for a non-positive intensity or slope, which would burn the shot with no blast.
         var sniper = mode == BsaFireMode.Sniper;
         var total = _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperTotalIntensity : BluespaceArtilleryCVars.ExplosionTotalIntensity);
         var slope = _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperSlope : BluespaceArtilleryCVars.ExplosionSlope);
@@ -484,6 +581,11 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             Popup(uid, user, "bsa-error-bad-config");
             return;
         }
+
+        var gridRot = Transform(cannon).GridUid is { } cannonGrid ? _xform.GetWorldRotation(cannonGrid) : Angle.Zero;
+        target = new MapCoordinates(
+            target.Position + gridRot.RotateVec(new Vector2(cannonComp.OffsetX, cannonComp.OffsetY)),
+            target.MapId);
 
         var cur = _timing.CurTime;
         cannonComp.PendingTarget = target;
@@ -507,7 +609,7 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         cannonComp.ChargeAudio = played?.Entity;
 
         _adminLog.Add(LogType.Explosion, LogImpact.Extreme,
-            $"{ToPrettyString(user):user} started charging the Novaliss Cannon {ToPrettyString(cannon):cannon} from {ToPrettyString(uid):console}, target {label} at {target}, mode {mode}");
+            $"{ToPrettyString(user):user} started charging the Novaliss Cannon {ToPrettyString(cannon):cannon} from {ToPrettyString(uid):console}, target {label} at {target} (offset {cannonComp.OffsetX}, {cannonComp.OffsetY}), mode {mode}");
 
         if (_cfg.GetCVar(BluespaceArtilleryCVars.Announce))
         {
@@ -547,7 +649,7 @@ public sealed class BluespaceArtillerySystem : EntitySystem
 
         RestoreLoad(cannon, comp);
 
-        comp.ChargeAudio = null; // let the sound play out its tail
+        comp.ChargeAudio = null;
         comp.BeamFired = false;
         comp.PendingTarget = null;
         comp.PendingUser = null;
@@ -594,27 +696,59 @@ public sealed class BluespaceArtillerySystem : EntitySystem
 
         var dirX = comp.Direction.X >= 0 ? 1 : -1;
         var muzzleTile = comp.OriginTile + new Vector2i(dirX * MuzzleDistance, 0);
-        SpawnAtPosition(dirX > 0 ? SplashEast : SplashWest, TileCenter(grid, muzzleTile, comp.BeamOffsetY));
 
         var aabb = gridComp.LocalAABB;
-        var beamTiles = new List<Vector2>();
+        var gridBeam = new List<Vector2>();
+        var spaceBeam = new List<Vector2>();
+        var pastEdge = 0;
         for (var i = 1; i <= MaxBeamTiles; i++)
         {
             var tile = muzzleTile + new Vector2i(dirX * i, 0);
             var local = new Vector2(tile.X + 0.5f, tile.Y + 0.5f);
-            if (!aabb.Contains(local))
+
+            if (aabb.Contains(local))
+            {
+                gridBeam.Add(local);
+                continue;
+            }
+
+            if (++pastEdge > SpaceBeamTiles)
                 break;
 
-            beamTiles.Add(local + new Vector2(0f, comp.BeamOffsetY));
+            spaceBeam.Add(local);
         }
 
-        DisintegrateAlongBeam(grid, cannon, beamTiles);
+        DisintegrateAlongBeam(grid, cannon, gridBeam);
 
-        foreach (var local in beamTiles)
+        var gridRot = _xform.GetWorldRotation(grid);
+        var offset = new Vector2(0f, comp.BeamOffsetY);
+
+        foreach (var local in gridBeam)
         {
-            var beam = SpawnAtPosition(BeamProto, new EntityCoordinates(grid, local));
-            _xform.SetLocalRotation(beam, Angle.FromDegrees(90));
+            SpawnBeamPiece(grid, gridComp, local, offset, gridRot);
         }
+
+        foreach (var local in spaceBeam)
+        {
+            SpawnBeamPiece(grid, gridComp, local, offset, gridRot);
+        }
+    }
+
+    private void SpawnBeamPiece(EntityUid grid, MapGridComponent gridComp, Vector2 localTileCenter, Vector2 offset, Angle gridRot)
+    {
+        var tile = new Vector2i((int) MathF.Floor(localTileCenter.X), (int) MathF.Floor(localTileCenter.Y));
+        var onFloor = _map.TryGetTileRef(grid, gridComp, tile, out var tileRef) && !tileRef.Tile.IsEmpty;
+        var coords = new EntityCoordinates(grid, localTileCenter + offset);
+
+        if (onFloor)
+        {
+            SpawnAtPosition(BeamProto, coords);
+            return;
+        }
+
+        var map = _xform.ToMapCoordinates(coords);
+        var spaceBeam = Spawn(BeamProto, map);
+        _xform.SetWorldRotation(spaceBeam, gridRot);
     }
 
     private void DisintegrateAlongBeam(EntityUid grid, EntityUid cannon, List<Vector2> tiles)
@@ -648,11 +782,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         }
     }
 
-    private static EntityCoordinates TileCenter(EntityUid grid, Vector2i tile, float offsetY = 0f)
-    {
-        return new EntityCoordinates(grid, new Vector2(tile.X + 0.5f, tile.Y + 0.5f + offsetY));
-    }
-
     private void RestoreLoad(EntityUid cannon, BluespaceArtilleryCannonComponent comp)
     {
         if (TryComp<ApcPowerReceiverComponent>(cannon, out var receiver) && comp.BaseLoad > 0f)
@@ -679,7 +808,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
                         break;
                     }
 
-                    // The grace period counts from the start of the outage, not from the start of the charge.
                     if (powered)
                     {
                         comp.PowerLostAt = null;
@@ -688,7 +816,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
                     {
                         comp.PowerLostAt ??= cur;
 
-                        // Once the beam is out the shot is committed, power or not.
                         if (!comp.BeamFired && cur - comp.PowerLostAt.Value > PowerGrace)
                         {
                             AbortCharge(cannon, comp, "bsa-fizzle-no-power");
@@ -723,23 +850,23 @@ public sealed class BluespaceArtillerySystem : EntitySystem
         var query = EntityQueryEnumerator<BluespaceArtilleryConsoleComponent>();
         while (query.MoveNext(out var uid, out var console))
         {
-            if (console.Status == BsaStatus.Unassembled)
+            if (console.Cannons.Count == 0)
                 continue;
 
-            if (!IsValidCannon(console.Cannon))
-            {
-                Unbind(uid, console, notify: true, updateUi: true);
-                continue;
-            }
-
-            if (TryComp<BluespaceArtilleryCannonComponent>(console.Cannon, out var linked))
-                console.Status = linked.Phase;
+            if (console.Cannons.RemoveAll(c => !IsValidCannon(c)) > 0)
+                UpdateUi(uid, console);
 
             if (cur >= console.NextUiUpdate)
             {
                 if (_ui.IsUiOpen(uid, BsaUiKey.Key))
                 {
-                    var busy = console.Status is BsaStatus.Charging or BsaStatus.Cooldown;
+                    var busy = false;
+                    foreach (var other in console.Cannons)
+                    {
+                        if (Comp<BluespaceArtilleryCannonComponent>(other).Phase != BsaStatus.Idle)
+                            busy = true;
+                    }
+
                     console.NextUiUpdate = cur + (busy ? UiRefresh : IdleUiRefresh);
                     UpdateUi(uid, console, force: true);
                 }
@@ -753,24 +880,34 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             return;
 
         var cur = _timing.CurTime;
-        var state = new BsaConsoleBoundUserInterfaceState { Status = console.Status };
+        var state = new BsaConsoleBoundUserInterfaceState { MaxCannons = console.MaxCannons };
 
-        TryComp<BluespaceArtilleryCannonComponent>(console.Cannon, out var cannonComp);
-
-        if (cannonComp != null && console.Status == BsaStatus.Charging)
+        foreach (var cannon in console.Cannons)
         {
-            var total = (cannonComp.ChargeEnd - cannonComp.ChargeStart).TotalSeconds;
-            var elapsed = (cur - cannonComp.ChargeStart).TotalSeconds;
-            state.ChargeProgress = total <= 0 ? 1f : (float) Math.Clamp(elapsed / total, 0, 1);
-        }
+            if (!TryComp<BluespaceArtilleryCannonComponent>(cannon, out var comp) || TerminatingOrDeleted(cannon))
+                continue;
 
-        if (cannonComp != null && console.Status == BsaStatus.Cooldown)
-            state.CooldownRemaining = (float) Math.Max(0, (cannonComp.CooldownEnd - cur).TotalSeconds);
+            var entry = new BsaCannonEntry
+            {
+                Cannon = GetNetEntity(cannon),
+                Status = comp.Phase,
+                CannonTile = comp.OriginTile,
+                OffsetX = comp.OffsetX,
+                OffsetY = comp.OffsetY,
+                Direction = comp.Direction,
+            };
 
-        if (cannonComp != null)
-        {
-            state.CannonTile = cannonComp.OriginTile;
-            state.Direction = cannonComp.Direction;
+            if (comp.Phase == BsaStatus.Charging)
+            {
+                var total = (comp.ChargeEnd - comp.ChargeStart).TotalSeconds;
+                var elapsed = (cur - comp.ChargeStart).TotalSeconds;
+                entry.ChargeProgress = total <= 0 ? 1f : (float) Math.Clamp(elapsed / total, 0, 1);
+            }
+
+            if (comp.Phase == BsaStatus.Cooldown)
+                entry.CooldownRemaining = (float) Math.Max(0, (comp.CooldownEnd - cur).TotalSeconds);
+
+            state.Cannons.Add(entry);
         }
 
         AddTargets(state);
@@ -794,7 +931,6 @@ public sealed class BluespaceArtillerySystem : EntitySystem
             AddTarget(state, seen, gpsUid);
         }
 
-        // A stable order keeps the rows from jumping around in the window.
         state.Beacons.Sort((a, b) => string.Compare(a.Label, b.Label, StringComparison.CurrentCultureIgnoreCase));
     }
 

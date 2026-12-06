@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+using System.Collections.Generic;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 using Robust.Shared.Serialization;
@@ -9,6 +10,11 @@ namespace Content.Pirate.Shared.BluespaceArtillery;
 public enum BsaUiKey : byte
 {
     Key,
+}
+
+public static class BsaOffset
+{
+    public const int Max = 20;
 }
 
 [Serializable, NetSerializable]
@@ -34,13 +40,23 @@ public sealed class BsaBeaconEntry
 }
 
 [Serializable, NetSerializable]
+public sealed class BsaCannonEntry
+{
+    public NetEntity Cannon;
+    public BsaStatus Status;
+    public float ChargeProgress;
+    public float CooldownRemaining;
+    public Vector2i CannonTile;
+    public Vector2i Direction;
+    public int OffsetX;
+    public int OffsetY;
+}
+
+[Serializable, NetSerializable]
 public sealed class BsaConsoleBoundUserInterfaceState : BoundUserInterfaceState
 {
-    public BsaStatus Status;
-    public float ChargeProgress;       // 0..1
-    public float CooldownRemaining;
-    public Vector2i CannonTile;        // fusor tile, grid-local
-    public Vector2i Direction;         // cardinal unit vector, grid-local
+    public List<BsaCannonEntry> Cannons = new();
+    public int MaxCannons;
     public List<BsaBeaconEntry> Beacons = new();
 }
 
@@ -52,12 +68,29 @@ public sealed class BsaAssembleMessage : BoundUserInterfaceMessage
 [Serializable, NetSerializable]
 public sealed class BsaFireBeaconMessage : BoundUserInterfaceMessage
 {
+    public NetEntity Cannon;
     public NetEntity Target;
     public BsaFireMode Mode;
 
-    public BsaFireBeaconMessage(NetEntity target, BsaFireMode mode)
+    public BsaFireBeaconMessage(NetEntity cannon, NetEntity target, BsaFireMode mode)
     {
+        Cannon = cannon;
         Target = target;
         Mode = mode;
+    }
+}
+
+[Serializable, NetSerializable]
+public sealed class BsaSetOffsetMessage : BoundUserInterfaceMessage
+{
+    public NetEntity Cannon;
+    public int X;
+    public int Y;
+
+    public BsaSetOffsetMessage(NetEntity cannon, int x, int y)
+    {
+        Cannon = cannon;
+        X = x;
+        Y = y;
     }
 }

@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sprites/animations: tgstation (CC BY-SA 3.0), see the meta.json of each RSI.
 
 - type: entity
   id: BluespaceArtilleryPartBase
@@ -88,7 +87,7 @@
       bsa_body:
         shape:
           !type:PhysShapeAabb
-          bounds: "-5.5,-1.5,5.5,1.5"
+          bounds: "-5.5,-0.5,5.5,0.5"
         density: 1000
         mask:
         - MachineMask
@@ -100,7 +99,7 @@
     thresholds: []
   - type: BluespaceArtilleryCannon
     chargingLoad: 30000
-    impactDelay: 3 # Keep equal to the beam TimedDespawn lifetime.
+    impactDelay: 3
     beamOffsetY: 0.4
 
 - type: entity
@@ -110,8 +109,6 @@
   components:
   - type: BluespaceArtilleryCannon
     direction: -1, 0
-
-# BaseComputer visualizers require the inherited layer keys.
 
 - type: entity
   id: ComputerBluespaceArtillery
@@ -248,30 +245,6 @@
     lifetime: 5
 
 - type: entity
-  id: BluespaceArtillerySplashEast
-  parent: BluespaceArtilleryEffectBase
-  name: Novaliss Cannon muzzle flash
-  components:
-  - type: Sprite
-    sprite: _Pirate/Structures/Machines/BSA/bsa_splash.rsi
-    noRot: true
-    layers:
-    - state: beam_splash_e
-      shader: unshaded
-
-- type: entity
-  id: BluespaceArtillerySplashWest
-  parent: BluespaceArtilleryEffectBase
-  name: Novaliss Cannon muzzle flash
-  components:
-  - type: Sprite
-    sprite: _Pirate/Structures/Machines/BSA/bsa_splash.rsi
-    noRot: true
-    layers:
-    - state: beam_splash_w
-      shader: unshaded
-
-- type: entity
   id: BluespaceArtilleryBeam
   parent: BluespaceArtilleryEffectBase
   name: Novaliss Cannon beam
@@ -280,11 +253,11 @@
     sprite: _Pirate/Structures/Machines/BSA/bsa_beam.rsi
     layers:
     - state: bsa_beam
+      rotation: 90
       shader: unshaded
   - type: TimedDespawn
     lifetime: 3
 
-# Shift the impact sprite up to align its blast with the target tile.
 - type: entity
   id: BluespaceArtilleryImpact
   parent: BluespaceArtilleryEffectBase

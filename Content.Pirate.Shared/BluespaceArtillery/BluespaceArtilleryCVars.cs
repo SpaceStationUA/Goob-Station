@@ -9,7 +9,6 @@ public sealed class BluespaceArtilleryCVars
     public static readonly CVarDef<bool> Enabled =
         CVarDef.Create("bsa.enabled", true, CVar.SERVERONLY);
 
-    // Keep the charge time aligned with the sound peak.
     public static readonly CVarDef<float> ChargeTime =
         CVarDef.Create("bsa.charge_time", 14.7f, CVar.SERVERONLY);
 
@@ -31,7 +30,6 @@ public sealed class BluespaceArtilleryCVars
     public static readonly CVarDef<bool> Announce =
         CVarDef.Create("bsa.announce", true, CVar.SERVERONLY);
 
-    // Sniper mode: a real explosion with a huge peak and a very steep falloff so it covers only a few tiles.
     public static readonly CVarDef<float> SniperTotalIntensity =
         CVarDef.Create("bsa.sniper_total_intensity", 15000f, CVar.SERVERONLY);
 
