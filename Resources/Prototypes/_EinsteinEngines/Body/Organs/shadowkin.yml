@@ -64,6 +64,17 @@
     - state: core
   # Pirate: psionic core organ; its damage state drives psionics and price, see ShadowkinCoreSystem.
   - type: ShadowkinCore
+    damaged: true # Pirate: living shadowkins use OrganShadowkinCoreUndamaged.
+  - type: StaticPrice
+    price: 200 # Pirate
+
+- type: entity # Pirate
+  id: OrganShadowkinCoreUndamaged
+  parent: OrganShadowkinCore
+  suffix: Undamaged
+  components:
+  - type: ShadowkinCore
+    damaged: false
   - type: StaticPrice
     price: 50000
 
