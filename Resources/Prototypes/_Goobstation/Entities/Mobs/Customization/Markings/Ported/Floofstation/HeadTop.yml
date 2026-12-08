@@ -116,7 +116,7 @@
   id: EarsBat
   bodyPart: HeadTop
   markingCategory: HeadTop
-  speciesRestriction: [Shadowkin, Vulpkanin]
+  speciesRestriction: [Vulpkanin] # [ Shadowkin ] # Pirate
   sprites:
   - sprite: _Goobstation/Mobs/Customization/Ported/Floofstation/_Floof/Mobs/Customization/skyratears.rsi
     state: m_ears_bat_ADJ_primary
@@ -173,7 +173,7 @@
   id: EarsCatNormal
   bodyPart: HeadTop
   markingCategory: HeadTop
-  speciesRestriction: [Felinid, Human, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Human, Tajaran] # [ Shadowkin ] # Pirate
   colorLinks:
     m_ears_catnormal_ADJ_primary: m_ears_catnormal_FRONT_primary
     m_ears_catnormal_ADJ_secondary: m_ears_catnormal_FRONT_secondary

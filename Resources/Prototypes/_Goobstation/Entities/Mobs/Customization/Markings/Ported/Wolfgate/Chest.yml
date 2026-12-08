@@ -349,7 +349,7 @@
   id: WFMeridianMarkingFloofChest
   bodyPart: Chest
   markingCategory: Chest
-  speciesRestriction: [Rodentia, Shadowkin, Tajaran, Vulpkanin]
+  speciesRestriction: [Rodentia, Tajaran, Vulpkanin] # [ Shadowkin ] # Pirate
   coloring:
     default:
       type:
