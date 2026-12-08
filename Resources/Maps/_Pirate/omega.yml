@@ -4,7 +4,7 @@ meta:
   engineVersion: 297.0.1
   forkId: ""
   forkVersion: ""
-  time: 12/08/2026 15:16:57
+  time: 12/08/2026 18:31:27
   entityCount: 14302
 maps:
 - 1
@@ -6818,26 +6818,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -17.5,18.5
-  - uid: 112
-    components:
-    - type: Transform
-      parent: 2
-      pos: -24.5,14.5
-  - uid: 113
-    components:
-    - type: Transform
-      parent: 2
-      pos: -27.5,14.5
-  - uid: 114
-    components:
-    - type: Transform
-      parent: 2
-      pos: -27.5,13.5
-  - uid: 115
-    components:
-    - type: Transform
-      parent: 2
-      pos: -24.5,13.5
 - proto: AirlockCaptainGlassLocked
   entities:
   - uid: 116
@@ -7970,12 +7950,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 8.5,-1.5
-    - type: Door
-      state: Opening
-      secondsUntilStateChange: -5738.553
-    - type: DeviceLinkSource
-      lastSignals:
-        DoorStatus: True
   - uid: 287
     components:
     - type: Transform
@@ -8197,20 +8171,12 @@ entities:
     components:
     - type: Transform
       parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -7.5,-22.5
-    - type: Door
-      state: Opening
-      secondsUntilStateChange: -26196.07
-    - type: DeviceLinkSource
-      lastSignals:
-        DoorStatus: True
+      pos: -7.5,-21.5
   - uid: 330
     components:
     - type: Transform
       parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -7.5,-21.5
+      pos: -7.5,-22.5
 - proto: AirlockMedicalGlassLocked
   entities:
   - uid: 331
@@ -8407,6 +8373,26 @@ entities:
       pos: 8.5,-31.5
 - proto: AirlockSecurityGlassLocked
   entities:
+  - uid: 112
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,13.5
+  - uid: 113
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,14.5
+  - uid: 114
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,13.5
+  - uid: 115
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,14.5
   - uid: 363
     components:
     - type: Transform
@@ -8432,6 +8418,8 @@ entities:
     - type: Transform
       parent: 2
       pos: -32.5,18.5
+    - type: AccessReader
+      accessListsOriginal: []
 - proto: AirlockServiceLocked
   entities:
   - uid: 368
