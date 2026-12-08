@@ -19,7 +19,7 @@
         mapsBelow:
         - /Maps/_Pirate/Nebula/Nebula0.yml
       - type: StationEmergencyShuttle
-        emergencyShuttlePath: /Maps/_Pirate/Shuttles/emergency_box.yml
+        emergencyShuttlePath: /Maps/_Pirate/Shuttles/emergency_vortex.yml
       - type: StationJobs
         availableJobs:
           #service
