@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.1
   forkId: ""
   forkVersion: ""
-  time: 12/05/2026 09:36:51
-  entityCount: 14298
+  time: 12/08/2026 15:16:57
+  entityCount: 14302
 maps:
 - 1
 grids:
@@ -7972,7 +7972,7 @@ entities:
       pos: 8.5,-1.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -5660.9385
+      secondsUntilStateChange: -5738.553
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -8201,7 +8201,7 @@ entities:
       pos: -7.5,-22.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -26118.455
+      secondsUntilStateChange: -26196.07
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -33201,6 +33201,16 @@ entities:
       - Arsenal
       - Experimental
       - CivilianServices
+- proto: CitationPaymentConsole
+  entities:
+  - uid: 14302
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -24.5,12.5
+    - type: Fixtures
+      fixtures: {}
 - proto: CleanerDispenser
   entities:
   - uid: 5012
@@ -35352,6 +35362,28 @@ entities:
     - type: Transform
       parent: 2
       pos: 18.5,-14.5
+- proto: ContrabandDetectorFlatpack
+  entities:
+  - uid: 11224
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.694115,12.897434
+  - uid: 14299
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.294456,12.903904
+  - uid: 14300
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.697084,14.194309
+  - uid: 14301
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.23749,14.205866
 - proto: ConveyorBelt
   entities:
   - uid: 5305
@@ -76570,13 +76602,6 @@ entities:
       fixtures: {}
 - proto: SignSecurity
   entities:
-  - uid: 11224
-    components:
-    - type: Transform
-      parent: 2
-      pos: -24.5,12.5
-    - type: Fixtures
-      fixtures: {}
   - uid: 11225
     components:
     - type: Transform
