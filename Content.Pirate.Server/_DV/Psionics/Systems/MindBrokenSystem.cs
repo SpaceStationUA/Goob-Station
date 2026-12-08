@@ -72,6 +72,9 @@ public sealed class MindBrokenSystem : EntitySystem
             blinking.Enabled = true;
             Dirty(ent, blinking);
         }
+
+        var ev = new MindBrokenRemovedEvent();
+        RaiseLocalEvent(ent, ref ev);
     }
 
     private void OnExamined(Entity<MindBrokenComponent> ent, ref ExaminedEvent args)

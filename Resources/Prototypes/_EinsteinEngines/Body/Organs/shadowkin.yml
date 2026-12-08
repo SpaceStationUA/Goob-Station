@@ -36,11 +36,12 @@
     layers:
     - state: eyes
   - type: Organ
+    # Pirate: night vision is granted by ShadowkinLightSystem, and only in darkness.
     onAdd:
-    - type: NightVision # Goobstation - Nightvision
-      color: Gray
-      activateSound: null
-      deactivateSound: null
+    #- type: NightVision # Goobstation - Nightvision
+    #  color: Gray
+    #  activateSound: null
+    #  deactivateSound: null
     - type: FlashVulnerable # There are downsides.
 
 - type: entity
@@ -61,6 +62,10 @@
     sprite: _EinsteinEngines/Mobs/Species/Shadowkin/organs.rsi
     layers:
     - state: core
+  # Pirate: psionic core organ; its damage state drives psionics and price, see ShadowkinCoreSystem.
+  - type: ShadowkinCore
+  - type: StaticPrice
+    price: 50000
 
 
 - type: entity

@@ -1,23 +1,50 @@
+using Content.Shared.Alert;
+using Content.Shared.FixedPoint;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
-using Content.Shared.Alert;
 
 namespace Content.Shared.Shadowkin;
+
+/// <summary>
+/// Mirrors Starlight's Shadekin states so the same thresholds can be reused.
+/// </summary>
+[Serializable]
+public enum ShadowkinLightState : byte
+{
+    Dark = 0,
+    Low = 1,
+    Annoying = 2,
+    High = 3,
+    Extreme = 4,
+}
 
 [RegisterComponent, NetworkedComponent]
 public sealed partial class ShadowkinComponent : Component
 {
     /// <summary>
-    ///     Apply the SleepManaRegenMultiplier on SleepComponent if true.
+    /// Light thresholds, ordered from darkest to brightest.
+    /// Anything below the first threshold counts as <see cref="ShadowkinLightState.Dark"/>.
     /// </summary>
     [DataField]
-    public bool SleepManaRegen = true;
+    public SortedDictionary<FixedPoint2, ShadowkinLightState> LightThresholds = new()
+    {
+        { 0.7f, ShadowkinLightState.Low },
+        { 0.8f, ShadowkinLightState.Annoying },
+        { 5f, ShadowkinLightState.High },
+        { 10f, ShadowkinLightState.Extreme },
+    };
 
-    /// <summary>
-    ///     What do edit the ManaRegenMultiplier when on Sleep.
-    /// </summary>
     [DataField]
-    public float SleepManaRegenMultiplier = 4;
+    public ProtoId<AlertPrototype> LightAlert = "ShadowkinLight";
+
+    [ViewVariables]
+    public ShadowkinLightState LightState = ShadowkinLightState.Dark;
+
+    [ViewVariables]
+    public TimeSpan NextLightUpdate = TimeSpan.Zero;
+
+    [ViewVariables]
+    public bool LightInitialized;
 
     /// <summary>
     ///     Set the Black-Eye Color.
@@ -27,6 +54,10 @@ public sealed partial class ShadowkinComponent : Component
 
     public Color OldEyeColor = Color.LimeGreen;
 
-    [DataField]
-    public EntityUid? ShadowkinSleepAction;
+    /// <summary>
+    /// Whether <see cref="OldEyeColor"/> has actually been captured from the body.
+    /// Prevents restoring the placeholder default if no profile/eye color was loaded yet.
+    /// </summary>
+    [ViewVariables]
+    public bool EyeColorCaptured;
 }

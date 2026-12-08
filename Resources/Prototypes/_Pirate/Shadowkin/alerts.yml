@@ -1,0 +1,17 @@
+- type: alert
+  id: ShadowkinLight
+  icons:
+    - sprite: /Textures/_Pirate/StarlightSpecies/Starlight/Interface/Alerts/shadekin.rsi
+      state: dark
+    - sprite: /Textures/_Pirate/StarlightSpecies/Starlight/Interface/Alerts/shadekin.rsi
+      state: low
+    - sprite: /Textures/_Pirate/StarlightSpecies/Starlight/Interface/Alerts/shadekin.rsi
+      state: normal
+    - sprite: /Textures/_Pirate/StarlightSpecies/Starlight/Interface/Alerts/shadekin.rsi
+      state: high
+    - sprite: /Textures/_Pirate/StarlightSpecies/Starlight/Interface/Alerts/shadekin.rsi
+      state: dangerous
+  minSeverity: 0
+  maxSeverity: 4
+  name: alerts-shadowkin-light-name
+  description: alerts-shadowkin-light-desc
