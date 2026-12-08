@@ -20,6 +20,8 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
+using Content.Shared._Shitmed.Damage;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.DoAfter;
 using Content.Shared.Drunk;
 using Content.Shared.HealthExaminable;
@@ -388,7 +390,16 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
 
             var healing = BuildHealing(comp, units);
             if (!healing.Empty)
-                _damageableSystem.TryChangeDamage(bloodsucker, healing, true);
+            {
+                // A complex body splits normal heals into one random part, which loses the heal
+                // if that part is already healthy. Heal every damaged part instead.
+                _damageableSystem.TryChangeDamage(
+                    bloodsucker,
+                    healing,
+                    ignoreResistances: true,
+                    targetPart: TargetBodyPart.All,
+                    splitDamage: SplitDamageBehavior.SplitEnsureAll);
+            }
         }
 
         private DamageSpecifier BuildHealing(BloodSuckerComponent comp, float units)
