@@ -1,0 +1,19 @@
+# Shared base for psionic familiars. They are not animals, so they inherit the bare mob chain
+# instead of MobBat/SimpleMobBase - no organs, blood, hunger or thirst.
+- type: entity
+  id: BaseMobPsionicFamiliar
+  abstract: true
+  parent: [ BaseSimpleMob, MobCombat, FlyingMobBase, MobFlammable, MobRespirator, MobAtmosStandard ]
+  components:
+  - type: MindContainer
+  - type: MindExaminable
+  - type: Alerts
+  - type: Familiar
+  - type: Dispellable
+  - type: FloatingVisuals
+  - type: Grabbable
+  - type: CombatPower # Goobstation
+    factor: 0.5 # As dangerous as half a crew-member
+  - type: HTN # Overridden by familiars with their own behaviour.
+    rootTask:
+      task: IdleCompound

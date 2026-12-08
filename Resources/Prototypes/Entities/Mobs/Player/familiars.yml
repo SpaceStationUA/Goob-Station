@@ -2,7 +2,7 @@
 
 - type: entity
   name: Remilia
-  parent: MobBat
+  parent: BaseMobPsionicFamiliar # Pirate
   id: MobBatRemilia
   description: The chaplain's familiar. Likes fruit.
   components:
@@ -27,20 +27,54 @@
   - type: Access
     tags:
     - Chapel
-  - type: MindContainer
-  - type: MindExaminable
+  #- type: MindContainer Pirate
+  #- type: MindExaminable Pirate
   - type: NpcFactionMember
     factions:
     - PetsNT
-  - type: Alerts
-  - type: Familiar
-  - type: Dispellable # Pirate: Remilia can be dispelled by psionics
-  # Pirate: psionic familiars have no organs or blood, like the old PsionicFamiliar entity.
-  - type: Body
-    prototype: null
-  - type: Bloodstream
-    bloodReferenceSolution:
-      reagents: []
+  #- type: Alerts # Pirate
+  #- type: Familiar
+  - type: Sprite
+    drawdepth: Mobs
+    layers:
+    - map: ["enum.DamageStateVisualLayers.Base"]
+      state: bat
+      sprite: Mobs/Animals/bat.rsi
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: bat
+      Critical:
+        Base: dead
+      Dead:
+        Base: dead
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.25
+        density: 10
+        mask:
+        - FlyingMobMask
+        layer:
+        - FlyingMobLayer
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 6
+  - type: Speech
+    speechSounds: Squeak
+    speechVerb: SmallMob
+    allowedEmotes: ['Squeak']
+  - type: InteractionPopup
+    successChance: 0.2
+    interactSuccessString: petting-success-soft-floofy
+    interactFailureString: petting-failure-bat
+    interactSuccessSpawn: EffectHearts
+    interactSuccessSound:
+      path: /Audio/Animals/fox_squeak.ogg
+  - type: ReplacementAccent
+    accent: mouse # Pirate end
   - type: LanguageKnowledge
     speaks:
     - Mouse
