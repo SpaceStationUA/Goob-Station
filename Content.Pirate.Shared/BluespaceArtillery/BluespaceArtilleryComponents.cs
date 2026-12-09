@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Robust.Shared.Audio;
 using Robust.Shared.GameObjects;
+using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -51,7 +52,7 @@ public sealed partial class BluespaceArtilleryPartComponent : Component
     public EntityUid? Fusor;
 }
 
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class BluespaceArtilleryCannonComponent : Component
 {
     [DataField]
@@ -77,12 +78,12 @@ public sealed partial class BluespaceArtilleryCannonComponent : Component
 
     [ViewVariables] public BsaStatus Phase = BsaStatus.Idle;
 
-    [ViewVariables] public TimeSpan ChargeStart;
-    [ViewVariables] public TimeSpan ChargeEnd;
+    [ViewVariables, AutoPausedField] public TimeSpan ChargeStart;
+    [ViewVariables, AutoPausedField] public TimeSpan ChargeEnd;
 
     [ViewVariables] public bool BeamFired;
-    [ViewVariables] public TimeSpan ImpactTime;
-    [ViewVariables] public TimeSpan CooldownEnd;
+    [ViewVariables, AutoPausedField] public TimeSpan ImpactTime;
+    [ViewVariables, AutoPausedField] public TimeSpan CooldownEnd;
 
     [ViewVariables] public EntityUid? ChargeAudio;
     [ViewVariables] public MapCoordinates? PendingTarget;
@@ -98,7 +99,7 @@ public sealed partial class BluespaceArtilleryCannonComponent : Component
     [ViewVariables] public float PendingSlope;
     [ViewVariables] public float PendingMax;
 
-    [ViewVariables] public TimeSpan? PowerLostAt;
+    [ViewVariables, AutoPausedField] public TimeSpan? PowerLostAt;
 }
 
 [RegisterComponent]

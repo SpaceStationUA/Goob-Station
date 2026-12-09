@@ -61,6 +61,7 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
     private static readonly TimeSpan IdleUiRefresh = TimeSpan.FromSeconds(1);
 
     private static readonly TimeSpan PowerGrace = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan PowerSettleTime = TimeSpan.FromSeconds(1);
 
     private const int EastMinDx = -4;
     private const int EastMaxDx = 6;
@@ -700,6 +701,14 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
         RefreshConsoles(cannon);
     }
 
+    private Vector2i CurrentOrigin(EntityUid cannon, BluespaceArtilleryCannonComponent comp)
+    {
+        var dirX = comp.Direction.X >= 0 ? 1 : -1;
+        var local = Transform(cannon).LocalPosition;
+        comp.OriginTile = new Vector2i((int) MathF.Floor(local.X) - dirX, (int) MathF.Floor(local.Y));
+        return comp.OriginTile;
+    }
+
     private void FireBeam(EntityUid cannon, BluespaceArtilleryCannonComponent comp)
     {
         if (Transform(cannon).GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var gridComp))
@@ -707,10 +716,7 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
 
         var dirX = comp.Direction.X >= 0 ? 1 : -1;
 
-        var cannonLocal = Transform(cannon).LocalPosition;
-        var centerTile = new Vector2i((int) MathF.Floor(cannonLocal.X), (int) MathF.Floor(cannonLocal.Y));
-        comp.OriginTile = centerTile - new Vector2i(dirX, 0);
-        var muzzleTile = comp.OriginTile + new Vector2i(dirX * MuzzleDistance, 0);
+        var muzzleTile = CurrentOrigin(cannon, comp) + new Vector2i(dirX * MuzzleDistance, 0);
 
         var aabb = gridComp.LocalAABB;
         var gridBeam = new List<Vector2>();
@@ -821,8 +827,9 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
 
                     if (receiver != null)
                     {
-                        var ramp = comp.ChargingLoadRampTime;
-                        var t = ramp <= 0f ? 1f : (float) Math.Clamp((cur - comp.ChargeStart).TotalSeconds / ramp, 0, 1);
+                        var available = (comp.ChargeEnd - comp.ChargeStart - PowerSettleTime).TotalSeconds;
+                        var ramp = Math.Min(comp.ChargingLoadRampTime, Math.Max(0, available));
+                        var t = ramp <= 0 ? 1f : (float) Math.Clamp((cur - comp.ChargeStart).TotalSeconds / ramp, 0, 1);
                         var load = comp.BaseLoad + (comp.ChargingLoad - comp.BaseLoad) * t;
                         if (MathF.Abs(receiver.Load - load) > 1f)
                             receiver.Load = load;
@@ -923,7 +930,7 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
             {
                 Cannon = GetNetEntity(cannon),
                 Status = comp.Phase,
-                CannonTile = comp.OriginTile,
+                CannonTile = CurrentOrigin(cannon, comp),
                 OffsetX = comp.OffsetX,
                 OffsetY = comp.OffsetY,
                 Direction = comp.Direction,
