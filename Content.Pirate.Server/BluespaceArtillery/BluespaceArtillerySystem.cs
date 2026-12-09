@@ -13,6 +13,7 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Construction.Components;
 using Content.Shared.Database;
 using Content.Shared.Emag.Systems;
+using Content.Shared.Explosion;
 using Content.Shared.Ghost;
 using Content.Shared.Item;
 using Content.Shared.Interaction;
@@ -40,6 +41,7 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
     [Dependency] private EmagSystem _emag = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private ExplosionSystem _explosion = default!;
@@ -232,10 +234,10 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
 
         if (!TryFindParts(uid, console, out var gen, out var fus, out var bore, out var dir, out var error))
         {
-            if (TryFindExistingCannon(uid, console, out var existing))
+            if (error == "bsa-error-missing-part" && TryFindExistingCannon(uid, console, out var existing))
             {
                 console.Cannons.Add(existing);
-                _popup.PopupEntity(Loc.GetString("bsa-assembled"), uid, user);
+                Popup(uid, user, "bsa-link-cannon-done");
                 UpdateUi(uid, console, force: true);
                 return;
             }
@@ -585,7 +587,8 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
         var total = _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperTotalIntensity : BluespaceArtilleryCVars.ExplosionTotalIntensity);
         var slope = _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperSlope : BluespaceArtilleryCVars.ExplosionSlope);
         var maxTile = _cfg.GetCVar(sniper ? BluespaceArtilleryCVars.SniperMaxTileIntensity : BluespaceArtilleryCVars.ExplosionMaxTileIntensity);
-        if (total <= 0f || slope <= 0f || maxTile <= 0f)
+        var explosionType = _cfg.GetCVar(BluespaceArtilleryCVars.ExplosionType);
+        if (total <= 0f || slope <= 0f || maxTile <= 0f || !_proto.HasIndex<ExplosionPrototype>(explosionType))
         {
             Popup(uid, user, "bsa-error-bad-config");
             return;
@@ -601,7 +604,7 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
         cannonComp.PendingUser = user;
         cannonComp.PendingLabel = label;
         cannonComp.PendingMode = mode;
-        cannonComp.PendingExplosionType = _cfg.GetCVar(BluespaceArtilleryCVars.ExplosionType);
+        cannonComp.PendingExplosionType = explosionType;
         cannonComp.PendingTotal = total;
         cannonComp.PendingSlope = slope;
         cannonComp.PendingMax = maxTile;

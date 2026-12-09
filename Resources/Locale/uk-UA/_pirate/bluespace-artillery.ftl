@@ -30,7 +30,7 @@ bsa-status-charging = заряджається ({ $percent }%)
 bsa-status-cooldown = перезарядка ({ $seconds } с)
 bsa-ui-cannon = Клітинка фузора: X={ $x }, Y={ $y }. Гармата дивиться на { $dir }.
 bsa-ui-offset-header = Відхилення від цілі
-bsa-ui-offset-desc = Зсув пострілу гармати. Максимум ±{ $max }.
+bsa-ui-offset-desc = Зсув пострілу вибраної гармати відносно цілі, у клітинках: X вправо, Y вгору. Максимум ±{ $max }. Змінюється, коли гармата готова.
 bsa-ui-offset-x = X: { $value }
 bsa-ui-offset-y = Y: { $value }
 bsa-ui-offset-reset = Скинути
@@ -59,7 +59,7 @@ bsa-link-cannon-far = Гармата занадто далеко від конс
 
 bsa-assembled = Гармата "Новалісс" гуде, прокидаючись до життя.
 bsa-disassembled = Гармата "Новалісс" розвалилася!
-bsa-fizzle-no-power = Фузор втратив живлення, заряд розсіюється!
+bsa-fizzle-no-power = Гармата втратила живлення, заряд розсіюється!
 bsa-fizzle-target-lost = Ціль зникла, заряд розсіюється!
 
 bsa-error-disabled = Гармату "Новалісс" вимкнено.
