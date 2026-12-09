@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.1
   forkId: ""
   forkVersion: ""
-  time: 12/09/2026 12:22:46
-  entityCount: 1918
+  time: 12/09/2026 19:53:44
+  entityCount: 1919
 maps: []
 grids:
 - 1
@@ -6134,6 +6134,12 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 10.5,-13.5
+  - uid: 387
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: 3.5,-11.5
   - uid: 1858
     components:
     - type: Transform
@@ -6178,6 +6184,13 @@ entities:
     - type: Transform
       parent: 1
       pos: 7.5,-3.5
+- proto: DisposalJunction
+  entities:
+  - uid: 1866
+    components:
+    - type: Transform
+      parent: 1
+      pos: 4.5,-11.5
 - proto: DisposalJunctionFlipped
   entities:
   - uid: 1912
@@ -6257,11 +6270,6 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 3.5,-13.5
-  - uid: 1866
-    components:
-    - type: Transform
-      parent: 1
-      pos: 4.5,-11.5
   - uid: 1867
     components:
     - type: Transform
@@ -6497,12 +6505,6 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 11.5,-13.5
-  - uid: 387
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: 3.5,-12.5
   - uid: 1857
     components:
     - type: Transform
@@ -6539,6 +6541,12 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 5.5,-8.5
+  - uid: 1919
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: 3.5,-12.5
 - proto: DisposalYJunction
   entities:
   - uid: 1911
