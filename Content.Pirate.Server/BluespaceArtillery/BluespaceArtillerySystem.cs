@@ -612,7 +612,6 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
         cannonComp.ChargeEnd = cur + TimeSpan.FromSeconds(_cfg.GetCVar(BluespaceArtilleryCVars.ChargeTime));
 
         cannonComp.BaseLoad = receiver.Load;
-        receiver.Load = cannonComp.ChargingLoad;
 
         var played = _audio.PlayGlobal(console.ChargeSound, Filter.Broadcast(), false);
         cannonComp.ChargeAudio = played?.Entity;
@@ -665,7 +664,7 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
         comp.Phase = BsaStatus.Cooldown;
         comp.CooldownEnd = cur + TimeSpan.FromSeconds(_cfg.GetCVar(BluespaceArtilleryCVars.Cooldown));
 
-        if (target is not { } targetCoords)
+        if (target is not { } targetCoords || !_map.MapExists(targetCoords.MapId))
         {
             RefreshConsoles(cannon);
             return;
@@ -704,6 +703,10 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
             return;
 
         var dirX = comp.Direction.X >= 0 ? 1 : -1;
+
+        var cannonLocal = Transform(cannon).LocalPosition;
+        var centerTile = new Vector2i((int) MathF.Floor(cannonLocal.X), (int) MathF.Floor(cannonLocal.Y));
+        comp.OriginTile = centerTile - new Vector2i(dirX, 0);
         var muzzleTile = comp.OriginTile + new Vector2i(dirX * MuzzleDistance, 0);
 
         var aabb = gridComp.LocalAABB;
@@ -813,6 +816,15 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
                 case BsaStatus.Charging:
                     var powered = TryComp<ApcPowerReceiverComponent>(cannon, out var receiver) && receiver.Powered;
 
+                    if (receiver != null)
+                    {
+                        var ramp = comp.ChargingLoadRampTime;
+                        var t = ramp <= 0f ? 1f : (float) Math.Clamp((cur - comp.ChargeStart).TotalSeconds / ramp, 0, 1);
+                        var load = comp.BaseLoad + (comp.ChargingLoad - comp.BaseLoad) * t;
+                        if (MathF.Abs(receiver.Load - load) > 1f)
+                            receiver.Load = load;
+                    }
+
                     if (!comp.BeamFired && !_cfg.GetCVar(BluespaceArtilleryCVars.Enabled))
                     {
                         AbortCharge(cannon, comp, "bsa-error-disabled");
@@ -834,8 +846,14 @@ public sealed partial class BluespaceArtillerySystem : EntitySystem
                         }
                     }
 
-                    if (!comp.BeamFired && cur >= comp.ChargeEnd)
+                    if (!comp.BeamFired && cur >= comp.ChargeEnd && powered)
                     {
+                        if (comp.PendingTarget is not { } pending || !_map.MapExists(pending.MapId))
+                        {
+                            AbortCharge(cannon, comp, "bsa-fizzle-target-lost");
+                            break;
+                        }
+
                         comp.BeamFired = true;
                         comp.ImpactTime = cur + TimeSpan.FromSeconds(comp.ImpactDelay);
                         FireBeam(cannon, comp);

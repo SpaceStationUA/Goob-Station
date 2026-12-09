@@ -57,6 +57,9 @@ public sealed partial class BluespaceArtilleryCannonComponent : Component
     [DataField]
     public float ChargingLoad = 30_000f;
 
+    [DataField]
+    public float ChargingLoadRampTime = 10f;
+
     [ViewVariables]
     public float BaseLoad;
 

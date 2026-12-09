@@ -60,6 +60,7 @@ bsa-link-cannon-far = Гармата занадто далеко від конс
 bsa-assembled = Гармата "Новалісс" гуде, прокидаючись до життя.
 bsa-disassembled = Гармата "Новалісс" розвалилася!
 bsa-fizzle-no-power = Фузор втратив живлення, заряд розсіюється!
+bsa-fizzle-target-lost = Ціль зникла, заряд розсіюється!
 
 bsa-error-disabled = Гармату "Новалісс" вимкнено.
 bsa-error-access-denied = У доступі відмовлено.
