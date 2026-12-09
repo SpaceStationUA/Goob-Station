@@ -38,6 +38,12 @@ public sealed partial class CaptureTheFlagRuleSystem : ArenaRuleSystem<CaptureTh
         InitializeRelay();
     }
 
+    public override void Shutdown()
+    {
+        _players.PlayerStatusChanged -= OnPlayerStatusChanged;
+        base.Shutdown();
+    }
+
     private void OnMapLoaded(PostGameMapLoad args)
     {
         if (GameTicker.CurrentPreset?.ID != PresetId || args.GameMap.CaptureTheFlagLayout is not { } layout ||
@@ -282,7 +288,14 @@ public sealed partial class CaptureTheFlagRuleSystem : ArenaRuleSystem<CaptureTh
         rule.LargerTeam = null;
         rule.LargerSince = default;
         rule.EmptyTeamSince = null;
+        foreach (var (user, player) in rule.Players)
+        {
+            if (player.RespawnAt != null)
+                RaiseLocalEvent(new CaptureTheFlagRespawnChangedEvent(user));
+        }
+
         rule.Players.Clear();
+        rule.DisconnectedMinds.Clear();
     }
 
     internal bool TryGetActiveArena(out EntityUid uid, [NotNullWhen(true)] out CaptureTheFlagRuleComponent? rule)

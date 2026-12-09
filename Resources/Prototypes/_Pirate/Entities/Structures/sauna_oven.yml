@@ -1,0 +1,61 @@
+- type: entity
+  id: SaunaOven
+  parent: BaseStructureDynamic
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Furniture/sauna_oven.rsi
+    noRot: true
+    layers:
+    - state: sauna_oven
+      map: [ "enum.SaunaOvenVisualLayers.Base" ]
+    - state: sauna_oven_on_overlay
+      map: [ "enum.SaunaOvenVisualLayers.Glow" ]
+      shader: unshaded
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.SaunaOvenVisuals.Lit:
+        enum.SaunaOvenVisualLayers.Base:
+          True: { state: sauna_oven_on }
+          False: { state: sauna_oven }
+        enum.SaunaOvenVisualLayers.Glow:
+          True: { visible: true }
+          False: { visible: false }
+  - type: PointLight
+    enabled: false
+    radius: 3
+    energy: 1.5
+    color: "#ff9a3c"
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 75
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: Anchorable
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Wood
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          MaterialWoodPlank1:
+            min: 10
+            max: 10
+  - type: SaunaOven

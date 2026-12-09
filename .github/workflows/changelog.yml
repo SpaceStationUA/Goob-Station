@@ -1,96 +1,185 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # From https://github.com/DeltaV-Station/Delta-v/
 name: PR Changelogs
-concurrency: commit_action
+concurrency:
+  group: pr-changelog
+  # Keep queued merges instead of replacing the previously pending run.
+  queue: max
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Merged PR to backfill
+        required: true
+        type: number
 
 env:
-  #GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }} # Pirates use the automatically provided GITHUB_TOKEN instead of an undefined BOT_TOKEN
-  CHANGELOG_DIR: ${{ vars.CHANGELOG_DIR || 'Resources/Changelog' }} # Pirate
-  CHANGELOG_BRANCH: ${{ vars.CHANGELOG_BRANCH || 'master' }} # Pirate
-  PR_NUMBER: ${{ github.event.number }}
+  CHANGELOG_DIR: ${{ vars.CHANGELOG_DIR || 'Resources/Changelog' }}
+  CHANGELOG_BRANCH: ${{ vars.CHANGELOG_BRANCH || 'master' }}
 
 jobs:
   changelog:
-    runs-on: ubuntu-latest # Pirate
-    if: github.event.pull_request.merged == true
+    # Only trusted base-branch code runs with a write token (including on manual backfills).
+    if: github.ref == 'refs/heads/master' && !github.event.forced
+    runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
+    outputs:
+      notifications: ${{ steps.commit.outputs.notifications }}
     steps:
-      - name: Checkout Master
-        uses: actions/checkout@v3
+      - name: Checkout changelog branch
+        uses: actions/checkout@v4.2.2
         with:
-          token: ${{ secrets.GITHUB_TOKEN }} # Pirate
-          ref: "${{ env.CHANGELOG_BRANCH }}"
+          ref: ${{ env.CHANGELOG_BRANCH }}
+          fetch-depth: 0
+          sparse-checkout: |
+            Tools/changelog
+            ${{ env.CHANGELOG_DIR }}
 
-      # Pirate add
-      - name: Setup Git
+      - name: Resolve merged PRs
+        id: prs
         env:
-         CHANGELOG_USER: ${{ vars.CHANGELOG_USER }}
-         CHANGELOG_EMAIL: ${{ vars.CHANGELOG_EMAIL }}
-         ACTOR_NAME: ${{ github.actor }}
-         ACTOR_ID: ${{ github.actor_id }}
-        run: |
-         # Use provided vars if present, otherwise fall back to the actor and noreply email
-         GIT_NAME="${CHANGELOG_USER:-$ACTOR_NAME}"
-         GIT_EMAIL="${CHANGELOG_EMAIL:-${ACTOR_ID}+${ACTOR_NAME}@users.noreply.github.com}"
-         git config --global user.name "$GIT_NAME"
-         git config --global user.email "$GIT_EMAIL"
-        shell: bash
-      # Pirate end
-
-      - name: Setup Node
-        uses: actions/setup-node@v3
-        with:
-          node-version: 18.x
-
-      - name: Install Dependencies
-        run: |
-          cd "Tools/changelog"
-          npm install
-        shell: bash
-
-      - name: Generate Changelog
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Pirate
-        run: |
-          cd "Tools/changelog"
-          node changelog.js
-        shell: bash
-
-      # Pirate change commit summary
-      - name: Commit Changelog
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          BACKFILL_PR: ${{ inputs.pr_number }}
         run: |
           set -euo pipefail
 
-          for attempt in 1 2 3; do
-            git add -A -- "${{ env.CHANGELOG_DIR }}/*.yml"
-
-            if git diff --cached --quiet -- "${{ env.CHANGELOG_DIR }}/*.yml"; then
-              echo "No staged changelog changes to commit."
-              exit 0
-            fi
-
-            git commit -m "Automated changelog - (#${{ env.PR_NUMBER }})"
-
-            if git push origin "HEAD:${{ env.CHANGELOG_BRANCH }}"; then
-              exit 0
-            fi
-
-            if [ "$attempt" -eq 3 ]; then
-              echo "Failed to push changelog commit after ${attempt} attempts."
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$BACKFILL_PR" =~ ^[1-9][0-9]*$ ]]
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$BACKFILL_PR")
+            if ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" '
+              .merged and .base.repo.full_name == $repo and .base.ref == $branch
+            ' <<< "$pr" > /dev/null; then
+              echo "PR #$BACKFILL_PR was not merged into $GITHUB_REF_NAME."
               exit 1
             fi
+            echo "numbers=$BACKFILL_PR" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
-            echo "Push was rejected, refreshing ${{ env.CHANGELOG_BRANCH }} and regenerating changelog."
-            git fetch --no-tags origin "${{ env.CHANGELOG_BRANCH }}"
-            git reset --hard "origin/${{ env.CHANGELOG_BRANCH }}"
+          if [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]]; then
+            exit 0
+          fi
 
-            (
-              cd "Tools/changelog"
-              GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}" node changelog.js
-            )
+          commits=$(git rev-list --first-parent --reverse "$BEFORE..$GITHUB_SHA")
+          numbers=()
+          for sha in $commits; do
+            # Match the landing commit, not a PR that merely contains this commit.
+            number=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$sha/pulls?per_page=100" |
+              jq -sr --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" '
+                flatten | map(select(.merged_at != null and .merge_commit_sha == $sha and
+                    .base.repo.full_name == $repo and .base.ref == $branch)) | first | .number // empty
+              ')
+            if [[ -n "$number" ]]; then
+              numbers+=("$number")
+            fi
           done
-        shell: bash
+          echo "numbers=${numbers[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Git
+        if: steps.prs.outputs.numbers != ''
+        env:
+          CHANGELOG_USER: ${{ vars.CHANGELOG_USER }}
+          CHANGELOG_EMAIL: ${{ vars.CHANGELOG_EMAIL }}
+          ACTOR_NAME: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          git config user.name "${CHANGELOG_USER:-$ACTOR_NAME}"
+          git config user.email "${CHANGELOG_EMAIL:-${ACTOR_ID}+${ACTOR_NAME}@users.noreply.github.com}"
+
+      - name: Setup Node
+        if: steps.prs.outputs.numbers != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Dependencies
+        if: steps.prs.outputs.numbers != ''
+        working-directory: Tools/changelog
+        run: npm install --ignore-scripts
+
+      - name: Generate and commit changelog
+        id: commit
+        if: steps.prs.outputs.numbers != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBERS: ${{ steps.prs.outputs.numbers }}
+        run: |
+          set -euo pipefail
+
+          notifications=()
+          trap 'echo "notifications=$(printf "%s\n" "${notifications[@]}" | jq -cs .)" >> "$GITHUB_OUTPUT"' EXIT
+          for PR_NUMBER in $PR_NUMBERS; do
+            export PR_NUMBER
+            subject="Automated changelog - (#$PR_NUMBER)"
+
+            for attempt in 1 2 3; do
+              if git log --first-parent --format=%s --fixed-strings --grep="$subject" -- "$CHANGELOG_DIR" |
+                grep -Fx "$subject" > /dev/null; then
+                echo "Changelog for PR #$PR_NUMBER is already committed."
+                break
+              fi
+
+              (cd Tools/changelog && node changelog.js)
+              git add -A -- "$CHANGELOG_DIR/*.yml"
+
+              if git diff --cached --quiet -- "$CHANGELOG_DIR/*.yml"; then
+                # The PR may still have edited changelog YAML directly.
+                notifications+=("$(jq -cn --arg pr "$PR_NUMBER" '{pr: $pr}')")
+                break
+              fi
+
+              git commit -m "$subject"
+              if git push origin "HEAD:$CHANGELOG_BRANCH"; then
+                notifications+=("$(jq -cn --arg pr "$PR_NUMBER" --arg base "$(git rev-parse HEAD^)" \
+                  --arg head "$(git rev-parse HEAD)" '{pr: $pr, base: $base, head: $head}')")
+                break
+              fi
+
+              if [[ "$attempt" == 3 ]]; then
+                echo "Failed to push changelog for PR #$PR_NUMBER after $attempt attempts."
+                exit 1
+              fi
+              git fetch --no-tags origin "$CHANGELOG_BRANCH"
+              git reset --hard FETCH_HEAD
+            done
+          done
+
+  notify:
+    name: Publish changelog to Discord
+    needs: changelog
+    if: ${{ !cancelled() && needs.changelog.outputs.notifications != '' && needs.changelog.outputs.notifications != '[]' }}
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: master
+          persist-credentials: false
+          sparse-checkout: Tools/actions_pr_changelog_to_discord.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5.3.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install requests pyyaml
+      - name: Publish changelog deltas
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.CHANGELOG_PR_DISCORD_WEBHOOK }}
+          NOTIFICATIONS: ${{ needs.changelog.outputs.notifications }}
+          CHANGELOG_DIR: ${{ env.CHANGELOG_DIR }}
+          DISCORD_MESSAGE_DELAY_SECONDS: '2.0'
+        run: |
+          set -euo pipefail
+          while IFS= read -r entry; do
+            PR_NUMBER=$(jq -r '.pr' <<< "$entry") \
+            CHANGELOG_BASE_SHA=$(jq -r '.base // empty' <<< "$entry") \
+            CHANGELOG_HEAD_SHA=$(jq -r '.head // empty' <<< "$entry") \
+              python3 Tools/actions_pr_changelog_to_discord.py
+          done < <(jq -c '.[]' <<< "$NOTIFICATIONS")

@@ -35,3 +35,9 @@ public sealed class CaptureTheFlagAssignmentEvent(bool? red) : EntityEventArgs
 {
     public readonly bool? Red = red;
 }
+
+[Serializable, NetSerializable]
+public sealed class CaptureTheFlagRespawnEvent(TimeSpan? respawnAt) : EntityEventArgs
+{
+    public readonly TimeSpan? RespawnAt = respawnAt;
+}

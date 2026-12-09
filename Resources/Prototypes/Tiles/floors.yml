@@ -1922,7 +1922,7 @@
   parent: [ BaseStationTile, FloorSnow ]
   name: tiles-astro-snow
   isSubfloor: false
-  deconstructTools: [ Prying ]
+  deconstructTools: [ Prying, Digging ] # Pirate: snowballs
   itemDrop: FloorTileItemAstroSnow
   tileRipResistance: 50
 

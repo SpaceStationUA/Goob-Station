@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using Content.Shared.Chemistry.Components;
+using Content.Shared._Pirate.Snow; // Pirate: snowballs
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.FixedPoint;
@@ -95,6 +96,15 @@ public abstract partial class SharedSolutionContainerSystem
 
         var relayEvent = new SolutionContainerChangedEvent(solution, entity.Comp.ContainerName);
         RaiseLocalEvent(entity.Comp.Container, ref relayEvent);
+
+        #region Pirate: snowballs
+        // Only the server melts snow, so clients skip the reagent scan.
+        if (!NetManager.IsClient && solution.ContainsPrototype(SnowSolutionChangedEvent.SnowReagent))
+        {
+            var snowChanged = new SnowSolutionChangedEvent(entity.Comp.Container, entity.Comp.ContainerName);
+            RaiseLocalEvent(ref snowChanged);
+        }
+        #endregion
     }
 
     protected virtual void OnSolutionOverflow(Entity<ContainedSolutionComponent> entity, ref SolutionOverflowEvent args)

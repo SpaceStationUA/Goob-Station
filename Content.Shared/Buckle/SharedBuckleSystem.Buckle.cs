@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Goobstation.Common.BlockHandsOnBuckle;
+using Content.Shared._Pirate.Buckle; // Pirate: buckle overlays
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Shared.Alert;
@@ -33,6 +34,7 @@ public abstract partial class SharedBuckleSystem
     public static ProtoId<AlertCategoryPrototype> BuckledAlertCategory = "Buckled";
 
     [Dependency] private readonly EntityWhitelistSystem _whitelistSystem = default!;
+    [Dependency] private StrapSitterRaiseSystem _sitterRaise = default!; // Pirate: buckle overlays
 
     private void InitializeBuckle()
     {
@@ -198,14 +200,15 @@ public abstract partial class SharedBuckleSystem
             return;
         }
 
-        var delta = (xform.LocalPosition - strapComp.BuckleOffset).LengthSquared();
+        var buckleOffset = _sitterRaise.GetBuckleOffset((strapUid, strapComp)); // Pirate: buckle overlays
+        var delta = (xform.LocalPosition - buckleOffset).LengthSquared(); // Pirate: buckle overlays
         if (delta <= 1e-5f)
             return;
 
         // Pirate: a forklift brushing an obstacle can shift its rider slightly in the seat.
         if (delta <= strapComp.BucklePositionTolerance * strapComp.BucklePositionTolerance)
         {
-            _transform.SetLocalPosition(buckle.Owner, strapComp.BuckleOffset, xform);
+            _transform.SetLocalPosition(buckle.Owner, buckleOffset, xform); // Pirate: buckle overlays
             return;
         }
 
@@ -457,7 +460,7 @@ public abstract partial class SharedBuckleSystem
         _rotationVisuals.SetHorizontalAngle(buckle.Owner, strap.Comp.Rotation);
 
         var xform = Transform(buckle);
-        var coords = new EntityCoordinates(strap, strap.Comp.BuckleOffset);
+        var coords = new EntityCoordinates(strap, _sitterRaise.GetBuckleOffset(strap)); // Pirate: buckle overlays
         _transform.SetCoordinates(buckle, xform, coords, rotation: Angle.Zero);
 
         _joints.SetRelay(buckle, strap);

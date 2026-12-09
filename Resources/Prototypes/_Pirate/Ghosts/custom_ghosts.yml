@@ -471,3 +471,21 @@
   alpha: 1
   ghostName: xD
   ghostDescription: Слава Атмосії!
+
+- type: customGhost
+  id: Olena-ghost
+  ckey: OlenaTixonova
+  sprite:
+    - _Pirate/Ghosts/OlenaTixonova.rsi
+  alpha: 1
+  ghostName: Гарфільдина.
+  ghostDescription: Now where could my pipe be... Garfieldina!!!
+
+- type: customGhost
+  id: Stanislav4ix-ghost
+  ckey: Stanislav4ix
+  sprite:
+    - _Pirate/Ghosts/Stanislav4ix.rsi
+  alpha: 1
+  ghostName: Бі
+  ghostDescription: "Фурсона Stanislav4ix'а - протоген на імя B (Бі). Ви переховуєте оперативну пам'ять у себе в комп'ютері, чи не так?"

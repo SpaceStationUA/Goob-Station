@@ -2,6 +2,9 @@
 - type: tile
   id: FloorSnowBorderless
   parent: BaseFloorPlanet
+  deconstructTools: [ Digging ]
+  deconstructTimeMultiplier: 2
+  itemDrop: PirateMaterialSnow2
   name: tiles-snow-floor
   sprite: /Textures/Tiles/Planet/Snow/snow.png
   variants: 13

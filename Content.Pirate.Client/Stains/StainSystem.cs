@@ -2,6 +2,7 @@ using Content.Client.Clothing;
 using Content.Client.Items.Systems;
 using Content.Pirate.Shared.Stains.Components;
 using Content.Pirate.Shared.Stains.Systems;
+using Content.Shared._Pirate.Snow;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Clothing;
 using Content.Shared.Hands;
@@ -183,6 +184,8 @@ public sealed class StainSystem : SharedStainSystem
             return false;
 
         color = sol.GetColor(_prototypeManager);
+        if (sol.GetTotalPrototypeQuantity(SnowSolutionChangedEvent.SnowReagent) == sol.Volume)
+            color = color.WithAlpha(color.A * Math.Min(sol.Volume.Float(), 1f));
         return true;
     }
 
