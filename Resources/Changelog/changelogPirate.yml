@@ -8551,3 +8551,17 @@ Entries:
       message: Додано відсутню консоль сплачення штрафів
   id: 755
   time: '2026-12-09T20:06:19.0000000+00:00'
+- author: AgentMaper
+  changes:
+    - type: Add
+      message: Доданий окремий евак Vortex для Небули
+    - type: Tweak
+      message: Box оновлений під зиму
+    - type: Tweak
+      message: Аванпост кіберсан оновлений під зиму
+    - type: Tweak
+      message: Nebula оновлена під зиму
+    - type: Fix
+      message: Виправлені дрібні проблеми на мапах
+  id: 756
+  time: '2026-12-09T20:17:52.0000000+00:00'
