@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Converted from tgstation icons/obj/machines/cannon.dmi at https://github.com/tgstation/tgstation/tree/21ce3d66d4ceff1e547f6e2c137231c599efcf2a; source contributors.",
+  "size": {
+    "x": 355,
+    "y": 76
+  },
+  "states": [
+    {
+      "name": "cannon_east"
+    },
+    {
+      "name": "cannon_west"
+    },
+    {
+      "name": "top_east"
+    },
+    {
+      "name": "top_west"
+    }
+  ]
+}
