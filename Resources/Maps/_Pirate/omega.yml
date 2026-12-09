@@ -4,7 +4,7 @@ meta:
   engineVersion: 297.0.1
   forkId: ""
   forkVersion: ""
-  time: 12/08/2026 18:31:27
+  time: 12/09/2026 19:14:53
   entityCount: 14302
 maps:
 - 1
@@ -6818,6 +6818,26 @@ entities:
     - type: Transform
       parent: 2
       pos: -17.5,18.5
+  - uid: 112
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,13.5
+  - uid: 113
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,13.5
+  - uid: 114
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,14.5
+  - uid: 115
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,14.5
 - proto: AirlockCaptainGlassLocked
   entities:
   - uid: 116
@@ -8373,26 +8393,6 @@ entities:
       pos: 8.5,-31.5
 - proto: AirlockSecurityGlassLocked
   entities:
-  - uid: 112
-    components:
-    - type: Transform
-      parent: 2
-      pos: -24.5,13.5
-  - uid: 113
-    components:
-    - type: Transform
-      parent: 2
-      pos: -27.5,14.5
-  - uid: 114
-    components:
-    - type: Transform
-      parent: 2
-      pos: -27.5,13.5
-  - uid: 115
-    components:
-    - type: Transform
-      parent: 2
-      pos: -24.5,14.5
   - uid: 363
     components:
     - type: Transform
