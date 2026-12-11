@@ -34,12 +34,6 @@ public sealed partial class BroadcastRecorderSystem : SharedBroadcastRecorderSys
     [Dependency] private RadioSystem _radio = default!;
     [Dependency] private StationRadioReceiverSystem _stationRadio = default!;
 
-    public override void Initialize()
-    {
-        base.Initialize();
-        SubscribeLocalEvent<StationRadioServerComponent, StationRadioSpeechEvent>(OnRadioSpoke);
-    }
-
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -139,6 +133,24 @@ public sealed partial class BroadcastRecorderSystem : SharedBroadcastRecorderSys
 
         var position = ent.Comp.Position >= tape.MaxLength ? TimeSpan.Zero : ent.Comp.Position;
         tape.Events.RemoveAll(e => e.Time >= position);
+        // Close any music still playing at the edit point before appending a new recording.
+        var channels = new HashSet<int>();
+        foreach (var previous in tape.Events)
+        {
+            if (previous.Kind == BroadcastTapeEventKind.TrackStart)
+                channels.Add(previous.Channel);
+            else if (previous.Kind == BroadcastTapeEventKind.TrackStop)
+                channels.Remove(previous.Channel);
+        }
+        foreach (var channel in channels)
+        {
+            tape.Events.Add(new BroadcastTapeEvent
+            {
+                Time = position,
+                Kind = BroadcastTapeEventKind.TrackStop,
+                Channel = channel,
+            });
+        }
         tape.Length = position;
 
         ent.Comp.Position = position;
@@ -249,7 +261,7 @@ public sealed partial class BroadcastRecorderSystem : SharedBroadcastRecorderSys
         });
     }
 
-    private void OnRadioSpoke(Entity<StationRadioServerComponent> server, ref StationRadioSpeechEvent args)
+    internal void RecordSpeech(Entity<StationRadioServerComponent> server, StationRadioSpeechEvent args)
     {
         var query = EntityQueryEnumerator<BroadcastRecorderComponent>();
         while (query.MoveNext(out var uid, out var comp))

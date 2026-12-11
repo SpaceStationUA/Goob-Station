@@ -22,6 +22,7 @@ namespace Content.Server._Pirate.StationRadio.Systems;
 
 public sealed partial class StationRadioServerSystem : EntitySystem
 {
+    [Dependency] private BroadcastRecorderSystem _recorder = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
@@ -235,6 +236,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
 
     private void OnRadioSpoke(Entity<StationRadioServerComponent> ent, ref StationRadioSpeechEvent args)
     {
+        _recorder.RecordSpeech(ent, args);
         var length = TimeSpan.FromSeconds(args.Text.Length / SpeechCharsPerSecond);
         length = length < MinSpeech ? MinSpeech : length > MaxSpeech ? MaxSpeech : length;
         var until = _timing.CurTime + length;

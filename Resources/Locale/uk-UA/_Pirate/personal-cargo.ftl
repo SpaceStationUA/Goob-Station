@@ -3,3 +3,4 @@ pirate-cargo-personal-hint = Оплата відразу, без погодже�
 pirate-cargo-personal-unavailable = Ваш особистий рахунок недоступний для оплати.
 pirate-cargo-personal-reason = Сплачено з особистого рахунку
 pirate-cargo-personal-receipt = { $buyer } оплачує замовлення «{ $item }» за { $cost } спесо. Місце отримання — { $place }.
+pirate-cargo-personal-refund = Повернення за недоставлене замовлення «{ $item }»

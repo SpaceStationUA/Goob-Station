@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Ported from ss14Starlight/space-station-14#7400.
 
+using System.Linq;
 using System.Text;
 using Content.Shared.Verbs;
 using Content.Server.Popups;
@@ -161,6 +162,7 @@ public sealed partial class StationGoalSystem
         state.NextRefresh = comp.NextRefresh;
         state.MaxActive = comp.MaxActive;
 
+        var votes = comp.Vote != null ? CurrentVotes(station, comp.Vote).ToList() : [];
         foreach (var goal in comp.Offers)
         {
             var offer = new StationGoalOfferState
@@ -170,13 +172,10 @@ public sealed partial class StationGoalSystem
                 Available = comp.Vote?.Candidates.Contains(goal) ?? CanPick(comp, goal),
             };
 
-            if (comp.Vote != null)
+            foreach (var vote in votes)
             {
-                foreach (var (_, vote) in comp.Vote.Votes)
-                {
-                    if (vote.Goal == goal)
-                        offer.Voters.Add(vote.Name);
-                }
+                if (vote.Goal == goal)
+                    offer.Voters.Add(vote.Name);
             }
 
             state.Offers.Add(offer);
@@ -204,7 +203,7 @@ public sealed partial class StationGoalSystem
         if (comp.Vote != null)
         {
             state.VoteEnd = comp.Vote.End;
-            state.VotesCast = comp.Vote.Votes.Count;
+            state.VotesCast = votes.Count;
             state.Voters = CountVoters(station);
         }
     }

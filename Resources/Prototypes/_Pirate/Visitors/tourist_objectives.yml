@@ -16,7 +16,7 @@
 # Photograph objectives
 - type: entity
   abstract: true
-  parent: [BaseTouristObjective, BaseCodeObjective]
+  parent: BaseTouristObjective
   id: BasePhotographObjective
   components:
   - type: Objective

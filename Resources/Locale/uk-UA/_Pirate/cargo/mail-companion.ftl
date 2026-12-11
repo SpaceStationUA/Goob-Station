@@ -29,6 +29,7 @@ mail-companion-popup-tracking-started = Розпочато пошук адрес
 mail-companion-popup-sensors-off = Сенсори костюма адресата вимкнені.
 mail-companion-popup-tracking-disabled = Адресат вимкнув передавання координат.
 mail-companion-popup-recipient-unavailable = Не вдалося визначити місцеперебування адресата.
+mail-companion-popup-active = Пошук уже триває. Дочекайтеся його завершення або вручіть відправлення.
 mail-companion-popup-cooldown = Поштовий навігатор калібрується.
 mail-companion-popup-delivery-confirmed = Відправлення відкрито. Навігатор готовий до нового сканування.
 mail-companion-popup-delivery-opened-already = Це відправлення вже відкрито.

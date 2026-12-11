@@ -14,6 +14,7 @@ using Content.Shared._Pirate.StationGoals;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Chat;
 using Content.Shared.Database;
+using Content.Shared.Ghost;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Roles;
 using Content.Shared.Roles.Jobs;
@@ -240,6 +241,7 @@ public sealed partial class StationGoalSystem : EntitySystem
     {
         if (!_proto.Resolve(station.Comp.VoterDepartment, out var department)
             || session.AttachedEntity is not { } mob
+            || HasComp<GhostComponent>(mob)
             || _mobState.IsDead(mob))
             return false;
 
@@ -250,6 +252,16 @@ public sealed partial class StationGoalSystem : EntitySystem
             && department.Roles.Contains(job.Value);
     }
 
+    private IEnumerable<(ProtoId<StationGoalPrototype> Goal, string Name)> CurrentVotes(
+        Entity<StationGoalsComponent> station, StationGoalVote vote)
+    {
+        foreach (var member in EligibleVoters(station))
+        {
+            if (vote.Votes.TryGetValue(member.UserId, out var choice))
+                yield return choice;
+        }
+    }
+
     private void FinishVote(Entity<StationGoalsComponent> ent)
     {
         if (ent.Comp.Vote is not { } vote)
@@ -257,7 +269,7 @@ public sealed partial class StationGoalSystem : EntitySystem
 
         ent.Comp.Vote = null;
 
-        var tally = vote.Votes.Values
+        var tally = CurrentVotes(ent, vote)
             .GroupBy(v => v.Goal)
             .Select(g => (Goal: g.Key, Count: g.Count()))
             .ToList();
@@ -456,8 +468,9 @@ public sealed partial class StationGoalSystem : EntitySystem
 
         foreach (var department in goal.Departments)
         {
-            if (ent.Comp.DepartmentAccounts.TryGetValue(department, out var account))
-                _cargo.UpdateBankAccount((ent, bank), goal.DepartmentReward, account);
+            if (ent.Comp.DepartmentAccounts.TryGetValue(department, out var account)
+                && bank.Accounts.TryGetValue(account, out var balance))
+                _cargo.UpdateBankAccount((ent, bank), Math.Min(goal.DepartmentReward, int.MaxValue - Math.Max(0, balance)), account);
         }
     }
 
@@ -478,7 +491,7 @@ public sealed partial class StationGoalSystem : EntitySystem
         var name = Loc.GetString(goal.Name);
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { } mob || _mobState.IsDead(mob))
+            if (session.AttachedEntity is not { } mob || HasComp<GhostComponent>(mob) || _mobState.IsDead(mob))
                 continue;
 
             if (!_mind.TryGetMind(session, out var mindId, out _)
@@ -489,7 +502,8 @@ public sealed partial class StationGoalSystem : EntitySystem
 
             if (_bank.GetSalaryStation(mindId, mob) != station
                 || _bank.GetPersonalAccount(mindId) is not { } account
-                || !_bank.TryChangeBalance(account.AccountId, goal.PersonalReward, BankTransactionType.Deposit, name))
+                || !_bank.TryChangeBalance(account.AccountId, goal.PersonalReward, BankTransactionType.Adjustment,
+                    Loc.GetString("station-goal-ledger", ("goal", name))))
                 continue;
 
             var message = Loc.GetString("station-goal-reward-message", ("amount", goal.PersonalReward), ("goal", name));

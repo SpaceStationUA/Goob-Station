@@ -50,6 +50,8 @@
       mindRoles: [] # Pirate: AutoTraitor supplies the tourist mind role.
       raffle:
         settings: default
+    - type: GhostRoleRequiredAntags
+      antags: [ Tourist ]
     - type: Loadout
       prototypes: [ TouristRedShirt, TouristBlueShirt, TouristYellowShirt, TouristBlackShirt, TouristHatRedShirt, TouristHatBlueShirt, TouristHatYellowShirt, TouristHatBlackShirt ]
       roleLoadout: [ RoleSurvivalStandard ]
@@ -198,7 +200,7 @@
     - type: UseDelay
     - type: Appearance
     - type: Clothing
-      quickEquip: true
+      quickEquip: false # Use in hand takes a photo.
       slots:
       - neck
       sprite: _Pirate/Objects/Misc/touristcamera.rsi

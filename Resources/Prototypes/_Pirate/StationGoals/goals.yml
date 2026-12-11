@@ -16,6 +16,9 @@
     blacklist:
       components:
       - Produce
+      - BadFood
+      - Pill
+      tags: [ Raw, Organ ]
     amount: 5
     kinds: 6
 

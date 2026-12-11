@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Goobstation.Common.Pirates;
-using Content.Server.Cargo.Components;
 using Content.Server.Mind;
 using Content.Server._Pirate.Banking;
 using Content.Shared._Pirate.Banking;
@@ -37,6 +36,7 @@ public sealed partial class CargoSystem
 
         if (_station.GetOwningStation(uid) is not { } station ||
             !TryComp<StationBankAccountComponent>(station, out var bank) ||
+            !bank.Accounts.TryGetValue(bank.PrimaryAccount, out var balance) ||
             !TryComp<StationDataComponent>(station, out var data) ||
             !TryGetOrderDatabase(station, out var database))
         {
@@ -82,20 +82,17 @@ public sealed partial class CargoSystem
             Approved = true,
         };
         order.SetApproverData(requester);
-        var ev = new FulfillCargoOrderEvent((station, data), order, (uid, console));
-        RaiseLocalEvent(ref ev);
-        var destination = ev.Handled
-            ? ev.FulfillmentEntity
-            : TryFulfillOrder((station, data), order.Account, order, database);
-
+        // A telepad only queues deliveries. A paid order needs an immediate result to guarantee a refund.
+        var destination = TryFulfillOrder((station, data), order.Account, order, database);
         if (destination == null)
         {
-            _personalBank.TryChangeBalance(account.AccountId, cost, BankTransactionType.Deposit, product.Name);
+            _personalBank.TryChangeBalance(account.AccountId, cost, BankTransactionType.Adjustment,
+                Loc.GetString("pirate-cargo-personal-refund", ("item", product.Name)));
             Deny("cargo-console-unfulfilled");
             return;
         }
 
-        UpdateBankAccount((station, bank), cost / 10, bank.PrimaryAccount);
+        UpdateBankAccount((station, bank), Math.Min(cost / 10, int.MaxValue - Math.Max(0, balance)), bank.PrimaryAccount);
         _audio.PlayPvs(ApproveSound, uid);
         var receipt = Loc.GetString("pirate-cargo-personal-receipt",
             ("buyer", requester), ("item", product.Name), ("cost", cost), ("place", Name(destination.Value)));

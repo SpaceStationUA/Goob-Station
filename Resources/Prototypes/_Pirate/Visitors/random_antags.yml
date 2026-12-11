@@ -6,6 +6,7 @@
   parent: VisitorLibrarian
   components:
   - type: GhostRole
+    reregister: false # This visitor rolls once per body.
     rules: ghost-role-information-antagonistchance-rules
     mindRoles: []
   - type: RandomAntagChance
@@ -32,6 +33,7 @@
   parent: VisitorParamedic
   components:
   - type: GhostRole
+    reregister: false # This visitor rolls once per body.
     rules: ghost-role-information-antagonistchance-rules
     mindRoles: []
   - type: RandomAntagChance
@@ -58,6 +60,7 @@
   parent: VisitorChaplain
   components:
   - type: GhostRole
+    reregister: false # This visitor rolls once per body.
     rules: ghost-role-information-antagonistchance-rules
     mindRoles: []
   - type: RandomAntagChance

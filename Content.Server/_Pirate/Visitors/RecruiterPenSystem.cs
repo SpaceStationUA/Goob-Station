@@ -114,7 +114,19 @@ public sealed class RecruiterPenSystem : EntitySystem
 
         args.Handled = true;
         var user = args.User;
-        if (!CanRecruit(pen, user) || !_solutions.TryGetSolution(uid, "blood", out var dest, out var solution))
+        if (!_solutions.TryGetSolution(uid, "blood", out var dest, out var solution))
+            return;
+
+        // A candidate can walk away after filling the pen. Only its owner can discard the sample.
+        if (solution.Volume > 0 && _mind.TryGetMind(user, out var owner, out _) && owner == pen.RecruiterMind)
+        {
+            _solutions.RemoveAllSolution(dest.Value);
+            pen.Donor = null;
+            _popup.PopupEntity(Loc.GetString("recruiter-pen-cleared"), user, user);
+            return;
+        }
+
+        if (!CanRecruit(pen, user))
             return;
 
         if (solution.Volume > 0)

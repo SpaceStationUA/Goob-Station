@@ -72,6 +72,9 @@
     count:
       min: 0
       max: 2
+  - !type:IngredientsWithTags # Avoid a tie with the brain burger recipe.
+    tags: [ Brain ]
+    count: { min: 0, max: 0 }
   - !type:LastElementHasTags # last bun
     tags:
     - Bun

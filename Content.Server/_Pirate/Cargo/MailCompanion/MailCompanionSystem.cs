@@ -97,6 +97,17 @@ public sealed partial class MailCompanionSystem : EntitySystem
         if (!_cell.HasActivatableCharge(ent.Owner, args.User))
             return;
 
+        // A second scan must not restart the one-minute tracking period.
+        if (ent.Comp.ExpiresAt != null)
+        {
+            RefreshTracking(ent);
+            if (ent.Comp.ExpiresAt != null)
+            {
+                _popup.PopupEntity(Loc.GetString("mail-companion-popup-active"), ent.Owner, args.User);
+                return;
+            }
+        }
+
         if (ent.Comp.CooldownEndsAt is { } cooldown && cooldown > _timing.CurTime)
         {
             _popup.PopupEntity(Loc.GetString("mail-companion-popup-cooldown"), ent.Owner, args.User);

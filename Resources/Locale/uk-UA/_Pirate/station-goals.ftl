@@ -56,3 +56,4 @@ cmd-stationgoal-help = stationgoal list | refresh | vote | propose <доруче
 station-goal-command-name = Доручення Центрального командування
 station-goal-command-proposed = ПЦК пропонує завдання для сервісу й карго. { $request } Командування станції може обрати його на голосуванні.
 station-goal-command-objective = Виконайте доручення та зверніться до ПЦК за підтвердженням.
+station-goal-ledger = Премія за завдання «{ $goal }»

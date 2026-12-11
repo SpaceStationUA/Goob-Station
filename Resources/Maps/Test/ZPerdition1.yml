@@ -50448,6 +50448,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 27.5,-18.5
+    - type: DeviceLinkSource
+      linkedPorts:
+        4902:
+        - - StationRadioServerPort
+          - StationRadioRigPort
 - proto: SteelBench
   entities:
   - uid: 6323
@@ -52922,6 +52927,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 28.5,-18.5
+    - type: DeviceLinkSource
+      linkedPorts:
+        4902:
+        - - VinylPlayerPort
+          - StationRadioRigPort
 - proto: ViolinInstrument
   entities:
   - uid: 16

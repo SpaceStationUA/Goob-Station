@@ -108,8 +108,10 @@
   - type: Machine
     board: StationRadioRigCircuitboard
   - type: RadioRig
-  # Pirate: existing studios can use the rig's playlist and controls before researching a separate monitor.
+  # Pirate: existing studios need local playback and mixer controls.
   - type: StationRadioMixer
+  - type: StationRadioReceiver
+    toggleOnActivate: false
   - type: ActivatableUI
     key: enum.StationRadioMixerUiKey.Key
   - type: ActivatableUIRequiresPower

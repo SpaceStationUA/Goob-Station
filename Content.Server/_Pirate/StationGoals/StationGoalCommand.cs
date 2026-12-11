@@ -60,7 +60,13 @@ public sealed partial class StationGoalCommand : LocalizedEntityCommands
                 shell.WriteLine(_goals.TryActivate(station, args[1], force: true) ? "Ціль активовано." : "Не вдалося активувати ціль.");
                 break;
             case "progress" when args.Length >= 2:
-                var value = args.Length >= 3 && float.TryParse(args[2], out var parsed) && float.IsFinite(parsed) ? parsed : 1f;
+                var value = 1f;
+                if (args.Length >= 3 && (!float.TryParse(args[2], out value) || !float.IsFinite(value)))
+                {
+                    shell.WriteError("Вкажіть скінченне число.");
+                    return;
+                }
+
                 _goals.ReportProgress(uid, args[1], value);
                 shell.WriteLine($"Встановлено {args[1]} = {value}.");
                 break;

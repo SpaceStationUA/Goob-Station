@@ -108,6 +108,12 @@ public sealed partial class VinylPlayerSystem : SharedVinylPlayerSystem
         if (comp.AllowLocalPlayback)
             comp.Standalone = !_stationRadio.TryGetLinkedServer(uid, out _);
 
+        if (comp.Standalone && HasComp<VinylSummonRuleComponent>(disc))
+        {
+            Popup(uid, user, "vinyl-popout-no-radio-connection");
+            return false;
+        }
+
         if (!comp.Standalone)
         {
             if (_station.GetOwningStation(uid) == null)
@@ -160,7 +166,10 @@ public sealed partial class VinylPlayerSystem : SharedVinylPlayerSystem
         if (!ent.Comp.Playing)
             return;
 
-        ent.Comp.Position = Timing.CurTime - ent.Comp.PlaybackStart;
+        // Special records need a continuous broadcast to trigger their event.
+        ent.Comp.Position = HasComp<VinylSummonRuleComponent>(GetCurrentDisc(ent))
+            ? TimeSpan.Zero
+            : Timing.CurTime - ent.Comp.PlaybackStart;
         StopOutput(ent);
         Changed(ent);
     }

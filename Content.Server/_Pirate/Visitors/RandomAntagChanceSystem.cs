@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Adapted from https://github.com/impstation/imp-station-14/tree/95948b573ae926cfb5a98498100d8f0d3d704fb8
 
+using Content.Server._Goobstation.Antag;
+using Content.Server.Players.PlayTimeTracking;
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.GameTicking;
@@ -28,6 +30,8 @@ public sealed class RandomAntagChanceSystem : EntitySystem
 {
     [Dependency] private readonly AntagSelectionSystem _antag = default!;
     [Dependency] private readonly SharedRoleSystem _roles = default!;
+    [Dependency] private readonly LastRolledAntagManager _lastRolled = default!;
+    [Dependency] private readonly PlayTimeTrackingManager _playTime = default!;
     [Dependency] private readonly GameTicker _ticker = default!;
     [Dependency] private readonly ISharedPlayerManager _players = default!;
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
@@ -76,20 +80,37 @@ public sealed class RandomAntagChanceSystem : EntitySystem
                 continue;
 
             var active = Comp<AntagSelectionComponent>(rule);
-            return _antag.TryMakeAntag((rule, active), session, active.Definitions[0]);
+            return TryAssignVisitor((rule, active), session);
         }
 
         // Only this visitor is a candidate. Never trigger a second general selection.
         var newRule = _ticker.AddGameRule(prototype.ID);
         var added = Comp<AntagSelectionComponent>(newRule);
         added.AssignmentComplete = true;
-        if (!_antag.TryMakeAntag((newRule, added), session, added.Definitions[0]))
+        added.Definitions[0] = added.Definitions[0] with { LateJoinAdditional = false };
+        if (!TryAssignVisitor((newRule, added), session))
         {
             _ticker.EndGameRule(newRule);
             return false;
         }
 
         _ticker.StartGameRule(newRule);
+        return true;
+    }
+
+    private bool TryAssignVisitor(Entity<AntagSelectionComponent> rule, ICommonSession session)
+    {
+        // The normal lottery resets the player's chance before SecretTP can reject a visitor.
+        var definition = rule.Comp.Definitions[0];
+        if (!_antag.IsSessionValid(rule, session, definition)
+            || !_antag.IsEntityValid(session.AttachedEntity, definition)
+            || !_antag.ValidAntagPreference(session, definition.PrefRoles)
+            || !_antag.MakeAntag(rule, session, definition))
+            return false;
+
+        if (_playTime.TryGetTrackerTimes(session, out _))
+            _lastRolled.SetLastRolled(session.UserId, _playTime.GetOverallPlaytime(session));
+
         return true;
     }
 }
