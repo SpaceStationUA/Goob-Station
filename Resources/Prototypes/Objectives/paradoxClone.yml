@@ -39,6 +39,8 @@
       sprite: Objects/Misc/folders.rsi
       state: folder-white
   - type: KeepAliveCondition
+  - type: PickSpecificPerson
   - type: TargetObjective
-    title: roles-antag-paradox-clone-objective
+    title: paradox-clone-objective-protect
+    showJobTitle: false
 # Pirate edit end ^^^

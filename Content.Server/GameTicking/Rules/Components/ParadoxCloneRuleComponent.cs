@@ -12,6 +12,9 @@ namespace Content.Server.GameTicking.Rules.Components;
 [RegisterComponent]
 public sealed partial class ParadoxCloneRuleComponent : Component
 {
+    // Pirate: chosen by the raffle winner before the original is selected.
+    public bool Hostile;
+
     /// <summary>
     ///     Cloning settings to be used.
     /// </summary>
