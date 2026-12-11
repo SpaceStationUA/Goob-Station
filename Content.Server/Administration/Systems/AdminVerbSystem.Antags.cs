@@ -5,6 +5,7 @@ using Content.Server._DV.CosmicCult.Components; // DeltaV
 using Content.Server._Harmony.GameTicking.Rules.Components; // Harmony
 using Content.Server.Antag;
 using Content.Server.GameTicking;
+using Content.Server.GameTicking.Rules; // Pirate
 using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Zombies;
 using Content.Shared.Administration;
@@ -217,7 +218,8 @@ public sealed partial class AdminVerbSystem
         };
         args.Verbs.Add(ninja);
 
-        if (HasComp<HumanoidAppearanceComponent>(args.Target)) // only humanoids can be cloned
+        if (HasComp<HumanoidAppearanceComponent>(args.Target)
+            && EntityManager.System<ParadoxCloneRuleSystem>().GetOriginalMind(args.Target) != null) // Pirate: skip immune targets.
             args.Verbs.Add(paradox);
 
         // goobstation - heretics

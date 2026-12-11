@@ -65,8 +65,8 @@
 
 # The timer rolls at the same rate at every headcount, so lower pop skips some rolls: a skipped roll gives no
 # event and the timer starts again. The player count is the connected players at the roll.
-# Below 25 players a skipped roll falls back to the roles that help the crew: the bounty hunter hunts antags and
-# the paradox clone protects its original. Each runs once per round (duration: null).
+# Below 25 players a skipped roll falls back to a bounty hunter or a paradox clone.
+# The clone chooses its side after the raffle, just like in other modes.
 - type: entityTable
   id: BlueshiftAntagEventsTable
   table: !type:AllSelector
@@ -248,6 +248,7 @@
     chaosScore: 80
   - type: ParadoxCloneRule
     objectiveBlacklist:
+      components: [ DieCondition ]
       tags:
       - ParadoxCloneObjectiveBlacklist
     targetBlacklist:

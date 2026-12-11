@@ -9,6 +9,7 @@ using Content.Server.Chat.Managers;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Events;
 using Content.Server.GameTicking.Rules;
+using Content.Server.GameTicking.Rules.Components; // Pirate
 using Content.Goobstation.Shared.MisandryBox.Thunderdome;
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
@@ -19,12 +20,9 @@ using Content.Server.Preferences.Managers;
 using Content.Server.Roles;
 using Content.Server.Roles.Jobs;
 using Content.Server.Shuttles.Systems;
-using Content.Server.Shuttles.Components;
-using Content.Server.Shuttles.Systems;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Antag;
 using Content.Shared.Clothing;
-using Content.Shared.Clumsy;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
@@ -99,10 +97,16 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         if (!Exists(rule) || !TryComp<AntagSelectionComponent>(rule, out var select))
             return;
 
-        // Pirate stat - SecretTP tweak
-        if (!MakeAntag((rule, select), args.Player, def, ignoreSpawner: true))
+        // Pirate: reserve the ghost role while the winner chooses. Keep admin overrides immediate.
+        if (TryComp<ParadoxCloneRuleComponent>(rule, out var paradox) && paradox.OriginalBody == null)
+        {
+            if (!EntityManager.System<ParadoxCloneRuleSystem>().OfferChoice(rule, ent.Owner, args.Player, def))
+                return;
+
+            args.Deferred = true;
+        }
+        else if (!MakeAntag((rule, select), args.Player, def, ignoreSpawner: true))
             return;
-        // Pirate end - SecretTP tweak
 
         args.TookRole = true;
         _ghostRole.UnregisterGhostRole((ent, Comp<GhostRoleComponent>(ent)));

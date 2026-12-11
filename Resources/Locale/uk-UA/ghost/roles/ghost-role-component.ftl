@@ -232,7 +232,7 @@ ghost-role-information-space-dragon-summoned-carp-rules = Ви [color={role-type
 ghost-role-information-space-dragon-dungeon-rules = Ви [color={role-type-team-antagonist-color}][bold]{role-type-team-antagonist-name}[/bold][/color] з усіма мобами підземелля.
 ghost-role-information-Death-Squad-rules = Ваші цілі прості: [color=red][bold]знищити[/bold][/color] всіх, хто не є співробітником Центрального Командування. Виконавчі накази можуть це змінити.
 ghost-role-information-paradox-clone-name = Парадоксальний клон
-ghost-role-information-paradox-clone-description = Дивна просторово-часова аномалія телепортувала вас в іншу реальність! Тепер ви повинні знайти свого двійника, й переконатися, що він виживе до кінця зміни, щоб повернутися в свій всесвіт!
+ghost-role-information-paradox-clone-description = Після розіграшу оберіть, яким клоном стати — добрим чи злим. Якщо адміністратор уже призначив двійника, ви одразу станете добрим клоном.
 ghost-role-information-syndicate-reinforcement-medic-name = Медик Синдикату
 ghost-role-information-syndicate-reinforcement-medic-description = Комусь потрібне підкріплення. Ваше завдання — зберегти життя агенту, який вас викликав.
 ghost-role-information-syndicate-reinforcement-spy-name = Шпигун Синдикату
@@ -302,10 +302,13 @@ ghost-role-information-emotional-support-scurret-name = Скуррет Емоц�
 ghost-role-information-emotional-support-scurret-description = Підтримуйте екіпаж, будьте чарівними, і часто кажіть "ва".
 ghost-role-information-moproach-name = Мопроч
 ghost-role-information-moproach-description = Милий мотильок-тарган з ще милішими черевичками-швабрами на лапках.
-ghost-role-information-paradox-clone-rules = Ви — парадоксальний клон. Захистіть свого двійника, щоб повернутися в свій всесвіт.
-                                             Пам'ятайте, якщо ваш двійник помре - то ви помрете разом з ним!
-                                             Ви можете, але не забов'язані пам'ятати події з життя вашого двійника.
-                                             Вам категорично [color=red]ЗАБОРОНЕНО[/color] пам'ятати події вашого попереднього персонажа.
+ghost-role-information-paradox-clone-rules =
+    Добрий клон сам обирає двійника й захищає його. Якщо двійник загине, добрий клон теж загине.
+    Злий клон отримує випадкового двійника й має вбити його та зайняти його місце.
+    Якщо двійника призначив адміністратор, захищайте його як добрий клон.
+    В обох випадках потрібно евакуюватися.
+    Ви можете пам’ятати події з життя двійника, але це не обов’язково.
+    Вам категорично [color=red]ЗАБОРОНЕНО[/color] пам’ятати події з життя свого попереднього персонажа.
 ghost-role-information-cancer-mouse-name = Ракова миша
 ghost-role-information-cancer-mouse-description = Опромінена миша. Поширюйте свою недугу й шукайте їжу.
 ghost-role-information-derelict-engineering-cyborg-name = Покинутий інженерний кіборг

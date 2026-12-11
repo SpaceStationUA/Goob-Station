@@ -403,6 +403,7 @@
     chaosScore: 80
   - type: ParadoxCloneRule
     objectiveBlacklist:
+      components: [ DieCondition ] # Pirate: both clones need to escape alive.
       tags:
       - ParadoxCloneObjectiveBlacklist
     targetBlacklist: # Goobstation
@@ -412,7 +413,7 @@
 
   - type: AntagObjectives
     objectives:
-    # Pirate: the clone rule assigns the protect objective with its original mind as the target.
+    # Pirate: the clone rule assigns the objective for the chosen side.
     - ParadoxCloneLivingObjective
   - type: AntagRandomSpawn # TODO: improve spawning so they only start in maints
   - type: AntagSelection

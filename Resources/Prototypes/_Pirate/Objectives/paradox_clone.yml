@@ -1,0 +1,11 @@
+- type: entity
+  parent: [BaseParadoxCloneObjective, BaseKillObjective]
+  id: ParadoxCloneKillObjective
+  name: Усуньте просторово-часовий парадокс
+  description: Займіть місце свого оригінала. Не привертайте до себе уваги й не вбивайте інших без потреби.
+  components:
+  - type: PickSpecificPerson
+  - type: KillPersonCondition
+    requireDead: true
+  - type: TargetObjective
+    title: objective-condition-kill-head-title
