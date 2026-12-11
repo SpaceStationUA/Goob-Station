@@ -12,6 +12,7 @@ ent-TouristCamera = одноразовий фотоапарат
 ent-WallpaperBeach = шпалери з пляжем
     .desc = На хвилинку можна уявити, що ви біля моря.
 ent-WallpaperBeachCorner = шпалери з пляжем
+    .desc = { ent-WallpaperBeach.desc }
     .suffix = Кут
 ent-TouristSmallShuttle = Малий туристичний шатл
 ent-TouristMediumShuttle = Середній туристичний шатл
