@@ -13,6 +13,8 @@
       Damaged: 30
       Destroyed: 0
   - type: Edible
+  - type: Extractable # Pirate
+    grindableSolutionName: food
   - type: Sprite
     sprite: Mobs/Species/Human/organs.rsi
   - type: StaticPrice

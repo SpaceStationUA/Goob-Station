@@ -97112,6 +97112,11 @@ entities:
     - type: Transform
       pos: 10.5,8.5
       parent: 2
+    - type: DeviceLinkSource
+      linkedPorts:
+        1414:
+        - - StationRadioServerPort
+          - StationRadioRigPort
 - proto: Stool
   entities:
   - uid: 14537
@@ -102359,6 +102364,11 @@ entities:
     - type: Transform
       pos: 10.5,7.5
       parent: 2
+    - type: DeviceLinkSource
+      linkedPorts:
+        1414:
+        - - VinylPlayerPort
+          - StationRadioRigPort
 - proto: WallmountTelescreen
   entities:
   - uid: 13170

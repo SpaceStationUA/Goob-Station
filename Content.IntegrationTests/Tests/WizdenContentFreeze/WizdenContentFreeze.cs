@@ -24,7 +24,7 @@ public sealed class WizdenContentFreeze
         var protoMan = server.ProtoMan;
 
         var recipesCount = protoMan.Count<FoodRecipePrototype>();
-        var recipesLimit = 232; // Goobstation lmao?
+        var recipesLimit = 234; // Pirate: haggis and black pudding.
 
         if (recipesCount > recipesLimit)
         {

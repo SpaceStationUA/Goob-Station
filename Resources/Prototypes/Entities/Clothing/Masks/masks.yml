@@ -314,6 +314,8 @@
   id: ClothingMaskClown
   description: A clown mask featuring a foldable wig; a true prankster's attire.
   components:
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: ClownMask
   - type: Appearance
   - type: Foldable
     canFoldInsideContainer: true

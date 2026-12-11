@@ -2,6 +2,8 @@
 
 using System.Linq;
 using Content.Server.Chat.Systems;
+using Content.Server._Pirate.StationRadio.Systems; // Pirate station radio
+using Content.Shared._Pirate.StationRadio.Components; // Pirate station radio
 using Content.Server.Interaction;
 using Content.Server._EinsteinEngines.Language;
 using Content.Server.Popups;
@@ -35,6 +37,7 @@ public sealed class RadioDeviceSystem : SharedRadioDeviceSystem
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly ChatSystem _chat = default!;
     [Dependency] private readonly RadioSystem _radio = default!;
+    [Dependency] private readonly StationRadioServerSystem _broadcast = default!; // Pirate station radio
     [Dependency] private readonly InteractionSystem _interaction = default!;
     [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
     [Dependency] private readonly LanguageSystem _language = default!;
@@ -217,9 +220,15 @@ public sealed class RadioDeviceSystem : SharedRadioDeviceSystem
         // log to chat so people can identity the speaker/source, but avoid clogging ghost chat if there are many radios
         var message = args.OriginalChatMsg.Message; // The chat system will handle the rest and re-obfuscate if needed.
 
+        // Pirate station radio uses normal speech or whispers for the two audible voice ranges.
+        var speakNormally = component.SpeakNormally;
+        if (TryComp<StationRadioReceiverComponent>(uid, out var receiver) &&
+            !_broadcast.TryRelayVoice(receiver, args.RadioSource, ref message, ref speakNormally))
+            return;
+
         _chat.TrySendInGameICMessage(uid,
             message,
-            component.SpeakNormally ? InGameICChatType.Speak : InGameICChatType.Whisper, // Goobstation - radio host
+            speakNormally ? InGameICChatType.Speak : InGameICChatType.Whisper, // Goobstation - radio host
             ChatTransmitRange.GhostRangeLimit,
             nameOverride: name,
             checkRadioPrefix: component.SpeakNormally,

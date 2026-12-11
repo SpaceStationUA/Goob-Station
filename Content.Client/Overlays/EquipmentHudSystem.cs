@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.Clothing.ModularHud.Components; // Pirate
 using Content.Shared.GameTicking;
 using Content.Shared.Hands; // Goobstation
 using Content.Shared.Inventory;
@@ -34,6 +35,7 @@ public abstract class EquipmentHudSystem<T> : EntitySystem where T : IComponent
 
         SubscribeLocalEvent<T, GotEquippedEvent>(OnCompEquip);
         SubscribeLocalEvent<T, GotUnequippedEvent>(OnCompUnequip);
+        SubscribeLocalEvent<T, EquipmentHudNeedsRefreshEvent>(OnModuleChanged); // Pirate: modular HUDs
 
         SubscribeLocalEvent<T, RefreshEquipmentHudEvent<T>>(OnRefreshComponentHud);
         SubscribeLocalEvent<T, InventoryRelayedEvent<RefreshEquipmentHudEvent<T>>>(OnRefreshEquipmentHud);
@@ -88,6 +90,12 @@ public abstract class EquipmentHudSystem<T> : EntitySystem where T : IComponent
     }
 
     private void OnCompUnequip(Entity<T> ent, ref GotUnequippedEvent args)
+    {
+        RefreshOverlay();
+    }
+
+    // Pirate: a module can move between frames while a frame is already worn.
+    private void OnModuleChanged(Entity<T> ent, ref EquipmentHudNeedsRefreshEvent args)
     {
         RefreshOverlay();
     }

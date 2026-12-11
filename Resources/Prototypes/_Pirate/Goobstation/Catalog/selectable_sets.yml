@@ -7,18 +7,23 @@
   name: selectable-set-blueshield-chester-name
   description: selectable-set-blueshield-chester-description
   sprite:
-    sprite: _Pirate/Omu/Objects/Weapons/Guns/Lever/chester.rsi # Omu, replace the chester in this with the old one.
+    sprite: _Pirate/Omu/Objects/Weapons/Guns/Lever/chester.rsi
     state: base
   content:
-  # Guaranteed items
-  #- WeaponLeverChester
-  #- MagazineShotgunLeverRifleEmpty
-  #- MagazineShotgunLeverRifleEmpty
-  #- MagazineBoxShotgunHighCaliberEMP
-  #- MagazineBoxShotgunHighCaliberEnsnaring
-  # Omu start
   - WeaponLeverChesterRifle
   - BlueshieldAmmunitionBoxFilled
-  # Omu end
-#  tables:
-#  - ChesterRandomAmmoTable
+
+# Pirate: keep the pre-Omu choice alongside the current set.
+- type: selectableSet
+  id: BSOChesterClassicSet
+  name: selectable-set-blueshield-chester-classic-name
+  description: selectable-set-blueshield-chester-classic-description
+  sprite:
+    sprite: _Goobstation/Objects/Weapons/Guns/Lever/chester_icon_48x.rsi
+    state: base
+  content:
+  - WeaponLeverChester
+  - MagazineShotgunLeverRifleEmpty
+  - MagazineShotgunLeverRifleEmpty
+  - MagazineBoxShotgunHighCaliberEMP
+  - MagazineBoxShotgunHighCaliberEnsnaring

@@ -1,0 +1,71 @@
+- type: stationGoal
+  id: FoodSupply
+  name: station-goal-food-supply-name
+  description: station-goal-food-supply-description
+  icon:
+    sprite: Objects/Consumable/Food/burger.rsi
+    state: cheese
+  departments: [ Service, Cargo ]
+  timeLimit: 90m
+  objectives:
+  - !type:SellGoalObjective
+    description: station-goal-food-supply-objective
+    whitelist:
+      components:
+      - Edible
+    blacklist:
+      components:
+      - Produce
+      - BadFood
+      - Pill
+      tags: [ Raw, Organ ]
+    amount: 5
+    kinds: 6
+
+- type: stationGoal
+  id: ExoticHarvest
+  name: station-goal-exotic-harvest-name
+  description: station-goal-exotic-harvest-description
+  icon:
+    sprite: Objects/Specific/Hydroponics/tomato.rsi
+    state: produce
+  departments: [ Service, Medical ]
+  timeLimit: 90m
+  objectives:
+  - !type:SellGoalObjective
+    description: station-goal-exotic-harvest-objective
+    whitelist:
+      components:
+      - Produce
+    amount: 3
+    kinds: 10
+
+- type: stationGoal
+  id: ArtifactShipment
+  name: station-goal-artifact-shipment-name
+  description: station-goal-artifact-shipment-description
+  icon:
+    sprite: Objects/Specific/Xenoarchaeology/item_artifacts.rsi
+    state: ano01
+  departments: [ Science, Cargo ]
+  timeLimit: 90m
+  objectives:
+  - !type:SellGoalObjective
+    description: station-goal-artifact-shipment-objective
+    whitelist:
+      components:
+      - XenoArtifact
+    amount: 4
+
+# Offered only after stationgoal propose. Central Command confirms delivery manually.
+- type: stationGoal
+  id: CentralCommandRequest
+  offered: false
+  name: station-goal-command-name
+  description: station-goal-command-objective
+  departments: [ Service, Cargo ]
+  timeLimit: 90m
+  objectives:
+  - !type:CounterGoalObjective
+    key: CentralCommandRequest
+    description: station-goal-command-objective

@@ -6,6 +6,7 @@ using Content.Goobstation.Common.AlmanacBlade; // Goobstation
 using System.Linq;
 using Content.Server.Cargo.Components;
 using Content.Server.Station.Components;
+using Content.Shared._Pirate.Cargo; // Pirate
 using Content.Shared._Pirate.Traitor; // Pirate
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.BUI;
@@ -36,6 +37,7 @@ namespace Content.Server.Cargo.Systems
 
         private void InitializeConsole()
         {
+            SubscribeLocalEvent<CargoOrderConsoleComponent, PersonalCargoOrderMessage>(OnPersonalOrder); // Pirate
             SubscribeLocalEvent<CargoOrderConsoleComponent, CargoConsoleAddOrderMessage>(OnAddOrderMessage);
             SubscribeLocalEvent<CargoOrderConsoleComponent, CargoConsoleRemoveOrderMessage>(OnRemoveOrderMessage);
             SubscribeLocalEvent<CargoOrderConsoleComponent, CargoConsoleApproveOrderMessage>(OnApproveOrderMessage);

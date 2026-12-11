@@ -1,15 +1,23 @@
+# Pirate station radio, adapted from ss14Starlight/space-station-14. Existing map IDs and ports are retained.
 - type: entity
   id: VinylPlayer
-  name: vinyl player
+  name: record player
   parent: [ BaseMachinePowered, SmallConstructibleMachine ]
-  description: An old school vinyl record player sat on a set of drawers.
+  description: An old school record player sat on a set of drawers. Connect it to a radio rig to go on air, or leave it unplugged to play locally.
   components:
   - type: Sprite
-    sprite: _Goobstation/Structures/Machines/StationRadio/vinylplayer.rsi
+    sprite: _Pirate/Structures/Machines/StationRadio/vinylplayer.rsi
     snapCardinals: true
     granularLayersRendering: true
+    offset: "0.0,0.3"
     layers:
     - state: icon
+    - state: disk_installed
+      visible: false
+      map: [ "enum.VinylPlayerVisualLayers.Disc" ]
+    - state: disk_label
+      visible: false
+      map: [ "enum.VinylPlayerVisualLayers.Label" ]
     - state: unlit
       shader: unshaded
       map: [ "enum.PowerDeviceVisualLayers.Powered" ]
@@ -42,14 +50,15 @@
   - type: WiresPanel
   - type: WiresVisuals
   - type: VinylPlayer
-  - type: Machine
-    board: VinylPlayerCircuitboard
-  - type: ApcPowerReceiver
-    powerLoad: 300 # This is a simple machine
+    allowLocalPlayback: true # Pirate: preserve existing linked players and play locally when unwired.
   - type: DeviceLinkSource
     ports:
     - VinylPlayerPort
   - type: DeviceList
+  - type: Machine
+    board: VinylPlayerCircuitboard
+  - type: ApcPowerReceiver
+    powerLoad: 300 # This is a simple machine
   - type: ContainerContainer
     containers:
       machine_board: !type:Container
@@ -58,17 +67,10 @@
   - type: ItemSlots
     slots:
       vinyl:
-        name: vinyl
+        name: item-slot-component-slot-name-vinyl
         whitelist:
           components:
-          - Vinyl
-  - type: ItemMapper
-    containerWhitelist: [vinyl]
-    mapLayers:
-      disk_installed:
-        whitelist:
-          components:
-          - Vinyl
+          - Vinyl # Pirate: existing decks also take CDs.
   - type: GenericVisualizer
     visuals:
       enum.WiresVisualLayers.MaintenancePanel:

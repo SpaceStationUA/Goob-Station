@@ -1,19 +1,58 @@
+# Pirate station radio, adapted from ss14Starlight/space-station-14. Existing map IDs and ports are retained.
 - type: entity
   id: StationRadioServer
-  name: station radio server
+  name: radio server
   parent: [ BaseMachinePowered, ConstructibleMachine ]
-  description: A rack of servers, controls whether your voice is being broadcasted or not
+  description: A rack of servers that puts the radio show on air, music and the host's microphone alike.
   components:
+  - type: Appearance
   - type: Sprite
-    sprite: _Goobstation/Structures/Machines/StationRadio/stationradioserver.rsi
+    sprite: _Pirate/Structures/Machines/StationRadio/stationradioserver.rsi
+    drawdepth: SmallObjects
     layers:
     - state: icon
-    drawdepth: SmallObjects
+    - state: unlit
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+    - state: mic_on
+      shader: unshaded
+      visible: false
+      map: ["micOn"]
+    - state: mic_off
+      shader: unshaded
+      map: ["micOff"]
+    - state: panel
+      visible: false
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+      enum.WiresVisualLayers.MaintenancePanel:
+        enum.WiresVisualLayers.MaintenancePanel:
+          True: { visible: true }
+          False: { visible: false }
+      enum.RadioDeviceVisuals.Broadcasting:
+        micOn:
+          True: { visible: true }
+          False: { visible: false }
+        micOff:
+          True: { visible: false }
+          False: { visible: true }
   - type: StationRadioServer
+  - type: WiresPanel
+  - type: WiresVisuals
+  - type: Wires
+    layoutId: StationRadioServer
+  - type: UserInterface
+    interfaces:
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
   - type: DeviceLinkSource
     ports:
     - StationRadioServerPort
-    # TODO: unlit & maints panel sprite
   - type: Transform
     noRot: false
   - type: Rotatable
@@ -23,20 +62,43 @@
   - type: RadioMicrophone
     powerRequired: true
     broadcastChannel: RadioShow
+    frequency: 145 # Pirate: handheld radio frequency filter also applies to microphones.
     unobstructedRequired: true
+  - type: ApcPowerReceiver
 
 - type: entity
   id: StationRadioRig
   parent: [ BaseMachinePowered, ConstructibleMachine ]
-  name: station radio rig
-  description: A collection of everything you need to play music over the station.
+  name: radio rig
+  description: A desk with everything you need to run the radio show, and a record shelf that plays on a loop.
   components:
+  - type: Appearance
   - type: Sprite
-    sprite: _Goobstation/Structures/Machines/StationRadio/radiostationrig.rsi
+    sprite: _Pirate/Structures/Machines/StationRadio/radiostationrig.rsi
+    drawdepth: SmallObjects
     layers:
     - state: icon
-    drawdepth: SmallObjects
-    # TODO: unlit & maints panel sprite
+    - state: record0
+      visible: false
+      map: [ "slot0" ]
+    - state: record1
+      visible: false
+      map: [ "slot1" ]
+    - state: record2
+      visible: false
+      map: [ "slot2" ]
+    - state: record3
+      visible: false
+      map: [ "slot3" ]
+    - state: unlit
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
   - type: DeviceLinkSink
     ports:
     - StationRadioRigPort
@@ -46,3 +108,58 @@
   - type: Machine
     board: StationRadioRigCircuitboard
   - type: RadioRig
+  # Pirate: existing studios need local playback and mixer controls.
+  - type: StationRadioMixer
+  - type: StationRadioReceiver
+    toggleOnActivate: false
+  - type: ActivatableUI
+    key: enum.StationRadioMixerUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.StationRadioMixerUiKey.Key:
+        type: StationRadioMixerBoundUserInterface
+  - type: VinylPlayer # Record shelf playing on a loop while nobody is at the desk.
+    slots: [ playlist1, playlist2, playlist3, playlist4 ]
+    toggleOnActivate: false
+    autoPlay: false
+    loop: true
+    channelName: station-radio-mixer-playlist
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      playlist1: !type:ContainerSlot
+      playlist2: !type:ContainerSlot
+      playlist3: !type:ContainerSlot
+      playlist4: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      playlist1:
+        priority: 4
+        whitelist:
+          requireAll: true
+          components: [ Vinyl ]
+          tags:
+          - VinylSleeveFit
+      playlist2:
+        priority: 3
+        whitelist:
+          requireAll: true
+          components: [ Vinyl ]
+          tags:
+          - VinylSleeveFit
+      playlist3:
+        priority: 2
+        whitelist:
+          requireAll: true
+          components: [ Vinyl ]
+          tags:
+          - VinylSleeveFit
+      playlist4:
+        priority: 1
+        whitelist:
+          requireAll: true
+          components: [ Vinyl ]
+          tags:
+          - VinylSleeveFit

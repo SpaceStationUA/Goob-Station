@@ -11,6 +11,12 @@
   abstract: true
   components:
     - type: StationBankAccount
+    - type: StationGoals # Pirate
+      departmentAccounts:
+        Service: Service
+        Cargo: Cargo
+        Medical: Medical
+        Science: Science
     - type: StationCargoOrderDatabase
       orders:
         Cargo: [ ]

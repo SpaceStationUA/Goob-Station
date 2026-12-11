@@ -21,6 +21,9 @@
     - id: UnknownShuttleMeatZone
     - id: UnknownShuttleMicroshuttle
     - id: UnknownShuttleSpacebus
+    - id: TouristSmallShuttle # Pirate
+    - id: TouristMediumShuttle # Pirate
+    - id: TouristLargeShuttle # Pirate
 
 - type: entityTable
   id: UnknownShuttlesFreelanceTable
@@ -28,6 +31,7 @@
     children:
     - id: UnknownShuttleSyndieEvacPod
     - id: HitmanShuttle # Pirate
+    - id: SyndicateRecruiter # Pirate
     - id: AsakimShuttle # Pirate
 
 - type: entityTable

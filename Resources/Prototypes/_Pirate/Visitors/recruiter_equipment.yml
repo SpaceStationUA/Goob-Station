@@ -1,0 +1,216 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from https://github.com/DeltaV-Station/Delta-v/tree/efd5d2709dd66bf9174b4f9bacb5bc78c0d2ec63
+
+- type: entity
+  parent: LuxuryPen
+  id: PenRecruiter
+  name: recruiter's pen
+  description: A uniquely evil pen that draws your blood to make signatures.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Misc/recruiter_pen.rsi
+    layers:
+    - state: empty
+    - state: filled-1
+      visible: false
+      map: ["enum.SolutionContainerLayers.Fill"]
+  - type: RecruiterPen
+    # if you want to recruit sec you need to remove the mindshield first, or they will stay loyal
+    blacklist:
+      components:
+      - MindShield
+    factionBlacklist:
+    - Syndicate # no silly goose
+    currency: TreatCoin5
+  - type: SolutionContainerManager
+    solutions:
+      blood:
+        maxVol: 35
+  - type: Appearance
+  - type: SolutionContainerVisuals
+    solutionName: blood
+    fillBaseName: filled-
+    maxFillLevels: 1
+  - type: MeleeWeapon
+    damage:
+      types:
+        Piercing: 8
+  - type: StealTarget
+    stealGroup: RecruiterPen # not stolen, its for keeping it safe objective
+  - type: EmitSoundOnUse
+    handle: false # need to handle the event for pricking
+
+- type: entity
+  parent: [BaseItem, BaseSyndicateContraband]
+  id: TreatCoin
+  name: TreatCoin
+  suffix: 20 TC
+  description: It seems to be a cheap plastic carnival token with a T stamped into it. What did you expect?
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Specific/Syndicate/treatcoin.rsi
+    state: treatcoin
+  - type: Item
+    sprite: _Pirate/Objects/Specific/Syndicate/treatcoin.rsi
+    size: Tiny
+  - type: Appearance
+  - type: Stack
+    count: 20
+    stackType: TreatCoin
+  - type: StaticPrice
+    price: 0
+  - type: StackPrice
+    price: 200
+  - type: Currency
+    price:
+      TreatCoin: 1
+
+- type: entity
+  parent: TreatCoin
+  id: TreatCoin1
+  suffix: 1 TC
+  components:
+  - type: Stack
+    count: 1
+
+- type: entity
+  parent: TreatCoin
+  id: TreatCoin5
+  suffix: 5 TC
+  components:
+  - type: Stack
+    count: 5
+
+- type: entity
+  parent: TreatCoin
+  id: TreatCoin10
+  suffix: 10 TC
+  components:
+  - type: Stack
+    count: 10
+
+- type: entity
+  parent: SyndicateIDCard
+  id: RecruiterIDCard
+  suffix: Recruiter
+  components:
+  - type: Access
+    tags:
+    - NuclearOperative
+    - SyndicateAgent
+    - External
+    - Maintenance
+  - type: IdCard
+    jobTitle: job-name-passenger
+    jobIcon: JobIconPassenger
+
+- type: entity
+  parent: PassengerPDA
+  id: RecruiterPDA
+  suffix: Recruiter
+  components:
+  - type: Pda
+    id: RecruiterIDCard
+
+- type: entity
+  parent: ClothingHeadsetGrey
+  id: ClothingHeadsetGreySyndicate
+  suffix: Recruiter
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyTraffic
+      # - EncryptionKeySyndie # Taken out until remodeling of recruiter is done.
+      - EncryptionKeyCommon
+
+- type: entity
+  parent: BriefcaseBrown
+  id: CybersunBriefcase
+  name: cybersun briefcase
+  description: It's like a brown briefcase, but black.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Storage/Briefcases/briefcase_cybersun.rsi
+    state: icon
+  - type: Item
+    sprite: _Pirate/Objects/Storage/Briefcases/briefcase_cybersun.rsi
+
+- type: entity
+  parent: CybersunBriefcase
+  id: RecruiterBriefcase
+  suffix: Recruiter Uplink, 50TC
+  components:
+  - type: AccessReader
+    access: [ [ "SyndicateAgent" ] ]
+    breakOnAccessBreaker: true
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,8,4
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: PaperRecruiterUplink
+        - id: ToyFigurineRecruiter
+        - id: PaperRecruiterContract
+          amount: 6
+  - type: Lock
+    lockOnClick: false
+  - type: UIRequiresLock
+    requireLocked: false
+  - type: ActivatableUI
+    key: enum.StoreUiKey.Key
+    blockSpectators: true
+    verbOnly: true
+  - type: UserInterface
+    interfaces:
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
+      enum.StoreUiKey.Key:
+        type: StoreBoundUserInterface
+  - type: Store
+    name: store-recruiter-name-uplink
+    ownerOnly: true
+    categories:
+    - RecruiterJunk
+    - RecruiterUniforms
+    - RecruiterTreasure
+    currencyWhitelist:
+    - TreatCoin
+    balance:
+      TreatCoin: 50
+
+- type: entity
+  parent: Paper
+  id: PaperRecruiterUplink
+  name: Briefcase Uplink Instructions
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Paper
+    stampState: paper_stamp-syndicate
+    stampedBy:
+    - stampedColor: "#850000FF"
+      stampedName: Syndicate
+    content: paper-briefcase-uplink-instructions
+
+- type: entity
+  parent: Paper
+  id: PaperRecruiterContract
+  name: Syndicate employment contract
+  components:
+  - type: Paper
+    content: paper-recruiter-contract
+
+- type: entity
+  parent: BaseFigurine
+  id: ToyFigurineRecruiter
+  name: Cybersun lawyer figure
+  description: A figurine depicting a Cybersun lawyer. It has an untrustworthy aura.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Fun/figurines.rsi
+    state: recruiter
+  - type: SpeakOnTrigger
+    pack: FigurinesLawyer

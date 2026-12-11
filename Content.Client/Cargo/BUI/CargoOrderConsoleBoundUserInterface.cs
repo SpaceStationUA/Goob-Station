@@ -2,6 +2,7 @@
 
 using Content.Shared.Cargo;
 using Content.Client.Cargo.UI;
+using Content.Shared._Pirate.Cargo; // Pirate
 using Content.Shared._Pirate.Traitor; // Pirate
 using Content.Shared.Cargo.BUI;
 using Content.Shared.Cargo.Components;
@@ -75,7 +76,7 @@ namespace Content.Client.Cargo.BUI
 
             _menu.OnItemSelected += (args) =>
             {
-                if (args.Button.Parent?.Parent is not CargoProductRow row) // Goobstation
+                if (args.Button.Parent?.Parent is not CargoProductRow row || row.Product == null) // Goobstation, Pirate
                     return;
 
                 description.Clear();
@@ -91,11 +92,24 @@ namespace Content.Client.Cargo.BUI
                 _orderMenu.Reason.Text = "";
                 _orderMenu.Amount.Value = 1;
 
+                // Pirate
+                _orderMenu.PersonalButton.Visible = PersonalCargoOrderMessage.IsAvailable(row.Product);
+                _orderMenu.PersonalButton.Text = Loc.GetString("pirate-cargo-personal-button", ("cost", row.Product.Cost));
                 _orderMenu.OpenCentered();
             };
             _menu.OnOrderApproved += ApproveOrder;
             _menu.OnOrderCanceled += RemoveOrder;
             _menu.OnRansomPurchase += ent => SendMessage(new RansomPurchaseMessage(ent)); // Pirate
+            // Pirate
+            _orderMenu.Amount.ValueChanged += _ => _orderMenu.PersonalButton.Disabled = _orderMenu.Amount.Value != 1;
+            _orderMenu.PersonalButton.OnPressed += _ =>
+            {
+                if (_product == null || _orderMenu.Amount.Value != 1)
+                    return;
+
+                SendMessage(new PersonalCargoOrderMessage(_product.ID));
+                _orderMenu.Close();
+            };
             _orderMenu.SubmitButton.OnPressed += (_) =>
             {
                 if (AddOrder())

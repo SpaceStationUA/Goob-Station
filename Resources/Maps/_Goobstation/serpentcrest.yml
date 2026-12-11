@@ -159092,6 +159092,11 @@ entities:
     - type: Transform
       pos: -37.5,-24.5
       parent: 2
+    - type: DeviceLinkSource
+      linkedPorts:
+        28812:
+        - - StationRadioServerPort
+          - StationRadioRigPort
 - proto: StatueBananiumClown
   entities:
   - uid: 10199
@@ -167382,6 +167387,11 @@ entities:
     - type: Transform
       pos: -38.5,-25.5
       parent: 2
+    - type: DeviceLinkSource
+      linkedPorts:
+        28812:
+        - - VinylPlayerPort
+          - StationRadioRigPort
 - proto: VinylSleeveBlockyCraft
   entities:
   - uid: 28919

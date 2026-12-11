@@ -19,10 +19,11 @@
     - BSOBRDISet
     - BSOTypewriterSet
     - BSOChesterSet
+    - BSOChesterClassicSet
     - BSORevolverSet
     - BSOBlueshieldSet
     - BSOCQCSet
-    maxSelectedSets: 1
+    maxSelectedSets: 2
 
 - type: entity
   id: BlueshieldUndeterminedSupport

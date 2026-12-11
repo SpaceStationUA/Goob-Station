@@ -108524,6 +108524,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 20.5,48.5
+    - type: DeviceLinkSource
+      linkedPorts:
+        15442:
+        - - StationRadioServerPort
+          - StationRadioRigPort
 - proto: SteelBench
   entities:
   - uid: 15444
@@ -113407,6 +113412,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 18.5,48.5
+    - type: DeviceLinkSource
+      linkedPorts:
+        15442:
+        - - VinylPlayerPort
+          - StationRadioRigPort
 - proto: WallmountTelescreen
   entities:
   - uid: 16141

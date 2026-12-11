@@ -152,6 +152,7 @@
     unlitIdleState: unlit
     unlitRunningState: unlit-building
     staticPacks:
+    - ModularHudModulesStatic # Pirate
     - ToolsStatic
     - StvParts # Pirate
     - PartsStatic
@@ -240,7 +241,8 @@
     runningState: building
     unlitIdleState: unlit
     unlitRunningState: unlit-building
-    #staticPacks: - Goobstation - Move static recipes to autolathe
+    staticPacks: # Pirate
+    - ScienceModularHudModulesStatic # Pirate
     #- ChemistryStatic
     #- SurgeryStatic
     dynamicPacks:
@@ -495,6 +497,7 @@
     idleState: icon
     runningState: icon
     staticPacks:
+    - SecurityModularHudModulesStatic # Pirate
     - SecurityEquipmentStatic
     - SecurityPracticeStatic
     - SecurityAmmoStatic
@@ -622,6 +625,8 @@
     idleState: icon
     runningState: icon
     staticPacks:
+    - ModularHudFramesStatic # Pirate
+    - MedicalModularHudModulesStatic # Pirate
     - TopicalsStatic
     - ChemistryStatic
     - MedicalStatic
@@ -698,6 +703,7 @@
     idleState: icon
     runningState: building
     staticPacks:
+    - ModularHudFramesStatic # Pirate
     - TowelsStatic
     - ClothingCivilian
     - ClothingCargo

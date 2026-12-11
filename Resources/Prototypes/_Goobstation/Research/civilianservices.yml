@@ -77,6 +77,9 @@
   cost: 10000
   recipeUnlocks:
   - VinylPlayerCircuitboard
+  - StationRadioMixerCircuitboard # Pirate
+  - CDPlayerCircuitboard # Pirate
+  - BroadcastRecorderCircuitboard # Pirate
   - TapeDeckCircuitboard
   - StationRadioServerCircuitboard
   - StationRadioRigCircuitboard

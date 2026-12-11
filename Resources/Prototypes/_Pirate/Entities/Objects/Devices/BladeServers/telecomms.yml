@@ -1,0 +1,141 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from Moffstation #1352 (MIT, see LICENSE-Moffstation.txt).
+
+# Pirate's other blade servers inherit power and visuals from their machine bases.
+- type: entity
+  abstract: true
+  parent: ConstructibleBladeServer
+  id: PirateNetworkBladeServer
+  components:
+  - type: ApcPowerReceiver
+    powerLoad: 1000
+  - type: ExtensionCableReceiver
+  - type: WiresPanel
+  - type: WiresVisuals
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+
+- type: entity
+  parent: PirateNetworkBladeServer
+  id: TelecomBladeServer
+  name: telecommunication blade server
+  description: When powered and filled with encryption keys it allows radio headset communication.
+  components:
+  - type: BladeServer
+    stripeColor: "#00FFFFFF"
+  - type: EncryptionKeyHolder
+    keysExtractionMethod: Prying
+    keySlots: 1
+  - type: Machine
+    board: TelecomServerCircuitboard
+  - type: TelecomServer
+  - type: ContainerContainer
+    containers:
+      key_slots: !type:Container
+      machine_board: !type:Container
+      machine_parts: !type:Container
+  - type: NanoChatMonitor
+  - type: NanoChatLogHost
+  - type: ActivatableUIRequiresPower
+  - type: ActivatableUI
+    key: enum.NanoChatMonitorUiKey.Key
+    verbText: nanochat-monitor-verb
+  - type: UserInterface
+    interfaces:
+      enum.NanoChatMonitorUiKey.Key:
+        type: NanoChatMonitorBoundUserInterface
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilled
+  suffix: Master
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyStationMaster
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilledCommon
+  suffix: Common
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyCommon
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilledCargo
+  suffix: Cargo
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyCargo
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilledEngineering
+  suffix: Engineering
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyEngineering
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilledMedical
+  suffix: Medical
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyMedical
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilledScience
+  suffix: Science
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyScience
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilledSecurity
+  suffix: Security
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeySecurity
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilledService
+  suffix: Service
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyService
+
+- type: entity
+  parent: TelecomBladeServer
+  id: TelecomBladeServerFilledCommand
+  suffix: Command
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyCommand

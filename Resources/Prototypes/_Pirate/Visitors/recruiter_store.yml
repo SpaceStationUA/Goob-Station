@@ -1,0 +1,403 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from https://github.com/DeltaV-Station/Delta-v/tree/efd5d2709dd66bf9174b4f9bacb5bc78c0d2ec63
+
+- type: stack
+  id: TreatCoin
+  name: stack-treatcoin
+  icon: _Pirate/Objects/Specific/Syndicate/treatcoin.rsi
+  spawn: TreatCoin1
+
+- type: currency
+  id: TreatCoin
+  displayName: store-currency-display-treatcoin
+  cash:
+    1: TreatCoin1
+  canWithdraw: true
+
+- type: storeCategory
+  id: RecruiterJunk
+  name: store-category-recruiter-junk
+
+- type: storeCategory
+  id: RecruiterUniforms
+  name: store-category-recruiter-uniforms
+
+- type: storeCategory
+  id: RecruiterTreasure
+  name: store-category-recruiter-treasure
+
+- type: entity
+  id: DrinkCanPackBloodRed
+  parent: DrinkCanPack
+  name: Blood-red brew 6pack
+  components:
+  - type: Storage
+    whitelist:
+      tags: [ DrinkCan ]
+  - type: ItemCounter
+    count:
+      tags: [ DrinkCan ]
+  - type: EntityTableContainerFill
+    containers:
+      storagebase:
+        id: DrinkNukieCan
+        amount: 6
+
+- type: entity
+  parent: [ BoxCardboard, BaseBagOpenClose ]
+  id: LunchboxSyndicate
+  name: Syndicate lunchbox
+  description: For carrying meals on the go.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Storage/lunchbox.rsi
+    layers:
+    - state: syndicate
+    - state: syndicate-open
+      map: [ "openLayer" ]
+  - type: Item
+    size: Large
+    shape: null
+    sprite: _Pirate/Objects/Storage/lunchbox.rsi
+    heldPrefix: syndicate
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,2,1
+    - 4,0,4,1
+  - type: PhysicalComposition
+    materialComposition:
+      Plastic: 100
+  - type: StaticPrice
+    price: 20
+
+- type: entity
+  parent: BoxCardboard
+  id: BoxSyndicateFigurines
+  name: Syndicate figurine box
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ToyFigurineNukie
+        - id: ToyFigurineNukieElite
+        - id: ToyFigurineNukieCommander
+        - id: ToyFigurineRecruiter
+
+- type: entity
+  parent: LunchboxSyndicate
+  id: LunchboxRecruiterMaid
+  suffix: Syndicate, Tactical maid
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingUniformJumpskirtTacticalMaid
+        - id: ClothingHeadHatTacticalMaidHeadband
+        - id: ClothingHandsTacticalMaidGloves
+
+- type: listing
+  id: UplinkRecruiterSoda
+  productEntity: DrinkCanPackBloodRed
+  cost:
+    TreatCoin: 5
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterSnackbox
+  productEntity: HappyHonkNukieSnacks
+  cost:
+    TreatCoin: 5
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterRevolverCapGun
+  productEntity: RevolverCapGun
+  cost:
+    TreatCoin: 4
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterSyndicateStamp
+  productEntity: RubberStampSyndicate
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterostumePyjama
+  productEntity: ClothingBackpackDuffelSyndicatePyjamaBundle
+  cost:
+    TreatCoin: 6
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterBalloon
+  productEntity: BalloonSyn
+  cost:
+    TreatCoin: 10
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterScarfSyndieGreen
+  productEntity: ClothingNeckScarfStripedSyndieGreen
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterScarfSyndieRed
+  productEntity: ClothingNeckScarfStripedSyndieRed
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterOutlawHat
+  productEntity: ClothingHeadHatOutlawHat
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterOutlawGlasses
+  productEntity: ClothingEyesGlassesOutlawGlasses
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterSyndicateBusinessCard
+  productEntity: SyndicateBusinessCard
+  categories:
+    - RecruiterJunk
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 3
+
+- type: listing
+  id: UplinkRecruiterToysword
+  productEntity: ToySword
+  cost:
+    TreatCoin: 6
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterFigurineBox
+  productEntity: BoxSyndicateFigurines
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterLunchbox
+  productEntity: LunchboxSyndicate
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterToolbox
+  productEntity: ToolboxSyndicate
+  cost:
+    TreatCoin: 6
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterBanner
+  productEntity: BannerSyndicate
+  cost:
+    TreatCoin: 4
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterUtilitybelt
+  productEntity: ClothingBeltSyndicateUtility
+  cost:
+    TreatCoin: 4
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterSyndiehat
+  productEntity: ClothingHeadHatSyndie
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterRandomdonk
+  name: recruiter-random-donk-name
+  description: recruiter-random-donk-desc
+  productEntity: DonkpocketBoxSpawner
+  icon: { sprite: Objects/Consumable/Food/Baked/donkpocket.rsi, state: box }
+  cost:
+    TreatCoin: 4
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterWintercoat
+  productEntity: ClothingOuterWinterSyndie
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterWinterboots
+  productEntity: ClothingShoesBootsWinterSyndicate
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterLingSting
+  productEntity: DrinkChangelingStingCan
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterNukiePlush
+  productEntity: PlushieNuke
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterJunk
+
+- type: listing
+  id: UplinkRecruiterCigarettes
+  productEntity: CigPackSyndicate
+  cost:
+    TreatCoin: 4
+  categories:
+  - RecruiterTreasure
+
+- type: listing
+  id: UplinkRecruiterRealcapfruit
+  productEntity: RealCapfruitSeeds
+  cost:
+    TreatCoin: 8
+  categories:
+  - RecruiterTreasure
+
+- type: listing
+  id: UplinkRecruiterMaid
+  productEntity: LunchboxRecruiterMaid
+  cost:
+    TreatCoin: 10
+  categories:
+  - RecruiterTreasure
+
+- type: listing
+  id: UplinkRecruiterCyberpen
+  productEntity: CyberPen
+  cost:
+    TreatCoin: 10
+  categories:
+  - RecruiterTreasure
+
+- type: listing
+  id: UplinkRecruiterMicrowave
+  productEntity: SyndicateMicrowave
+  cost:
+    TreatCoin: 10
+  categories:
+  - RecruiterTreasure
+
+- type: listing
+  id: UplinkRecruiterBribe5k
+  productEntity: SpaceCash5000
+  cost:
+    TreatCoin: 10
+  categories:
+  - RecruiterTreasure
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 5
+
+
+- type: listing
+  id: UplinkRecruiterOperativeSkirt
+  productEntity: ClothingUniformJumpskirtOperative
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterUniforms
+
+- type: listing
+  id: UplinkRecruiterOperativeSuit
+  productEntity: ClothingUniformJumpsuitOperative
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterUniforms
+
+- type: listing
+  id: UplinkRecruiterCybersunrnd
+  productEntity: ClothingUniformCybersunRND
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterUniforms
+
+- type: listing
+  id: UplinkRecruiterCybersunCasual
+  productEntity: ClothingUniformCybersunCasual
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterUniforms
+
+- type: listing
+  id: UplinkRecruiterCybersunHazard
+  productEntity: ClothingUniformCybersunHazard
+  cost:
+    TreatCoin: 2
+  categories:
+  - RecruiterUniforms
+
+- type: listing
+  id: UplinkRecruiterCybersunSurgeon
+  productEntity: BriefcaseRecruiterSurgeonKit
+  cost:
+    TreatCoin: 6
+  categories:
+  - RecruiterUniforms
+
+- type: listing
+  id: UplinkRecruiterCybersunLawyer
+  productEntity: BriefcaseRecruiterLawyerkit
+  cost:
+    TreatCoin: 8
+  categories:
+  - RecruiterUniforms
+
+- type: listing
+  id: UplinkRecruiterInterdynechem
+  productEntity: ClothingBackpackDuffelRecruiterInterdyne
+  cost:
+    TreatCoin: 8
+  categories:
+  - RecruiterUniforms
