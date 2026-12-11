@@ -30,6 +30,15 @@ Current live state after cutover: `pirate-cdn.service` and `pirate-watchdog.serv
 
 Disable `PUBLISH_ENABLED` and remove CDN notifications. Stop the new Watchdog before starting the old monitor. Restore the bot driver to `tmux`, restart its console, restore the saved cron and use the unchanged `pirates_commands/start.sh`. The original server package, config, old CDN databases and URLs remain in place; the live game data is shared, not duplicated. Watchdog also supports `/instances/pirate/revert` for a published previous version, defaulting to round-end application.
 
+## Discord player list
+
+Set `pirate.discord_players_webhook` in the instance's `config.toml` to a dedicated
+Discord webhook URL for the player list channel. Leave it empty to disable updates.
+The server edits one embed every minute with account names, ping and session duration.
+Keep `data/discord-players-<webhook-id>.txt` across deployments. It stores the
+message ID so the server can resume edits after a restart. Deleting the Discord
+message recreates it on the next update.
+
 ## On-call Discord roles
 
 In the instance's `config.toml`, `discord.on_call_ping` (AHelp) and
