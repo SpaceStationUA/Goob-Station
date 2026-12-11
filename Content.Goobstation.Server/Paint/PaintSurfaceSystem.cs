@@ -9,6 +9,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Paper; // Pirate: diary ownership
 using Content.Shared.Popups;
+using Robust.Shared.Player; // Pirate: collaborative canvases
 
 namespace Content.Goobstation.Server.Paint;
 
@@ -34,6 +35,7 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
 
         SubscribeLocalEvent<PaintSurfaceComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<PaintSurfaceComponent, BoundUIOpenedEvent>(OnSessionOpened); // Pirate
+        SubscribeLocalEvent<PlayerDetachedEvent>(OnArtistDetached); // Pirate
         SubscribeLocalEvent<PaintSurfaceComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
 

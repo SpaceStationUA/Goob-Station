@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Linq;
 using Content.Goobstation.Shared.Paint;
 using Content.Server._Pirate.Paint;
 using Content.Shared._Pirate.Paint;
@@ -15,6 +16,9 @@ public sealed partial class PaintSurfaceSystem
     private readonly HashSet<int> _layerPixels = new();
     private TimeSpan _nextSessionUpdate;
 
+    // The flat image can look blank while the artists still have hidden layers.
+    internal bool HasActiveSession(EntityUid canvas) => _sessions.ContainsKey(canvas);
+
     private bool CanParticipate(EntityUid user)
     {
         return HasComp<ActorComponent>(user) && !HasComp<GhostComponent>(user);
@@ -28,6 +32,19 @@ public sealed partial class PaintSurfaceSystem
 
         session.Open(GetNetEntity(args.Actor), Name(Identity.Entity(args.Actor, EntityManager)));
         _ui.SetUiState(uid, PaintUiKey.Key, session.State());
+    }
+
+    private void OnArtistDetached(PlayerDetachedEvent args)
+    {
+        if (_sessions.Count == 0)
+            return;
+
+        // Detaching normally keeps UIs open. Close only shared canvases to start the grace period.
+        foreach (var (canvas, key) in _ui.GetActorUis(args.Entity).ToArray())
+        {
+            if (key is PaintUiKey.Key && HasActiveSession(canvas))
+                _ui.CloseUi(canvas, key, args.Entity);
+        }
     }
 
     private void CloseSessionMember(EntityUid uid, EntityUid user)

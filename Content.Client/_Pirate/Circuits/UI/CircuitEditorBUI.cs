@@ -20,6 +20,7 @@ public sealed partial class CircuitEditorBUI : BoundUserInterface
     private readonly ISawmill _sawmill;
     private CircuitEditorWindow? _window;
     private CircuitData? _data;
+    private uint _revision;
 
     public CircuitEditorBUI(EntityUid owner, Enum key) : base(owner, key)
     {
@@ -34,16 +35,24 @@ public sealed partial class CircuitEditorBUI : BoundUserInterface
         base.Open();
 
         _window = this.CreateWindow<CircuitEditorWindow>();
-        _window.OnClear += () => SendMessage(new CircuitEditorClearMessage());
+        _window.OnClear += () => SendEdit(new CircuitEditorClearMessage());
         _window.OnImport += ImportCircuit;
         _window.OnExport += ExportCircuit;
-        _window.OnAddGate += gate => SendMessage(new CircuitEditorAddGateMessage(gate));
-        _window.OnMoveGate += (index, pos) => SendMessage(new CircuitEditorMoveGateMessage(index, pos));
-        _window.OnRemoveGate += index => SendMessage(new CircuitEditorRemoveGateMessage(index));
-        _window.OnLinkGate += (input, index, n) => SendMessage(new CircuitEditorLinkMessage(input, index, n));
-        _window.OnUnlinkGate += (index, n) => SendMessage(new CircuitEditorUnlinkMessage(index, n));
-        if (State is CircuitEditorState state)
-            UpdateState(state);
+        _window.OnAddGate += gate => SendEdit(new CircuitEditorAddGateMessage(gate));
+        _window.OnMoveGate += (index, pos) => SendEdit(new CircuitEditorMoveGateMessage(index, pos));
+        _window.OnRemoveGate += index => SendEdit(new CircuitEditorRemoveGateMessage(index));
+        _window.OnLinkGate += (input, index, n) => SendEdit(new CircuitEditorLinkMessage(input, index, n));
+        _window.OnUnlinkGate += (index, n) => SendEdit(new CircuitEditorUnlinkMessage(index, n));
+        SendMessage(new CircuitEditorRequestMessage());
+    }
+
+    private void SendEdit(CircuitEditMessage message)
+    {
+        if (_data == null)
+            return;
+
+        message.Revision = _revision;
+        SendMessage(message);
     }
 
     private async void ImportCircuit()
@@ -75,7 +84,7 @@ public sealed partial class CircuitEditorBUI : BoundUserInterface
                 throw new InvalidDataException();
             if (!IsOpened || editing == null || !ReferenceEquals(editing, _data))
                 return;
-            SendMessage(new CircuitEditorImportMessage(data));
+            SendEdit(new CircuitEditorImportMessage(data));
         }
         catch (Exception e)
         {
@@ -131,14 +140,14 @@ public sealed partial class CircuitEditorBUI : BoundUserInterface
         }
     }
 
-    protected override void UpdateState(BoundUserInterfaceState state)
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
-        base.UpdateState(state);
-
-        if (state is not CircuitEditorState cast)
+        base.ReceiveMessage(message);
+        if (message is not CircuitEditorState state)
             return;
 
-        _data = cast.Data;
-        _window?.UpdateState(cast);
+        _data = state.Data;
+        _revision = state.Revision;
+        _window?.UpdateState(state);
     }
 }

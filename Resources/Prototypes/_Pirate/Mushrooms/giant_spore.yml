@@ -33,6 +33,7 @@
           Quantity: 5
   - type: Item
     size: Tiny
+  - type: CanEscapeInventory # Pirate: a player can leave a backpack even while decay is paused.
   - type: Fixtures
     fixtures:
       fix1:

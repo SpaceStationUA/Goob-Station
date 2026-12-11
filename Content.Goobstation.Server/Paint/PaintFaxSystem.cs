@@ -6,6 +6,7 @@ namespace Content.Goobstation.Server.Paint;
 
 public sealed partial class PaintFaxSystem : EntitySystem
 {
+    [Dependency] private PaintSurfaceSystem _paint = default!; // Pirate: preserve hidden layers.
     [Dependency] private SharedPopupSystem _popup = default!;
 
     public override void Initialize()
@@ -18,7 +19,7 @@ public sealed partial class PaintFaxSystem : EntitySystem
 
     private void OnFaxCopied(Entity<PaintSurfaceComponent> ent, ref GettingFaxedCopiedEvent args)
     {
-        if (!HasDrawing(ent.Comp)) // Pirate: paper drawings
+        if (!_paint.HasActiveSession(ent.Owner) && !HasDrawing(ent.Comp)) // Pirate: paper drawings
             return; // Pirate: paper drawings
 
         args.Handled = true;
@@ -29,7 +30,7 @@ public sealed partial class PaintFaxSystem : EntitySystem
 
     private void OnFaxSent(Entity<PaintSurfaceComponent> ent, ref GettingFaxedSentEvent args)
     {
-        if (!HasDrawing(ent.Comp)) // Pirate: paper drawings
+        if (!_paint.HasActiveSession(ent.Owner) && !HasDrawing(ent.Comp)) // Pirate: paper drawings
             return; // Pirate: paper drawings
 
         args.Handled = true;

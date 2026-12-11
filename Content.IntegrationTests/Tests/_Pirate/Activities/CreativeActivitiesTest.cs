@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Goobstation.Shared.Fax;
 using Content.Goobstation.Shared.Paint;
 using Content.Pirate.Server.CrewMedal;
 using Content.Pirate.Shared.Clothing.Accessories;
@@ -11,6 +12,7 @@ using Content.Shared._EstacaoPirata.Cards.Stack;
 using Content.Shared._Pirate.CrewMedal;
 using Content.Shared._Pirate.Paint;
 using Content.Shared.Access.Systems;
+using Content.Shared.Fax;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
@@ -57,6 +59,14 @@ public sealed class CreativeActivitiesTest
                     Actor = artist, UiKey = PaintUiKey.Key,
                 });
 
+            bool FaxCopyBlocked()
+            {
+                var copy = new GettingFaxedCopiedEvent(default, new FaxCopyMessage());
+                em.EventBus.RaiseLocalEvent(canvas, ref copy);
+                return copy.Handled;
+            }
+
+            Assert.That(FaxCopyBlocked(), Is.False);
             Draw(1, Color.Red);
             Apply(PaintSessionAction.Start);
             Apply(PaintSessionAction.Create);
@@ -66,6 +76,22 @@ public sealed class CreativeActivitiesTest
             Assert.That(surface.Image!.GetPixel(0), Is.EqualTo(Color.Blue));
             Apply(PaintSessionAction.Toggle, 2);
             Assert.That(surface.Image.GetPixel(0), Is.EqualTo(Color.Red));
+            Apply(PaintSessionAction.Toggle, 1);
+            Assert.That(surface.Image.Pixels, Is.All.Zero);
+            Assert.That(FaxCopyBlocked(), Is.True);
+            Apply(PaintSessionAction.Toggle, 1);
+            Assert.That(surface.Image.GetPixel(0), Is.EqualTo(Color.Red));
+
+            var solo = em.SpawnAttachedTo("PaintCanvas", map.GridCoords);
+            ui.OpenUi(solo, PaintUiKey.Key, artist);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            Assert.That(ui.IsUiOpen(canvas, PaintUiKey.Key, artist), Is.False);
+            Assert.That(ui.IsUiOpen(solo, PaintUiKey.Key, artist), Is.True);
+            Assert.That(ui.TryGetUiState<PaintSessionState>(canvas, PaintUiKey.Key, out state), Is.True);
+            Assert.That(state!.Members.Single().Present, Is.False);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, artist);
+            ui.OpenUi(canvas, PaintUiKey.Key, artist);
+
             em.EventBus.RaiseLocalEvent(canvas, new PaintFinishMessage("Світанок")
             {
                 Actor = artist, UiKey = PaintUiKey.Key,

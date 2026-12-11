@@ -30,6 +30,7 @@ public sealed partial class CircuitEditorWindow : FancyWindow
     public event Action<CircuitIndex, int>? OnUnlinkGate;
 
     private CircuitData? _data;
+    private uint _revision;
     public bool HasCircuit => _data != null;
     private CircuitPinControl? _linking;
     private CircuitGateControl? _dragging;
@@ -95,6 +96,10 @@ public sealed partial class CircuitEditorWindow : FancyWindow
 
     public void UpdateState(CircuitEditorState state)
     {
+        if (_revision != state.Revision)
+            _linking = null;
+
+        _revision = state.Revision;
         _data = state.Data;
         var isEmpty = _data == null || _data.Gates.Count == 0 && !_data.OutputIndices.Exists(i => i.Valid);
 
@@ -119,6 +124,9 @@ public sealed partial class CircuitEditorWindow : FancyWindow
                 };
                 control.OnDrop += () =>
                 {
+                    if (_dragging != control)
+                        return;
+
                     _dragging = null;
                     OnMoveGate?.Invoke(index, control.Gate.Pos);
                 };

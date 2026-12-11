@@ -25,6 +25,49 @@ namespace Content.IntegrationTests.Tests._Pirate.Automation;
 public sealed class StationAutomationIntegrationTest
 {
     [Test]
+    public async Task EditorRejectsEditsForRemovedGatesAndReplacedBoards()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var slots = server.System<ItemSlotsSystem>();
+        await server.WaitAssertion(() =>
+        {
+            var console = entities.SpawnAttachedTo("ComputerCircuitEditor", map.GridCoords);
+            var editor = entities.GetComponent<CircuitEditorComponent>(console);
+            var board = entities.SpawnAttachedTo("Circuit", map.GridCoords);
+            var data = entities.GetComponent<CircuitComponent>(board).Data;
+            var last = new CircuitConstantGate();
+            data.Gates.AddRange([new CircuitConstantGate(), new CircuitConstantGate(), last]);
+            Assert.That(slots.TryInsert(console, "circuit", board, null), Is.True);
+
+            // Two clients confirm different removals against the same three-gate layout.
+            var revision = editor.Revision;
+            void Remove(int index) => entities.EventBus.RaiseLocalEvent(console,
+                new CircuitEditorRemoveGateMessage(index) { UiKey = CircuitEditorUiKey.Key, Revision = revision });
+            Remove(0);
+            Remove(1);
+            Assert.That(data.Gates, Has.Count.EqualTo(2));
+            Assert.That(data.Gates[1], Is.SameAs(last));
+
+            revision = editor.Revision;
+            Assert.That(slots.TryEject(console, "circuit", null, out _), Is.True);
+            var replacement = entities.SpawnAttachedTo("Circuit", map.GridCoords);
+            var replacementData = entities.GetComponent<CircuitComponent>(replacement).Data;
+            replacementData.Gates.Add(new CircuitConstantGate());
+            Assert.That(slots.TryInsert(console, "circuit", replacement, null), Is.True);
+            Remove(0);
+            Assert.That(replacementData.Gates, Has.Count.EqualTo(1));
+
+            revision = editor.Revision;
+            Remove(0);
+            Assert.That(replacementData.Gates, Is.Empty);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task SavedCircuitRunsInBatteryHousingAndStopsWhenCellIsRemoved()
     {
         await using var pair = await PoolManager.GetServerClient();

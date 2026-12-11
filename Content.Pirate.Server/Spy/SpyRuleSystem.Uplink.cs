@@ -183,6 +183,8 @@ public sealed partial class SpyRuleSystem
         if (!ent.Comp.HasRewards && ent.Comp.OwnerMind == null)
         {
             _ui.CloseUi(ent.Owner, SpyUplinkUiKey.Key);
+            // A pending scan would otherwise have no uplink to receive its completion.
+            RemCompDeferred<ActiveScannerComponent>(ent);
             RemCompDeferred<SpyUplinkComponent>(ent);
             return;
         }
@@ -194,6 +196,7 @@ public sealed partial class SpyRuleSystem
     {
         var actor = args.Actor;
         if (!_ui.IsUiOpen(ent.Owner, SpyUplinkUiKey.Key, actor) ||
+            !_interaction.InRangeAndAccessible(actor, ent.Owner) ||
             ent.Comp.Rule is not { } rule || !ent.Comp.AvailableRewards.Contains(args.Id) ||
             !ProtoMan.TryIndex(args.Listing, out var listing) ||
             listing.ProductEntity is not { } product)

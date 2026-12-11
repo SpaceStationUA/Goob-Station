@@ -13,6 +13,9 @@ namespace Content.Server._Pirate.Circuits;
 public sealed partial class CircuitEditorComponent : Component
 {
     [DataField] public string SlotId = "circuit";
+
+    // Swapping boards, replacing a program or deleting a gate invalidates previously sent indices.
+    public uint Revision;
 }
 
 public sealed class CircuitEditorSystem : EntitySystem
@@ -29,7 +32,7 @@ public sealed class CircuitEditorSystem : EntitySystem
         SubscribeLocalEvent<CircuitEditorComponent, EntRemovedFromContainerMessage>(OnCircuitChanged);
         Subs.BuiEvents<CircuitEditorComponent>(CircuitEditorUiKey.Key, subs =>
         {
-            subs.Event<BoundUIOpenedEvent>(OnOpen);
+            subs.Event<CircuitEditorRequestMessage>(OnRequest);
             subs.Event<CircuitEditorClearMessage>(OnClear);
             subs.Event<CircuitEditorImportMessage>(OnImport);
             subs.Event<CircuitEditorAddGateMessage>(OnAddGate);
@@ -40,27 +43,34 @@ public sealed class CircuitEditorSystem : EntitySystem
         });
     }
 
-    private void OnOpen(Entity<CircuitEditorComponent> ent, ref BoundUIOpenedEvent args) => UpdateUI(ent);
+    private void OnRequest(Entity<CircuitEditorComponent> ent, ref CircuitEditorRequestMessage args)
+    {
+        _ui.ServerSendUiMessage(ent.Owner, CircuitEditorUiKey.Key, GetState(ent), args.Actor);
+    }
 
     private void OnCircuitChanged(EntityUid uid, CircuitEditorComponent comp, ContainerModifiedMessage args)
     {
-        if (args.Container.ID == comp.SlotId)
-            UpdateUI((uid, comp));
+        if (args.Container.ID != comp.SlotId)
+            return;
+
+        comp.Revision++;
+        UpdateUI((uid, comp));
     }
 
     private void OnClear(Entity<CircuitEditorComponent> ent, ref CircuitEditorClearMessage args)
     {
-        if (GetCircuit(ent) is not { } circuit)
+        if (args.Revision != ent.Comp.Revision || GetCircuit(ent) is not { } circuit)
             return;
 
         circuit.Comp.Data = new();
+        ent.Comp.Revision++;
         _adminLog.Add(LogType.DeviceLinking, LogImpact.Medium, $"{args.Actor} cleared circuit {circuit.Owner} using {ent.Owner}");
         UpdateUI(ent);
     }
 
     private void OnImport(Entity<CircuitEditorComponent> ent, ref CircuitEditorImportMessage args)
     {
-        if (GetCircuit(ent) is not { } circuit)
+        if (args.Revision != ent.Comp.Revision || GetCircuit(ent) is not { } circuit)
             return;
 
         if (args.Data == null || !args.Data.Validate())
@@ -70,6 +80,7 @@ public sealed class CircuitEditorSystem : EntitySystem
         }
 
         circuit.Comp.Data = args.Data;
+        ent.Comp.Revision++;
         _adminLog.Add(LogType.DeviceLinking, LogImpact.Medium,
             $"{args.Actor} imported {args.Data.Gates.Count} gates onto circuit {circuit.Owner} using {ent.Owner}");
         UpdateUI(ent);
@@ -77,7 +88,7 @@ public sealed class CircuitEditorSystem : EntitySystem
 
     private void OnAddGate(Entity<CircuitEditorComponent> ent, ref CircuitEditorAddGateMessage args)
     {
-        if (GetCircuit(ent) is not { } circuit || args.Gate == null ||
+        if (args.Revision != ent.Comp.Revision || GetCircuit(ent) is not { } circuit || args.Gate == null ||
             args.Gate.Inputs is not { Count: 0 } || !args.Gate.Validate())
             return;
 
@@ -94,7 +105,8 @@ public sealed class CircuitEditorSystem : EntitySystem
 
     private void OnMoveGate(Entity<CircuitEditorComponent> ent, ref CircuitEditorMoveGateMessage args)
     {
-        if (GetCircuit(ent) is not { } circuit || args.Index < 0 || args.Index >= circuit.Comp.Data.Gates.Count ||
+        if (args.Revision != ent.Comp.Revision || GetCircuit(ent) is not { } circuit ||
+            args.Index < 0 || args.Index >= circuit.Comp.Data.Gates.Count ||
             !float.IsFinite(args.Pos.X) || !float.IsFinite(args.Pos.Y))
             return;
 
@@ -104,22 +116,26 @@ public sealed class CircuitEditorSystem : EntitySystem
 
     private void OnRemoveGate(Entity<CircuitEditorComponent> ent, ref CircuitEditorRemoveGateMessage args)
     {
-        if (GetCircuit(ent) is not { } circuit || args.Index < 0 || args.Index >= circuit.Comp.Data.Gates.Count)
+        if (args.Revision != ent.Comp.Revision || GetCircuit(ent) is not { } circuit ||
+            args.Index < 0 || args.Index >= circuit.Comp.Data.Gates.Count)
             return;
 
         circuit.Comp.Data.RemoveGate(args.Index);
+        ent.Comp.Revision++;
         UpdateUI(ent);
     }
 
     private void OnLink(Entity<CircuitEditorComponent> ent, ref CircuitEditorLinkMessage args)
     {
-        if (GetCircuit(ent) is { } circuit && circuit.Comp.Data.Link(args.Input, args.Index, args.N))
+        if (args.Revision == ent.Comp.Revision && GetCircuit(ent) is { } circuit &&
+            circuit.Comp.Data.Link(args.Input, args.Index, args.N))
             UpdateUI(ent);
     }
 
     private void OnUnlink(Entity<CircuitEditorComponent> ent, ref CircuitEditorUnlinkMessage args)
     {
-        if (GetCircuit(ent) is { } circuit && circuit.Comp.Data.Link(CircuitIndex.Invalid, args.Index, args.N))
+        if (args.Revision == ent.Comp.Revision && GetCircuit(ent) is { } circuit &&
+            circuit.Comp.Data.Link(CircuitIndex.Invalid, args.Index, args.N))
             UpdateUI(ent);
     }
 
@@ -127,8 +143,11 @@ public sealed class CircuitEditorSystem : EntitySystem
         => _slots.GetItemOrNull(ent.Owner, ent.Comp.SlotId) is { } uid &&
            TryComp<CircuitComponent>(uid, out var comp) ? (uid, comp) : null;
 
+    private CircuitEditorState GetState(Entity<CircuitEditorComponent> ent)
+        => new(GetCircuit(ent)?.Comp.Data, ent.Comp.Revision);
+
     private void UpdateUI(Entity<CircuitEditorComponent> ent)
     {
-        _ui.SetUiState(ent.Owner, CircuitEditorUiKey.Key, new CircuitEditorState(GetCircuit(ent)?.Comp.Data));
+        _ui.ServerSendUiMessage(ent.Owner, CircuitEditorUiKey.Key, GetState(ent));
     }
 }

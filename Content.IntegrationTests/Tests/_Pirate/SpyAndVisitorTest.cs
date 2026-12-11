@@ -10,6 +10,7 @@ using Content.Server.Atmos.Portable;
 using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Mind;
+using Content.Server.Resist;
 using Content.Server.Spawners.Components;
 using Content.Shared._DV.Psionics.Components;
 using Content.Shared._DV.Psionics.Components.PsionicPowers;
@@ -135,11 +136,30 @@ public sealed class SpyAndVisitorTest
                 new SpyRewardSelectedMessage("SpyAmmunition", id) { Actor = winner.User, UiKey = key });
             Collect("UplinkSpyFedora");
             Assert.That(uplink.AvailableRewards, Has.Count.EqualTo(1));
+
+            // The UI may still be open for a tick after the PDA changes hands.
+            var hands = server.System<SharedHandsSystem>();
+            Assert.That(hands.TryDrop(winner.User, winner.Pda), Is.True);
+            Assert.That(hands.TryPickupAnyHand(loser.User, winner.Pda), Is.True);
+            Collect("UplinkSpyBoxMagazineSmart");
+            Assert.That(uplink.AvailableRewards, Has.Count.EqualTo(1));
+            Assert.That(hands.TryDrop(loser.User, winner.Pda), Is.True);
+            Assert.That(hands.TryPickupAnyHand(winner.User, winner.Pda), Is.True);
+            ui.OpenUi(winner.Pda, key, winner.User);
+
+            uplink.OwnerMind = null;
+            em.AddComponent<ActiveScannerComponent>(winner.Pda);
             Collect("UplinkSpyBoxMagazineSmart");
             Collect("UplinkSpyBoxMagazineSmart");
             Assert.That(uplink.AvailableRewards, Is.Empty);
             Assert.That(em.EntityQuery<MetaDataComponent>()
                 .Count(m => m.EntityPrototype?.ID == "BoxMagazineSmartSpy"), Is.EqualTo(1));
+        });
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            foreach (var device in devices)
+                Assert.That(em.HasComponent<ActiveScannerComponent>(device.Pda), Is.False);
         });
         await pair.CleanReturnAsync();
     }
@@ -259,6 +279,7 @@ public sealed class SpyAndVisitorTest
             Assert.That(spores.Count, Is.InRange(2, 5));
             free = spores[0];
             stored = spores[1];
+            Assert.That(em.HasComponent<CanEscapeInventoryComponent>(stored), Is.True);
             var bag = em.SpawnAttachedTo("ClothingBackpack", map.GridCoords);
             Assert.That(server.System<SharedContainerSystem>().Insert(stored,
                 em.GetComponent<StorageComponent>(bag).Container), Is.True);
