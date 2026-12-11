@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.IO;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Serialization.Markdown.Validation;
 using Robust.Shared.Serialization.Markdown.Value;
@@ -73,7 +74,7 @@ public sealed class CircuitIndexSerializer : ITypeSerializer<CircuitIndex, Value
         ISerializationContext? ctx = null,
         InstantiationDelegate<CircuitIndex>? instanceProvider = null)
     {
-        return TryRead(node.Value, out var idx) ? idx : throw new FormatException("Invalid circuit index.");
+        return TryRead(node.Value, out var idx) ? idx : throw new InvalidDataException("Invalid circuit index.");
     }
 
     private static bool TryRead(string text, out CircuitIndex idx)
