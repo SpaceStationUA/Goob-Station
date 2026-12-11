@@ -1,0 +1,20 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: Contributors to ss14wiki.miraheze.org
+СОП Інженерного відділу — https://ss14wiki.miraheze.org/w/index.php?oldid=2387
+Adapted to the game guidebook. https://creativecommons.org/licenses/by-sa/4.0/
+-->
+
+<Document>
+  # СОП Інженерного відділу
+
+  Це перелік СОП, яких повинен дотримуватися інженерний персонал. Їх слід розглядати як керівні принципи.
+
+  - Для роз'яснення, Інженер станції та Технічний асистент об'єднані в один запис, і їх слід дотримуватися як таких.
+
+  Наступні посади мають записи в цьому відділі, з Головним інженером на чолі:
+
+  - [textlink="Головний інженер" link="ChiefEngineerSOP"]
+  - [textlink="Атмосферний технік" link="AtmosTechSOP"]
+  - [textlink="Станційний інженер" link="StationEngineerSOP"]
+</Document>

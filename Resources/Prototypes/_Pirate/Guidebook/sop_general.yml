@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: guideEntry
+  id: OrangeAlertSOP
+  name: guide-entry-sop-orange-alert
+  text: /ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/OrangeAlertSOP.xml
+
+- type: guideEntry
+  id: AmberAlertSOP
+  name: guide-entry-sop-amber-alert
+  text: /ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/AmberAlertSOP.xml
+
+- type: guideEntry
+  id: WhiteAlertSOP
+  name: guide-entry-sop-white-alert
+  text: /ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/WhiteAlertSOP.xml
+
+- type: guideEntry
+  id: OctarineAlertSOP
+  name: guide-entry-sop-octarine-alert
+  text: /ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/OctarineAlertSOP.xml
+
+- type: guideEntry
+  id: ReactorMeltdownSOP
+  name: guide-entry-sop-reactor-meltdown
+  text: /ServerInfo/_Pirate/Guidebook/SoP/Emergencies/ReactorMeltdown.xml
+
+- type: guideEntry
+  id: VoteOfNoConfidenceSOP
+  name: guide-entry-sop-vote-of-no-confidence
+  text: /ServerInfo/_Pirate/Guidebook/SoP/StandardProcedures/VoteOfNoConfidence.xml
+
+- type: guideEntry
+  id: ExternalRolesSOP
+  name: guide-entry-sop-external-roles
+  text: /ServerInfo/_Pirate/Guidebook/SoP/StandardProcedures/ExternalRoles.xml
+
+- type: guideEntry
+  id: NanoTrasenHierarchySOP
+  name: guide-entry-sop-nt-hierarchy
+  text: /ServerInfo/_Pirate/Guidebook/SoP/StandardProcedures/NanoTrasenHierarchy.xml

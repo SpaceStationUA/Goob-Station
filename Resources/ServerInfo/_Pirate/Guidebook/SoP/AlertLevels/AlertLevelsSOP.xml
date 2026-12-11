@@ -1,0 +1,33 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: Contributors to ss14wiki.miraheze.org
+Операційні процедури — https://ss14wiki.miraheze.org/w/index.php?oldid=4248
+Шаблон:Коди тривог — https://ss14wiki.miraheze.org/w/index.php?oldid=4132
+Adapted to the game guidebook. https://creativecommons.org/licenses/by-sa/4.0/
+-->
+
+<Document>
+  # Коди тривоги
+
+  Наступні коди тривоги є публічно визначеними рівнями на цій станції та тим, що вони означають. Нижче наведено спливаючі вікна для кожного коду та пов'язаний з ними колір.
+
+  - Для цілей ескалації тривоги: розглядайте вищі коди тривоги так, ніби вони все ще перебувають на попередньому рівні тривоги. (Жовтий код є Синім кодом, якщо перед Жовтим був Синій код.) Крім того, розглядайте Дельта, Гамма та Фіолетовий код як Червоний код.
+
+  Існують окремі записи для кожного коду тривоги та того, що вони означають для персоналу станції.
+
+  [color=#2f9e47]■[/color] [textlink="Зелений" link="GreenAlertSOP"] - Загроз станції немає
+  [color=#3458ba]■[/color] [textlink="Синій" link="BlueAlertSOP"] - Підтверджена загроза станції
+  [color=#b5a728]■[/color] [textlink="Жовтий" link="YellowAlertSOP"] - Існує структурна або атмосферна загроза
+  [color=#FF9E00]■[/color] [textlink="Помаранчевий" link="OrangeAlertSOP"] - Існує критична загроза конструкції або атмосфері усієї станції
+  [color=#b32824]■[/color] [textlink="Червоний" link="RedAlertSOP"] - На станції існує безпосередня загроза
+  [color=#8A3324]■[/color] [textlink="Бурштиновий" link="AmberAlertSOP"] - Існує безпосередня загроза знищення станції.
+  [color=#8b0000]■[/color] [textlink="Дельта" link="DeltaAlertSOP"] - Станція наразі перебуває під загрозою неминучого знищення
+  [color=#9400d3]■[/color] [textlink="Епсилон" link="EpsilonAlertSOP"] - Всі контракти розірванні
+  [color=#db7093]■[/color] [textlink="Гамма" link="GammaAlertSOP"] - Станція знаходиться у воєнному стані
+  [color=#cc74fc]■[/color] [textlink="Фіолетовий" link="VioletAlertSOP"] - На станції присутня хвороба
+  [color=#dddddd]■[/color] [textlink="Білий" link="WhiteAlertSOP"]
+  [color=#5f9ea0]■[/color] [textlink="Октарин" link="OctarineAlertSOP"]
+  [color=#1a1919]■[/color] [textlink="Омікрон" link="OmicronAlertSOP"] - Станцію взято під прямий контроль
+
+  [textlink="Надзвичайні процедури" link="EmergenciesSOP"]
+</Document>

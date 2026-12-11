@@ -1,0 +1,20 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: Contributors to ss14wiki.miraheze.org
+Операційні процедури — https://ss14wiki.miraheze.org/w/index.php?oldid=4248
+Шаблон:Коди тривог — https://ss14wiki.miraheze.org/w/index.php?oldid=4132
+Adapted to the game guidebook. https://creativecommons.org/licenses/by-sa/4.0/
+-->
+
+<Document>
+  # Октарин
+
+  [italic]"Увага! Рівень загрози на станції тепер октарин! Катаклізмічна блюпросторова подія загрожує поглинути реальний простір. Членів екіпажу наполегливо закликають зупинити цю подію за будь-яку ціну та слухати керівників персоналу для отримання додаткової інформації. Невиконання вимог призведе до застосування летальної сили."[/italic]
+
+  [bold]Викликається:[/bold] ...
+  Доповнюється...
+
+  ...
+
+  [textlink="Коди тривоги" link="AlertLevels"]
+</Document>

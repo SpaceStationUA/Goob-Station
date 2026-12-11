@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: guideEntry
+  id: SpaceLaw
+  name: guide-entry-pirate-law
+  priority: 7
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLaw.xml
+  children:
+  - SpaceLawScope
+  - SpaceLawPrinciples
+  - SpaceLawEnemies
+  - SpaceLawForce
+  - SpaceLawApplication
+  - SpaceLawCrimeList
+  - SpaceLawSentencing
+  - SpaceLawDetention
+  - SpaceLawCases
+
+- type: guideEntry
+  id: SpaceLawScope
+  name: guide-entry-pirate-law-scope
+  priority: 1
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawScope.xml
+
+- type: guideEntry
+  id: SpaceLawPrinciples
+  name: guide-entry-pirate-law-principles
+  priority: 2
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawPrinciples.xml
+
+- type: guideEntry
+  id: SpaceLawEnemies
+  name: guide-entry-pirate-law-enemies
+  priority: 3
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawEnemies.xml
+
+- type: guideEntry
+  id: SpaceLawForce
+  name: guide-entry-pirate-law-force
+  priority: 4
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawForce.xml
+
+- type: guideEntry
+  id: SpaceLawApplication
+  name: guide-entry-pirate-law-application
+  priority: 5
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawApplication.xml
+
+- type: guideEntry
+  id: SpaceLawCrimeList
+  name: guide-entry-pirate-law-crimelist
+  priority: 6
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawCrimeList.xml
+  children:
+  - SpaceLaw1XX
+  - SpaceLaw2XX
+  - SpaceLaw3XX
+  - SpaceLaw4XX
+  - SpaceLaw5XX
+
+- type: guideEntry
+  id: SpaceLawSentencing
+  name: guide-entry-pirate-law-sentencing
+  priority: 7
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawSentencing.xml
+
+- type: guideEntry
+  id: SpaceLawDetention
+  name: guide-entry-pirate-law-detention
+  priority: 8
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawDetention.xml
+
+- type: guideEntry
+  id: SpaceLawCases
+  name: guide-entry-pirate-law-cases
+  priority: 9
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLawCases.xml
+
+- type: guideEntry
+  id: SpaceLaw1XX
+  name: guide-entry-pirate-law-1xx
+  priority: 1
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLaw1XX.xml
+
+- type: guideEntry
+  id: SpaceLaw2XX
+  name: guide-entry-pirate-law-2xx
+  priority: 2
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLaw2XX.xml
+
+- type: guideEntry
+  id: SpaceLaw3XX
+  name: guide-entry-pirate-law-3xx
+  priority: 3
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLaw3XX.xml
+
+- type: guideEntry
+  id: SpaceLaw4XX
+  name: guide-entry-pirate-law-4xx
+  priority: 4
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLaw4XX.xml
+
+- type: guideEntry
+  id: SpaceLaw5XX
+  name: guide-entry-pirate-law-5xx
+  priority: 5
+  text: /ServerInfo/_Pirate/Guidebook/SpaceLaw/SpaceLaw5XX.xml
