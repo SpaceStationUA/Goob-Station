@@ -37,7 +37,11 @@ public sealed class VampirismSystem : EntitySystem
 
         foreach (var comp in comps)
         {
-            _metabolizer.SetMetabolizerTypes((comp.Comp2.Owner, comp.Comp1), metabolizerTypes);
+            // Keep the gases the original lungs can breathe.
+            if (HasComp<LungComponent>(comp.Owner))
+                continue;
+
+            _metabolizer.SetMetabolizerTypes((comp.Owner, comp.Comp1), metabolizerTypes);
         }
     }
 

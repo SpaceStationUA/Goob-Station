@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Server._Pirate.Cargo.Components; // Pirate
 using Content.Server.Cargo.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.BUI;
@@ -157,6 +158,7 @@ public sealed partial class CargoSystem
     {
         goods = new HashSet<(EntityUid, OverrideSellComponent?, double)>();
         toSell = new HashSet<EntityUid>();
+        var pirateSale = HasComp<PiratePalletSalesComponent>(gridUid); // Pirate: the pallet can intersect other grids.
 
         foreach (var (palletUid, _, _) in GetCargoPallets(gridUid, BuySellType.Sell))
         {
@@ -176,7 +178,7 @@ public sealed partial class CargoSystem
                 // - anything blacklisted (e.g. players).
                 if (toSell.Contains(ent) ||
                     _xformQuery.TryGetComponent(ent, out var xform) &&
-                    (xform.Anchored || !CanSell(ent, xform)))
+                    (xform.Anchored || !CanSell(ent, xform, pirateSale)))
                 {
                     continue;
                 }
@@ -193,12 +195,16 @@ public sealed partial class CargoSystem
         }
     }
 
-    private bool CanSell(EntityUid uid, TransformComponent xform)
+    private bool CanSell(EntityUid uid, TransformComponent xform, bool pirateSale)
     {
         if (_mobQuery.HasComponent(uid))
         {
             return false;
         }
+
+        // Pirate: a cash sale must not pay the same station bounty repeatedly.
+        if (pirateSale && TryGetBountyLabel(uid, out _, out _))
+            return false;
 
         var complete = IsBountyComplete(uid, out var bountyEntities);
 
@@ -209,7 +215,7 @@ public sealed partial class CargoSystem
             if (complete && bountyEntities.Contains(child))
                 continue;
 
-            if (!CanSell(child, _xformQuery.GetComponent(child)))
+            if (!CanSell(child, _xformQuery.GetComponent(child), pirateSale))
                 return false;
         }
 
@@ -219,6 +225,13 @@ public sealed partial class CargoSystem
     private void OnPalletSale(EntityUid uid, CargoPalletConsoleComponent component, CargoPalletSellMessage args)
     {
         var xform = Transform(uid);
+
+        // Pirate: cash sales are tied to the ship, not to a portable console.
+        if (xform.GridUid is { } ship && HasComp<PiratePalletSalesComponent>(ship))
+        {
+            SellPirateGoods(uid, ship);
+            return;
+        }
 
         if (_station.GetOwningStation(uid) is not { } station ||
             !TryComp<StationBankAccountComponent>(station, out var bankAccount))

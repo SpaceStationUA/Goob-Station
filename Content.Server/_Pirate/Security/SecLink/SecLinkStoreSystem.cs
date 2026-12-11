@@ -26,16 +26,19 @@ public sealed class SecLinkStoreSystem : EntitySystem
 
     private void OnCurrencyInsertAttempt(Entity<SecLinkStoreComponent> ent, ref CurrencyInsertAttemptEvent args)
     {
-        foreach (var container in _containers.GetAllContainers(args.Used))
+        if (TryComp<ContainerManagerComponent>(args.Used, out var manager))
         {
-            foreach (var contained in container.ContainedEntities)
+            foreach (var container in _containers.GetAllContainers(args.Used, manager))
             {
-                if (!HasComp<ItemComponent>(contained))
-                    continue;
+                foreach (var contained in container.ContainedEntities)
+                {
+                    if (!HasComp<ItemComponent>(contained))
+                        continue;
 
-                args.Cancel();
-                _popup.PopupCursor(Loc.GetString("seclink-refund-remove-inserted-item"), args.User);
-                return;
+                    args.Cancel();
+                    _popup.PopupCursor(Loc.GetString("seclink-refund-remove-inserted-item"), args.User);
+                    return;
+                }
             }
         }
 

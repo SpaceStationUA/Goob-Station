@@ -977,23 +977,21 @@
     - IPCMaskWearable # EE - IPCs
 
 - type: entity
-  parent: ClothingMaskBase
+  parent: [ ClothingMaskBase, BasePirateWeldingVisor ] # Pirate
   id: ClothingMaskWeldingGas
   name: welding gas mask
   description: A gas mask with built in welding goggles and face shield. Looks like a skull, clearly designed by a nerd.
   components:
   - type: Sprite
     sprite: Clothing/Mask/welding-gas.rsi
-    state: icon
+    layers: # Pirate
+    - state: icon-up
+      map: [ "enum.ToggleableVisuals.Layer" ]
   - type: Clothing
     sprite: Clothing/Mask/welding-gas.rsi
     equippedPrefix: up # Pirate: welding visor - match the initially raised welding visor
   - type: BreathMask
   - type: IdentityBlocker
-  - type: FlashImmunity
-  - type: EyeProtection
-  - type: WeldingMaskOverlay # Goob
-    texture: /Textures/_Funkystation/Clothing/Head/Welding/weldingOverlayWeak.png # Goob
   - type: PhysicalComposition #Goobstation - Recycle update
     materialComposition:
       Steel: 150

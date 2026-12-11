@@ -251,6 +251,7 @@
           - Rat
           - Yowie # Goobstation - Yowie
           - Avali # Pirate - Avali ammonia compatibility.
+          - Hydrakin # Pirate: can breathe ammonia.
           inverted: true
         - !type:ReagentCondition
           reagent: Ammonia
@@ -268,7 +269,7 @@
         probability: 0.12
         conditions:
         - !type:MetabolizerTypeCondition
-          type: [ Rat, Vox, Yowie, Avali ] # Goobstation Yowie; Pirate Avali
+          type: [ Rat, Vox, Yowie, Avali, Hydrakin ] # Goobstation Yowie; Pirate Avali and Hydrakin
           inverted: true
         - !type:ReagentCondition
           reagent: Ammonia
@@ -314,11 +315,11 @@
         - !type:MetabolizerTypeCondition
           type: [ Vox ]
         factor: -4
-      # Pirate - terror spider lungs can breathe ammonia while still accepting normal oxygen.
+      # Pirate - terror spiders and Hydrakin can also breathe ammonia.
       - !type:Oxygenate
         conditions:
         - !type:MetabolizerTypeCondition
-          type: [ TerrorSpider ]
+          type: [ TerrorSpider, Hydrakin ]
 
 
 - type: reagent

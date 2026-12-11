@@ -39,7 +39,8 @@ public sealed class XATTimerSystem : BaseQueryUpdateXATSystem<XATTimerComponent>
     /// <inheritdoc />
     protected override void UpdateXAT(Entity<XenoArtifactComponent> artifact, Entity<XATTimerComponent, XenoArtifactNodeComponent> node, float frameTime)
     {
-        if (Timing.CurTime > node.Comp1.NextActivation)
+        // Pirate: the reset loop also advances timers on the exact deadline.
+        if (Timing.CurTime >= node.Comp1.NextActivation)
             Trigger(artifact, node);
     }
 
