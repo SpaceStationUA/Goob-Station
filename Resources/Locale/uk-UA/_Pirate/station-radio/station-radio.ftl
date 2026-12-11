@@ -14,6 +14,7 @@ vinyl-player-examine-paused = Відтворення призупинено.
 vinyl-player-verb-play = Відтворити
 vinyl-player-verb-pause = Призупинити
 vinyl-player-verb-rewind = Перемотати на початок
+vinyl-popout-broadcast-muted = Ефір вимкнено. Цей запис має безперервно звучати від початку до кінця.
 
 station-radio-server-cancelled-anchor = На станції вже є радіосервер!
 station-radio-receiver-examine-full-volume = Звук чути далі, ніж зазвичай.

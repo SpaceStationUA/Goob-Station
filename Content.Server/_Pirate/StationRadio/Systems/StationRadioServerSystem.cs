@@ -189,7 +189,8 @@ public sealed partial class StationRadioServerSystem : EntitySystem
         var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var receiver, out var xform))
         {
-            if (!_zLevels.IsInCoverage(coverage, uid, xform)
+            if (_stationRadio.IsProjection(uid)
+                || !_zLevels.IsInCoverage(coverage, uid, xform)
                 || !receiver.Active
                 || receiver.Volume <= 0f
                 || !_power.IsPowered(uid))
@@ -320,7 +321,12 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return;
         }
 
-        if (server.LastAdvertPaid is { } lastPaid && now - lastPaid < server.AdGlobalCooldown)
+        if (_station.GetOwningStation(serverUid) is not { } station
+            || !TryComp<StationBankAccountComponent>(station, out var bank))
+            return;
+
+        var payouts = EnsureComp<StationRadioPayoutsComponent>(station);
+        if (payouts.LastAdvertPaid is { } lastPaid && now - lastPaid < server.AdGlobalCooldown)
         {
             var left = server.AdGlobalCooldown - (now - lastPaid);
             _popup.PopupEntity(Loc.GetString("radio-advert-popup-too-soon", ("minutes", (int) Math.Ceiling(left.TotalMinutes))),
@@ -330,7 +336,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
         }
 
         var advert = MetaData(ent).EntityPrototype?.ID ?? Name(ent);
-        if (server.AdsPaid.TryGetValue(advert, out var paidAt) && now - paidAt < server.AdCooldown)
+        if (payouts.AdsPaid.TryGetValue(advert, out var paidAt) && now - paidAt < server.AdCooldown)
         {
             _popup.PopupEntity(Loc.GetString("radio-advert-popup-repeat"), args.Player, PopupType.Small);
             return;
@@ -350,18 +356,14 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return;
         }
 
-        if (_station.GetOwningStation(serverUid) is not { } station
-            || !TryComp<StationBankAccountComponent>(station, out var bank))
-            return;
-
         if (!_cargo.TryGetAccount((station, bank), ent.Comp.Account, out var balance))
             return;
 
         var full = Math.Min(server.Listeners * ent.Comp.RewardPerListener, ent.Comp.MaxReward);
         var reward = Math.Min((int) MathF.Round(full * quality), int.MaxValue - Math.Max(0, balance));
         _cargo.UpdateBankAccount((station, bank), reward, ent.Comp.Account);
-        server.AdsPaid[advert] = now;
-        server.LastAdvertPaid = now;
+        payouts.AdsPaid[advert] = now;
+        payouts.LastAdvertPaid = now;
 
         _popup.PopupEntity(Loc.GetString("radio-advert-popup-paid",
                 ("reward", reward),

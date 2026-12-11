@@ -137,15 +137,29 @@ public sealed class TouristSystem : EntitySystem
                     || photos.Photographed.Contains(target))
                     continue;
 
-                // Worn and held items are visible, the contents of a backpack are not.
-                if (_container.IsEntityInContainer(target) && !_inventory.TryGetContainingSlot(target, out _)
-                    && !_hands.IsHolding(Transform(target).ParentUid, target))
-                    continue;
-
-                if (_examine.InRangeUnOccluded(target, position, camera.Range))
+                if (IsVisibleToCamera(args.User, target) && _examine.InRangeUnOccluded(target, position, camera.Range))
                     photos.Photographed.Add(target);
             }
         }
+    }
+
+    private bool IsVisibleToCamera(EntityUid user, EntityUid target)
+    {
+        // Visible equipment shares its wearer's visibility, including inside a locker.
+        if (_container.TryGetContainingContainer(target, out var container))
+        {
+            if (_inventory.TryGetContainingSlot(target, out var slot))
+            {
+                if (slot.StripHidden || (slot.SlotFlags & SlotFlags.POCKET) != 0)
+                    return false;
+
+                target = container.Owner;
+            }
+            else if (_hands.IsHolding(container.Owner, target))
+                target = container.Owner;
+        }
+
+        return _container.IsInSameOrTransparentContainer(user, target);
     }
 
     private void OnPhotoProgress(Entity<TouristPhotosConditionComponent> ent, ref ObjectiveGetProgressEvent args)

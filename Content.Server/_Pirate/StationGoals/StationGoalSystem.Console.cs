@@ -5,10 +5,12 @@ using System.Linq;
 using System.Text;
 using Content.Shared.Verbs;
 using Content.Server.Popups;
+using Content.Server.Power.EntitySystems;
 using Content.Shared._Pirate.StationGoals;
 using Content.Shared.Access.Systems;
 using Content.Shared.Paper;
 using Content.Shared.Popups;
+using Content.Shared.Power;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
@@ -27,6 +29,7 @@ public sealed partial class StationGoalSystem
     private void InitializeConsole()
     {
         SubscribeLocalEvent<StationGoalConsoleComponent, GetVerbsEvent<ActivationVerb>>(OnGetVerbs);
+        SubscribeLocalEvent<StationGoalConsoleComponent, PowerChangedEvent>(OnPowerChanged);
         Subs.BuiEvents<StationGoalConsoleComponent>(StationGoalConsoleUiKey.Key, subs =>
         {
             subs.Event<BoundUIOpenedEvent>(OnConsoleOpened);
@@ -39,7 +42,7 @@ public sealed partial class StationGoalSystem
     // Pirate uses the existing command computers so mapped stations have access at round start.
     private void OnGetVerbs(Entity<StationGoalConsoleComponent> ent, ref GetVerbsEvent<ActivationVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || !TryGetStation(ent, out _))
+        if (!args.CanAccess || !args.CanInteract || !this.IsPowered(ent.Owner, EntityManager) || !TryGetStation(ent, out _))
             return;
 
         var user = args.User;
@@ -52,6 +55,12 @@ public sealed partial class StationGoalSystem
                     _ui.TryOpenUi(ent.Owner, StationGoalConsoleUiKey.Key, user);
             },
         });
+    }
+
+    private void OnPowerChanged(Entity<StationGoalConsoleComponent> ent, ref PowerChangedEvent args)
+    {
+        if (!args.Powered)
+            _ui.CloseUi(ent.Owner, StationGoalConsoleUiKey.Key);
     }
 
     private void OnConsoleOpened(Entity<StationGoalConsoleComponent> ent, ref BoundUIOpenedEvent args)
@@ -113,6 +122,9 @@ public sealed partial class StationGoalSystem
 
     private bool CheckAccess(EntityUid console, EntityUid user)
     {
+        if (!this.IsPowered(console, EntityManager))
+            return false;
+
         if (_access.IsAllowed(user, console))
             return true;
 

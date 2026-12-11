@@ -37,11 +37,25 @@ public sealed partial class VinylPlayerSystem : SharedVinylPlayerSystem
             if (!comp.Playing)
                 continue;
 
-            if (!comp.Standalone && !_stationRadio.TryGetLinkedPoweredServer(uid, out _))
+            if (!comp.Standalone)
             {
-                _popup.PopupEntity(Loc.GetString("vinyl-popout-no-radio-connection"), uid, PopupType.Medium);
-                Pause((uid, comp));
-                continue;
+                if (!_stationRadio.TryGetLinkedPoweredServer(uid, out var server) ||
+                    !TryComp<StationRadioServerComponent>(server, out var studio) ||
+                    !studio.Tracks.ContainsKey(uid))
+                {
+                    _popup.PopupEntity(Loc.GetString("vinyl-popout-no-radio-connection"), uid, PopupType.Medium);
+                    Pause((uid, comp));
+                    continue;
+                }
+
+                // A muted special record must not complete its event while off air.
+                if ((studio.MusicMuted || studio.MasterGain <= 0f || _stationRadio.GetTrackGain(studio, uid) <= 0f)
+                    && HasComp<VinylSummonRuleComponent>(GetCurrentDisc((uid, comp))))
+                {
+                    _popup.PopupEntity(Loc.GetString("vinyl-popout-broadcast-muted"), uid, PopupType.Medium);
+                    Pause((uid, comp));
+                    continue;
+                }
             }
 
             if (Timing.CurTime >= comp.PlaybackEnd)

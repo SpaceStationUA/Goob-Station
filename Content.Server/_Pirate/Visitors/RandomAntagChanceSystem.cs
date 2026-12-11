@@ -102,7 +102,8 @@ public sealed class RandomAntagChanceSystem : EntitySystem
     {
         // The normal lottery resets the player's chance before SecretTP can reject a visitor.
         var definition = rule.Comp.Definitions[0];
-        if (!_antag.IsSessionValid(rule, session, definition)
+        if (rule.Comp.AssignedMinds.Count >= definition.Max
+            || !_antag.IsSessionValid(rule, session, definition)
             || !_antag.IsEntityValid(session.AttachedEntity, definition)
             || !_antag.ValidAntagPreference(session, definition.PrefRoles)
             || !_antag.MakeAntag(rule, session, definition))

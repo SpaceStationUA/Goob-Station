@@ -5,6 +5,7 @@ using System.Linq;
 using Content.Server.Cargo.Systems;
 using Content.Server.Nutrition.Components;
 using Content.Shared._Pirate.StationGoals;
+using Content.Shared.Nutrition.Components;
 using Content.Shared.Stacks;
 using Content.Shared.Tools.Components;
 using Content.Shared.Whitelist;
@@ -29,10 +30,22 @@ public sealed partial class StationGoalSystem
             _foodPieces = null;
     }
 
-    private bool IsFoodPiece(EntityUid uid)
+    private bool IsWholeDish(EntityUid uid)
     {
+        // Assembled burgers, tacos and skewers can keep the original base item.
+        if (TryComp<FoodSequenceStartPointComponent>(uid, out var sequence))
+            return sequence.FoodLayers.Count > 0;
+
         if (MetaData(uid).EntityPrototype?.ID is not { } id)
             return false;
+
+        // Edible also covers crayons and drinks. FoodBase and its intermediate parents are abstract.
+        if (!_proto.EnumerateAllParents<EntityPrototype>(id).Any(parent => parent.id == "FoodBase"))
+            return false;
+
+        // A whole steak can itself be cut from a larger slab.
+        if (HasComp<SliceableFoodComponent>(uid))
+            return true;
 
         if (_foodPieces == null)
         {
@@ -57,7 +70,7 @@ public sealed partial class StationGoalSystem
             }
         }
 
-        return _foodPieces.Contains(id);
+        return !_foodPieces.Contains(id);
     }
 
     private void OnEntitySold(ref EntitySoldEvent args)
@@ -78,7 +91,7 @@ public sealed partial class StationGoalSystem
             for (var i = 0; i < goal.Objectives.Count; i++)
             {
                 if (goal.Objectives[i] is SellGoalObjective sell)
-                    changed |= CountSold(sell, active.Progress[i]);
+                    changed |= CountSold(sell, active.Progress[i], goal.ID == "FoodSupply");
             }
         }
 
@@ -101,14 +114,14 @@ public sealed partial class StationGoalSystem
         }
     }
 
-    private bool CountSold(SellGoalObjective sell, StationGoalObjectiveProgress progress)
+    private bool CountSold(SellGoalObjective sell, StationGoalObjectiveProgress progress, bool requireWholeDish)
     {
         var changed = false;
         foreach (var item in _soldItems)
         {
             if (!_whitelist.IsValid(sell.Whitelist, item)
                 || _whitelist.IsWhitelistPass(sell.Blacklist, item)
-                || IsFoodPiece(item))
+                || requireWholeDish && !IsWholeDish(item))
                 continue;
 
             var units = TryComp<StackComponent>(item, out var stack) ? stack.Count : 1;

@@ -36,12 +36,15 @@ public sealed class CMUZLevelsAudioSystem : EntitySystem
 
     private readonly HashSet<EntityUid> _processed = new();
     private readonly HashSet<EntityUid> _projections = new();
+    private readonly List<EntityCoordinates> _audioTargets = new();
     /// <summary>source audio entity -> list of projected child audio entities created for it.</summary>
     private readonly Dictionary<EntityUid, List<EntityUid>> _projectionsBySource = new();
     private EntityQuery<CEZLevelMapComponent> _zMapQuery;
     private bool _crossZAudioEnabled = true;
     private bool _creatingProjection;
     private bool _debug;
+
+    internal bool CrossZAudioEnabled => _crossZAudioEnabled;
 
     public override void Initialize()
     {
@@ -140,48 +143,53 @@ public sealed class CMUZLevelsAudioSystem : EntitySystem
             return;
         }
 
-        if (!_zMapQuery.TryComp(sourceMap, out var sourceZMap))
+        if (!_zMapQuery.HasComp(sourceMap))
             return;
 
         // First fire wins; later MoveEvent/MapInitEvent on the same audio are no-ops.
         if (!_processed.Add(ent))
             return;
 
-        var sourcePosition = _transform.GetWorldPosition(xform);
-        if (_debug) Log.Info($"[crossz-audio] {ToPrettyString(ent)} ENTER: file={ent.Comp.FileName} map={ToPrettyString(sourceMap)} grid={(xform.GridUid is { } g ? ToPrettyString(g) : "null")} pos={sourcePosition} MaxDistance={ent.Comp.Params.MaxDistance}");
-        ProjectCrossZAudio((ent.Owner, ent.Comp), (sourceMap, sourceZMap), sourcePosition, xform.GridUid);
-    }
-
-    private void ProjectCrossZAudio(
-        Entity<AudioComponent> source,
-        Entity<CEZLevelMapComponent> sourceMap,
-        Vector2 sourcePosition,
-        EntityUid? sourceGridUid)
-    {
-        if (source.Comp.Params.MaxDistance <= 0f)
+        if (_debug) Log.Info($"[crossz-audio] {ToPrettyString(ent)} ENTER: file={ent.Comp.FileName} map={ToPrettyString(sourceMap)} grid={(xform.GridUid is { } g ? ToPrettyString(g) : "null")} pos={_transform.GetWorldPosition(xform)} MaxDistance={ent.Comp.Params.MaxDistance}");
+        if (ent.Comp.Params.MaxDistance <= 0f)
         {
-            if (_debug) Log.Info($"[crossz-audio] {ToPrettyString(source)} bail: MaxDistance<=0");
+            if (_debug) Log.Info($"[crossz-audio] {ToPrettyString(ent)} bail: MaxDistance<=0");
             return;
         }
 
-        ResolvedSoundSpecifier? specifier = null;
-        ProjectDirection(source, sourceMap, sourcePosition, sourceGridUid, ref specifier, -1);
-        ProjectDirection(source, sourceMap, sourcePosition, sourceGridUid, ref specifier, +1);
+        GetProjectionTargets(xform, _audioTargets);
+        if (_audioTargets.Count == 0)
+            return;
+
+        var specifier = new ResolvedPathSpecifier(ent.Comp.FileName);
+        foreach (var target in _audioTargets)
+            CreateProjection(ent, specifier, target);
+    }
+
+    // Station radio streams play on clients, so their receivers need the same opening checks as server audio.
+    internal void GetProjectionTargets(TransformComponent xform, List<EntityCoordinates> targets)
+    {
+        targets.Clear();
+        if (!_crossZAudioEnabled || xform.MapUid is not { } map || !_zMapQuery.HasComp(map))
+            return;
+
+        var position = _transform.GetWorldPosition(xform);
+        ProjectDirection(map, position, xform.GridUid, targets, -1);
+        ProjectDirection(map, position, xform.GridUid, targets, +1);
     }
 
     private void ProjectDirection(
-        Entity<AudioComponent> source,
-        Entity<CEZLevelMapComponent> sourceMap,
+        EntityUid sourceMap,
         Vector2 sourcePosition,
         EntityUid? sourceGridUid,
-        ref ResolvedSoundSpecifier? specifier,
+        List<EntityCoordinates> targets,
         int step)
     {
         // Each step crosses one barrier (the upper deck's floor = the lower deck's ceiling). For
         // DOWN that floor belongs to the current source; for UP it belongs to the next target. The
         // cascade advances "current" each step so a multi-deck drop stops at the first solid floor.
 
-        var currentMap = sourceMap.Owner;
+        var currentMap = sourceMap;
         var currentPos = sourcePosition;
 
         for (var depth = step; Math.Abs(depth) <= CESharedZLevelsSystem.MaxZLevelsBelowRendering; depth += step)
@@ -197,7 +205,7 @@ public sealed class CMUZLevelsAudioSystem : EntitySystem
 
             // Resolve target via linked-grid peer (always from the original source so the PeerGrids
             // lookup uses the correct base depth) or plain map-step.
-            if (!_zLevels.TryResolveLinkedTarget(sourceGridUid, sourceMap.Owner, depth, sourcePosition,
+            if (!_zLevels.TryResolveLinkedTarget(sourceGridUid, sourceMap, depth, sourcePosition,
                     out var nextMap, out var nextPos))
             {
                 if (_debug) Log.Info($"[crossz-audio]   depth={depth}: no map at that offset");
@@ -213,9 +221,8 @@ public sealed class CMUZLevelsAudioSystem : EntitySystem
                 }
             }
 
-            specifier ??= new ResolvedPathSpecifier(source.Comp.FileName!);
-            CreateProjection(source, specifier, nextMap, nextPos);
-            if (_debug) Log.Info($"[crossz-audio]   depth={depth}: PROJECTED {source.Comp.FileName} to {ToPrettyString(nextMap)} @ {nextPos}");
+            targets.Add(new EntityCoordinates(nextMap, nextPos));
+            if (_debug) Log.Info($"[crossz-audio]   depth={depth}: projection target {ToPrettyString(nextMap)} @ {nextPos}");
 
             currentMap = nextMap;
             currentPos = nextPos;
@@ -225,15 +232,14 @@ public sealed class CMUZLevelsAudioSystem : EntitySystem
     private void CreateProjection(
         Entity<AudioComponent> source,
         ResolvedSoundSpecifier specifier,
-        EntityUid targetMap,
-        Vector2 sourcePosition)
+        EntityCoordinates target)
     {
         _creatingProjection = true;
         try
         {
             // PlayPvs (not PlayStatic) so listeners arriving on the target map after projection
             // creation still hear it — e.g. a jukebox audible to a player descending later.
-            var projectedAudio = _audio.PlayPvs(specifier, new EntityCoordinates(targetMap, sourcePosition), source.Comp.Params);
+            var projectedAudio = _audio.PlayPvs(specifier, target, source.Comp.Params);
 
             if (projectedAudio is not { } projected)
                 return;

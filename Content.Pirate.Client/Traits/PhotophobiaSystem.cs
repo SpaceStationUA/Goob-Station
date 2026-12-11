@@ -4,6 +4,8 @@
 
 using Content.Pirate.Client.Eye;
 using Content.Pirate.Shared.Traits;
+using Content.Shared._Pirate.Clothing.ModularHud.Components;
+using Content.Shared._Pirate.Clothing.ModularHud.Systems;
 using Content.Shared.Flash.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
@@ -20,6 +22,8 @@ public sealed class PhotophobiaSystem : SharedPhotophobiaSystem
 {
     [Dependency] private readonly IPlayerManager _player = default!;
     [Dependency] private readonly IOverlayManager _overlayManager = default!;
+    [Dependency] private readonly InventorySystem _inventory = default!;
+    [Dependency] private readonly SharedModularHudSystem _hud = default!;
 
     private PhotophobiaOverlay _overlay = default!;
 
@@ -33,6 +37,7 @@ public sealed class PhotophobiaSystem : SharedPhotophobiaSystem
         SubscribeLocalEvent<PhotophobiaComponent, LocalPlayerDetachedEvent>(OnPlayerDetached);
         SubscribeLocalEvent<FlashImmunityComponent, GotEquippedEvent>(OnFlashProtectionEquipped);
         SubscribeLocalEvent<FlashImmunityComponent, GotUnequippedEvent>(OnFlashProtectionUnequipped);
+        SubscribeLocalEvent<FlashImmunityComponent, EquipmentHudNeedsRefreshEvent>(OnModuleChanged);
 
         _overlay = new PhotophobiaOverlay();
     }
@@ -52,7 +57,7 @@ public sealed class PhotophobiaSystem : SharedPhotophobiaSystem
 
     private void OnPlayerAttached(Entity<PhotophobiaComponent> ent, ref LocalPlayerAttachedEvent args)
     {
-        SetOverlayActive(true);
+        RefreshProtection(ent.Owner);
     }
 
     private void OnPlayerDetached(Entity<PhotophobiaComponent> ent, ref LocalPlayerDetachedEvent args)
@@ -63,7 +68,7 @@ public sealed class PhotophobiaSystem : SharedPhotophobiaSystem
     private void OnPhotophobiaInit(Entity<PhotophobiaComponent> ent, ref ComponentInit args)
     {
         if (_player.LocalEntity == ent.Owner)
-            SetOverlayActive(true);
+            RefreshProtection(ent.Owner);
     }
 
     private void OnPhotophobiaShutdown(Entity<PhotophobiaComponent> ent, ref ComponentShutdown args)
@@ -81,6 +86,38 @@ public sealed class PhotophobiaSystem : SharedPhotophobiaSystem
     private void OnFlashProtectionUnequipped(Entity<FlashImmunityComponent> ent, ref GotUnequippedEvent args)
     {
         if (_player.LocalEntity == args.Equipee && args.SlotFlags != SlotFlags.POCKET)
-            SetOverlayActive(HasComp<PhotophobiaComponent>(args.Equipee));
+            RefreshProtection(args.Equipee);
+    }
+
+    private void OnModuleChanged(Entity<FlashImmunityComponent> ent, ref EquipmentHudNeedsRefreshEvent args)
+    {
+        if (_player.LocalEntity is { } wearer && HasComp<PhotophobiaComponent>(wearer))
+            RefreshProtection(wearer);
+    }
+
+    private void RefreshProtection(EntityUid wearer)
+    {
+        SetOverlayActive(HasComp<PhotophobiaComponent>(wearer) && !HasFlashProtection(wearer));
+    }
+
+    private bool HasFlashProtection(EntityUid wearer)
+    {
+        var slots = _inventory.GetSlotEnumerator(wearer, SlotFlags.WITHOUT_POCKET);
+        while (slots.NextItem(out var item, out var slot))
+        {
+            if (TryComp<FlashImmunityComponent>(item, out var protection) && protection.Enabled)
+                return true;
+
+            if (!TryComp<ModularHudComponent>(item, out var hud) || (hud.ActiveSlots & slot.SlotFlags) == 0)
+                continue;
+
+            foreach (var module in _hud.GetModules((item, hud)))
+            {
+                if (TryComp<FlashImmunityComponent>(module.Owner, out var lens) && lens.Enabled)
+                    return true;
+            }
+        }
+
+        return false;
     }
 }

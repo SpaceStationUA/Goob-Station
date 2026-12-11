@@ -129,12 +129,6 @@ public sealed partial class StationRadioServerComponent : Component
     [DataField]
     public TimeSpan ListenerCountInterval = TimeSpan.FromSeconds(5);
 
-    /// <summary>
-    /// When each advertisement last paid out; the same ad pays nothing again until <see cref="AdCooldown"/> passes.
-    /// </summary>
-    [ViewVariables]
-    public Dictionary<string, TimeSpan> AdsPaid = new();
-
     [DataField]
     public TimeSpan AdCooldown = TimeSpan.FromMinutes(10);
 
@@ -143,9 +137,6 @@ public sealed partial class StationRadioServerComponent : Component
     /// </summary>
     [DataField]
     public TimeSpan AdGlobalCooldown = TimeSpan.FromMinutes(5);
-
-    [ViewVariables]
-    public TimeSpan? LastAdvertPaid;
 
     /// <summary>
     /// How well each advert disc playing now has come across so far, from 0 to 1 per sample.
