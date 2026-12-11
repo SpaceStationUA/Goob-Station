@@ -39,7 +39,9 @@ The Goob Station [docs site](https://docs.goobstation.com/) has documentation on
 ## Contributing
 
 Start with the [Pirate contribution guide](CONTRIBUTING.md) (українською) and [Pirate issues](https://github.com/SpaceStationUA/Goob-Station/issues).
-The guide covers code placement, Ukrainian localization, checks by change type and how to prepare a PR.
+See [Pirate code style](docs/contributing/style.md), [gameplay review](docs/contributing/gameplay.md),
+[content and localization](docs/contributing/content.md) and [testing in a PR](docs/contributing/testing.md).
+GitHub Actions builds and tests your PR. You can contribute with Git and an editor on a low-powered machine.
 
 AI assistance is welcome for code and documentation when you understand, review and verify the changes.
 We do not accept unreviewed output or AI-generated artwork, audio or other game assets.
@@ -52,15 +54,13 @@ project instructions pointing to it. In trusted projects, Codex uses it when no 
 
 If your tool skips project instructions, attach [CONTRIBUTING.md](CONTRIBUTING.md) and start with this prompt.
 
-> Read CONTRIBUTING.md before editing. Identify the affected behavior and relevant checks. After the change,
-> review the diff, run those checks and report what passed, what failed and what you could not verify.
+> Read CONTRIBUTING.md and the linked guides for this change. Identify the expected behavior and a regression case.
+> Review the diff locally. Leave builds and tests to GitHub Actions in the PR unless I request a local run.
+> Report what passed, what failed and what you could not verify.
 
 ## Building
 
-Clone with Git and install the [.NET SDK specified in global.json](global.json) and Python 3.
-From the repository root, initialize the submodules with `git submodule update --init --recursive`.
-Open `SpaceStation14.slnx` or see [the verification commands](CONTRIBUTING.md#як-перевірити-зміни).
-If you use custom Git hooks, be aware that `RUN_THIS.py` and the solution's `BuildChecker` can replace them.
+For optional local development or reproducing a CI failure, see the [setup and commands](docs/contributing/local.md).
 
 ### Pirate voice chat access
 

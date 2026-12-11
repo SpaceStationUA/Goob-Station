@@ -3,5 +3,7 @@ description: Pirate contribution and verification guidelines
 alwaysApply: true
 ---
 
-Read and follow the repository's CONTRIBUTING.md before editing or reviewing.
-Select checks for the changed behavior and report results, failures and skipped checks with reasons.
+Before editing or reviewing, read CONTRIBUTING.md, docs/contributing/style.md and the linked guides for your change.
+Review the diff locally. Use GitHub Actions in the PR for builds, tests and linting.
+Only run those tools or launch the game locally when the author explicitly asks.
+Report actual results, pending checks and anything you could not verify.
