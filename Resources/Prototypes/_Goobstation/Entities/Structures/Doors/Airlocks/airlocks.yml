@@ -68,4 +68,4 @@
     department: Science
     group: Glass
   - type: Wires
-    layoutId: AirlockScience
+    layoutId: AirlockRobotics

@@ -2,7 +2,7 @@
 
 - type: gameMap
   id: Meta
-  mapName: 'Мета'
+  mapName: 'Святкова Мета' # Pirate
   mapPath: /Maps/_Goobstation/meta.yml # Goobstation
   mapPreview: PirateMapPreviewMeta # Pirate - map vote preview
   minPlayers: 30 # Goobstation return minPlayers requirement for maps
@@ -12,7 +12,7 @@
       stationProto: StandardNanotrasenStation
       components:
         - type: StationNameSetup
-          mapNameTemplate: '{0} Станція Мета {1}'
+          mapNameTemplate: '{0} Станція Святкова Мета {1}'
           nameGenerator:
             !type:NanotrasenNameGenerator
             prefixCreator: 'TG'

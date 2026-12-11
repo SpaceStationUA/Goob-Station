@@ -73,6 +73,7 @@ ent-CaptureTheFlagAntiMaterielMagazine = { ent-MagazineAntiMateriel }
 ent-CaptureTheFlagAntiMaterielCartridge = { ent-CartridgeAntiMateriel }
     .desc = Арена-набій до «Христова».
 ent-CaptureTheFlagAntiMaterielBullet = { ent-BulletAntiMateriel }
+    .desc = { ent-BaseBullet.desc }
 ent-CaptureTheFlagHeavyPulse = арена-імпульс
 ctf-heavy-pulse-mode = Імпульс
 

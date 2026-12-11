@@ -106,6 +106,7 @@ namespace Content.IntegrationTests.Tests
             "/Maps/_Goobstation/cluster.yml",
             "/Maps/_Goobstation/amber.yml",
             "/Maps/_Goobstation/kettle.yml",
+            "/Maps/_Goobstation/submarine.yml",
             "/Maps/_Goobstation/lambda.yml",
             "/Maps/_Goobstation/leonid.yml",
             "/Maps/_Goobstation/Nonstations/wizden.yml", // Obviously
@@ -177,6 +178,7 @@ namespace Content.IntegrationTests.Tests
             "Serpentcrest",
 			"Shoukou",
             "Snowball",
+            "Submarine",
             "TestTeg",        // Dev map
             "Train",           // Not in pool
 			"Shoukou"       // Pirate
@@ -234,6 +236,7 @@ namespace Content.IntegrationTests.Tests
               "SalternTP", // Pirate
               "Serpentcrest",
 			  "Shoukou",
+              "Submarine",
              // "Snowball", // fuck off not in pool
 			  "Shoukou", //Pirate
         };

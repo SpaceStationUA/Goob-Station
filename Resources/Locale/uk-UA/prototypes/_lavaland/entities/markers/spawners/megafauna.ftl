@@ -1,1 +1,10 @@
-ent-SpawnMobHierophant = Спавнер ієрофанта
+ent-SpawnMobMegafaunaAshDrake = Спавнер попелястого дрейка
+ent-SpawnMobMegafaunaBubblegum = Спавнер Баблґама
+ent-SpawnMobMegafaunaChildishOni = Спавнер малого оні
+ent-SpawnMobMegafaunaColossus = Спавнер Колосуса
+ent-SpawnMobMegafaunaHierophant = Спавнер ієрофанта
+ent-SpawnMobMegafaunaMegaLegion = Спавнер Легіону
+ent-SpawnMobMegafaunaORT = Спавнер Павука Меркурія
+ent-SpawnMobMegafaunaORTXibalba = Спавнер Найвищого
+ent-SpawnMobMegafaunaSerpentGod = Спавнер зміїного бога
+ent-SpawnMobMegafaunaVileDragon = Спавнер Мерзенного

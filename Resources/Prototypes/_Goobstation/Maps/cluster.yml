@@ -5,7 +5,7 @@
   mapName: 'Кластер'
   mapPath: /Maps/_Goobstation/cluster.yml
   mapPreview: PirateMapPreviewCluster # Pirate - map vote preview
-  minPlayers: 5
+  minPlayers: 0
   maxPlayers: 35
   stations:
     Cluster:

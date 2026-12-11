@@ -169,7 +169,7 @@
   components:
   - type: LavalandSlidingPuzzle
     rewardProto: LavalandPuzzleChest
-    megafaunaProto: LavalandBossAshDrake
+    megafaunaProto: MobMegafaunaAshDrake
 
 - type: entity
   id: LavalandPrisonCubePuzzle

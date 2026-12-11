@@ -8,7 +8,7 @@
 
     # Goobstation
     - /Audio/StationEvents/blatantly_nuclear.ogg
-    - /Audio/StationEvents/last_call.ogg
-    - /Audio/StationEvents/tansume.ogg
-    - /Audio/StationEvents/sponsored-by-syndicate.ogg
-    - /Audio/StationEvents/EphedrineOverdose.ogg
+    - /Audio/_Goobstation/StationEvents/last_call.ogg
+    - /Audio/_Goobstation/StationEvents/tansume.ogg
+    - /Audio/_Goobstation/StationEvents/sponsored-by-syndicate.ogg
+    - /Audio/_Goobstation/StationEvents/EphedrineOverdose.ogg

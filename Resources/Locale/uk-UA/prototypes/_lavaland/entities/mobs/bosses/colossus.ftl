@@ -1,2 +1,2 @@
-ent-LavalandBossColossus = Колосус
+ent-MobMegafaunaColossus = Колосус
     .desc = Чудовисько, захищене потужним щитом.
