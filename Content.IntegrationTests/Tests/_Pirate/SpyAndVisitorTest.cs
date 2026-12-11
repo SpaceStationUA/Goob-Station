@@ -5,6 +5,8 @@ using System.Linq;
 using System.Numerics;
 using Content.Pirate.Shared.Spy;
 using Content.Server._Pirate.Botany;
+using Content.Server.Atmos.Piping.Unary.EntitySystems;
+using Content.Server.Atmos.Portable;
 using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Mind;
@@ -13,6 +15,7 @@ using Content.Shared._DV.Psionics.Components;
 using Content.Shared._DV.Psionics.Components.PsionicPowers;
 using Content.Shared._Pirate.Spy;
 using Content.Shared.Atmos;
+using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.CombatMode.Pacification;
@@ -174,6 +177,33 @@ public sealed class SpyAndVisitorTest
             Assert.That(em.HasComponent<PsionicallyInvisibleComponent>(gnome), Is.False);
             Assert.That(em.GetComponent<PacifiedComponent>(gnome), Is.SameAs(guard));
             Assert.That(em.GetComponent<EyeComponent>(gnome).VisibilityMask & mask, Is.Zero);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task FungalinScrubbingPreservesOxygen()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var scrubber = server.System<GasVentScrubberSystem>();
+            var portable = server.EntMan.SpawnAttachedTo("PortableScrubber", map.GridCoords);
+            var portableFilters = server.EntMan.GetComponent<PortableScrubberComponent>(portable).FilterGases;
+            foreach (var filters in new[] { GasVentScrubberData.FilterModePreset.FilterGases, portableFilters })
+            {
+                var air = new GasMixture(Atmospherics.CellVolume);
+                var waste = new GasMixture(Atmospherics.CellVolume);
+                air.SetMoles(Gas.Fungalin, 5);
+                air.SetMoles(Gas.Oxygen, 20);
+
+                Assert.That(scrubber.Scrub(1f, air.Volume, ScrubberPumpDirection.Scrubbing, filters, air, waste), Is.True);
+                Assert.That(waste.GetMoles(Gas.Fungalin), Is.EqualTo(5f));
+                Assert.That(air.GetMoles(Gas.Fungalin), Is.Zero);
+                Assert.That(air.GetMoles(Gas.Oxygen), Is.EqualTo(20f));
+            }
         });
         await pair.CleanReturnAsync();
     }
