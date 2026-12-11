@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Impstation paper masks by crocodilecarousel (https://github.com/impstation/imp-station-14/pull/4684).
+
+- type: construction
+  abstract: true
+  id: PaperMaskRecipe
+  graph: ColoredPaper
+  startNode: start
+  category: construction-category-clothing
+  objectType: Item
+  useQuality: false
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskRed
+  targetNode: maskRed
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskBlack
+  targetNode: maskBlack
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskBlue
+  targetNode: maskBlue
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskGreen
+  targetNode: maskGreen
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskOrange
+  targetNode: maskOrange
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskPurple
+  targetNode: maskPurple
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskWhite
+  targetNode: maskWhite
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskYellow
+  targetNode: maskYellow
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskRainbow
+  targetNode: maskRainbow
+
+- type: construction
+  parent: PaperMaskRecipe
+  id: PaperMaskMime
+  targetNode: maskMime

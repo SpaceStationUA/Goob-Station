@@ -138,6 +138,11 @@
   loadouts:
   - LoadoutBackpackSatchelPurse
   - LoadoutBackpackSatchelPurseFlipped
+  - StarBackpack
+  - KittyBackpack
+  - StarSatchel
+  - KittySatchel
+  - ItaSatchel
 
 - type: loadoutGroup
   id: PirateEEGenericBelt
@@ -433,6 +438,15 @@
   - WardrobeMNKGymBra
   - WardrobeMNKUnderGarment
   - WardrobeMNKOfficeSkirt
+  - WardrobeKimonoAutumnal
+  - WardrobeKimonoCallestia
+  - WardrobeKimonoFineprint
+  - WardrobeKimonoScales
+  - WardrobeKimonoSunflower
+  - WardrobeSpaceJumpsuitCasualBrown
+  - WardrobeSpaceJumpsuitCasualTriColor
+  - WardrobeSpaceJumpsuitCasualMulti
+  - WardrobeSpaceJumpsuitCasualBlue
   - ImperatorJumpsuit # Pirate
   subgroups:
   - PiratePassengerPortedUniform
@@ -572,6 +586,9 @@
   - WardrobeBomberPunkRed
   - WardrobeBomberPinkSleeves
   - WardrobeBomberAerostatic
+  - BomberBlack
+  - BomberWhite
+  - BomberCheckered
   - WardrobeJacketLettermanMagenta
   - WardrobeJacketLettermanRed
   - WardrobeJacketLettermanBrown
@@ -579,6 +596,10 @@
   - WardrobeJacketJamrock
   - WardrobeJacketBiker
   - WardrobeJacketLeather
+  - WardrobeLeatherJacket
+  - WardrobeLeatherJacketFiery
+  - WardrobeLeatherJacketHellfire
+  - WardrobeLeatherEldritch
   - WardrobeFlannelBlue
   - WardrobeFlannelGreen
   - WardrobeFlannelRed

@@ -1,0 +1,141 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Delta-V #6220. Pirate keeps local jacket stats. Both positions use the same in-hand sprites.
+- type: entity
+  parent: ClothingOuterStorageFoldableBase
+  id: ClothingOuterCoatBomberEngineering
+  name: engineering bomber jacket
+  description: A well-worn leather bomber jacket with a singularity patch on the back.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/engi.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/engi.rsi
+  - type: FoldableClothing
+    foldedHeldPrefix: null
+
+- type: entity
+  parent: ClothingOuterStorageFoldableBase
+  id: ClothingOuterCoatBomberEpistemic
+  name: science bomber jacket
+  description: A vintage leather bomber jacket with an alien patch on the back.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/epi.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/epi.rsi
+  - type: FoldableClothing
+    foldedHeldPrefix: null
+
+- type: entity
+  parent: ClothingOuterStorageFoldableBase
+  id: ClothingOuterCoatBomberLogistic
+  name: cargo bomber jacket
+  description: A sturdy leather bomber jacket with a yellow stripe across the chest.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/logi.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/logi.rsi
+  - type: FoldableClothing
+    foldedHeldPrefix: null
+
+- type: entity
+  parent: ClothingOuterStorageFoldableBase
+  id: ClothingOuterCoatBomberMedical
+  name: medical bomber jacket
+  description: A leather bomber jacket with a medical cross sewn onto the back.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/med.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/med.rsi
+  - type: FoldableClothing
+    foldedHeldPrefix: null
+
+- type: entity
+  parent: ClothingOuterSecurityBomber
+  id: ClothingOuterCoatBomberSecurity
+  name: shield patch security bomber jacket
+  description: A leather bomber jacket with armor inserts and a shield patch on the back.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/sec.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/sec.rsi
+  - type: FoldableClothing
+    foldedHeldPrefix: null
+
+- type: entity
+  parent: ClothingOuterStorageFoldableBase
+  id: ClothingOuterCoatBomberService
+  name: service bomber jacket
+  description: A leather bomber jacket with a strip of blue hook-and-loop tape around the waist. It doesn't seem to fasten anything.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/service.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/service.rsi
+  - type: FoldableClothing
+    foldedHeldPrefix: null
+
+# Impstation
+- type: entity
+  parent: ClothingBackpack
+  id: ClothingBackpackCourier
+  name: courier backpack
+  description: Made from a high-tech fabric that resists paper cuts and ink stains.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Back/Backpacks/courierbackpack.rsi
+
+- type: entity
+  parent: ClothingBackpackSatchel
+  id: ClothingBackpackSatchelCourier
+  name: courier satchel
+  description: A rectangular satchel designed to keep the corners of your letters intact. In theory.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Back/Satchels/couriersatchel.rsi
+
+- type: entity
+  parent: ClothingBackpackDuffel
+  id: ClothingBackpackDuffleCourier
+  name: courier duffel bag
+  description: A roomy mail bag with a red lever. A status symbol for couriers and something to fiddle with on long routes.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Back/Duffels/courierduffle.rsi
+
+- type: entity
+  parent: [ClothingUniformBase, ClothingUniformFoldableBase]
+  id: ClothingUniformJumpsuitCargoSenior
+  name: senior cargo technician's cable-knit sweater
+  description: A cozy cable-knit sweater and a pair of sturdy trousers issued to experienced cargo technicians.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/cargo_cableknit.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/cargo_cableknit.rsi
+
+- type: entity
+  parent: [ClothingUniformBase, ClothingUniformFoldableBase]
+  id: ClothingUniformAtmosFlightSuit
+  name: atmospheric technician's flight suit
+  description: A flight suit with a harness for all the flying atmospheric technicians do.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/atmos_flightsuit.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/atmos_flightsuit.rsi
+
+- type: entity
+  parent: [ClothingUniformSkirtBase, ClothingUniformFoldableBase]
+  id: ClothingUniformAtmosFlightSkirt
+  name: atmospheric technician's flight skirt
+  description: A flight uniform with a skirt and a harness for all the flying atmospheric technicians do.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpskirt/atmos_flightskirt.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpskirt/atmos_flightskirt.rsi

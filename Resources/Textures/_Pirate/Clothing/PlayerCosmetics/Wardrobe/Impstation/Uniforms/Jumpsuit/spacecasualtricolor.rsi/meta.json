@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Sprites made by MintyTheBinty (Github) for Impstation | https://github.com/impstation/imp-station-14/tree/95948b573ae926cfb5a98498100d8f0d3d704fb8/Resources/Textures/_Impstation/Clothing/Uniforms/Jumpsuit/spacecasualtricolor.rsi",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "equipped-INNERCLOTHING",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "equipped-INNERCLOTHING-monkey",
+      "directions": 4
+    }
+  ]
+}

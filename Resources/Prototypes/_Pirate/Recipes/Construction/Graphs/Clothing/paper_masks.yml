@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Impstation paper masks by crocodilecarousel (https://github.com/impstation/imp-station-14/pull/4684).
+
+# Pirate: craft directly because we don't have Impstation's dyed paper entities.
+- type: constructionGraph
+  id: ColoredPaper
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: maskRed
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonRed
+        name: construction-graph-tag-red-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: red
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskBlack
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonBlack
+        name: construction-graph-tag-black-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: black
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskBlue
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonBlue
+        name: construction-graph-tag-blue-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: blue
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskGreen
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonGreen
+        name: construction-graph-tag-green-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: green
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskOrange
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonOrange
+        name: construction-graph-tag-orange-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: orange
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskPurple
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonPurple
+        name: construction-graph-tag-purple-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: purple
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskWhite
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonWhite
+        name: construction-graph-tag-white-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: white
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskYellow
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonYellow
+        name: construction-graph-tag-yellow-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: yellow
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskRainbow
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonRainbow
+        name: construction-graph-tag-rainbow-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: rainbow
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+    - to: maskMime
+      steps:
+      - tag: Paper
+        name: construction-graph-tag-paper
+        icon:
+          sprite: Objects/Misc/bureaucracy.rsi
+          state: paper
+        doAfter: 5
+      - tag: CrayonMime
+        name: construction-graph-tag-mime-crayon
+        icon:
+          sprite: Objects/Fun/crayons.rsi
+          state: mime
+        doAfter: 1
+      - tool: Slicing
+        doAfter: 5
+
+  - node: maskRed
+    entity: ClothingMaskPaperRed
+  - node: maskBlack
+    entity: ClothingMaskPaperBlack
+  - node: maskBlue
+    entity: ClothingMaskPaperBlue
+  - node: maskGreen
+    entity: ClothingMaskPaperGreen
+  - node: maskOrange
+    entity: ClothingMaskPaperOrange
+  - node: maskPurple
+    entity: ClothingMaskPaperPurple
+  - node: maskWhite
+    entity: ClothingMaskPaperWhite
+  - node: maskYellow
+    entity: ClothingHeadHatPaperYellow
+  - node: maskRainbow
+    entity: ClothingMaskPaperRainbow
+  - node: maskMime
+    entity: ClothingMaskPaperMime

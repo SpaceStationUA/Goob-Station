@@ -402,6 +402,7 @@
   - BartenderVest
   - BartenderApron
   - BartenderWintercoat
+  - BomberService # Pirate
 
 - type: loadoutGroup
   id: BartenderJobTrinkets
@@ -449,6 +450,7 @@
   - ChefApron
   - ChefJacket
   - ChefWintercoat
+  - BomberService # Pirate
 
 - type: loadoutGroup
   id: ChefJobTrinkets
@@ -605,6 +607,7 @@
   minLimit: 0
   loadouts:
   - JanitorWintercoat
+  - BomberService # Pirate
 
 - type: loadoutGroup
   id: JanitorJobTrinkets
@@ -649,6 +652,7 @@
   loadouts:
   - BotanistApron
   - BotanistWintercoat
+  - BomberService # Pirate
 
 - type: loadoutGroup
   id: BotanistJobTrinkets
@@ -907,6 +911,7 @@
   minLimit: 0
   loadouts:
   - QuartermasterWintercoat
+  - BomberLogistic # Pirate
 
 - type: loadoutGroup
   id: QuartermasterShoes
@@ -947,6 +952,7 @@
   - CargoTechnicianJumpskirtMail # Goob/DeltaV - Mail
   - CargoTechMJ # goob
   - MailCarrierMJ #Goob
+  - SeniorCargoTechnicianJumpsuit # Pirate
 
 - type: loadoutGroup
   id: CargoTechnicianBackpack
@@ -956,6 +962,9 @@
   - CargoTechnicianSatchel
   - CargoTechnicianDuffel
   - CargoTechnicianMessenger # Frontier
+  - CourierBackpack # Pirate
+  - CourierSatchel # Pirate
+  - CourierDuffle # Pirate
 
 - type: loadoutGroup
   id: CargoTechnicianOuterClothing
@@ -964,6 +973,7 @@
   loadouts:
   - CargoTechnicianWintercoat
   - CargoTechnicianWintercoatMail # Goob/DeltaV - Mail # todo marty fixmail
+  - BomberLogistic # Pirate
 
 - type: loadoutGroup
   id: CargoTechnicianShoes
@@ -1062,6 +1072,7 @@
   - ClothingOuterXelthiaInsulated # Pirate: Omu Xelthia equipment.
   - ChiefEngineerWintercoat
   - CoatAwaria # Pirate
+  - BomberEngineering # Pirate
 
 - type: loadoutGroup
   id: ChiefEngineerShoes
@@ -1136,6 +1147,7 @@
   - StationEngineerOuterVest
   - StationEngineerWintercoat
   - CoatAwaria # Pirate
+  - BomberEngineering # Pirate
 
 - type: loadoutGroup
   id: StationEngineerShoes
@@ -1178,6 +1190,8 @@
   - SeniorEngineerJumpsuit   # Goobstation
   - AtmosMJ # goob
   - JumpsuitAwaria # Pirate
+  - FlightsuitAtmos # Pirate
+  - FlightskirtAtmos # Pirate
 
 - type: loadoutGroup
   id: AtmosphericTechnicianOuterClothing
@@ -1188,6 +1202,7 @@
   - ClothingOuterXelthiaInsulated # Pirate: Omu Xelthia equipment.
   - AtmosphericTechnicianWintercoat
   - CoatAwaria # Pirate
+  - BomberEngineering # Pirate
 
 - type: loadoutGroup
   id: AtmosphericTechnicianBackpack
@@ -1270,6 +1285,7 @@
   - ResearchDirectorLabCoat
   - ResearchDirectorWintercoat
   - ResearchDirectorLabCoatPurple #goob
+  - BomberEpistemic # Pirate
 
 - type: loadoutGroup
   id: ResearchDirectorShoes
@@ -1335,6 +1351,7 @@
   - RoboticistLabCoat
   - RoboticistWintercoat
   - SeniorResearcherLabCoat
+  - BomberEpistemic # Pirate
 
 - type: loadoutGroup
   id: ScientistShoes
@@ -1431,6 +1448,7 @@
   - HeadofSecurityGreatCoat # Goobstation
   - HeadofSecurityVestWeb # Goobstation
   - HeadOfSecuritySheriffCoat # Pirate: sheriff outfit
+  - BomberSecurity # Pirate
 
 - type: loadoutGroup
   id: HeadofSecurityJobTrinkets
@@ -1463,6 +1481,7 @@
   - WardenCoat
   - WardenArmoredWinterCoat
   - WardenCoatBlue #goob
+  - BomberSecurity # Pirate
 
 - type: loadoutGroup
   id: WardenJobTrinkets
@@ -1526,6 +1545,7 @@
   - ArmorVestSlim
   - SecurityOfficerWintercoat
   - SecurityBomber # Pirate
+  - BomberSecurity # Pirate
   #- WinterCoatSeniorSecArmored # Goobstation # Pirate disable
   #- VeteranOfficerArmor # Goobstation # Pirate disable
 
@@ -1586,6 +1606,7 @@
   - DetectiveCoat
   - DetectiveCoatGrey
   - SecurityBomber # Pirate
+  - BomberSecurity # Pirate
 
 - type: loadoutGroup
   id: DetectiveJobTrinkets
@@ -1660,6 +1681,7 @@
   - ChiefMedicalOfficerLabCoat
   - ChiefMedicalOfficerWintercoat
   - ChiefMedicalOfficerLabCoatWinter # Funky Station
+  - BomberMedical # Pirate
 
 - type: loadoutGroup
   id: ChiefMedicalOfficerNeck
@@ -1721,6 +1743,7 @@
   - RegularLabCoat
   - MedicalDoctorWintercoat
   - SeniorPhysicianLabCoat
+  - BomberMedical # Pirate
 
 - type: loadoutGroup
   id: MedicalBackpack
@@ -1803,6 +1826,7 @@
   - ChemistLabCoat
   - ChemistWintercoat
   - SeniorPhysicianLabCoat # Goobstation
+  - BomberMedical # Pirate
 
 - type: loadoutGroup
   id: ChemistBackpack
@@ -1849,6 +1873,7 @@
   - ParamedicWintercoat
   - ParamedicDavidsJacket # Goobstation
   - SeniorPhysicianLabCoat # Goobstation
+  - BomberMedical # Pirate
 
 - type: loadoutGroup
   id: ParamedicShoes
