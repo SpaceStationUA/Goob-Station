@@ -249,8 +249,10 @@ public sealed class RanchingEggSystem : EntitySystem
             if (!recipe.RequiredChicken.Contains(chickenId))
                 continue;
 
-            var requiredHappiness = recipe.ChickensRequireDifferentHappiness?.GetValueOrDefault(chickenId)
-                ?? recipe.HappinessRequired;
+            var requiredHappiness = recipe.HappinessRequired;
+            if (recipe.ChickensRequireDifferentHappiness?.TryGetValue(chickenId, out var specificHappiness) == true)
+                requiredHappiness = specificHappiness;
+
             if (happiness.Current < requiredHappiness)
                 continue;
 

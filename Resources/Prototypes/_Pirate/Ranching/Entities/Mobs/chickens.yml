@@ -83,6 +83,7 @@
       Peckish: 100
       Starving: 50
       Dead: 0
+    startingHunger: 100 # FoodCompound starts looking for food at Peckish.
     baseDecayRate: 0.03
     starvationDamage:
       types:
@@ -94,9 +95,12 @@
   id: BaseMobAdultChickenRanch
   components:
   - type: Happiness
-  - type: AnimalAgeing # Not exactly needed, but probably should do for spawning in
+  - type: AnimalAgeing
     currentAgeState: Adult
     yearsOld: 15
+    # Twenty adult years take 20–30 minutes. Chicks keep their growth rate.
+    ageTimeMin: 60
+    ageTimeMax: 90
   - type: GroupRetaliation
     range: 5
 
@@ -126,7 +130,7 @@
   - type: EggFertilizer
   - type: HostileWhenUnhappy
     unhappyTask: !type:HTNCompoundTask
-      task: SimpleHostileCompound
+      task: RuminantHostileCompound
     happyTask: !type:HTNCompoundTask
       task: RoosterCompound
   - type: HTN

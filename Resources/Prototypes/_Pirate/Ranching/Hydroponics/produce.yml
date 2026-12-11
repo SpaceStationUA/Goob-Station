@@ -182,8 +182,6 @@
         reagents:
         - ReagentId: Nutriment
           Quantity: 5
-        - ReagentId: Lead
-          Quantity: 0.1
         - ReagentId: Iron
           Quantity: 2
   - type: Tag
