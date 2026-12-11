@@ -1,11 +1,11 @@
 paint-session-open = Художники й шари
-paint-session-pending = Художники • Нове запрошення або запит
+paint-session-pending = Запрошення або запит
 paint-session-selected = Шари • { $layer }
 paint-session-tools = Повернутися до пензлів
 paint-session-start-hint =
-    Візьміть інструмент для малювання.
-    Початковий малюнок стане першим
-    шаром вашої картини.
+    Візьміть крейду чи пензель.
+    Наявний малюнок стане
+    першим шаром картини.
 paint-session-start = Почати спільне малювання
 paint-session-busy = Інший художник працює над полотном. Попросіть його почати спільне малювання або закрити редактор.
 paint-session-read-only = Для малювання потрібен видимий шар.
@@ -19,12 +19,12 @@ paint-session-decline = Відхилити
 paint-session-wait = Запрошено
 paint-session-invite = Запросити
 paint-session-invite-hint =
-    Щоб запросити друзів, попросіть
-    їх відкрити те саме полотно.
+    Щоб запросити друзів, попросіть їх
+    відкрити це саме полотно.
 paint-session-leave = Припинити участь
-paint-session-invited = Вас запрошують малювати!
+paint-session-invited = Вас запрошено!
 paint-session-cancel = Скасувати запит
-paint-session-request = Попросити доступ до малювання
+paint-session-request = Попросити доступ
 paint-session-layers = Шари  { $count } / { $max }
 paint-layer-create = + Додати шар
 paint-layer-title = { $name } · { $artist } · { $opacity }%

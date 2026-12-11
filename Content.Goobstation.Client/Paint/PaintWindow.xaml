@@ -3,47 +3,50 @@
                       xmlns:paint="clr-namespace:Content.Goobstation.Client.Paint"
                       Title="{Loc 'paint-window-title'}"
                       MinSize="700 500"
-                      SetSize="840 560">
+                      SetSize="840 600">
     <BoxContainer Orientation="Horizontal" Margin="8" SeparationOverride="8">
-        <BoxContainer Orientation="Vertical" MinWidth="260" SeparationOverride="6">
+        <BoxContainer Orientation="Vertical" MinWidth="350" SeparationOverride="6">
             <!-- Pirate: the shared canvas uses the existing tool panel's space. -->
             <Button Name="SessionToggle" ToggleMode="True" Visible="False" ClipText="True" />
             <ScrollContainer Name="SessionScroll" Visible="False" HScrollEnabled="False" VerticalExpand="True">
-                <BoxContainer Name="SessionPanel" Orientation="Vertical" SeparationOverride="5" MaxWidth="275" />
+                <BoxContainer Name="SessionPanel" Orientation="Vertical" SeparationOverride="5" MaxWidth="335" />
             </ScrollContainer>
-            <BoxContainer Name="EditPanel" Orientation="Vertical" SeparationOverride="6">
-                <Label Text="{Loc 'paint-window-tools'}" StyleClasses="LabelSubText" />
-                <BoxContainer Name="ToolButtons" Orientation="Horizontal" SeparationOverride="4" />
-                <Label Text="{Loc 'paint-window-brush'}" StyleClasses="LabelSubText" />
-                <BoxContainer Orientation="Horizontal">
-                    <BoxContainer Name="StyleButtons" Orientation="Horizontal" SeparationOverride="4" />
-                    <Control HorizontalExpand="True" />
-                    <Button Name="UndoButton" ToolTip="{Loc 'paint-window-undo'}" MinSize="38 34">
-                        <TextureRect TexturePath="/Textures/_Goobstation/Interface/Paint/undo.svg.192dpi.png"
-                                     Stretch="KeepAspectCentered"
-                                     SetSize="22 22"
-                                     HorizontalAlignment="Center"
-                                     VerticalAlignment="Center" />
-                    </Button>
+            <!-- Pirate: keep the signature controls reachable when the window is resized. -->
+            <ScrollContainer Name="EditPanel" HScrollEnabled="False" VerticalExpand="True">
+                <BoxContainer Orientation="Vertical" SeparationOverride="4">
+                    <Label Text="{Loc 'paint-window-tools'}" StyleClasses="LabelSubText" />
+                    <BoxContainer Name="ToolButtons" Orientation="Horizontal" SeparationOverride="4" />
+                    <Label Text="{Loc 'paint-window-brush'}" StyleClasses="LabelSubText" />
+                    <BoxContainer Orientation="Horizontal">
+                        <BoxContainer Name="StyleButtons" Orientation="Horizontal" SeparationOverride="4" />
+                        <Control HorizontalExpand="True" />
+                        <Button Name="UndoButton" ToolTip="{Loc 'paint-window-undo'}" MinSize="38 34">
+                            <TextureRect TexturePath="/Textures/_Goobstation/Interface/Paint/undo.svg.192dpi.png"
+                                         Stretch="KeepAspectCentered"
+                                         SetSize="22 22"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center" />
+                        </Button>
+                    </BoxContainer>
+                    <BoxContainer Orientation="Horizontal">
+                        <Label Text="{Loc 'paint-window-size'}" StyleClasses="LabelSubText" HorizontalExpand="True" />
+                        <Label Name="SizeLabel" StyleClasses="LabelSubText" />
+                    </BoxContainer>
+                    <Slider Name="SizeSlider" Rounded="True" MinValue="1" MaxValue="3" Value="1" />
+                    <Label Text="{Loc 'paint-window-color'}" StyleClasses="LabelSubText" />
+                    <PanelContainer Name="ColorSwatch" MinHeight="24" />
+                    <ColorSelectorSliders Name="ColorPicker" Visible="False" />
+                    <BoxContainer Name="FinishPanel" Orientation="Vertical" SeparationOverride="6"> <!-- Pirate: paper drawings -->
+                        <Label Text="{Loc 'paint-window-finish'}" StyleClasses="LabelSubText" Margin="0 6 0 0" />
+                        <LineEdit Name="TitleEdit" PlaceHolder="{Loc 'paint-window-title-placeholder'}" />
+                        <controls:ConfirmButton Name="FinishButton"
+                                                Text="{Loc 'paint-window-finish-button'}"
+                                                ConfirmationText="{Loc 'paint-window-finish-confirm'}" />
+                    </BoxContainer> <!-- Pirate: paper drawings -->
                 </BoxContainer>
-                <BoxContainer Orientation="Horizontal">
-                    <Label Text="{Loc 'paint-window-size'}" StyleClasses="LabelSubText" HorizontalExpand="True" />
-                    <Label Name="SizeLabel" StyleClasses="LabelSubText" />
-                </BoxContainer>
-                <Slider Name="SizeSlider" Rounded="True" MinValue="1" MaxValue="3" Value="1" />
-                <Label Text="{Loc 'paint-window-color'}" StyleClasses="LabelSubText" />
-                <PanelContainer Name="ColorSwatch" MinHeight="24" />
-                <ColorSelectorSliders Name="ColorPicker" Visible="False" />
-                <BoxContainer Name="FinishPanel" Orientation="Vertical" SeparationOverride="6"> <!-- Pirate: paper drawings -->
-                    <Label Text="{Loc 'paint-window-finish'}" StyleClasses="LabelSubText" Margin="0 6 0 0" />
-                    <LineEdit Name="TitleEdit" PlaceHolder="{Loc 'paint-window-title-placeholder'}" />
-                    <controls:ConfirmButton Name="FinishButton"
-                                            Text="{Loc 'paint-window-finish-button'}"
-                                            ConfirmationText="{Loc 'paint-window-finish-confirm'}" />
-                </BoxContainer> <!-- Pirate: paper drawings -->
-            </BoxContainer>
+            </ScrollContainer>
             <RichTextLabel Name="FinishedLabel" Visible="False" />
-            <Control Name="ToolSpacer" VerticalExpand="True" /> <!-- Pirate -->
+            <Control Name="ToolSpacer" VerticalExpand="True" Visible="False" /> <!-- Pirate -->
             <Label Name="StatusLabel" StyleClasses="LabelSubText" />
         </BoxContainer>
         <paint:PaintCanvasControl Name="Canvas" Access="Public" HorizontalExpand="True" VerticalExpand="True" />

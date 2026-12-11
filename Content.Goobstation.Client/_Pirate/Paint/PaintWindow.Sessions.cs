@@ -64,8 +64,9 @@ public sealed partial class PaintWindow
         var canDraw = !active || _participant is { Editor: true } && _selected is { Visible: true };
         SessionToggle.Visible = !_finished;
         SessionToggle.Text = SessionToggle.Pressed ? Loc.GetString("paint-session-tools") : _sessionTab;
+        SessionToggle.ToolTip = SessionToggle.Text;
         SessionScroll.Visible = !_finished && SessionToggle.Pressed;
-        ToolSpacer.Visible = !SessionScroll.Visible;
+        ToolSpacer.Visible = _finished;
         EditPanel.Visible = !_finished && !SessionScroll.Visible;
         FinishPanel.Visible = !active || _session?.Host == _localArtist;
         Canvas.Interactive = HasTool && !_finished && canDraw;
@@ -91,11 +92,11 @@ public sealed partial class PaintWindow
             if (!member.Present)
                 name = Loc.GetString("paint-session-away", ("name", name));
 
-            var row = Row();
-            row.AddChild(new Label { Text = name, ToolTip = name, ClipText = true, HorizontalExpand = true });
+            SessionPanel.AddChild(new Label { Text = name, ToolTip = name, ClipText = true });
             if (!host || member.User == _localArtist)
                 continue;
 
+            var row = Row();
             if (member.Editor)
             {
                 if (member.Present)
@@ -147,24 +148,24 @@ public sealed partial class PaintWindow
             var mine = layer.Owner == _localArtist && me.Editor;
             var title = Loc.GetString("paint-layer-title", ("name", LayerName(layer)), ("artist", layer.Artist),
                 ("opacity", layer.Opacity));
-            var row = Row();
             var select = new Button
             {
                 Text = title,
                 ToolTip = title,
-                HorizontalExpand = true,
+                TextAlign = Label.AlignMode.Left,
                 ClipText = true,
                 Disabled = !mine,
                 ToggleMode = true,
                 Pressed = layer == _selected,
             };
             select.OnPressed += _ => SendAction(new PaintSessionMessage(Select, layer: layer.Id));
-            row.AddChild(select);
+            SessionPanel.AddChild(select);
             if (mine || host)
             {
+                var row = Row();
                 row.AddChild(Command(layer.Visible ? "paint-layer-hide" : "paint-layer-show",
                     new PaintSessionMessage(Toggle, layer: layer.Id)));
-                var delete = new ConfirmButton { Text = Loc.GetString("paint-layer-delete") };
+                var delete = new ConfirmButton { Text = Loc.GetString("paint-layer-delete"), HorizontalExpand = true };
                 delete.OnPressed += _ => SendAction(new PaintSessionMessage(Delete, layer: layer.Id));
                 row.AddChild(delete);
             }
@@ -179,9 +180,11 @@ public sealed partial class PaintWindow
         var row = Row();
         row.AddChild(Command("paint-layer-up", new PaintSessionMessage(Raise, layer: layer.Id), index == total - 1));
         row.AddChild(Command("paint-layer-down", new PaintSessionMessage(Lower, layer: layer.Id), index == 0));
-        row.AddChild(Command("paint-layer-fainter", new PaintSessionMessage(Opacity, layer: layer.Id,
+
+        var opacity = Row();
+        opacity.AddChild(Command("paint-layer-fainter", new PaintSessionMessage(Opacity, layer: layer.Id,
             opacity: (byte) Math.Max(0, layer.Opacity - 10)), layer.Opacity == 0));
-        row.AddChild(Command("paint-layer-stronger", new PaintSessionMessage(Opacity, layer: layer.Id,
+        opacity.AddChild(Command("paint-layer-stronger", new PaintSessionMessage(Opacity, layer: layer.Id,
             opacity: (byte) Math.Min(100, layer.Opacity + 10)), layer.Opacity == 100));
 
         var rename = Row();
@@ -218,7 +221,7 @@ public sealed partial class PaintWindow
 
     private Button Command(string text, PaintSessionMessage action, bool disabled = false)
     {
-        var button = new Button { Text = Loc.GetString(text), Disabled = disabled };
+        var button = new Button { Text = Loc.GetString(text), Disabled = disabled, HorizontalExpand = true };
         button.OnPressed += _ => SendAction(action);
         return button;
     }
