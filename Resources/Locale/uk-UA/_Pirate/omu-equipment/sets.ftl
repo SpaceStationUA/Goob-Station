@@ -1,3 +1,5 @@
+selectable-set-blueshield-chester-classic-name = Класичний «Честер»
+selectable-set-blueshield-chester-classic-description = Колишній комплект офіцера синього щита. Готові до полювання?
 selectable-set-warden-eshotty-name = Енергетична рушниця
 selectable-set-warden-eshotty-description = Класика. Швидко перемикається між нелетальним і летальним вогнем.
 selectable-set-warden-r6-name = Траншейний R6
