@@ -34,7 +34,8 @@
 | Шлях | Що звірити |
 | --- | --- |
 | [Предмет](../../Resources/Prototypes/_Pirate/Entities/Clothing/Uniforms/security_camo.yml) | Батьківський тип, слот, спрайт і стан складеної форми |
-| [Спорядження](../../Resources/Prototypes/_Pirate/Loadouts/Jobs/Security/security_camo.yml) → [група вибору](../../Resources/Prototypes/Loadouts/loadout_groups.yml) | `SecurityOfficerCamoJumpsuit` є ID вибору. Його поле `jumpsuit` вказує на ID предмета. Перевірте, яким професіям доступна група. |
+| [Спорядження](../../Resources/Prototypes/_Pirate/Loadouts/Jobs/Security/security_camo.yml) → [група вибору](../../Resources/Prototypes/Loadouts/loadout_groups.yml) | `SecurityOfficerCamoJumpsuit` є ID вибору. Його поле `jumpsuit` вказує на ID предмета. |
+| [Професія](../../Resources/Prototypes/Loadouts/role_loadouts.yml) | `JobSecurityOfficer` містить групу `SecurityJumpsuit`. Перевірте, які ще професії використовують ту саму групу. |
 | [Рецепт](../../Resources/Prototypes/_Pirate/Lathes/clothing.yml) → [набір рецептів](../../Resources/Prototypes/Recipes/Lathes/Packs/clothing.yml) | ID рецепта, результат, матеріали, потрібний верстат, доступність зі старту або після дослідження |
 | [Автомат](../../Resources/Prototypes/Catalog/VendingMachines/Inventories/secdrobe.yml) | Правильний асортимент, кількість і обмеження доступу |
 
