@@ -232,7 +232,7 @@ ghost-role-information-space-dragon-summoned-carp-rules = Ви [color={role-type
 ghost-role-information-space-dragon-dungeon-rules = Ви [color={role-type-team-antagonist-color}][bold]{role-type-team-antagonist-name}[/bold][/color] з усіма мобами підземелля.
 ghost-role-information-Death-Squad-rules = Ваші цілі прості: [color=red][bold]знищити[/bold][/color] всіх, хто не є співробітником Центрального Командування. Виконавчі накази можуть це змінити.
 ghost-role-information-paradox-clone-name = Парадоксальний клон
-ghost-role-information-paradox-clone-description = Ви потрапили до іншого всесвіту й зустрінете тут свого двійника. Після розіграшу оберіть, яким клоном стати — добрим чи злим.
+ghost-role-information-paradox-clone-description = Після розіграшу оберіть, яким клоном стати — добрим чи злим. Якщо адміністратор уже призначив двійника, ви одразу станете добрим клоном.
 ghost-role-information-syndicate-reinforcement-medic-name = Медик Синдикату
 ghost-role-information-syndicate-reinforcement-medic-description = Комусь потрібне підкріплення. Ваше завдання — зберегти життя агенту, який вас викликав.
 ghost-role-information-syndicate-reinforcement-spy-name = Шпигун Синдикату
@@ -305,6 +305,7 @@ ghost-role-information-moproach-description = Милий мотильок-тар
 ghost-role-information-paradox-clone-rules =
     Добрий клон сам обирає двійника й захищає його. Якщо двійник загине, добрий клон теж загине.
     Злий клон отримує випадкового двійника й має вбити його та зайняти його місце.
+    Якщо двійника призначив адміністратор, захищайте його як добрий клон.
     В обох випадках потрібно евакуюватися.
     Ви можете пам’ятати події з життя двійника, але це не обов’язково.
     Вам категорично [color=red]ЗАБОРОНЕНО[/color] пам’ятати події з життя свого попереднього персонажа.

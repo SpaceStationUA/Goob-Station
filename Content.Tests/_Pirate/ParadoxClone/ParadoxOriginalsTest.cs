@@ -49,6 +49,19 @@ public sealed class ParadoxOriginalsTest
     }
 
     [Test]
+    public void NumberedLabelsLeaveExistingNamesIntact()
+    {
+        var originals = new ParadoxOriginals();
+        var numbered = new ParadoxOriginal(new(5), new(6), "anna (2)");
+        originals.Set([Anna, Zed with { Name = Anna.Name }, numbered]);
+        var state = originals.State;
+
+        Assert.That(state.Names, Is.EqualTo(new[] { "anna", "anna (3)", "anna (2)" }));
+        Assert.That(originals.TryGet(new ChooseParadoxOriginal(2, state.Revision), out var selected), Is.True);
+        Assert.That(selected, Is.EqualTo(numbered));
+    }
+
+    [Test]
     public void RefreshRejectsAnOldChoiceEvenWhenTheIndexIsReused()
     {
         var originals = new ParadoxOriginals();

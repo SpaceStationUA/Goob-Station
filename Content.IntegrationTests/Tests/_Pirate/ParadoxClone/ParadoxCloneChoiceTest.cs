@@ -90,6 +90,9 @@ public sealed class ParadoxCloneChoiceTest
             Assert.That(server.System<TargetObjectiveSystem>().GetTarget(targetObjective!.Value, out var target), Is.True);
             Assert.That(target, Is.EqualTo(paradox.OriginalMind));
             Assert.That(minds.TryFindObjective(cloneMind, "ParadoxCloneLivingObjective", out _), Is.True);
+
+            // We created the spawner manually. Don't let the station event start again during map cleanup.
+            em.DeleteEntity(rule);
         });
 
         await pair.CleanReturnAsync();

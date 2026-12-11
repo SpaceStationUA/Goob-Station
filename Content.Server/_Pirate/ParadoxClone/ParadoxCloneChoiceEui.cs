@@ -56,13 +56,23 @@ internal sealed class ParadoxOriginals
     {
         _originals = originals;
         _originals.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+        // Reserve real names first, including ones that already have a numeric suffix.
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var original in _originals)
+            counts[original.Name] = 0;
+
         var names = new string[_originals.Count];
         for (var i = 0; i < names.Length; i++)
         {
             var name = _originals[i].Name;
-            var count = counts[name] = counts.GetValueOrDefault(name) + 1;
-            names[i] = count == 1 ? name : $"{name} ({count})";
+            var count = counts[name];
+            do
+            {
+                count++;
+                names[i] = count == 1 ? name : $"{name} ({count})";
+            } while (count > 1 && counts.ContainsKey(names[i]));
+
+            counts[name] = count;
         }
 
         State = new ParadoxCloneChoiceState(names, State.Revision + 1);
