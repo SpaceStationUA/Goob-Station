@@ -36,10 +36,10 @@ public sealed class AdvancedNodeScannerSystem : EntitySystem
 
     private void OnMapInit(Entity<AdvancedNodeScannerComponent> ent, ref MapInitEvent args)
     {
-        if (_net.IsClient)
+        if (_net.IsClient || !TryComp<DeviceLinkSourceComponent>(ent.Owner, out var source))
             return;
 
-        foreach (var sink in _links.GetLinkedSinks(ent.Owner, SourcePort))
+        foreach (var sink in _links.GetLinkedSinks((ent.Owner, source), SourcePort))
         {
             Connect(ent, sink);
             break;

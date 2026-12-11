@@ -95,7 +95,7 @@
     containers:
       entity_storage: !type:Container
   - type: StaticPrice
-    price: 50 # Frontier: 75<50 - TODO: material value rework
+    price: 75 # Pirate: deconstruction yields five steel sheets.
   - type: RequireProjectileTarget
   - type: AntiRottingContainer
   - type: Construction

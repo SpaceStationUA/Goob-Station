@@ -23,6 +23,7 @@ using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Power;
 using Content.Shared.UserInterface;
@@ -72,7 +73,7 @@ public sealed class MedicalBountySystem : EntitySystem
 
     private void InitializePatient(Entity<MedicalBountyComponent> ent, ref MapInitEvent args)
     {
-        if (ent.Comp.MaxBountyValue != null)
+        if (ent.Comp.MaxBountyValue != null || !TryComp<MobStateComponent>(ent, out var state))
             return;
 
         var bounty = ent.Comp.Bounty is { } id
@@ -102,8 +103,8 @@ public sealed class MedicalBountySystem : EntitySystem
         }
 
         ent.Comp.MaxBountyValue = reward;
-        if (!_mobs.IsDead(ent.Owner))
-            _mobs.ChangeMobState(ent.Owner, MobState.Dead);
+        if (!_mobs.IsDead(ent.Owner, state))
+            _mobs.ChangeMobState(ent.Owner, MobState.Dead, state);
     }
 
     private void OnExamined(Entity<MedicalBountyComponent> ent, ref ExaminedEvent args)

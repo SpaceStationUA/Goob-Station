@@ -88,6 +88,7 @@ namespace Content.Server.Communications
         public void OnCommunicationsConsoleMapInit(EntityUid uid, CommunicationsConsoleComponent comp, MapInitEvent args)
         {
             comp.AnnouncementCooldownRemaining = comp.InitialDelay;
+            _displays.InitializeConsole((uid, comp)); // Pirate: add display controls only on initialized maps.
             UpdateCommsConsoleInterface(uid, comp);
         }
 

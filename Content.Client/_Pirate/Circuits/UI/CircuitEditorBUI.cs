@@ -5,6 +5,7 @@ using Content.Pirate.Shared.Circuits;
 using Robust.Client.UserInterface;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Serialization.Markdown;
+using Robust.Shared.Serialization.Markdown.Mapping;
 using Robust.Shared.Utility;
 using YamlDotNet.RepresentationModel;
 
@@ -61,12 +62,15 @@ public sealed partial class CircuitEditorBUI : BoundUserInterface
             var yamlStream = new YamlStream();
             yamlStream.Load(reader);
             if (yamlStream.Documents.Count != 1 ||
-                yamlStream.Documents[0].RootNode is not YamlMappingNode root ||
-                !root.Children.ContainsKey("gates") && !root.Children.ContainsKey("outputIndices"))
+                yamlStream.Documents[0].RootNode is not YamlMappingNode root)
                 throw new InvalidDataException();
 
             CheckTree(root, new HashSet<YamlNode>(ReferenceEqualityComparer.Instance), 0);
-            var data = _serMan.Read<CircuitData>(root.ToDataNode(), notNullableOverride: true);
+            var mapping = root.ToDataNodeCast<MappingDataNode>();
+            if (!mapping.ContainsKey("gates") && !mapping.ContainsKey("outputIndices"))
+                throw new InvalidDataException();
+
+            var data = _serMan.Read<CircuitData>(mapping, notNullableOverride: true);
             if (!data.Validate())
                 throw new InvalidDataException();
             if (!IsOpened || editing == null || !ReferenceEquals(editing, _data))
@@ -89,7 +93,7 @@ public sealed partial class CircuitEditorBUI : BoundUserInterface
 
         if (node is YamlMappingNode map)
         {
-            foreach (var (key, value) in map.Children)
+            foreach (var (key, value) in map)
             {
                 if (key is not YamlScalarNode)
                     throw new InvalidDataException();

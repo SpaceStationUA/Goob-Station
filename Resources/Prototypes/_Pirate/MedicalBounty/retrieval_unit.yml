@@ -59,6 +59,8 @@
   - type: ContainerContainer
     containers:
       body_container: !type:ContainerSlot
+      machine_board: !type:Container
+      machine_parts: !type:Container
   - type: MedicalBountyRedemption
     bodyContainer: body_container
     taxAccounts:

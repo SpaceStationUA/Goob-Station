@@ -108,7 +108,7 @@
 # fungi per map. A dying spore always gets to turn into its replacement mushroom.
 - type: entity
   id: GiantSporeSpawner
-  categories: [ HideSpawnMenu ]
+  categories: [ HideSpawnMenu, Spawner ]
   components:
   - type: GiantSporeSpawner
     maxPerMap: 80

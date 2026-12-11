@@ -38,12 +38,11 @@ public sealed class StatusDisplaySystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<AlertLevelChangedEvent>(OnAlertChanged);
         SubscribeLocalEvent<StatusDisplayComponent, MapInitEvent>(OnScreenInit);
-        SubscribeLocalEvent<CommunicationsConsoleComponent, ComponentStartup>(OnConsoleInit);
         Subs.BuiEvents<CommunicationsConsoleComponent>(CommunicationsConsoleUiKey.Key,
             subs => subs.Event<StatusDisplayConfigurationMessage>(OnConfiguration));
     }
 
-    private void OnConsoleInit(Entity<CommunicationsConsoleComponent> ent, ref ComponentStartup args)
+    internal void InitializeConsole(Entity<CommunicationsConsoleComponent> ent)
     {
         if (ent.Comp.Global || !ent.Comp.CanShuttle)
             return;
