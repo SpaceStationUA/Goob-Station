@@ -1,11 +1,109 @@
-# Space Station 14 Contributing Guidelines
+# Як підготувати зміни для Pirate
 
-Thanks for contributing to Space Station 14.
-When contributing, be sure to follow our [codebase conventions](https://docs.spacestation14.com/en/general-development/codebase-info/codebase-organization.html) and [PR guidelines](https://docs.spacestation14.com/en/general-development/codebase-info/pull-request-guidelines.html).
+Pirate — український сервер Space Station 14 на основі Goobstation. Правила нижче стосуються і авторів, і їхніх ШІ-агентів.
+Можна доручити агенту частину роботи з кодом, YAML, тестами й документацією. Автор PR переглядає весь diff,
+розуміє кожну зміну та може відтворити результат. Згенеровані ШІ зображення, звук та інші ігрові ресурси не приймаємо.
 
-Following these guidelines helps us increase review turnaround time, so be sure to review the linked documents in full.
+## Перед змінами
 
-The last major guidelines update was on **December 6th, 2025**.
+1. Для нового PR створіть окрему гілку від актуального `master` репозиторію `SpaceStationUA/Goob-Station`.
+   У прикладах нижче це `origin/master`. Якщо працюєте у форку, перевірте `git remote -v` і підставте правильну
+   назву віддаленого репозиторію Pirate, наприклад `upstream/master`.
+   GitHub [автоматично закриває](.github/workflows/close-master-pr.yml) PR **з** гілок `master`, `main` і `develop`.
+2. Перевірте `git status --short`, `git diff` та `git diff --cached`. Збережіть чужі правки й склад індексу.
+   Агенту не потрібні доступ до робочого сервера, приватні дані чи ключі. Публікуйте зміни лише з дозволу автора.
+3. Сформулюйте очікувану поведінку. Для помилки запишіть кроки відтворення й фактичний результат до виправлення.
+   Знайдіть схожу реалізацію, її виклики, прототипи й тести. Перевірте, чи достатньо змінити наявне налаштування.
+4. Один PR має розв'язувати одну задачу. Уникайте супутнього форматування, оновлення залежностей і сторонніх правок.
+   Зміна коміту підмодуля `RobustToolbox` [провалить перевірку](.github/workflows/no-submodule-update.yml).
 
-### Why is this here?
-We put this here so that GitHub will notify you when submitting a pull request that the PR guidelines have changed, if you haven't read the latest version.
+## Де писати код
+
+| Що змінюється | Де почати |
+| --- | --- |
+| Серверні правила, перевірка дій і прав | `Content.Server/_Pirate` або `Content.Pirate.Server`. Для залежності від `Content.Goobstation.Server` потрібен другий проєкт. |
+| Спільні компоненти, події, передбачення дій | `Content.Shared/_Pirate` або `Content.Pirate.Shared` |
+| Інтерфейс, відображення стану | `Content.Client/_Pirate` або `Content.Pirate.Client` |
+| Прототипи, текстури, звуки | `Resources/Prototypes/_Pirate`, `Resources/Textures/_Pirate`, `Resources/Audio/_Pirate` |
+| Текст для гравців | `Resources/Locale/uk-UA` за темою або `Resources/Locale/uk-UA/_Pirate` |
+
+Продовжуйте наявну реалізацію в її модулі. Для нової логіки Pirate вибирайте проєкт з потрібними посиланнями у
+`.csproj`. Зміни в спільних файлах з upstream зводьте до мінімуму й позначайте `// Pirate` або `# Pirate`.
+Наприклад, опишіть нову подію в `_Pirate` і додайте її ID до чинної таблиці ротації без копіювання всієї таблиці.
+
+## На що дивитися під час рев'ю
+
+- **C#**. Дотримуйтеся [.editorconfig](.editorconfig) і стилю сусіднього коду. Зберігайте дані в компонентах,
+  поведінку в системах. Використовуйте наявні події та API систем. Уникайте повного обходу сутностей щотіку.
+  Для посилань на прототипи використовуйте `EntProtoId` або `ProtoId<T>`. Виносьте параметри балансу в прототипи.
+  Перед зміною API перевірте всі виклики, зокрема на іншому боці мережі. Коментарями пояснюйте неочевидні рішення.
+- **Клієнт і сервер**. На сервері перевіряйте автора запиту, права, ціль і допустимість дії на момент виконання.
+  Перевірте відмову в доступі, повторну дію, видалення цілі та скасування. Для мережевого стану перевірте,
+  чи система позначає зміни через `Dirty` або відповідний API, чи їх бачить другий клієнт і чи не дублюються ефекти.
+- **Прототипи**. Звірте ID, батьків, назви полів і типи з C#. При перейменуванні знайдіть посилання також у мапах,
+  рецептах, спорядженні й магазинах. Переконайтеся, що гравець може отримати предмет передбаченим способом.
+- **Текст і ресурси**. Використовуйте Fluent, звірте ключі, змінні та розмітку з місцями виклику. Для нових
+  рядків Pirate не додавайте ключів у `en-US/_Pirate`. Перевірте регістр шляхів на диску, назви станів RSI
+  та відображення українського тексту в грі. У Git зберігайте текст у UTF-8 з LF, відступи в C# — 4 пробіли, у YAML — 2.
+- **Порти**. Дайте посилання на вихідний коміт або PR. Збережіть авторство, ліцензії, заголовки SPDX та метадані
+  ресурсів (`meta.json`, `attributions.yml`). Перевірте залежності, `GlobalUsings.cs` і відмінності API.
+  Поясніть вимушені відхилення. При заміні механіки приберіть старі обробники та застарілі посилання.
+
+## Як перевірити зміни
+
+Виконайте всі доречні перевірки з наведених нижче. Для документації достатньо перевірити посилання, приклади й diff.
+Для виправлення помилки додайте регресійний тест, коли це практично. Переконайтеся, що він виявляє початкову
+помилку й проходить після виправлення. Якщо автоматизувати сценарій складно, дайте точні кроки ручної перевірки.
+
+Запускайте команди з кореня репозиторію у PowerShell або терміналі Linux чи macOS.
+Для коду потрібні Git, .NET SDK за [global.json](global.json) і підмодулі. У свіжій копії виконайте
+`git submodule update --init --recursive`. У редакторі відкрийте `SpaceStation14.slnx`.
+Для команд Python на Windows замініть `python3` на `py -3`.
+
+Для ручної перевірки запустіть `dotnet run --project Content.Pirate.Server`, дочекайтеся запуску сервера
+і в іншому терміналі виконайте `dotnet run --project Content.Pirate.Client`. Підключіться до локального сервера.
+
+### Код та ігрова поведінка
+
+Зберіть проєкт інтеграційних тестів і запустіть тести зміненої функції. Замініть назви після `~` на потрібні.
+Перевірте в підсумку, що вибрані тести справді виконались. Нуль знайдених тестів означає, що фільтр треба виправити.
+
+```text
+dotnet build Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt
+dotnet test Content.Tests/Content.Tests.csproj -c DebugOpt --filter "FullyQualifiedName~PirateVoteRulesTest"
+dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt --filter "FullyQualifiedName~CrayonHandStatusTest" -- NUnit.MapWarningTo=Failed
+```
+
+Для окремих обчислень перевірте [граничні значення](Content.Tests/_Pirate/Voting/PirateVoteRulesTest.cs).
+Для взаємодії клієнта із сервером відтворіть [дії гравця](Content.IntegrationTests/Tests/_Pirate/Preferences/CrayonHandStatusTest.cs).
+Наприклад, підніміть крейду, покладіть і підніміть знову. Після кожного підняття має бути рівно один лічильник
+зі значенням `(30/30)` для `CrayonRainbow` або `(∞)` для `CrayonArtist`.
+
+### Контент
+
+- Для прототипів YAML і змін полів серіалізації запустіть
+  `dotnet run --project Content.YAMLLinter/Content.YAMLLinter.csproj -c Release`.
+- Для мап виконайте `dotnet run --project Content.MapRenderer/Content.MapRenderer.csproj -c Release -- Dev`.
+  Замініть `Dev` на ID потрібного `gameMap`, перегляньте результат і перевірте завантаження мапи в грі.
+- Для спрайтів виконайте `python3 .github/Schemas/_Pirate/validate_rsis.py Resources/`.
+  Потрібні Python 3.10+, Pillow і jsonschema.
+- Для звуку виконайте `python3 Tools/audio_optimize.py --changed --base origin/master`.
+  Потрібні ffmpeg, ffprobe й oggenc. Нові файли мають бути в індексі або коміті.
+- Для інтерфейсу й локалізації відкрийте змінений екран у грі. Перевірте довгі написи, підстановки та повторне
+  відкриття. Додайте скриншот або коротке відео, якщо зміна помітна гравцеві.
+
+## Перед надсиланням PR
+
+1. Перегляньте весь diff відносно бази PR і вміст нових файлів. Виконайте `git diff --check`, `git diff --cached --check`,
+   а після коміту — `git diff --check origin/master...HEAD` з правильною базою Pirate. Приберіть сторонні файли з PR.
+2. У [шаблоні PR](.github/PULL_REQUEST_TEMPLATE.md) стисло опишіть українською результат, причину й спосіб перевірки.
+   Зазначте несумісні зміни. Агент повідомляє автору про результати перевірок і пояснює причини пропусків.
+   Тільки автор може дати згоду на зміну ліцензії.
+3. Для змін, які бачать гравці, додайте видимий блок `:cl:` з рядками `- add:`, `- fix:`, `- tweak:` або `- remove:`.
+   Бот пропускає HTML-коментарі. Для документації й внутрішніх правок без впливу на гру блок не потрібен.
+4. Перегляньте [GitHub Actions](.github/workflows) для останнього коміту та зауваження до PR. У чернетках частина
+   перевірок пропускається. Якщо перевірка виявила помилку, знайдіть причину в журналі, виправте її та повторіть
+   відповідну перевірку. Не вимикайте тести й не послаблюйте перевірки заради успішного статусу.
+
+Додатково дивіться [стиль коду SS14](https://docs.spacestation14.com/en/general-development/codebase-info/conventions.html)
+і [поради щодо PR](https://docs.spacestation14.com/en/general-development/codebase-info/pull-request-guidelines.html).
