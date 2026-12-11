@@ -158,6 +158,7 @@ public sealed partial class CargoSystem
     {
         goods = new HashSet<(EntityUid, OverrideSellComponent?, double)>();
         toSell = new HashSet<EntityUid>();
+        var pirateSale = HasComp<PiratePalletSalesComponent>(gridUid); // Pirate: the pallet can intersect other grids.
 
         foreach (var (palletUid, _, _) in GetCargoPallets(gridUid, BuySellType.Sell))
         {
@@ -177,7 +178,7 @@ public sealed partial class CargoSystem
                 // - anything blacklisted (e.g. players).
                 if (toSell.Contains(ent) ||
                     _xformQuery.TryGetComponent(ent, out var xform) &&
-                    (xform.Anchored || !CanSell(ent, xform)))
+                    (xform.Anchored || !CanSell(ent, xform, pirateSale)))
                 {
                     continue;
                 }
@@ -194,7 +195,7 @@ public sealed partial class CargoSystem
         }
     }
 
-    private bool CanSell(EntityUid uid, TransformComponent xform)
+    private bool CanSell(EntityUid uid, TransformComponent xform, bool pirateSale)
     {
         if (_mobQuery.HasComponent(uid))
         {
@@ -202,7 +203,7 @@ public sealed partial class CargoSystem
         }
 
         // Pirate: a cash sale must not pay the same station bounty repeatedly.
-        if (HasComp<PiratePalletSalesComponent>(xform.GridUid) && TryGetBountyLabel(uid, out _, out _))
+        if (pirateSale && TryGetBountyLabel(uid, out _, out _))
             return false;
 
         var complete = IsBountyComplete(uid, out var bountyEntities);
@@ -214,7 +215,7 @@ public sealed partial class CargoSystem
             if (complete && bountyEntities.Contains(child))
                 continue;
 
-            if (!CanSell(child, _xformQuery.GetComponent(child)))
+            if (!CanSell(child, _xformQuery.GetComponent(child), pirateSale))
                 return false;
         }
 

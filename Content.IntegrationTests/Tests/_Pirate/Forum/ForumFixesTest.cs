@@ -15,6 +15,8 @@ using Content.Shared.IdentityManagement.Components;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Stacks;
 using Content.Shared.Store.Components;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate.Forum;
 
@@ -79,9 +81,10 @@ public sealed class ForumFixesTest
         await pair.Server.WaitAssertion(() =>
         {
             var em = pair.Server.EntMan;
+            pair.Server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(1, 0), map.Tile.Tile);
             var coords = map.GridCoords.Offset(new Vector2(0.5f));
             em.SpawnAttachedTo("CargoPalletSell", coords);
-            var console = em.SpawnAttachedTo("ComputerPalletConsole", coords);
+            var console = em.SpawnAttachedTo("ComputerPalletConsole", coords.Offset(Vector2.UnitX));
             var item = em.SpawnAttachedTo("IngotGold", coords);
             var pricing = pair.Server.System<PricingSystem>();
             var value = (int) pricing.GetPrice(item);
@@ -94,7 +97,12 @@ public sealed class ForumFixesTest
             em.EventBus.RaiseLocalEvent(console, new CargoPalletSellMessage());
             Assert.That(em.EntityExists(item), Is.False);
             var cash = em.AllEntities<CashComponent>().Single().Owner;
-            Assert.That(pair.Server.System<SharedStackSystem>().GetCount(cash), Is.EqualTo(value));
+            var stacks = pair.Server.System<SharedStackSystem>();
+            Assert.That(stacks.GetCount(cash), Is.EqualTo(value));
+
+            em.EventBus.RaiseLocalEvent(console, new CargoPalletSellMessage());
+            Assert.That(em.AllEntities<CashComponent>().Single().Owner, Is.EqualTo(cash));
+            Assert.That(stacks.GetCount(cash), Is.EqualTo(value));
         });
         await pair.CleanReturnAsync();
     }
