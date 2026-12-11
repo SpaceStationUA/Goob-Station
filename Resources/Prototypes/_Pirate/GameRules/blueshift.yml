@@ -39,6 +39,8 @@
     - id: ClericalError
     - id: CockroachMigration
     - id: GasLeak
+    - id: GiantMushroomSpawnHorde
+    - id: GnomeSpawn
     - id: BlueshiftGreytideVirus
     - id: IonStorm
     - id: JobDistributionError
@@ -702,7 +704,10 @@
       antags: 2
     - rule: BloodBrothers
       weight: 0.16
-    # Majors use their rule's count and end the draft; weights target 25% at 30+ players.
+    # Majors use their rule's count and end the draft.
+    - rule: SpyRuleRoundstart
+      weight: 0.04
+      major: true
     - rule: Revolutionary
       weight: 0.0427
       major: true

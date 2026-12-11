@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+
+- type: entity
+  parent: BaseWallmountMachine
+  id: StatusDisplay
+  name: status display
+  description: Displays the current status of the station.
+  components:
+  - type: Rotatable
+  - type: DisplayTextVisuals
+    rows:
+    - text: ""
+      layer: enum.StatusDisplayLayers.Line1
+      offset: 0.03125,0.15625 # 1/32, 5/32
+    - text: ""
+      layer: enum.StatusDisplayLayers.Line2
+      offset: 0.03125,-0.0625 # 1/32, 0/32
+  - type: StatusDisplay
+  - type: Screen
+  - type: Sprite
+    drawdepth: WallMountedItems
+    sprite: _Pirate/Structures/Wallmounts/status_display.rsi
+    noRot: true
+    layers:
+    - state: frame
+    - shader: StencilClear
+      state: mask
+    - shader: StencilMask
+      state: mask
+    - map: ["enum.StatusDisplayLayers.Line1"]
+      shader: StencilDraw
+      color: "#22ccff"
+      visible: false
+    - map: ["enum.StatusDisplayLayers.Line2"]
+      shader: StencilDraw
+      color: "#22ccff"
+      visible: false
+    - map: ["alert_status"]
+      visible: false
+      state: status_display_green
+    - map: ["alert_border"]
+      visible: false
+      state: alert_border_green
+  - type: Appearance
+  - type: ApcPowerReceiver
+  - type: ExtensionCableReceiver
+  - type: DeviceNetwork
+    deviceNetId: Wireless
+    receiveFrequencyId: ShuttleTimer
+  - type: Construction
+    graph: StatusDisplay
+    node: display
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalGlassBreak
+
+- type: entity
+  parent: StatusDisplay
+  id: StatusDisplayShuttle
+  name: arrivals status display
+  description: Displays the current status of the arrivals shuttle.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: DeviceNetwork
+    deviceNetId: Private
+    receiveFrequencyId: ArrivalsShuttleTimer
+  - type: StatusDisplay
+    arrivals: true
+
+- type: construction
+  parent: BaseUtilityWallmount
+  id: StatusDisplay
+  graph: StatusDisplay
+  targetNode: display
+
+- type: constructionGraph
+  id: StatusDisplay
+  graph:
+  - node: start
+    edges:
+    - to: display
+      steps:
+      - material: Steel
+        amount: 2
+        doAfter: 2
+      - material: Cable
+        amount: 3
+        doAfter: 1
+      - material: Glass
+        amount: 4
+        doAfter: 1
+  - node: display
+    entity: StatusDisplay
+    edges:
+    - to: start
+      steps:
+      - tool: Prying
+        doAfter: 1
+      - tool: Cutting
+        doAfter: 1
+      - tool: Screwing
+        doAfter: 2
+      completed:
+      - !type:GivePrototype
+        prototype: SheetSteel1
+        amount: 2
+      - !type:GivePrototype
+        prototype: CableApcStack1
+        amount: 3
+      - !type:GivePrototype
+        prototype: SheetGlass1
+        amount: 4
+      - !type:DeleteEntity

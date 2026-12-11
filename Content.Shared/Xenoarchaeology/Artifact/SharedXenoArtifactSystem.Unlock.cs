@@ -5,6 +5,7 @@ using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Collections;
 using Robust.Shared.Random;
+using Content.Shared._Pirate.Xenoarchaeology; // Pirate - advanced node scanner
 
 namespace Content.Shared.Xenoarchaeology.Artifact;
 
@@ -165,6 +166,9 @@ public abstract partial class SharedXenoArtifactSystem
         Entity<XenoArtifactNodeComponent>? node
     )
     {
+        // Pirate - preserve the completed attempt before the next unlocking session.
+        var scan = new ArtifactScanFinishedEvent(ent.Comp1, node);
+        RaiseLocalEvent(ent.Owner, ref scan);
         var unlockingFinishedEvent = new ArtifactUnlockingFinishedEvent(node);
         RaiseLocalEvent(ent.Owner, ref unlockingFinishedEvent);
     }

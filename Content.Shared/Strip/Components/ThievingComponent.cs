@@ -25,6 +25,10 @@ public sealed partial class ThievingComponent : Component
     [DataField, AutoNetworkedField]
     public bool Stealthy;
 
+    // Pirate: gnomes always give away their pickpocketing.
+    [DataField]
+    public bool AllowStealthToggle = true;
+
     /// <summary>
     /// Variable pointing at the Alert modal
     /// </summary>

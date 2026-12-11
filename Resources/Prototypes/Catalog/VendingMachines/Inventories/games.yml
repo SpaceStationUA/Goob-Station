@@ -24,6 +24,7 @@
     CardBoxSparot: 1 # GoobStation
     CardBoxTarot: 2 # GoobStation
     CardBoxNuno: 1 # GoobStation
+    GoFishCardDeckBox: 1 # Pirate
     PokerChips100: 6 # GoobStation
     # Pirate: CMU cassette players and tapes
     RMCCassettePlayer: 3

@@ -91,6 +91,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                                        Description="Switch the look of this PDA's windows"/>
 
                 <!-- Pirate: contract hub -->
+                <!-- Pirate: spy uplink -->
+                <pda:PdaSettingsButton Name="SpyUplinkButton"
+                                       Access="Public"
+                                       Visible="False"
+                                       Text="{Loc 'pda-bound-user-interface-show-spy-uplink-title'}"
+                                       Description="{Loc 'pda-bound-user-interface-show-spy-uplink-description'}"/>
                 <pda:PdaSettingsButton Name="ContractsButton"
                                        Access="Public"
                                        Visible="False"

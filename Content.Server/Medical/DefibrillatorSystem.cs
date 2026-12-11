@@ -2,6 +2,7 @@
 
 using Content.Shared._Pirate.Defibrillator; //Pirate
 using Content.Server.Atmos.Rotting;
+using Content.Shared._Pirate.MedicalBounty; // Pirate
 using Content.Server.Chat.Systems;
 using Content.Server.DoAfter;
 using Content.Server.Electrocution;
@@ -223,6 +224,7 @@ public sealed class DefibrillatorSystem : EntitySystem
         _useDelay.TryResetDelay((uid, useDelay), id: component.DelayId);
 
         ICommonSession? session = null;
+        var contractPatient = HasComp<MedicalBountyComponent>(target); // Pirate - these patients never have a player session.
 
         var dead = true;
         if (_rotting.IsRotten(target))
@@ -272,14 +274,14 @@ public sealed class DefibrillatorSystem : EntitySystem
                     _euiManager.OpenEui(new ReturnToBodyEui(mind, _ghostSystem, _player), session);
                 }
             }
-            else
+            else if (!contractPatient) // Pirate
             {
                 _chatManager.TrySendInGameICMessage(uid, Loc.GetString("defibrillator-no-mind"),
                     InGameICChatType.Speak, true);
             }
         }
 
-        var sound = dead || session == null
+        var sound = dead || session == null && !contractPatient // Pirate
             ? component.FailureSound
             : component.SuccessSound;
         _audio.PlayPvs(sound, uid);

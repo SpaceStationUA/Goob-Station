@@ -1,4 +1,5 @@
 using Content.Goobstation.Shared.Paint;
+using Content.Shared._Pirate.Paint; // Pirate: collaborative canvases
 using JetBrains.Annotations;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -59,10 +60,20 @@ public sealed partial class PaintBoundUserInterface(EntityUid owner, Enum uiKey)
         _window.Canvas.StrokeEnded += OnStrokeEnded;
         _window.UndoPressed += Undo;
         _window.FinishPressed += Finish;
+        if (EntMan.HasComponent<PaintCanvasVisualsComponent>(Owner) && _player.LocalEntity is { } user) // Pirate
+            _window.InitializeSession(EntMan.GetNetEntity(user), State as PaintSessionState, SendMessage);
         _input.FirstChanceOnKeyEvent += OnKeyEvent;
 
         Rebuild();
         RefreshTool(true);
+    }
+
+    // Pirate: update the participant and layer list separately from the frequent pixel deltas.
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        base.UpdateState(state);
+        if (state is PaintSessionState session)
+            _window?.UpdateSession(session);
     }
 
     private void OnKeyEvent(KeyEventArgs keyEvent, KeyEventType type)
@@ -149,6 +160,7 @@ public sealed partial class PaintBoundUserInterface(EntityUid owner, Enum uiKey)
 
         _window.SetFinished(surface.Finished, surface.Title, surface.Artist);
         _window.SetCanFinish(surface.AllowFinish); // Pirate: paper drawings
+        _window.UpdateSessionControls(); // Pirate
         _window.Title = EntMan.GetComponent<MetaDataComponent>(Owner).EntityName;
     }
 
@@ -252,6 +264,7 @@ public sealed partial class PaintBoundUserInterface(EntityUid owner, Enum uiKey)
         _toolPicker = picker;
         _toolColor = color;
         _window.SetTool(tool?.Comp, picker, color);
+        _window.UpdateSessionControls(); // Pirate
     }
 
     private Color CurrentColor()

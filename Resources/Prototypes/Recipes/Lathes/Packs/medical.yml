@@ -100,12 +100,14 @@
 - type: latheRecipePack
   id: MedicalBoardsStatic
   recipes:
+  - MedicalBountyRedemptionMachineCircuitboard # Pirate
   - ElectrolysisUnitMachineCircuitboard
   - CentrifugeMachineCircuitboard
   - ChemDispenserMachineCircuitboard
   - ChemMasterMachineCircuitboard
   - CondenserMachineCircuitBoard
   - HotplateMachineCircuitboard
+  - ColdplateMachineCircuitboard # Pirate
 
 ## Dynamic
 

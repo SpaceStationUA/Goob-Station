@@ -40,8 +40,7 @@ public sealed class SignalScreenSystem : EntitySystem
         ProtoId<SinkPortPrototype> port,
         NetworkPayload? data)
     {
-        var now = _timing.CurTime;
-        if (now < ent.Comp.NextChange || port != ent.Comp.TextPort || data == null)
+        if (port != ent.Comp.TextPort || data == null)
             return false;
 
         string text;
@@ -63,8 +62,40 @@ public sealed class SignalScreenSystem : EntitySystem
             return false;
         }
 
+        return Display(ent, text);
+    }
+
+    private bool Display(Entity<SignalScreenComponent> ent, string text)
+    {
+        // A circuit sends changes only. Keep the latest value and one timer per screen.
+        if (ent.Comp.PendingText != null)
+        {
+            ent.Comp.PendingText = text;
+            return false;
+        }
+
+        var now = _timing.CurTime;
+        var delay = IsPaused(ent.Owner) ? ent.Comp.ChangeCooldown : ent.Comp.NextChange - now;
+        if (delay > TimeSpan.Zero)
+        {
+            ent.Comp.PendingText = text;
+            // A timer scheduled by a timer can run in the same tick. Avoid a zero-delay retry.
+            var minimum = _timing.TickPeriod * 2;
+            Timer.Spawn(delay < minimum ? minimum : delay, () => Flush(ent));
+            return false;
+        }
+
         ent.Comp.NextChange = now + ent.Comp.ChangeCooldown;
         _appearance.SetData(ent.Owner, TextScreenVisuals.ScreenText, text);
         return true;
+    }
+
+    private void Flush(Entity<SignalScreenComponent> ent)
+    {
+        if (ent.Comp.Deleted || ent.Comp.PendingText is not { } text)
+            return;
+
+        ent.Comp.PendingText = null;
+        Display(ent, text);
     }
 }

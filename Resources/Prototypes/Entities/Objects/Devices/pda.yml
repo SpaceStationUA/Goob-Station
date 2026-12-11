@@ -114,6 +114,8 @@
     interfaces:
       enum.PdaUiKey.Key:
         type: PdaBoundUserInterface
+      enum.SpyUplinkUiKey.Key: # Pirate: all PDAs expose the same interface list.
+        type: SpyUplinkBoundUserInterface
       enum.StoreUiKey.Key:
         type: UplinkBoundUserInterface # imp edit, was StoreBoundUserInterface
       enum.RingerUiKey.Key:
@@ -1679,6 +1681,8 @@
     interfaces:
       enum.PdaUiKey.Key:
         type: PdaBoundUserInterface
+      enum.SpyUplinkUiKey.Key: # Pirate: all PDAs expose the same interface list.
+        type: SpyUplinkBoundUserInterface
       enum.StoreUiKey.Key:
         type: UplinkBoundUserInterface # imp edit, was StoreBoundUserInterface
       enum.RingerUiKey.Key:

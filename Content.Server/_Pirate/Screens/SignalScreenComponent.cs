@@ -22,4 +22,6 @@ public sealed partial class SignalScreenComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     [AutoPausedField]
     public TimeSpan NextChange;
+
+    internal string? PendingText;
 }

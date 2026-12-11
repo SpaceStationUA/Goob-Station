@@ -43,6 +43,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     ToolTip="{Loc 'comms-console-menu-broadcast-button-tooltip'}"
                     StyleClasses="OpenBoth"/>
 
+                <!-- Pirate - station displays -->
+                <Button Name="DisplaysButton" Text="{Loc 'status-display-settings'}" Visible="False" ToggleMode="True"/>
+                <BoxContainer Name="DisplayPanel" Visible="False" Orientation="Vertical" Margin="4 3 4 6">
+                    <OptionButton Name="DisplayMode" HorizontalExpand="True"/>
+                    <LineEdit Name="DisplayLine1" PlaceHolder="{Loc 'status-display-first'}"/>
+                    <LineEdit Name="DisplayLine2" PlaceHolder="{Loc 'status-display-second'}"/>
+                    <CheckBox Name="DisplayBorder" Text="{Loc 'status-display-border'}"/>
+                    <Button Name="DisplayApply" Text="{Loc 'status-display-apply'}"/>
+                </BoxContainer>
+
                 <Button Name="VoiceBroadcastButton"
                     Access="Public"
                     Text="{Loc 'comms-console-menu-voice-broadcast-button'}"

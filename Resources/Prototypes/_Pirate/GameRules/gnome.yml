@@ -1,0 +1,39 @@
+# Delta-V, PR 6027.
+- type: entity
+  parent: BaseGameRule
+  id: GnomeSpawn
+  components:
+  - type: StationEvent
+    earliestStart: 15
+    minimumPlayers: 5
+    weight: 2
+    duration: null
+    eventType: Neutral
+  - type: GameRule
+    chaosScore: 20
+  - type: AntagSpawner
+    prototype: MobGnome
+  - type: AntagRandomSpawn
+  - type: AntagSelection
+    agentName: gnome-round-end-name
+    definitions:
+    - spawnerPrototype: SpawnPointGnome
+      pickPlayer: false
+      min: 1
+      max: 2
+      mindRoles:
+      - MindRoleGhostRoleFreeAgent
+      components:
+      - type: EmitSoundOnSpawn
+        sound: /Audio/Effects/bodyfall3.ogg
+
+- type: entity
+  parent: BaseGlimmerSignaturesEvent
+  id: GlimmerGnomeSpawn
+  components:
+  - type: GlimmerEvent
+    minimumGlimmer: 500
+    maximumGlimmer: 900
+  - type: GlimmerMobRule
+    mobPrototype: MobGnome
+    maxSpawns: 2

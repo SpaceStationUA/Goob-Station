@@ -5,6 +5,7 @@
   name: STV
   description: A patrol quad with a lockable cargo compartment and mounts for five interchangeable parts.
   components:
+  - type: Hitch
   - type: Stv
   - type: Vehicle
     manualIgnition: true

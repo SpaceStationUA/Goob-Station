@@ -167,6 +167,7 @@
     - ServiceStatic
     - PowerCellsStatic
     - ElectronicsStatic
+    - CircuitHousingsStatic # Pirate
     - TentsStatic   #DEN
     # Goobstation
     - NailsStatic
@@ -321,6 +322,7 @@
     #- MedicalBoardsStatic - Goobstation - Moved to Scifab and Medfab
     #- EngineeringBoardsStatic - Goobstation - Moved to Scifab and Engifab
     - CircuitFloorsStatic
+    - IntegratedCircuitsStatic # Pirate
     # Goobstation Packs
     #- SharedBoardsStatic Pirate removed
     - MedicalBoardsStaticGoob

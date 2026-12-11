@@ -1,0 +1,131 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from Frontier Station.
+
+# StorageFill inserts the spawned entity directly on Pirate. A disposable spawner
+# would leave the patient outside the pod. Give them a uniform without station access.
+- type: entity
+  id: SpawnRandomHumanoidCorpseMedicalBounty
+  parent: BaseMobHuman
+  name: medical contract patient
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: MedicalBounty
+  - type: RandomHumanoidAppearance
+    randomizeName: true
+  - type: NpcFactionMember
+    factions:
+    - NanoTrasen
+  - type: SSDIndicator
+    icon: MedSSDIcon
+  - type: GuideHelp
+    guides:
+    - MedicalBounties
+
+- type: entity
+  parent: SpawnRandomHumanoidCorpseMedicalBounty
+  id: SpawnRandomHumanoidCorpseMedicalBountyService
+  suffix: Service
+  components:
+  - type: Loadout
+    prototypes: [ MedicalBountyService ]
+
+- type: startingGear
+  id: MedicalBountyService
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitBartender
+    shoes: ClothingShoesColorBlack
+
+- type: entity
+  parent: SpawnRandomHumanoidCorpseMedicalBounty
+  id: SpawnRandomHumanoidCorpseMedicalBountyEngineering
+  suffix: Engineering
+  components:
+  - type: Loadout
+    prototypes: [ MedicalBountyEngineering ]
+
+- type: startingGear
+  id: MedicalBountyEngineering
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitEngineering
+    shoes: ClothingShoesColorBlack
+
+- type: entity
+  parent: SpawnRandomHumanoidCorpseMedicalBounty
+  id: SpawnRandomHumanoidCorpseMedicalBountyCargo
+  suffix: Cargo
+  components:
+  - type: Loadout
+    prototypes: [ MedicalBountyCargo ]
+
+- type: startingGear
+  id: MedicalBountyCargo
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCargo
+    shoes: ClothingShoesColorBlack
+
+- type: entity
+  parent: SpawnRandomHumanoidCorpseMedicalBounty
+  id: SpawnRandomHumanoidCorpseMedicalBountyMedical
+  suffix: Medical
+  components:
+  - type: Loadout
+    prototypes: [ MedicalBountyMedical ]
+
+- type: startingGear
+  id: MedicalBountyMedical
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMedicalDoctor
+    shoes: ClothingShoesColorBlack
+
+- type: entity
+  parent: SpawnRandomHumanoidCorpseMedicalBounty
+  id: SpawnRandomHumanoidCorpseMedicalBountyScience
+  suffix: Science
+  components:
+  - type: Loadout
+    prototypes: [ MedicalBountyScience ]
+
+- type: startingGear
+  id: MedicalBountyScience
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitScientist
+    shoes: ClothingShoesColorBlack
+
+- type: entity
+  parent: SpawnRandomHumanoidCorpseMedicalBounty
+  id: SpawnRandomHumanoidCorpseMedicalBountySecurity
+  suffix: Security
+  components:
+  - type: Loadout
+    prototypes: [ MedicalBountySecurity ]
+
+- type: startingGear
+  id: MedicalBountySecurity
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitSec
+    shoes: ClothingShoesColorBlack
+
+- type: entity
+  parent: SpawnRandomHumanoidCorpseMedicalBounty
+  id: SpawnRandomHumanoidCorpseMedicalBountyCommand
+  suffix: Command
+  components:
+  - type: Loadout
+    prototypes: [ MedicalBountyCommand ]
+
+- type: startingGear
+  id: MedicalBountyCommand
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCaptain
+    shoes: ClothingShoesColorBlack
+
+- type: ssdIcon
+  id: MedSSDIcon
+  icon:
+    sprite: /Textures/_Pirate/Effects/med_ssd.rsi
+    state: default0
+  locationPreference: Left
+  priority: -1
+  layer: Mod # do not increment the position, draw "on top of" the previous icon
+  offset: 0 # overlap the chat bubble

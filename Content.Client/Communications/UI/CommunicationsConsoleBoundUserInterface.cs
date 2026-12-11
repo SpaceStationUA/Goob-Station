@@ -30,6 +30,7 @@ namespace Content.Client.Communications.UI
             _menu.OnAlertLevel += AlertLevelSelected;
             _menu.OnEmergencyLevel += EmergencyShuttleButtonPressed;
             _menu.Console = Owner; // Goobstation - Voice chat
+            _menu.SetupDisplays(SendMessage); // Pirate - station displays
             _menu.OnVoiceBroadcast += () => SendMessage(new VoiceBroadcastToggleMessage()); // Goobstation - Voice chat
         }
 

@@ -43,6 +43,7 @@
   children:
     - AnalysisConsole
     - XenoarchaeologyUnlockingNodes
+    - AdvancedNodeScanner # Pirate
 
 - type: guideEntry
   id: XenoarchaeologyUnlockingNodes

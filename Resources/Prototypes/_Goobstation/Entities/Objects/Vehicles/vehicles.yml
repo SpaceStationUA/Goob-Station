@@ -150,6 +150,7 @@
   name: ATV
   description: All-Tile Vehicle.
   components:
+  - type: Hitch # Pirate
   - type: Sprite
     sprite: Objects/Vehicles/atv.rsi
     state: vehicle

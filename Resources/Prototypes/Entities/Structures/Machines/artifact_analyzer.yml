@@ -52,6 +52,7 @@
   - type: ApcPowerReceiver
     powerLoad: 5000
   - type: ArtifactAnalyzer
+  - type: AdvancedNodeScannerReceiver # Pirate
   - type: ItemPlacer
     whitelist:
       components:
@@ -63,6 +64,7 @@
   - type: DeviceLinkSink
     ports:
       - ArtifactAnalyzerReceiver
+      - AdvancedNodeScannerReceiver # Pirate
   - type: Machine
     board: ArtifactAnalyzerMachineCircuitboard
   - type: PointLight

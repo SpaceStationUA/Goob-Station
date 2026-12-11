@@ -75,8 +75,18 @@ SPDX-License-Identifier: MIT
             </BoxContainer>
         </BoxContainer>
         <customControls:VSeparator StyleClasses="LowDivider" />
-        <BoxContainer HorizontalExpand="True" VerticalExpand="True">
-            <PanelContainer Margin="10 10 10 10" HorizontalExpand="True" RectClipContent="True">
+        <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
+            <!-- Pirate - advanced node scanner -->
+            <BoxContainer Name="ScannerPanel" Orientation="Vertical" Visible="False" Margin="10 6 10 0">
+                <BoxContainer Orientation="Horizontal">
+                    <Label Name="ScannerStatus" FontColorOverride="#ffd700" HorizontalExpand="True" ClipText="True"/>
+                    <Button Name="HistoryButton" ToggleMode="True" Text="{Loc 'advanced-node-history'}"/>
+                </BoxContainer>
+                <ScrollContainer Name="ScannerHistory" Visible="False" MaxHeight="128" HScrollEnabled="False">
+                    <BoxContainer Name="AttemptList" Orientation="Vertical" HorizontalExpand="True"/>
+                </ScrollContainer>
+            </BoxContainer>
+            <PanelContainer Margin="10 10 10 10" HorizontalExpand="True" VerticalExpand="True" RectClipContent="True">
                 <PanelContainer.PanelOverride>
                     <gfx:StyleBoxFlat BackgroundColor="#000000FF" />
                 </PanelContainer.PanelOverride>

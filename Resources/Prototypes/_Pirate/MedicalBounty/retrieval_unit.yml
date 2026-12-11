@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from Frontier Station.
+
+- type: entity
+  parent: [BaseMachinePowered, ConstructibleMachine]
+  id: MachineMedicalBountyRedemption
+  name: body retrieval unit
+  description: A teleporter to return lost bodies with bounties on them. Dispenses cash on teleport.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/body_retrieval_unit.rsi
+    snapCardinals: true
+    layers:
+    - state: closed
+      map: ["base"]
+    - state: left_on_unlit
+      shader: unshaded
+      map: ["lights"]
+      visible: false
+  - type: UserInterface
+    interfaces:
+      enum.MedicalBountyRedemptionUiKey.Key:
+        type: MedicalBountyRedemptionBoundUserInterface
+  - type: ActivatableUI
+    key: enum.MedicalBountyRedemptionUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: InteractionOutline
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 190
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: DragInsertContainer
+    containerId: body_container
+  - type: ExitContainerOnMove
+    containerId: body_container
+  - type: EmptyOnMachineDeconstruct
+    containers: [ body_container ]
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:EmptyContainersBehaviour
+        containers: [ body_container ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ Destruction ]
+  - type: ContainerContainer
+    containers:
+      body_container: !type:ContainerSlot
+  - type: MedicalBountyRedemption
+    bodyContainer: body_container
+    taxAccounts:
+      Medical: 0.75 # 75%
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.MedicalBountyRedemptionVisuals.Full:
+        base:
+          True: { state: closed_full }
+          False: { state: closed }
+        lights:
+          True: { state: both_on_unlit }
+          False: { state: left_on_unlit }
+      enum.PowerDeviceVisuals.Powered:
+        lights:
+          True: { visible: true }
+          False: { visible: false }
+  - type: ApcPowerReceiver
+    powerLoad: 1000 # Keeping this explicit
+  - type: Climbable
+  - type: Machine
+    board: MedicalBountyRedemptionMachineCircuitboard
+  - type: GuideHelp
+    guides:
+    - MedicalBounties
+
+- type: entity
+  parent: BaseMachineCircuitboard
+  id: MedicalBountyRedemptionMachineCircuitboard
+  name: body retrieval unit machine board
+  description: A printed circuit board for a medical contract retrieval unit.
+  components:
+  - type: Sprite
+    state: medical
+  - type: MachineBoard
+    prototype: MachineMedicalBountyRedemption
+    stackRequirements:
+      Manipulator: 2
+      Glass: 2
+      Cable: 5
+
+- type: latheRecipe
+  parent: [BaseGoldCircuitboardRecipe, BaseMedicalMachineRecipeCategory]
+  id: MedicalBountyRedemptionMachineCircuitboard
+  icon:
+    sprite: _Pirate/Structures/Machines/body_retrieval_unit.rsi
+    state: closed
+  result: MedicalBountyRedemptionMachineCircuitboard

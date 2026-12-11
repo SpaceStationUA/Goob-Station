@@ -512,6 +512,8 @@
           weight: 2
         - id: TableFrame
       - id: SalvageCanisterSpawner
+      - id: MedicalPodFilled # Pirate
+        weight: 0.5
       - id: Rack
       - !type:NestedSelector
         weight: 0.5

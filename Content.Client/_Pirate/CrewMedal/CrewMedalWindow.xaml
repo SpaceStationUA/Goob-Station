@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: Impstation contributors -->
+<!-- SPDX-FileCopyrightText: 2025 Moffstation -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only AND MIT -->
+<controls:FancyWindow xmlns="https://spacestation14.io"
+                      xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+                      Title="{Loc 'pirate-crew-medal-ui-header'}">
+    <BoxContainer Orientation="Vertical" SeparationOverride="6" MinWidth="400" Margin="8">
+        <Label Text="{Loc 'pirate-crew-medal-ui-reason'}" />
+        <LineEdit Name="ReasonLineEdit" Editable="False" />
+        <BoxContainer Orientation="Horizontal">
+            <Label Name="CharacterLabel" HorizontalExpand="True" />
+            <Button Name="SaveButton" Disabled="True" Text="{Loc 'pirate-crew-medal-ui-save'}" />
+        </BoxContainer>
+        <Label Name="Info" Text="{Loc 'pirate-crew-medal-ui-info'}" StyleClasses="LabelSubText" />
+    </BoxContainer>
+</controls:FancyWindow>

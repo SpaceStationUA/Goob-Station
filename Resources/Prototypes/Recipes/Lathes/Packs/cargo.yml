@@ -4,6 +4,7 @@
 - type: latheRecipePack
   id: CargoStatic
   recipes:
+  - TowingRope # Pirate
   - AppraisalTool
   - Pickaxe
   - UtilityKnife

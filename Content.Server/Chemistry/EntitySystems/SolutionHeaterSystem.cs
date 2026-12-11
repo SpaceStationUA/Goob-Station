@@ -90,6 +90,16 @@ public sealed class SolutionHeaterSystem : EntitySystem
                 var energy = heater.HeatPerSecond * frameTime;
                 foreach (var (_, soln) in _solutionContainer.EnumerateSolutions((heatingEntity, container)))
                 {
+                    // Pirate - never warm a cold sample or overshoot the coldplate limit.
+                    if (energy < 0 && heater.MinTemperature is { } minimum)
+                    {
+                        var solution = soln.Comp.Solution;
+                        if (solution.Volume > 0 && solution.Temperature > minimum)
+                            _solutionContainer.AddThermalEnergyClamped(soln, energy, minimum, solution.Temperature);
+
+                        continue;
+                    }
+
                     _solutionContainer.AddThermalEnergy(soln, energy);
                 }
             }

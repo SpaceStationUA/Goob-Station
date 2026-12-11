@@ -6,6 +6,11 @@
                       SetSize="840 560">
     <BoxContainer Orientation="Horizontal" Margin="8" SeparationOverride="8">
         <BoxContainer Orientation="Vertical" MinWidth="260" SeparationOverride="6">
+            <!-- Pirate: the shared canvas uses the existing tool panel's space. -->
+            <Button Name="SessionToggle" ToggleMode="True" Visible="False" ClipText="True" />
+            <ScrollContainer Name="SessionScroll" Visible="False" HScrollEnabled="False" VerticalExpand="True">
+                <BoxContainer Name="SessionPanel" Orientation="Vertical" SeparationOverride="5" MaxWidth="275" />
+            </ScrollContainer>
             <BoxContainer Name="EditPanel" Orientation="Vertical" SeparationOverride="6">
                 <Label Text="{Loc 'paint-window-tools'}" StyleClasses="LabelSubText" />
                 <BoxContainer Name="ToolButtons" Orientation="Horizontal" SeparationOverride="4" />
@@ -38,7 +43,7 @@
                 </BoxContainer> <!-- Pirate: paper drawings -->
             </BoxContainer>
             <RichTextLabel Name="FinishedLabel" Visible="False" />
-            <Control VerticalExpand="True" />
+            <Control Name="ToolSpacer" VerticalExpand="True" /> <!-- Pirate -->
             <Label Name="StatusLabel" StyleClasses="LabelSubText" />
         </BoxContainer>
         <paint:PaintCanvasControl Name="Canvas" Access="Public" HorizontalExpand="True" VerticalExpand="True" />
