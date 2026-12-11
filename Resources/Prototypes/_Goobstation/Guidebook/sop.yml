@@ -3,7 +3,7 @@
 - type: guideEntry
   id: SOP
   name: guide-entry-sop
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/SoP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/SoP.xml" # Pirate
   children:
   - AlertLevels
   - EmergenciesSOP
@@ -11,29 +11,34 @@
   - LegalSOP
   - StandardProceduresSOP
   - Succession
+  - NanoTrasenHierarchySOP # Pirate
 
 # Alert Levels Main Directory
 - type: guideEntry
   id: AlertLevels
   name: guide-entry-sop-alert-levels
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/AlertLevelsSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/AlertLevelsSOP.xml" # Pirate
   priority: 1
   children:
   - GreenAlertSOP
   - BlueAlertSOP
   - YellowAlertSOP
+  - OrangeAlertSOP # Pirate
   - RedAlertSOP
+  - AmberAlertSOP # Pirate
   - DeltaAlertSOP
   - EpsilonAlertSOP
   - GammaAlertSOP
   - VioletAlertSOP
+  - WhiteAlertSOP # Pirate
+  - OctarineAlertSOP # Pirate
   - OmicronAlertSOP
 
 # Emergencies Main Directory
 - type: guideEntry
   id: EmergenciesSOP
   name: guide-entry-sop-emergencies
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/Emergencies.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/Emergencies.xml" # Pirate
   priority: 1
   children:
   - ConfirmedRevsSOP
@@ -41,6 +46,7 @@
   - FireGasSpillSOP
   - MeteorStormSOP
   - SMDelamSOP
+  - ReactorMeltdownSOP # Pirate
   - StationDamageSOP
   - WarDeclarationSOP
   - ZombieSOP
@@ -50,29 +56,36 @@
 - type: guideEntry
   id: StandardProceduresSOP
   name: guide-entry-sop-standards
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/StandardProcedures/StandardProceduresSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/StandardProcedures/StandardProceduresSOP.xml" # Pirate
   priority: 2
   children:
   - DemotingSOP
+  - VoteOfNoConfidenceSOP # Pirate
   - EarlyEvacuationSOP
   - HiringSOP
+  - ExternalRolesSOP # Pirate
 
 - type: guideEntry
   id: LegalSOP
   name: guide-entry-sop-legal
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Legal/LegalSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/LegalSOP.xml" # Pirate
   priority: 2
   children:
   - ExecutionSOP
   - PermaBrigSOP
   - PunishmentsSOP
   - SearchesSOP
+  - MagistrateSOP # Pirate
+  - EvidenceSOP # Pirate
+  - ParoleSOP # Pirate
+  - CourtSOP # Pirate
+  - ArrestSOP # Pirate
 
 # Jobs Main Directory and Subdirectories
 - type: guideEntry
   id: JobsSOP
   name: guide-entry-sop-jobs
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/JobsSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/JobsSOP.xml" # Pirate
   priority: 2
   children:
   - CargoSOP
@@ -82,20 +95,22 @@
   - ScienceSOP
   - SecuritySOP
   - ServiceSOP
+  - CentCommSOP # Pirate
 
 - type: guideEntry
   id: CargoSOP
   name: guide-entry-sop-cargo
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Cargo/CargoSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Cargo/CargoSOP.xml" # Pirate
   children:
   - CargoTechSOP
   - SalvageSpecialistSOP
   - ShaftMinerSOP
+  - MailCarrierSOP # Pirate
 
 - type: guideEntry
   id: CommandSOP
   name: guide-entry-sop-command
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/CommandSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/CommandSOP.xml" # Pirate
   children:
   - NanotrasenRepSOP
   - BlueshieldOfficerSOP
@@ -106,11 +121,12 @@
   - ChiefMedicalOfficerSOP
   - ChiefEngineerSOP
   - QuartermasterSOP
+  - AdminAssistantSOP # Pirate
 
 - type: guideEntry
   id: EngineeringSOP
   name: guide-entry-sop-engineering
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Engineering/EngineeringSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Engineering/EngineeringSOP.xml" # Pirate
   children:
   - AtmosTechSOP
   - StationEngineerSOP
@@ -118,34 +134,44 @@
 - type: guideEntry
   id: MedicalSOP
   name: guide-entry-sop-medical
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Medical/MedicalSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Medical/MedicalSOP.xml" # Pirate
   children:
   - DoctorInternSOP
   - ChemistSOP
+  - PsychologistSOP # Pirate
+  - CoronerSOP # Pirate
+  - GeneticistSOP # Pirate
+  - VirologistSOP # Pirate
 
 - type: guideEntry
   id: ScienceSOP
   name: guide-entry-sop-science
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Science/ScienceSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Science/ScienceSOP.xml" # Pirate
   children:
   - ScientistSOP
   - RoboticistSOP
+  - PsionicMantisSOP # Pirate
+  - ScienceProceduresSOP # Pirate
 
 - type: guideEntry
   id: SecuritySOP
   name: guide-entry-sop-security
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Security/SecuritySOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/SecuritySOP.xml" # Pirate
   children:
   - BrigmedicSOP
   - WardenSOP
   - OfficerCadetSOP
   - DetectiveSOP
   - SecurityInstructorSOP # Pirate
+  - SecurityPilotSOP # Pirate
+  - EvidenceStorageSOP # Pirate
+  - SecurityEquipmentSOP # Pirate
+  - MindShieldSOP # Pirate
 
 - type: guideEntry
   id: ServiceSOP
   name: guide-entry-sop-service
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/ServiceSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/ServiceSOP.xml" # Pirate
   children:
   - BartenderSOP
   - BotanistSOP
@@ -155,299 +181,301 @@
   - LibrarianSOP
   - MimeSOP
   - ReporterSOP
+  - ChaplainSOP # Pirate
+  - ServiceWorkerSOP # Pirate
 
 # Alert Levels SOP Entries
 - type: guideEntry
   id: GreenAlertSOP
   name: guide-entry-sop-greenalert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/GreenAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/GreenAlertSOP.xml" # Pirate
 
 - type: guideEntry
   id: BlueAlertSOP
   name: guide-entry-sop-bluealert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/BlueAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/BlueAlertSOP.xml" # Pirate
 
 - type: guideEntry
   id: YellowAlertSOP
   name: guide-entry-sop-yellowalert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/YellowAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/YellowAlertSOP.xml" # Pirate
 
 - type: guideEntry
   id: RedAlertSOP
   name: guide-entry-sop-redalert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/RedAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/RedAlertSOP.xml" # Pirate
 
 - type: guideEntry
   id: DeltaAlertSOP
   name: guide-entry-sop-deltaalert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/DeltaAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/DeltaAlertSOP.xml" # Pirate
 
 - type: guideEntry
   id: EpsilonAlertSOP
   name: guide-entry-sop-epsilonalert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/EpsilonAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/EpsilonAlertSOP.xml" # Pirate
 
 - type: guideEntry
   id: GammaAlertSOP
   name: guide-entry-sop-gammaalert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/GammaAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/GammaAlertSOP.xml" # Pirate
 
 - type: guideEntry
   id: VioletAlertSOP
   name: guide-entry-sop-violetalert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/VioletAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/VioletAlertSOP.xml" # Pirate
 
 - type: guideEntry
   id: OmicronAlertSOP
   name: guide-entry-sop-omicronalert
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/AlertLevels/OmicronAlertSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/AlertLevels/OmicronAlertSOP.xml" # Pirate
 
 # Basic SOP Entries
 - type: guideEntry
   id: DemotingSOP
   name: guide-entry-sop-demoting
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/StandardProcedures/FiringDemotion.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/StandardProcedures/FiringDemotion.xml" # Pirate
   priority: 10
 
 - type: guideEntry
   id: EarlyEvacuationSOP
   name: guide-entry-sop-evacuation
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/StandardProcedures/EarlyEvacuationSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/StandardProcedures/EarlyEvacuationSOP.xml" # Pirate
   priority: 10
 
 - type: guideEntry
   id: HiringSOP
   name: guide-entry-sop-hiring
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/StandardProcedures/HiringTransfers.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/StandardProcedures/HiringTransfers.xml" # Pirate
   priority: 10
 
 - type: guideEntry
   id: Succession
   name: guide-entry-sop-succession # Is named as "Chain of Command" in game.
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/StandardProcedures/CommandSuccession.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/StandardProcedures/CommandSuccession.xml" # Pirate
   priority: 0
 
 # Emergency SOP Entries
 - type: guideEntry
   id: ConfirmedRevsSOP
   name: guide-entry-sop-confirmedrevs
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/ConfirmedRevolutions.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/ConfirmedRevolutions.xml" # Pirate
 
 - type: guideEntry
   id: ContainmentFailSOP
   name: guide-entry-sop-containmentfail
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/ContainmentFail.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/ContainmentFail.xml" # Pirate
 
 - type: guideEntry
   id: FireGasSpillSOP
   name: guide-entry-sop-firegasspill
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/FireGasSpill.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/FireGasSpill.xml" # Pirate
 
 - type: guideEntry
   id: MeteorStormSOP
   name: guide-entry-sop-meteorstorm
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/MeteorStorm.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/MeteorStorm.xml" # Pirate
 
 - type: guideEntry
   id: StationDamageSOP
   name: guide-entry-sop-stationdamage
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/StationDamage.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/StationDamage.xml" # Pirate
 
 - type: guideEntry
   id: SMDelamSOP
   name: guide-entry-sop-supermatterdelam
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/SupermatterDelam.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/SupermatterDelam.xml" # Pirate
 
 - type: guideEntry
   id: WarDeclarationSOP
   name: guide-entry-sop-wardeclaration
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/WarDeclaration.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/WarDeclaration.xml" # Pirate
 
 - type: guideEntry
   id: ZombieSOP
   name: guide-entry-sop-zombieoutbreak
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/ZombieOutbreak.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/ZombieOutbreak.xml" # Pirate
 
 - type: guideEntry
   id: EmergencyResponseTeamSOP
   name: guide-entry-sop-emergencyresponseteam
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Emergencies/EmergencyResponseTeam.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Emergencies/EmergencyResponseTeam.xml" # Pirate
 
 # Legal SOP Entries
 - type: guideEntry
   id: ExecutionSOP
   name: guide-entry-sop-execution
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Legal/ExecutionSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/ExecutionSOP.xml" # Pirate
 
 - type: guideEntry
   id: PermaBrigSOP
   name: guide-entry-sop-permabrig
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Legal/PermaBrigSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/PermaBrigSOP.xml" # Pirate
 
 - type: guideEntry
   id: PunishmentsSOP
   name: guide-entry-sop-punishments
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Legal/PunishmentsSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/PunishmentsSOP.xml" # Pirate
 
 - type: guideEntry
   id: SearchesSOP
   name: guide-entry-sop-searches
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Legal/SearchesSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/SearchesSOP.xml" # Pirate
 
 # Cargo SOP Entries
 - type: guideEntry
   id: CargoTechSOP
   name: guide-entry-sop-cargotech
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Cargo/CargoTechSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Cargo/CargoTechSOP.xml" # Pirate
 
 - type: guideEntry
   id: SalvageSpecialistSOP
   name: guide-entry-sop-salvage
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Cargo/SalvageSpecialistSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Cargo/SalvageSpecialistSOP.xml" # Pirate
 
 - type: guideEntry
   id: ShaftMinerSOP
   name: guide-entry-sop-shaft-miner
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Cargo/ShaftMinerSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Cargo/ShaftMinerSOP.xml" # Pirate
 
 # Command SOP Entries
 - type: guideEntry
   id: NanotrasenRepSOP
   name: guide-entry-sop-ntr
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/NanotrasenRepSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/NanotrasenRepSOP.xml" # Pirate
 
 - type: guideEntry
   id: BlueshieldOfficerSOP
   name: guide-entry-sop-bso
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/BlueshieldOfficerSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/BlueshieldOfficerSOP.xml" # Pirate
 
 - type: guideEntry
   id: CaptainSOP
   name: guide-entry-sop-captain
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/CaptainSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/CaptainSOP.xml" # Pirate
 
 - type: guideEntry
   id: HeadOfPersonnelSOP
   name: guide-entry-sop-hop
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/HeadOfPersonnelSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/HeadOfPersonnelSOP.xml" # Pirate
 
 - type: guideEntry
   id: HeadOfSecuritySOP
   name: guide-entry-sop-hos
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/HeadOfSecuritySOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/HeadOfSecuritySOP.xml" # Pirate
 
 - type: guideEntry
   id: ResearchDirectorSOP
   name: guide-entry-sop-rd
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/ResearchDirectorSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/ResearchDirectorSOP.xml" # Pirate
 
 - type: guideEntry
   id: ChiefMedicalOfficerSOP
   name: guide-entry-sop-cmo
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/ChiefMedicalOfficerSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/ChiefMedicalOfficerSOP.xml" # Pirate
 
 - type: guideEntry
   id: ChiefEngineerSOP
   name: guide-entry-sop-ce
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/ChiefEngineerSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/ChiefEngineerSOP.xml" # Pirate
 
 - type: guideEntry
   id: QuartermasterSOP
   name: guide-entry-sop-qm
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Command/QuartermasterSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/QuartermasterSOP.xml" # Pirate
 
 # Engineering SOP Entries
 - type: guideEntry
   id: AtmosTechSOP
   name: guide-entry-sop-atmostech
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Engineering/AtmosTechSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Engineering/AtmosTechSOP.xml" # Pirate
 
 - type: guideEntry
   id: StationEngineerSOP
   name: guide-entry-sop-stationengineer
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Engineering/StationEngineerSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Engineering/StationEngineerSOP.xml" # Pirate
 
 # Medical SOP Entries
 - type: guideEntry
   id: DoctorInternSOP
   name: guide-entry-sop-doctorintern
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Medical/DoctorInternSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Medical/DoctorInternSOP.xml" # Pirate
 
 - type: guideEntry
   id: ChemistSOP
   name: guide-entry-sop-chemist
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Medical/ChemistSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Medical/ChemistSOP.xml" # Pirate
 
 # Science SOP Entries
 - type: guideEntry
   id: ScientistSOP
   name: guide-entry-sop-scientist
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Science/ScientistSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Science/ScientistSOP.xml" # Pirate
 
 - type: guideEntry
   id: RoboticistSOP
   name: guide-entry-sop-roboticist
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Science/RoboticistSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Science/RoboticistSOP.xml" # Pirate
 
 # Security SOP Entries
 
 - type: guideEntry
   id: BrigmedicSOP
   name: guide-entry-sop-brigmedic
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Security/BrigmedicSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/BrigmedicSOP.xml" # Pirate
 
 - type: guideEntry
   id: DetectiveSOP
   name: guide-entry-sop-detective
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Security/DetectiveSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/DetectiveSOP.xml" # Pirate
 
 - type: guideEntry
   id: OfficerCadetSOP
   name: guide-entry-sop-officercadet
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Security/OfficerCadetSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/OfficerCadetSOP.xml" # Pirate
 
 - type: guideEntry
   id: WardenSOP
   name: guide-entry-sop-warden
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Security/WardenSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/WardenSOP.xml" # Pirate
 
 # Service SOP Entries
 - type: guideEntry
   id: BartenderSOP
   name: guide-entry-sop-bartender
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/BartenderSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/BartenderSOP.xml" # Pirate
 
 - type: guideEntry
   id: BotanistSOP
   name: guide-entry-sop-botanist
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/BotanistSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/BotanistSOP.xml" # Pirate
 
 - type: guideEntry
   id: ChefSOP
   name: guide-entry-sop-chef
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/ChefSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/ChefSOP.xml" # Pirate
 
 - type: guideEntry
   id: ClownSOP
   name: guide-entry-sop-clown
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/ClownSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/ClownSOP.xml" # Pirate
 
 - type: guideEntry
   id: JanitorSOP
   name: guide-entry-sop-janitor
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/JanitorSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/JanitorSOP.xml" # Pirate
 
 - type: guideEntry
   id: LibrarianSOP
   name: guide-entry-sop-librarian
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/LibrarianSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/LibrarianSOP.xml" # Pirate
 
 - type: guideEntry
   id: MimeSOP
   name: guide-entry-sop-mime
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/MimeSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/MimeSOP.xml" # Pirate
 
 - type: guideEntry
   id: ReporterSOP
   name: guide-entry-sop-reporter
-  text: "/ServerInfo/_Goobstation/Guidebook/SoP/Jobs/Service/ReporterSOP.xml"
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/ReporterSOP.xml" # Pirate

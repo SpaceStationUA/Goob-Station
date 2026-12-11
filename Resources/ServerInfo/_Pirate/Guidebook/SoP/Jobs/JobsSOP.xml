@@ -1,0 +1,30 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: Contributors to ss14wiki.miraheze.org
+СОП Інженерного відділу — https://ss14wiki.miraheze.org/w/index.php?oldid=2387
+СОП Карго — https://ss14wiki.miraheze.org/w/index.php?oldid=4515
+СОП Командування — https://ss14wiki.miraheze.org/w/index.php?oldid=4447
+СОП Медичного відділу — https://ss14wiki.miraheze.org/w/index.php?oldid=4280
+СОП Наукового відділу — https://ss14wiki.miraheze.org/w/index.php?oldid=2386
+СОП Сервісу — https://ss14wiki.miraheze.org/w/index.php?oldid=3769
+СОП Служби безпеки — https://ss14wiki.miraheze.org/w/index.php?oldid=4451
+СОП Центрального Командування — https://ss14wiki.miraheze.org/w/index.php?oldid=3554
+СОП Юридичного відділу — https://ss14wiki.miraheze.org/w/index.php?oldid=3479
+Adapted to the game guidebook. https://creativecommons.org/licenses/by-sa/4.0/
+-->
+
+<Document>
+  # СОП відділів і посад
+
+  - [textlink="Командування" link="CommandSOP"]
+  - [textlink="Карго" link="CargoSOP"]
+  - [textlink="Інженерія" link="EngineeringSOP"]
+  - [textlink="Медицина" link="MedicalSOP"]
+  - [textlink="Наука" link="ScienceSOP"]
+  - [textlink="Безпека" link="SecuritySOP"]
+  - [textlink="Сервіс" link="ServiceSOP"]
+  - [textlink="Юридичний відділ" link="LegalSOP"]
+  - [textlink="Центральне командування" link="CentCommSOP"]
+
+  [textlink="Операційні процедури" link="SOP"]
+</Document>

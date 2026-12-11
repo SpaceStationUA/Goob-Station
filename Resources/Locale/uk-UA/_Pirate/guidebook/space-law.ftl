@@ -1,0 +1,15 @@
+guide-entry-pirate-law = Космічний закон
+guide-entry-pirate-law-scope = Тлумачення та реєстрація
+guide-entry-pirate-law-principles = Права розумних істот
+guide-entry-pirate-law-enemies = Вороги Конгломерату
+guide-entry-pirate-law-force = Застосування сили
+guide-entry-pirate-law-application = Бриг і попередження
+guide-entry-pirate-law-crimelist = Класифікація злочинів
+guide-entry-pirate-law-sentencing = Модифікатори вироку
+guide-entry-pirate-law-detention = Порушення режиму утримання
+guide-entry-pirate-law-cases = Незвичайні антагоністи
+guide-entry-pirate-law-1xx = 1XX — Легкі
+guide-entry-pirate-law-2xx = 2XX — Середні
+guide-entry-pirate-law-3xx = 3XX — Тяжкі
+guide-entry-pirate-law-4xx = 4XX — Особливо тяжкі
+guide-entry-pirate-law-5xx = 5XX — Критичні

@@ -1,0 +1,29 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: Contributors to ss14wiki.miraheze.org
+Операційні процедури — https://ss14wiki.miraheze.org/w/index.php?oldid=4248
+Adapted to the game guidebook. https://creativecommons.org/licenses/by-sa/4.0/
+-->
+
+<Document>
+  # Надзвичайні процедури
+
+  Це перелік процедур, яких слід (в ідеалі) дотримуватися за певних обставин. Це різноманітні надзвичайні ситуації та рівні ворожості/загрози для станції.
+
+  Командування та служба безпеки повинні використовувати цей розділ для розрізнення рівня небезпеки для цієї станції та вибору відповідних реакцій.
+
+  Наступні надзвичайні ситуації знаходяться нижче:
+
+  - [textlink="Підтвердження революції" link="ConfirmedRevsSOP"]
+  - [textlink="Порушення утримання (Теслалуз/Сингулуз)" link="ContainmentFailSOP"]
+  - [textlink="Пожежа/Витік газу" link="FireGasSpillSOP"]
+  - [textlink="Метеоритні дощі" link="MeteorStormSOP"]
+  - [textlink="Деградація суперматерії" link="SMDelamSOP"]
+  - [textlink="Розплавлення реактора" link="ReactorMeltdownSOP"]
+  - [textlink="Оголошеній війни" link="WarDeclarationSOP"]
+  - [textlink="Спалах зомбі" link="ZombieSOP"]
+  - [textlink="При прибутті ГШР/РХБЗ" link="EmergencyResponseTeamSOP"]
+
+  - [textlink="Пошкодження станції" link="StationDamageSOP"]
+  - [textlink="Коди тривоги" link="AlertLevels"]
+</Document>

@@ -1,0 +1,124 @@
+- type: guideEntry
+  id: MailCarrierSOP
+  name: guide-entry-sop-mail-carrier
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Cargo/MailCarrierSOP.xml"
+
+- type: guideEntry
+  id: AdminAssistantSOP
+  name: guide-entry-sop-admin-assistant
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Command/AdminAssistantSOP.xml"
+
+- type: guideEntry
+  id: PsychologistSOP
+  name: guide-entry-sop-psychologist
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Medical/PsychologistSOP.xml"
+
+- type: guideEntry
+  id: CoronerSOP
+  name: guide-entry-sop-coroner
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Medical/CoronerSOP.xml"
+
+- type: guideEntry
+  id: GeneticistSOP
+  name: guide-entry-sop-geneticist
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Medical/GeneticistSOP.xml"
+
+- type: guideEntry
+  id: VirologistSOP
+  name: guide-entry-sop-virologist
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Medical/VirologistSOP.xml"
+
+- type: guideEntry
+  id: PsionicMantisSOP
+  name: guide-entry-sop-psionic-mantis
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Science/PsionicMantisSOP.xml"
+
+- type: guideEntry
+  id: ScienceProceduresSOP
+  name: guide-entry-sop-science-procedures
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Science/ScienceProceduresSOP.xml"
+
+- type: guideEntry
+  id: ChaplainSOP
+  name: guide-entry-sop-chaplain
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/ChaplainSOP.xml"
+
+- type: guideEntry
+  id: ServiceWorkerSOP
+  name: guide-entry-sop-service-worker
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Service/ServiceWorkerSOP.xml"
+
+- type: guideEntry
+  id: SecurityPilotSOP
+  name: guide-entry-sop-security-pilot
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/SecurityPilotSOP.xml"
+
+- type: guideEntry
+  id: EvidenceStorageSOP
+  name: guide-entry-sop-evidence-storage
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/EvidenceStorageSOP.xml"
+
+- type: guideEntry
+  id: SecurityEquipmentSOP
+  name: guide-entry-sop-security-equipment
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/SecurityEquipmentSOP.xml"
+
+- type: guideEntry
+  id: MindShieldSOP
+  name: guide-entry-sop-mind-shield
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/Security/MindShieldSOP.xml"
+
+- type: guideEntry
+  id: CentCommSOP
+  name: guide-entry-sop-cent-comm
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/CentComm/CentCommSOP.xml"
+  children:
+  - CentCommOperatorSOP
+  - CentCommRepSOP
+  - CentCommERTSOP
+  - CentCommCBURNSOP
+
+- type: guideEntry
+  id: CentCommOperatorSOP
+  name: guide-entry-sop-cent-comm-operator
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/CentComm/CentCommOperatorSOP.xml"
+
+- type: guideEntry
+  id: CentCommRepSOP
+  name: guide-entry-sop-cent-comm-rep
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/CentComm/CentCommRepSOP.xml"
+
+- type: guideEntry
+  id: CentCommERTSOP
+  name: guide-entry-sop-cent-comm-ert
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/CentComm/CentCommERTSOP.xml"
+
+- type: guideEntry
+  id: CentCommCBURNSOP
+  name: guide-entry-sop-cent-comm-cburn
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Jobs/CentComm/CentCommCBURNSOP.xml"
+
+- type: guideEntry
+  id: MagistrateSOP
+  name: guide-entry-sop-magistrate
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/MagistrateSOP.xml"
+
+- type: guideEntry
+  id: EvidenceSOP
+  name: guide-entry-sop-evidence
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/EvidenceSOP.xml"
+
+- type: guideEntry
+  id: ParoleSOP
+  name: guide-entry-sop-parole
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/ParoleSOP.xml"
+
+- type: guideEntry
+  id: CourtSOP
+  name: guide-entry-sop-court
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/CourtSOP.xml"
+
+- type: guideEntry
+  id: ArrestSOP
+  name: guide-entry-sop-arrest
+  text: "/ServerInfo/_Pirate/Guidebook/SoP/Legal/ArrestSOP.xml"

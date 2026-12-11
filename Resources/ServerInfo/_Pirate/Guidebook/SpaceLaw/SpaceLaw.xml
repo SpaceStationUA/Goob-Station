@@ -1,0 +1,38 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: Contributors to ss14wiki.miraheze.org
+Космічний закон — https://ss14wiki.miraheze.org/w/index.php?oldid=4538
+Adapted to the game guidebook. https://creativecommons.org/licenses/by-sa/4.0/
+-->
+
+<Document>
+  # Космічний закон
+
+  <Box>[bold]УВАГА: Космічний Закон НЕ МАЄ переваги над правилами ігрового сервера! Правила сервера завжди є ВИЩИМИ за Космічний Закон. Космічний Закон застосовується лише в рамках ігрового процесу та лору.[/bold]</Box>
+
+  Корпоративний кодекс Зоряного Корпоративного Конгломерату для космічних станцій
+
+  Космічний закон - це офіційний звід корпоративних правил, ратифікований Радою Директорів Зоряного Корпоративного Конгломерату. Він є обов'язковим для виконання на всіх космічних станціях та об'єктах, що перебувають під юрисдикцією ЗКК. Космічний Закон поширюється на всіх співробітників Зоряного Корпоративного Конгломерату та офіційно допущених відвідувачів станції, які мають картку відвідувача і відповідно зобов'язані його дотримуватися. Особи, що перебувають на станції нелегально, не користуються захистом Космічного Закону і мають лише Права Розумних Істот (ПРІ). Несанкціоноване проникнення на станцію класифікується за статтею 107. Такі особи зобов'язані пройти процедуру тимчасового перебування (див. [textlink="Тлумачення та реєстрація" link="SpaceLawScope"]).
+
+  ## Статті та покарання
+
+  - [textlink="Класифікація злочинів" link="SpaceLawCrimeList"]
+  - [textlink="1XX — Легкі" link="SpaceLaw1XX"]
+  - [textlink="2XX — Середні" link="SpaceLaw2XX"]
+  - [textlink="3XX — Тяжкі" link="SpaceLaw3XX"]
+  - [textlink="4XX — Особливо тяжкі" link="SpaceLaw4XX"]
+  - [textlink="5XX — Критичні" link="SpaceLaw5XX"]
+  - [textlink="Модифікатори вироку" link="SpaceLawSentencing"]
+  - [textlink="Порушення режиму утримання" link="SpaceLawDetention"]
+
+  ## Права та процедури
+
+  - [textlink="Тлумачення та реєстрація" link="SpaceLawScope"]
+  - [textlink="Права розумних істот" link="SpaceLawPrinciples"]
+  - [textlink="Вороги Конгломерату" link="SpaceLawEnemies"]
+  - [textlink="Застосування сили" link="SpaceLawForce"]
+  - [textlink="Бриг і попередження" link="SpaceLawApplication"]
+  - [textlink="Незвичайні антагоністи" link="SpaceLawCases"]
+
+  [textlink="Операційні процедури" link="SOP"] · [textlink="Юридичний відділ" link="LegalSOP"] · [textlink="Правила сервера" link="DefaultRuleset"]
+</Document>

@@ -1,0 +1,28 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: Contributors to ss14wiki.miraheze.org
+СОП Юридичного відділу — https://ss14wiki.miraheze.org/w/index.php?oldid=3479
+Adapted to the game guidebook. https://creativecommons.org/licenses/by-sa/4.0/
+-->
+
+<Document>
+  [bold][color=#f0e4b4]Стандартні операційні процедури юридичного відділу[/color][/bold]
+
+  Це перелік СОП, яких повинен дотримуватися юридичний відділ. Їх слід розглядати як керівні принципи.
+
+  - [textlink="Магістрат" link="MagistrateSOP"]
+  - [textlink="Докази" link="EvidenceSOP"]
+  - [textlink="Умовно-дострокове звільнення" link="ParoleSOP"]
+  - [textlink="Судове засідання та апеляція" link="CourtSOP"]
+
+  ## Процедури СБ
+
+  - [textlink="Арешт" link="ArrestSOP"]
+  - [textlink="Обшуки" link="SearchesSOP"]
+  - [textlink="Покарання" link="PunishmentsSOP"]
+  - [textlink="Постійна в'язниця" link="PermaBrigSOP"]
+  - [textlink="Страти" link="ExecutionSOP"]
+  - [textlink="Зберігання доказів та контрабанди" link="EvidenceStorageSOP"]
+
+  [textlink="Космічний закон" link="SpaceLaw"]
+</Document>

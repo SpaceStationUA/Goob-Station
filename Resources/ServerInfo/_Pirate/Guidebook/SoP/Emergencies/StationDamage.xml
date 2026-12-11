@@ -1,0 +1,20 @@
+<!--
+SPDX-License-Identifier: CC-BY-SA-4.0
+SPDX-FileCopyrightText: Contributors to ss14wiki.miraheze.org
+Операційні процедури — https://ss14wiki.miraheze.org/w/index.php?oldid=4248
+Шаблон:Коди тривог — https://ss14wiki.miraheze.org/w/index.php?oldid=4132
+Adapted to the game guidebook. https://creativecommons.org/licenses/by-sa/4.0/
+-->
+
+<Document>
+  # Пошкодження станції
+
+  - [textlink="Порушення утримання (Теслалуз/Сингулуз)" link="ContainmentFailSOP"]
+  - [textlink="Пожежа/Витік газу" link="FireGasSpillSOP"]
+  - [textlink="Метеоритні дощі" link="MeteorStormSOP"]
+  - [textlink="Деградація суперматерії" link="SMDelamSOP"]
+  - [textlink="Розплавлення реактора" link="ReactorMeltdownSOP"]
+  - [textlink="Жовтий код" link="YellowAlertSOP"]
+  - [textlink="Помаранчевий код" link="OrangeAlertSOP"]
+  - [textlink="Надзвичайні процедури" link="EmergenciesSOP"]
+</Document>
