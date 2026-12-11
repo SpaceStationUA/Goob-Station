@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Server._Pirate.Cargo.Components; // Pirate
 using Content.Server.Cargo.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.BUI;
@@ -200,6 +201,10 @@ public sealed partial class CargoSystem
             return false;
         }
 
+        // Pirate: a cash sale must not pay the same station bounty repeatedly.
+        if (HasComp<PiratePalletSalesComponent>(xform.GridUid) && TryGetBountyLabel(uid, out _, out _))
+            return false;
+
         var complete = IsBountyComplete(uid, out var bountyEntities);
 
         // Recursively check for mobs at any point.
@@ -219,6 +224,13 @@ public sealed partial class CargoSystem
     private void OnPalletSale(EntityUid uid, CargoPalletConsoleComponent component, CargoPalletSellMessage args)
     {
         var xform = Transform(uid);
+
+        // Pirate: cash sales are tied to the ship, not to a portable console.
+        if (xform.GridUid is { } ship && HasComp<PiratePalletSalesComponent>(ship))
+        {
+            SellPirateGoods(uid, ship);
+            return;
+        }
 
         if (_station.GetOwningStation(uid) is not { } station ||
             !TryComp<StationBankAccountComponent>(station, out var bankAccount))

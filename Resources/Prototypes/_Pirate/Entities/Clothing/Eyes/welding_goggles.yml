@@ -1,28 +1,14 @@
 # SPDX-License-Identifier: MIT
 
-# Pirate: use the upstream clothing toggle for the existing welding goggles.
+# Only the visor moves. A gas mask must keep its seal and face covering.
 - type: entity
-  parent: [ClothingEyesBase, BaseToggleClothing]
-  id: ClothingEyesGlassesWelding
-  name: welding goggles
-  description: Protects the eyes from bright flashes, but only while lowered down over the eyes.
+  abstract: true
+  parent: BaseToggleClothing
+  id: BasePirateWeldingVisor
   components:
-  - type: Sprite
-    sprite: Clothing/Eyes/Glasses/welding.rsi
-    layers:
-    - state: icon
-      map: ["enum.ToggleableVisuals.Layer"]
-  - type: Clothing
-    sprite: Clothing/Eyes/Glasses/welding.rsi
-  - type: FlashImmunity
-  - type: EyeProtection
   - type: ToggleClothing
     action: ActionToggleWeldingMask
     mustEquip: false
-  - type: ItemToggle
-    activated: true
-  - type: WeldingMaskOverlay
-    texture: /Textures/_Funkystation/Clothing/Head/Welding/weldingOverlayWeak.png
   - type: ComponentToggler
     components:
     - type: FlashImmunity
@@ -42,6 +28,26 @@
         enum.ToggleableVisuals.Layer:
           True: {state: icon}
           False: {state: icon-up}
+
+- type: entity
+  parent: [ClothingEyesBase, BasePirateWeldingVisor]
+  id: ClothingEyesGlassesWelding
+  name: welding goggles
+  description: Protects the eyes from bright flashes, but only while lowered down over the eyes.
+  components:
+  - type: Sprite
+    sprite: Clothing/Eyes/Glasses/welding.rsi
+    layers:
+    - state: icon
+      map: ["enum.ToggleableVisuals.Layer"]
+  - type: Clothing
+    sprite: Clothing/Eyes/Glasses/welding.rsi
+  - type: FlashImmunity
+  - type: EyeProtection
+  - type: ItemToggle
+    activated: true
+  - type: WeldingMaskOverlay
+    texture: /Textures/_Funkystation/Clothing/Head/Welding/weldingOverlayWeak.png
   - type: PhysicalComposition
     materialComposition:
       Steel: 25

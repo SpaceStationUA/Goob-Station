@@ -485,6 +485,7 @@
     whitelist:
       tags:
       - Powerdrill
+      - JawsOfLife # Pirate
       - Wirecutter
       - Crowbar
       - Screwdriver

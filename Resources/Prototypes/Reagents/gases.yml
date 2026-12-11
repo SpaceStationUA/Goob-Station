@@ -237,7 +237,7 @@
 # Goobstation start
         conditions:
         - !type:MetabolizerTypeCondition
-          type: [ Plasmaman ]
+          type: [ Plasmaman, Hydrakin ] # Pirate: no toxin alert for breathable plasma.
           inverted: true
         - !type:ReagentCondition
           reagent: Plasma
@@ -361,6 +361,10 @@
         minScale: 1.5
         clear: True
         time: 5
+        conditions: # Pirate: tritium heals Hydrakin.
+        - !type:MetabolizerTypeCondition
+          type: [ Hydrakin ]
+          inverted: true
       - !type:HealthChange # Shitmed - Cybernetic Organs
         conditions:
         - !type:MetabolizerTypeCondition

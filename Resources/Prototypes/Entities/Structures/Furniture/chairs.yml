@@ -89,6 +89,8 @@
   components:
   - type: Rotatable
     rotateWhileAnchored: true
+  - type: Strap
+    buckleOffset: "0,0" # Pirate: keep the rider on the swivel axis.
 
 # Goobstation - rolly chairs that actually roll!
 - type: entity
@@ -106,7 +108,7 @@
     noRot: true
   - type: Strap
     position: Stand
-    buckleOffset: "0,-0.05"
+    buckleOffset: "0,0" # Pirate: keep the rider on the swivel axis.
   - type: Vehicle
     requiredHands: 0
     engineRunning: true

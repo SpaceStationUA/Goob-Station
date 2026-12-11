@@ -10,6 +10,9 @@
     sprite: _Mono/Clothing/Neck/Ponchos/black.rsi
   - type: Clothing
     sprite: _Mono/Clothing/Neck/Ponchos/black.rsi
+  - type: ClothingLayerRemap # Pirate: draw the poncho under backpacks.
+    fromLayer: neck
+    toLayer: belt
   - type: Item
     size: Normal
   - type: TemperatureProtection

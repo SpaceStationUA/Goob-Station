@@ -219,6 +219,8 @@
       position: 5.25,8
       parents: [ HereticLockPath8 ]
     # side knowledge
+    HereticSidePathKnowledge: # Pirate
+      position: 0,0
     HereticSidePath3Armor:
       position: -3,2
     HereticSidePath3Flask:
