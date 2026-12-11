@@ -1,2 +1,2 @@
-ent-LavalandBossAshDrake = попелястий дрейк
+ent-MobMegafaunaAshDrake = попелястий дрейк
     .desc = Охоронець Некрополя.

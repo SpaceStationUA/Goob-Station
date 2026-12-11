@@ -37,3 +37,5 @@ ent-ChristmasTinselWhite6 = біла різдвяна мішура
 ent-SpawnerChristmasTinselBlue = спавнер різдвяної мішури
 ent-SpawnerChristmasTinselRed = спавнер різдвяної мішури
 ent-SpawnerChristmasTinselWhite = спавнер різдвяної мішури
+
+ent-SpawnerChristmasTinselRandom = Спавнер різдвяної мішури

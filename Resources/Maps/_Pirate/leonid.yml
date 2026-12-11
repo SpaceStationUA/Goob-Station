@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/19/2026 13:58:32
-  entityCount: 36012
+  entityCount: 36020
 maps:
 - 1
 grids:
@@ -157343,6 +157343,53 @@ entities:
           ent: null
           showEnts: False
           occludes: True
+# Pirate: janitor call buttons
+- proto: JanitorServiceLight
+  entities:
+  - uid: 36051
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      pos: -45.5,-20.5
+      parent: 2
+  - uid: 36050
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      pos: 7.5,10.5
+      parent: 2
+  - uid: 36049
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 21.5,48.5
+      parent: 2
+  - uid: 36048
+    components:
+    - type: Transform
+      pos: -1.5,-32.5
+      parent: 2
+  - uid: 36047
+    components:
+    - type: Transform
+      rot: 1.5707963267948966 rad
+      pos: -77.5,-1.5
+      parent: 2
+  - uid: 36046
+    components:
+    - type: Transform
+      pos: -70.5,-43.5
+      parent: 2
+  - uid: 36045
+    components:
+    - type: Transform
+      pos: -66.5,5.5
+      parent: 2
+  - uid: 36044
+    components:
+    - type: Transform
+      pos: -17.5,41.5
+      parent: 2
 - proto: JetpackBlueFilled
   entities:
   - uid: 24375

@@ -675,6 +675,16 @@
   components:
   - type: Pda
     id: JanitorIDCard
+  - type: CartridgeLoader # Goobstation edit
+    preinstalled:
+    - CrewManifestCartridge
+    - NotekeeperCartridge
+    - NanoTaskCartridge
+    - NewsReaderCartridge
+    - NanoChatCartridge
+    - WalletCartridge # Pirate banking
+    - RadioCartridge # Pirate internet radio
+    - JanitorMapCartridge # Goobstation janitor map cartridge
   - type: Appearance
     appearanceDataInit:
      enum.PdaVisuals.PdaType:

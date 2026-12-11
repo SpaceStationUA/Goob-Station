@@ -5,7 +5,7 @@
   mapName: 'Хлоріс'
   mapPath: /Maps/_Goobstation/chloris.yml
   mapPreview: PirateMapPreviewChloris # Pirate - map vote preview
-  minPlayers: 80
+  minPlayers: 60
   stations:
     Chloris:
       stationProto: StandardNanotrasenStation

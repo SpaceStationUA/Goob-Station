@@ -37,3 +37,5 @@ ent-ChristmasLightsWhite6 = біла різдвяна гірлянда
 ent-SpawnerChristmasLightsBlue = спавнер різдвяних гірлянд
 ent-SpawnerChristmasLightsRed = спавнер різдвяних гірлянд
 ent-SpawnerChristmasLightsWhite = спавнер різдвяних гірлянд
+
+ent-SpawnerChristmasLightsRandom = Спавнер різдвяних гірлянд

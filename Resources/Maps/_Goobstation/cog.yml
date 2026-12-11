@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 04/27/2026 05:14:46
-  entityCount: 31855
+  entityCount: 31862
 maps:
 - 1
 grids:
@@ -101924,7 +101924,7 @@ entities:
     - type: Transform
       pos: -7.8905973,-55.743637
       parent: 2
-- proto: FloraTreeChristmas02
+- proto: FloraTreeChristmas03
   entities:
   - uid: 16070
     components:
@@ -145968,6 +145968,55 @@ entities:
     - type: Transform
       rot: -1.5707963267948966 rad
       pos: 46.5,17.5
+      parent: 2
+# Pirate: janitor call buttons
+- proto: JanitorServiceLight
+  entities:
+  - uid: 31863
+    components:
+    - type: Transform
+      pos: 8.5,50.5
+      parent: 2
+  - uid: 31862
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 31.5,-45.5
+      parent: 2
+  - uid: 31861
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      pos: 52.5,-28.5
+      parent: 2
+  - uid: 31860
+    components:
+    - type: Transform
+      rot: 1.5707963267948966 rad
+      pos: 12.5,68.5
+      parent: 2
+  - uid: 31859
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: -36.5,-29.5
+      parent: 2
+  - uid: 31858
+    components:
+    - type: Transform
+      rot: 1.5707963267948966 rad
+      pos: 17.5,57.5
+      parent: 2
+  - uid: 31857
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      pos: -11.5,71.5
+      parent: 2
+  - uid: 31856
+    components:
+    - type: Transform
+      pos: -2.5,-37.5
       parent: 2
 - proto: JetpackBlueFilled
   entities:

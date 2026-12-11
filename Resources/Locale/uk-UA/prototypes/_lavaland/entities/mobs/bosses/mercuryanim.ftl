@@ -1,0 +1,12 @@
+ent-BaseORTAnimation = ???
+    .desc = Повітря навколо нього тремтить.
+ent-MegafaunaORTDormant = невідома істота
+    .desc = Схоже, вона спить. Може, її вдарити?
+ent-ORTCombatAnimation =
+    .desc = О ні…
+ent-ORTStarCell = зоряна клітина
+    .desc = Просторово-часовий континуум проаналізовано. Матеріалізується інвазивна колонія зоряних клітин.
+ent-ORTUFODeathAnimation =
+    .desc = Невже це нарешті кінець?
+ent-ORTXibalbaWarpIn = ???
+    .desc = Це ще не кінець?

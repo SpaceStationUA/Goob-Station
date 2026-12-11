@@ -2,7 +2,7 @@
 
 - type: gameMap
   id: FlandHighPop
-  mapName: 'Установка Фланд'
+  mapName: 'Святковий Фланд' # Pirate
   mapPath: /Maps/_Goobstation/fland.yml
   mapPreview: PirateMapPreviewFland # Pirate - map vote preview
   minPlayers: 85
@@ -11,7 +11,7 @@
       stationProto: StandardNanotrasenStation
       components:
         - type: StationNameSetup
-          mapNameTemplate: '{0} Установка Фланд {1}'
+          mapNameTemplate: '{0} Святковий Фланд {1}'
           nameGenerator:
             !type:NanotrasenNameGenerator
             prefixCreator: 'B'

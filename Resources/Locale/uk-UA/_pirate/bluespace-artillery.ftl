@@ -20,6 +20,8 @@ ent-BluespaceArtilleryLocator = локатор цілі гармати "Нова
 ent-BluespaceArtilleryCannonWest = гармата "Новалісс"
     .desc = Величезна гармата "Новалісс". Тримайтеся подалі від дула.
 ent-BluespaceArtilleryBeam = промінь гармати "Новалісс"
+ent-BluespaceArtillerySplashEast = спалах пострілу гармати «Новалісс»
+ent-BluespaceArtillerySplashWest = спалах пострілу гармати «Новалісс»
 ent-BluespaceArtilleryImpact = влучання гармати "Новалісс"
 
 bsa-ui-title = Керування гарматою "Новалісс"
@@ -35,6 +37,7 @@ bsa-ui-offset-x = X: { $value }
 bsa-ui-offset-y = Y: { $value }
 bsa-ui-offset-reset = Скинути
 bsa-ui-tab = Гармата { $n }
+bsa-ui-assemble = Завершити збирання
 bsa-ui-assemble-hint = Гармат немає. Натисніть [ + ], щоб зібрати з набору поруч.
 bsa-ui-gps-header = Постріл по GPS / сигналу маяка
 bsa-ui-gps-empty = Активних сигналів немає. Увімкніть видимість у GPS, щоб він з'явився тут.
