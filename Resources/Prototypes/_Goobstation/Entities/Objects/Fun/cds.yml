@@ -34,6 +34,7 @@
   name: cd disk (Danitos Burritos)
   id: CdDiskDanitosBurritos
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/danitos_burritos.ogg
@@ -43,6 +44,7 @@
   name: cd disk (bill movie)
   id: CdDiskBillMovie
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/bill_movie.ogg
@@ -52,6 +54,7 @@
   name: cd disk (captain training PSA)
   id: CdDiskCapTraining
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/captain_training.ogg
@@ -61,6 +64,7 @@
   name: cd disk (Cargonia)
   id: CdDiskCargonia
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/Cargonia.ogg
@@ -70,6 +74,7 @@
   name: cd disk (Chemistry)
   id: CdDiskChemistry
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/Chemistry.ogg
@@ -79,6 +84,7 @@
   name: cd disk (cloning PSA)
   id: CdDiskCloningPsa
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/cloning_psa.ogg
@@ -88,6 +94,7 @@
   name: cd disk (Dans Tickets)
   id: CdDiskDansTickets
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/dans_tickets.ogg
@@ -97,6 +104,7 @@
   name: cd disk (grones)
   id: CdDiskGrones
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/grones.ogg
@@ -106,6 +114,7 @@
   name: cd disk (Pope Crunch Cereal)
   id: CdDiskPopeCrunchCereal
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/pope_crunch_cereal.ogg
@@ -115,6 +124,7 @@
   name: cd disk (Quik Noodles)
   id: CdDiskQuikNoodles
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/quik_noodles.ogg
@@ -124,6 +134,7 @@
   name: cd disk (robotics)
   id: CdDiskRobotics
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/Robotics.ogg
@@ -133,6 +144,7 @@
   name: cd disk (security psa)
   id: CdDiskSecurityPsa
   components:
+  - type: RadioAdvert # Pirate
   - type: Vinyl
     song:
       path: /Audio/_Goobstation/RadioStation/ads/security_psa.ogg

@@ -1146,6 +1146,8 @@
     prototype: SurveillanceCameraRouterConstructed
     stackRequirements:
       Cable: 1
+  - type: BladeServerBoard # Pirate
+    prototype: SurveillanceCameraRouterBladeServerConstructed
 
 - type: entity
   id: SurveillanceCameraWirelessRouterCircuitboard
@@ -1160,6 +1162,8 @@
     stackRequirements:
       Cable: 2
       Glass: 1
+  - type: BladeServerBoard # Pirate
+    prototype: SurveillanceCameraWirelessRouterBladeServerConstructed
 
 - type: entity
   parent: BaseMachineCircuitboard
@@ -1174,6 +1178,8 @@
     stackRequirements:
       Cable: 2
       Glass: 1
+  - type: BladeServerBoard # Pirate
+    prototype: SurveillanceCameraWirelessRouterBladeServerXenoborg
 
 - type: entity
   id: SurveillanceWirelessCameraMovableCircuitboard
@@ -1296,6 +1302,8 @@
     stackRequirements:
       Steel: 1
       Cable: 2
+  - type: BladeServerBoard # Pirate
+    prototype: TelecomBladeServer
 
 - type: entity
   parent: BaseMachineCircuitboard

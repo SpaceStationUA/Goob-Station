@@ -239,6 +239,13 @@ public sealed partial class RadioSystem : EntitySystem
         var importantRadioSound = HasComp<HeadsetComponent>(radioSource) && HasActiveRadioLoudspeaker(messageSource);
         if (canSend) 
         {
+            // Pirate station radio records accepted radio chat, never voice chat audio.
+            if (channel.ID == "RadioShow")
+            {
+                var speechEvent = new StationRadioSpeechEvent(evt.VoiceName, message, language.ID);
+                RaiseLocalEvent(radioSource, ref speechEvent);
+            }
+
             var soundEv = new PirateRadioSentEvent(messageSource, channel, radioSource, frequency.Value);
             RaiseLocalEvent(radioSource, ref soundEv);
         } 

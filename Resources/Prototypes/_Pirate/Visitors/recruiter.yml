@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from https://github.com/DeltaV-Station/Delta-v/tree/efd5d2709dd66bf9174b4f9bacb5bc78c0d2ec63
+
+- type: entity
+  parent: BaseUnknownShuttleRule
+  id: SyndicateRecruiter
+  components:
+  - type: StationEvent
+    weight: 6
+    minimumPlayers: 20
+    maxOccurrences: 1
+    duration: null
+    eventType: HostilesSpawn
+  - type: GameRule
+    chaosScore: 50
+  - type: LoadMapRule
+    gridPath: /Maps/_Pirate/Shuttles/Event/census.yml
+  - type: AntagSpawner
+    prototype: MobHuman
+  - type: AntagObjectives
+    objectives:
+    - RecruiterEscapeObjective
+    - RecruiterRecruitingObjective
+    - RecruiterKeepPenObjective
+  - type: AntagSelection
+    agentName: recruiter-round-end-agent-name
+    definitions:
+    - spawnerPrototype: SpawnPointGhostRecruiter
+      min: 1
+      max: 1
+      pickPlayer: false
+      startingGear: SyndicateRecruiterGear
+      roleLoadout: [ RoleSurvivalStandard ]
+      components:
+      - type: RandomMetadata
+        nameSegments:
+        - NamesFakeHumanFirst
+        - NamesFakeHumanLast
+        nameFormat: name-format-standard
+      - type: RandomHumanoidAppearance
+        randomizeName: false
+      - type: NpcFactionMember
+        factions: [ Syndicate ]
+      - type: OrganChipsOnSpawn
+        chips: [ SkillChipEducationPilot ]
+      mindRoles:
+      - MindRoleRecruiter
+
+- type: antag
+  id: Recruiter
+  name: roles-antag-syndicate-recruiter-name
+  objective: roles-antag-syndicate-recruiter-objective
+  antagonist: false # you ask questions and write papers not kill people
+  requirements:
+  - !type:OverallPlaytimeRequirement
+    time: 24h
+  - !type:RoleTimeRequirement
+    role: JobLawyer
+    time: 1h
+
+- type: startingGear
+  id: SyndicateRecruiterGear
+  equipment:
+    jumpsuit: ClothingUniformCybersunAttorney
+    back: ClothingBackpackSatchel
+    head: ClothingHeadHatFedoraBrown
+    eyes: ClothingEyesGlassesSunglasses
+    gloves: ClothingHandsGlovesColorWhite
+    outerClothing: ClothingOuterCybersunOvercoat
+    shoes: ClothingShoesLeather
+    id: RecruiterPDA
+    ears: ClothingHeadsetGreySyndicate
+    pocket1: PenRecruiter
+    pocket2: RubberStampSyndicate
+    belt: ClothingBeltSyndicateUtility
+  inhand:
+    - RecruiterBriefcase
+
+- type: entity
+  categories: [ HideSpawnMenu, Spawner ]
+  parent: BaseAntagSpawner
+  id: SpawnPointGhostRecruiter
+  components:
+  - type: GhostRole
+    name: ghost-role-information-recruiter-name
+    description: ghost-role-information-recruiter-description
+    rules: ghost-role-information-recruiter-rules
+    mindRoles:
+    - MindRoleRecruiter
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: _Pirate/Objects/Misc/recruiter_pen.rsi
+      state: empty
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleRecruiter
+  name: Recruiter Role
+  components:
+  - type: MindRole
+    subtype: role-subtype-recruiter
+    antagPrototype: Recruiter
+    exclusiveAntag: true
+  - type: RecruiterRole
+  - type: RoleBriefing
+    briefing: recruiter-role-briefing
+
+- type: entity
+  abstract: true
+  parent: BaseTraitorObjective
+  id: BaseRecruiterObjective
+  components:
+  - type: Objective
+    difficulty: 0 # difficulty is unused
+  - type: RoleRequirement
+    roles:
+    - RecruiterRole
+
+- type: entity
+  parent: [BaseRecruiterObjective, EscapeShuttleObjective]
+  id: RecruiterEscapeObjective
+  description: Assist the syndicate with briefing your recruited operatives on their new goals.
+
+- type: entity
+  parent: BaseRecruiterObjective
+  id: RecruiterRecruitingObjective
+  description: Interview the finest nanotrasen rejects and have them sign your contract, in blood, with your recruiter pen.
+  components:
+  - type: Objective
+    icon:
+      sprite: Objects/Storage/Briefcases/briefcase_brown.rsi
+      state: icon
+  - type: NumberObjective
+    min: 2
+    max: 6 # Pirate: NumberObjective uses an exclusive upper bound.
+    title: objective-recruiting-title
+  - type: RecruitingCondition
+
+- type: entity
+  parent: [BaseRecruiterObjective, BaseStealObjective]
+  id: RecruiterKeepPenObjective
+  components:
+  - type: Objective
+  - type: StealCondition
+    objectiveNoOwnerText: objective-keep-pen-safe-title
+    descriptionText: objective-keep-pen-safe-description
+    verifyMapExistence: false
+    stealGroup: RecruiterPen
+
+- type: stealTargetGroup
+  id: RecruiterPen
+  name: steal-target-groups-recruiter-pen
+  sprite:
+    sprite: _Pirate/Objects/Misc/recruiter_pen.rsi
+    state: empty

@@ -103,6 +103,7 @@ public sealed class SignatureSystem : EntitySystem
 
             var evSignSucessfulEvent = new SignSuccessfulEvent(paper, signer); // Goobstation - Devil Antagonist
             RaiseLocalEvent(paper, ref evSignSucessfulEvent); // Goobstation - Devil Antagonist
+            RaiseLocalEvent(pen, ref evSignSucessfulEvent); // Pirate: pay recruits only after the signature succeeds.
 
             return true;
         }

@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
+# Adapted from funky-station/funky-station@0ac8d531, using Pirate chef ID graphics.
+
+- type: entity
+  name: Yip-Yap
+  parent: MobKobold
+  id: MobKoboldYipYap
+  description: A mischievous little kobold, who loves to cook food just as much as he loves eating it.
+  components:
+    - type: GhostRole
+      prob: 1
+      makeSentient: true
+      allowSpeech: true
+      allowMovement: true
+      name: ghost-role-information-yipyap-name
+      description: ghost-role-information-yipyap-description
+      rules: ghost-role-information-nonantagonist-rules
+      mindRoles: [ MindRoleGhostRoleNeutral ]
+      job: Chef
+    - type: GhostTakeoverAvailable
+    - type: LanguageKnowledge
+      speaks: [ Kobold, TauCetiBasic ]
+      understands: [ Kobold, Monkey, TauCetiBasic ]
+    - type: Butcherable
+      butcheringType: Spike
+      spawned:
+        - id: FoodMeat
+          amount: 3
+        - id: FoodShakerSalt
+          amount: 1
+        - id: FoodShakerPepper
+          amount: 1
+    - type: Tag
+      tags:
+        - CannotSuicide
+        - DoorBumpOpener
+        - VimPilot
+        - AnomalyHost
+    - type: Loadout
+      prototypes: [ MobKoboldGear ]
+    - type: Grammar
+      attributes:
+        proper: true
+        gender: male
+
+- type: startingGear
+  id: MobKoboldGear
+  equipment:
+    head: ClothingHeadHatChef
+    ears: ClothingHeadsetService
+    jumpsuit: ClothingUniformJumpsuitChef
+    belt: ClothingBeltChef
+    id: YipYapIDCard
+
+- type: entity
+  parent: ChefIDCard
+  id: YipYapIDCard
+  name: Yip-Yap ID card
+  description: Smells like kobold.
+  components:
+  - type: PresetIdCard
+    job: Chef
+    name: Їп-Яп
+  - type: Tag
+    tags: [ DoorBumpOpener ]
+
+- type: entity
+  parent: MarkerBase
+  id: SpawnMobKoboldYipYap
+  name: Yip-Yap Spawner
+  suffix: Chef Pet
+  components:
+    - type: Sprite
+      layers:
+        - state: green
+        - state: kobold
+          sprite: Mobs/Animals/kobold.rsi
+    - type: ConditionalSpawner
+      prototypes:
+        - MobKoboldYipYap

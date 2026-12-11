@@ -1,0 +1,16 @@
+- files:
+  - fader_cap.png
+  - fader_track.png
+  - icon_eject.png
+  - icon_next.png
+  - icon_pause.png
+  - icon_play.png
+  - icon_power.png
+  - icon_record.png
+  - icon_rewind.png
+  - icon_stop.png
+  - radio_knob.png
+  - radio_scale.png
+  license: MIT
+  copyright: "Rinary1, contributed to Starlight"
+  source: "https://github.com/ss14Starlight/space-station-14/pull/6835"

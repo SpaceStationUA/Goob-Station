@@ -1,0 +1,218 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from https://github.com/DeltaV-Station/Delta-v/tree/efd5d2709dd66bf9174b4f9bacb5bc78c0d2ec63
+
+- type: entity
+  parent: [ ClothingUniformBase, BaseSyndicateContraband ]
+  id: ClothingUniformCybersunAttorney
+  name: cybersun attorney suit
+  description: This durable Suit Jacket and Turtleneck Combo doubles as an Accounting suit, and includes an extra button. Take that, Nerd-otrasen!
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/cybersunattorney.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/cybersunattorney.rsi
+  - type: SuitSensor
+    randomMode: false
+
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: ClothingOuterCybersunOvercoat
+  name: cybersun overcoat
+  description: Heavy black robes with magenta and gold trim. It smells old.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/OuterClothing/Coats/cybersunovercoat.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/OuterClothing/Coats/cybersunovercoat.rsi
+  - type: TemperatureProtection
+    coolingCoefficient: 0.1
+
+- type: entity
+  parent: [ ClothingUniformBase, BaseSyndicateContraband ]
+  id: ClothingUniformCybersunRND
+  name: cybersun research turtleneck
+  description: It's another Turtleneck. What'd you expect?
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/cybersunrnd.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/cybersunrnd.rsi
+  - type: SuitSensor
+    randomMode: false
+
+- type: entity
+  parent: [ ClothingUniformBase, BaseSyndicateContraband ]
+  id: ClothingUniformCybersunCasual
+  name: cybersun casual jumpsuit
+  description: With all the non-descript gizmos they shoved in this thing, are you sure it's even safe to put on?
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/cybersuncasual.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/cybersuncasual.rsi
+  - type: SuitSensor
+    randomMode: false
+
+- type: entity
+  parent: [ ClothingUniformBase, BaseSyndicateContraband ]
+  id: ClothingUniformCybersunHazard
+  name: cybersun hazard suit
+  description: This high-visibility jumpsuit prevents you from getting run over, yet keeps you dark enough to stay unnoticed!
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/cybersunhazard.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/cybersunhazard.rsi
+  - type: SuitSensor
+    randomMode: false
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatSurgcapCybersun
+  name: cybersun surgical cap
+  description: A surgical cap worn by members of Cybersun's Biotechnology division.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Head/Hats/surgcap_cybersun.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Head/Hats/surgcap_cybersun.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: UniformScrubsColorCybersun
+  name: cybersun scrubs
+  description: The official uniform of Cybersun's biotechnology division
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Uniforms/Scrubs/cybersun.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Uniforms/Scrubs/cybersun.rsi
+
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: ClothingOuterCoatCybersunWindbreaker
+  name: cybersun windbreaker
+  description: A paramedics windbreaker, sporting the official heraldry of Cybersuns meditech division. Its made of sturdy ballistic fiber.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/OuterClothing/Coats/cybersunwindbreaker.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/OuterClothing/Coats/cybersunwindbreaker.rsi
+  - type: TemperatureProtection
+    coolingCoefficient: 0.1
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.95
+        Slash: 0.95
+        Piercing: 0.95
+        Heat: 0.75
+  - type: AllowSuitStorage
+
+- type: entity
+  parent: ClothingMaskGas
+  id: ClothingMaskInterdyneChemistry
+  name: interdyne gas mask
+  description: A face-covering mask that can be connected to an air supply.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Mask/interdynechemmask.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Mask/interdynechemmask.rsi
+
+- type: entity
+  parent: [ClothingEyesGlassesChemical, ShowMedicalIcons]
+  id: ClothingEyesGlassesChemicalInterdyne
+  name: interdyne chemical analysis goggles
+  description: Goggles engineered to be unable to get a stain on the lenses. It comes with a medical HUD incorporated.
+  components:
+    - type: Sprite
+      sprite: _Pirate/Clothing/Eyes/Glasses/interdynechemgoogles.rsi
+    - type: Clothing
+      sprite: _Pirate/Clothing/Eyes/Glasses/interdynechemgoogles.rsi
+
+- type: entity
+  parent: ClothingOuterBaseToggleable
+  id: ClothingOuterInterdyneChemistrySuit
+  name: interdyne chemistry suit
+  description: A spotless suit and durable, designed to protect you from chemical spills.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/OuterClothing/Misc/interdynechemsuit.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/OuterClothing/Misc/interdynechemsuit.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Caustic: 0.40
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHatInterdyneChemistryHood
+
+- type: entity
+  parent: ClothingHeadHatHoodBioGeneral
+  id: ClothingHeadHatInterdyneChemistryHood
+  categories: [ HideSpawnMenu ]
+  name: interdyne chemistry hood
+  description: A hood to complete the professional chemist look.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Head/Hoods/interdynechemhood.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Head/Hoods/interdynechemhood.rsi
+
+- type: entity
+  parent: [ ClothingUniformBase, BaseSyndicateContraband ]
+  id: ClothingUniformInterdyneChemist
+  name: interdyne chemist uniform
+  description: An impeccable uniform, sign of a good chemist.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/interdyneuniform.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/interdyneuniform.rsi
+  - type: SuitSensor
+    randomMode: false
+
+- type: entity
+  parent: CybersunBriefcase
+  id: BriefcaseRecruiterLawyerkit
+  suffix: Cybersun, Lawyer
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingEyesGlassesCheapSunglasses
+        - id: LuxuryPen
+        - id: ClothingOuterCybersunOvercoat
+        - id: ClothingUniformCybersunAttorney
+        - id: ClothingMaskNeckGaiter
+        - id: SyndieHandyFlag
+
+- type: entity
+  parent: CybersunBriefcase
+  id: BriefcaseRecruiterSurgeonKit
+  suffix: Cybersun, Surgeon
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingHeadHatSurgcapCybersun
+        - id: UniformScrubsColorCybersun
+        - id: ClothingOuterCoatCybersunWindbreaker
+        - id: ClothingMaskNeckGaiter
+
+- type: entity
+  parent: ClothingBackpackDuffelMedical
+  id: ClothingBackpackDuffelRecruiterInterdyne
+  suffix: Interdyne, Uniform
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingMaskInterdyneChemistry
+        - id: ClothingEyesGlassesChemicalInterdyne
+        - id: ClothingOuterInterdyneChemistrySuit
+        - id: ClothingUniformInterdyneChemist

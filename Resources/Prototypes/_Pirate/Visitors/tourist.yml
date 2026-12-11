@@ -1,0 +1,217 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from https://github.com/impstation/imp-station-14/tree/95948b573ae926cfb5a98498100d8f0d3d704fb8
+
+- type: antag
+  id: Tourist
+  name: roles-tourist-name
+  antagonist: false
+  setPreference: false
+  objective: roles-tourist-objective
+
+- type: entity
+  id: TouristRule
+  parent: BaseGameRule
+  components:
+  - type: AntagSelection
+    agentName: tourist-round-end-agent-name
+    definitions:
+    - prefRoles: [ Tourist ]
+      briefing:
+        text: tourist-briefing
+        color: yellow
+      mindRoles:
+      - MindRoleTourist
+  - type: AntagRandomObjectives
+    sets:
+    - groups: TouristObjectiveGroups
+    maxDifficulty: 5
+
+- type: entity
+  parent: BaseMindRole
+  id: MindRoleTourist
+  name: Tourist
+  components:
+  - type: MindRole
+    antag: true
+    antagPrototype: Tourist
+    roleType: FreeAgent
+  - type: TouristRole
+  - type: RoleBriefing
+    briefing: tourist-briefing
+
+- type: randomHumanoidSettings
+  id: Tourist
+  parent: EventHumanoid
+  components:
+    - type: GhostRole
+      name: ghost-role-information-tourist-name
+      description: ghost-role-information-tourist-description
+      rules: ghost-role-information-freeagent-rules
+      mindRoles: [] # Pirate: AutoTraitor supplies the tourist mind role.
+      raffle:
+        settings: default
+    - type: Loadout
+      prototypes: [ TouristRedShirt, TouristBlueShirt, TouristYellowShirt, TouristBlackShirt, TouristHatRedShirt, TouristHatBlueShirt, TouristHatYellowShirt, TouristHatBlackShirt ]
+      roleLoadout: [ RoleSurvivalStandard ]
+    - type: OrganChipsOnSpawn
+      chips: [ SkillChipEducationPilot ]
+    - type: AutoTraitor
+      profile: TouristRule
+
+- type: entity
+  id: RandomTourist
+  name: tourist ghost role
+  components:
+    - type: Sprite
+      sprite: Clothing/Uniforms/Jumpsuit/hawaired.rsi
+      state: icon
+    - type: RandomHumanoidSpawner
+      settings: Tourist
+
+- type: entity
+  name: tourist spawner
+  id: TouristSpawner
+  parent: MarkerBase
+  components:
+  - type: Sprite
+    layers:
+      - state: red
+      - sprite: Clothing/Uniforms/Jumpsuit/hawaired.rsi
+        state: icon
+  - type: RandomSpawner
+    prototypes:
+    - RandomTourist
+
+
+# Tourist starting gear options. Currently differentiated by color of shirt and whether or not they're wearing hats, but they could get other stuff too
+- type: startingGear
+  id: TouristRedShirt
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitHawaiRed
+    neck: TouristCamera
+    back: ClothingBackpack
+    eyes: ClothingEyesGlassesSunglasses
+    shoes: ClothingShoesTourist
+    id: VisitorPDA
+    pocket1: SpaceCash2500
+
+- type: startingGear
+  id: TouristBlueShirt
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitHawaiBlue
+    neck: TouristCamera
+    back: ClothingBackpack
+    eyes: ClothingEyesGlassesSunglasses
+    shoes: ClothingShoesTourist
+    id: VisitorPDA
+    pocket1: SpaceCash2500
+
+- type: startingGear
+  id: TouristYellowShirt
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitHawaiYellow
+    neck: TouristCamera
+    back: ClothingBackpack
+    eyes: ClothingEyesGlassesSunglasses
+    shoes: ClothingShoesTourist
+    id: VisitorPDA
+    pocket1: SpaceCash2500
+
+- type: startingGear
+  id: TouristBlackShirt
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitHawaiBlack
+    neck: TouristCamera
+    back: ClothingBackpack
+    eyes: ClothingEyesGlassesSunglasses
+    shoes: ClothingShoesTourist
+    id: VisitorPDA
+    pocket1: SpaceCash2500
+
+- type: startingGear
+  id: TouristHatRedShirt
+  equipment:
+    head: ClothingHeadHatStrawHat
+    jumpsuit: ClothingUniformJumpsuitHawaiRed
+    neck: TouristCamera
+    back: ClothingBackpack
+    eyes: ClothingEyesGlassesSunglasses
+    shoes: ClothingShoesTourist
+    id: VisitorPDA
+    pocket1: SpaceCash2500
+
+- type: startingGear
+  id: TouristHatBlueShirt
+  equipment:
+    head: ClothingHeadHatStrawHat
+    jumpsuit: ClothingUniformJumpsuitHawaiBlue
+    neck: TouristCamera
+    back: ClothingBackpack
+    eyes: ClothingEyesGlassesSunglasses
+    shoes: ClothingShoesTourist
+    id: VisitorPDA
+    pocket1: SpaceCash2500
+
+- type: startingGear
+  id: TouristHatYellowShirt
+  equipment:
+    head: ClothingHeadHatStrawHat
+    jumpsuit: ClothingUniformJumpsuitHawaiYellow
+    neck: TouristCamera
+    back: ClothingBackpack
+    eyes: ClothingEyesGlassesSunglasses
+    shoes: ClothingShoesTourist
+    id: VisitorPDA
+    pocket1: SpaceCash2500
+
+- type: startingGear
+  id: TouristHatBlackShirt
+  equipment:
+    head: ClothingHeadHatStrawHat
+    jumpsuit: ClothingUniformJumpsuitHawaiBlack
+    neck: TouristCamera
+    back: ClothingBackpack
+    eyes: ClothingEyesGlassesSunglasses
+    shoes: ClothingShoesTourist
+    id: VisitorPDA
+    pocket1: SpaceCash2500
+
+- type: entity
+  name: disposable camera
+  parent: [Clothing]
+  id: TouristCamera
+  description: A cheap, mass produced camera equipped with a military-grade flash to capture every memory and a lanyard to hold them close.
+  components:
+    - type: Sprite
+      sprite: _Pirate/Objects/Misc/touristcamera.rsi
+      layers:
+      - state: camera
+        map: [ "enum.TouristCameraVisuals.BaseLayer" ]
+      - state: flashing
+        map: [ "enum.TouristCameraVisuals.LightLayer" ]
+        visible: false
+        shader: unshaded
+    - type: TouristCamera
+    - type: Item
+      size: Small
+      sprite: _Pirate/Objects/Misc/touristcamera.rsi
+    - type: UseDelay
+    - type: Appearance
+    - type: Clothing
+      quickEquip: true
+      slots:
+      - neck
+      sprite: _Pirate/Objects/Misc/touristcamera.rsi
+    - type: GenericVisualizer
+      visuals:
+        enum.TouristCameraVisuals.Flashing:
+          enum.TouristCameraVisuals.LightLayer:
+            True: {visible: true}
+            False: {visible: false}
+    - type: GuideHelp
+      guides: [ PirateTourist ]
+
+- type: guideEntry
+  id: PirateTourist
+  name: roles-tourist-name
+  text: "/ServerInfo/_Pirate/Guidebook/Tourist.xml"

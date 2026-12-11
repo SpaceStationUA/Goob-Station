@@ -80,6 +80,8 @@
   name: artifact fragment
   description: A broken piece of an artifact. You could probably repair it if you had more.
   components:
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: ArtifactFragment
   - type: Sprite
     sprite: Objects/Specific/Xenoarchaeology/artifact_fragments.rsi
     layers:

@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from https://github.com/impstation/imp-station-14/tree/95948b573ae926cfb5a98498100d8f0d3d704fb8
+
+- type: entity
+  id: TouristSmallShuttle #one tourist
+  parent: BaseUnknownShuttleRule
+  components:
+  - type: StationEvent
+    weight: 3
+    duration: 1
+    minimumPlayers: 15
+    maxOccurrences: 1 #only one of each type of tourist shuttle can spawn
+  - type: GameRule
+    chaosScore: -80
+  - type: LoadMapRule
+    gridPath: /Maps/_Pirate/Shuttles/Event/tourist_small.yml
+
+- type: entity
+  id: TouristMediumShuttle #three tourists
+  parent: BaseUnknownShuttleRule
+  components:
+  - type: StationEvent
+    weight: 2
+    duration: 1
+    minimumPlayers: 25
+    maxOccurrences: 1 #only one of each type of tourist shuttle can spawn
+  - type: GameRule
+    chaosScore: -80
+  - type: LoadMapRule
+    gridPath: /Maps/_Pirate/Shuttles/Event/tourist_medium.yml
+
+- type: entity
+  id: TouristLargeShuttle #five tourists
+  parent: BaseUnknownShuttleRule
+  components:
+  - type: StationEvent
+    weight: 2
+    duration: 1
+    minimumPlayers: 35
+    maxOccurrences: 1 #only one of each type of tourist shuttle can spawn
+  - type: GameRule
+    chaosScore: -80
+  - type: LoadMapRule
+    gridPath: /Maps/_Pirate/Shuttles/Event/tourist_large.yml
+
+- type: entity
+  id: WallpaperBeach
+  parent: PosterBase
+  name: beach wallpaper
+  description: A holiday by the sea.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Wallmounts/wallpaper.rsi
+    state: beach
+
+- type: entity
+  id: WallpaperBeachCorner
+  parent: WallpaperBeach
+  suffix: Corner
+  components:
+  - type: Sprite
+    state: beachedge

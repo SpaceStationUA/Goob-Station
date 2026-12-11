@@ -322,6 +322,12 @@ public sealed partial class BankCardSystem : EntitySystem
         return 0;
     }
 
+    internal BankAccount? GetPersonalAccount(EntityUid mind)
+    {
+        var owner = GetNetEntity(mind);
+        return _accounts.FirstOrDefault(account => !account.CommandBudgetAccount && account.Mind == owner);
+    }
+
     public bool TryChangeBalance(int accountId, int amount, BankTransactionType type, string details = "")
     {
         if (!TryGetAccount(accountId, out var account))

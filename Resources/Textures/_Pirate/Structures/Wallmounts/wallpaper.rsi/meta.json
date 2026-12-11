@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "copyright": "made by carousel for impstation, banner_spiders by atdoop",
+  "license": "CC-BY-SA-3.0",
+  "states": [
+    {
+      "name": "beach",
+      "directions": 4
+    },
+    {
+      "name": "beachedge",
+      "directions": 4
+    }
+  ]
+}

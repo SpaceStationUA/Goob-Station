@@ -49,6 +49,9 @@ SPDX-License-Identifier: MIT
         </GridContainer>
         <Control VerticalExpand="True"/>
         <PanelContainer StyleClasses="LowDivider" Margin="0 6 0 2"/>
+        <!-- Pirate -->
+        <Button Name="PersonalButton" Access="Public" Visible="False" Margin="0 0 0 4"
+                ToolTip="{Loc 'pirate-cargo-personal-hint'}" />
         <Button Name="SubmitButton"
                 Access="Public"
                 Text="{Loc 'cargo-console-order-menu-submit-button'}"

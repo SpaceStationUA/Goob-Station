@@ -738,8 +738,11 @@
     interfaces:
       enum.CommunicationsConsoleUiKey.Key:
         type: CommunicationsConsoleBoundUserInterface
+      enum.StationGoalConsoleUiKey.Key: # Pirate
+        type: StationGoalConsoleBoundUserInterface
       enum.WiresUiKey.Key:
         type: WiresBoundUserInterface
+  - type: StationGoalConsole # Pirate
   - type: Computer
     board: CommsComputerCircuitboard
   - type: PointLight

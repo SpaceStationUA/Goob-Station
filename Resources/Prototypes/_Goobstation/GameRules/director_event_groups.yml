@@ -81,6 +81,10 @@
   - UnknownShuttleSpacebus
   - UnknownShuttleFrontierProspector
   - UnknownShuttleAlienTourist
+  - TouristSmallShuttle # Pirate
+  - TouristMediumShuttle # Pirate
+  - TouristLargeShuttle # Pirate
+  - SyndicateRecruiter # Pirate
 
 - type: directorEventGroup
   id: Abductors

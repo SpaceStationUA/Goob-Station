@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: MIT
+# Rhetorica, ss14Starlight/space-station-14#2761
+
+- type: Tag
+  id: Sausage
+
+- type: Tag
+  id: SausageBun
+
+- type: reaction
+  id: HowTheSausageIsMade
+  impact: Low
+  quantized: true
+  conserveEnergy: false
+  reactants:
+    UncookedAnimalProteins:
+      amount: 5
+    Enzyme:
+      amount: 1
+      catalyst: true
+  effects:
+    - !type:SpawnEntity
+      entity: FoodSausage
+
+- type: constructionGraph
+  id: MeatSausage
+  start: start
+  graph:
+
+  - node: start
+    edges:
+    - to: sausage
+      completed:
+      - !type:PlaySound
+        sound: /Audio/Effects/sizzle.ogg
+      steps:
+      - minTemperature: 335
+
+  - node: sausage
+    entity: FoodSausageCooked
+
+- type: foodSequenceElement
+  id: MeatSausage
+  sprites:
+  - sprite: _Pirate/Objects/Consumable/Food/organmeats.rsi
+    state: sausage-cooked
+  tags:
+  - Cooked
+  - Meat
+  - Sausage
+
+- type: metamorphRecipe
+  id: FoodSausageBun
+  key: Burger
+  result: FoodSausageBun
+  rules:
+  - !type:SequenceLength
+    range:
+      min: 2
+      max: 3
+  - !type:IngredientsWithTags # 1 cooked sausage
+    tags:
+    - Cooked
+    - Meat
+    - Sausage
+    count:
+      min: 1
+      max: 2
+  - !type:IngredientsWithTags # 1 cheese
+    tags:
+    - Cheese
+    count:
+      min: 0
+      max: 2
+  - !type:LastElementHasTags # last bun
+    tags:
+    - Bun
+
+- type: microwaveMealRecipe
+  id: RecipeHaggis
+  name: pirate-kitchen-haggis-recipe
+  result: FoodHaggis
+  time: 15
+  group: Savory
+  reagents:
+    UncookedAnimalProteins: 10
+  solids:
+    OrganAnimalStomach: 1
+
+- type: microwaveMealRecipe
+  id: RecipeBlackPudding
+  name: pirate-kitchen-black-pudding-recipe
+  result: FoodBlackPudding
+  time: 15
+  group: Savory
+  reagents:
+    Blood: 10
+    Water: 10
+    Fat: 10

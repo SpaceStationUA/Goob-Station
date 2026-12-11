@@ -11,7 +11,7 @@
 //   * Tracks projections per source so looped audio's projections die with the source.
 
 using System.Numerics;
-using Content.Goobstation.Shared.StationRadio.Components;
+using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared._Pirate.Audio;
 using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Shared._Pirate.ZLevels.Core.EntitySystems;

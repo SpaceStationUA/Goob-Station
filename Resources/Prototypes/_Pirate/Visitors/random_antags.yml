@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from https://github.com/impstation/imp-station-14/tree/95948b573ae926cfb5a98498100d8f0d3d704fb8
+
+- type: randomHumanoidSettings
+  id: VisitorLibrarianCryptid
+  parent: VisitorLibrarian
+  components:
+  - type: GhostRole
+    rules: ghost-role-information-antagonistchance-rules
+    mindRoles: []
+  - type: RandomAntagChance
+    rule: Heretic
+    chance: 0.3
+
+- type: entity
+  id: RandomHumanoidVisitorLibrarianCryptid
+  parent: RandomHumanoidVisitorLibrarian
+  components:
+  - type: RandomHumanoidSpawner
+    settings: VisitorLibrarianCryptid
+
+- type: entity
+  id: VisitorLibrarianSpawnerCryptid
+  parent: VisitorLibrarianSpawner
+  components:
+  - type: RandomSpawner
+    prototypes:
+    - RandomHumanoidVisitorLibrarianCryptid
+
+- type: randomHumanoidSettings
+  id: VisitorParamedicFlatline
+  parent: VisitorParamedic
+  components:
+  - type: GhostRole
+    rules: ghost-role-information-antagonistchance-rules
+    mindRoles: []
+  - type: RandomAntagChance
+    rule: Zombie
+    chance: 0.15
+
+- type: entity
+  id: RandomHumanoidVisitorParamedicFlatline
+  parent: RandomHumanoidVisitorParamedic
+  components:
+  - type: RandomHumanoidSpawner
+    settings: VisitorParamedicFlatline
+
+- type: entity
+  id: VisitorParamedicSpawnerFlatline
+  parent: VisitorParamedicSpawner
+  components:
+  - type: RandomSpawner
+    prototypes:
+    - RandomHumanoidVisitorParamedicFlatline
+
+- type: randomHumanoidSettings
+  id: VisitorChaplainEternal
+  parent: VisitorChaplain
+  components:
+  - type: GhostRole
+    rules: ghost-role-information-antagonistchance-rules
+    mindRoles: []
+  - type: RandomAntagChance
+    rule: Changeling
+    chance: 0.3
+
+- type: entity
+  id: RandomHumanoidVisitorChaplainEternal
+  parent: RandomHumanoidVisitorChaplain
+  components:
+  - type: RandomHumanoidSpawner
+    settings: VisitorChaplainEternal
+
+- type: entity
+  id: VisitorChaplainSpawnerEternal
+  parent: VisitorChaplainSpawner
+  components:
+  - type: RandomSpawner
+    prototypes:
+    - RandomHumanoidVisitorChaplainEternal

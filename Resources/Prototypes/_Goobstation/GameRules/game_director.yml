@@ -130,6 +130,10 @@
       - id: UnknownShuttleSpacebus
       - id: UnknownShuttleFrontierProspector
       - id: UnknownShuttleAlienTourist
+      - id: TouristSmallShuttle # Pirate
+      - id: TouristMediumShuttle # Pirate
+      - id: TouristLargeShuttle # Pirate
+      - id: SyndicateRecruiter # Pirate
     - id: GameRuleSpaceDustMinor
     - id: GameRuleSpaceDustMajor
     - id: GameRuleMeteorSwarmSmall
