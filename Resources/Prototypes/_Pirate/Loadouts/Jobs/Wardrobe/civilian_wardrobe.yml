@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: loadout
+  id: StarBackpack
+  equipment:
+    back: ClothingBackpackStar
+
+- type: loadout
+  id: KittyBackpack
+  equipment:
+    back: ClothingBackpackKitty
+
+- type: loadout
+  id: StarSatchel
+  equipment:
+    back: ClothingBackpackSatchelStar
+
+- type: loadout
+  id: KittySatchel
+  equipment:
+    back: ClothingBackpackSatchelKitty
+
+- type: loadout
+  id: ItaSatchel
+  equipment:
+    back: ClothingBackpackSatchelIta
+
+- type: loadout
+  id: WardrobeKimonoAutumnal
+  equipment:
+    jumpsuit: ClothingKimonoAutumnal
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeKimonoCallestia
+  equipment:
+    jumpsuit: ClothingKimonoCallestia
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeKimonoFineprint
+  equipment:
+    jumpsuit: ClothingKimonoFineprint
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeKimonoScales
+  equipment:
+    jumpsuit: ClothingKimonoScales
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeKimonoSunflower
+  equipment:
+    jumpsuit: ClothingKimonoSunflower
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeSpaceJumpsuitCasualBrown
+  equipment:
+    jumpsuit: ClothingUniformSpaceJumpsuitCasualBrown
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeSpaceJumpsuitCasualTriColor
+  equipment:
+    jumpsuit: ClothingUniformSpaceJumpsuitCasualTriColor
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeSpaceJumpsuitCasualMulti
+  equipment:
+    jumpsuit: ClothingUniformSpaceJumpsuitCasualMulti
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeSpaceJumpsuitCasualBlue
+  equipment:
+    jumpsuit: ClothingUniformSpaceJumpsuitCasualBlue
+  groupBy: "JumpsuitOther"
+
+- type: loadout
+  id: WardrobeLeatherJacket
+  equipment:
+    outerClothing: ClothingOuterCoatLeatherJacket
+  groupBy: "CoatJacket"
+
+- type: loadout
+  id: WardrobeLeatherJacketFiery
+  equipment:
+    outerClothing: ClothingOuterCoatLeatherJacketFiery
+  groupBy: "CoatJacket"
+
+- type: loadout
+  id: WardrobeLeatherJacketHellfire
+  equipment:
+    outerClothing: ClothingOuterCoatLeatherJacketHellfire
+  groupBy: "CoatJacket"
+
+- type: loadout
+  id: WardrobeLeatherEldritch
+  equipment:
+    outerClothing: ClothingOuterCoatLeatherEldritch
+  groupBy: "CoatJacket"
+
+- type: loadout
+  id: BomberBlack
+  equipment:
+    outerClothing: ClothingOuterCoatBomberBlack
+  groupBy: "CoatJacket"
+
+- type: loadout
+  id: BomberWhite
+  equipment:
+    outerClothing: ClothingOuterCoatBomberWhite
+  groupBy: "CoatJacket"
+
+- type: loadout
+  id: BomberCheckered
+  equipment:
+    outerClothing: ClothingOuterCoatBomberCheckered
+  groupBy: "CoatJacket"

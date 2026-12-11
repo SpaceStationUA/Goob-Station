@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Based on Hyenh#6078's work, made by Herbtheon (Github/Discord) | https://github.com/new-frontiers-14/frontier-station-14/tree/4a4ef9e0fbd59bb4c6c1f3f98f2e54bede3788da/Resources/Textures/_NF/Clothing/Uniforms/Costume/kimono-fineprint.rsi",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "equipped-INNERCLOTHING",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    }
+  ]
+}

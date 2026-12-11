@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: loadout
+  id: BomberEngineering
+  equipment:
+    outerClothing: ClothingOuterCoatBomberEngineering
+
+- type: loadout
+  id: BomberEpistemic
+  equipment:
+    outerClothing: ClothingOuterCoatBomberEpistemic
+
+- type: loadout
+  id: BomberLogistic
+  equipment:
+    outerClothing: ClothingOuterCoatBomberLogistic
+
+- type: loadout
+  id: BomberMedical
+  equipment:
+    outerClothing: ClothingOuterCoatBomberMedical
+
+- type: loadout
+  id: BomberSecurity
+  equipment:
+    outerClothing: ClothingOuterCoatBomberSecurity
+
+- type: loadout
+  id: BomberService
+  equipment:
+    outerClothing: ClothingOuterCoatBomberService
+
+- type: loadoutGroup
+  id: ServiceWorkerOuterClothing
+  name: loadout-group-generic-outerclothing
+  minLimit: 0
+  loadouts:
+  - BomberService
+
+- type: loadout
+  id: CourierBackpack
+  equipment:
+    back: ClothingBackpackCourier
+
+- type: loadout
+  id: CourierSatchel
+  equipment:
+    back: ClothingBackpackSatchelCourier
+
+- type: loadout
+  id: CourierDuffle
+  equipment:
+    back: ClothingBackpackDuffleCourier
+
+- type: loadoutEffectGroup
+  id: SeniorCargoTech
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:DepartmentTimeRequirement
+      department: Cargo
+      time: 30h
+
+- type: loadout
+  id: SeniorCargoTechnicianJumpsuit
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: SeniorCargoTech
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCargoSenior
+
+- type: loadout
+  id: FlightsuitAtmos
+  equipment:
+    jumpsuit: ClothingUniformAtmosFlightSuit
+
+- type: loadout
+  id: FlightskirtAtmos
+  equipment:
+    jumpsuit: ClothingUniformAtmosFlightSkirt

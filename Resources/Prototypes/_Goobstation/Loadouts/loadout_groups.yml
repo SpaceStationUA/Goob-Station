@@ -1336,6 +1336,7 @@
   - RegularLabCoat
   - RoboticistLabCoat
   - RoboticistWintercoat
+  - BomberEpistemic # Pirate
 
 - type: loadoutGroup
   id: RoboticistShoes
@@ -1502,6 +1503,7 @@
   - ArmorVest
   - ArmorVestSlim
   - SecurityOfficerWintercoat
+  - BomberSecurity # Pirate
 
 - type: loadoutGroup
   id: BrigmedicJobTrinkets

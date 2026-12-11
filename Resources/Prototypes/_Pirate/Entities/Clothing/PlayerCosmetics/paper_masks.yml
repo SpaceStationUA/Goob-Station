@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Impstation paper masks by crocodilecarousel (https://github.com/impstation/imp-station-14/pull/4684).
+
+# Pirate: paper masks skip the protection on ClothingMaskBase and Impstation's BreathMask.
+- type: entity
+  abstract: true
+  parent: Clothing
+  id: ClothingMaskPaperBase
+  components:
+  - type: Item
+    size: Small
+  - type: Clothing
+    slots: [mask]
+    equipSound:
+      collection: GenericEquip
+  - type: HideLayerClothing
+    layers:
+      SnoutCover: Mask
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperBlack
+  name: bat paper mask
+  description: A crudely made paper mask that looks like a bat.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/black.rsi
+    state: black
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/black.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/black.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskBlack
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperBlue
+  name: flower paper mask
+  description: A crudely made paper mask that looks like a flower.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/blue.rsi
+    state: blue
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/blue.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/blue.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskBlue
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperGreen
+  name: zombie paper mask
+  description: A crudely made paper mask that looks like a zombie, from movies.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/green.rsi
+    state: green
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/green.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/green.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskGreen
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperMime
+  name: mime paper mask
+  description: A crudely made paper mask that looks like a mime.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/mime.rsi
+    state: mime
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/mime.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/mime.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskMime
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperOrange
+  name: pumpkin paper mask
+  description: A crudely made paper mask that looks like a pumpkin.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/orange.rsi
+    state: orange
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/orange.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/orange.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskOrange
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperPurple
+  name: dinosaur paper mask
+  description: A crudely made paper mask that looks like a dinosaur... kind of.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/purple.rsi
+    state: purple
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/purple.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/purple.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskPurple
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperRainbow
+  name: clown paper mask
+  description: A crudely made paper mask that looks like a clown.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/rainbow.rsi
+    state: rainbow
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/rainbow.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/rainbow.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskRainbow
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperRed
+  name: dragon paper mask
+  description: A crudely made paper mask that looks like a space dragon.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/red.rsi
+    state: red
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/red.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/red.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskRed
+
+- type: entity
+  parent: ClothingMaskPaperBase
+  id: ClothingMaskPaperWhite
+  name: skeleton paper mask
+  description: A crudely made paper mask that looks like a skull.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/white.rsi
+    state: white
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/white.rsi
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/white.rsi
+  - type: Construction
+    graph: ColoredPaper
+    node: maskWhite
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatPaperYellow
+  name: makeshift paper crown
+  description: A crudely made paper crown.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/yellow.rsi
+    state: yellow
+  - type: Item
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/yellow.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Mask/PaperMasks/yellow.rsi
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+  - type: Construction
+    graph: ColoredPaper
+    node: maskYellow

@@ -1,0 +1,230 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate: cosmetic variants use the standard storage and clothing stats.
+
+- type: entity
+  parent: ClothingBackpack
+  id: ClothingBackpackStar
+  name: star backpack
+  description: A star-shaped ita backpack, for the cutie patooties among us.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/Back/Backpacks/star.rsi
+
+- type: entity
+  parent: ClothingBackpack
+  id: ClothingBackpackKitty
+  name: kitty backpack
+  description: A cat-shaped ita backpack, for the cutie patooties among us.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/Back/Backpacks/kitty.rsi
+
+- type: entity
+  parent: ClothingBackpackSatchel
+  id: ClothingBackpackSatchelStar
+  name: star satchel
+  description: A star-shaped ita satchel, for the cutie patooties among us.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/Back/Satchels/star.rsi
+
+- type: entity
+  parent: ClothingBackpackSatchel
+  id: ClothingBackpackSatchelKitty
+  name: kitty satchel
+  description: A cat-shaped ita satchel, for the cutie patooties among us.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/Back/Satchels/kitty.rsi
+
+- type: entity
+  parent: ClothingBackpackSatchel
+  id: ClothingBackpackSatchelIta
+  name: ita bag
+  description: A standard, pink ita bag.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/Back/Satchels/ita.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingKimonoAutumnal
+  name: autumnal kimono
+  description: Love falling in piles of crunchy leaves.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-autumnal.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-autumnal.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingKimonoCallestia
+  name: callestia kimono
+  description: Nanotrasen is still trying to identify the fabric this kimono is made of.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-callestia.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-callestia.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingKimonoFineprint
+  name: fineprint kimono
+  description: Laws, Permits, Logs, and Citations. All under the guise of red tape and white lies.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-fineprint.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-fineprint.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingKimonoScales
+  name: scale kimono
+  description: Rawr, you're a fire breathing dragon. Carps still hate you.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-scales.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-scales.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingKimonoSunflower
+  name: sunflower kimono
+  description: It's time to grow flowers and either eat or put in hair.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-sunflower.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Frontier/Uniforms/Costume/kimono-sunflower.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformSpaceJumpsuitCasualBrown
+  name: casual space jumpsuit
+  description: An outfit reflecting the current trends of the deep spacefaring citizens of Nanotrasen near and far!
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/spacecasualbrown.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/spacecasualbrown.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformSpaceJumpsuitCasualTriColor
+  name: casual space jumpsuit
+  description: An outfit reflecting the current trends of the deep spacefaring citizens of Nanotrasen near and far!
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/spacecasualtricolor.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/spacecasualtricolor.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformSpaceJumpsuitCasualMulti
+  name: casual space jumpsuit
+  description: An outfit reflecting the current trends of the deep spacefaring citizens of Nanotrasen near and far!
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/spacecasualmulti.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/spacecasualmulti.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformSpaceJumpsuitCasualBlue
+  name: casual space jumpsuit
+  description: An outfit reflecting the current trends of the deep spacefaring citizens of Nanotrasen near and far!
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/spacecasualblue.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/Uniforms/Jumpsuit/spacecasualblue.rsi
+
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: ClothingOuterCoatLeatherJacket
+  name: leather jacket
+  description: A plain leather jacket, pairs well with a lit cigarette.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/OuterClothing/Coats/leather_jacket.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/OuterClothing/Coats/leather_jacket.rsi
+
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: ClothingOuterCoatLeatherJacketFiery
+  name: fiery leather jacket
+  description: The cooler leather jacket, for the more fiery personalities.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/OuterClothing/Coats/leather_jacket_firey.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/OuterClothing/Coats/leather_jacket_firey.rsi
+
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: ClothingOuterCoatLeatherJacketHellfire
+  name: hellfire leather jacket
+  description: The COOLEST leather jacket, for the biggest of personalities.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/OuterClothing/Coats/leather_jacket_hellfire.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/OuterClothing/Coats/leather_jacket_hellfire.rsi
+
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: ClothingOuterCoatLeatherEldritch
+  name: eldritch leather jacket
+  description: You get the feeling it's watching you.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/OuterClothing/Coats/leather_jacket_eldritch.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Starlight/OuterClothing/Coats/leather_jacket_eldritch.rsi
+    clothingVisuals:
+      outerClothing:
+      - state: equipped-OUTERCLOTHING
+      - state: equipped-OUTERCLOTHING-unshaded
+        shader: unshaded
+
+- type: entity
+  parent: ClothingOuterStorageFoldableBase
+  id: ClothingOuterCoatBomberBlack
+  name: black bomber jacket
+  description: A plain black bomber jacket, worn with the sleeves pushed up.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/OuterClothing/BomberJackets/bomber_black.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/OuterClothing/BomberJackets/bomber_black.rsi
+
+- type: entity
+  parent: ClothingOuterStorageFoldableBase
+  id: ClothingOuterCoatBomberWhite
+  name: white bomber jacket
+  description: A plain white bomber jacket, worn with the sleeves pushed up.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/OuterClothing/BomberJackets/bomber_white.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/Impstation/OuterClothing/BomberJackets/bomber_white.rsi
+
+- type: entity
+  parent: ClothingOuterStorageFoldableBase
+  id: ClothingOuterCoatBomberCheckered
+  name: checkered bomber jacket
+  description: A worn, dark blue leather bomber jacket with a checkerboard pattern on the back.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/checkered.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Wardrobe/DeltaV/OuterClothing/Coats/Bombers/checkered.rsi
+  - type: FoldableClothing
+    foldedHeldPrefix: null

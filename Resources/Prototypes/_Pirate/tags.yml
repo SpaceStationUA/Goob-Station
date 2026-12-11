@@ -148,3 +148,9 @@
 
 - type: Tag
   id: HoverbikeKeys
+
+- type: Tag
+  id: CrayonMime
+
+- type: Tag
+  id: CrayonRainbow
