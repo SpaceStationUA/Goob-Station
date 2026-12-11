@@ -95,6 +95,8 @@
   id: BriefcaseWeaponSmartGunFilled
   name: secure abielle case
   components:
+  - type: Item
+    size: Ginormous
   - type: Storage
     maxItemSize: Ginormous
     grid:
