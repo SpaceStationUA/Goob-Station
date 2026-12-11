@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.IO;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -26,6 +27,7 @@ public sealed class DiscordPlayerListSystem : EntitySystem
     private string _url = string.Empty;
     private WebhookIdentifier? _webhook;
     private ulong _messageId;
+    private (ResPath Path, ulong Id)? _pendingSave;
 
     public override void Initialize()
     {
@@ -62,11 +64,52 @@ public sealed class DiscordPlayerListSystem : EntitySystem
                 Log.Warning($"Could not update Discord player list: {e.GetType().Name}");
             }
 
+            if (_pendingSave is { } pending)
+                TrySaveMessageId(pending.Path, pending.Id);
+
             await Task.Delay(TimeSpan.FromMinutes(1), cancel);
         }
     }
 
-    private static ResPath MessagePath(WebhookIdentifier webhook) => new($"/discord-players-{webhook.Id}.txt");
+    private static ResPath MessagePath(WebhookIdentifier webhook) => new($"/discord-players-{ulong.Parse(webhook.Id)}.txt");
+
+    private ulong LoadMessageId(ResPath path)
+    {
+        if (_pendingSave is { } pending && pending.Path == path)
+            return pending.Id;
+
+        if (!_resources.UserData.TryReadAllText(path, out var text))
+            return 0;
+
+        if (ulong.TryParse(text, out var id) && id != 0)
+            return id;
+
+        Log.Warning($"Invalid Discord player list ID in {path}, creating a replacement.");
+        return 0;
+    }
+
+    private void TrySaveMessageId(ResPath path, ulong id)
+    {
+        try
+        {
+            var data = _resources.UserData;
+            if (data.RootDir is { } root)
+            {
+                // The provider's Rename cannot replace a previous ID.
+                var file = Path.Combine(root, path.Filename);
+                File.WriteAllText(file + ".tmp", id.ToString());
+                File.Move(file + ".tmp", file, overwrite: true);
+            }
+            else
+                data.WriteAllText(path, id.ToString());
+
+            _pendingSave = null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning($"Could not save Discord player list ID ({e.GetType().Name}), retrying next update.");
+        }
+    }
 
     private async Task PublishAsync(string url, CancellationToken cancel)
     {
@@ -76,8 +119,7 @@ public sealed class DiscordPlayerListSystem : EntitySystem
                 return;
 
             webhook = data.ToIdentifier();
-            var path = MessagePath(webhook);
-            _messageId = _resources.UserData.TryReadAllText(path, out var id) ? ulong.Parse(id) : 0;
+            _messageId = LoadMessageId(MessagePath(webhook));
             _webhook = webhook;
         }
 
@@ -110,7 +152,7 @@ public sealed class DiscordPlayerListSystem : EntitySystem
 
         using var message = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
         _messageId = ulong.Parse(message.RootElement.GetProperty("id").GetString()!);
-        _resources.UserData.WriteAllText(MessagePath(webhook), _messageId.ToString());
+        _pendingSave = (MessagePath(webhook), _messageId);
     }
 
     // A missing webhook is also a 404. Only replace a confirmed deleted message.
