@@ -365,7 +365,9 @@ public sealed partial class BroadcastRecorderSystem : SharedBroadcastRecorderSys
                     gainsChanged = true;
                     break;
                 case BroadcastTapeEventKind.Speech:
-                    Speak(ent, ev);
+                    if (!server.Comp.MusicMuted && server.Comp.MasterGain > 0f && server.Comp.VoiceGain > 0f &&
+                        StationRadioReceiverSystem.GetSourceGain(server.Comp, ent.Owner) > 0f)
+                        Speak(ent, ev);
                     break;
             }
         }

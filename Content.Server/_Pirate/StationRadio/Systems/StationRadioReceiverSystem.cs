@@ -51,11 +51,8 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
 
     protected override void OnRigTerminating(Entity<RadioRigComponent> ent, ref EntityTerminatingEvent args)
     {
-        if (TryGetLinkedPoweredServer(ent.Owner, out var linkedServer) && TryComp<StationRadioServerComponent>(linkedServer, out var serverComp))
-        {
-            serverComp.Tracks.Clear();
-            SyncReceivers((linkedServer, serverComp));
-        }
+        // Other rigs on this server can keep playing. Disconnected sources pause on their next update.
+        StopTrack(ent.Owner);
     }
 
     [SubscribeLocalEvent]

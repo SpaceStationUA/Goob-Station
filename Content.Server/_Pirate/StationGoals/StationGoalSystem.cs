@@ -469,7 +469,7 @@ public sealed partial class StationGoalSystem : EntitySystem
         foreach (var department in goal.Departments)
         {
             if (ent.Comp.DepartmentAccounts.TryGetValue(department, out var account)
-                && bank.Accounts.TryGetValue(account, out var balance))
+                && _cargo.TryGetAccount((ent, bank), account, out var balance))
                 _cargo.UpdateBankAccount((ent, bank), Math.Min(goal.DepartmentReward, int.MaxValue - Math.Max(0, balance)), account);
         }
     }

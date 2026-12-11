@@ -44,6 +44,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<StationRadioServerComponent, StationRadioSpeechEvent>(OnRadioSpoke);
+        SubscribeLocalEvent<BroadcastRecorderComponent, StationRadioSpeechEvent>(OnTapeSpoke);
     }
 
     public override void Update(float frameTime)
@@ -153,15 +154,16 @@ public sealed partial class StationRadioServerSystem : EntitySystem
     // speaker's chat pipeline and language handling, with a quieter range below half gain.
     public bool TryRelayVoice(StationRadioReceiverComponent receiver, EntityUid source, ref string message, ref bool speakNormally)
     {
+        var gain = receiver.Volume;
         if (HasComp<BroadcastRecorderComponent>(source))
         {
-            if (!_stationRadio.TryGetLinkedPoweredServer(source, out var linked))
+            if (!_stationRadio.TryGetLinkedPoweredServer(source, out var linked)
+                || !TryComp<StationRadioServerComponent>(linked, out var studio))
                 return false;
-            source = linked;
-        }
 
-        var gain = receiver.Volume;
-        if (TryComp<StationRadioServerComponent>(source, out var server))
+            gain *= StationRadioReceiverSystem.GetSourceGain(studio, source) * studio.MasterGain * studio.VoiceGain;
+        }
+        else if (TryComp<StationRadioServerComponent>(source, out var server))
             gain *= server.VoiceGain;
 
         if (!receiver.Active || gain <= 0f)
@@ -237,11 +239,24 @@ public sealed partial class StationRadioServerSystem : EntitySystem
     private void OnRadioSpoke(Entity<StationRadioServerComponent> ent, ref StationRadioSpeechEvent args)
     {
         _recorder.RecordSpeech(ent, args);
-        var length = TimeSpan.FromSeconds(args.Text.Length / SpeechCharsPerSecond);
+        MarkSpeech(ent.Comp, args.Text);
+    }
+
+    private void OnTapeSpoke(Entity<BroadcastRecorderComponent> ent, ref StationRadioSpeechEvent args)
+    {
+        // Replayed speech competes with adverts, but must not feed back into the recorder.
+        if (_stationRadio.TryGetLinkedPoweredServer(ent, out var linked) &&
+            TryComp<StationRadioServerComponent>(linked, out var server))
+            MarkSpeech(server, args.Text);
+    }
+
+    private void MarkSpeech(StationRadioServerComponent server, string text)
+    {
+        var length = TimeSpan.FromSeconds(text.Length / SpeechCharsPerSecond);
         length = length < MinSpeech ? MinSpeech : length > MaxSpeech ? MaxSpeech : length;
         var until = _timing.CurTime + length;
-        if (until > ent.Comp.VoiceOnAirUntil)
-            ent.Comp.VoiceOnAirUntil = until;
+        if (until > server.VoiceOnAirUntil)
+            server.VoiceOnAirUntil = until;
     }
 
     private void SampleAdverts(Entity<StationRadioServerComponent> server)
@@ -339,11 +354,11 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             || !TryComp<StationBankAccountComponent>(station, out var bank))
             return;
 
-        if (!_cargo.TryGetAccount((station, bank), ent.Comp.Account, out _))
+        if (!_cargo.TryGetAccount((station, bank), ent.Comp.Account, out var balance))
             return;
 
         var full = Math.Min(server.Listeners * ent.Comp.RewardPerListener, ent.Comp.MaxReward);
-        var reward = (int) MathF.Round(full * quality);
+        var reward = Math.Min((int) MathF.Round(full * quality), int.MaxValue - Math.Max(0, balance));
         _cargo.UpdateBankAccount((station, bank), reward, ent.Comp.Account);
         server.AdsPaid[advert] = now;
         server.LastAdvertPaid = now;

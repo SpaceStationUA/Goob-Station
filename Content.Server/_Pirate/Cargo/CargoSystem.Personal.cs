@@ -36,7 +36,7 @@ public sealed partial class CargoSystem
 
         if (_station.GetOwningStation(uid) is not { } station ||
             !TryComp<StationBankAccountComponent>(station, out var bank) ||
-            !bank.Accounts.TryGetValue(bank.PrimaryAccount, out var balance) ||
+            !TryGetAccount((station, bank), bank.PrimaryAccount, out var balance) ||
             !TryComp<StationDataComponent>(station, out var data) ||
             !TryGetOrderDatabase(station, out var database))
         {
