@@ -1,0 +1,85 @@
+# Charge 3000 and recharge 100/s: 30 particle, 20 ion, 15 disabler or 10 laser shots; one particle shot per second after a 40 s pause.
+- type: entity
+  name: Scientific Approach-4000 blaster
+  parent: [BaseWeaponBatterySmall, BaseCommandContraband]
+  id: WeaponResearchDirectorBlaster
+  description: A multi-mode research director's blaster that fires anomalous particles, ion bolts, disabler and laser bolts.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Weapons/Guns/Battery/research_director_blaster.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mode-chimp
+      shader: unshaded
+      map: ["Firemode"]
+    - state: mag-unshaded-4
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Item
+    heldPrefix: heating
+    storedOffset: 0,-6
+  - type: Appearance
+  - type: MagazineVisuals
+    magState: mag
+    steps: 5
+    zeroVisible: false
+  # EnergyGunSystem only maps the states disabler, lethal, special and heating to appearance; they double as held prefixes.
+  - type: GenericVisualizer
+    visuals:
+      enum.EnergyGunFireModeVisuals.State:
+        Firemode:
+          Heating: { state: mode-chimp }
+          Disabler: { state: mode-disabler }
+          Special: { state: mode-ion }
+          Lethal: { state: mode-lethal }
+  - type: Clothing
+    sprite: _Pirate/Objects/Weapons/Guns/Battery/research_director_blaster.rsi
+  - type: Gun
+    fireRate: 1.5
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+  - type: Battery
+    maxCharge: 3000
+    startingCharge: 3000
+  - type: BatterySelfRecharger
+    autoRechargeRate: 100
+    autoRechargePauseTime: 40
+  - type: BatteryAmmoProvider
+    proto: AnomalousParticleDeltaStrong
+    fireCost: 100
+  - type: EnergyGun
+    fireModes:
+    - proto: AnomalousParticleDeltaStrong
+      fireCost: 100
+      state: heating
+    - proto: AnomalousParticleEpsilonStrong
+      fireCost: 100
+      state: heating
+    - proto: AnomalousParticleZetaStrong
+      fireCost: 100
+      state: heating
+    - proto: AnomalousParticleSigmaStrong
+      fireCost: 100
+      state: heating
+    - proto: BulletMagnumDisabler
+      fireCost: 200
+      state: disabler
+    - proto: BulletEnergyGunIon
+      fireCost: 150
+      state: special
+    - proto: BulletLaserMagnum
+      fireCost: 300
+      state: lethal
+  - type: AccessReader
+    access: [["ResearchDirector"]]
+  - type: RestrictById
+    restrictMelee: true
+    restrictRanged: true
+    isEmaggable: true
+  - type: StaticPrice
+    price: 750
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 125
+      Glass: 100

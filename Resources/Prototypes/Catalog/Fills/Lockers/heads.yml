@@ -353,6 +353,7 @@
     - id: PhotoAlbumDepartmentScience
     - id: ClothingEyesHudEpistemics # Pirate
     - id: GlimmerMonitorCartridge # Pirate
+    - id: WeaponResearchDirectorBlaster # Pirate: research director blaster
 
 # Hardsuit table, used for suit storage as well
 - type: entityTable
