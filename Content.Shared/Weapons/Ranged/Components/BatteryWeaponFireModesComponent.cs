@@ -54,9 +54,6 @@ public sealed partial class BatteryWeaponFireMode
     /// </summary>
     [DataField]
     public bool PacifismAllowedMode = false;
-
-    [DataField]
-    public string? HeldPrefix; // Pirate: research director blaster
 }
 
 // Pirate: red-alert restriction hook for integrated security borg weapons.

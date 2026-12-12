@@ -5,7 +5,6 @@ using Content.Shared.Access.Systems;
 using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.Interaction.Events;
-using Content.Shared.Item; // Pirate: research director blaster
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Ranged.Components;
@@ -21,7 +20,6 @@ public sealed class BatteryWeaponFireModesSystem : EntitySystem
     [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
     [Dependency] private readonly SharedAppearanceSystem _appearanceSystem = default!;
     [Dependency] private readonly SharedGunSystem _gun = default!;
-    [Dependency] private readonly SharedItemSystem _item = default!; // Pirate: research director blaster
     [Dependency] private readonly SharedPopupSystem _popupSystem = default!;
 
     public override void Initialize()
@@ -132,9 +130,6 @@ public sealed class BatteryWeaponFireModesSystem : EntitySystem
         var fireMode = ent.Comp.FireModes[index];
         ent.Comp.CurrentFireMode = index;
         Dirty(ent);
-
-        if (fireMode.HeldPrefix != null) // Pirate: research director blaster
-            _item.SetHeldPrefix(ent, fireMode.HeldPrefix); // Pirate: research director blaster
 
         if (_prototypeManager.TryIndex<EntityPrototype>(fireMode.Prototype, out var prototype))
         {

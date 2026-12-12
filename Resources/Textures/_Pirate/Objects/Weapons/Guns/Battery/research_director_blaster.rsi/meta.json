@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "base, mode-* and mag-unshaded-* states generated with Claude (Anthropic AI) for Pirate; inhand and equipped states recoloured from the C.H.I.M.P. sprite taken from cev-eris at https://github.com/discordia-space/CEV-Eris/raw/e1a3cbe9ba2e6e29b7f1cad1bb456b390aac936d/icons/obj/guns/projectile.dmi",
+  "copyright": "base, mode and mag-unshaded states generated with Claude (Anthropic AI) for Pirate; inhand, mode-inhand and equipped states recoloured from the C.H.I.M.P. sprite taken from cev-eris at https://github.com/discordia-space/CEV-Eris/raw/e1a3cbe9ba2e6e29b7f1cad1bb456b390aac936d/icons/obj/guns/projectile.dmi",
   "size": {
     "x": 32,
     "y": 32
@@ -11,16 +11,7 @@
       "name": "base"
     },
     {
-      "name": "mode-chimp"
-    },
-    {
-      "name": "mode-disabler"
-    },
-    {
-      "name": "mode-ion"
-    },
-    {
-      "name": "mode-lethal"
+      "name": "mode"
     },
     {
       "name": "mag-unshaded-1"
@@ -35,35 +26,19 @@
       "name": "mag-unshaded-4"
     },
     {
-      "name": "chimp-inhand-left",
+      "name": "inhand-left",
       "directions": 4
     },
     {
-      "name": "chimp-inhand-right",
+      "name": "inhand-right",
       "directions": 4
     },
     {
-      "name": "disabler-inhand-left",
+      "name": "mode-inhand-left",
       "directions": 4
     },
     {
-      "name": "disabler-inhand-right",
-      "directions": 4
-    },
-    {
-      "name": "ion-inhand-left",
-      "directions": 4
-    },
-    {
-      "name": "ion-inhand-right",
-      "directions": 4
-    },
-    {
-      "name": "lethal-inhand-left",
-      "directions": 4
-    },
-    {
-      "name": "lethal-inhand-right",
+      "name": "mode-inhand-right",
       "directions": 4
     },
     {
