@@ -149,22 +149,17 @@ public sealed partial class StationGoalConsoleWindow : FancyWindow
             });
             body.AddChild(row);
 
-            if (objective.SalesByKind is not { Count: > 0 } sales)
+            if (objective.SalesByKind is not { } sales)
                 continue;
 
-            var items = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
             foreach (var (name, current, target) in sales)
             {
                 var count = new Label { Text = $"{current} / {target}" };
                 if (current >= target)
                     count.FontColorOverride = Palettes.Status.Good;
 
-                items.AddChild(InfoRow(name, count));
+                body.AddChild(InfoRow(name, count));
             }
-
-            var scroll = new ScrollContainer { HScrollEnabled = false, ReturnMeasure = true, MaxHeight = 180 };
-            scroll.AddChild(items);
-            body.AddChild(scroll);
         }
 
         body.AddChild(new Control { VerticalExpand = true, MinHeight = 6 });
