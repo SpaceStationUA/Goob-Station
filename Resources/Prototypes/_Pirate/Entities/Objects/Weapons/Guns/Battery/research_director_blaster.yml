@@ -16,22 +16,24 @@
       map: ["enum.GunVisualLayers.MagUnshaded"]
       shader: unshaded
   - type: Item
-    heldPrefix: heating
+    heldPrefix: chimp
     storedOffset: 0,-6
   - type: Appearance
   - type: MagazineVisuals
     magState: mag
     steps: 5
     zeroVisible: false
-  # EnergyGunSystem only supports these state names; they are also the held prefixes.
   - type: GenericVisualizer
     visuals:
-      enum.EnergyGunFireModeVisuals.State:
+      enum.BatteryWeaponFireModeVisuals.State:
         Firemode:
-          Heating: { state: mode-chimp }
-          Disabler: { state: mode-disabler }
-          Special: { state: mode-ion }
-          Lethal: { state: mode-lethal }
+          AnomalousParticleDeltaStrong: { state: mode-chimp }
+          AnomalousParticleEpsilonStrong: { state: mode-chimp }
+          AnomalousParticleZetaStrong: { state: mode-chimp }
+          AnomalousParticleSigmaStrong: { state: mode-chimp }
+          BulletMagnumDisabler: { state: mode-disabler }
+          BulletEnergyGunIon: { state: mode-ion }
+          BulletLaserMagnum: { state: mode-lethal }
   - type: Clothing
     sprite: _Pirate/Objects/Weapons/Guns/Battery/research_director_blaster.rsi
   - type: Gun
@@ -47,29 +49,34 @@
   - type: BatteryAmmoProvider
     proto: AnomalousParticleDeltaStrong
     fireCost: 100
-  - type: EnergyGun
+  - type: BatteryWeaponFireModes
     fireModes:
     - proto: AnomalousParticleDeltaStrong
       fireCost: 100
-      state: heating
+      heldPrefix: chimp
+      pacifismAllowedMode: true
     - proto: AnomalousParticleEpsilonStrong
       fireCost: 100
-      state: heating
+      heldPrefix: chimp
+      pacifismAllowedMode: true
     - proto: AnomalousParticleZetaStrong
       fireCost: 100
-      state: heating
+      heldPrefix: chimp
+      pacifismAllowedMode: true
     - proto: AnomalousParticleSigmaStrong
       fireCost: 100
-      state: heating
+      heldPrefix: chimp
+      pacifismAllowedMode: true
     - proto: BulletMagnumDisabler
       fireCost: 200
-      state: disabler
+      heldPrefix: disabler
+      pacifismAllowedMode: true
     - proto: BulletEnergyGunIon
       fireCost: 150
-      state: special
+      heldPrefix: ion
     - proto: BulletLaserMagnum
       fireCost: 300
-      state: lethal
+      heldPrefix: lethal
   - type: AccessReader
     access: [["ResearchDirector"]]
   - type: RestrictById

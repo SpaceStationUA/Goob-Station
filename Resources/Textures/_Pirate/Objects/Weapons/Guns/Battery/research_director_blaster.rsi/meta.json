@@ -35,11 +35,11 @@
       "name": "mag-unshaded-4"
     },
     {
-      "name": "heating-inhand-left",
+      "name": "chimp-inhand-left",
       "directions": 4
     },
     {
-      "name": "heating-inhand-right",
+      "name": "chimp-inhand-right",
       "directions": 4
     },
     {
@@ -51,11 +51,11 @@
       "directions": 4
     },
     {
-      "name": "special-inhand-left",
+      "name": "ion-inhand-left",
       "directions": 4
     },
     {
-      "name": "special-inhand-right",
+      "name": "ion-inhand-right",
       "directions": 4
     },
     {
