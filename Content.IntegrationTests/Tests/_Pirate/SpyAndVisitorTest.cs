@@ -214,8 +214,8 @@ public sealed class SpyAndVisitorTest
 
             var change = new SetSelectorChangeSetMessage(0) { Actor = spy, UiKey = SetSelectorUIKey.Key };
             var approve = new SetSelectorApproveMessage { Actor = spy, UiKey = SetSelectorUIKey.Key };
-            em.EventBus.RaiseLocalEvent(kit, ref change);
-            em.EventBus.RaiseLocalEvent(kit, ref approve);
+            em.EventBus.RaiseLocalEvent(kit, change);
+            em.EventBus.RaiseLocalEvent(kit, approve);
             issued = board.Targets[bountyId].Single();
             Assert.That(em.GetComponent<MetaDataComponent>(issued).EntityPrototype?.ID, Is.EqualTo(equipmentId));
             Assert.That(em.EntityExists(kit), Is.False);
@@ -226,10 +226,10 @@ public sealed class SpyAndVisitorTest
             var ui = server.System<SharedUserInterfaceSystem>();
             ui.OpenUi(pda, PdaUiKey.Key, spy);
             var show = new PdaShowSpyUplinkMessage { Actor = spy, UiKey = PdaUiKey.Key };
-            em.EventBus.RaiseLocalEvent(pda, ref show);
+            em.EventBus.RaiseLocalEvent(pda, show);
             Assert.That(ui.IsUiOpen(pda, SpyUplinkUiKey.Key, spy), Is.False);
             SetRingtone();
-            em.EventBus.RaiseLocalEvent(pda, ref show);
+            em.EventBus.RaiseLocalEvent(pda, show);
             Assert.That(ui.IsUiOpen(pda, SpyUplinkUiKey.Key, spy), Is.True);
         });
 
