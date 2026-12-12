@@ -59,6 +59,8 @@
   name: Urist McMeowster
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-felionoid
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

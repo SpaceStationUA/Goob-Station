@@ -27,6 +27,8 @@
   id: BaseMobNeoDiona
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-diona
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

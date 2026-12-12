@@ -59,6 +59,9 @@
   name: Urist McCyclorister
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-cyclorite
+    givesBenefits: false
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

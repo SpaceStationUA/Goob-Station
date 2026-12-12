@@ -26,6 +26,9 @@
   name: Urist McSlimester
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-slimeperson
+    givesBenefits: false
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

@@ -64,6 +64,8 @@
   name: Urist McEarster
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-thaven
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

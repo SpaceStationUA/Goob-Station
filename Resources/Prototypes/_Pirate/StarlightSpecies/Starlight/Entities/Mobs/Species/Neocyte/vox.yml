@@ -163,6 +163,8 @@
   name: Urist McVoxster
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-vox
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

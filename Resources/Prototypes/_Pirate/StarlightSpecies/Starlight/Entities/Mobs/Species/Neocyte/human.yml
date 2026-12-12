@@ -26,6 +26,8 @@
   name: Urist McHandster
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-neohuman
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
