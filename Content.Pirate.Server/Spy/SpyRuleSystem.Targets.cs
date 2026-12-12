@@ -2,6 +2,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Goobstation.Shared.SetSelector;
 using Content.Pirate.Shared.Spy;
 using Content.Server.Body.Systems;
 using Content.Shared.Body.Components;
@@ -10,6 +11,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Objectives.Components;
 using Content.Shared._Shitmed.Body.Organ;
+using Robust.Shared.Containers;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -64,6 +66,41 @@ public sealed partial class SpyRuleSystem
         }
 
         return index;
+    }
+
+    private void OnSetSelectorIssued(ref SetSelectorIssuedEvent args)
+    {
+        var query = EntityQueryEnumerator<SpyRuleComponent>();
+        while (query.MoveNext(out var rule))
+        {
+            foreach (var (id, bounty) in rule.CurrentBounties)
+            {
+                if (bounty.Claimed || !rule.Targets.TryGetValue(id, out var targets) || !targets.Contains(args.Selector) ||
+                    ProtoMan.Index(id).Selector is not SpyStealTargetBountySelectorEvent group)
+                    continue;
+
+                targets.Remove(args.Selector);
+                foreach (var item in args.Items)
+                    TrackIssuedTarget(item, group, targets);
+            }
+        }
+    }
+
+    private void TrackIssuedTarget(EntityUid item, SpyStealTargetBountySelectorEvent group, HashSet<EntityUid> targets)
+    {
+        if (TryComp<StealTargetComponent>(item, out var target) && target.StealGroup == group.StealTarget &&
+            !_contractTargets.IsOccupied(item))
+            targets.Add(item);
+
+        if (!TryComp<ContainerManagerComponent>(item, out var manager))
+            return;
+
+        // Some kits issue a filled container, e.g. the sheath holding Justice.
+        foreach (var container in _containers.GetAllContainers(item, manager))
+        {
+            foreach (var contained in container.ContainedEntities)
+                TrackIssuedTarget(contained, group, targets);
+        }
     }
 
     private bool TryCreateBounty(SpyBountyPrototype proto,

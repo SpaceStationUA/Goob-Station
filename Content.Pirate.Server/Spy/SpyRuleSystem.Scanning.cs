@@ -35,7 +35,7 @@ public sealed partial class SpyRuleSystem
     {
         var user = args.User;
         var target = args.Target;
-        if (!args.CanInteract || !args.CanAccess || !TryGetSpy(user, out _, out var role) ||
+        if (!ent.Comp.Unlocked || !args.CanInteract || !args.CanAccess || !TryGetSpy(user, out _, out var role) ||
             role.Rule != ent.Comp.Rule || HasComp<ActiveScannerComponent>(ent))
             return;
 
@@ -59,7 +59,7 @@ public sealed partial class SpyRuleSystem
 
     private bool TryScan(Entity<SpyUplinkComponent> ent, EntityUid user, EntityUid target)
     {
-        if (ent.Comp.Rule is not { } ruleId || !TryComp<SpyRuleComponent>(ruleId, out var rule) ||
+        if (!ent.Comp.Unlocked || ent.Comp.Rule is not { } ruleId || !TryComp<SpyRuleComponent>(ruleId, out var rule) ||
             !TryGetSpy(user, out var mind, out var role) || role.Rule != ruleId ||
             HasComp<ActiveScannerComponent>(ent) || !_hands.IsHolding(user, ent.Owner) ||
             !_interaction.InRangeUnobstructed(user, target) || Timing.CurTime >= rule.NextRefresh)
@@ -126,7 +126,7 @@ public sealed partial class SpyRuleSystem
     {
         RemCompDeferred<ActiveScannerComponent>(ent);
 
-        if (args.Cancelled || args.Handled || args.Target is not { } target || ent.Comp.Rule is not { } ruleId ||
+        if (args.Cancelled || args.Handled || !ent.Comp.Unlocked || args.Target is not { } target || ent.Comp.Rule is not { } ruleId ||
             GetNetEntity(ruleId) != args.Rule || !TryComp<SpyRuleComponent>(ruleId, out var rule) ||
             !TryGetSpy(args.User, out var mind, out var role) || role.Rule != ruleId ||
             !_hands.IsHolding(args.User, ent.Owner) || !_interaction.InRangeUnobstructed(args.User, target))

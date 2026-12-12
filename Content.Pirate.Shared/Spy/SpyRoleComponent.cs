@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Robust.Shared.GameStates;
+using Content.Shared.PDA;
 using Content.Shared.Roles.Components;
 
 namespace Content.Pirate.Shared.Spy;
@@ -22,6 +23,10 @@ public sealed partial class SpyRoleComponent : BaseMindRoleComponent
     /// </summary>
     [DataField]
     public EntityUid? OwnedUplink;
+
+    // Reuse the code on replacement PDAs so previously earned rewards stay recoverable.
+    [DataField]
+    public Note[]? RingtoneCode;
 
     /// <summary>
     /// Spy gamerule

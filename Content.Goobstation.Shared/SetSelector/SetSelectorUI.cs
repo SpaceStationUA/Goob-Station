@@ -24,6 +24,10 @@ public sealed class SetSelectorApproveMessage : BoundUserInterfaceMessage
 {
 }
 
+// Pirate: contents have spawned, but the original case still exists.
+[ByRefEvent]
+public readonly record struct SetSelectorIssuedEvent(EntityUid Selector, IReadOnlyList<EntityUid> Items);
+
 [Serializable, NetSerializable]
 public enum SetSelectorUIKey : byte
 {

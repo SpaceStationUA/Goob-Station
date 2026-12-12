@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Goobstation.Shared.SetSelector;
 using Content.Pirate.Shared.Spy;
 using Content.Server._Pirate.Botany;
 using Content.Server.Atmos.Piping.Unary.EntitySystems;
@@ -28,6 +29,8 @@ using Content.Shared.Eye;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants.Components;
 using Content.Shared.Interaction;
+using Content.Shared.PDA;
+using Content.Shared.PDA.Ringer;
 using Content.Shared.Roles;
 using Content.Shared.Storage;
 using Content.Shared.Strip.Components;
@@ -113,6 +116,7 @@ public sealed class SpyAndVisitorTest
                 var uplink = em.AddComponent<SpyUplinkComponent>(pda);
                 uplink.Rule = ruleId;
                 uplink.OwnerMind = mind;
+                uplink.Unlocked = true;
                 var target = em.SpawnAttachedTo(targetId, map.GridCoords);
                 devices.Add((spy, pda, target));
                 em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, target, map.GridCoords, true));
@@ -160,6 +164,100 @@ public sealed class SpyAndVisitorTest
         {
             foreach (var device in devices)
                 Assert.That(em.HasComponent<ActiveScannerComponent>(device.Pda), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("HeadOfSecurityMeleeCase", "WeaponSecHeadSword", "Justice")]
+    [TestCase("HeadOfSecurityGunCase", "WeaponEnergyGunLawbringer", "WeaponEnergyGunLawbringer")]
+    public async Task SpyCanScanEquipmentIssuedFromAnIndexedCase(string caseId, string bountyId, string equipmentId)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var em = server.EntMan;
+        EntityUid ruleId = default, spy = default, pda = default, issued = default, copy = default;
+        Note[] code = [Note.C, Note.D, Note.E, Note.G, Note.A, Note.C];
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<GameTicker>().StartGameRule("SpyRuleRoundstart", out ruleId), Is.True);
+        });
+        await pair.RunTicksSync(2);
+
+        void SetRingtone() => em.EventBus.RaiseLocalEvent(pda,
+            new RingerSetRingtoneMessage(code) { Actor = spy, UiKey = RingerUiKey.Key });
+
+        await server.WaitAssertion(() =>
+        {
+            spy = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var minds = server.System<MindSystem>();
+            var mind = minds.CreateMind(null);
+            minds.TransferTo(mind, spy);
+            var roles = server.System<SharedRoleSystem>();
+            roles.MindAddRole(mind, "MindRoleSpy", silent: true);
+            Assert.That(roles.MindHasRole<SpyRoleComponent>(mind, out var role), Is.True);
+            role!.Value.Comp2.Rule = ruleId;
+
+            pda = em.SpawnAttachedTo("PassengerPDA", map.GridCoords);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(spy, pda), Is.True);
+            var uplink = em.AddComponent<SpyUplinkComponent>(pda);
+            uplink.Rule = ruleId;
+            uplink.OwnerMind = mind;
+            uplink.RingtoneCode = code;
+
+            var kit = em.SpawnAttachedTo(caseId, map.GridCoords);
+            var board = em.GetComponent<SpyRuleComponent>(ruleId);
+            board.BeginRefresh(server.Timing.CurTime);
+            board.CurrentBounties.Add(bountyId, new SpyBounty(bountyId, bountyId, string.Empty,
+                new SpriteSpecifier.EntityPrototype(equipmentId), "SpyAmmunition"));
+            board.Targets.Add(bountyId, [kit]);
+
+            var change = new SetSelectorChangeSetMessage(0) { Actor = spy, UiKey = SetSelectorUIKey.Key };
+            var approve = new SetSelectorApproveMessage { Actor = spy, UiKey = SetSelectorUIKey.Key };
+            em.EventBus.RaiseLocalEvent(kit, change);
+            em.EventBus.RaiseLocalEvent(kit, approve);
+            issued = board.Targets[bountyId].Single();
+            Assert.That(em.GetComponent<MetaDataComponent>(issued).EntityPrototype?.ID, Is.EqualTo(equipmentId));
+            Assert.That(em.EntityExists(kit), Is.False);
+            if (server.System<SharedContainerSystem>().TryGetContainingContainer(issued, out var sheath))
+                Assert.That(server.System<SharedContainerSystem>().Remove(issued, sheath), Is.True);
+            copy = em.SpawnAttachedTo(equipmentId, map.GridCoords);
+
+            var ui = server.System<SharedUserInterfaceSystem>();
+            ui.OpenUi(pda, PdaUiKey.Key, spy);
+            var show = new PdaShowSpyUplinkMessage { Actor = spy, UiKey = PdaUiKey.Key };
+            em.EventBus.RaiseLocalEvent(pda, show);
+            Assert.That(ui.IsUiOpen(pda, SpyUplinkUiKey.Key, spy), Is.False);
+            SetRingtone();
+            em.EventBus.RaiseLocalEvent(pda, show);
+            Assert.That(ui.IsUiOpen(pda, SpyUplinkUiKey.Key, spy), Is.True);
+        });
+
+        await pair.RunSeconds(1);
+        await server.WaitAssertion(() =>
+        {
+            SetRingtone();
+            Assert.That(server.System<SharedUserInterfaceSystem>().IsUiOpen(pda, SpyUplinkUiKey.Key, spy), Is.False);
+            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, issued, map.GridCoords, true));
+            Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.False);
+        });
+
+        await pair.RunSeconds(1);
+        await server.WaitAssertion(() =>
+        {
+            SetRingtone();
+            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, copy, map.GridCoords, true));
+            Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.False);
+            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, issued, map.GridCoords, true));
+            Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.True);
+        });
+
+        await pair.RunSeconds(12);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.EntityExists(issued), Is.False);
+            Assert.That(em.EntityExists(copy), Is.True);
+            Assert.That(em.GetComponent<SpyUplinkComponent>(pda).AvailableRewards, Is.EqualTo(new[] { "SpyAmmunition" }));
         });
         await pair.CleanReturnAsync();
     }

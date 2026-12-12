@@ -77,7 +77,7 @@ namespace Content.Client.PDA
             };
 
             // Pirate: this component is only replicated to spies or when rewards remain.
-            _menu.SpyUplinkButton.Visible = EntMan.HasComponent<SpyUplinkComponent>(Owner);
+            UpdateSpyUplinkButton();
             _menu.SpyUplinkButton.OnPressed += _ => SendMessage(new PdaShowSpyUplinkMessage());
             _menu.ContractsButton.OnPressed += _ => SendMessage(new PdaShowContractsMessage()); // Pirate: traitor contracts.
             _menu.OnThemeToggleRequested += parent => // Pirate: WebUI theme picker (its own view).
@@ -114,8 +114,20 @@ namespace Content.Client.PDA
                 return;
             }
 
-            _menu.SpyUplinkButton.Visible = EntMan.HasComponent<SpyUplinkComponent>(Owner); // Pirate
+            UpdateSpyUplinkButton(); // Pirate
             _menu.UpdateState(updateState);
+        }
+
+        public override void Update()
+        {
+            base.Update();
+            UpdateSpyUplinkButton();
+        }
+
+        private void UpdateSpyUplinkButton()
+        {
+            if (_menu != null)
+                _menu.SpyUplinkButton.Visible = EntMan.TryGetComponent<SpyUplinkComponent>(Owner, out var uplink) && uplink.Unlocked;
         }
 
         protected override void AttachCartridgeUI(Control cartridgeUIFragment, string? title)

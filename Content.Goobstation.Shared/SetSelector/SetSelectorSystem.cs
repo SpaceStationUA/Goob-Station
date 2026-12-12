@@ -84,6 +84,10 @@ public sealed partial class SetSelectorSystem : EntitySystem
             }
         }
 
+        // Pirate: active contracts can follow equipment issued by this particular case.
+        var issued = new SetSelectorIssuedEvent(selector.Owner, spawnedEntities);
+        RaiseLocalEvent(ref issued);
+
         // Since we immediately delete the selector, the sound played on it would get deleted too,
         // so we play the sound on coordinates of the selector instead.
         _audio.PlayPvs(selector.Comp.ApproveSound, Transform(selector.Owner).Coordinates);
