@@ -33,6 +33,7 @@
       Nitrium: danger
       Pluoxium: ignore
       # </Goobstation>
+      Fungalin: ignore # Pirate
   - type: GuideHelp
     guides:
     - DeviceMonitoringAndControl

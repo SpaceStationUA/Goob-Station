@@ -14,6 +14,8 @@ using Content.Shared.Power;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Server._Pirate.StationGoals;
 
@@ -206,6 +208,7 @@ public sealed partial class StationGoalSystem
                     Text = active.Goal == CommandGoal ? GoalDescription(comp, goal) : goal.Objectives[i].GetText(),
                     Current = active.Progress[i].Value,
                     Target = goal.Objectives[i].GetTarget(),
+                    SalesByKind = GetSalesByKind(goal.Objectives[i], active.Progress[i]),
                 });
             }
 
@@ -218,6 +221,22 @@ public sealed partial class StationGoalSystem
             state.VotesCast = votes.Count;
             state.Voters = CountVoters(station);
         }
+    }
+
+    private List<(string Name, int Current, int Target)>? GetSalesByKind(
+        StationGoalObjective objective, StationGoalObjectiveProgress progress)
+    {
+        if (objective is not SellGoalObjective { Kinds: > 1 } sale)
+            return null;
+
+        return progress.Kinds
+            .Select(entry => (
+                Name: _proto.TryIndex<EntityPrototype>(entry.Key, out var proto) ? proto.Name : entry.Key,
+                Current: Math.Min(entry.Value, sale.Amount),
+                Target: sale.Amount))
+            .OrderByDescending(item => item.Current)
+            .ThenBy(item => item.Name)
+            .ToList();
     }
 
     private string BuildSheet(Entity<StationGoalsComponent> station)
@@ -251,10 +270,18 @@ public sealed partial class StationGoalSystem
             sb.AppendLine(Loc.GetString("station-goal-paper-objectives"));
             for (var i = 0; i < goal.Objectives.Count; i++)
             {
-                sb.AppendLine(Loc.GetString("station-goal-paper-objective",
-                    ("text", goal.Objectives[i].GetText()),
+                var objective = goal.Objectives[i];
+                var sales = GetSalesByKind(objective, active.Progress[i]);
+                sb.AppendLine(Loc.GetString(sales == null ? "station-goal-paper-objective" : "station-goal-paper-sales",
+                    ("text", objective.GetText()),
                     ("current", MathF.Floor(active.Progress[i].Value)),
-                    ("target", goal.Objectives[i].GetTarget())));
+                    ("target", objective.GetTarget())));
+
+                if (sales == null)
+                    continue;
+
+                foreach (var (name, current, target) in sales)
+                    sb.AppendLine($"    {FormattedMessage.EscapeText(name)} — {current}/{target}");
             }
 
             if (active.Deadline is { } deadline)

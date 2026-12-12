@@ -1,5 +1,7 @@
 roles-antag-spy-name = Шпигун
 roles-antag-spy-objective = Викрадайте спорядження на замовлення та виконайте особисту місію.
+admin-verb-text-make-spy = Зробити шпигуном
+admin-verb-make-spy = Дати гравцеві роль шпигуна й доступ до спільних замовлень через КПК.
 role-subtype-spy = Шпигун
 spy-round-end-agent-name = шпигун
 guide-entry-spies = Шпигуни

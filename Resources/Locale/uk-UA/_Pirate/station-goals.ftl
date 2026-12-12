@@ -13,6 +13,7 @@ station-goal-console-start-vote = Почати голосування
 station-goal-console-print = Друкувати цілі
 station-goal-console-vote = Голосувати ({ $count })
 station-goal-console-objectives = Завдання
+station-goal-completed-kinds = Зараховано видів
 station-goal-console-reward-department = Кожному відділу
 station-goal-console-reward-personal = Кожному працівнику
 station-goal-console-credits = { $amount } кр.
@@ -37,15 +38,16 @@ station-goal-paper-goal = [head=3]{ $name }[/head]
 station-goal-paper-departments = [bold]Залучені відділи[/bold] — { $departments }
 station-goal-paper-objectives = [bold]Завдання[/bold]
 station-goal-paper-objective = • { $text } ({ $current }/{ $target })
+station-goal-paper-sales = • { $text } { station-goal-completed-kinds } — { $current }/{ $target }.
 station-goal-paper-deadline = [bold]Залишилося[/bold] { $minutes } хв
 station-goal-paper-rewards = [bold]Винагорода[/bold] — { $departmentReward } кр. кожному відділу та { $personalReward } кр. кожному працівнику
 
 station-goal-food-supply-name = Обіди для підрозділу НТ
 station-goal-food-supply-description = Підрозділ НаноТрейзен прямує через наш сектор. Приготуйте для нього різноманітні страви й відправте їх через карго.
-station-goal-food-supply-objective = Продайте по { $amount } цілих страв кожного з { $kinds } видів. Нарізані шматочки й плоди не зараховуються.
+station-goal-food-supply-objective = Продайте цілі страви { $kinds } різних видів. Вид зараховується після продажу { $amount } порцій. Нарізані шматочки й плоди не враховуються.
 station-goal-exotic-harvest-name = Екзотичний урожай
 station-goal-exotic-harvest-description = Центральне командування укладає каталог рослин. Виростіть різні культури, виведіть мутації та відправте врожай через карго.
-station-goal-exotic-harvest-objective = Продайте по { $amount } плоди кожного з { $kinds } видів.
+station-goal-exotic-harvest-objective = Продайте плоди { $kinds } різних видів. Вид зараховується після продажу { $amount } плодів.
 station-goal-artifact-shipment-name = Дослідження артефактів
 station-goal-artifact-shipment-description = Дослідницькому підрозділу потрібні інопланетні артефакти. Знайдіть їх, дослідіть і продайте через карго.
 station-goal-artifact-shipment-objective = Продайте { $amount } інопланетні артефакти.

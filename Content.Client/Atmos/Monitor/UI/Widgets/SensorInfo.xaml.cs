@@ -55,20 +55,24 @@ public sealed partial class SensorInfo : BoxContainer
         {
             var label = new RichTextLabel();
 
-            var fractionGas = amount / data.TotalMoles;
+            var fractionGas = data.TotalMoles > 0 ? amount / data.TotalMoles : 0;
+            // Pirate: a sensor reports every gas, even if it has no threshold for it.
+            data.GasThresholds.TryGetValue(gas, out var threshold);
 
             ProtoId<GasPrototype> gasProtoId = atmosphereSystem.GetGas(gas);
             var gasName = _prototypeManager.Index(gasProtoId).Name;
 
             label.SetMarkup(Loc.GetString("air-alarm-ui-gases-indicator",
                 ("gas", Loc.GetString(gasName)),
-                ("color", AirAlarmWindow.ColorForThreshold(fractionGas, data.GasThresholds[gas])),
+                ("color", threshold == null ? Color.Gray : AirAlarmWindow.ColorForThreshold(fractionGas, threshold)),
                 ("amount", $"{amount:0.####}"),
                 ("percentage", $"{(100 * fractionGas):0.##}")));
             GasContainer.AddChild(label);
             _gasLabels.Add(gas, label);
 
-            var threshold = data.GasThresholds[gas];
+            if (threshold == null)
+                continue;
+
             var gasThresholdControl = new ThresholdControl(Loc.GetString($"air-alarm-ui-thresholds-gas-title"), threshold, AtmosMonitorThresholdType.Gas, gas, 100);
             gasThresholdControl.Margin = new Thickness(20, 2, 2, 2);
             gasThresholdControl.ThresholdDataChanged += (type, alarmThreshold, arg3) =>
@@ -129,29 +133,28 @@ public sealed partial class SensorInfo : BoxContainer
                 continue;
             }
 
-            var fractionGas = amount / data.TotalMoles;
+            var fractionGas = data.TotalMoles > 0 ? amount / data.TotalMoles : 0;
+            // Pirate: keep displaying readings if a threshold is missing on refresh.
+            data.GasThresholds.TryGetValue(gas, out var threshold);
+            if (_gasThresholds.TryGetValue(gas, out var control))
+            {
+                control.Visible = threshold != null;
+                if (threshold != null)
+                    control.UpdateThresholdData(threshold, fractionGas);
+            }
 
             ProtoId<GasPrototype> gasProtoId = atmosphereSystem.GetGas(gas);
             var gasName = _prototypeManager.Index(gasProtoId).Name;
 
             label.SetMarkup(Loc.GetString("air-alarm-ui-gases-indicator",
                 ("gas", Loc.GetString(gasName)),
-                ("color", AirAlarmWindow.ColorForThreshold(fractionGas, data.GasThresholds[gas])),
+                ("color", threshold == null ? Color.Gray : AirAlarmWindow.ColorForThreshold(fractionGas, threshold)),
                 ("amount", $"{amount:0.####}"),
                 ("percentage", $"{(100 * fractionGas):0.##}")));
         }
 
         _pressureThreshold.UpdateThresholdData(data.PressureThreshold, data.Pressure);
         _temperatureThreshold.UpdateThresholdData(data.TemperatureThreshold, data.Temperature);
-        foreach (var (gas, control) in _gasThresholds)
-        {
-            if (!data.GasThresholds.TryGetValue(gas, out var threshold))
-            {
-                continue;
-            }
-
-            control.UpdateThresholdData(threshold, data.Gases[gas] / data.TotalMoles);
-        }
     }
 
  }
