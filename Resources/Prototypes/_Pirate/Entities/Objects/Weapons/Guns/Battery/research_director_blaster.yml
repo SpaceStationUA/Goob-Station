@@ -33,7 +33,7 @@
     maxCharge: 3000
     startingCharge: 3000
   - type: BatterySelfRecharger
-    autoRechargeRate: 100
+    autoRechargeRate: 50
     autoRechargePauseTime: 40
   - type: BatteryAmmoProvider
     proto: AnomalousParticleDeltaStrong
