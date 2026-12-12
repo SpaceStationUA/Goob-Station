@@ -507,6 +507,23 @@
     stealGroup: WeaponEnergyShotgun
     owner: job-name-warden
 
+- type: entity
+  parent: BasePirateTraitorExtractObjective
+  id: TraitorContractResearchDirectorBlasterObjective
+  components:
+  - type: NotJobRequirement
+    jobs: [ ResearchDirector ]
+  - type: ExtractCondition
+    stealGroup: WeaponResearchDirectorBlaster
+    owner: job-name-rd
+  - type: Objective
+    difficulty: 3.5
+  - type: ReputationCondition
+    reputation: 80
+  - type: ContractObjective
+    reputation: 40
+    payment: 40
+
 # Murder and execution contracts.
 - type: entity
   abstract: true

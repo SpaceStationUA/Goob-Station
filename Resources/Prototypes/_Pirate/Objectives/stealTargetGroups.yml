@@ -181,3 +181,10 @@
   sprite:
     sprite: Objects/Misc/id_cards.rsi
     state: silver
+
+- type: stealTargetGroup
+  id: WeaponResearchDirectorBlaster
+  name: steal-target-groups-research-director-blaster
+  sprite:
+    sprite: _Pirate/Objects/Weapons/Guns/Battery/research_director_blaster.rsi
+    state: base

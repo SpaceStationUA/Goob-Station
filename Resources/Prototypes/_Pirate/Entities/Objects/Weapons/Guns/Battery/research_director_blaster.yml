@@ -1,0 +1,159 @@
+- type: entity
+  name: Scientific Approach-4000 blaster
+  parent: [BaseWeaponBatterySmall, BaseGrandTheftContraband]
+  id: WeaponResearchDirectorBlaster
+  description: A multi-mode research director's blaster that fires anomalous particles, ion bolts, disabler and laser bolts.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Weapons/Guns/Battery/research_director_blaster.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mode
+      shader: unshaded
+      color: "#C46EFF"
+      map: ["Firemode"]
+    - state: mag-unshaded-4
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Item
+    storedOffset: 0,-6
+  - type: Appearance
+  - type: MagazineVisuals
+    magState: mag
+    steps: 5
+    zeroVisible: false
+  - type: Clothing
+    sprite: _Pirate/Objects/Weapons/Guns/Battery/research_director_blaster.rsi
+  - type: Gun
+    fireRate: 1.5
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+  - type: Battery
+    maxCharge: 3000
+    startingCharge: 3000
+  - type: BatterySelfRecharger
+    autoRechargeRate: 25
+    autoRechargePauseTime: 40
+  - type: BatteryAmmoProvider
+    proto: AnomalousParticleDeltaStrong
+    fireCost: 100
+  - type: AmmoSelector
+    prototypes:
+    - ResearchDirectorBlasterDelta
+    - ResearchDirectorBlasterEpsilon
+    - ResearchDirectorBlasterZeta
+    - ResearchDirectorBlasterSigma
+    - ResearchDirectorBlasterDisabler
+    - ResearchDirectorBlasterIon
+    - ResearchDirectorBlasterLaser
+  - type: UserInterface
+    interfaces:
+      enum.AmmoSelectorUiKey.Key:
+        type: AmmoSelectorMenuBoundUserInterface
+  - type: ActivatableUI
+    inHandsOnly: true
+    key: enum.AmmoSelectorUiKey.Key
+  - type: EmaggableUiAccess
+  # Keeps ToggleableVisuals enabled so the selected ammo colour tints the mode layers.
+  - type: ItemToggle
+    activated: true
+    onActivate: false
+    onUse: false
+    wieldToggle: false
+  - type: ItemToggleColor
+  - type: ToggleableVisuals
+    spriteLayer: Firemode
+    inhandVisuals:
+      left:
+      - state: mode-inhand-left
+      right:
+      - state: mode-inhand-right
+  - type: AccessReader
+    access: [["ResearchDirector"]]
+  - type: RestrictById
+    restrictMelee: true
+    restrictRanged: true
+    isEmaggable: true
+  - type: Tag
+    tags:
+    - HighRiskItem
+    - Sidearm
+  - type: StealTarget
+    stealGroup: WeaponResearchDirectorBlaster
+  - type: StaticPrice
+    price: 750
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 125
+      Glass: 100
+
+- type: selectableAmmo
+  id: ResearchDirectorBlasterDelta
+  desc: selectable-ammo-rd-blaster-delta
+  icon:
+    sprite: Objects/Weapons/Guns/Projectiles/magic.rsi
+    state: magicm_red
+  color: "#C46EFF"
+  protoId: AnomalousParticleDeltaStrong
+  fireCost: 100
+
+- type: selectableAmmo
+  id: ResearchDirectorBlasterEpsilon
+  desc: selectable-ammo-rd-blaster-epsilon
+  icon:
+    sprite: Objects/Weapons/Guns/Projectiles/magic.rsi
+    state: magicm_cyan
+  color: "#C46EFF"
+  protoId: AnomalousParticleEpsilonStrong
+  fireCost: 100
+
+- type: selectableAmmo
+  id: ResearchDirectorBlasterZeta
+  desc: selectable-ammo-rd-blaster-zeta
+  icon:
+    sprite: Objects/Weapons/Guns/Projectiles/magic.rsi
+    state: magicm_yellow
+  color: "#C46EFF"
+  protoId: AnomalousParticleZetaStrong
+  fireCost: 100
+
+- type: selectableAmmo
+  id: ResearchDirectorBlasterSigma
+  desc: selectable-ammo-rd-blaster-sigma
+  icon:
+    sprite: Objects/Weapons/Guns/Projectiles/magic.rsi
+    state: magicm
+  color: "#C46EFF"
+  protoId: AnomalousParticleSigmaStrong
+  fireCost: 100
+
+- type: selectableAmmo
+  id: ResearchDirectorBlasterDisabler
+  desc: selectable-ammo-rd-blaster-disabler
+  icon:
+    sprite: _Pirate/Objects/Weapons/Guns/Projectiles/energybolts.rsi
+    state: heavystun
+  color: "#4690FF"
+  protoId: BulletMagnumDisabler
+  fireCost: 200
+
+- type: selectableAmmo
+  id: ResearchDirectorBlasterIon
+  desc: selectable-ammo-rd-blaster-ion
+  icon:
+    sprite: _Goobstation/Objects/Weapons/Guns/Projectiles/selectable_ammo.rsi
+    state: omnilaser-blue
+  color: "#00FFEC"
+  protoId: BulletEnergyGunIon
+  fireCost: 150
+
+- type: selectableAmmo
+  id: ResearchDirectorBlasterLaser
+  desc: selectable-ammo-rd-blaster-laser
+  icon:
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles_magnum.rsi
+    state: magnum
+  color: "#FF2E2E"
+  protoId: BulletLaserMagnum
+  fireCost: 300
