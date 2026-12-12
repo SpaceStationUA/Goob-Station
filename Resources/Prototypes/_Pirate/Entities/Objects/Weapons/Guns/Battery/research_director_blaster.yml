@@ -1,4 +1,3 @@
-# Charge 3000 and recharge 100/s: 30 particle, 20 ion, 15 disabler or 10 laser shots; one particle shot per second after a 40 s pause.
 - type: entity
   name: Scientific Approach-4000 blaster
   parent: [BaseWeaponBatterySmall, BaseCommandContraband]
@@ -24,7 +23,7 @@
     magState: mag
     steps: 5
     zeroVisible: false
-  # EnergyGunSystem only maps the states disabler, lethal, special and heating to appearance; they double as held prefixes.
+  # EnergyGunSystem only supports these state names; they are also the held prefixes.
   - type: GenericVisualizer
     visuals:
       enum.EnergyGunFireModeVisuals.State:
