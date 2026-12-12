@@ -54,7 +54,7 @@
   - type: ActivatableUI
     inHandsOnly: true
     key: enum.AmmoSelectorUiKey.Key
-  - type: ActivatableUIRequiresAccess
+  - type: EmaggableUiAccess
   # Keeps ToggleableVisuals enabled so the selected ammo colour tints the mode layers.
   - type: ItemToggle
     activated: true
