@@ -70,21 +70,14 @@ public sealed class RingerSystem : SharedRingerSystem
     /// <inheritdoc/>
     public override bool TryToggleUplink(EntityUid uid, Note[] ringtone, EntityUid? user = null)
     {
-        if (!TryComp<RingerUplinkComponent>(uid, out var uplink))
-            return false;
+        if (TryComp<RingerUplinkComponent>(uid, out var uplink) && HasComp<StoreComponent>(uid) &&
+            uplink.Code is { } code && code.SequenceEqual(ringtone))
+            return ToggleUplinkInternal((uid, uplink));
 
-        if (!HasComp<StoreComponent>(uid))
-            return false;
-
-        // Wasn't generated yet
-        if (uplink.Code is null)
-            return false;
-
-        // On the server, we always check if the code matches
-        if (!uplink.Code.SequenceEqual(ringtone))
-            return false;
-
-        return ToggleUplinkInternal((uid, uplink));
+        // Pirate: other uplinks can consume a code without changing the audible ringtone.
+        var attempt = new RingerUplinkCodeAttemptEvent(ringtone);
+        RaiseLocalEvent(uid, ref attempt);
+        return attempt.Handled;
     }
 
     /// <summary>
@@ -92,7 +85,7 @@ public sealed class RingerSystem : SharedRingerSystem
     /// </summary>
     /// <returns>An array of Notes representing the ringtone.</returns>
     /// <remarks>The logic for this is on the Server so that we don't get a different result on the Client every time.</remarks>
-    private Note[] GenerateRingtone()
+    public Note[] GenerateRingtone() // Pirate: also used by the spy uplink.
     {
         // Default to using C pentatonic so it at least sounds not terrible.
         return GenerateRingtone(new[]
@@ -123,6 +116,10 @@ public sealed class RingerSystem : SharedRingerSystem
         return ringtone;
     }
 }
+
+// Pirate: local to the device whose ringer received the code.
+[ByRefEvent]
+public record struct RingerUplinkCodeAttemptEvent(Note[] Ringtone, bool Handled = false);
 
 /// <summary>
 /// Event raised to generate a new uplink code.

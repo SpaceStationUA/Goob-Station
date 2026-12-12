@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.Goobstation.Server.ManifestListings;
 using Content.Goobstation.Shared.ManifestListings;
+using Content.Goobstation.Shared.SetSelector;
 using Content.Pirate.Shared.Spy;
 using Content.Server.Antag;
 using Content.Server.GameTicking.Rules;
@@ -47,6 +48,7 @@ public sealed partial class SpyRuleSystem : GameRuleSystem<SpyRuleComponent>
         base.Initialize();
         SubscribeLocalEvent<SpyRuleComponent, AfterAntagEntitySelectedEvent>(AfterEntitySelected);
         SubscribeLocalEvent<SpyRoleComponent, GetBriefingEvent>(OnGetBriefing);
+        SubscribeLocalEvent<SetSelectorIssuedEvent>(OnSetSelectorIssued);
         SubscribeLocalEvent<MindComponent, PrependObjectivesSummaryTextEvent>(OnPrepend, before: [typeof(ManifestListingsSystem)]);
         InitializeUplink();
     }
@@ -65,9 +67,17 @@ public sealed partial class SpyRuleSystem : GameRuleSystem<SpyRuleComponent>
         if (_uplink.FindUplinkTarget(spy) is { } pda)
             InstallUplink(pda, mindId, component);
 
-        var hint = component.OwnedUplink == null ? "spy-role-no-uplink-short" : "spy-role-uplink-pda-short";
-        component.Briefing = Loc.GetString("spy-role-briefing-short") + "\n" + Loc.GetString(hint);
-        _antag.SendBriefing(spy, Loc.GetString("spy-role-greeting") + "\n" + Loc.GetString(hint), null, ent.Comp.GreetSoundNotification);
+        var hint = UpdateBriefing(component);
+        _antag.SendBriefing(spy, Loc.GetString("spy-role-greeting") + "\n" + hint, null, ent.Comp.GreetSoundNotification);
+    }
+
+    private static string UpdateBriefing(SpyRoleComponent role)
+    {
+        var hint = role.RingtoneCode is { } code
+            ? Loc.GetString("spy-role-uplink-pda-short", ("code", string.Join("-", code).Replace("sharp", "#")))
+            : Loc.GetString("spy-role-no-uplink-short");
+        role.Briefing = Loc.GetString("spy-role-briefing-short") + "\n" + hint;
+        return hint;
     }
 
     private void OnGetBriefing(Entity<SpyRoleComponent> ent, ref GetBriefingEvent args)

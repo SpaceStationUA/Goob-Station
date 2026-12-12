@@ -4,12 +4,14 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Goobstation.Shared.ManifestListings;
 using Content.Pirate.Shared.Spy;
+using Content.Server.PDA.Ringer;
 using Content.Shared._Pirate.Spy;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.PDA;
+using Content.Shared.PDA.Ringer;
 using Content.Shared.Store;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
@@ -22,6 +24,7 @@ public sealed partial class SpyRuleSystem
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
+    [Dependency] private readonly RingerSystem _ringer = default!;
 
     private void InitializeUplink()
     {
@@ -29,6 +32,7 @@ public sealed partial class SpyRuleSystem
         SubscribeLocalEvent<PdaComponent, SpyMakeUplinkDoAfterEvent>(OnInstall);
         SubscribeLocalEvent<SpyUplinkComponent, ComponentGetStateAttemptEvent>(OnStateAttempt);
         SubscribeLocalEvent<SpyUplinkComponent, PdaShowSpyUplinkMessage>(OnShow);
+        SubscribeLocalEvent<SpyUplinkComponent, RingerUplinkCodeAttemptEvent>(OnRingtoneCode);
         SubscribeLocalEvent<SpyUplinkComponent, SpyUplinkRequestMessage>(OnRequest);
         SubscribeLocalEvent<SpyUplinkComponent, SpyRewardSelectedMessage>(OnCollectReward);
         SubscribeLocalEvent<SpyUplinkComponent, ExaminedEvent>(OnExamine);
@@ -70,18 +74,18 @@ public sealed partial class SpyRuleSystem
 
         if (TryComp<SpyUplinkComponent>(ent, out var uplink))
         {
-            if (CanUse(uplink, user))
+            if (uplink.Unlocked && CanUse(uplink, user))
             {
                 args.Verbs.Add(new Verb
                 {
                     Text = Loc.GetString("spy-uplink-pda-button"),
-                    Act = () => _ui.TryOpenUi(ent.Owner, SpyUplinkUiKey.Key, user),
+                    Act = () => TryOpenUplink((ent.Owner, uplink), user),
                 });
             }
             return;
         }
 
-        if (!TryGetSpy(user, out _, out var role) || !_hands.IsHolding(user, ent.Owner))
+        if (!HasComp<RingerComponent>(ent) || !TryGetSpy(user, out _, out var role) || !_hands.IsHolding(user, ent.Owner))
             return;
 
         args.Verbs.Add(new Verb
@@ -99,12 +103,13 @@ public sealed partial class SpyRuleSystem
 
     private void OnInstall(Entity<PdaComponent> ent, ref SpyMakeUplinkDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled || HasComp<SpyUplinkComponent>(ent) ||
+        if (args.Handled || args.Cancelled || !HasComp<RingerComponent>(ent) || HasComp<SpyUplinkComponent>(ent) ||
             !_hands.IsHolding(args.User, ent.Owner) || !TryGetSpy(args.User, out var mind, out var role))
             return;
 
         args.Handled = true;
         InstallUplink(ent.Owner, mind, role);
+        _antag.SendBriefing(args.User, UpdateBriefing(role), null, null);
     }
 
     private void InstallUplink(EntityUid pda, EntityUid mind, SpyRoleComponent role)
@@ -117,27 +122,47 @@ public sealed partial class SpyRuleSystem
         }
 
         var uplink = EnsureComp<SpyUplinkComponent>(pda);
+        uplink.RingtoneCode = role.RingtoneCode ??= _ringer.GenerateRingtone();
+        uplink.Unlocked = false;
         uplink.OwnerMind = mind;
         uplink.Rule = role.Rule;
         role.OwnedUplink = pda;
         Dirty(pda, uplink);
     }
 
+    private void OnRingtoneCode(Entity<SpyUplinkComponent> ent, ref RingerUplinkCodeAttemptEvent args)
+    {
+        if (args.Handled || ent.Comp.RingtoneCode is not { } code || !code.SequenceEqual(args.Ringtone))
+            return;
+
+        args.Handled = true;
+        ent.Comp.Unlocked = !ent.Comp.Unlocked;
+        Dirty(ent);
+        if (!ent.Comp.Unlocked)
+            _ui.CloseUi(ent.Owner, SpyUplinkUiKey.Key);
+    }
+
     private void OnShow(Entity<SpyUplinkComponent> ent, ref PdaShowSpyUplinkMessage args)
     {
-        if (_ui.IsUiOpen(ent.Owner, PdaUiKey.Key, args.Actor) && CanUse(ent.Comp, args.Actor))
-            _ui.TryOpenUi(ent.Owner, SpyUplinkUiKey.Key, args.Actor);
+        if (PdaUiKey.Key.Equals(args.UiKey) && _ui.IsUiOpen(ent.Owner, PdaUiKey.Key, args.Actor))
+            TryOpenUplink(ent, args.Actor);
+    }
+
+    private void TryOpenUplink(Entity<SpyUplinkComponent> ent, EntityUid actor)
+    {
+        if (ent.Comp.Unlocked && CanUse(ent.Comp, actor))
+            _ui.TryOpenUi(ent.Owner, SpyUplinkUiKey.Key, actor);
     }
 
     private void OnExamine(Entity<SpyUplinkComponent> ent, ref ExaminedEvent args)
     {
-        if (CanUse(ent.Comp, args.Examiner))
+        if (ent.Comp.Unlocked && CanUse(ent.Comp, args.Examiner))
             args.PushMarkup(Loc.GetString("spy-uplink-examine-message"));
     }
 
     private void OnRequest(Entity<SpyUplinkComponent> ent, ref SpyUplinkRequestMessage args)
     {
-        if (_ui.IsUiOpen(ent.Owner, SpyUplinkUiKey.Key, args.Actor))
+        if (ent.Comp.Unlocked && _ui.IsUiOpen(ent.Owner, SpyUplinkUiKey.Key, args.Actor))
             SendBoard(ent, args.Actor);
     }
 
@@ -179,8 +204,7 @@ public sealed partial class SpyRuleSystem
 
     private void UpdateRewards(Entity<SpyUplinkComponent> ent)
     {
-        ent.Comp.HasRewards = ent.Comp.AvailableRewards.Count != 0;
-        if (!ent.Comp.HasRewards && ent.Comp.OwnerMind == null)
+        if (ent.Comp.AvailableRewards.Count == 0 && ent.Comp.OwnerMind == null)
         {
             _ui.CloseUi(ent.Owner, SpyUplinkUiKey.Key);
             // A pending scan would otherwise have no uplink to receive its completion.
@@ -195,7 +219,7 @@ public sealed partial class SpyRuleSystem
     private void OnCollectReward(Entity<SpyUplinkComponent> ent, ref SpyRewardSelectedMessage args)
     {
         var actor = args.Actor;
-        if (!_ui.IsUiOpen(ent.Owner, SpyUplinkUiKey.Key, actor) ||
+        if (!ent.Comp.Unlocked || !_ui.IsUiOpen(ent.Owner, SpyUplinkUiKey.Key, actor) ||
             !_interaction.InRangeAndAccessible(actor, ent.Owner) ||
             ent.Comp.Rule is not { } rule || !ent.Comp.AvailableRewards.Contains(args.Id) ||
             !ProtoMan.TryIndex(args.Listing, out var listing) ||

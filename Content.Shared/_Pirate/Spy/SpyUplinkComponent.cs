@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared.PDA;
 using Robust.Shared.GameStates;
 using Robust.Shared.Audio;
 
@@ -9,13 +10,17 @@ namespace Content.Shared._Pirate.Spy;
 /// Added to pda, all spies can view and claim bounties through it
 /// Other people can view it too but only if <see cref ="AvailableRewards"/> is not empty
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class SpyUplinkComponent : Component
 {
     public override bool SessionSpecific => true;
 
     [AutoNetworkedField]
-    public bool HasRewards;
+    public bool Unlocked;
+
+    // Only the server needs the secret notes.
+    [DataField]
+    public Note[]? RingtoneCode;
 
     /// <summary>
     /// Rewards that are available for collection
