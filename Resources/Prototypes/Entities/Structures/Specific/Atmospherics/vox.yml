@@ -23,6 +23,7 @@
       Nitrium: danger
       Pluoxium: ignore
       # </Goobstation>
+      Fungalin: ignore # Pirate
 
 - type: entity
   parent: [AirSensorVoxBase, AirSensor]
