@@ -64,20 +64,17 @@ public sealed partial class CardHandMenu : RadialMenu
                 ToolTip = cardName,
             };
 
-            if (_entManager.TryGetComponent<SpriteComponent>(card, out var sprite))
+            if (_entManager.HasComponent<SpriteComponent>(card))
             {
-                if (sprite.Icon == null)
-                    continue;
-
-                var tex = new TextureRect()
+                // Pirate: Go Fish and Nuno draw the face over a separate background layer.
+                var view = new SpriteView
                 {
                     VerticalAlignment = VAlignment.Center,
                     HorizontalAlignment = HAlignment.Center,
-                    Texture = sprite.Icon?.Default,
-                    TextureScale = new Vector2(2f, 2f),
+                    Scale = new Vector2(2f, 2f),
                 };
-
-                button.AddChild(tex);
+                view.SetEntity(card);
+                button.AddChild(view);
             }
 
             main.AddChild(button);

@@ -32,6 +32,10 @@ public sealed partial class PassiveDamageComponent : Component
     [DataField, ViewVariables(VVAccess.ReadWrite), AutoNetworkedField]
     public float Interval = 1f;
 
+    // Pirate: captured giant spores stop decaying until released.
+    [DataField]
+    public bool PauseWhenStored;
+
     /// <summary>
     /// The maximum HP the damage will be given to. If 0, disabled.
     /// </summary>

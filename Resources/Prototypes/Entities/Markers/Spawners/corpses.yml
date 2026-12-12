@@ -64,6 +64,7 @@
   - type: ConditionalSpawner
     prototypes:
       - MobRandomMedicCorpse
+      - MedicalPodFilled # Pirate
 
 - type: entity
   name: Random Science Corpse Spawner

@@ -1,0 +1,749 @@
+# SPDX-FileCopyrightText: 2025 Moffstation
+# SPDX-License-Identifier: MIT
+# Pirate: adapt Moffstation #1198 to the existing EstacaoPirata deck and hand system.
+# The rules card has its own space in the box so it cannot be shuffled into play.
+- type: entity
+  parent: CardBoxBase
+  id: GoFishCardDeckBox
+  name: box of Go Fish cards
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Misc/Cards/card_gofish.rsi
+    layers:
+    - state: box
+      map: [ "closeLayer" ]
+    - state: box_open
+      map: [ "openLayer" ]
+      visible: false
+    - state: box
+      map: [ "fullLayer" ]
+      visible: false
+  - type: Storage
+    grid:
+    - 0,0,2,1
+    whitelist:
+      components:
+      - CardDeck
+      - Paper
+  - type: OpenTriggeredStorageFill
+    contents:
+    - id: GoFishCardDeck
+    - id: GoFishRulesCard
+
+- type: entity
+  parent: BasePaper
+  id: GoFishRulesCard
+  name: Go Fish rules card
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Misc/Cards/card_gofish.rsi
+    state: rules
+  - type: Paper
+    editingDisabled: true
+    content: gofish-card-rules-content
+  - type: ActivatableUI
+    key: enum.PaperUiKey.Key
+    requiresComplex: false
+  - type: UserInterface
+    interfaces:
+      enum.PaperUiKey.Key:
+        type: PaperBoundUserInterface
+
+- type: entity
+  parent: CardBase
+  id: GoFishCardBase
+  abstract: true
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Misc/Cards/card_gofish.rsi
+    state: singlecard_down_gofish
+  - type: Card
+    backSpriteLayers:
+    - sprite: _Pirate/Objects/Misc/Cards/card_gofish.rsi
+      state: singlecard_down_gofish
+    flipped: true
+
+- type: entity
+  parent: CardDeckBase
+  id: GoFishCardDeck
+  name: deck of Go Fish cards
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Misc/Cards/card_gofish.rsi
+    state: singlecard_down_gofish
+  - type: CardStack
+    content:
+    - GoFishCardHolo
+    - GoFishCardAcmeco
+    - GoFishCardIan
+    - GoFishCardChocolatedonut
+    - GoFishCardErtleader
+    - GoFishCardRuntime
+    - GoFishCardOrange
+    - GoFishCardGrey
+    - GoFishCardMoproach
+    - GoFishCardNukiemedic
+    - GoFishCardSpacelizard
+    - GoFishCardGrape
+    - GoFishCardGauze
+    - GoFishCardMime
+    - GoFishCardCarp
+    - GoFishCardSpessman
+    - GoFishCardPuppy
+    - GoFishCardAppledonut
+    - GoFishCardErtmedic
+    - GoFishCardFloppa
+    - GoFishCardApple
+    - GoFishCardWhite
+    - GoFishCardMothroach
+    - GoFishCardNukiejuggernaut
+    - GoFishCardLizard
+    - GoFishCardSmitecranberry
+    - GoFishCardBruisepack
+    - GoFishCardPassenger
+    - GoFishCardMagic
+    - GoFishCardDromedaryco
+    - GoFishCardLisa
+    - GoFishCardPinkdonut
+    - GoFishCardErtsecurity
+    - GoFishCardBingus
+    - GoFishCardGrapes
+    - GoFishCardBrown
+    - GoFishCardDeathshead
+    - GoFishCardNukieelite
+    - GoFishCardDrazil
+    - GoFishCardSpacecola
+    - GoFishCardBloodbag
+    - GoFishCardClown
+    - GoFishCardRainbowcarp
+    - GoFishCardNomads
+    - GoFishCardOldian
+    - GoFishCardBungodonut
+    - GoFishCardErtengineer
+    - GoFishCardException
+    - GoFishCardBanana
+    - GoFishCardReal
+    - GoFishCardRosy
+    - GoFishCardNukieoperative
+    - GoFishCardRainbowlizard
+    - GoFishCardFourteenloko
+    - GoFishCardOintment
+    - GoFishCardSkeleton
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardHolo
+  components:
+  - type: Card
+    name: gofish-card-holo
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: holo
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardAcmeco
+  components:
+  - type: Card
+    name: gofish-card-acmeco
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: acmeco
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardIan
+  components:
+  - type: Card
+    name: gofish-card-ian
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: ian
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardChocolatedonut
+  components:
+  - type: Card
+    name: gofish-card-chocolatedonut
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: chocolatedonut
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardErtleader
+  components:
+  - type: Card
+    name: gofish-card-ertleader
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: ertleader
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardRuntime
+  components:
+  - type: Card
+    name: gofish-card-runtime
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: runtime
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardOrange
+  components:
+  - type: Card
+    name: gofish-card-orange
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: orange
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardGrey
+  components:
+  - type: Card
+    name: gofish-card-grey
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: grey
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardMoproach
+  components:
+  - type: Card
+    name: gofish-card-moproach
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: moproach
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardNukiemedic
+  components:
+  - type: Card
+    name: gofish-card-nukiemedic
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: nukiemedic
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardSpacelizard
+  components:
+  - type: Card
+    name: gofish-card-spacelizard
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: spacelizard
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardGrape
+  components:
+  - type: Card
+    name: gofish-card-grape
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: grape
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardGauze
+  components:
+  - type: Card
+    name: gofish-card-gauze
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: gauze
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardMime
+  components:
+  - type: Card
+    name: gofish-card-mime
+  - type: Sprite
+    layers:
+    - state: background_blue
+    - state: mime
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardCarp
+  components:
+  - type: Card
+    name: gofish-card-carp
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: carp
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardSpessman
+  components:
+  - type: Card
+    name: gofish-card-spessman
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: spessman
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardPuppy
+  components:
+  - type: Card
+    name: gofish-card-puppy
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: puppy
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardAppledonut
+  components:
+  - type: Card
+    name: gofish-card-appledonut
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: appledonut
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardErtmedic
+  components:
+  - type: Card
+    name: gofish-card-ertmedic
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: ertmedic
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardFloppa
+  components:
+  - type: Card
+    name: gofish-card-floppa
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: floppa
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardApple
+  components:
+  - type: Card
+    name: gofish-card-apple
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: apple
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardWhite
+  components:
+  - type: Card
+    name: gofish-card-white
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: white
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardMothroach
+  components:
+  - type: Card
+    name: gofish-card-mothroach
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: mothroach
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardNukiejuggernaut
+  components:
+  - type: Card
+    name: gofish-card-nukiejuggernaut
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: nukiejuggernaut
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardLizard
+  components:
+  - type: Card
+    name: gofish-card-lizard
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: lizard
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardSmitecranberry
+  components:
+  - type: Card
+    name: gofish-card-smitecranberry
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: smitecranberry
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardBruisepack
+  components:
+  - type: Card
+    name: gofish-card-bruisepack
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: bruisepack
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardPassenger
+  components:
+  - type: Card
+    name: gofish-card-passenger
+  - type: Sprite
+    layers:
+    - state: background_green
+    - state: passenger
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardMagic
+  components:
+  - type: Card
+    name: gofish-card-magic
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: magic
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardDromedaryco
+  components:
+  - type: Card
+    name: gofish-card-dromedaryco
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: dromedaryco
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardLisa
+  components:
+  - type: Card
+    name: gofish-card-lisa
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: lisa
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardPinkdonut
+  components:
+  - type: Card
+    name: gofish-card-pinkdonut
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: pinkdonut
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardErtsecurity
+  components:
+  - type: Card
+    name: gofish-card-ertsecurity
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: ertsecurity
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardBingus
+  components:
+  - type: Card
+    name: gofish-card-bingus
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: bingus
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardGrapes
+  components:
+  - type: Card
+    name: gofish-card-grapes
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: grapes
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardBrown
+  components:
+  - type: Card
+    name: gofish-card-brown
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: brown
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardDeathshead
+  components:
+  - type: Card
+    name: gofish-card-deathshead
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: deathshead
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardNukieelite
+  components:
+  - type: Card
+    name: gofish-card-nukieelite
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: nukieelite
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardDrazil
+  components:
+  - type: Card
+    name: gofish-card-drazil
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: drazil
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardSpacecola
+  components:
+  - type: Card
+    name: gofish-card-spacecola
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: spacecola
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardBloodbag
+  components:
+  - type: Card
+    name: gofish-card-bloodbag
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: bloodbag
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardClown
+  components:
+  - type: Card
+    name: gofish-card-clown
+  - type: Sprite
+    layers:
+    - state: background_red
+    - state: clown
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardRainbowcarp
+  components:
+  - type: Card
+    name: gofish-card-rainbowcarp
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: rainbowcarp
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardNomads
+  components:
+  - type: Card
+    name: gofish-card-nomads
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: nomads
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardOldian
+  components:
+  - type: Card
+    name: gofish-card-oldian
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: oldian
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardBungodonut
+  components:
+  - type: Card
+    name: gofish-card-bungodonut
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: bungodonut
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardErtengineer
+  components:
+  - type: Card
+    name: gofish-card-ertengineer
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: ertengineer
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardException
+  components:
+  - type: Card
+    name: gofish-card-exception
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: exception
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardBanana
+  components:
+  - type: Card
+    name: gofish-card-banana
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: banana
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardReal
+  components:
+  - type: Card
+    name: gofish-card-real
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: real
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardRosy
+  components:
+  - type: Card
+    name: gofish-card-rosy
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: rosy
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardNukieoperative
+  components:
+  - type: Card
+    name: gofish-card-nukieoperative
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: nukieoperative
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardRainbowlizard
+  components:
+  - type: Card
+    name: gofish-card-rainbowlizard
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: rainbowlizard
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardFourteenloko
+  components:
+  - type: Card
+    name: gofish-card-fourteenloko
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: fourteenloko
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardOintment
+  components:
+  - type: Card
+    name: gofish-card-ointment
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: ointment
+
+- type: entity
+  parent: GoFishCardBase
+  id: GoFishCardSkeleton
+  components:
+  - type: Card
+    name: gofish-card-skeleton
+  - type: Sprite
+    layers:
+    - state: background_yellow
+    - state: skeleton

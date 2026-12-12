@@ -1,0 +1,17 @@
+ent-MachineAdvancedNodeScanner = покращений сканер вузлів
+    .desc = Під’єднайте до аналізатора артефактів, щоб записувати спрацювання вузлів і підвищити точність досліджень.
+ent-AdvancedNodeScannerMachineCircuitboard = плата покращеного сканера вузлів
+    .desc = Машинна плата для побудови покращеного сканера вузлів.
+guide-entry-advancednodescanner = Покращений сканер вузлів
+advanced-node-scanner-sender = Дані сканера вузлів
+advanced-node-scanner-sender-desc = З’єднує покращений сканер вузлів з аналізатором артефактів.
+advanced-node-scanner-receiver = Сканер вузлів
+advanced-node-scanner-receiver-desc = Приймає дані покращеного сканера вузлів.
+advanced-node-history = Історія спроб
+advanced-node-live = До завершення спроби — { $seconds } с
+advanced-node-waiting = Сканер готовий. Очікування спрацювання вузлів.
+advanced-node-success = Відкрито вузол { $node }
+advanced-node-failure = Жодного вузла не відкрито
+advanced-node-attempt = { $time } · { $nodes } → { $result }
+advanced-node-artifexium = артіфексій
+advanced-node-bonus = Бонус сканера +{ $points }

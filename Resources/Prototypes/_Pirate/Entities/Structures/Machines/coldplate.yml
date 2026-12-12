@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from Impstation #4592.
+# cools an entity or solution placed on it
+- type: entity
+  parent: ChemistryHotplate
+  id: ChemistryColdplate
+  name: coldplate
+  description: "The descendent of the icebox, our newest invention in beaker cooling technology: the coldplate!"
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/coldplate.rsi
+  - type: SolutionHeater
+    heatPerSecond: -80 # make things cold by adding a negative heat value, obviously. half the value of a hotplate
+    minTemperature: 273.15 # freezing point of water. nanotrasen doesn't want you to know that the coldplate is just a box with an ice cube in it
+  - type: Machine
+    board: ColdplateMachineCircuitboard
+
+- type: entity
+  parent: HotplateMachineCircuitboard
+  id: ColdplateMachineCircuitboard
+  name: coldplate machine board
+  description: A circuit board for a coldplate. Use a screwdriver to switch to heating.
+  components:
+  - type: MachineBoard
+    prototype: ChemistryColdplate
+  - type: Construction
+    node: coldplate
+
+- type: latheRecipe
+  parent: [ BaseCircuitboardRecipe, BaseMedicalMachineRecipeCategory ]
+  id: ColdplateMachineCircuitboard
+  icon:
+    sprite: _Pirate/Structures/Machines/coldplate.rsi
+    state: icon
+  result: ColdplateMachineCircuitboard
+
+- type: constructionGraph
+  id: ChemPlateBoard
+  start: hotplate
+  graph:
+  - node: hotplate # hotplate board deconstructs into a coldplate board
+    entity: HotplateMachineCircuitboard
+    edges:
+    - to: coldplate
+      steps:
+      - tool: Screwing
+        doAfter: 2
+  - node: coldplate # coldplate board deconstructs into a hotplate board
+    entity: ColdplateMachineCircuitboard
+    edges:
+    - to: hotplate
+      steps:
+      - tool: Screwing
+        doAfter: 2

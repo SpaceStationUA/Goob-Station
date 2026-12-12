@@ -392,7 +392,8 @@ public sealed partial class SupermatterComponent : Component
         {Gas.Nitrium, 0f }, // EE Compatibility
         {Gas.BZ, 0f}, // Assmos - /tg/ gases
         {Gas.Healium, 0f}, // Assmos - /tg/ gases
-        {Gas.Pluoxium, 0f} // Assmos - /tg/ gases
+        {Gas.Pluoxium, 0f}, // Assmos - /tg/ gases
+        {Gas.Fungalin, 0f}, // Pirate
     };
 
     /// <summary>
@@ -413,6 +414,7 @@ public sealed partial class SupermatterComponent : Component
         [Gas.BZ] = (TransmitModifier: 0f, HeatPenalty: 5f, PowerMixRatio: 1f, AngerValue: 3f), // Assmos - /tg/ gases
         [Gas.Healium] = (TransmitModifier: 2.4f, HeatPenalty: 4f, PowerMixRatio: 1f, AngerValue: -5f), // Assmos - /tg/ gases
         [Gas.Pluoxium] = (TransmitModifier: 0f, HeatPenalty: -2.5f, PowerMixRatio: -1f, AngerValue: -3f), // Assmos - /tg/ gases
+        [Gas.Fungalin] = (TransmitModifier: 0f, HeatPenalty: 0f, PowerMixRatio: 0f, AngerValue: 0f), // Pirate
     };
 
     #endregion SM Gas

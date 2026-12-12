@@ -45,6 +45,12 @@ public sealed class VentCrittersRule : StationEventSystem<VentCrittersRuleCompon
             return;
         }
 
+        if (comp.SingleNest) // Pirate
+        {
+            base.Added(uid, comp, gameRule, args);
+            return;
+        }
+
         var mapCoords = _transform.ToMapCoordinates(coords);
         if (!_navMap.TryGetNearestBeacon(mapCoords, out var beacon, out _))
             return;
@@ -65,7 +71,7 @@ public sealed class VentCrittersRule : StationEventSystem<VentCrittersRuleCompon
         var players = _antag.GetTotalPlayerCount(_player.Sessions);
         var min = comp.Min * players / comp.PlayerRatio;
         var max = Math.Max(comp.Max * players / comp.PlayerRatio, min); // Goob - Fix (min above max)
-        var count = Math.Max(RobustRandom.Next(min, max), 1);
+        var count = comp.SingleNest ? 1 : Math.Max(RobustRandom.Next(min, max), 1); // Pirate
         Log.Info($"Spawning {count} critters for {ToPrettyString(uid):rule}");
         for (int i = 0; i < count; i++)
         {

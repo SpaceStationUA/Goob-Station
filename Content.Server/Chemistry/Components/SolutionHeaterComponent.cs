@@ -10,4 +10,8 @@ public sealed partial class SolutionHeaterComponent : Component
     /// </summary>
     [DataField, ViewVariables(VVAccess.ReadWrite)]
     public float HeatPerSecond;
+
+    // Pirate - a coldplate stops cooling at its set point.
+    [DataField]
+    public float? MinTemperature;
 }

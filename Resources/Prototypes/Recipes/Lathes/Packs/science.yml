@@ -90,6 +90,7 @@
   - APECircuitboard
   - ArtifactAnalyzerMachineCircuitboard
   - ArtifactCrusherMachineCircuitboard
+  - AdvancedNodeScannerMachineCircuitboard # Pirate
 
 - type: latheRecipePack
   id: CameraBoards

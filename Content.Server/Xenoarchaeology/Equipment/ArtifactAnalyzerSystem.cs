@@ -5,6 +5,7 @@ using Content.Shared.Xenoarchaeology.Equipment;
 using Content.Shared.Xenoarchaeology.Equipment.Components;
 using Content.Shared._Pirate.Xenoarchaeology.Systems; // Pirate - glimmer/artifact interaction
 using Robust.Shared.Audio.Systems;
+using Content.Shared._Pirate.Xenoarchaeology; // Pirate - advanced node scanner
 
 namespace Content.Server.Xenoarchaeology.Equipment;
 
@@ -13,6 +14,7 @@ public sealed class ArtifactAnalyzerSystem : SharedArtifactAnalyzerSystem
 {
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private readonly AdvancedNodeScannerSystem _scanner = default!; // Pirate
     [Dependency] private readonly ResearchSystem _research = default!;
     [Dependency] private readonly XenoArtifactSystem _xenoArtifact = default!;
 
@@ -43,6 +45,8 @@ public sealed class ArtifactAnalyzerSystem : SharedArtifactAnalyzerSystem
         // 4-16-25: It's a sad day when a scientist makes negative 5k research
         if (sumResearch <= 0)
             return;
+
+        sumResearch = _scanner.ApplyBonus(ent.Comp, sumResearch); // Pirate - advanced node scanner
 
         // Pirate - Begin: glimmer/artifact interactions
         var ev = new GetGlimmerModifiedResearchEvent(sumResearch, updateGlimmer: true);

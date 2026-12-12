@@ -1,0 +1,64 @@
+# Delta-V, PR 6027.
+
+- type: entity
+  parent: ActionPolymorphJaunt
+  id: ActionPolymorphJauntGnome
+  name: Ethereal Jaunt
+  description: Jump into the Etherial plane for just a moment.
+  components:
+  - type: Magic
+    requiresClothes: false
+    requiresSpeech: false
+  - type: Action
+    useDelay: 22
+    icon:
+      sprite: Objects/Magic/magicactions.rsi
+      state: jaunt
+  - type: InstantAction
+    event: !type:PolymorphActionEvent
+      protoId: GnomeMorph
+
+- type: entity
+  name: jaunt
+  parent: BaseMobJaunt # Pirate: EtherealJaunt adds wizard-only effects.
+  id: GnomeJaunt
+  suffix: Gnome
+  components:
+  - type: Sprite
+    sprite: Mobs/Ghosts/ghost_human.rsi
+    color: "#60f766"
+    layers:
+    - state: animated
+      shader: unshaded
+    noRot: true
+    overrideContainerOcclusion: true
+    drawdepth: Ghosts
+    scale: 0.5, 0.5
+  - type: MovementSpeedModifier
+    baseSprintSpeed: 6.5
+    baseWalkSpeed: 4
+
+- type: polymorph
+  id: GnomeMorph
+  configuration:
+    entity: GnomeJaunt
+    cooldown: 20
+    forced: true
+    duration: 2
+    polymorphSound: /Audio/_Pirate/Voice/Gnome/gnomelaugh.ogg
+    inventory: Drop # drop items in hands when jaunting
+
+- type: entity
+  parent: BasePsionicAction
+  id: ActionPsionicInvisibility
+  name: Psionic Invisibility
+  description: Render yourself invisible to any entity that could potentially be psychic. Borgs, animals, and so on are not affected.
+  components:
+  - type: Action
+    icon:
+      sprite: _Pirate/_DV/Interface/Actions/actions_psionics.rsi
+      state: invisibility
+    useDelay: 120
+    checkCanInteract: false
+  - type: InstantAction
+    event: !type:PsionicInvisibilityPowerActionEvent

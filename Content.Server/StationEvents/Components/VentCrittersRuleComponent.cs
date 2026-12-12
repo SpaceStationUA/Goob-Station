@@ -49,4 +49,8 @@ public sealed partial class VentCrittersRuleComponent : Component
     /// </summary>
     [DataField]
     public int PlayerRatio = 25;
+
+    // Pirate: a single nest occupies one vent and uses the event's own announcement.
+    [DataField]
+    public bool SingleNest;
 }

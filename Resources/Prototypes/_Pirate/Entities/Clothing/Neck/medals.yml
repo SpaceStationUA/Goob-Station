@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: Impstation contributors
+# SPDX-FileCopyrightText: 2025 Moffstation
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
+
+- type: entity
+  abstract: true
+  parent: ClothingNeckBase
+  id: ClothingMedalBase
+  components:
+  - type: CrewMedal
+  - type: AccessReader
+    access: [[ "Command" ]]
+  - type: ActivatableUIRequiresAccess
+    popupMessage: crew-medal-command-only
+  - type: ActivatableUI
+    key: enum.CrewMedalUiKey.Key
+    inHandsOnly: true
+  - type: UserInterface
+    interfaces:
+      enum.CrewMedalUiKey.Key:
+        type: CrewMedalBoundUserInterface

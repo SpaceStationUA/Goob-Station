@@ -1,0 +1,15 @@
+ent-StatusDisplay = інформаційне табло
+    .desc = Показує повідомлення командування, час зміни, рівень загрози або час до прибуття шатла.
+ent-StatusDisplayShuttle = табло прибуття
+    .desc = Показує час до прибуття або відправлення шатла прибуття.
+status-display-time = ЧАС
+status-display-settings = Керування настінними табло
+status-display-content-Text = Оголошення
+status-display-content-CurrentTime = Час зміни
+status-display-content-EstimatedTimeOfArrival = Відлік до шатла
+status-display-content-AlertLevel = Рівень загрози
+status-display-first = Перший рядок
+status-display-second = Другий рядок
+status-display-border = Кольорова рамка рівня загрози
+status-display-apply = Оновити табло станції
+status-display-invalid = Дозволено два рядки до { $limit } символів кожен.

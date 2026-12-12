@@ -5,6 +5,7 @@ using Content.Shared.Placeable;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Xenoarchaeology.Artifact.Components;
 using Content.Shared.Xenoarchaeology.Equipment.Components;
+using Content.Shared._Pirate.Xenoarchaeology; // Pirate - advanced node scanner
 
 namespace Content.Shared.Xenoarchaeology.Equipment;
 
@@ -95,6 +96,14 @@ public abstract class SharedArtifactAnalyzerSystem : EntitySystem
 
     private void OnLinkAttemptAnalyzer(Entity<ArtifactAnalyzerComponent> ent, ref LinkAttemptEvent args)
     {
+        // Pirate - the scanner has a separate port from the analysis console.
+        if (args.SinkPort == AdvancedNodeScannerComponent.SinkPort)
+        {
+            if (!HasComp<AdvancedNodeScannerComponent>(args.Source))
+                args.Cancel();
+            return;
+        }
+
         if (ent.Comp.Console != null)
             args.Cancel(); // can only link to one device at a time
     }

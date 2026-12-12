@@ -8,6 +8,11 @@
   save: false
   abstract: true
   components:
+  - type: Eye # Pirate: non-psionic observers can see an invisible gnome.
+    visMask:
+    - Normal
+    - PsionicInvisibility
+  - type: FirePatter # Pirate
   - type: VoiceChatEffect # Goobstation - Voice chat
     effect: Robot
   #region Pirate: silicon skills

@@ -1,5 +1,5 @@
 - type: entity
-  parent: ClothingNeckBase
+  parent: ClothingMedalBase # Pirate
   id: ClothingNeckMimemedal
   name: medal of mimery
   description: Given to crewmates who display excellent mimery.

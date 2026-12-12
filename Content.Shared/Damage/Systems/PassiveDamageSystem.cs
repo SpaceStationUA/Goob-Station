@@ -2,11 +2,13 @@ using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Damage.Components;
 using Content.Shared.Mobs.Components;
 using Robust.Shared.Timing;
+using Robust.Shared.Containers; // Pirate
 
 namespace Content.Shared.Damage.Systems;
 
 public sealed class PassiveDamageSystem : EntitySystem
 {
+    [Dependency] private readonly SharedContainerSystem _containers = default!; // Pirate
     [Dependency] private readonly DamageableSystem _damageable = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
 
@@ -41,6 +43,9 @@ public sealed class PassiveDamageSystem : EntitySystem
 
             // Set the next time they can take damage
             comp.NextDamage = curTime + TimeSpan.FromSeconds(1f);
+
+            if (comp.PauseWhenStored && _containers.IsEntityInContainer(uid)) // Pirate
+                continue;
 
             // Goobstation
             if (comp.AllowedStates == null || !TryComp<MobStateComponent>(uid, out var mobState))

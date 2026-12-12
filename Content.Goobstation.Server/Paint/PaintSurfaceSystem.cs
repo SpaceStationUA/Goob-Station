@@ -1,5 +1,6 @@
 using Content.Goobstation.Shared.Paint;
 using Content.Shared._Pirate.Crayon; // Pirate: novice crayon protection
+using Content.Shared._Pirate.Paint; // Pirate: collaborative canvases
 using Content.Shared._Pirate.PersistentText; // Pirate: diary ownership
 using Content.Shared.Charges.Components;
 using Content.Shared.Charges.Systems;
@@ -8,6 +9,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Paper; // Pirate: diary ownership
 using Content.Shared.Popups;
+using Robust.Shared.Player; // Pirate: collaborative canvases
 
 namespace Content.Goobstation.Server.Paint;
 
@@ -32,6 +34,8 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
         base.Initialize();
 
         SubscribeLocalEvent<PaintSurfaceComponent, BoundUIClosedEvent>(OnUiClosed);
+        SubscribeLocalEvent<PaintSurfaceComponent, BoundUIOpenedEvent>(OnSessionOpened); // Pirate
+        SubscribeLocalEvent<PlayerDetachedEvent>(OnArtistDetached); // Pirate
         SubscribeLocalEvent<PaintSurfaceComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
 
@@ -41,12 +45,14 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
                 subs.Event<PaintStrokeMessage>(OnStroke);
                 subs.Event<PaintUndoMessage>(OnUndo);
                 subs.Event<PaintFinishMessage>(OnFinish);
+                subs.Event<PaintSessionMessage>(OnSessionAction); // Pirate
             });
     }
 
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
     {
         _rate.Clear();
+        _sessions.Clear(); // Pirate
     }
 
     private bool CheckRate(EntityUid user)
@@ -113,17 +119,12 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
         }
 
         var key = (ent.Owner, user);
-        var step = GetUndoStep(key, args.StrokeId);
         var color = GetToolColor(tool, args.Color);
-        var changed = ApplyStroke(ent,
-            args.Points,
-            args.Shape,
-            args.BrushSize,
-            args.Style,
-            args.Sequence,
-            color,
-            args.Erase,
-            step.Changes);
+        // Pirate: keep tool validation, charge usage and logging common to both modes.
+        var changed = _sessions.TryGetValue(ent.Owner, out var session)
+            ? StrokeLayer(ent, session, user, args, color)
+            : ApplyStroke(ent, args.Points, args.Shape, args.BrushSize, args.Style,
+                args.Sequence, color, args.Erase, GetUndoStep(key, args.StrokeId).Changes);
 
         if (changed == 0)
             return;
@@ -169,7 +170,17 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
     private void OnUndo(Entity<PaintSurfaceComponent> ent, ref PaintUndoMessage args)
     {
         var user = args.Actor;
-        if (ent.Comp.Finished || !CheckRate(user) || !_undo.TryGetValue((ent.Owner, user), out var steps))
+        if (ent.Comp.Finished || !CheckRate(user))
+            return;
+
+        // Pirate: restore only the artist's layer, leaving any overlying work intact.
+        if (_sessions.TryGetValue(ent.Owner, out var session))
+        {
+            UndoLayer(ent, session, user);
+            return;
+        }
+
+        if (!_undo.TryGetValue((ent.Owner, user), out var steps))
             return;
 
         while (steps.Count > 0)
@@ -190,6 +201,11 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
         if (!ent.Comp.AllowFinish || ent.Comp.Finished || ent.Comp.Image is not { } image || !CheckRate(user) || !TryGetActiveTool(user, out _)) // Pirate: paper drawings
             return;
 
+        // Pirate: collaborators cannot sign and lock the host's canvas.
+        if (_sessions.TryGetValue(ent.Owner, out var session) &&
+            (session.Host != GetNetEntity(user) || !_ui.IsUiOpen(ent.Owner, PaintUiKey.Key, user)))
+            return;
+
         var title = args.Title.Trim();
         if (title.Length > PaintFinishMessage.MaxTitleLength)
             title = title[..PaintFinishMessage.MaxTitleLength];
@@ -198,7 +214,7 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
             title = Loc.GetString("paint-untitled");
 
         FlushLog(ent, user);
-        SetFinished(ent, title, Identity.Name(user, EntityManager), "paint-finished-name");
+        SetFinished(ent, title, session?.Artists() ?? Identity.Name(user, EntityManager), "paint-finished-name"); // Pirate
         _popup.PopupEntity(Loc.GetString("paint-finished-popup", ("title", title)), user, user);
         _paintLog.LogFinished(ent.Owner, user, title, image);
     }
@@ -211,6 +227,7 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
         Dirty(ent);
 
         ClearUndo(ent.Owner);
+        EndSession(ent.Owner); // Pirate
         _metaData.SetEntityName(ent.Owner, Loc.GetString(nameFormat, ("title", title)));
     }
 
@@ -220,6 +237,7 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
             return false;
 
         ClearUndo(ent.Owner);
+        EndSession(ent.Owner); // Pirate
         return true;
     }
 
@@ -266,10 +284,12 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
 
         FlushLog((uid, component), args.Actor);
         _undo.Remove((uid, args.Actor));
+        CloseSessionMember(uid, args.Actor); // Pirate
     }
 
     private void OnShutdown(Entity<PaintSurfaceComponent> ent, ref ComponentShutdown args)
     {
+        _sessions.Remove(ent.Owner); // Pirate
         var users = new List<EntityUid>();
         foreach (var (surface, user) in _unlogged.Keys)
         {

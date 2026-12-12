@@ -117,6 +117,7 @@ public sealed partial class AnalysisConsoleMenu : FancyWindow
             _extractionSum += pointValue; // Pirate
         }
 
+        ApplyScannerBonus(extractionMessage); // Pirate - advanced node scanner
         if (count == 0)
             extractionMessage.AddMarkupOrThrow(Loc.GetString("analysis-console-extract-none"));
 
@@ -142,6 +143,7 @@ public sealed partial class AnalysisConsoleMenu : FancyWindow
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        UpdateScanner(); // Pirate - advanced node scanner
 
         if (_hideExtractInfoIn == null || _timing.CurTime + _meta.GetPauseTime(_owner) < _hideExtractInfoIn)
             return;

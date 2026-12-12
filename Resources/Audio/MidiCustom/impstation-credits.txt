@@ -1,0 +1,20 @@
+Impstation Custom Instruments (impstation.sf2), unchanged from
+https://github.com/impstation/imp-station-14/blob/95948b573ae926cfb5a98498100d8f0d3d704fb8/Resources/Audio/MidiCustom/impstation.sf2
+
+The original credits are embedded in the SoundFont. Preset numbers below
+follow its preset headers. In particular, Talkbox uses bank 110, program 5.
+
+1. Thick Theremin by Nick Fox-Gieg, CC0 1.0
+   https://rkhive.com/rk-download/synth/theremin.zip
+2. Acoustic Drums by Guido Scognamiglio, CC0 1.0
+   https://rkhive.com/new/new_percussion/realacousticdrums_5.zip
+3. Hammond Organ by Aleksandr Bykov, CC BY 4.0
+   https://musical-artifacts.com/artifacts/1646
+4. Quieter pAI Synth by Zumorica and VeeNomine, CC BY-SA 3.0
+5. Talkbox (originally Wah) by MylesDG, CC BY 3.0
+   https://musical-artifacts.com/artifacts/8050
+
+https://creativecommons.org/publicdomain/zero/1.0/
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/licenses/by-sa/3.0/
+https://creativecommons.org/licenses/by/3.0/

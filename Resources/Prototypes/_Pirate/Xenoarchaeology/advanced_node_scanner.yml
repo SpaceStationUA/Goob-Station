@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+
+- type: entity
+  id: MachineAdvancedNodeScanner
+  parent: [ BaseMachinePowered, SmallConstructibleMachine ]
+  name: advanced node scanner
+  description: Provides additional information and features when linked to an adjacent artifact analyzer.
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _Pirate/Structures/Machines/advanced_node_scanner.rsi
+    layers:
+    - map: ["computerLayerBody"]
+      state: icon
+    - map: ["computerLayerScreen"]
+      state: unshaded
+      visible: false
+    - map: ["enum.AdvancedNodeScannerVisualLayers.Base"]
+      state: linked
+      visible: false
+  - type: Physics
+    bodyType: Static
+    canCollide: true
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.13,-0.28,0.1,0.58"
+        density: 75
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: Transform
+    anchored: true
+  - type: ApcPowerReceiver
+    powerLoad: 500
+    needsPower: true
+  - type: AdvancedNodeScanner
+    pointMultiplier: 1.05
+  - type: DeviceNetwork
+    deviceNetId: Wired
+    receiveFrequencyId: BasicDevice
+  - type: DeviceList
+  - type: DeviceLinkSource
+    range: 2
+    ports:
+      - AdvancedNodeScannerSender
+  - type: Machine
+    board: AdvancedNodeScannerMachineCircuitboard
+  - type: PointLight
+    radius: 1.5
+    energy: 1.6
+    color: "#b53ca1"
+  - type: GuideHelp
+    guides:
+    - AdvancedNodeScanner
+  - type: LitOnPowered
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        computerLayerScreen:
+          True: { visible: true, shader: unshaded }
+          False: { visible: false }
+      enum.AdvancedNodeScannerVisuals.Linked:
+        enum.AdvancedNodeScannerVisualLayers.Base:
+          True: { visible: true, shader: unshaded }
+          False: { visible: false }
+
+- type: entity
+  id: AdvancedNodeScannerMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: advanced node scanner machine board
+  description: A machine printed circuit board for an Advanced Node Scanner.
+  components:
+  - type: Sprite
+    state: science
+  - type: MachineBoard
+    prototype: MachineAdvancedNodeScanner
+    stackRequirements:
+      Manipulator: 3 # Pirate - no separate capacitor stock part
+      Cable: 2
+    componentRequirements:
+      NodeScanner:
+        amount: 1
+        defaultPrototype: NodeScanner
+
+- type: latheRecipe
+  parent: [ BaseCircuitboardRecipe, BaseResearchMachineRecipeCategory ]
+  id: AdvancedNodeScannerMachineCircuitboard
+  result: AdvancedNodeScannerMachineCircuitboard
+  icon: { sprite: _Pirate/Structures/Machines/advanced_node_scanner.rsi, state: display }
+
+- type: sourcePort
+  id: AdvancedNodeScannerSender
+  name: advanced-node-scanner-sender
+  description: advanced-node-scanner-sender-desc
+  defaultLinks: [ AdvancedNodeScannerReceiver ]
+
+- type: sinkPort
+  id: AdvancedNodeScannerReceiver
+  name: advanced-node-scanner-receiver
+  description: advanced-node-scanner-receiver-desc
+
+- type: guideEntry
+  id: AdvancedNodeScanner
+  name: guide-entry-advancednodescanner
+  text: "/ServerInfo/_Pirate/Guidebook/AdvancedNodeScanner.xml"

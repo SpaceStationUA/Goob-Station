@@ -11,6 +11,7 @@
     - id: FreeProber
     - id: GlimmerRevenantSpawn
     - id: GlimmerMiteSpawn
+    - id: GlimmerGnomeSpawn
     - id: GlimmerRandomSentience
     #- id: LockProbers
     - id: PsionicNosebleedEvent

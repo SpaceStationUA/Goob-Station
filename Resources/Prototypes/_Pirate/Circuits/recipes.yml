@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: latheRecipe
+  parent: BaseGoldCircuitboardRecipe
+  id: CircuitEditorConsoleCircuitboard
+  result: CircuitEditorConsoleCircuitboard
+
+- type: latheRecipe
+  id: Circuit
+  result: Circuit
+  materials:
+    Glass: 500
+    Steel: 200
+    Gold: 50
+
+- type: latheRecipe
+  id: CircuitHousing
+  result: CircuitHousing
+  materials:
+    Steel: 800
+    Plastic: 300
+    Glass: 200
+
+- type: latheRecipe
+  id: CircuitHousingPortable
+  result: CircuitHousingPortable
+  materials:
+    Steel: 600
+    Plastic: 500
+    Glass: 300
+    Gold: 150
+
+- type: latheRecipePack
+  id: CircuitHousingsStatic
+  recipes:
+  - CircuitHousing
+  - CircuitHousingPortable
+
+- type: latheRecipePack
+  id: IntegratedCircuitsStatic
+  recipes:
+  - Circuit
+  - CircuitEditorConsoleCircuitboard

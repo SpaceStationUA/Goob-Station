@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseStationEventShortDelay
+  id: GiantMushroomSpawnHorde
+  components:
+  - type: StationEvent
+    startAnnouncement: giant-mushroom-spawn-event
+    startAudio:
+      path: /Audio/Announcements/attention.ogg
+    earliestStart: 10
+    minimumPlayers: 15
+    weight: 3
+    duration: 5
+    maxDuration: 20
+    chaos:
+      Infestation: 10
+      Medical: 15
+    eventType: Maintenance
+    destruction: 1
+  - type: GameRule
+    chaosScore: 80
+  - type: VentCrittersRule
+    singleNest: true
+    table:
+      id: MomMushroom

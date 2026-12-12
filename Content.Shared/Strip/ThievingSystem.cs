@@ -34,17 +34,19 @@ public sealed partial class ThievingSystem : EntitySystem
 
     private void OnCompInit(Entity<ThievingComponent> entity, ref ComponentInit args)
     {
-        _alertsSystem.ShowAlert(entity.Owner, entity.Comp.StealthyAlertProtoId, 1);
+        if (entity.Comp.AllowStealthToggle) // Pirate
+            _alertsSystem.ShowAlert(entity.Owner, entity.Comp.StealthyAlertProtoId, 1);
     }
 
     private void OnCompRemoved(Entity<ThievingComponent> entity, ref ComponentRemove args)
     {
-        _alertsSystem.ClearAlert(entity.Owner, entity.Comp.StealthyAlertProtoId);
+        if (entity.Comp.AllowStealthToggle) // Pirate
+            _alertsSystem.ClearAlert(entity.Owner, entity.Comp.StealthyAlertProtoId);
     }
 
     private void OnToggleStealthy(Entity<ThievingComponent> ent, ref ToggleThievingEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !ent.Comp.AllowStealthToggle) // Pirate
             return;
 
         ent.Comp.Stealthy = !ent.Comp.Stealthy;

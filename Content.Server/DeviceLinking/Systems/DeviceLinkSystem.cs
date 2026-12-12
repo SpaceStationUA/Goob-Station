@@ -46,6 +46,13 @@ public sealed class DeviceLinkSystem : SharedDeviceLinkSystem
         }
     }
 
+    // Pirate: initialize a circuit link without retriggering other sinks on the same output.
+    internal void InvokeNewLink(NewLinkEvent link, NetworkPayload data)
+    {
+        if (TryComp<DeviceLinkSourceComponent>(link.Source, out var source))
+            InvokeDirect((link.Source, source), link.Sink, link.SourcePort, link.SinkPort, data);
+    }
+
     /// <summary>
     /// Raises an event on or sends a network packet directly to a sink from a source.
     /// </summary>

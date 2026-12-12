@@ -1,0 +1,47 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+<controls:FancyWindow xmlns="https://spacestation14.io"
+        xmlns:controls="using:Content.Client.UserInterface.Controls"
+        xmlns:gfx="using:Robust.Client.Graphics"
+        MinSize="670 480" SetSize="950 700"
+        Title="{Loc 'circuit-editor-title'}">
+    <BoxContainer Orientation="Vertical">
+        <PanelContainer>
+            <PanelContainer.PanelOverride>
+                <gfx:StyleBoxFlat BackgroundColor="#1B1B1B"/>
+            </PanelContainer.PanelOverride>
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Align="Center" Margin="4">
+                <controls:ConfirmButton Name="ClearButton" Text="{Loc 'circuit-editor-clear'}" Disabled="True"/>
+                <controls:ConfirmButton Name="ImportButton" Text="{Loc 'circuit-editor-import'}"/>
+                <Button Name="ExportButton" Text="{Loc 'circuit-editor-export'}" Disabled="True"/>
+            </BoxContainer>
+        </PanelContainer>
+        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
+            <ScrollContainer MinWidth="160" VerticalExpand="True">
+                <PanelContainer>
+                    <PanelContainer.PanelOverride>
+                        <gfx:StyleBoxFlat BackgroundColor="#333333"/>
+                    </PanelContainer.PanelOverride>
+                    <BoxContainer Name="NewGatesContainer" Orientation="Vertical"/>
+                </PanelContainer>
+            </ScrollContainer>
+            <BoxContainer Name="InputPortsContainer" Orientation="Vertical" VerticalExpand="True" Align="Center"/>
+            <ScrollContainer Name="GatesScroll" HorizontalExpand="True" VerticalExpand="True">
+                <PanelContainer Name="GatesPanel" MinSize="1120 1120">
+                    <LayoutContainer Name="GatesContainer"/>
+                </PanelContainer>
+            </ScrollContainer>
+            <BoxContainer Name="OutputPortsContainer" Orientation="Vertical" VerticalExpand="True" Align="Center"/>
+        </BoxContainer>
+        <PanelContainer>
+            <PanelContainer.PanelOverride>
+                <gfx:StyleBoxFlat BackgroundColor="#1B1B1B"/>
+            </PanelContainer.PanelOverride>
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
+                <Label Name="GateCountLabel" Text="{Loc 'circuit-editor-empty'}" Align="Center" HorizontalExpand="True" Margin="4"/>
+            </BoxContainer>
+        </PanelContainer>
+    </BoxContainer>
+</controls:FancyWindow>

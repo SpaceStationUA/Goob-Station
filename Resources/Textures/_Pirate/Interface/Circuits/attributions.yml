@@ -1,0 +1,4 @@
+- files: ["circuits_grid.png", "circuits_input_pin.png", "circuits_output_pin.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Trauma Station contributors"
+  source: "https://github.com/Trauma-Station/Trauma-Station/tree/679229790fc52eb721e052716f271101245babfc/Resources/Textures/_Factory/Interface"

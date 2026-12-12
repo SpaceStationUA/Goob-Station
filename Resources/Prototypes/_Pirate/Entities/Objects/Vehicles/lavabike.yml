@@ -4,6 +4,7 @@
   name: lavabike
   description: This monster will help you to conquer lavaland. Very safe.
   components:
+  - type: Hitch
   - type: MovementIgnoreGravity
   - type: MovementAlwaysTouching
   - type: CanMoveInAir

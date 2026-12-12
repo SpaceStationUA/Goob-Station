@@ -176,6 +176,9 @@ public sealed partial class PhotocopierSystem : EntitySystem
 
     private bool IsBlank(EntityUid uid)
     {
+        if (_paint.HasActiveSession(uid)) // Pirate: preserve hidden layers.
+            return false;
+
         if (!TryComp<PaintSurfaceComponent>(uid, out var surface) || surface.Finished || surface.Image is not { } image)
             return false;
 

@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseGameRule
+  id: SpyRuleRoundstart
+  components:
+  - type: AntagPlayerEffects
+    packages:
+    - TraitorSkills
+  - type: SpyRule
+  - type: Store
+    categories:
+    - UplinkWeaponry
+    - UplinkExplosives
+    - UplinkWearables
+    - UplinkChemicals
+    - UplinkDeception
+    - UplinkDisruption
+    - UplinkImplants
+    - UplinkAllies
+    currencyWhitelist:
+    - Telecrystal
+    balance:
+      Telecrystal: 0
+  - type: GameRule
+    minPlayers: 15
+  - type: AntagSelection
+    agentName: spy-round-end-agent-name
+    selectionTime: IntraPlayerSpawn
+    definitions:
+    - prefRoles: [ Spy ]
+      min: 2
+      max: 8
+      playerRatio: 7
+      lateJoinAdditional: true
+      blacklist:
+        components:
+        - CommandStaff
+        - AntagImmune
+      mindRoles:
+      - MindRoleSpy
+  - type: AntagObjectives
+    objectives:
+    - SpyRandomObjective
+    - SpyRandomObjective
+    - SpyRandomObjective
+  - type: AntagRandomObjectives
+    maxDifficulty: 10
+    sets:
+    - groups: SpyObjectiveGroups
+      maxPicks: 1
+
+- type: gamePreset
+  id: Spies
+  alias:
+  - spy
+  - spies
+  name: spies-title
+  description: spies-description
+  showInVote: false
+  rules:
+  - BasicRoundstartVariation
+  - BasicStationEventScheduler
+  - AntagStationEventScheduler
+  - MeteorSwarmScheduler
+  - SpaceTrafficControlEventScheduler
+  - GlimmerEventScheduler
+  - SubGamemodesRule
+  - SpyRuleRoundstart

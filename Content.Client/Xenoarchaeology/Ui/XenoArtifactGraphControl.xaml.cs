@@ -24,6 +24,7 @@ public sealed partial class XenoArtifactGraphControl : BoxContainer
     private Entity<XenoArtifactNodeComponent>? _hoveredNode;
 
     private readonly Font _font;
+    internal readonly HashSet<EntityUid> TriggeredNodes = new(); // Pirate - advanced node scanner
 
     public event Action<Entity<XenoArtifactNodeComponent>>? OnNodeSelected;
 
@@ -138,6 +139,10 @@ public sealed partial class XenoArtifactGraphControl : BoxContainer
                             color = UnlockableNodeColor;
                         }
                     }
+
+                    // Pirate - highlight the current or last attempt.
+                    if (TriggeredNodes.Contains(node.Owner))
+                        color = Color.Gold;
 
                     var pos = GetNodePos(node, ySpacing, segments, ref bottomLeft);
                     var hovered = (cursor - pos).LengthSquared() <= NodeRadius * NodeRadius;

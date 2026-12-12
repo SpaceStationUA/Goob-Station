@@ -2,7 +2,8 @@
 
 - type: entity
   parent: BaseWallmountMachine
-  id: Screen
+  id: BaseSimpleScreen # Pirate - local signal displays retain the classic renderer.
+  abstract: true
   name: screen
   description: Displays text or time.
   components:
@@ -36,9 +37,15 @@
     deviceNetId: Wireless
     receiveFrequencyId: ShuttleTimer
 
+# Pirate - upgrade screens already placed on station maps.
+- type: entity
+  parent: StatusDisplay
+  id: Screen
+  categories: [ HideSpawnMenu ]
+
 - type: entity
   id: ArrivalsShuttleTimer
-  parent: Screen
+  parent: StatusDisplayShuttle # Pirate
   name: arrivals screen
   description: Displays time of arrivals shuttle ETA.
   components:

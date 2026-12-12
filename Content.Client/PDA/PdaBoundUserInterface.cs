@@ -2,6 +2,7 @@
 
 using Content.Client.CartridgeLoader;
 using Content.Shared._Pirate.Reputation; // Pirate: traitor contracts.
+using Content.Shared._Pirate.Spy; // Pirate
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.PDA;
@@ -75,6 +76,9 @@ namespace Content.Client.PDA
                 SendMessage(new PdaLockUplinkMessage());
             };
 
+            // Pirate: this component is only replicated to spies or when rewards remain.
+            _menu.SpyUplinkButton.Visible = EntMan.HasComponent<SpyUplinkComponent>(Owner);
+            _menu.SpyUplinkButton.OnPressed += _ => SendMessage(new PdaShowSpyUplinkMessage());
             _menu.ContractsButton.OnPressed += _ => SendMessage(new PdaShowContractsMessage()); // Pirate: traitor contracts.
             _menu.OnThemeToggleRequested += parent => // Pirate: WebUI theme picker (its own view).
                 Content.Pirate.UIKit.PdaThemeHost.Toggle(parent, Owner);
@@ -110,6 +114,7 @@ namespace Content.Client.PDA
                 return;
             }
 
+            _menu.SpyUplinkButton.Visible = EntMan.HasComponent<SpyUplinkComponent>(Owner); // Pirate
             _menu.UpdateState(updateState);
         }
 

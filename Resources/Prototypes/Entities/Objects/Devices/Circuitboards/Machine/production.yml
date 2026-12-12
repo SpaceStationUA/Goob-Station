@@ -953,6 +953,10 @@
     stackRequirements:
       Manipulator: 2
       Glass: 1
+  - type: Construction # Pirate - reversible hotplate/coldplate board
+    deconstructionTarget: null
+    graph: ChemPlateBoard
+    node: hotplate
 
 - type: entity
   parent: BaseMachineCircuitboard

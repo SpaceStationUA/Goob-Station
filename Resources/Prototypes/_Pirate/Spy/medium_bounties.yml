@@ -1,0 +1,344 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: spyBounty
+  abstract: true
+  id: MediumBountyBase
+  difficulty: Medium
+  theftTime: 6
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: EnergyChemDispenser
+  jobBlacklist: [Chemist, ChiefMedicalOfficer]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [EnergyChemDispenser]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerScienceXenobiologyBounty
+  departmentBlacklist: [Science]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerScienceXenobiologyBounty]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerShuttleCargo
+  departmentBlacklist: [Cargo]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerShuttleCargo]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerShuttleMiningLavaland
+  departmentBlacklist: [Cargo]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerShuttleMiningLavaland]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerCargoOrders
+  departmentBlacklist: [Cargo]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerCargoOrders]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerCargoOrdersEngineering
+  departmentBlacklist: [Engineering]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerCargoOrdersEngineering]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerCargoOrdersMedical
+  departmentBlacklist: [Medical]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerCargoOrdersMedical]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerCargoOrdersScience
+  departmentBlacklist: [Science]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerCargoOrdersScience]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerCargoOrdersService
+  departmentBlacklist: [Service]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerCargoOrdersService]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerCargoBounty
+  departmentBlacklist: [Cargo]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerCargoBounty]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerSurveillanceCameraMonitor
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerSurveillanceCameraMonitor]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerAtmosMonitoring
+  jobBlacklist: [AtmosphericTechnician, ChiefEngineer]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerAtmosMonitoring]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerPowerMonitoring
+  departmentBlacklist: [Engineering]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerPowerMonitoring]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerCriminalRecords
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerCriminalRecords]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerStationRecords
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerStationRecords]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerCrewMonitoring
+  departmentBlacklist: [Medical]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerCrewMonitoring]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerResearchAndDevelopment
+  departmentBlacklist: [Science]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerResearchAndDevelopment]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerAnalysisConsole
+  departmentBlacklist: [Science]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerAnalysisConsole]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ComputerGeneticsConsole
+  jobBlacklist: [Geneticist, ResearchDirector]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ComputerGeneticsConsole, ComputerGeneticsConsoleEmpty]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ExosuitFabricator
+  departmentBlacklist: [Engineering]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ExosuitFabricator]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: EngineeringTechFab
+  departmentBlacklist: [Engineering]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [EngineeringTechFab]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: CargoTechFab
+  departmentBlacklist: [Cargo]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [CargoTechFab]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ScienceTechFab
+  departmentBlacklist: [Science]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ScienceTechFab]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ServiceTechFab
+  departmentBlacklist: [Service]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [ServiceTechFab]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: VendingMachineEngivend
+  departmentBlacklist: [Engineering]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [VendingMachineEngivend]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: VendingMachineMedical
+  departmentBlacklist: [Medical]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [VendingMachineMedical]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: VendingMachineRobotics
+  departmentBlacklist: [Science]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [VendingMachineRobotics]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: VendingMachineSalvage
+  jobBlacklist: [SalvageSpecialist, Quartermaster]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [VendingMachineSalvage]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: VendingMachineChemicals
+  jobBlacklist: [Chemist, ChiefMedicalOfficer]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [VendingMachineChemicals]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: Emitter
+  departmentBlacklist: [Engineering]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [Emitter]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: CargoTelepad
+  departmentBlacklist: [Cargo]
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [CargoTelepad]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: PlantRD
+  jobBlacklist: [ResearchDirector]
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: PlantRD
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: AnimalIan
+  jobBlacklist: [HeadOfPersonnel]
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: AnimalIan
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: AnimalRenault
+  departmentBlacklist: [Command]
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: AnimalRenault
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: AnimalShiva
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [MobSpiderShiva]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ForensicScanner
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: ForensicScanner
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: FlippoEngravedLighter
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: FlippoEngravedLighter
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ClothingOuterHardsuitVoidParamed
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: ClothingOuterHardsuitVoidParamed
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: FireAxe
+  jobBlacklist: [AtmosphericTechnician]
+  departmentBlacklist: [Command]
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: FireAxe
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ChiefEngineerToolBelt
+  jobBlacklist: [ChiefEngineer]
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: ChiefEngineerToolBelt
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: WantedListCartridge
+  selector: !type:SpyStealTargetBountySelectorEvent
+    stealTarget: WantedListCartridge
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: TelescopicBaton
+  departmentBlacklist: [Command]
+  selector: !type:SpyPrototypeBountySelectorEvent
+    protos: [TelescopicBaton]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ClothingEyesGlassesSecurity
+  selector: !type:SpyPrototypeBountySelectorEvent
+    protos: [ClothingEyesGlassesSecurity]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ClothingMaskGasSecurity
+  selector: !type:SpyPrototypeBountySelectorEvent
+    protos: [ClothingMaskGasSecurity]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ClothingHandsGlovesSecurity
+  selector: !type:SpyPrototypeBountySelectorEvent
+    protos: [ClothingHandsGlovesSecurity]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: Stunbaton
+  selector: !type:SpyPrototypeBountySelectorEvent
+    protos: [Stunbaton]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: WeaponLaserSidearm
+  selector: !type:SpyPrototypeBountySelectorEvent
+    protos: [WeaponLaserCarbine] # Pirate lacks the sidearm
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: SecurityKatana
+  selector: !type:SpySpecificEntityBountySelectorEvent
+    protos: [Katana]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: ClothingBeltSecurity
+  selector: !type:SpyPrototypeBountySelectorEvent
+    protos: [ClothingBeltSecurity, ClothingBeltSecurityWebbing]
+
+- type: spyBounty
+  parent: MediumBountyBase
+  id: OrganMedium
+  repeatable: true
+  selector: !type:SpyOrganBountySelectorEvent
+    validOrgans: [LegLeft, LegRight, ArmLeft, ArmRight, Stomach, Eyes, Kidneys, Liver]
+    departmentBlacklist: [Command, Security]

@@ -2057,7 +2057,7 @@
         - RawMaterial
         - Ingot
 - type: entity
-  parent: Screen
+  parent: BaseSimpleScreen
   id: SignalScreen
   name: signal screen
   description: Displays text from signals sent to its text port.

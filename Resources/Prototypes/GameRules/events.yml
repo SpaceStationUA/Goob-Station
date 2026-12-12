@@ -12,6 +12,8 @@
     - id: ClericalError
     - id: CockroachMigration
     - id: GasLeak
+    - id: GiantMushroomSpawnHorde # Pirate
+    - id: GnomeSpawn # Pirate
     - id: GreytideVirus
     - id: IonStorm # its calm like 90% of the time smh
     - id: JobDistributionError

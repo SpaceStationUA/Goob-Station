@@ -57,6 +57,7 @@
       - CosmicCultMonument # DeltaV - Cosmic Cult
       - Abductor # Shitmed - Starlight Abductors
       - StationAiNetwork # Pirate - Cyberdeck traces
+      - PsionicInvisibility # Pirate
   - type: Input
     context: "ghost"
   - type: Examiner
