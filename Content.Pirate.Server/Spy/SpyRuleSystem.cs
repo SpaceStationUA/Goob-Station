@@ -71,7 +71,7 @@ public sealed partial class SpyRuleSystem : GameRuleSystem<SpyRuleComponent>
         _antag.SendBriefing(spy, Loc.GetString("spy-role-greeting") + "\n" + hint, null, ent.Comp.GreetSoundNotification);
     }
 
-    private static string UpdateBriefing(SpyRoleComponent role)
+    private string UpdateBriefing(SpyRoleComponent role)
     {
         var hint = role.RingtoneCode is { } code
             ? Loc.GetString("spy-role-uplink-pda-short", ("code", string.Join("-", code).Replace("sharp", "#")))
