@@ -65,6 +65,7 @@ public sealed class StationGoalObjectiveState
     public string Text = string.Empty;
     public float Current;
     public float Target;
+    public List<(string Name, int Current, int Target)>? SalesByKind;
 }
 
 [Serializable, NetSerializable]
