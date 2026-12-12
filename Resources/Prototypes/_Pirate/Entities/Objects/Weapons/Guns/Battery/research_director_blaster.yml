@@ -1,6 +1,6 @@
 - type: entity
   name: Scientific Approach-4000 blaster
-  parent: [BaseWeaponBatterySmall, BaseCommandContraband]
+  parent: [BaseWeaponBatterySmall, BaseGrandTheftContraband]
   id: WeaponResearchDirectorBlaster
   description: A multi-mode research director's blaster that fires anomalous particles, ion bolts, disabler and laser bolts.
   components:
@@ -75,6 +75,12 @@
     restrictMelee: true
     restrictRanged: true
     isEmaggable: true
+  - type: Tag
+    tags:
+    - HighRiskItem
+    - Sidearm
+  - type: StealTarget
+    stealGroup: WeaponResearchDirectorBlaster
   - type: StaticPrice
     price: 750
   - type: PhysicalComposition

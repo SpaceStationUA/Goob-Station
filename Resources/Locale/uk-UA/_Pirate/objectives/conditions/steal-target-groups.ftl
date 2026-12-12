@@ -24,3 +24,4 @@ steal-target-groups-warden-hardsuit = FPA-92s - тактичний костюм 
 steal-target-groups-brigmedic-suit = скафандр бригмедика
 steal-target-groups-krav-maga-gloves = рукавички Крав Мага
 steal-target-groups-hop-id-card = ID-карта голови персоналу
+steal-target-groups-research-director-blaster = багаторежимний бластер наукового керівника

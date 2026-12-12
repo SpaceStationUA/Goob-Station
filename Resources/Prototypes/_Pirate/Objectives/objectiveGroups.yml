@@ -47,6 +47,7 @@
     TraitorContractKravMagaGlovesObjective: 0.5
     TraitorContractJusticeObjective: 0.5
     TraitorContractEnergyShotgunObjective: 0.5
+    TraitorContractResearchDirectorBlasterObjective: 0.3
 
 - type: weightedRandom
   id: PirateTraitorContractGroupMurder
