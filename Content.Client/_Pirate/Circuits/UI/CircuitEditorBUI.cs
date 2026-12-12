@@ -43,7 +43,10 @@ public sealed partial class CircuitEditorBUI : BoundUserInterface
         _window.OnRemoveGate += index => SendEdit(new CircuitEditorRemoveGateMessage(index));
         _window.OnLinkGate += (input, index, n) => SendEdit(new CircuitEditorLinkMessage(input, index, n));
         _window.OnUnlinkGate += (index, n) => SendEdit(new CircuitEditorUnlinkMessage(index, n));
-        SendMessage(new CircuitEditorRequestMessage());
+
+        // Keep the request after the input that opens the UI in the same tick.
+        if (PlayerManager.LocalEntity is { } actor && UiSystem.IsUiOpen(Owner, UiKey, actor))
+            SendPredictedMessage(new CircuitEditorRequestMessage());
     }
 
     private void SendEdit(CircuitEditMessage message)
