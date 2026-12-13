@@ -75,6 +75,10 @@
       path: /Audio/Animals/fox_squeak.ogg
   - type: ReplacementAccent
     accent: mouse # Pirate end
+  - type: NightVision # Goobstation - keeps the night vision MobBat used to grant.
+    color: "#808080"
+    activateSound: null
+    deactivateSound: null
   - type: LanguageKnowledge
     speaks:
     - Mouse

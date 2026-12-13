@@ -47,6 +47,13 @@ public sealed partial class ShadowkinComponent : Component
     public bool LightInitialized;
 
     /// <summary>
+    /// The prototype's passive damage cap. Dark light removes the cap so a Shadowkin can
+    /// regenerate out of critical; the other states restore this value.
+    /// </summary>
+    [ViewVariables]
+    public FixedPoint2 PassiveDamageCap = 20;
+
+    /// <summary>
     ///     Set the Black-Eye Color.
     /// </summary>
     [DataField]

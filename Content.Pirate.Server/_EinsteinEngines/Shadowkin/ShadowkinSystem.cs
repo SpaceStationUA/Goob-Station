@@ -103,7 +103,8 @@ public sealed class ShadowkinSystem : EntitySystem
         if (!Resolve(ent, ref humanoid, false))
             return;
 
-        if (!component.EyeColorCaptured)
+        // Remember the real eye color, but never capture the mindbroken black as the original.
+        if (!component.EyeColorCaptured || humanoid.EyeColor != component.BlackEyeColor)
         {
             component.OldEyeColor = humanoid.EyeColor;
             component.EyeColorCaptured = true;

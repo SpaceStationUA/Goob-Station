@@ -17,6 +17,7 @@ public sealed class ShadowkinCoreSystem : EntitySystem
     [Dependency] private readonly ShadowkinSystem _shadowkin = default!;
 
     private const float ShadowkinPsionicChance = 0.1f;
+    private const string DefaultMindbrokenExamine = "mindbroken-examine";
     private const string ShadowkinMindbrokenExamine = "examine-mindbroken-shadowkin-message";
 
     public override void Initialize()
@@ -43,7 +44,6 @@ public sealed class ShadowkinCoreSystem : EntitySystem
 
     private void OnOrganRemoved(Entity<ShadowkinCoreComponent> ent, ref OrganRemovedFromBodyEvent args)
     {
-        // A removed core is always damaged, even if it was perfectly healthy in the body.
         ent.Comp.Damaged = true;
         Dirty(ent.Owner, ent.Comp);
         UpdatePrice(ent);
@@ -52,9 +52,6 @@ public sealed class ShadowkinCoreSystem : EntitySystem
             ApplyCoreState(args.OldBody, ent.Comp);
     }
 
-    /// <summary>
-    /// A gibbed core is always damaged, even if the organ was already ejected from the body.
-    /// </summary>
     private void OnBodyGibbed(Entity<ShadowkinComponent> ent, ref BeingGibbedEvent args)
     {
         var query = EntityQueryEnumerator<ShadowkinCoreComponent>();
@@ -126,7 +123,14 @@ public sealed class ShadowkinCoreSystem : EntitySystem
         var potential = EnsureComp<PotentialPsionicComponent>(body);
         if (potential.SpeciesBonusChance < ShadowkinPsionicChance)
             potential.SpeciesBonusChance = ShadowkinPsionicChance;
-        potential.MindbrokenExamineDesc ??= ShadowkinMindbrokenExamine;
+        // The component default is the generic description, so a plain null check would
+        // never apply the Shadowkin one. Keep an explicitly custom description intact.
+        if (potential.MindbrokenExamineDesc is not { } examineDesc
+            || examineDesc.Id == DefaultMindbrokenExamine)
+        {
+            potential.MindbrokenExamineDesc = ShadowkinMindbrokenExamine;
+        }
+
         Dirty(body, potential);
 
         EnsureComp<PsionicComponent>(body);

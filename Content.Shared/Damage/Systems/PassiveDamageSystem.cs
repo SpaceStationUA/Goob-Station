@@ -29,7 +29,7 @@ public sealed class PassiveDamageSystem : EntitySystem
 
     private void OnPendingMapInit(EntityUid uid, PassiveDamageComponent component, MapInitEvent args)
     {
-        component.NextDamage = _timing.CurTime + TimeSpan.FromSeconds(1f);
+        component.NextDamage = _timing.CurTime + TimeSpan.FromSeconds(component.Interval);
     }
 
     // Every tick, attempt to damage entities
@@ -50,7 +50,7 @@ public sealed class PassiveDamageSystem : EntitySystem
                 continue;
 
             // Set the next time they can take damage
-            comp.NextDamage = curTime + TimeSpan.FromSeconds(1f);
+            comp.NextDamage = curTime + TimeSpan.FromSeconds(comp.Interval);
 
             if (comp.PauseWhenStored && _containers.IsEntityInContainer(uid)) // Pirate
                 continue;

@@ -41,7 +41,7 @@ public sealed partial class OracleComponent : Component
     [DataField("rewardReagents")]
     public IReadOnlyList<ProtoId<ReagentPrototype>> RewardReagents = new ProtoId<ReagentPrototype>[]
     {
-        "LotophagoiOil", "LotophagoiOil", "LotophagoiOil", "Wine", "Blood", "Ichor",
+        "LotophagoiOil", "LotophagoiOil", "LotophagoiOil", "Wine", "Blood", "Ichor", "Ectoplasm",
     };
 
     /// <summary>

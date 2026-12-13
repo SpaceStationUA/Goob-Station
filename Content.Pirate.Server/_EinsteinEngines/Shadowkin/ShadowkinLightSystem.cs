@@ -7,6 +7,8 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
 using Content.Shared.Humanoid;
+using Content.Shared.Light.Components;
+using Content.Shared.Light.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -14,6 +16,7 @@ using Content.Shared.Shadowkin;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -36,6 +39,9 @@ public sealed class ShadowkinLightSystem : EntitySystem
     [Dependency] private readonly DamageableSystem _damageable = default!;
     [Dependency] private readonly MovementSpeedModifierSystem _speed = default!;
     [Dependency] private readonly SharedContainerSystem _container = default!;
+    [Dependency] private readonly SharedMapSystem _maps = default!;
+    [Dependency] private readonly SharedRoofSystem _roof = default!;
+    [Dependency] private readonly MetaDataSystem _metadata = default!;
 
     private static readonly TimeSpan UpdateCooldown = TimeSpan.FromSeconds(1);
     private const float LightLookupRange = 20f;
@@ -54,28 +60,40 @@ public sealed class ShadowkinLightSystem : EntitySystem
         ent.Comp.NextLightUpdate = TimeSpan.Zero;
         ent.Comp.LightState = ShadowkinLightState.Dark;
         ent.Comp.LightInitialized = false;
+
+        if (TryComp<PassiveDamageComponent>(ent.Owner, out var passive))
+            ent.Comp.PassiveDamageCap = passive.DamageCap;
     }
 
     private void OnShutdown(Entity<ShadowkinComponent> ent, ref ComponentShutdown args)
     {
-        if (!IsLightSensitive(ent.Owner))
-            return;
+        CleanupLightEffects(ent.Owner, ent.Comp);
+    }
 
-        _alerts.ClearAlert(ent.Owner, ent.Comp.LightAlert);
+    /// <summary>
+    /// Removes everything the light state applied, so a body that stops being light
+    /// sensitive does not keep the alert, night vision, slowed speed or altered regen.
+    /// </summary>
+    private void CleanupLightEffects(EntityUid uid, ShadowkinComponent comp)
+    {
+        _alerts.ClearAlert(uid, comp.LightAlert);
 
-        if (TryComp<PassiveDamageComponent>(ent.Owner, out var passive))
+        if (TryComp<PassiveDamageComponent>(uid, out var passive))
         {
             passive.AllowedStates = new List<MobState> { MobState.Alive };
             passive.Interval = 1f;
-            Dirty(ent.Owner, passive);
+            passive.DamageCap = comp.PassiveDamageCap;
+            Dirty(uid, passive);
         }
 
-        if (TryComp<NightVisionComponent>(ent.Owner, out var nightVision)
+        if (TryComp<NightVisionComponent>(uid, out var nightVision)
             && !nightVision.IsEquipment
             && nightVision.ToggleAction == null)
         {
-            RemCompDeferred<NightVisionComponent>(ent.Owner);
+            RemCompDeferred<NightVisionComponent>(uid);
         }
+
+        _speed.RefreshMovementSpeedModifiers(uid);
     }
 
     public override void Update(float frameTime)
@@ -87,7 +105,18 @@ public sealed class ShadowkinLightSystem : EntitySystem
         while (query.MoveNext(out var uid, out var comp))
         {
             if (!IsLightSensitive(uid))
+            {
+                // Keep the component so the effects return after the body changes back.
+                if (comp.LightInitialized)
+                {
+                    comp.LightState = ShadowkinLightState.Dark;
+                    comp.LightInitialized = false;
+                    CleanupLightEffects(uid, comp);
+                    comp.NextLightUpdate = curTime;
+                }
+
                 continue;
+            }
 
             if (curTime < comp.NextLightUpdate)
                 continue;
@@ -118,7 +147,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
         if (!ent.Comp.LightInitialized || stateChanged)
         {
-            SetPassiveBuff(ent.Owner, state);
+            SetPassiveBuff(ent.Owner, ent.Comp, state);
             _speed.RefreshMovementSpeedModifiers(ent.Owner);
             ent.Comp.LightInitialized = true;
         }
@@ -148,7 +177,6 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
         var worldPos = _transform.GetWorldPosition(xform);
 
-        // Shadegens make everything around them dark.
         var shadeQuery = EntityQueryEnumerator<ShadegenComponent, TransformComponent>();
         while (shadeQuery.MoveNext(out _, out var shadegen, out var shadeXform))
         {
@@ -162,6 +190,20 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
         var exposure = 0f;
         var cap = GetMaxThreshold(ent.Comp);
+
+        // Ambient map light is not a point light, but it still lights the room.
+        // Scale it to the same threshold range; a black night map adds nothing.
+        if (xform.MapUid is { } mapUid
+            && TryComp<MapLightComponent>(mapUid, out var mapLight))
+        {
+            var ambient = GetAmbientColor(mapUid, mapLight);
+            var brightness = MathF.Max(ambient.R, MathF.Max(ambient.G, ambient.B));
+
+            if (TryGetRoofBrightness(xform, out var roofBrightness))
+                brightness *= roofBrightness;
+
+            exposure += brightness * cap;
+        }
 
         var lights = _lookup.GetEntitiesInRange<PointLightComponent>(xform.Coordinates, LightLookupRange);
         foreach (var light in lights)
@@ -196,6 +238,42 @@ public sealed class ShadowkinLightSystem : EntitySystem
         }
 
         return exposure;
+    }
+
+    private Color GetAmbientColor(EntityUid mapUid, MapLightComponent mapLight)
+    {
+        if (!TryComp<LightCycleComponent>(mapUid, out var cycle) || !cycle.Enabled)
+            return mapLight.AmbientLightColor;
+
+        var pausedTime = _metadata.GetPauseTime(mapUid);
+        var time = (float) (_timing.CurTime + cycle.Offset - pausedTime).TotalSeconds;
+        return SharedLightCycleSystem.GetColor((mapUid, cycle), cycle.OriginalColor, time);
+    }
+
+    private bool TryGetRoofBrightness(TransformComponent xform, out float brightness)
+    {
+        brightness = 1f;
+
+        if (xform.GridUid is not { } gridUid
+            || !TryComp<MapGridComponent>(gridUid, out var grid))
+            return false;
+
+        Color? roofColor = null;
+
+        if (TryComp<RoofComponent>(gridUid, out var roof))
+        {
+            var tile = _maps.LocalToTile(gridUid, grid, xform.Coordinates);
+            roofColor = _roof.GetColor((gridUid, grid, roof), tile);
+        }
+
+        if (roofColor == null && TryComp<ImplicitRoofComponent>(gridUid, out var implicitRoof))
+            roofColor = implicitRoof.Color;
+
+        if (roofColor is not { } color)
+            return false;
+
+        brightness = MathF.Max(color.R, MathF.Max(color.G, color.B));
+        return true;
     }
 
     private static ShadowkinLightState GetState(ShadowkinComponent comp, float exposure)
@@ -234,8 +312,6 @@ public sealed class ShadowkinLightSystem : EntitySystem
             nightVision.Color = Color.FromHex("#808080");
             nightVision.IsActive = true;
 
-            // This is a racial night vision, not an item toggle.
-            // Remove its action so it cannot be used as a flashlight in bright rooms.
             if (nightVision.ToggleAction != null)
             {
                 if (nightVision.ToggleActionEntity != null)
@@ -259,7 +335,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
         }
     }
 
-    private void SetPassiveBuff(EntityUid uid, ShadowkinLightState state)
+    private void SetPassiveBuff(EntityUid uid, ShadowkinComponent comp, ShadowkinLightState state)
     {
         if (!TryComp<PassiveDamageComponent>(uid, out var passive))
             return;
@@ -267,24 +343,25 @@ public sealed class ShadowkinLightSystem : EntitySystem
         switch (state)
         {
             case ShadowkinLightState.Dark:
-                // Starlight lets dark-adapted Shadekin regenerate even in crit.
                 passive.AllowedStates = new List<MobState>
                 {
                     MobState.Alive,
                     MobState.Critical,
                 };
                 passive.Interval = 0.5f;
+                passive.DamageCap = 0;
                 break;
 
             case ShadowkinLightState.Low:
                 passive.AllowedStates = new List<MobState> { MobState.Alive };
                 passive.Interval = 1f;
+                passive.DamageCap = 0;
                 break;
 
             default:
-                // Annoying and brighter: passive regeneration is disabled.
                 passive.AllowedStates = new List<MobState>();
                 passive.Interval = 1f;
+                passive.DamageCap = comp.PassiveDamageCap;
                 break;
         }
 
@@ -300,7 +377,6 @@ public sealed class ShadowkinLightSystem : EntitySystem
         if (!TryComp<MovementSpeedModifierComponent>(uid, out var movement))
             return;
 
-        // Heavy slowdown: sprint is brought down to walking speed.
         var sprintDifference = movement.BaseWalkSpeed / movement.BaseSprintSpeed;
         args.ModifySpeed(1f, sprintDifference);
     }
@@ -310,7 +386,6 @@ public sealed class ShadowkinLightSystem : EntitySystem
         var damage = new DamageSpecifier();
         damage.DamageDict.Add("Heat", amount);
 
-        // Starlight applies this directly, without the race's heat modifier.
         _damageable.TryChangeDamage(uid, damage, true, false);
     }
 }
