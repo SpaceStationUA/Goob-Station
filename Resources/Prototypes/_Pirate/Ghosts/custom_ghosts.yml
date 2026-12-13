@@ -247,13 +247,13 @@
   ghostDescription: Це приватний опис. Ну серйозно, не соромно це читати? Відвернися, йди звідси й зроби вигляд, що ти цього не бачив :<
 
 - type: customGhost
-  id: hattratt-ghost
-  ckey: hatt_ratt
+  id: rodentionalist-ghost
+  ckey: rodentionalist
   sprite:
-    - _Pirate/Ghosts/hatt_ratt.rsi
+    - _Pirate/Ghosts/rodentionalist.rsi
   alpha: 1
-  ghostName: щурик в капелюсі
-  ghostDescription: "пік! пік-пік!"
+  ghostName: роденціоналіст
+  ghostDescription: "пік! пік-пік! (a.k.a. hatt_ratt)"
 
 - type: customGhost
   id: Redsten-ghost
