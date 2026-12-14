@@ -1,5 +1,12 @@
+using Content.Shared._Shitmed.Body; // Pirate
+using Content.Shared._Shitmed.Body.Part; // Pirate
+using Content.Shared._Shitmed.Damage; // Pirate
 using Content.Shared._Shitmed.Targeting;
+using Content.Shared.Body.Components; // Pirate
+using Content.Shared.Body.Part; // Pirate
+using Content.Shared.Body.Systems; // Pirate
 using Content.Shared.Damage.Components;
+using Content.Shared.FixedPoint; // Pirate
 using Content.Shared.Mobs.Components;
 using Robust.Shared.Timing;
 using Robust.Shared.Containers; // Pirate
@@ -11,6 +18,7 @@ public sealed class PassiveDamageSystem : EntitySystem
     [Dependency] private readonly SharedContainerSystem _containers = default!; // Pirate
     [Dependency] private readonly DamageableSystem _damageable = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly SharedBodySystem _body = default!; // Pirate
 
     public override void Initialize()
     {
@@ -57,9 +65,86 @@ public sealed class PassiveDamageSystem : EntitySystem
             // Damage them
             foreach (var allowedState in comp.AllowedStates)
             {
-                if(allowedState == mobState.CurrentState)
-                    _damageable.ChangeDamage((uid, damage), comp.Damage, true, false, targetPart: TargetBodyPart.All, splitDamage: comp.SplitBehavior); // Goob - Shitmed Change
+                if (allowedState != mobState.CurrentState)
+                    continue;
+
+                // Pirate: splitting over the body parts rounds small heals down to zero.
+                if (TryApplyPassiveHealing((uid, damage), comp))
+                    continue;
+
+                _damageable.ChangeDamage((uid, damage), comp.Damage, true, false, targetPart: TargetBodyPart.All, splitDamage: comp.SplitBehavior); // Goob - Shitmed Change
             }
         }
+    }
+
+    /// <summary>
+    /// Pirate: applies healing that is too small for one split tick on a complex body.
+    /// Each part receives the same share, so one remainder per damage type is enough.
+    /// </summary>
+    /// <returns><see langword="true"/> when the damage was fully handled here.</returns>
+    private bool TryApplyPassiveHealing(Entity<DamageableComponent> ent, PassiveDamageComponent comp)
+    {
+        if (comp.Damage.DamageDict.Count == 0)
+            return false;
+
+        foreach (var (_, value) in comp.Damage.DamageDict)
+        {
+            if (value >= FixedPoint2.Zero)
+                return false;
+        }
+
+        if (!TryComp<BodyComponent>(ent, out var body) || body.BodyType != BodyType.Complex)
+            return false;
+
+        var damagedOnly = comp.SplitBehavior is SplitDamageBehavior.SplitEnsureAllDamaged
+            or SplitDamageBehavior.SplitEnsureAllDamagedAndOrganic;
+        var organicOnly = comp.SplitBehavior is SplitDamageBehavior.SplitEnsureAllOrganic
+            or SplitDamageBehavior.SplitEnsureAllDamagedAndOrganic;
+
+        var parts = new List<EntityUid>();
+        foreach (var (part, _) in _body.GetBodyChildren(ent))
+        {
+            if (!TryComp<DamageableComponent>(part, out var partDamageable))
+                continue;
+
+            if (damagedOnly && partDamageable.TotalDamage <= FixedPoint2.Zero)
+                continue;
+
+            if (organicOnly
+                && (!TryComp<BodyPartComponent>(part, out var bodyPart)
+                    || bodyPart.PartComposition != BodyPartComposition.Organic))
+                continue;
+
+            parts.Add(part);
+        }
+
+        if (parts.Count == 0)
+            return true;
+
+        foreach (var (type, value) in comp.Damage.DamageDict)
+        {
+            comp.HealingRemainder.TryGetValue(type, out var remainder);
+            remainder += value.Float() / parts.Count;
+
+            // Damage stores whole hundredths only, so the fraction waits for the next tick.
+            var cents = (int) (remainder * 100f);
+            if (cents == 0)
+            {
+                comp.HealingRemainder[type] = remainder;
+                continue;
+            }
+
+            var heal = FixedPoint2.FromCents(cents);
+            comp.HealingRemainder[type] = remainder - heal.Float();
+
+            foreach (var part in parts)
+            {
+                var partHeal = new DamageSpecifier();
+                partHeal.DamageDict[type] = heal;
+                _damageable.ChangeDamage(part, partHeal, ignoreResistances: true, interruptsDoAfters: false, canMiss: false);
+            }
+        }
+
+        return true;
     }
 }
