@@ -198,3 +198,10 @@
     back:
     - PlushieNilaMil
   groupBy: "plushies"
+
+- type: loadout
+  id: PlushieKityk
+  storage:
+    back:
+    - PlushieKityk
+  groupBy: "plushies"
