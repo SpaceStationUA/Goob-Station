@@ -216,12 +216,7 @@
     - MobMouse
     - MobMouse1
     - MobMouse2
-    # Pirate remove start - plague mice now come from a dedicated virus event instead.
-    # rareChance: 0.12
     offset: 0
-    # rarePrototypes:
-    # - MobMousePlague
-    # Pirate remove end
 
 - type: entity
   parent: MarkerBase

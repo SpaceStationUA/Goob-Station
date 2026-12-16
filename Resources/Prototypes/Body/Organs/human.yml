@@ -165,6 +165,7 @@
   name: tongue
   description: "A fleshy muscle mostly used for lying."
   components:
+  - type: Tongue
   - type: Organ # Pirate: genetics tongue mutations use the local organ slot.
     slotId: tongue
   - type: TongueVoiceOrgan # Pirate: restoring speech after replacement of a Starlight tongue.

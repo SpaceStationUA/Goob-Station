@@ -5,6 +5,7 @@ ghost-role-information-tourist-name = Турист
 ghost-role-information-tourist-description = Відвідайте визначні місця станції, познайомтеся з екіпажем і зробіть фото на згадку.
 tourist-briefing = Ви у відпустці! Перегляньте свої завдання. Щоб зробити знімок, активуйте фотоапарат у руці й не рухайтеся дві секунди. Спалах сліпить, тож надягніть окуляри й попередьте інших. Про сувеніри домовляйтеся з власниками.
 ent-MindRoleTourist = Турист
+    .desc = { ent-BaseMindRole.desc }
 ent-RandomTourist = турист
 ent-TouristSpawner = точка появи туриста
 ent-TouristCamera = одноразовий фотоапарат

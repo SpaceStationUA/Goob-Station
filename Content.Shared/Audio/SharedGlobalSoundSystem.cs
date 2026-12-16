@@ -51,6 +51,11 @@ public enum StationEventMusicType : byte
     ShadowLing, // goob - shadowlings
     BloodCult, // Pirate - Blood Cult Final Ritual
     Doomsday, // Pirate - Malfunctioning AI
+    Blob, // Goob
+    Xenomorph, // Goob
+    XenomorphTakeover, // Goob
+    WarOps, // Goob
+    SlasherAscendance, // Goob
 }
 
 /// <summary>
