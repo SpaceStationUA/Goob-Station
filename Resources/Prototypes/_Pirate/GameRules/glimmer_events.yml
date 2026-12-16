@@ -6,7 +6,7 @@
     - id: NoosphericZap
     - id: NoosphericFry
     - id: NoosphericSilence
-    #- id: MassMindSwap # Pirate disable
+    - id: MassMindSwap
     - id: GlimmerWispSpawn
     - id: FreeProber
     - id: GlimmerRevenantSpawn
@@ -15,7 +15,7 @@
     - id: GlimmerRandomSentience
     #- id: LockProbers
     - id: PsionicNosebleedEvent
-    #- id: MinorMassMindSwap # Delta V # Pirate disable
+    - id: MinorMassMindSwap
     - id: NoosphericStorm
     - id: GlimmerFoxfireSpawn
     #- id: GlimmerRestyle
@@ -109,6 +109,7 @@
   components:
   - type: GlimmerEvent
     minimumGlimmer: 200
+    report: glimmer-event-report-storm
   - type: NoosphericStormRule
 
 - type: entity
@@ -132,6 +133,8 @@
   parent: BaseGlimmerSignaturesEvent
   id: FreeProber
   components:
+  - type: GlimmerEvent
+    report: glimmer-event-report-prober
   - type: FreeProberRule
 
 # Converted from upstream event
@@ -142,6 +145,7 @@
   - type: GlimmerEvent
     minimumGlimmer: 500
     maximumGlimmer: 900
+    report: glimmer-event-report-intrusion
   - type: GlimmerMobRule
     mobPrototype: MobRevenant
     maxSpawns: 1
@@ -173,6 +177,7 @@
     maximumGlimmer: 600
     glimmerBurnLower: 20
     glimmerBurnUpper: 60
+    report: glimmer-event-report-sentience
   - type: RandomSentienceRule
 
 #- type: entity
