@@ -52,3 +52,6 @@ ent-SurgeryRepairBrainDamage = Лікування пошкодження моз�
 ent-SurgeryStopBloodOutput = Зупинити постійну кровотечу
 ent-SurgeryTendWoundsBrute = Обробити Рани від Ударів
 ent-SurgeryTendWoundsBurn = Обробити Рани від Опіків
+
+ent-SurgeryInsertTongue = Пересадити язик
+ent-SurgeryRemoveTongue = Видалити язик

@@ -60,6 +60,8 @@
     - id: Wrench # Goobstation
     - id: ContrabandDetectorFlatpack # Goobstation
     - id: SecurityMegaphone # goob - loudspeakers
+    - id: EyeDroneRemote # Goobstation - EYE drone
+    - id: MobEyeDrone # Goobstation - EYE drone
 
 - type: entityTable
   id: FillLockerWardenHarduit
