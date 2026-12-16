@@ -14,7 +14,7 @@
       - state: bee
   - type: Ammo
     muzzleFlash: MuzzleFlashEffectEnergySmall
-  - type: TriggerOnSpawn
+  - type: TriggerOnSpawn # Pirate: preserve the original 0.25 s flight timer even without a collision.
   - type: TriggerOnCollide
     keyOut: timer
   - type: SpawnOnTrigger

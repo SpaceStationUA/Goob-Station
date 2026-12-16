@@ -51,9 +51,7 @@ public sealed partial class ParadoxCloneRuleSystem
             !_cards.TryGetIdCard(cloneId.Value, out var to))
             return;
 
-        _cards.TryChangeJobTitle(to.Owner, from.Comp.LocalizedJobTitle, to.Comp);
-        to.Comp.JobIcon = from.Comp.JobIcon;
-        Dirty(to);
+        _cards.CopyJobDisplay(from, to);
     }
 
     private void InitializeChoice()

@@ -16,6 +16,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.PowerCell;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Localization;
@@ -53,6 +54,8 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         SubscribeLocalEvent<PlantAnalyzerComponent, AfterInteractEvent>(OnAfterInteract);
         SubscribeLocalEvent<PlantAnalyzerComponent, PlantAnalyzerDoAfterEvent>(OnDoAfter);
         SubscribeLocalEvent<PlantAnalyzerComponent, DroppedEvent>(OnDropped);
+        SubscribeLocalEvent<PlantAnalyzerComponent, ActivatableUIOpenAttemptEvent>(OnUiOpenAttempt);
+        SubscribeLocalEvent<PlantAnalyzerComponent, BoundUserInterfaceMessageAttempt>(OnUiMessageAttempt);
         SubscribeLocalEvent<PlantAnalyzerComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<PlantAnalyzerComponent, PlantAnalyzerPrintMessage>(OnPrint);
     }
@@ -121,7 +124,11 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         }
     }
 
-    private bool HasPower(EntityUid uid, PlantAnalyzerComponent comp, EntityUid? user = null, bool consume = false)
+    private bool HasPower(EntityUid uid,
+        PlantAnalyzerComponent comp,
+        EntityUid? user = null,
+        bool consume = false,
+        bool silent = false)
     {
         if (comp.BorgChargePerUpdate is not { } charge)
             return _cell.HasDrawCharge(uid, user);
@@ -130,7 +137,23 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         if (!HasComp<BorgChassisComponent>(borg) || !_hands.IsHolding(borg, uid) || user != null && user != borg)
             return false;
 
-        return consume ? _cell.TryUseCharge(borg, charge) : _cell.HasCharge(borg, charge, user);
+        if (consume)
+            return _cell.TryUseCharge(borg, charge);
+
+        return _cell.HasCharge(borg, charge, silent ? null : user);
+    }
+
+    private void OnUiOpenAttempt(Entity<PlantAnalyzerComponent> ent, ref ActivatableUIOpenAttemptEvent args)
+    {
+        if (ent.Comp.BorgChargePerUpdate != null && !HasPower(ent, ent.Comp, args.User, silent: args.Silent))
+            args.Cancel();
+    }
+
+    private void OnUiMessageAttempt(Entity<PlantAnalyzerComponent> ent, ref BoundUserInterfaceMessageAttempt args)
+    {
+        if (ent.Comp.BorgChargePerUpdate != null && args.Message is OpenBoundInterfaceMessage &&
+            !HasPower(ent, ent.Comp, args.Actor))
+            args.Cancel();
     }
 
     private void OnAfterInteract(Entity<PlantAnalyzerComponent> ent, ref AfterInteractEvent args)
@@ -234,9 +257,6 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
     private void OnUiClosed(EntityUid uid, PlantAnalyzerComponent comp, BoundUIClosedEvent args)
     {
         if (!args.UiKey.Equals(PlantAnalyzerUiKey.Key))
-            return;
-
-        if (comp.ScannedEntity == null)
             return;
 
         comp.ScannedEntity = null;

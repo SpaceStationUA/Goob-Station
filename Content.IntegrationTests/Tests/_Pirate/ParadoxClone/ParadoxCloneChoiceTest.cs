@@ -16,6 +16,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Players;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._Pirate.ParadoxClone;
@@ -51,7 +52,7 @@ public sealed class ParadoxCloneChoiceTest
             Assert.That(inventory.SpawnItemInSlot(original, "id", "MedicalPDA", true), Is.True);
             var cards = server.System<SharedIdCardSystem>();
             Assert.That(cards.TryFindIdCard(original, out var id), Is.True);
-            cards.TryChangeJobTitle(id.Owner, "Хірург", id.Comp);
+            id.Comp.LocalizedJobTitle = hostile ? "Лікар невідкладної медичної допомоги" : "Хірург";
             id.Comp.JobIcon = "JobIconSurgeon";
             var appearance = em.GetComponent<HumanoidAppearanceComponent>(original);
             server.System<SharedHumanoidAppearanceSystem>().SetBarkVoice(original, "Bass", appearance);
@@ -97,6 +98,7 @@ public sealed class ParadoxCloneChoiceTest
             Assert.That(clone, Is.Not.EqualTo(ghost));
             Assert.That(cards.TryFindIdCard(clone, out var cloneId), Is.True);
             Assert.That(cloneId.Comp.LocalizedJobTitle, Is.EqualTo(id.Comp.LocalizedJobTitle));
+            Assert.That(em.GetComponent<MetaDataComponent>(cloneId.Owner).EntityName, Does.Contain(id.Comp.LocalizedJobTitle));
             Assert.That(cloneId.Comp.JobIcon, Is.EqualTo(id.Comp.JobIcon));
             Assert.That(em.GetComponent<HumanoidAppearanceComponent>(clone).BarkVoice, Is.EqualTo(appearance.BarkVoice));
             Assert.That(em.GetComponent<SpeechSynthesisComponent>(clone).VoicePrototypeId, Is.EqualTo(appearance.BarkVoice));
