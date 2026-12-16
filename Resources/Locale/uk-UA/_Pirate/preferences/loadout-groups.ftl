@@ -5,6 +5,7 @@ loadout-group-command-self-defense = Оснащення самозахисту
 loadout-group-station-engineer-equipment = Оснащення інженера
 loadout-group-technical-assistant-equipment = Оснащення технічного асистента
 loadout-group-passenger-head = Головний убір пасажира
+loadout-group-generic-backpack = Рюкзак без прив’язки до професії
 loadout-group-generic-head = Головний убір
 loadout-group-generic-mask = Маска
 loadout-group-generic-uniform = Комбінезон
