@@ -40,38 +40,41 @@ namespace Content.Server.Storage.EntitySystems
         private void CalculatePrice(EntityUid uid, SpawnItemsOnUseComponent component, ref PriceCalculationEvent args)
         {
             var ungrouped = CollectOrGroups(component.Items, out var orGroups);
+            var isGift = HasComp<SafeGiftComponent>(uid); // Pirate
 
             foreach (var entry in ungrouped)
             {
-                var protUid = Spawn(entry.PrototypeId, MapCoordinates.Nullspace);
-
-                // Calculate the average price of the possible spawned items
-                args.Price += _pricing.GetPrice(protUid) * entry.SpawnProbability * entry.GetAmount(getAverage: true);
-
-                Del(protUid);
+                args.Price += GetEntryPrice(entry.PrototypeId) * entry.SpawnProbability * entry.GetAmount(getAverage: true);
             }
 
-            var isGift = HasComp<SafeGiftComponent>(uid); // Pirate
             foreach (var group in orGroups)
             {
                 foreach (var entry in group.Entries)
                 {
-                    // Pirate - appraising a present must never spawn a ghost role.
-                    if (isGift && _prototypes.Resolve(entry.PrototypeId, out var proto) && proto.HasComponent<GhostRoleComponent>(Factory))
-                        continue;
-
-                    var protUid = Spawn(entry.PrototypeId, MapCoordinates.Nullspace);
-
-                    // Calculate the average price of the possible spawned items
-                    args.Price += _pricing.GetPrice(protUid) *
+                    args.Price += GetEntryPrice(entry.PrototypeId) *
                                   (entry.SpawnProbability / group.CumulativeProbability) *
                                   entry.GetAmount(getAverage: true);
-
-                    Del(protUid);
                 }
             }
 
             args.Handled = true;
+
+            double GetEntryPrice(EntProtoId? id)
+            {
+                // Pirate - estimate sealed presents without spawning the entire gift pool.
+                if (isGift)
+                {
+                    if (!_prototypes.Resolve(id, out var proto) || proto.HasComponent<GhostRoleComponent>(Factory))
+                        return 0;
+
+                    return _pricing.GetEstimatedPrice(proto);
+                }
+
+                var entity = Spawn(id, MapCoordinates.Nullspace);
+                var price = _pricing.GetPrice(entity);
+                Del(entity);
+                return price;
+            }
         }
 
         private void OnUseInHand(EntityUid uid, SpawnItemsOnUseComponent component, UseInHandEvent args)

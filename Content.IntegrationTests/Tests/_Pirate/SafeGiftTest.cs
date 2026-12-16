@@ -21,10 +21,13 @@ public sealed class SafeGiftTest
     [Test]
     public async Task OnlyUnwrappingTheGnomeUnlocksTheAchievement()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        // A recycled pair can retain the achievement exclusions of a previous round on Empty.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Fresh = true, Dirty = true });
         var map = await pair.CreateTestMap();
         var server = pair.Server;
         var session = pair.Player!;
+        var achievements = server.System<AchievementSystem>();
+        await PoolManager.WaitUntil(server, () => achievements.CanProgress(session));
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
@@ -33,7 +36,7 @@ public sealed class SafeGiftTest
             var mind = minds.CreateMind(session.UserId, session.Name);
             minds.TransferTo(mind.Owner, player, mind: mind.Comp);
             server.System<SharedRoleSystem>().MindAddJobRole(mind.Owner, silent: true, jobPrototype: "Passenger");
-            var achievements = server.System<AchievementSystem>();
+            Assert.That(achievements.CanProgress(player, out _), Is.True);
             var achievement = server.ResolveDependency<IPrototypeManager>().Index<AchievementPrototype>("HowDidThatGetThere");
 
             foreach (var legacyId in new[] { "PresentRandomUnsafe", "PresentRandomInsane" })
