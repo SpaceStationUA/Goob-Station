@@ -15,7 +15,7 @@ namespace Content.Goobstation.Shared.Clothing.Systems;
 public sealed partial class SharedAltClothingLayerSystem : EntitySystem
 {
     [Dependency] private SharedItemSystem _item = default!;
-    [Dependency] private readonly IGameTiming _timing = default!; // Pirate
+    [Dependency] private IGameTiming _timing = default!; // Pirate
 
     public override void Initialize()
     {
