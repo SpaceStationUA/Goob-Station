@@ -2,6 +2,7 @@
 using Content.Shared.Trigger.Components.Triggers;
 using Content.Shared.Examine;
 using Content.Shared.Verbs;
+using Robust.Shared.Collections; // Pirate
 
 namespace Content.Shared.Trigger.Systems;
 
@@ -157,6 +158,8 @@ public sealed partial class TriggerSystem
     private void UpdateTimer()
     {
         var curTime = _timing.CurTime;
+        // Pirate: firing a timer can spawn another active timer and invalidate the query.
+        var due = new ValueList<EntityUid>();
         var query = EntityQueryEnumerator<ActiveTimerTriggerComponent, TimerTriggerComponent>();
         while (query.MoveNext(out var uid, out _, out var timer))
         {
@@ -167,14 +170,21 @@ public sealed partial class TriggerSystem
             }
 
             if (timer.NextTrigger <= curTime)
-            {
-                var user = TerminatingOrDeleted(timer.User) ? null : timer.User;
-                Trigger(uid, user, timer.KeyOut);
-                // Remove after triggering to prevent it from starting the timer again
-                RemComp<ActiveTimerTriggerComponent>(uid);
-                if (TryComp<AppearanceComponent>(uid, out var appearance))
-                    _appearance.SetData(uid, TriggerVisuals.VisualState, TriggerVisualState.Unprimed, appearance);
-            }
+                due.Add(uid);
+        }
+
+        foreach (var uid in due)
+        {
+            if (!HasComp<ActiveTimerTriggerComponent>(uid) ||
+                !TryComp<TimerTriggerComponent>(uid, out var timer) || timer.NextTrigger > curTime)
+                continue;
+
+            var user = TerminatingOrDeleted(timer.User) ? null : timer.User;
+            Trigger(uid, user, timer.KeyOut);
+            // Remove after triggering to prevent it from starting the timer again
+            RemComp<ActiveTimerTriggerComponent>(uid);
+            if (TryComp<AppearanceComponent>(uid, out var appearance))
+                _appearance.SetData(uid, TriggerVisuals.VisualState, TriggerVisualState.Unprimed, appearance);
         }
     }
 }

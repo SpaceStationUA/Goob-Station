@@ -63,7 +63,13 @@ public sealed class ForumFixesTest
             var wearer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             mask = em.SpawnAttachedTo("ClothingMaskGas", map.GridCoords);
             Assert.That(server.System<InventorySystem>().TryEquip(wearer, mask, "mask"), Is.True);
-            em.GetComponent<AltClothingLayerComponent>(mask).AltStyle = true;
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitPost(() =>
+        {
+            var style = server.EntMan.GetComponent<AltClothingLayerComponent>(mask);
+            style.AltStyle = true;
+            server.EntMan.Dirty(mask, style);
         });
         await pair.RunTicksSync(5);
         var clientKit = pair.ToClientUid(kit);
