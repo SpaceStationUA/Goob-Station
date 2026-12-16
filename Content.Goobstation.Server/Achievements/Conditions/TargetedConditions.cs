@@ -1,5 +1,6 @@
 using Content.Goobstation.Common.Kitchen;
 using Content.Goobstation.Shared.Bible;
+using Content.Server._Pirate.Holiday; // Pirate
 using Content.Server.Access.Systems;
 using Content.Server.GameTicking;
 using Content.Server.Holiday.Christmas;
@@ -141,6 +142,12 @@ public sealed partial class GiftOpenedConditionSystem : PrototypeFilteredConditi
         base.Initialize();
 
         SubscribeLocalEvent<ItemComponent, UseInHandEvent>(OnUseInHand, before: [typeof(RandomGiftSystem)]);
+        SubscribeLocalEvent<SafeGiftComponent, SafeGiftOpenedEvent>(OnSafeGiftOpened); // Pirate
+    }
+
+    private void OnSafeGiftOpened(Entity<SafeGiftComponent> ent, ref SafeGiftOpenedEvent args)
+    {
+        ProgressMatching(args.User, GetProto(args.Reward));
     }
 
     private void OnUseInHand(Entity<ItemComponent> ent, ref UseInHandEvent args)

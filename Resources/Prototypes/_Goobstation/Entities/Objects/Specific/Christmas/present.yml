@@ -2,7 +2,7 @@
   id: SpawnerChristmasPresent100
   parent: MarkerBase
   name: Christmas Present Spawner
-  suffix: 100% insane
+  suffix: Safe, 100% rare roll
   components:
   - type: Sprite
     layers:
@@ -16,13 +16,13 @@
     - PresentRandomCash
     - PresentRandomCoal
     rarePrototypes:
-    - PresentRandomInsane
+    - PresentRandom # Pirate
     rareChance: 1.00
 
 - type: entity
   id: SpawnerChristmasPresent50
   parent: SpawnerChristmasPresent100
-  suffix: 50% insane
+  suffix: Safe, 50% rare roll
   components:
   - type: RandomSpawner
     rareChance: 0.50
@@ -30,7 +30,7 @@
 - type: entity
   id: SpawnerChristmasPresent33
   parent: SpawnerChristmasPresent100
-  suffix: 33% insane
+  suffix: Safe, 33% rare roll
   components:
   - type: RandomSpawner
     rareChance: 0.33
@@ -38,7 +38,7 @@
 - type: entity
   id: SpawnerChristmasPresent20
   parent: SpawnerChristmasPresent100
-  suffix: 20% insane
+  suffix: Safe, 20% rare roll
   components:
   - type: RandomSpawner
     rareChance: 0.20
@@ -46,7 +46,7 @@
 - type: entity
   id: SpawnerChristmasPresent10
   parent: SpawnerChristmasPresent100
-  suffix: 10% insane
+  suffix: Safe, 10% rare roll
   components:
   - type: RandomSpawner
     rareChance: 0.10

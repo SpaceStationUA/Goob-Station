@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Pirate.Holiday; // Pirate
 using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Systems;
+using Content.Server.Ghost.Roles.Components; // Pirate
 using Content.Server.Storage.Components;
 using Content.Shared._Pirate.Cleanup; // Pirate
 using Content.Shared.Cargo;
 using Content.Shared.Database;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Prototypes; // Pirate
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes; // Pirate
 using Robust.Shared.Random;
 using static Content.Shared.Storage.EntitySpawnCollection;
 
@@ -23,6 +27,7 @@ namespace Content.Server.Storage.EntitySystems
         [Dependency] private readonly PricingSystem _pricing = default!;
         [Dependency] private readonly SharedAudioSystem _audio = default!;
         [Dependency] private readonly SharedTransformSystem _transform = default!;
+        [Dependency] private readonly IPrototypeManager _prototypes = default!; // Pirate
 
         public override void Initialize()
         {
@@ -46,10 +51,15 @@ namespace Content.Server.Storage.EntitySystems
                 Del(protUid);
             }
 
+            var isGift = HasComp<SafeGiftComponent>(uid); // Pirate
             foreach (var group in orGroups)
             {
                 foreach (var entry in group.Entries)
                 {
+                    // Pirate - appraising a present must never spawn a ghost role.
+                    if (isGift && _prototypes.Resolve(entry.PrototypeId, out var proto) && proto.HasComponent<GhostRoleComponent>(Factory))
+                        continue;
+
                     var protUid = Spawn(entry.PrototypeId, MapCoordinates.Nullspace);
 
                     // Calculate the average price of the possible spawned items
@@ -82,6 +92,15 @@ namespace Content.Server.Storage.EntitySystems
                 entityToPlaceInHands = Spawn(proto, coords);
                 EntityManager.NotifyLitterProduced(entityToPlaceInHands.Value); // Pirate
                 _adminLogger.Add(LogType.EntitySpawn, LogImpact.Low, $"{ToPrettyString(args.User)} used {ToPrettyString(uid)} which spawned {ToPrettyString(entityToPlaceInHands.Value)}");
+            }
+
+            // Pirate - leave living rewards at the opener's feet.
+            if (entityToPlaceInHands is { } reward && HasComp<SafeGiftComponent>(uid))
+            {
+                var ev = new SafeGiftOpenedEvent(args.User, reward);
+                RaiseLocalEvent(uid, ref ev);
+                if (HasComp<GhostRoleComponent>(reward))
+                    entityToPlaceInHands = null;
             }
 
             // The entity is often deleted, so play the sound at its position rather than parenting

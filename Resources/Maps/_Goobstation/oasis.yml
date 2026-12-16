@@ -146207,6 +146207,14 @@ entities:
     - type: Transform
       parent: 2
       pos: -18.859268,-11.4352865
+  - uid: 7844
+    components:
+    - type: Transform
+      parent: 11721
+    - type: Physics
+      canCollide: False
+    - type: InsideEntityStorage
+      storage: 11721
 - proto: PresentRandomCash
   entities:
   - uid: 7554
@@ -146226,16 +146234,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -18.468643,-12.5446615
-- proto: PresentRandomInsane
-  entities:
-  - uid: 7844
-    components:
-    - type: Transform
-      parent: 11721
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 11721
 - proto: Protolathe
   entities:
   - uid: 15251

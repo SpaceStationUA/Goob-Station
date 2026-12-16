@@ -1209,7 +1209,6 @@
         maxAmount: 5
         maxRange: 5
       spawns:
-      #- PresentRandomUnsafe # Pirate disable
       - PresentRandom
       - PresentRandomCoal
       - PresentRandomCash
@@ -1221,7 +1220,7 @@
         maxAmount: 20
         maxRange: 6
       spawns:
-      - PresentRandomInsane
+      - PresentRandom # Pirate
   - type: ProjectileAnomaly
     projectilePrototype: DrinkLemonLimeCranberryCan
     minProjectiles: 1

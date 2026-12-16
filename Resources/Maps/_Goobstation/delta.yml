@@ -201473,7 +201473,7 @@ entities:
     - type: Transform
       pos: 27.513254,41.468697
       parent: 2
-- proto: PresentRandomInsane
+- proto: PresentRandom
   entities:
   - uid: 14916
     components:

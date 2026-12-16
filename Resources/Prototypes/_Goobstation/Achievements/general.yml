@@ -353,14 +353,11 @@
   name: achievement-how-did-that-get-there-name
   description: achievement-how-did-that-get-there-desc
   category: General
-  icon: { entity: PresentRandomInsane }
+  icon: { entity: PresentRandom } # Pirate
   hidden: true
   condition: !type:GiftOpenedCondition
     prototypes:
-    - Singularity
-    - TeslaEnergyBall
-    - MobRatvar
-    - MobNarsie
+    - MobGnome # Pirate
 
 - type: achievement
   id: RightManWrongPlace

@@ -369,7 +369,7 @@
         maxAmount: 3
         maxRange: 5
       spawns:
-      - PresentRandomUnsafe
+      - PresentRandom # Pirate - keep both gift rolls
       - PresentRandom
       - PresentRandomCoal
       - PresentRandomCash
@@ -381,4 +381,4 @@
         maxAmount: 10
         maxRange: 6
       spawns:
-      - PresentRandomInsane
+      - PresentRandom # Pirate

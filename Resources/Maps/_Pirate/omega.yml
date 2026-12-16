@@ -70838,15 +70838,11 @@ entities:
     - type: Transform
       parent: 2
       pos: -43.49552,-2.455915
-- proto: PresentRandomInsane
-  entities:
   - uid: 6933
     components:
     - type: Transform
       parent: 2
       pos: 16.437138,-44.535324
-- proto: PresentRandomUnsafe
-  entities:
   - uid: 14067
     components:
     - type: Transform

@@ -276,7 +276,7 @@
     - id: ToyFigurineSpaceDragon
     - id: ToyFigurineQueen
     - id: ToyFigurineRatKing
-    - id: PresentRandomUnsafe
+    - id: PresentRandom # Pirate
       weight: 0.001
 
 - type: entityTable #1x small

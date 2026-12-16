@@ -151578,8 +151578,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -2.5102906,1.026016
-- proto: PresentRandomInsane
-  entities:
   - uid: 2797
     components:
     - type: Transform

@@ -154,7 +154,7 @@
   description: The only thing you'll need to spread christmas cheer!
   components:
   - type: BasicEntityAmmoProvider
-    proto: PresentRandomUnsafe
+    proto: PresentRandom # Pirate
     capacity: 2
     count: 2
   - type: RechargeBasicEntityAmmo

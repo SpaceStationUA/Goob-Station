@@ -145099,7 +145099,7 @@ entities:
     - type: Transform
       parent: 2
       pos: -81.5,-20.5
-- proto: PresentRandomInsane
+- proto: PresentRandom
   entities:
   - uid: 7902
     components:

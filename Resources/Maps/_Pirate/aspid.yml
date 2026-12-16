@@ -98382,6 +98382,51 @@ entities:
     - type: Transform
       parent: 2
       pos: -28.338627,44.30834
+  - uid: 18581
+    components:
+    - type: Transform
+      parent: 2
+      pos: 20.63846,10.717404
+  - uid: 12553
+    components:
+    - type: Transform
+      parent: 2
+      pos: 19.983278,52.720886
+  - uid: 12554
+    components:
+    - type: Transform
+      parent: 2
+      pos: 18.868694,54.55422
+  - uid: 14713
+    components:
+    - type: Transform
+      parent: 2
+      pos: 18.587444,53.127136
+  - uid: 14714
+    components:
+    - type: Transform
+      parent: 2
+      pos: 20.191612,53.877136
+  - uid: 18552
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.561294,70.59984
+  - uid: 18579
+    components:
+    - type: Transform
+      parent: 2
+      pos: -20.247375,-24.497831
+  - uid: 18580
+    components:
+    - type: Transform
+      parent: 2
+      pos: -35.58873,-21.397167
+  - uid: 18582
+    components:
+    - type: Transform
+      parent: 2
+      pos: 21.51346,11.623654
 - proto: PresentRandomCash
   entities:
   - uid: 18556
@@ -98456,55 +98501,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -16.628368,58.44377
-- proto: PresentRandomInsane
-  entities:
-  - uid: 18581
-    components:
-    - type: Transform
-      parent: 2
-      pos: 20.63846,10.717404
-- proto: PresentRandomUnsafe
-  entities:
-  - uid: 12553
-    components:
-    - type: Transform
-      parent: 2
-      pos: 19.983278,52.720886
-  - uid: 12554
-    components:
-    - type: Transform
-      parent: 2
-      pos: 18.868694,54.55422
-  - uid: 14713
-    components:
-    - type: Transform
-      parent: 2
-      pos: 18.587444,53.127136
-  - uid: 14714
-    components:
-    - type: Transform
-      parent: 2
-      pos: 20.191612,53.877136
-  - uid: 18552
-    components:
-    - type: Transform
-      parent: 2
-      pos: 11.561294,70.59984
-  - uid: 18579
-    components:
-    - type: Transform
-      parent: 2
-      pos: -20.247375,-24.497831
-  - uid: 18580
-    components:
-    - type: Transform
-      parent: 2
-      pos: -35.58873,-21.397167
-  - uid: 18582
-    components:
-    - type: Transform
-      parent: 2
-      pos: 21.51346,11.623654
 - proto: Rack
   entities:
   - uid: 13765

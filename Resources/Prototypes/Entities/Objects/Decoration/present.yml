@@ -19,34 +19,23 @@
   - type: Item
     size: Normal
 
+# Pirate - old maps and admin commands must use the same safe gift pool.
 - type: entity
   id: PresentRandomUnsafe
-  parent: [PresentBase, BaseItem]
-  suffix: Filled, any item
-  components:
-  - type: RandomGift
-    wrapper: PresentTrash
-    sound:
-      path: /Audio/Effects/unwrap.ogg
-    insaneMode: false
-    contentsViewers:
-      components:
-      - Ghost
-      - Santa
+  parent: PresentRandom
+  categories: [ HideSpawnMenu ]
 
 - type: entity
   id: PresentRandomInsane
-  parent: PresentRandomUnsafe
-  suffix: Filled, any entity
-  components:
-    - type: RandomGift
-      insaneMode: true
+  parent: PresentRandom
+  categories: [ HideSpawnMenu ]
 
 - type: entity
   id: PresentRandom
   parent: [PresentBase, BaseItem]
   suffix: Filled Safe
   components:
+  - type: SafeGift # Pirate
   - type: SpawnItemsOnUse
     items:
       - id: PresentTrash
@@ -401,6 +390,8 @@
       - id: GlowstickYellow
         orGroup: GiftPool
       - id: ToyRubberDuck
+        orGroup: GiftPool
+      - id: MobGnome # Pirate
         orGroup: GiftPool
       - id: BalloonSyn
         orGroup: GiftPool
