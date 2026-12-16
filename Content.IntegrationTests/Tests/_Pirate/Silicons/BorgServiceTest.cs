@@ -12,6 +12,7 @@ using Content.Shared._Pirate.Banking;
 using Content.Shared._Pirate.Banking.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Mind;
+using Content.Shared.PowerCell.Components;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.VendingMachines;
 using Robust.Shared.GameObjects;
@@ -118,7 +119,8 @@ public sealed class BorgServiceTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Select("BorgModuleGardening");
-            var analyzer = Held("PlantAnalyzer");
+            var analyzer = Held("PlantAnalyzerBorg");
+            Assert.That(SEntMan.HasComponent<PowerCellSlotComponent>(analyzer), Is.False);
             seeds = SEntMan.SpawnEntity("TomatoSeeds", MapData.GridCoords);
             Assert.That(HandSys.IsHolding(SPlayer, analyzer, out var hand), Is.True);
             HandSys.TrySetActiveHand(SPlayer, hand);
@@ -127,7 +129,7 @@ public sealed class BorgServiceTest : InteractionTest
         await RunSeconds(2f);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.GetComponent<PlantAnalyzerComponent>(Held("PlantAnalyzer")).ScannedEntity, Is.EqualTo(seeds));
+            Assert.That(SEntMan.GetComponent<PlantAnalyzerComponent>(Held("PlantAnalyzerBorg")).ScannedEntity, Is.EqualTo(seeds));
             var bucket = Held("Bucket");
             Assert.That(HandSys.IsHolding(SPlayer, bucket, out var bucketHand), Is.True);
             Assert.That(HandSys.TryDrop(SPlayer, bucket), Is.True);

@@ -14,10 +14,12 @@
       - state: bee
   - type: Ammo
     muzzleFlash: MuzzleFlashEffectEnergySmall
+  - type: TriggerOnSpawn
+  - type: TriggerOnCollide
+    keyOut: timer
   - type: SpawnOnTrigger
     keysIn:
     - timer
-    # proto: MobBeeroboros
     proto: BeeGrenadeActivated
   - type: TimerTrigger
     delay: 0.25

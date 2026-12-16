@@ -2,19 +2,26 @@
 
 using System.Linq;
 using System.Numerics;
+using Content.Goobstation.Shared.Clothing.Components;
 using Content.Server._Pirate.Cargo.Components;
 using Content.Server.Cargo.Systems;
 using Content.Server.Store.Systems;
 using Content.Shared._Funkystation.Clothing.Components;
+using Content.Shared._Starlight.VentCrawling;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Events;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Flash.Components;
 using Content.Shared.IdentityManagement.Components;
+using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Stacks;
+using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Store.Components;
+using Robust.Client.GameStates;
+using Robust.Client.Timing;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 
@@ -23,6 +30,84 @@ namespace Content.IntegrationTests.Tests._Pirate.Forum;
 [TestFixture]
 public sealed class ForumFixesTest
 {
+    [Test]
+    public async Task OuroborosReleasesOneSwarm()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitPost(() => server.EntMan.SpawnAttachedTo("BulletOuroboros", map.GridCoords));
+        await pair.RunSeconds(3);
+        await server.WaitAssertion(() =>
+        {
+            var bees = server.EntMan.EntityQuery<MetaDataComponent>().Count(meta => meta.EntityPrototype?.ID == "MobAngryBeeWeak");
+            Assert.That(bees, Is.EqualTo(4));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task LeavingPvsKeepsStorageLayoutAndMaskStyle()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var (server, client) = pair;
+        var map = await pair.CreateTestMap();
+        var location = new ItemStorageLocation(Angle.Zero, new Vector2i(2, 0));
+        EntityUid kit = default, pill = default, mask = default;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            kit = em.SpawnAttachedTo("Medkit", map.GridCoords);
+            pill = em.SpawnAttachedTo("Pill", map.GridCoords);
+            Assert.That(server.System<SharedStorageSystem>().InsertAt(kit, pill, location, out _), Is.True);
+            var wearer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            mask = em.SpawnAttachedTo("ClothingMaskGas", map.GridCoords);
+            Assert.That(server.System<InventorySystem>().TryEquip(wearer, mask, "mask"), Is.True);
+            em.GetComponent<AltClothingLayerComponent>(mask).AltStyle = true;
+        });
+        await pair.RunTicksSync(5);
+        var clientKit = pair.ToClientUid(kit);
+        var clientPill = pair.ToClientUid(pill);
+        var clientMask = pair.ToClientUid(mask);
+        await client.WaitAssertion(() =>
+        {
+            var em = client.EntMan;
+            var storage = em.GetComponent<StorageComponent>(clientKit);
+            var style = em.GetComponent<AltClothingLayerComponent>(clientMask);
+            Assert.That(storage.Container.Contains(clientPill), Is.True);
+            Assert.That(style.AltStyle, Is.True);
+            using var guard = client.ResolveDependency<IClientGameTiming>().StartStateApplicationArea();
+            client.ResolveDependency<IClientGameStateManager>().DetachImmediate(
+                [em.GetNetEntity(clientPill), em.GetNetEntity(clientMask)]);
+            Assert.That(storage.Container.Contains(clientPill), Is.False);
+            Assert.That(storage.StoredItems[clientPill], Is.EqualTo(location));
+            Assert.That(style.AltStyle, Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task VentCrawlingStaysOnTheSamePipeLayer()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        await pair.Server.WaitAssertion(() =>
+        {
+            var em = pair.Server.EntMan;
+            pair.Server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(1, 0), map.Tile.Tile);
+            var start = map.GridCoords.Offset(new Vector2(0.5f));
+            var next = start.Offset(Vector2.UnitX);
+            var tube = em.SpawnAttachedTo("GasPipeFourwayAlt1", start);
+            var primary = em.SpawnAttachedTo("GasPipeFourway", next);
+            var vents = pair.Server.System<SharedVentTubeSystem>();
+            Assert.That(vents.NextTubeFor(tube, Direction.East), Is.Null);
+            var secondary = em.SpawnAttachedTo("GasPipeFourwayAlt1", next);
+            Assert.That(vents.NextTubeFor(tube, Direction.East), Is.EqualTo(secondary));
+            Assert.That(vents.NextTubeFor(primary, Direction.West), Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [TestCase("ClothingMaskWeldingGas", false)]
     [TestCase("ClothingEyesGlassesWelding", true)]
     public async Task WeldingVisorOnlyTogglesEyeProtection(string prototype, bool startsLowered)

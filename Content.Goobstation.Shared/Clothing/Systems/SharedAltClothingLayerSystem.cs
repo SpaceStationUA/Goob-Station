@@ -7,6 +7,7 @@ using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Item;
 using Content.Shared.Verbs;
+using Robust.Shared.Timing; // Pirate
 using Robust.Shared.Utility;
 
 namespace Content.Goobstation.Shared.Clothing.Systems;
@@ -14,6 +15,7 @@ namespace Content.Goobstation.Shared.Clothing.Systems;
 public sealed partial class SharedAltClothingLayerSystem : EntitySystem
 {
     [Dependency] private SharedItemSystem _item = default!;
+    [Dependency] private readonly IGameTiming _timing = default!; // Pirate
 
     public override void Initialize()
     {
@@ -39,7 +41,8 @@ public sealed partial class SharedAltClothingLayerSystem : EntitySystem
 
     private void OnUnequip(Entity<AltClothingLayerComponent> ent, ref GotUnequippedEvent args)
     {
-        if (!ent.Comp.AltStyle)
+        // Pirate: leaving PVS also raises GotUnequipped on the client.
+        if (_timing.ApplyingState || !ent.Comp.AltStyle)
             return;
 
         ent.Comp.AltStyle = false;

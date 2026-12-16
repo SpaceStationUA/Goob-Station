@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Goobstation.Common.Barks;
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.GameTicking.Rules;
@@ -9,7 +10,10 @@ using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Objectives.Systems;
 using Content.Shared._Pirate.ParadoxClone;
+using Content.Shared.Access.Systems;
 using Content.Shared.Gibbing.Components;
+using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Robust.Shared.Map;
@@ -42,6 +46,15 @@ public sealed class ParadoxCloneChoiceTest
             var ghost = em.SpawnAtPosition("MobObserver", map.GridCoords);
             minds.TransferTo(player.GetMind()!.Value, ghost, ghostCheckOverride: true);
             var original = em.SpawnAtPosition("MobHuman", map.GridCoords);
+            var inventory = server.System<InventorySystem>();
+            Assert.That(inventory.SpawnItemInSlot(original, "jumpsuit", "ClothingUniformJumpsuitMedicalDoctor", true), Is.True);
+            Assert.That(inventory.SpawnItemInSlot(original, "id", "MedicalPDA", true), Is.True);
+            var cards = server.System<SharedIdCardSystem>();
+            Assert.That(cards.TryFindIdCard(original, out var id), Is.True);
+            cards.TryChangeJobTitle(id.Owner, "Хірург", id.Comp);
+            id.Comp.JobIcon = "JobIconSurgeon";
+            var appearance = em.GetComponent<HumanoidAppearanceComponent>(original);
+            server.System<SharedHumanoidAppearanceSystem>().SetBarkVoice(original, "Bass", appearance);
             var mind = minds.CreateMind(null, "Original");
             minds.TransferTo(mind, original, mind: mind.Comp);
 
@@ -82,6 +95,11 @@ public sealed class ParadoxCloneChoiceTest
             Assert.That(paradox.Hostile, Is.EqualTo(hostile));
             var clone = player.AttachedEntity!.Value;
             Assert.That(clone, Is.Not.EqualTo(ghost));
+            Assert.That(cards.TryFindIdCard(clone, out var cloneId), Is.True);
+            Assert.That(cloneId.Comp.LocalizedJobTitle, Is.EqualTo(id.Comp.LocalizedJobTitle));
+            Assert.That(cloneId.Comp.JobIcon, Is.EqualTo(id.Comp.JobIcon));
+            Assert.That(em.GetComponent<HumanoidAppearanceComponent>(clone).BarkVoice, Is.EqualTo(appearance.BarkVoice));
+            Assert.That(em.GetComponent<SpeechSynthesisComponent>(clone).VoicePrototypeId, Is.EqualTo(appearance.BarkVoice));
             Assert.That(em.HasComponent<ParadoxSyncComponent>(clone), Is.EqualTo(!hostile));
             Assert.That(em.HasComponent<GibOnRoundEndComponent>(clone), Is.EqualTo(hostile));
             var cloneMind = player.GetMind()!.Value;

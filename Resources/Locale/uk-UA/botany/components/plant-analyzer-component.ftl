@@ -1,4 +1,7 @@
 # Pirate: Omu plant analyzer with retained tray details and report printing.
+ent-PlantAnalyzerBorg = вбудований аналізатор рослин
+    .desc = Сканує рослини й насіння. Живиться від батареї кіборга.
+
 plant-analyzer-interface-title = Аналізатор рослин
 plant-analyzer-window-no-data = Рослину ще не проскановано.
 plant-analyzer-window-scanned = Результат сканування:

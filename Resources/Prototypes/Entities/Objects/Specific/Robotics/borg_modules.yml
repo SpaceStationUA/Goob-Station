@@ -1189,7 +1189,7 @@
     - item: HydroponicsToolScythe
     - item: HydroponicsToolHatchet
     - item: PlantBag
-    - item: PlantAnalyzer
+    - item: PlantAnalyzerBorg # Pirate: powered by the chassis
   - type: BorgModuleIcon
     icon: { sprite: Interface/Actions/actions_borg.rsi, state: gardening-module }
 

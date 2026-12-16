@@ -51,7 +51,7 @@ public sealed partial class SpyRuleSystem
         });
     }
 
-    private void OnScan(Entity<SpyUplinkComponent> ent, ref AfterInteractEvent args)
+    private void OnScan(Entity<SpyUplinkComponent> ent, ref BeforeRangedInteractEvent args)
     {
         if (!args.Handled && args.CanReach && args.Target is { } target && TryScan(ent, args.User, target))
             args.Handled = true;

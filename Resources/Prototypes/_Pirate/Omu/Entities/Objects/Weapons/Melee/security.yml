@@ -6,6 +6,8 @@
   id: HosIreLander
   description: An antique copper greatsword, said to have once been wielded to end a great trouble.
   components:
+  - type: WeaponClass
+    class: Sword
   - type: Sprite
     sprite: _Pirate/Omu/Objects/Weapons/Melee/irelander.rsi
     state: base
@@ -48,6 +50,8 @@
   id: HosOniBlade
   description: As the winds of the highlands cut through the lands and wear them to dust, so too does our people's blade.
   components:
+  - type: WeaponClass
+    class: Polearm
   - type: RestrictedMelee # Omu, its made for Oni, so only Oni can use it.
     whitelist:
       tags:
