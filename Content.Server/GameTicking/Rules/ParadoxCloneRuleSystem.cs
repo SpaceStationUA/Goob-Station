@@ -87,6 +87,7 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
         }
 
         // Pirate edit start VVV
+        CopyParadoxIdentity(ent.Comp.OriginalBody.Value, clone.Value); // Pirate
         var targetOverride = EnsureComp<TargetOverrideComponent>(clone.Value);
         targetOverride.Target = ent.Comp.OriginalMind;
 
