@@ -38,6 +38,12 @@ public sealed partial class PsionicRegenerationPowerComponent : BasePsionicPower
     public float UseDelay = 8f;
 
     /// <summary>
+    /// Minimum hunger (satiety) required to use this power.
+    /// </summary>
+    [DataField]
+    public float MinHunger = 10f;
+
+    /// <summary>
     /// The sound that plays when activating the ability.
     /// </summary>
     [DataField]
