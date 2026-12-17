@@ -233,7 +233,8 @@ public sealed class ShadowkinLightSystem : EntitySystem
             if (!_examine.InRangeUnOccluded(
                     new MapCoordinates(lightPos, xform.MapID),
                     new MapCoordinates(worldPos, xform.MapID),
-                    lightComp.Radius))
+                    lightComp.Radius,
+                    null))
                 continue;
 
             var denom = distance / lightComp.Radius;
