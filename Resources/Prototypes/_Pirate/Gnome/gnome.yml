@@ -104,7 +104,6 @@
   - type: Jaunt
     jauntAction: ActionPolymorphJauntGnome
   - type: PsionicRegenerationPower
-  - type: PsionicInvisibilityPower
   - type: NoSlip
   - type: MeleeWeapon
     soundHit:
