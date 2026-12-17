@@ -1,8 +1,12 @@
 - files:
   - Kityk.ogg
-  - evil_Kityk.ogg
   - meow_Kityk.ogg
   - mia_Kityk.ogg
-  source: "https://www.myinstants.com/en/search/?name=cat"
+  source: "https://www.myinstants.com/en/instant/meow-ahh-sound-14306/"
   license: "CC-BY-SA-3.0"
-  copyright: "Anarchist, discord: anrchist_ua"
+  copyright: "Original sound found on MyInstants. Converted to mono by Pirate contributors."
+- files:
+  - evil_Kityk.ogg
+  source: "https://tuna.voicemod.net/sound/9f8e7d3c-1b6a-4f5e-9d2c-0f8e7d3c1b6a"
+  license: "CC-BY-SA-3.0"
+  copyright: "Original sound found on Voicemod. Converted to mono by Pirate contributors. Volume reduced by 18 dB."
