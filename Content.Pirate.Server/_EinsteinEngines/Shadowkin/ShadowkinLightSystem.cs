@@ -1,4 +1,5 @@
 using Content.Goobstation.Shared.Overlays;
+using Content.Pirate.Shared.Vampire.Components;
 using Content.Pirate.Shared.Vampire.Components.Classes;
 using Content.Shared._Pirate.CorticalBorer;
 using Content.Shared.Actions;
