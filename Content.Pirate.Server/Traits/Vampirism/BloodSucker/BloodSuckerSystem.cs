@@ -440,9 +440,9 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
                     partHeal.DamageDict[type] = -budget;
                     _damageableSystem.ChangeDamage(part, partHeal, ignoreResistances: true, canMiss: false);
 
-                    var healed = (stored - GetStoredDamage(part, type))
-                        + (wounded - GetWoundSeverity(part, type));
-                    budget -= healed;
+                    var storedHealed = stored - GetStoredDamage(part, type);
+                    var woundHealed = wounded - GetWoundSeverity(part, type);
+                    budget -= FixedPoint2.Max(storedHealed, woundHealed);
                 }
             }
         }

@@ -96,9 +96,18 @@ public sealed class PassiveDamageSystem : EntitySystem
         if (!TryComp<BodyComponent>(ent, out var body) || body.BodyType != BodyType.Complex)
             return false;
 
+        // None applies the full amount to every part and SplitExplosion uses explosion
+        // multipliers, so both must stay with the normal damage system.
+        if (comp.SplitBehavior is SplitDamageBehavior.None or SplitDamageBehavior.SplitExplosion)
+            return false;
+
         var damagedOnly = comp.SplitBehavior is SplitDamageBehavior.SplitEnsureAllDamaged
             or SplitDamageBehavior.SplitEnsureAllDamagedAndOrganic;
         var organicOnly = comp.SplitBehavior is SplitDamageBehavior.SplitEnsureAllOrganic
+            or SplitDamageBehavior.SplitEnsureAllDamagedAndOrganic;
+        var ensureAll = comp.SplitBehavior is SplitDamageBehavior.SplitEnsureAll
+            or SplitDamageBehavior.SplitEnsureAllDamaged
+            or SplitDamageBehavior.SplitEnsureAllOrganic
             or SplitDamageBehavior.SplitEnsureAllDamagedAndOrganic;
 
         var parts = new List<EntityUid>();
@@ -123,8 +132,23 @@ public sealed class PassiveDamageSystem : EntitySystem
 
         foreach (var (type, value) in comp.Damage.DamageDict)
         {
+            var typeParts = parts;
+            if (ensureAll)
+            {
+                typeParts = new List<EntityUid>();
+                foreach (var part in parts)
+                {
+                    if (TryComp<DamageableComponent>(part, out var partDamageable)
+                        && partDamageable.Damage.DamageDict.GetValueOrDefault(type) > FixedPoint2.Zero)
+                        typeParts.Add(part);
+                }
+
+                if (typeParts.Count == 0)
+                    continue;
+            }
+
             comp.HealingRemainder.TryGetValue(type, out var remainder);
-            remainder += value.Float() / parts.Count;
+            remainder += value.Float() / typeParts.Count;
 
             // Damage stores whole hundredths only, so the fraction waits for the next tick.
             var cents = (int) (remainder * 100f);
@@ -137,7 +161,7 @@ public sealed class PassiveDamageSystem : EntitySystem
             var heal = FixedPoint2.FromCents(cents);
             comp.HealingRemainder[type] = remainder - heal.Float();
 
-            foreach (var part in parts)
+            foreach (var part in typeParts)
             {
                 var partHeal = new DamageSpecifier();
                 partHeal.DamageDict[type] = heal;
