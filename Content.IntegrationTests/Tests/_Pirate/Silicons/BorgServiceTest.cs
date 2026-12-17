@@ -12,7 +12,11 @@ using Content.Shared._Pirate.Banking;
 using Content.Shared._Pirate.Banking.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Mind;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.PowerCell;
+using Content.Shared.PowerCell.Components;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.UserInterface;
 using Content.Shared.VendingMachines;
 using Robust.Shared.GameObjects;
 
@@ -105,6 +109,29 @@ public sealed class BorgServiceTest : InteractionTest
     }
 
     [Test]
+    public async Task GardeningAnalyzerRequiresChassisPowerToOpen()
+    {
+        await SelectChassis("quadservice");
+        await Server.WaitAssertion(() =>
+        {
+            var chassis = SEntMan.GetComponent<BorgChassisComponent>(SPlayer);
+            var gardening = chassis.ModuleContainer.ContainedEntities.Single(id =>
+                SEntMan.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID == "BorgModuleGardening");
+            Server.System<BorgSystem>().SelectModule(SPlayer, gardening);
+            var analyzer = HandSys.EnumerateHeld(SPlayer).Single(SEntMan.HasComponent<PlantAnalyzerComponent>);
+            var open = new ActivatableUIOpenAttemptEvent(SPlayer, true);
+            SEntMan.EventBus.RaiseLocalEvent(analyzer, open);
+            Assert.That(open.Cancelled, Is.False);
+
+            Assert.That(Server.System<PowerCellSystem>().TryGetBatteryFromSlot(SPlayer, out var cell), Is.True);
+            Server.System<SharedBatterySystem>().SetCharge(cell!.Value.Owner, 0);
+            open = new ActivatableUIOpenAttemptEvent(SPlayer, true);
+            SEntMan.EventBus.RaiseLocalEvent(analyzer, open);
+            Assert.That(open.Cancelled, Is.True);
+        });
+    }
+
+    [Test]
     public async Task GardeningAndCookingHandsKeepTheSameContainers()
     {
         await SelectChassis("quadservice");
@@ -118,7 +145,8 @@ public sealed class BorgServiceTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Select("BorgModuleGardening");
-            var analyzer = Held("PlantAnalyzer");
+            var analyzer = Held("PlantAnalyzerBorg");
+            Assert.That(SEntMan.HasComponent<PowerCellSlotComponent>(analyzer), Is.False);
             seeds = SEntMan.SpawnEntity("TomatoSeeds", MapData.GridCoords);
             Assert.That(HandSys.IsHolding(SPlayer, analyzer, out var hand), Is.True);
             HandSys.TrySetActiveHand(SPlayer, hand);
@@ -127,7 +155,7 @@ public sealed class BorgServiceTest : InteractionTest
         await RunSeconds(2f);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.GetComponent<PlantAnalyzerComponent>(Held("PlantAnalyzer")).ScannedEntity, Is.EqualTo(seeds));
+            Assert.That(SEntMan.GetComponent<PlantAnalyzerComponent>(Held("PlantAnalyzerBorg")).ScannedEntity, Is.EqualTo(seeds));
             var bucket = Held("Bucket");
             Assert.That(HandSys.IsHolding(SPlayer, bucket, out var bucketHand), Is.True);
             Assert.That(HandSys.TryDrop(SPlayer, bucket), Is.True);

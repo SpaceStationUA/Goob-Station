@@ -77,8 +77,10 @@ public sealed class SpyAndVisitorTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task TwoSpiesScanningDifferentCopiesOnlyEarnOneReward()
+    [TestCase("ClothingHandsGlovesColorYellow", "ClothingHandsGlovesColorYellow")]
+    [TestCase("FreezerHeater", "GasThermoMachineFreezer")]
+    [TestCase("FreezerHeater", "GasThermoMachineHeater")]
+    public async Task TwoSpiesScanningDifferentCopiesOnlyEarnOneReward(string bountyId, string targetId)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var map = await pair.CreateTestMap();
@@ -91,14 +93,14 @@ public sealed class SpyAndVisitorTest
         });
         await pair.RunTicksSync(2);
 
-        const string targetId = "ClothingHandsGlovesColorYellow";
         var devices = new List<(EntityUid User, EntityUid Pda, EntityUid Target)>();
         await server.WaitAssertion(() =>
         {
             var board = em.GetComponent<SpyRuleComponent>(ruleId);
             board.BeginRefresh(server.Timing.CurTime);
-            board.CurrentBounties.Add(targetId, new SpyBounty(targetId, targetId, string.Empty,
+            board.CurrentBounties.Add(bountyId, new SpyBounty(bountyId, bountyId, string.Empty,
                 new SpriteSpecifier.EntityPrototype(targetId), "SpyAmmunition"));
+            board.Targets.Add(bountyId, []);
             var minds = server.System<MindSystem>();
             var roles = server.System<SharedRoleSystem>();
 
@@ -118,8 +120,9 @@ public sealed class SpyAndVisitorTest
                 uplink.OwnerMind = mind;
                 uplink.Unlocked = true;
                 var target = em.SpawnAttachedTo(targetId, map.GridCoords);
+                board.Targets[bountyId].Add(target);
                 devices.Add((spy, pda, target));
-                em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, target, map.GridCoords, true));
+                server.System<SharedInteractionSystem>().InteractUsing(spy, pda, target, map.GridCoords);
                 Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.True);
             }
         });
@@ -238,7 +241,7 @@ public sealed class SpyAndVisitorTest
         {
             SetRingtone();
             Assert.That(server.System<SharedUserInterfaceSystem>().IsUiOpen(pda, SpyUplinkUiKey.Key, spy), Is.False);
-            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, issued, map.GridCoords, true));
+            server.System<SharedInteractionSystem>().InteractUsing(spy, pda, issued, map.GridCoords);
             Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.False);
         });
 
@@ -246,9 +249,9 @@ public sealed class SpyAndVisitorTest
         await server.WaitAssertion(() =>
         {
             SetRingtone();
-            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, copy, map.GridCoords, true));
+            server.System<SharedInteractionSystem>().InteractUsing(spy, pda, copy, map.GridCoords);
             Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.False);
-            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, issued, map.GridCoords, true));
+            server.System<SharedInteractionSystem>().InteractUsing(spy, pda, issued, map.GridCoords);
             Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.True);
         });
 

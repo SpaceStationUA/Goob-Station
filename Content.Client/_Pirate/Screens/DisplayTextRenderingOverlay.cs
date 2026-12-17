@@ -65,6 +65,10 @@ public sealed class DisplayTextRenderingOverlay : Overlay
 
                 var dimensions = screenHandle.GetDimensions(queued.Font, row.Text, 1f);
                 var dimensionsInt = new Vector2i(Math.Max(1, (int) MathF.Ceiling(dimensions.X)), Math.Max(1, (int) MathF.Ceiling(dimensions.Y)));
+                // Slide a fixed-size view across the text. The stencil only covers the monitor sprite.
+                var width = queued.Entity.Comp.MarqueeWidth;
+                var padding = dimensionsInt.X > width ? width : 0;
+                dimensionsInt.X += 2 * padding;
 
                 if (row.Texture is null || row.Texture.Size != dimensionsInt)
                 {
@@ -73,14 +77,16 @@ public sealed class DisplayTextRenderingOverlay : Overlay
                         new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8),
                         name: $"pirate-display-text-visuals-{queued.Entity.Owner.Id}");
 
-                    _sprite.LayerSetTexture(queued.Entity.Owner, row.Layer, row.Texture.Texture);
+                    var texture = row.Texture.Texture;
+                    _sprite.LayerSetTexture(queued.Entity.Owner, row.Layer,
+                        padding == 0 ? texture : MarqueeSlice(texture, 0, width));
                 }
                 _sprite.LayerSetOffset(queued.Entity.Owner, row.Layer, row.Offset);
 
                 args.DrawingHandle.RenderInRenderTarget(row.Texture,
                     () =>
                     {
-                        screenHandle.DrawString(font, Vector2.Zero, row.Text);
+                        screenHandle.DrawString(font, new Vector2(padding, 0), row.Text);
                     },
                     Color.Transparent);
             }
@@ -98,8 +104,11 @@ public sealed class DisplayTextRenderingOverlay : Overlay
     private Animation? CreateMarqueeAnimation(Entity<DisplayTextVisualsComponent> ent)
     {
         var largestRowWidth = ent.Comp.Rows.Aggregate(0, (i, row) => Math.Max(i, row.Texture?.Size.X ?? 0));
-        var animationTime = ent.Comp.MarqueeRate * largestRowWidth;
-        var marqueeWidth = new Vector2((float)ent.Comp.MarqueeWidth / EyeManager.PixelsPerMeter, 0);
+        var width = ent.Comp.MarqueeWidth;
+        if (largestRowWidth <= width)
+            return null;
+
+        var animationTime = ent.Comp.MarqueeRate * (largestRowWidth - 2 * width);
 
         var animation = new Animation
         {
@@ -108,39 +117,36 @@ public sealed class DisplayTextRenderingOverlay : Overlay
 
         foreach (var row in ent.Comp.Rows)
         {
-            if (row.Texture is null)
+            if (row.Texture is null || row.Texture.Size.X <= width)
                 continue;
 
-            var rowHalfWidth = new Vector2(row.Texture.Size.X / 2f / EyeManager.PixelsPerMeter, 0f);
-
-            if (row.Texture.Size.X <= ent.Comp.MarqueeWidth)
-                continue;
-
-            animation.AnimationTracks.Add(new AnimationTrackLayerOffset()
+            animation.AnimationTracks.Add(new MarqueeTrack(_sprite, row.Layer, row.Texture.Texture, width)
             {
-                Layer = row.Layer,
                 KeyFrames =
                 {
-                    new AnimationTrackProperty.KeyFrame(row.Offset + rowHalfWidth + marqueeWidth, 0f),
-                    new AnimationTrackProperty.KeyFrame(row.Offset - rowHalfWidth - marqueeWidth, (float)animationTime.TotalSeconds),
+                    new AnimationTrackProperty.KeyFrame(0, 0f),
+                    new AnimationTrackProperty.KeyFrame(row.Texture.Size.X - width, (float)animationTime.TotalSeconds),
                 },
             });
         }
 
-        return animation.AnimationTracks.Count > 0 ? animation : null;
+        return animation;
     }
 
-    public sealed class AnimationTrackLayerOffset : AnimationTrackProperty
+    private static AtlasTexture MarqueeSlice(Texture texture, int left, int width)
+        => new(texture, UIBox2.FromDimensions(left, 0, width, texture.Height));
+
+    private sealed class MarqueeTrack(SpriteSystem sprite, Enum layer, Texture texture, int width) : AnimationTrackProperty
     {
-        public required Enum Layer;
-        private readonly SpriteSystem _sprite = IoCManager.Resolve<IEntityManager>().System<SpriteSystem>();
+        private int _left = -1;
 
         protected override void ApplyProperty(object context, object value)
         {
-            if (value is not Vector2 vector)
-                throw new InvalidOperationException("Expected a layer offset.");
+            if (value is not int left || left == _left)
+                return;
 
-            _sprite.LayerSetOffset((EntityUid) context, Layer, vector);
+            _left = left;
+            sprite.LayerSetTexture((EntityUid) context, layer, MarqueeSlice(texture, left, width));
         }
     }
 }

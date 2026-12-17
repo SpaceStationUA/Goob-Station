@@ -48,7 +48,7 @@ public sealed partial class RoleTimeRequirement : JobRequirement
         var jobProto = jobSystem.GetJobPrototype(proto);
 
         if (jobSystem.TryGetDepartment(jobProto, out var departmentProto))
-            departmentColor = departmentProto.Color;
+            departmentColor = departmentProto.RequirementColor; // Pirate
 
         if (!protoManager.TryIndex<JobPrototype>(jobProto, out var indexedJob))
             return false;

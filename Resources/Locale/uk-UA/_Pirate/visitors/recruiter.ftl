@@ -17,6 +17,7 @@ ent-RecruiterRecruitingObjective = Наберіть персонал.
 ent-RecruiterKeepPenObjective = Збережіть свою ручку.
 ent-SyndicateRecruiter = Шатл вербувальника Синдикату
 ent-MindRoleRecruiter = Вербувальник Синдикату
+    .desc = { ent-BaseMindRole.desc }
 ent-SpawnPointGhostRecruiter = точка появи вербувальника Синдикату
 
 recruiter-pen-bound = Ви клацаєте своєю ручкою. Тепер вона прив'язана до вас.
@@ -32,6 +33,7 @@ recruiter-pen-reward = Договір підписано. Ви отримали 
 ent-PenRecruiter = ручка вербувальника
     .desc = Зловісна ручка, яка замість чорнила використовує кров того, хто підписує документ.
 ent-PaperRecruiterContract = трудовий договір із Синдикатом
+    .desc = { ent-Paper.desc }
 paper-recruiter-contract = [head=2]Трудовий договір[/head]
     Я добровільно погоджуюся вступити на службу до Синдикату після завершення поточної зміни. Я зобов'язуюся пройти вступний інструктаж і зберігати в таємниці умови наймання.
 
@@ -39,6 +41,7 @@ paper-recruiter-contract = [head=2]Трудовий договір[/head]
 
     Підпис кандидата ____________________
 ent-PaperRecruiterUplink = інструкція до аплінка в портфелі
+    .desc = { ent-Paper.desc }
 paper-briefcase-uplink-instructions = [head=2]Пам'ятка вербувальнику[/head]
     Відімкніть портфель за допомогою посвідчення. У контекстному меню відкрийте крамницю. Початковий баланс — 50 жетонів. Беріть сувеніри, форму й подарунки для кандидатів.
 
@@ -46,8 +49,11 @@ paper-briefcase-uplink-instructions = [head=2]Пам'ятка вербуваль
 
     Обмінюйте видані новобранцям жетони на товари з портфеля. Заберіть ручку після кожної співбесіди.
 ent-RecruiterIDCard = посвідчення вербувальника
+    .desc = { ent-IDCardStandard.desc }
 ent-RecruiterPDA = КПК вербувальника
+    .desc = { ent-PassengerPDA.desc }
 ent-ClothingHeadsetGreySyndicate = гарнітура вербувальника
+    .desc = { ent-ClothingHeadset.desc }
 ent-CybersunBriefcase = портфель «Кіберсан»
     .desc = Як звичайний коричневий портфель, тільки чорний.
 ent-RecruiterBriefcase = портфель вербувальника

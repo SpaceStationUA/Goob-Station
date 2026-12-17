@@ -39,6 +39,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Serialization;
+using Robust.Shared.Timing; // Pirate
 using Robust.Shared.Utility;
 using Content.Shared.Rounding;
 using Robust.Shared.Collections;
@@ -52,6 +53,7 @@ public abstract class SharedStorageSystem : EntitySystem
     [Dependency] private   readonly IPrototypeManager _prototype = default!;
     [Dependency] protected readonly IRobustRandom Random = default!;
     [Dependency] private   readonly ISharedAdminLogManager _adminLog = default!;
+    [Dependency] private   readonly IGameTiming _gameTiming = default!; // Pirate
 
     [Dependency] protected readonly ActionBlockerSystem ActionBlocker = default!;
     [Dependency] private   readonly EntityLookupSystem _entityLookupSystem = default!;
@@ -863,7 +865,8 @@ public abstract class SharedStorageSystem : EntitySystem
         if (args.Container.ID != StorageComponent.ContainerId)
             return;
 
-        if (!entity.Comp.StoredItems.ContainsKey(args.Entity))
+        // Pirate: container state can arrive before the server's item positions on PVS re-entry.
+        if (!_gameTiming.ApplyingState && !entity.Comp.StoredItems.ContainsKey(args.Entity))
         {
             if (!TryGetAvailableGridSpace((entity.Owner, entity.Comp), (args.Entity, null), out var location))
             {
@@ -886,6 +889,10 @@ public abstract class SharedStorageSystem : EntitySystem
             return;
 
         if (args.Container.ID != StorageComponent.ContainerId)
+            return;
+
+        // Pirate: detaching an item from PVS must not discard its last synchronized position.
+        if (_gameTiming.ApplyingState)
             return;
 
         if (entity.Comp.StoredItems.Remove(args.Entity, out var loc))
