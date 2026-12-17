@@ -396,14 +396,3 @@
   categories:
   - SeclinkUtility
   disableRefund: true
-
-- type: listing
-  id: SeclinkCryptobiolinPill
-  name: seclink-cryptobiolin-pill-name
-  description: seclink-cryptobiolin-pill-desc
-  productEntity: PillCryptobiolin
-  cost:
-    UtilityToken: 1
-  categories:
-  - SeclinkUtility
-  disableRefund: true
