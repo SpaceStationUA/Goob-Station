@@ -27,6 +27,7 @@ internal sealed class NoosphericFryRule : StationEventSystem<NoosphericFryRuleCo
     [Dependency] private readonly MobStateSystem _mobStateSystem = default!;
     [Dependency] private readonly PowerReceiverSystem _powerReceiverSystem = default!;
     [Dependency] private readonly SharedTransformSystem _transformSystem = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Started(EntityUid uid, NoosphericFryRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
@@ -56,12 +57,15 @@ internal sealed class NoosphericFryRule : StationEventSystem<NoosphericFryRuleCo
 
             var ev = new NoosphericFryEvent(damage, fireStacks);
             RaiseLocalEvent(psion, ref ev);
+            _disturbance.RegisterAffected(uid, psion);
         }
 
         // for probers:
         var queryReactive = EntityQueryEnumerator<SharedGlimmerReactiveComponent, TransformComponent, PhysicsComponent>();
         while (queryReactive.MoveNext(out var reactive, out _, out var xform, out var physics))
         {
+            _disturbance.RegisterAffected(uid, reactive);
+
             // shoot out one bolt of lighting...
             _glimmerReactiveSystem.BeamRandomNearProber(reactive, 1, 12);
 

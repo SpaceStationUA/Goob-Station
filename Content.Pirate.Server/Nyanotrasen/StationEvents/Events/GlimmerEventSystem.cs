@@ -9,6 +9,7 @@ namespace Content.Server.Nyanotrasen.StationEvents.Events;
 public sealed class GlimmerEventSystem : StationEventSystem<GlimmerEventComponent>
 {
     [Dependency] private readonly GlimmerSystem _glimmerSystem = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Ended(EntityUid uid, GlimmerEventComponent component, GameRuleComponent gameRule, GameRuleEndedEvent args)
     {
@@ -16,6 +17,8 @@ public sealed class GlimmerEventSystem : StationEventSystem<GlimmerEventComponen
         var glimmerBurned = RobustRandom.Next(component.GlimmerBurnLower, component.GlimmerBurnUpper);
 
         _glimmerSystem.AdjustGlimmer(-glimmerBurned, "glimmer station event ended", uid);
+        // The event entity itself is not tracked, so give its disturbance to the entities it affected.
+        _disturbance.DistributeToAffected(uid, -glimmerBurned);
 
         var reportEv = new GlimmerEventEndedEvent(component.SophicReport, glimmerBurned);
         RaiseLocalEvent(ref reportEv);

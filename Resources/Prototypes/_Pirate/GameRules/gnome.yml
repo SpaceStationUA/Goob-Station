@@ -7,10 +7,14 @@
     earliestStart: 15
     minimumPlayers: 5
     weight: 2
-    duration: null
+    duration: 1
     eventType: Neutral
   - type: GameRule
     chaosScore: 20
+  - type: GlimmerEvent
+    minimumGlimmer: 0
+    maximumGlimmer: 1000
+    report: glimmer-event-report-intrusion
   - type: AntagSpawner
     prototype: MobGnome
   - type: AntagRandomSpawn

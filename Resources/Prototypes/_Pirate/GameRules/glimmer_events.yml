@@ -120,7 +120,7 @@
   - type: GlimmerEvent
     minimumGlimmer: 300
     maximumGlimmer: 1000
-    report: glimmer-event-report-signatures
+    report: glimmer-event-report-intrusion
 
 - type: entity
   id: GlimmerWispSpawn

@@ -17,6 +17,7 @@ public sealed class GlimmerMobRule : StationEventSystem<GlimmerMobRuleComponent>
 {
     [Dependency] private readonly GlimmerSystem _glimmer = default!;
     [Dependency] private readonly StationSystem _stationSystem = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Started(EntityUid uid, GlimmerMobRuleComponent comp, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
@@ -42,9 +43,9 @@ public sealed class GlimmerMobRule : StationEventSystem<GlimmerMobRuleComponent>
         for (var i = 0; i < total; i++)
         {
             // if we cant get a spawn just give up
-            if (!TrySpawn(comp, glimmerSources, comp.GlimmerProb) &&
-                !TrySpawn(comp, normalSpawns, comp.NormalProb) &&
-                !TrySpawn(comp, hiddenSpawns, comp.HiddenProb))
+            if (!TrySpawn(uid, comp, glimmerSources, comp.GlimmerProb) &&
+                !TrySpawn(uid, comp, normalSpawns, comp.NormalProb) &&
+                !TrySpawn(uid, comp, hiddenSpawns, comp.HiddenProb))
                 return;
         }
     }
@@ -65,13 +66,14 @@ public sealed class GlimmerMobRule : StationEventSystem<GlimmerMobRuleComponent>
         return coords;
     }
 
-    private bool TrySpawn(GlimmerMobRuleComponent comp, List<EntityCoordinates> spawns, float prob)
+    private bool TrySpawn(EntityUid rule, GlimmerMobRuleComponent comp, List<EntityCoordinates> spawns, float prob)
     {
         if (spawns.Count == 0 || !RobustRandom.Prob(prob))
             return false;
 
         var coords = RobustRandom.Pick(spawns);
-        Spawn(comp.MobPrototype, coords);
+        var mob = Spawn(comp.MobPrototype, coords);
+        _disturbance.RegisterAffected(rule, mob);
         return true;
     }
 }

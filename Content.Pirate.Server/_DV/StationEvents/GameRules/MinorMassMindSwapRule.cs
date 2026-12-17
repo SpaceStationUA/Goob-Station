@@ -1,6 +1,7 @@
 using Content.Server._DV.Psionics.Systems;
 using Content.Server._DV.StationEvents.Components;
 using Content.Server.Chat.Systems;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.StationEvents.Events;
 using Content.Shared._DV.Psionics.Components;
 using Content.Shared._DV.Psionics.Systems.PsionicPowers;
@@ -25,6 +26,7 @@ internal sealed class MinorMassMindSwapRule : StationEventSystem<MinorMassMindSw
     [Dependency] private readonly SharedMindSwapPowerSystem _mindSwap = default!;
     [Dependency] private readonly MobStateSystem _mobstateSystem = default!;
     [Dependency] private readonly PsionicSystem _psionic = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     private TimeSpan _warningSoundLength;
     private ResolvedSoundSpecifier _resolvedWarningSound = string.Empty;
@@ -68,13 +70,13 @@ internal sealed class MinorMassMindSwapRule : StationEventSystem<MinorMassMindSw
             if (comp.SwapTime > Timing.CurTime)
                 continue;
 
-            SwapMinds(comp);
+            SwapMinds(uid, comp);
             comp.SwapTime = null;
             GameTicker.EndGameRule(uid, ruleComp);
         }
     }
 
-    private void SwapMinds(MinorMassMindSwapRuleComponent component)
+    private void SwapMinds(EntityUid uid, MinorMassMindSwapRuleComponent component)
     {
         List<EntityUid> psionicActors = [];
 
@@ -96,6 +98,8 @@ internal sealed class MinorMassMindSwapRule : StationEventSystem<MinorMassMindSw
             var target02 = _random.PickAndTake(psionicActors);
 
             _mindSwap.SwapMinds(target01, target02, false, component.IsTemporary);
+            _disturbance.RegisterAffected(uid, target01);
+            _disturbance.RegisterAffected(uid, target02);
         }
     }
 }

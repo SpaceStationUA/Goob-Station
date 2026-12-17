@@ -18,6 +18,7 @@ internal sealed class FreeProberRule : StationEventSystem<FreeProberRuleComponen
     [Dependency] private readonly AnchorableSystem _anchorable = default!;
     [Dependency] private readonly GlimmerSystem _glimmerSystem = default!;
     [Dependency] private readonly StationSystem _stationSystem = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     private static readonly string ProberPrototype = "GlimmerProber";
     private static readonly int SpawnDirections = 4;
@@ -73,7 +74,8 @@ internal sealed class FreeProberRule : StationEventSystem<FreeProberRuleComponen
                     if (!_anchorable.TileFree(grid, offsetIndices))
                         continue;
 
-                    Spawn(ProberPrototype, NodeHelpers.MapSys.GridTileToLocal(grid.Owner, grid, offsetIndices));
+                    var prober = Spawn(ProberPrototype, NodeHelpers.MapSys.GridTileToLocal(grid.Owner, grid, offsetIndices));
+                    _disturbance.RegisterAffected(uid, prober);
                     return;
                 }
             }

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Disturbance detector (Pirate)
+# Printed on the Science TechFab once the PsionicCountermeasures tech is researched.
+
+- type: latheRecipe
+  id: DisturbanceDetector
+  result: DisturbanceDetector
+  icon:
+    sprite: Objects/Specific/Research/anomalylocator.rsi
+    state: icon
+  categories:
+  - Research
+  completetime: 10
+  materials:
+    Steel: 200
+    Diamond: 100
+    Gold: 300
+    Plasma: 100
+    BSCrystal: 200
+
+- type: latheRecipePack
+  id: DisturbanceDetectorPirate
+  recipes:
+  - DisturbanceDetector

@@ -1,6 +1,7 @@
 using Content.Server._DV.Psionics.Systems;
 using Content.Server._DV.StationEvents.Components;
 using Content.Server.Popups;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.StationEvents.Events;
 using Content.Shared._DV.Psionics.Components;
 using Content.Shared.GameTicking.Components;
@@ -25,6 +26,7 @@ internal sealed class NoosphericZapRule : StationEventSystem<NoosphericZapRuleCo
     [Dependency] private readonly PsionicSystem _psionic = default!;
     [Dependency] private readonly SharedStunSystem _stun = default!;
     [Dependency] private readonly SharedStutteringSystem _stuttering = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Started(EntityUid uid, NoosphericZapRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
@@ -47,7 +49,10 @@ internal sealed class NoosphericZapRule : StationEventSystem<NoosphericZapRuleCo
             // zapped - they can only become psionic via crystals, jobs, species, traits
             // or a random roundstart roll, and drugs don't work without the Psionic component.
             if (potPsionComponent.Rolled || HasComp<PsionicComponent>(potPsion))
+            {
                 Zap(potPsion, potPsionComponent);
+                _disturbance.RegisterAffected(uid, potPsion);
+            }
         }
     }
 

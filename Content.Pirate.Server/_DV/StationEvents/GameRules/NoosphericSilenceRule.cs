@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._DV.StationEvents.Components;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.StationEvents.Events;
 using Content.Shared._DV.Psionics.Components;
 using Content.Shared._DV.Psionics.Systems;
@@ -20,6 +21,7 @@ internal sealed class NoosphericSilenceRule : StationEventSystem<NoosphericSilen
     [Dependency] private readonly MobStateSystem _mobStateSystem = default!;
     [Dependency] private readonly SharedPsionicSystem _psionic = default!;
     [Dependency] private readonly StatusEffectsSystem _statusEffectsSystem = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Started(EntityUid uid, NoosphericSilenceRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
@@ -55,6 +57,7 @@ internal sealed class NoosphericSilenceRule : StationEventSystem<NoosphericSilen
                 duration,
                 false,
                 "Muted");
+            _disturbance.RegisterAffected(uid, psion);
         }
     }
 }

@@ -221,6 +221,7 @@
     - Translators
     - TranslatorImplanters
     - PirateBrainChips # Pirate: skill chip expansion
+    - DisturbanceDetectorPirate # Pirate: glimmer disturbance detector (PsionicCountermeasures tech).
   - type: EmagLatheRecipes
     emagDynamicPacks:
     - MechBoardsSecurity

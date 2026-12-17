@@ -1,4 +1,5 @@
 using Content.Server.Chat.Systems;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.StationEvents.Components;
 using Content.Server.StationEvents.Events;
 using Content.Shared._DV.Psionics.Components;
@@ -25,6 +26,7 @@ internal sealed class MassMindSwapRule : StationEventSystem<MassMindSwapRuleComp
     [Dependency] private readonly SharedMindSwapPowerSystem _mindSwap = default!;
     [Dependency] private readonly MobStateSystem _mobStateSystem = default!;
     [Dependency] private readonly SharedPsionicSystem _psionic = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     private TimeSpan _warningSoundLength;
     private ResolvedSoundSpecifier _resolvedWarningSound = String.Empty;
@@ -59,13 +61,13 @@ internal sealed class MassMindSwapRule : StationEventSystem<MassMindSwapRuleComp
             if (comp.SwapTime == null || comp.SwapTime > Timing.CurTime)
                 continue;
 
-            SwapMinds(comp);
+            SwapMinds(uid, comp);
             comp.SwapTime = null;
             GameTicker.EndGameRule(uid, ruleComp);
         }
     }
 
-    private void SwapMinds(MassMindSwapRuleComponent component)
+    private void SwapMinds(EntityUid uid, MassMindSwapRuleComponent component)
     {
         List<EntityUid> psionicActors = new();
 
@@ -93,6 +95,8 @@ internal sealed class MassMindSwapRule : StationEventSystem<MassMindSwapRuleComp
 
             // Do the swap. Also ignore mindshields, because this is the big boi swap.
             _mindSwap.SwapMinds(target01, target02, false, component.IsTemporary, true);
+            _disturbance.RegisterAffected(uid, target01);
+            _disturbance.RegisterAffected(uid, target02);
         }
     }
 }

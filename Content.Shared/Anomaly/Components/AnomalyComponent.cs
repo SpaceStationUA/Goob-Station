@@ -301,6 +301,14 @@ public readonly record struct AnomalySupercriticalEvent(EntityUid Anomaly, float
 public readonly record struct AnomalyShutdownEvent(EntityUid Anomaly, bool Supercritical);
 
 /// <summary>
+/// Event broadcast after an anomaly collapses and its core is spawned.
+/// </summary>
+/// <param name="Anomaly">The anomaly that collapsed.</param>
+/// <param name="Core">The spawned anomaly core.</param>
+[ByRefEvent]
+public readonly record struct AnomalyCoreSpawnedEvent(EntityUid Anomaly, EntityUid Core);
+
+/// <summary>
 /// Event broadcast when an anomaly's severity is changed.
 /// </summary>
 /// <param name="Anomaly">The anomaly being changed</param>
