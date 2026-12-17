@@ -85,6 +85,8 @@
   id: MassMindSwap
   parent: BaseGlimmerEvent
   components:
+  - type: StationEvent
+    duration: null
   - type: GlimmerEvent
     minimumGlimmer: 900
     glimmerBurnLower: 50
@@ -96,6 +98,8 @@
   id: MinorMassMindSwap
   parent: BaseGlimmerEvent
   components:
+  - type: StationEvent
+    duration: null
   - type: GlimmerEvent
     minimumGlimmer: 750
     glimmerBurnLower: 40

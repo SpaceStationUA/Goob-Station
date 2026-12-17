@@ -36,6 +36,16 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
         SubscribeLocalEvent<GlimmerChangedLogEvent>(OnGlimmerChanged);
         SubscribeLocalEvent<AnomalyCoreSpawnedEvent>(OnAnomalyCoreSpawned);
         SubscribeLocalEvent<AfterAntagEntitySelectedEvent>(OnAntagEntitySelected);
+        SubscribeLocalEvent<AfterAntagSpawnerCreatedEvent>(OnAntagSpawnerCreated);
+    }
+
+    private void OnAntagSpawnerCreated(ref AfterAntagSpawnerCreatedEvent ev)
+    {
+        if (!HasComp<GlimmerEventComponent>(ev.GameRule.Owner) || TerminatingOrDeleted(ev.Spawner))
+            return;
+
+        var affected = EnsureComp<GlimmerEventAffectedComponent>(ev.GameRule.Owner);
+        affected.PendingSpawners.Add(ev.Spawner);
     }
 
     private void OnAntagEntitySelected(ref AfterAntagEntitySelectedEvent ev)
@@ -43,10 +53,10 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
         if (!HasComp<GlimmerEventComponent>(ev.GameRule.Owner) || TerminatingOrDeleted(ev.EntityUid))
             return;
 
-        RegisterAffected(ev.GameRule.Owner, ev.EntityUid);
+        RegisterAffected(ev.GameRule.Owner, ev.EntityUid, ev.Spawner);
     }
 
-    private void OnAnomalyCoreSpawned(AnomalyCoreSpawnedEvent ev)
+    private void OnAnomalyCoreSpawned(ref AnomalyCoreSpawnedEvent ev)
     {
         if (!TryComp<GlimmerDisturbanceComponent>(ev.Anomaly, out var anomaly) || anomaly.Amount == 0)
             return;
@@ -115,37 +125,78 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
     /// <summary>
     /// Marks an entity as affected by a glimmer event, so the event's disturbance goes to it.
     /// </summary>
-    public void RegisterAffected(EntityUid rule, EntityUid entity)
+    public void RegisterAffected(EntityUid rule, EntityUid entity, EntityUid? spawner = null)
     {
         var affected = EnsureComp<GlimmerEventAffectedComponent>(rule);
-        affected.Entities.Add(entity);
+        var fromSpawner = spawner != null && affected.PendingSpawners.Remove(spawner.Value);
+        var added = affected.Entities.Add(entity);
+
+        if (affected.PendingAmount == 0)
+            return;
+
+        // Release only the share reserved for this spawner so earlier entities keep their single share
+        // and later spawners keep theirs.
+        if (fromSpawner)
+        {
+            if (!added)
+                return;
+
+            var remainingSpawners = CountValid(affected.PendingSpawners);
+            var share = affected.PendingAmount / (1 + remainingSpawners);
+            affected.PendingAmount = remainingSpawners == 0 ? 0 : affected.PendingAmount - share;
+
+            var disturbance = EnsureComp<GlimmerDisturbanceComponent>(entity);
+            disturbance.Amount += share;
+            return;
+        }
+
+        // Some events end before their delayed spawns exist without pre-created spawners.
+        var pending = affected.PendingAmount;
+        affected.PendingAmount = 0;
+        DistributeToAffected(rule, pending);
     }
 
     /// <summary>
     /// Splits a disturbance amount between the entities affected by a glimmer event.
-    /// Deleted entities are skipped; if none remain, nothing is added.
+    /// Deleted entities are skipped; if none remain, the amount is kept until one appears.
     /// </summary>
     public void DistributeToAffected(EntityUid rule, double amount)
     {
-        if (amount == 0 || !TryComp<GlimmerEventAffectedComponent>(rule, out var affected))
+        var affected = EnsureComp<GlimmerEventAffectedComponent>(rule);
+        var total = amount + affected.PendingAmount;
+        if (total == 0)
             return;
 
-        var valid = new List<EntityUid>();
-        foreach (var ent in affected.Entities)
+        var valid = GetValidEntities(affected.Entities);
+        var pendingSpawners = CountValid(affected.PendingSpawners);
+        var totalSlots = valid.Count + pendingSpawners;
+
+        if (totalSlots == 0)
         {
-            if (Exists(ent) && !Deleted(ent))
-                valid.Add(ent);
+            affected.PendingAmount = total;
+            return;
         }
 
-        if (valid.Count == 0)
-            return;
-
-        var share = amount / valid.Count;
+        var share = total / totalSlots;
         foreach (var ent in valid)
         {
             var disturbance = EnsureComp<GlimmerDisturbanceComponent>(ent);
             disturbance.Amount += share;
         }
+
+        affected.PendingAmount = pendingSpawners == 0 ? 0 : share * pendingSpawners;
+    }
+
+    private List<EntityUid> GetValidEntities(HashSet<EntityUid> entities)
+    {
+        entities.RemoveWhere(ent => !Exists(ent) || Deleted(ent));
+        return [.. entities];
+    }
+
+    private int CountValid(HashSet<EntityUid> entities)
+    {
+        entities.RemoveWhere(ent => !Exists(ent) || Deleted(ent));
+        return entities.Count;
     }
 
     /// <summary>

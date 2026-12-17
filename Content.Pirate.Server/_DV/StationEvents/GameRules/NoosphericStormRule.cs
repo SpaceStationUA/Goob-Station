@@ -60,7 +60,8 @@ internal sealed class NoosphericStormRule : StationEventSystem<NoosphericStormRu
         //var glimmerSeverityMod = 1 + (component.GlimmerSeverityCoefficient * (GetSeverityModifier() - 1f));
         var glimmerAdded = baseGlimmerAdd; // Math.Round(baseGlimmerAdd * glimmerSeverityMod);
 
+        var before = _glimmerSystem.Glimmer;
         _glimmerSystem.AdjustGlimmer(glimmerAdded, "noospheric storm", uid);
-        _disturbance.DistributeToAffected(uid, glimmerAdded);
+        _disturbance.DistributeToAffected(uid, _glimmerSystem.Glimmer - before);
     }
 }

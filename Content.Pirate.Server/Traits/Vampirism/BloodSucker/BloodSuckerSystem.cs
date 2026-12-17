@@ -424,7 +424,7 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
                 if (amount >= FixedPoint2.Zero)
                     continue;
 
-                var budget = -amount;
+                var budget = -amount * _damageableSystem.UniversalAllHealModifier;
 
                 foreach (var (part, _) in parts)
                 {
@@ -438,7 +438,7 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
 
                     var partHeal = new DamageSpecifier();
                     partHeal.DamageDict[type] = -budget;
-                    _damageableSystem.ChangeDamage(part, partHeal, ignoreResistances: true, canMiss: false);
+                    _damageableSystem.ChangeDamage(part, partHeal, ignoreResistances: true, canMiss: false, ignoreGlobalModifiers: true);
 
                     var storedHealed = stored - GetStoredDamage(part, type);
                     var woundHealed = wounded - GetWoundSeverity(part, type);

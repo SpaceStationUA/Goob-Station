@@ -54,6 +54,12 @@ public sealed partial class ShadowkinComponent : Component
     public FixedPoint2 PassiveDamageCap = 20;
 
     /// <summary>
+    /// Whether this system created the current night vision component.
+    /// </summary>
+    [ViewVariables]
+    public bool GrantedNightVision;
+
+    /// <summary>
     ///     Set the Black-Eye Color.
     /// </summary>
     [DataField]

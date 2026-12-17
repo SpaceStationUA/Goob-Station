@@ -1,5 +1,6 @@
 using Content.Goobstation.Shared.Overlays;
-using Content.Pirate.Shared.Vampire.Components;
+using Content.Pirate.Shared.Vampire.Components.Classes;
+using Content.Shared._Pirate.CorticalBorer;
 using Content.Shared.Actions;
 using Content.Shared.Alert;
 using Content.Shared.Damage;
@@ -86,11 +87,16 @@ public sealed class ShadowkinLightSystem : EntitySystem
             Dirty(uid, passive);
         }
 
-        if (TryComp<NightVisionComponent>(uid, out var nightVision)
-            && !nightVision.IsEquipment
-            && nightVision.ToggleAction == null)
+        if (comp.GrantedNightVision)
         {
-            RemCompDeferred<NightVisionComponent>(uid);
+            comp.GrantedNightVision = false;
+            if (!HasExternalNightVision(uid)
+                && TryComp<NightVisionComponent>(uid, out var nightVision)
+                && !nightVision.IsEquipment
+                && nightVision.ToggleAction == null)
+            {
+                RemCompDeferred<NightVisionComponent>(uid);
+            }
         }
 
         _speed.RefreshMovementSpeedModifiers(uid);
@@ -143,7 +149,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
         ent.Comp.LightState = state;
 
         _alerts.ShowAlert(ent.Owner, ent.Comp.LightAlert, (short) state);
-        ToggleNightVision(ent.Owner, state);
+        ToggleNightVision(ent.Owner, ent.Comp, state);
 
         if (!ent.Comp.LightInitialized || stateChanged)
         {
@@ -223,7 +229,10 @@ public sealed class ShadowkinLightSystem : EntitySystem
             if (distance > lightComp.Radius)
                 continue;
 
-            if (!_examine.InRangeUnOccluded(light.Owner, ent.Owner, lightComp.Radius))
+            if (!_examine.InRangeUnOccluded(
+                    new MapCoordinates(lightPos, xform.MapID),
+                    new MapCoordinates(worldPos, xform.MapID),
+                    lightComp.Radius))
                 continue;
 
             var denom = distance / lightComp.Radius;
@@ -298,16 +307,20 @@ public sealed class ShadowkinLightSystem : EntitySystem
         return max;
     }
 
-    private void ToggleNightVision(EntityUid uid, ShadowkinLightState state)
+    private void ToggleNightVision(EntityUid uid, ShadowkinComponent comp, ShadowkinLightState state)
     {
         if (state == ShadowkinLightState.Dark)
         {
-            // Do not take over equipment or a trait that already grants night vision.
-            if (TryComp<NightVisionComponent>(uid, out var existing)
-                && (existing.IsEquipment || existing.ToggleAction != null))
+            if (comp.GrantedNightVision && HasComp<NightVisionComponent>(uid))
                 return;
 
-            var nightVision = existing ?? EnsureComp<NightVisionComponent>(uid);
+            comp.GrantedNightVision = false;
+
+            // Do not take over equipment, a trait, or another system's night vision.
+            if (HasComp<NightVisionComponent>(uid))
+                return;
+
+            var nightVision = EnsureComp<NightVisionComponent>(uid);
             nightVision.IsEquipment = false;
             nightVision.Color = Color.FromHex("#808080");
             nightVision.IsActive = true;
@@ -321,18 +334,37 @@ public sealed class ShadowkinLightSystem : EntitySystem
                 nightVision.ToggleActionEntity = null;
             }
 
+            comp.GrantedNightVision = true;
             Dirty(uid, nightVision);
             return;
         }
 
-        // Only remove the night vision this system granted. Equipment and traits
-        // (which keep their ToggleAction) must stay untouched.
+        // Only revoke the night vision this system granted. Equipment, traits and
+        // other effects (e.g. Umbrae or a Cortical Borer) must stay untouched.
+        if (!comp.GrantedNightVision)
+            return;
+
+        comp.GrantedNightVision = false;
+        if (HasExternalNightVision(uid))
+            return;
+
         if (TryComp<NightVisionComponent>(uid, out var racialNightVision)
             && !racialNightVision.IsEquipment
             && racialNightVision.ToggleAction == null)
         {
             RemComp<NightVisionComponent>(uid);
         }
+    }
+
+    private bool HasExternalNightVision(EntityUid uid)
+    {
+        return HasComp<UmbraeComponent>(uid) || IsNightVisionUsedByBorer(uid);
+    }
+
+    private bool IsNightVisionUsedByBorer(EntityUid uid)
+    {
+        return TryComp<CorticalBorerInfestedComponent>(uid, out var infested)
+            && (infested.AddedBorerNightVision || infested.PreviousHostNightVisionActive != null);
     }
 
     private void SetPassiveBuff(EntityUid uid, ShadowkinComponent comp, ShadowkinLightState state)
@@ -355,7 +387,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
             case ShadowkinLightState.Low:
                 passive.AllowedStates = new List<MobState> { MobState.Alive };
                 passive.Interval = 1f;
-                passive.DamageCap = 0;
+                passive.DamageCap = comp.PassiveDamageCap;
                 break;
 
             default:

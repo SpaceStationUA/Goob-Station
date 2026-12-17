@@ -12,6 +12,31 @@
   - type: Dispellable
   - type: FloatingVisuals
   - type: Grabbable
+  # Familiars have no BodyComponent, so the inherited GibBehavior cannot run.
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Blunt
+        damage: 400
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Radiation
+        damage: 15
+      behaviors:
+      - !type:PopupBehavior
+        popup: mouth-taste-metal
+        popupType: LargeCaution
+        targetOnly: true
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Radiation
+        damage: 40
+      behaviors:
+      - !type:VomitBehavior
   - type: CombatPower # Goobstation
     factor: 0.5 # As dangerous as half a crew-member
   - type: HTN # Overridden by familiars with their own behaviour.

@@ -130,6 +130,20 @@ public sealed class PassiveDamageSystem : EntitySystem
         if (parts.Count == 0)
             return true;
 
+        // The normal path raises this on the body before splitting damage over its parts.
+        var before = new BeforeDamageChangedEvent(new DamageSpecifier(comp.Damage));
+        RaiseLocalEvent(ent.Owner, ref before);
+        if (before.Cancelled)
+            return true;
+
+        FixedPoint2 GetTotalDamage(EntityUid part) =>
+            TryComp<DamageableComponent>(part, out var damageable)
+                ? damageable.TotalDamage
+                : FixedPoint2.Zero;
+
+        // Least damaged parts first, so surplus healing moves to more damaged parts.
+        parts.Sort((a, b) => GetTotalDamage(a).CompareTo(GetTotalDamage(b)));
+
         foreach (var (type, value) in comp.Damage.DamageDict)
         {
             var typeParts = parts;
@@ -147,25 +161,36 @@ public sealed class PassiveDamageSystem : EntitySystem
                     continue;
             }
 
+            // Remainder is the total budget for this type, so it survives part count changes.
             comp.HealingRemainder.TryGetValue(type, out var remainder);
-            remainder += value.Float() / typeParts.Count;
+            var total = remainder + value.Float();
+            var perPart = total / typeParts.Count;
 
             // Damage stores whole hundredths only, so the fraction waits for the next tick.
-            var cents = (int) (remainder * 100f);
+            var cents = (int) (perPart * 100f);
             if (cents == 0)
             {
-                comp.HealingRemainder[type] = remainder;
+                comp.HealingRemainder[type] = total;
                 continue;
             }
 
             var heal = FixedPoint2.FromCents(cents);
-            comp.HealingRemainder[type] = remainder - heal.Float();
+            comp.HealingRemainder[type] = total - heal.Float() * typeParts.Count;
 
+            var surplus = FixedPoint2.Zero;
             foreach (var part in typeParts)
             {
+                var requested = heal + surplus;
+                if (requested >= FixedPoint2.Zero)
+                    break;
+
                 var partHeal = new DamageSpecifier();
-                partHeal.DamageDict[type] = heal;
-                _damageable.ChangeDamage(part, partHeal, ignoreResistances: true, interruptsDoAfters: false, canMiss: false);
+                partHeal.DamageDict[type] = requested;
+                var result = _damageable.ChangeDamage(part, partHeal, ignoreResistances: true, interruptsDoAfters: false, canMiss: false);
+                var applied = result.DamageDict.GetValueOrDefault(type);
+                if (applied > FixedPoint2.Zero)
+                    applied = FixedPoint2.Zero;
+                surplus = FixedPoint2.Min(requested - applied, FixedPoint2.Zero);
             }
         }
 
