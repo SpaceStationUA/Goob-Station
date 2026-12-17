@@ -1,0 +1,1 @@
+ent-OrganAnimalTongue = язик тварини

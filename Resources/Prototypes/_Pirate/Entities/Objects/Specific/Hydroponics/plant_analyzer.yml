@@ -1,6 +1,7 @@
 - type: entity
-  id: PlantAnalyzer
-  parent: [ BaseHandheldComputer ]
+  id: BasePlantAnalyzer
+  abstract: true
+  parent: BaseItem
   name: plant analyzer
   description: A hand-held plant scanner capable of analyzing plants and seeds.
   components:
@@ -21,52 +22,43 @@
     interfaces:
       enum.PlantAnalyzerUiKey.Key:
         type: PlantAnalyzerBoundUserInterface
+  - type: Appearance
+  - type: Tag
+    tags:
+    - PlantAnalyzer
+
+- type: entity
+  id: PlantAnalyzer
+  parent: [ BasePlantAnalyzer, BaseHandheldComputer ]
+  components:
   - type: PlantAnalyzer
     scanningEndSound:
       path: "/Audio/Items/Medical/healthscanner.ogg"
   - type: PowerCellDraw
     drawRate: 1.2
-  - type: ToggleCellDraw
-  - type: ActivatableUIRequiresPowerCell
-  - type: Appearance
-  - type: Tag
-    tags:
-    - PlantAnalyzer
   - type: StaticPrice
     price: 20
 
 - type: entity
+  id: PlantAnalyzerBorg
+  parent: BasePlantAnalyzer
+  suffix: Borg
+  components:
+  - type: PlantAnalyzer
+    borgChargePerUpdate: 1.2
+    scanningEndSound:
+      path: "/Audio/Items/Medical/healthscanner.ogg"
+
+- type: entity
   id: PlantAnalyzerDebug
-  # Pirate: the handheld-computer base requires a battery even for debug scans.
-  parent: [ BaseItem ]
+  parent: BasePlantAnalyzer
   name: plant analyzer (debug)
   description: A debug plant scanner that does not draw power and scans instantly.
   components:
-  - type: Sprite
-    sprite: _Pirate/Objects/Devices/plantanalyzer.rsi
-    state: icon
-    layers:
-    - state: icon
-    - state: analyzer
-      shader: unshaded
-      visible: true
-      map: [ "enum.PowerDeviceVisualLayers.Powered" ]
-  - type: Item
-    heldPrefix: analyzer
-  - type: ActivatableUI
-    key: enum.PlantAnalyzerUiKey.Key
-  - type: UserInterface
-    interfaces:
-      enum.PlantAnalyzerUiKey.Key:
-        type: PlantAnalyzerBoundUserInterface
   - type: PlantAnalyzer
     settings:
       scanDelay: 0
       maxScanRange: 999
-  - type: Appearance
-  - type: Tag
-    tags:
-    - PlantAnalyzer
 
 # Pirate: retain the report paper.
 - type: entity

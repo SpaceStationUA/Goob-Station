@@ -183,6 +183,8 @@
   - type: PsionicallyInsulative
     canBeFried: true
   - type: Armor
+    coverage:
+    - Head
     modifiers:
       coefficients:
         Radiation: 0.95
@@ -223,6 +225,8 @@
     sprite: _Pirate/Nyanotrasen/Clothing/Head/Helmets/insulative_skullcap.rsi
   - type: PsionicallyInsulative
   - type: Armor
+    coverage:
+    - Head
     modifiers:
       coefficients:
         Blunt: 0.85

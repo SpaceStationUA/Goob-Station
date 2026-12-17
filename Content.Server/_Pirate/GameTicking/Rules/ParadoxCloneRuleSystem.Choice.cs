@@ -9,7 +9,10 @@ using Content.Server.EUI;
 using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
+using Content.Shared.Access.Systems;
 using Content.Shared.Ghost;
+using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
@@ -23,11 +26,33 @@ public sealed partial class ParadoxCloneRuleSystem
     [Dependency] private readonly EuiManager _eui = default!;
     [Dependency] private readonly AntagSelectionSystem _antags = default!;
     [Dependency] private readonly GhostRoleSystem _ghostRoles = default!;
+    [Dependency] private readonly SharedHumanoidAppearanceSystem _humanoid = default!;
+    [Dependency] private readonly InventorySystem _inventory = default!;
+    [Dependency] private readonly SharedIdCardSystem _cards = default!;
 
     private readonly Dictionary<ICommonSession, ParadoxCloneChoiceEui> _pending = new();
     private readonly ObjectiveImmuneFilter _immune = new();
 
     internal ParadoxCloneChoiceEui? GetChoice(ICommonSession player) => _pending.GetValueOrDefault(player);
+
+    private void CopyParadoxIdentity(EntityUid original, EntityUid clone)
+    {
+        if (TryComp<HumanoidAppearanceComponent>(original, out var source) &&
+            TryComp<HumanoidAppearanceComponent>(clone, out var appearance))
+        {
+            _humanoid.SetBarkVoice(clone, source.BarkVoice, appearance);
+            Dirty(clone, appearance);
+        }
+
+        // Cloning recreates the PDA from its prototype. Only copy the worn card's job display.
+        if (!_inventory.TryGetSlotEntity(original, "id", out var originalId) ||
+            !_inventory.TryGetSlotEntity(clone, "id", out var cloneId) ||
+            !_cards.TryGetIdCard(originalId.Value, out var from) ||
+            !_cards.TryGetIdCard(cloneId.Value, out var to))
+            return;
+
+        _cards.CopyJobDisplay(from, to);
+    }
 
     private void InitializeChoice()
     {

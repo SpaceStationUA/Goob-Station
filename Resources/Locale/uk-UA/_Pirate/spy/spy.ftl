@@ -53,6 +53,7 @@ spy-bounty-organ-name = { CAPITALIZE($organ) } — { $uid }
 spy-bounty-organ-desc = Скануйте ціль «{ $uid }» ({ $job }). Замовлення на орган або кінцівку «{ $organ }».
 
 ent-MindRoleSpy = Роль шпигуна
+    .desc = { ent-BaseMindRole.desc }
 ent-SpyRandomObjective = Імпровізуйте
     .desc = Спробуйте виконати це завдання під прикриттям.
 ent-SpySurviveObjective = Виживіть

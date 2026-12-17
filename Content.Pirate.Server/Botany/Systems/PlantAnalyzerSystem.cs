@@ -15,6 +15,8 @@ using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.PowerCell;
+using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Localization;
@@ -52,6 +54,8 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         SubscribeLocalEvent<PlantAnalyzerComponent, AfterInteractEvent>(OnAfterInteract);
         SubscribeLocalEvent<PlantAnalyzerComponent, PlantAnalyzerDoAfterEvent>(OnDoAfter);
         SubscribeLocalEvent<PlantAnalyzerComponent, DroppedEvent>(OnDropped);
+        SubscribeLocalEvent<PlantAnalyzerComponent, ActivatableUIOpenAttemptEvent>(OnUiOpenAttempt);
+        SubscribeLocalEvent<PlantAnalyzerComponent, BoundUserInterfaceMessageAttempt>(OnUiMessageAttempt);
         SubscribeLocalEvent<PlantAnalyzerComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<PlantAnalyzerComponent, PlantAnalyzerPrintMessage>(OnPrint);
     }
@@ -82,7 +86,7 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
                 continue;
             }
 
-            if (!_cell.HasDrawCharge(uid))
+            if (!HasPower(uid, comp, consume: true))
             {
                 StopUsingAnalyzer(uid, comp);
                 continue;
@@ -120,6 +124,38 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         }
     }
 
+    private bool HasPower(EntityUid uid,
+        PlantAnalyzerComponent comp,
+        EntityUid? user = null,
+        bool consume = false,
+        bool silent = false)
+    {
+        if (comp.BorgChargePerUpdate is not { } charge)
+            return _cell.HasDrawCharge(uid, user);
+
+        var borg = Transform(uid).ParentUid;
+        if (!HasComp<BorgChassisComponent>(borg) || !_hands.IsHolding(borg, uid) || user != null && user != borg)
+            return false;
+
+        if (consume)
+            return _cell.TryUseCharge(borg, charge);
+
+        return _cell.HasCharge(borg, charge, silent ? null : user);
+    }
+
+    private void OnUiOpenAttempt(Entity<PlantAnalyzerComponent> ent, ref ActivatableUIOpenAttemptEvent args)
+    {
+        if (ent.Comp.BorgChargePerUpdate != null && !HasPower(ent, ent.Comp, args.User, silent: args.Silent))
+            args.Cancel();
+    }
+
+    private void OnUiMessageAttempt(Entity<PlantAnalyzerComponent> ent, ref BoundUserInterfaceMessageAttempt args)
+    {
+        if (ent.Comp.BorgChargePerUpdate != null && args.Message is OpenBoundInterfaceMessage &&
+            !HasPower(ent, ent.Comp, args.Actor))
+            args.Cancel();
+    }
+
     private void OnAfterInteract(Entity<PlantAnalyzerComponent> ent, ref AfterInteractEvent args)
     {
         if (args.Target is not { } target || !args.CanReach)
@@ -128,7 +164,7 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         if (!IsValidTarget(target))
             return;
 
-        if (!_cell.HasDrawCharge(ent.Owner, user: args.User))
+        if (!HasPower(ent.Owner, ent.Comp, args.User))
             return;
 
         var scanDelay = ent.Comp.Settings.ScanDelay;
@@ -174,7 +210,7 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         if (!IsValidTarget(target))
             return;
 
-        if (!_cell.HasDrawCharge(ent.Owner, user: args.User))
+        if (!HasPower(ent.Owner, ent.Comp, args.User))
             return;
 
         ent.Comp.ScannedEntity = target;
@@ -183,7 +219,7 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
 
         _audio.PlayPvs(ent.Comp.ScanningEndSound, ent.Owner);
         SendScannedState(ent.Owner, ent.Comp, target);
-        if (_cell.HasDrawCharge(ent.Owner))
+        if (HasPower(ent.Owner, ent.Comp))
         {
             _ui.TryOpenUi(ent.Owner, PlantAnalyzerUiKey.Key, args.User);
         }
@@ -221,9 +257,6 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
     private void OnUiClosed(EntityUid uid, PlantAnalyzerComponent comp, BoundUIClosedEvent args)
     {
         if (!args.UiKey.Equals(PlantAnalyzerUiKey.Key))
-            return;
-
-        if (comp.ScannedEntity == null)
             return;
 
         comp.ScannedEntity = null;
@@ -517,7 +550,7 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
 
     private void SendScannedState(EntityUid uid, PlantAnalyzerComponent comp, EntityUid target)
     {
-        if (!_cell.HasDrawCharge(uid))
+        if (!HasPower(uid, comp))
         {
             StopUsingAnalyzer(uid, comp);
             return;
@@ -639,7 +672,7 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         if (comp.ScannedEntity is not { } target)
             return;
 
-        if (Deleted(target) || !_cell.HasDrawCharge(uid))
+        if (Deleted(target) || !HasPower(uid, comp))
             return;
 
         // Pirate: do not print fresh data from a target outside the scan range.

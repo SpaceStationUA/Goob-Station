@@ -36,7 +36,8 @@ public sealed partial class SpyRuleSystem
         SubscribeLocalEvent<SpyUplinkComponent, SpyUplinkRequestMessage>(OnRequest);
         SubscribeLocalEvent<SpyUplinkComponent, SpyRewardSelectedMessage>(OnCollectReward);
         SubscribeLocalEvent<SpyUplinkComponent, ExaminedEvent>(OnExamine);
-        SubscribeLocalEvent<SpyUplinkComponent, AfterInteractEvent>(OnScan);
+        // An eligible bounty takes priority over the target machine handling the PDA click.
+        SubscribeLocalEvent<SpyUplinkComponent, BeforeRangedInteractEvent>(OnScan);
         SubscribeLocalEvent<SpyUplinkComponent, GetVerbsEvent<UtilityVerb>>(OnScanVerb);
         SubscribeLocalEvent<SpyUplinkComponent, SpyStealDoAfterEvent>(OnSteal);
         SubscribeLocalEvent<SpyStolenComponent, ContainerIsInsertingAttemptEvent>(OnInsertIntoStolen);

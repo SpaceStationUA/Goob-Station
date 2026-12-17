@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Shared.Atmos.Components; // Pirate
 using Content.Shared.VentCrawler.Tube.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -25,10 +26,12 @@ public sealed class SharedVentTubeSystem : EntitySystem
             return null;
 
         var position = xform.Coordinates;
+        var layer = GetPipeLayer(target); // Pirate: parallel pipes on other layers are separate routes.
         foreach (EntityUid entity in _mapSystem.GetInDir(xform.GridUid.Value, grid ,position, nextDirection))
         {
 
             if (!TryComp(entity, out VentCrawlerTubeComponent? tube)
+                || GetPipeLayer(entity) != layer // Pirate
                 || !CanConnect(target, targetTube, nextDirection)
                 || !CanConnect(entity, tube, oppositeDirection))
                 continue;
@@ -38,6 +41,10 @@ public sealed class SharedVentTubeSystem : EntitySystem
 
         return null;
     }
+
+    // Pirate: vents without adjustable layers use the primary pipe layer.
+    private AtmosPipeLayer GetPipeLayer(EntityUid uid)
+        => TryComp<AtmosPipeLayersComponent>(uid, out var layers) ? layers.CurrentPipeLayer : AtmosPipeLayer.Primary;
 
     private bool CanConnect(EntityUid tubeId, VentCrawlerTubeComponent tube, Direction direction)
     {

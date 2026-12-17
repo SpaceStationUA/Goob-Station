@@ -51,10 +51,14 @@ public sealed partial class SpyRuleSystem
         });
     }
 
-    private void OnScan(Entity<SpyUplinkComponent> ent, ref AfterInteractEvent args)
+    private void OnScan(Entity<SpyUplinkComponent> ent, ref BeforeRangedInteractEvent args)
     {
         if (!args.Handled && args.CanReach && args.Target is { } target && TryScan(ent, args.User, target))
+        {
             args.Handled = true;
+            // A handled BeforeRangedInteract only records contact with the PDA.
+            _interaction.DoContactInteraction(args.User, target, ent.Owner, true, args);
+        }
     }
 
     private bool TryScan(Entity<SpyUplinkComponent> ent, EntityUid user, EntityUid target)

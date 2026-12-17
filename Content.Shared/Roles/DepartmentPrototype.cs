@@ -28,6 +28,11 @@ public sealed partial class DepartmentPrototype : IPrototype
     [DataField(required: true)]
     public Color Color;
 
+    // Pirate: department backgrounds can be too dark for text in playtime tooltips.
+    internal Color RequirementColor => Color.ToHsl(Color).Z < 0.4f
+        ? Color.InterpolateBetween(Color, Color.White, 0.55f)
+        : Color;
+
     [DataField, ViewVariables(VVAccess.ReadWrite)]
     public List<ProtoId<JobPrototype>> Roles = new();
 
