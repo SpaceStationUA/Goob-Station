@@ -6,6 +6,7 @@ using Content.Shared.Body.Components; // Pirate
 using Content.Shared.Body.Part; // Pirate
 using Content.Shared.Body.Systems; // Pirate
 using Content.Shared.Damage.Components;
+using Content.Shared._Pirate.StarlightSpecies.Neocyte; // Pirate
 using Content.Shared.FixedPoint; // Pirate
 using Content.Shared.Mobs.Components;
 using Robust.Shared.Timing;
@@ -144,54 +145,71 @@ public sealed class PassiveDamageSystem : EntitySystem
         // Least damaged parts first, so surplus healing moves to more damaged parts.
         parts.Sort((a, b) => GetTotalDamage(a).CompareTo(GetTotalDamage(b)));
 
-        foreach (var (type, value) in comp.Damage.DamageDict)
+        var speciesHealModifier = TryComp<UniversalHealModifierComponent>(ent, out var healModifier)
+            ? healModifier.Modifier
+            : 1f;
+        var healMultiplier = _damageable.UniversalAllHealModifier * speciesHealModifier;
+        if (healMultiplier <= 0f)
+            return true;
+
+        var bodyDamageStarted = _damageable.BeginApplyingBodyDamage(ent.Owner);
+        try
         {
-            var typeParts = parts;
-            if (ensureAll)
+            foreach (var (type, value) in comp.Damage.DamageDict)
             {
-                typeParts = new List<EntityUid>();
-                foreach (var part in parts)
+                var typeParts = parts;
+                if (ensureAll)
                 {
-                    if (TryComp<DamageableComponent>(part, out var partDamageable)
-                        && partDamageable.Damage.DamageDict.GetValueOrDefault(type) > FixedPoint2.Zero)
-                        typeParts.Add(part);
+                    typeParts = new List<EntityUid>();
+                    foreach (var part in parts)
+                    {
+                        if (TryComp<DamageableComponent>(part, out var partDamageable)
+                            && partDamageable.Damage.DamageDict.GetValueOrDefault(type) > FixedPoint2.Zero)
+                            typeParts.Add(part);
+                    }
+
+                    if (typeParts.Count == 0)
+                        continue;
                 }
 
-                if (typeParts.Count == 0)
+                // Remainder is the total budget for this type, so it survives part count changes.
+                comp.HealingRemainder.TryGetValue(type, out var remainder);
+                var total = remainder + value.Float();
+                var perPart = total / typeParts.Count * healMultiplier;
+
+                // Damage stores whole hundredths only, so the fraction waits for the next tick.
+                var cents = (int) (perPart * 100f);
+                if (cents == 0)
+                {
+                    comp.HealingRemainder[type] = total;
                     continue;
+                }
+
+                var heal = FixedPoint2.FromCents(cents);
+                var basePerPart = heal.Float() / healMultiplier;
+                comp.HealingRemainder[type] = total - basePerPart * typeParts.Count;
+
+                var surplus = FixedPoint2.Zero;
+                foreach (var part in typeParts)
+                {
+                    var requested = heal + surplus;
+                    if (requested >= FixedPoint2.Zero)
+                        break;
+
+                    var partHeal = new DamageSpecifier();
+                    partHeal.DamageDict[type] = requested;
+                    var result = _damageable.ChangeDamage(part, partHeal, ignoreResistances: true, interruptsDoAfters: false, canMiss: false, ignoreGlobalModifiers: true);
+                    var applied = result.DamageDict.GetValueOrDefault(type);
+                    if (applied > FixedPoint2.Zero)
+                        applied = FixedPoint2.Zero;
+                    surplus = FixedPoint2.Min(requested - applied, FixedPoint2.Zero);
+                }
             }
-
-            // Remainder is the total budget for this type, so it survives part count changes.
-            comp.HealingRemainder.TryGetValue(type, out var remainder);
-            var total = remainder + value.Float();
-            var perPart = total / typeParts.Count;
-
-            // Damage stores whole hundredths only, so the fraction waits for the next tick.
-            var cents = (int) (perPart * 100f);
-            if (cents == 0)
-            {
-                comp.HealingRemainder[type] = total;
-                continue;
-            }
-
-            var heal = FixedPoint2.FromCents(cents);
-            comp.HealingRemainder[type] = total - heal.Float() * typeParts.Count;
-
-            var surplus = FixedPoint2.Zero;
-            foreach (var part in typeParts)
-            {
-                var requested = heal + surplus;
-                if (requested >= FixedPoint2.Zero)
-                    break;
-
-                var partHeal = new DamageSpecifier();
-                partHeal.DamageDict[type] = requested;
-                var result = _damageable.ChangeDamage(part, partHeal, ignoreResistances: true, interruptsDoAfters: false, canMiss: false);
-                var applied = result.DamageDict.GetValueOrDefault(type);
-                if (applied > FixedPoint2.Zero)
-                    applied = FixedPoint2.Zero;
-                surplus = FixedPoint2.Min(requested - applied, FixedPoint2.Zero);
-            }
+        }
+        finally
+        {
+            if (bodyDamageStarted)
+                _damageable.EndApplyingBodyDamage(ent.Owner);
         }
 
         return true;

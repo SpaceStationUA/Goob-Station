@@ -37,6 +37,7 @@ public sealed class RandomSentienceRule : StationEventSystem<RandomSentienceRule
         var toMakeSentient = _random.Next(component.MinSentiences, component.MaxSentiences);
 
         var groups = new HashSet<string>();
+        var selectedTargets = new List<EntityUid>();
 
         for (var i = 0; i < toMakeSentient && targetList.Count > 0; i++)
         {
@@ -59,11 +60,18 @@ public sealed class RandomSentienceRule : StationEventSystem<RandomSentienceRule
             targetList.Remove(target);
 
             RemComp<SentienceTargetComponent>(target);
+            selectedTargets.Add(target);
             var ghostRole = EnsureComp<GhostRoleComponent>(target);
             EnsureComp<GhostTakeoverAvailableComponent>(target);
             ghostRole.RoleName = MetaData(target).EntityName;
             ghostRole.RoleDescription = Loc.GetString("station-event-random-sentience-role-description", ("name", ghostRole.RoleName));
             groups.Add(Loc.GetString(target.Comp.FlavorKind));
+        }
+
+        if (selectedTargets.Count > 0)
+        {
+            var selectedEv = new RandomSentienceTargetsSelectedEvent(uid, selectedTargets);
+            RaiseLocalEvent(ref selectedEv);
         }
 
         if (groups.Count == 0)
@@ -86,3 +94,6 @@ public sealed class RandomSentienceRule : StationEventSystem<RandomSentienceRule
         );
     }
 }
+
+[ByRefEvent]
+public readonly record struct RandomSentienceTargetsSelectedEvent(EntityUid Rule, List<EntityUid> Targets);

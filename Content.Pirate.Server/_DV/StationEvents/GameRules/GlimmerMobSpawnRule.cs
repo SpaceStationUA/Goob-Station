@@ -32,7 +32,8 @@ public sealed class GlimmerMobRule : StationEventSystem<GlimmerMobRuleComponent>
         var hiddenSpawns = new List<EntityCoordinates>();
 
         var psionics = EntityQuery<PsionicComponent, NpcFactionMemberComponent>().Count();
-        var baseCount = Math.Max(1, psionics / comp.MobsPerPsionic);
+        var mobsPerPsionic = Math.Max(1, comp.MobsPerPsionic);
+        var baseCount = Math.Max(1, psionics / mobsPerPsionic);
         int multiplier = Math.Max(1, (int) _glimmer.GetGlimmerTier() - (int) comp.GlimmerTier);
 
         var total = baseCount * multiplier;

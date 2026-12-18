@@ -14,6 +14,7 @@ using Content.Shared.Light.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
+using Content.Server.GameTicking;
 using Content.Shared.Shadowkin;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
@@ -44,6 +45,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
     [Dependency] private readonly SharedMapSystem _maps = default!;
     [Dependency] private readonly SharedRoofSystem _roof = default!;
     [Dependency] private readonly MetaDataSystem _metadata = default!;
+    [Dependency] private readonly GameTicker _ticker = default!;
 
     private static readonly TimeSpan UpdateCooldown = TimeSpan.FromSeconds(1);
     private const float LightLookupRange = 20f;
@@ -89,16 +91,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
         }
 
         if (comp.GrantedNightVision)
-        {
-            comp.GrantedNightVision = false;
-            if (!HasExternalNightVision(uid)
-                && TryComp<NightVisionComponent>(uid, out var nightVision)
-                && !nightVision.IsEquipment
-                && nightVision.ToggleAction == null)
-            {
-                RemCompDeferred<NightVisionComponent>(uid);
-            }
-        }
+            TryRevokeNightVision(uid, comp);
 
         _speed.RefreshMovementSpeedModifiers(uid);
     }
@@ -121,6 +114,9 @@ public sealed class ShadowkinLightSystem : EntitySystem
                     CleanupLightEffects(uid, comp);
                     comp.NextLightUpdate = curTime;
                 }
+
+                if (comp.GrantedNightVision)
+                    TryRevokeNightVision(uid, comp);
 
                 continue;
             }
@@ -257,7 +253,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
             return mapLight.AmbientLightColor;
 
         var pausedTime = _metadata.GetPauseTime(mapUid);
-        var time = (float) (_timing.CurTime + cycle.Offset - pausedTime).TotalSeconds;
+        var time = (float) (_timing.CurTime + cycle.Offset - _ticker.RoundStartTimeSpan - pausedTime).TotalSeconds;
         return SharedLightCycleSystem.GetColor((mapUid, cycle), cycle.OriginalColor, time);
     }
 
@@ -343,12 +339,19 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
         // Only revoke the night vision this system granted. Equipment, traits and
         // other effects (e.g. Umbrae or a Cortical Borer) must stay untouched.
+        TryRevokeNightVision(uid, comp);
+    }
+
+    private void TryRevokeNightVision(EntityUid uid, ShadowkinComponent comp)
+    {
         if (!comp.GrantedNightVision)
             return;
 
-        comp.GrantedNightVision = false;
+        // Keep ownership while another system still uses this night vision so we can revoke it later.
         if (HasExternalNightVision(uid))
             return;
+
+        comp.GrantedNightVision = false;
 
         if (TryComp<NightVisionComponent>(uid, out var racialNightVision)
             && !racialNightVision.IsEquipment

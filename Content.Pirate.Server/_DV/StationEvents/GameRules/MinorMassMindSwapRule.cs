@@ -90,7 +90,7 @@ internal sealed class MinorMassMindSwapRule : StationEventSystem<MinorMassMindSw
 
         // We go with 4 pairs for now
         List<EntityUid> actorsToSwap = [];
-        var swapPairCount = _random.Next(1, component.MaxNumberOfPairs);
+        var swapPairCount = _random.Next(1, component.MaxNumberOfPairs + 1);
 
         for (; swapPairCount > 0 && psionicActors.Count > 1; swapPairCount--)
         {

@@ -23,6 +23,7 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
+using Content.Shared._Pirate.StarlightSpecies.Neocyte;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.Drunk;
@@ -419,31 +420,44 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
             // Heal the least damaged parts first so the heal spreads over the whole body.
             parts.Sort((a, b) => a.Damage.CompareTo(b.Damage));
 
-            foreach (var (type, amount) in healing.DamageDict)
+            var speciesHealModifier = TryComp<UniversalHealModifierComponent>(uid, out var healModifier)
+                ? healModifier.Modifier
+                : 1f;
+            var healMultiplier = _damageableSystem.UniversalAllHealModifier * speciesHealModifier;
+            var bodyDamageStarted = _damageableSystem.BeginApplyingBodyDamage(uid);
+            try
             {
-                if (amount >= FixedPoint2.Zero)
-                    continue;
-
-                var budget = -amount * _damageableSystem.UniversalAllHealModifier;
-
-                foreach (var (part, _) in parts)
+                foreach (var (type, amount) in healing.DamageDict)
                 {
-                    if (budget <= FixedPoint2.Zero)
-                        break;
-
-                    var stored = GetStoredDamage(part, type);
-                    var wounded = GetWoundSeverity(part, type);
-                    if (stored <= FixedPoint2.Zero && wounded <= FixedPoint2.Zero)
+                    if (amount >= FixedPoint2.Zero)
                         continue;
 
-                    var partHeal = new DamageSpecifier();
-                    partHeal.DamageDict[type] = -budget;
-                    _damageableSystem.ChangeDamage(part, partHeal, ignoreResistances: true, canMiss: false, ignoreGlobalModifiers: true);
+                    var budget = -amount * healMultiplier;
 
-                    var storedHealed = stored - GetStoredDamage(part, type);
-                    var woundHealed = wounded - GetWoundSeverity(part, type);
-                    budget -= FixedPoint2.Max(storedHealed, woundHealed);
+                    foreach (var (part, _) in parts)
+                    {
+                        if (budget <= FixedPoint2.Zero)
+                            break;
+
+                        var stored = GetStoredDamage(part, type);
+                        var wounded = GetWoundSeverity(part, type);
+                        if (stored <= FixedPoint2.Zero && wounded <= FixedPoint2.Zero)
+                            continue;
+
+                        var partHeal = new DamageSpecifier();
+                        partHeal.DamageDict[type] = -budget;
+                        _damageableSystem.ChangeDamage(part, partHeal, ignoreResistances: true, canMiss: false, ignoreGlobalModifiers: true);
+
+                        var storedHealed = stored - GetStoredDamage(part, type);
+                        var woundHealed = wounded - GetWoundSeverity(part, type);
+                        budget -= FixedPoint2.Max(storedHealed, woundHealed);
+                    }
                 }
+            }
+            finally
+            {
+                if (bodyDamageStarted)
+                    _damageableSystem.EndApplyingBodyDamage(uid);
             }
         }
 

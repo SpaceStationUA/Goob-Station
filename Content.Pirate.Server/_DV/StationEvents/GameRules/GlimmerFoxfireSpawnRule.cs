@@ -45,7 +45,7 @@ public sealed class GlimmerFoxfireSpawnRule : StationEventSystem<GlimmerFoxfireS
 
         var selectedLocation = RobustRandom.Pick(locations);
 
-        var amountToSpawn = RobustRandom.Next(comp.MinimumSpawned, comp.MaximumSpawned);
+        var amountToSpawn = RobustRandom.Next(comp.MinimumSpawned, comp.MaximumSpawned + 1);
         for (var i = 0; i < amountToSpawn; i++)
         {
             var spawnLocation = TryGetValidSpawnLocation(selectedLocation, comp.SpawnRange, comp.MaxPlacementAttempts);

@@ -11,10 +11,25 @@ public sealed class GlimmerEventSystem : StationEventSystem<GlimmerEventComponen
     [Dependency] private readonly GlimmerSystem _glimmerSystem = default!;
     [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<RandomSentienceTargetsSelectedEvent>(OnRandomSentienceTargetsSelected);
+    }
+
+    private void OnRandomSentienceTargetsSelected(ref RandomSentienceTargetsSelectedEvent ev)
+    {
+        if (!HasComp<GlimmerEventComponent>(ev.Rule))
+            return;
+
+        foreach (var target in ev.Targets)
+            _disturbance.RegisterAffected(ev.Rule, target);
+    }
+
     protected override void Ended(EntityUid uid, GlimmerEventComponent component, GameRuleComponent gameRule, GameRuleEndedEvent args)
     {
         base.Ended(uid, component, gameRule, args);
-        var glimmerBurned = RobustRandom.Next(component.GlimmerBurnLower, component.GlimmerBurnUpper);
+        var glimmerBurned = RobustRandom.Next(component.GlimmerBurnLower, component.GlimmerBurnUpper + 1);
 
         var before = _glimmerSystem.Glimmer;
         _glimmerSystem.AdjustGlimmer(-glimmerBurned, "glimmer station event ended", uid);
