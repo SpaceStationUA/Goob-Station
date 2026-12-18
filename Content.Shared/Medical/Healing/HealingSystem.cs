@@ -414,11 +414,9 @@ public sealed class HealingSystem : EntitySystem
 
                 if (canHeal)
                 {
+                    // Pirate: bleeding wounds still allow stored damage to be treated; wound healing itself is blocked below.
                     if (healing.BloodlossModifier == 0 && healing.ModifyBloodLevel >= 0 && IsWoundableBleeding(targetedWoundable, woundableComp2))
-                    {
                         leftoverHealAndBleed = true;
-                        continue;
-                    }
 
                     var damageChanged = _damageable.ChangeDamage(targetedWoundable, healingLeft, true, origin: args.User, ignoreBlockers: false);
 
