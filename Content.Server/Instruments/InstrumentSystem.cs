@@ -237,7 +237,8 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         if (args.SenderSession.AttachedEntity != instrument.InstrumentPlayer)
             return;
 
-        if (msg.Channel == RobustMidiEvent.PercussionChannel && !instrument.AllowPercussion)
+        if ((uint) msg.Channel >= RobustMidiEvent.MaxChannels || // Pirate: only channels in the live mask are valid.
+            msg.Channel == RobustMidiEvent.PercussionChannel && !instrument.AllowPercussion)
             return;
 
         instrument.FilteredChannels[msg.Channel] = msg.Value;
@@ -245,7 +246,9 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         if (msg.Value)
         {
             // Prevent stuck notes when turning off a channel... Shrimple.
-            RaiseNetworkEvent(new InstrumentMidiEventEvent(msg.Uid, new[] { RobustMidiEvent.AllNotesOff((byte) msg.Channel, 0) }));
+            var stop = new InstrumentMidiEventEvent(msg.Uid, new[] { RobustMidiEvent.AllNotesOff((byte) msg.Channel, 0) });
+            AnnotateRadioBatch((uid, instrument), args.SenderSession.AttachedEntity, stop); // Pirate: release held radio notes too.
+            RaiseNetworkEvent(stop);
         }
 
         Dirty(uid, instrument);
@@ -415,6 +418,8 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         if (send || !instrument.RespectMidiLimits)
         {
+            // Pirate: annotate the existing broadcast instead of duplicating the MIDI stream.
+            AnnotateRadioBatch((uid, instrument), send ? attached : null, msg);
             RaiseNetworkEvent(msg);
         }
     }

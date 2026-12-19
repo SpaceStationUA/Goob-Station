@@ -1,0 +1,6 @@
+- type: ssdIcon
+  id: PirateAwayClock
+  icon:
+    sprite: /Textures/Effects/speech.rsi
+    state: clock0
+  locationPreference: Left

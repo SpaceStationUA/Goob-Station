@@ -35,7 +35,7 @@ public sealed class ThunderdomeLoadoutEui : BaseEui
         switch (msg)
         {
             case ThunderdomeLoadoutSelectedMessage selected:
-                _thunderdomeSystem.SpawnPlayer(_session, _ruleEntity, selected.WeaponIndex);
+                _thunderdomeSystem.SpawnPlayer(_session, _ruleEntity, selected.WeaponIndex, selected.Practice); // Pirate
                 Close();
                 break;
         }

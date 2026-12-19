@@ -18,6 +18,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
     private const float MaxWaver = 0.7f;
 
     [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private StationRadioLiveSystem _live = default!;
     [Dependency] private SharedPowerReceiverSystem _power = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _playerManager = default!;
@@ -28,6 +29,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
     [SubscribeLocalEvent]
     private void OnComponentShutdown(Entity<StationRadioReceiverComponent> ent, ref ComponentShutdown args)
     {
+        _live.ReceiverRemoved(ent.Owner);
         foreach (var (stream, _) in ent.Comp.Streams.Values)
             EndStream(stream);
 

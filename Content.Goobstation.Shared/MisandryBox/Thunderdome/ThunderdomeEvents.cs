@@ -53,3 +53,7 @@ public sealed class ThunderdomeRevivalOfferEvent : EntityEventArgs;
 /// </summary>
 [Serializable, NetSerializable]
 public sealed class ThunderdomeRevivalAcceptEvent : EntityEventArgs;
+
+// Pirate: the server allocates a private shooting range on demand.
+[ByRefEvent]
+public record struct ThunderdomePracticeRequest(EntityUid? Map, Robust.Shared.Map.EntityCoordinates? Coordinates);

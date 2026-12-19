@@ -24,6 +24,7 @@ public sealed partial class StationRadioMixerBoundUserInterface(EntityUid owner,
 
         _window = this.CreateWindow<StationRadioMixerWindow>();
         _window.OnFaderChanged += OnFaderChanged;
+        _window.OnConnect += connect => SendMessage(new StationRadioLiveMessage(connect));
         _window.OnTransport += (source, action, slot) => SendMessage(new StationRadioMixerTransportMessage(source, action, slot));
     }
 
