@@ -1,0 +1,49 @@
+# ADT 9db63d6362, Resources/Prototypes/ADT/Thunderdome/thunderdome_gear.yml
+- type: startingGear
+  id: ThunderdomeFireAxe
+  equipment:
+    suitstorage: FireAxe
+  storage:
+    back:
+    - StimpackMini
+    - Stimpack
+    - Stimpack
+
+- type: startingGear
+  id: ThunderdomeEnforcer
+  equipment:
+    suitstorage: WeaponShotgunEnforcer
+  storage:
+    back:
+      - BoxLethalshot
+      - BoxShotgunSlug
+
+- type: startingGear
+  id: ThunderdomeViper
+  equipment:
+    suitstorage: WeaponPistolViper
+  storage:
+    back:
+      - MagazinePistolHighCapacity
+      - MagazinePistolHighCapacity
+      - MagazinePistolHighCapacity
+      - Stimpack
+
+- type: startingGear
+  id: ThunderdomeCobra
+  equipment:
+    suitstorage: WeaponPistolCobra
+  storage:
+    back:
+      - MagazinePistolCaselessRifle
+      - MagazinePistolCaselessRifle
+      - MagazinePistolCaselessRifle
+      - MagazinePistolCaselessRifle
+      - Stimpack
+
+- type: startingGear
+  id: ThunderdomeLaserCarbine
+  inhand:
+    - WeaponLaserCarbine
+  equipment:
+    suitstorage: PortableRecharger
