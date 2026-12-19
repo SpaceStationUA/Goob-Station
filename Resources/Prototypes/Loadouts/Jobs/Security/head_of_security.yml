@@ -48,20 +48,6 @@
   groupBy: "jumpskirt"
 
 
-- type: loadout
-  id: HeadofSecurityFormalSuit
-  equipment:
-    jumpsuit: ClothingUniformJumpsuitHosFormal
-  groupBy: "jumpsuit"
-
-
-- type: loadout
-  id: HeadofSecurityFormalSkirt
-  equipment:
-    jumpsuit: ClothingUniformJumpskirtHosFormal
-  groupBy: "jumpskirt"
-
-
 # Head
 - type: loadout
   id: HeadofSecurityHead
