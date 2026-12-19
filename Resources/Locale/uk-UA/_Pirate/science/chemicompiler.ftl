@@ -25,3 +25,4 @@ chemicompiler-halted-power = Під час виконання програми �
 chemicompiler-halted-limit = ХіміКомпілятор зупинив програму через перевищення ліміту команд.
 chemicompiler-halted-timeout = ХіміКомпілятор зупинив програму через перевищення ліміту часу.
 chemicompiler-halted-manual = ХіміКомпілятор зупинив виконання програми.
+chemicompiler-error-stale = Хтось змінив програму в цій комірці. Перевірте її та спробуйте ще раз.

@@ -8,6 +8,7 @@ namespace Content.Pirate.Client.ChemiCompiler.UI;
 public sealed class ChemiCompilerBUI : BoundUserInterface
 {
     private ChemiCompilerWindow? _window;
+    private uint[] _revisions = new uint[ChemiCompilerComponent.CodeSlots];
 
     public ChemiCompilerBUI(EntityUid owner, Enum key) : base(owner, key)
     {
@@ -23,8 +24,8 @@ public sealed class ChemiCompilerBUI : BoundUserInterface
         _window.SetOwner(Owner);
 
         // programs only exist on the server, so none of these can be predicted
-        _window.OnSave += (slot, code) => SendMessage(new ChemiCompilerSaveMessage(slot, code));
-        _window.OnRun += slot => SendMessage(new ChemiCompilerRunMessage(slot));
+        _window.OnSave += (slot, code) => SendMessage(new ChemiCompilerSaveMessage(slot, _revisions[slot], code));
+        _window.OnRun += slot => SendMessage(new ChemiCompilerRunMessage(slot, _revisions[slot]));
         _window.OnHalt += () => SendMessage(new ChemiCompilerHaltMessage());
 
         // inserting and ejecting beakers goes through item slots, which are predicted
@@ -36,6 +37,9 @@ public sealed class ChemiCompilerBUI : BoundUserInterface
         base.UpdateState(state);
 
         if (state is ChemiCompilerState cast)
+        {
+            _revisions = cast.Revisions;
             _window?.UpdateState(cast);
+        }
     }
 }

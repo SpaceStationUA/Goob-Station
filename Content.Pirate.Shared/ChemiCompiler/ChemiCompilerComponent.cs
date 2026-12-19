@@ -120,6 +120,9 @@ public sealed partial class ChemiCompilerComponent : Component
     [DataField(serverOnly: true)]
     public string[] Programs = new string[CodeSlots];
 
+    // A second operator must never run or overwrite a program that changed in transit.
+    public readonly uint[] Revisions = new uint[CodeSlots];
+
     /// <summary>
     /// Whether each program has been locked with <see cref="ChemFuck.Lock"/>.
     /// A locked program can still be overwritten, it just can't be read back out again.
@@ -302,6 +305,7 @@ public enum ChemiCompilerUiKey : byte
 [Serializable, NetSerializable]
 public sealed class ChemiCompilerState(
     string?[] programs,
+    uint[] revisions,
     bool[] filled,
     bool[] reservoirs,
     bool running,
@@ -314,6 +318,7 @@ public sealed class ChemiCompilerState(
     /// Code for each slot, null when the slot is empty or has been locked.
     /// </summary>
     public readonly string?[] Programs = programs;
+    public readonly uint[] Revisions = revisions;
 
     /// <summary>
     /// Whether each slot holds a program, including locked ones that can't be read back.
@@ -342,9 +347,10 @@ public sealed class ChemiCompilerState(
 /// Save the code in the editor to a slot, overwriting whatever was there.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class ChemiCompilerSaveMessage(int slot, string code) : BoundUserInterfaceMessage
+public sealed class ChemiCompilerSaveMessage(int slot, uint revision, string code) : BoundUserInterfaceMessage
 {
     public readonly int Slot = slot;
+    public readonly uint Revision = revision;
     public readonly string Code = code;
 }
 
@@ -352,9 +358,10 @@ public sealed class ChemiCompilerSaveMessage(int slot, string code) : BoundUserI
 /// Start running the program in a slot.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class ChemiCompilerRunMessage(int slot) : BoundUserInterfaceMessage
+public sealed class ChemiCompilerRunMessage(int slot, uint revision) : BoundUserInterfaceMessage
 {
     public readonly int Slot = slot;
+    public readonly uint Revision = revision;
 }
 
 /// <summary>

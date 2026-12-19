@@ -556,17 +556,21 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
     /// <summary>
     /// Fills a fresh vial with as much as it will hold, if there's glass in the machine to make one out of.
     /// </summary>
-    /// <returns>False if the machine couldn't afford the glass.</returns>
+    /// <returns>False if glass is missing or the vial cannot hold the dose.</returns>
     private bool MakeVial(Entity<ChemiCompilerComponent> ent, Solution split)
     {
         var comp = ent.Comp;
 
-        if (!TrySpend(ent, comp.VialCost))
+        if (!CanAfford(ent, comp.VialCost))
             return false;
 
         var vial = Spawn(comp.VialPrototype, Transform(ent).Coordinates);
-        if (!_solution.TryGetFitsInDispenser(vial, out var soln, out _))
-            return true;
+        if (!_solution.TryGetFitsInDispenser(vial, out var soln, out var solution) ||
+            solution.AvailableVolume <= FixedPoint2.Zero || !TrySpend(ent, comp.VialCost))
+        {
+            QueueDel(vial);
+            return false;
+        }
 
         _solution.TryTransferSolution(soln.Value, split, split.Volume);
 
@@ -579,24 +583,46 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
     /// <summary>
     /// Fills a fresh patch with as much as it will hold, if the machine has the cloth and plastic for one.
     /// </summary>
-    /// <returns>False if the machine couldn't afford the materials.</returns>
+    /// <returns>False if materials are missing or the patch cannot hold the dose.</returns>
     private bool MakePatch(Entity<ChemiCompilerComponent> ent, EntProtoId proto, Solution split)
     {
-        if (!TrySpend(ent, ent.Comp.PatchCost))
+        if (!CanAfford(ent, ent.Comp.PatchCost))
             return false;
 
         var patch = Spawn(proto, Transform(ent).Coordinates);
 
         // patches don't fit in a dispenser, but they hold their dose in the same solution a bottle does.
         // its volume is set per patch prototype, which is the only thing telling a large patch from a basic one
-        if (!_solution.TryGetSolution(patch, SharedChemMaster.BottleSolutionName, out var soln, out _))
-            return true;
+        if (!_solution.TryGetSolution(patch, SharedChemMaster.BottleSolutionName, out var soln, out var solution) ||
+            solution.AvailableVolume <= FixedPoint2.Zero || !TrySpend(ent, ent.Comp.PatchCost))
+        {
+            QueueDel(patch);
+            return false;
+        }
 
         _solution.TryTransferSolution(soln.Value, split, split.Volume);
 
         _adminLog.Add(LogType.ChemicalReaction,
             LogImpact.Low,
             $"ChemiCompiler {ent.Owner:machine} filled {patch:patch} {SharedSolutionContainerSystem.ToPrettyString(soln.Value.Comp.Solution)}");
+        return true;
+    }
+
+    // Avoid spawning an item on every failed instruction. Only charge for a usable output.
+    private bool CanAfford(Entity<ChemiCompilerComponent> ent, Dictionary<ProtoId<MaterialPrototype>, int> cost)
+    {
+        if (cost.Count == 0)
+            return true;
+
+        if (!_storageQuery.TryComp(ent, out var storage))
+            return false;
+
+        foreach (var (material, amount) in cost)
+        {
+            if (!_material.CanChangeMaterialAmount(ent.Owner, material, -amount, storage))
+                return false;
+        }
+
         return true;
     }
 

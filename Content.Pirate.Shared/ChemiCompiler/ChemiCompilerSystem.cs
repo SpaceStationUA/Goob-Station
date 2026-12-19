@@ -69,9 +69,21 @@ public sealed partial class ChemiCompilerSystem : EntitySystem
             Halt(ent, "chemicompiler-halted-power");
     }
 
+    private bool CanUseProgram(Entity<ChemiCompilerComponent> ent, EntityUid actor, int slot, uint revision)
+    {
+        if (_net.IsClient || HasComp<ActiveChemiCompilerComponent>(ent) || !ValidSlot(ent, slot))
+            return false;
+
+        if (ent.Comp.Revisions[slot] == revision)
+            return true;
+
+        _popup.PopupCursor(Loc.GetString("chemicompiler-error-stale"), actor, PopupType.MediumCaution);
+        return false;
+    }
+
     private void OnSave(Entity<ChemiCompilerComponent> ent, ref ChemiCompilerSaveMessage args)
     {
-        if (HasComp<ActiveChemiCompilerComponent>(ent) || !ValidSlot(ent, args.Slot))
+        if (!CanUseProgram(ent, args.Actor, args.Slot, args.Revision))
             return;
 
         if (ChemFuck.Validate(args.Code, ent.Comp.MaxProgramLength) is { } error)
@@ -83,6 +95,7 @@ public sealed partial class ChemiCompilerSystem : EntitySystem
 
         // saving over a locked program is allowed, you just can't read the old one back first
         ent.Comp.Programs[args.Slot] = args.Code;
+        ent.Comp.Revisions[args.Slot]++;
         ent.Comp.Locked[args.Slot] = false;
 
         UpdateUi(ent);
@@ -90,7 +103,7 @@ public sealed partial class ChemiCompilerSystem : EntitySystem
 
     private void OnRun(Entity<ChemiCompilerComponent> ent, ref ChemiCompilerRunMessage args)
     {
-        if (HasComp<ActiveChemiCompilerComponent>(ent) || !ValidSlot(ent, args.Slot))
+        if (!CanUseProgram(ent, args.Actor, args.Slot, args.Revision))
             return;
 
         if (!_power.IsPowered(ent.Owner))
@@ -205,6 +218,7 @@ public sealed partial class ChemiCompilerSystem : EntitySystem
 
         var state = new ChemiCompilerState(
             programs,
+            [.. ent.Comp.Revisions],
             filled,
             reservoirs,
             HasComp<ActiveChemiCompilerComponent>(ent),
