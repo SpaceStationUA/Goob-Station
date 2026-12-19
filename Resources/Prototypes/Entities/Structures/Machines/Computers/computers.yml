@@ -1533,6 +1533,18 @@
     board: ComputerMassMediaCircuitboard
   - type: DeviceNetworkRequiresPower
   - type: NewsWriter
+  # Pirate: attach one in-round photograph to the next article.
+  - type: ItemSlots
+    slots:
+      photo:
+        swap: false
+        whitelist:
+          components:
+          - PhotoCardVisuals
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+      photo: !type:ContainerSlot
   - type: AccessReader
     access: [[ "Journalism" ]] # Goob edit
   - type: ActivatableUI

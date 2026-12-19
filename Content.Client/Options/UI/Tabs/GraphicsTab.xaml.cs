@@ -85,6 +85,7 @@ public sealed partial class GraphicsTab : Control
         Control.AddOptionCheckBox(CCVars.HudFpsCounterVisible, FpsCounterCheckBox);
 
         InitializeCharacterPreviewBackgroundOption(); // Pirate: character preview background
+        AddGraphicsPresetOption(); // Pirate: apply the preset after individual settings.
         Control.Initialize();
 
         _cfg.OnValueChanged(CCVars.ViewportMinimumWidth, _ => UpdateViewportWidthRange());

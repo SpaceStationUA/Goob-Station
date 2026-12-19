@@ -1,0 +1,9 @@
+ui-options-graphics-preset = Профіль графіки
+ui-options-graphics-preset-tooltip = Автоматичний режим знижує якість за стабільно низької частоти кадрів. Якщо це не допомагає, попередній профіль відновлюється. Власний профіль залишає поточні параметри без змін.
+ui-options-graphics-preset-auto = Автоматично
+ui-options-graphics-preset-auto-current = Автоматично ({ $level })
+ui-options-graphics-preset-low = Низький
+ui-options-graphics-preset-medium = Середній
+ui-options-graphics-preset-high = Високий
+ui-options-graphics-preset-ultra = Ультра
+ui-options-graphics-preset-custom = Власний

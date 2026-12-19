@@ -2,6 +2,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Content.Server.Administration.Logs;
+using Content.Server._Pirate.MassMedia; // Pirate
 using Content.Server.CartridgeLoader.Cartridges;
 using Content.Server.CartridgeLoader;
 using Content.Server.Chat.Managers;
@@ -34,7 +35,7 @@ using System.Threading.Tasks;
 
 namespace Content.Server.MassMedia.Systems;
 
-public sealed class NewsSystem : SharedNewsSystem
+public sealed partial class NewsSystem : SharedNewsSystem
 {
     [Dependency] private readonly AccessReaderSystem _accessReaderSystem = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
@@ -57,6 +58,7 @@ public sealed class NewsSystem : SharedNewsSystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeNewsPhoto(); // Pirate
 
         // Discord hook
         _cfg.OnValueChanged(CCVars.DiscordNewsWebhook,
@@ -127,7 +129,7 @@ public sealed class NewsSystem : SharedNewsSystem
         if (!TryGetArticles(ent, out var articles))
             return;
 
-        if (msg.ArticleNum >= articles.Count)
+        if ((uint) msg.ArticleNum >= (uint) articles.Count || articles[msg.ArticleNum].Id != msg.ArticleId) // Pirate
             return;
 
         var article = articles[msg.ArticleNum];
@@ -138,6 +140,7 @@ public sealed class NewsSystem : SharedNewsSystem
                 $"{ToPrettyString(msg.Actor):actor} deleted news article {article.Title} by {article.Author}: {article.Content}"
             );
 
+            Media(ent.Owner)?.Entries.Remove(article.Id); // Pirate
             articles.RemoveAt(msg.ArticleNum);
             _audio.PlayPvs(ent.Comp.ConfirmSound, ent);
         }
@@ -170,6 +173,14 @@ public sealed class NewsSystem : SharedNewsSystem
         if (!CanUse(msg.Actor, ent.Owner))
             return;
 
+        // Pirate: only publish the exact card shown in this editor.
+        if (!TryPreparePhoto(ent, msg, out var photo))
+        {
+            _popup.PopupEntity(Loc.GetString("news-write-photo-invalid-popup"), ent, msg.Actor);
+            UpdateWriterUi(ent);
+            return;
+        }
+
         ent.Comp.PublishEnabled = false;
         ent.Comp.NextPublish = _timing.CurTime + TimeSpan.FromSeconds(ent.Comp.PublishCooldown);
 
@@ -180,8 +191,12 @@ public sealed class NewsSystem : SharedNewsSystem
         var title = FormattedMessage.EscapeText(msg.Title.Trim()); // Goob Sanitize Text
         var content = msg.Content.Trim();
 
-        if (TryAddNews(ent, title, content, out var article, authorName, msg.Actor))
+        if (TryAddNews(ent, title, content, out var article, authorName, msg.Actor, photo))
         {
+            if (photo != null)
+                EjectPhoto(ent.Owner, msg.Actor); // Pirate
+            if (_ui.IsUiOpen(ent.Owner, NewsWriterUiKey.Key, msg.Actor))
+                _ui.ServerSendUiMessage(ent.Owner, NewsWriterUiKey.Key, new NewsWriterPublishedMessage(), msg.Actor); // Pirate
             _audio.PlayPvs(ent.Comp.ConfirmSound, ent);
 
             _chatManager.SendAdminAnnouncement(Loc.GetString("news-publish-admin-announcement",
@@ -201,6 +216,10 @@ public sealed class NewsSystem : SharedNewsSystem
     /// <param name="author">Author of the news article.</param>
     /// <param name="actor">Entity which caused the news article to publish. Used for admin logs.</param>
     public bool TryAddNews(EntityUid uid, string title, string content, [NotNullWhen(true)] out NewsArticle? article, string? author = null, EntityUid? actor = null)
+        => TryAddNews(uid, title, content, out article, author, actor, null);
+
+    // Pirate: only a validated photo from this console may be added.
+    private bool TryAddNews(EntityUid uid, string title, string content, [NotNullWhen(true)] out NewsArticle? article, string? author, EntityUid? actor, byte[]? photo)
     {
         if (!TryGetArticles(uid, out var articles))
         {
@@ -210,12 +229,16 @@ public sealed class NewsSystem : SharedNewsSystem
 
         article = new NewsArticle
         {
+            Id = Guid.NewGuid(), // Pirate
             Title = title.Length <= MaxTitleLength ? title : $"{title[..MaxTitleLength]}...",
             Content = content.Length <= MaxContentLength ? content : $"{content[..MaxContentLength]}...",
             Author = author,
             ShareTime = _ticker.RoundDuration()
         };
 
+        // Pirate: register before notifying readers so the first UI state includes the photo.
+        if (_station.GetOwningStation(uid) is { } station)
+            EnsureComp<StationNewsMediaComponent>(station).Entries[article.Value.Id] = new NewsArticleMedia(photo);
         articles.Add(article.Value);
 
         if (actor != null)
@@ -295,6 +318,12 @@ public sealed class NewsSystem : SharedNewsSystem
             case NewsReaderUiAction.Prev:
                 NewsReaderLeafArticle(ent, -1);
                 break;
+            // Pirate
+            case NewsReaderUiAction.ViewPhoto:
+            case NewsReaderUiAction.Like:
+            case NewsReaderUiAction.Dislike:
+                OnMediaRequest(ent, message);
+                return;
             case NewsReaderUiAction.NotificationSwitch:
                 ent.Comp.NotificationOn = !ent.Comp.NotificationOn;
                 break;
@@ -330,7 +359,7 @@ public sealed class NewsSystem : SharedNewsSystem
         if (!TryGetArticles(ent, out var articles))
             return;
 
-        var state = new NewsWriterBoundUserInterfaceState(articles.ToArray(), ent.Comp.PublishEnabled, ent.Comp.NextPublish, ent.Comp.DraftTitle, ent.Comp.DraftContent);
+        var state = new NewsWriterBoundUserInterfaceState(articles.ToArray(), ent.Comp.PublishEnabled, ent.Comp.NextPublish, ent.Comp.DraftTitle, ent.Comp.DraftContent, AttachedPhoto(ent.Owner)); // Pirate
         _ui.SetUiState(ent.Owner, NewsWriterUiKey.Key, state);
     }
 
@@ -352,6 +381,14 @@ public sealed class NewsSystem : SharedNewsSystem
             ent.Comp.ArticleNumber + 1,
             articles.Count,
             ent.Comp.NotificationOn);
+        // Pirate: send only counts and status to the PDA.
+        if (Media(ent.Owner)?.Entries.GetValueOrDefault(state.Article.Id) is { } media)
+        {
+            state.HasPhoto = media.Photo != null;
+            state.HasReacted = media.HasReacted(loaderUid);
+            state.Likes = media.Likes;
+            state.Dislikes = media.Dislikes;
+        }
 
         _cartridgeLoaderSystem.UpdateCartridgeUiState(loaderUid, state);
     }

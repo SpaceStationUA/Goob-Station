@@ -39,6 +39,7 @@ public sealed partial class NewsReaderUiFragment : BoxContainer
     {
         RobustXamlLoader.Load(this);
 
+        InitializeMedia(); // Pirate
         Next.OnPressed += _ => OnNextButtonPressed?.Invoke();
         Prev.OnPressed += _ => OnPrevButtonPressed?.Invoke();
         NotificationSwitch.OnPressed += _ => OnNotificationSwithPressed?.Invoke();
@@ -70,6 +71,7 @@ public sealed partial class NewsReaderUiFragment : BoxContainer
 
     public void UpdateEmptyState(bool notificationOn)
     {
+        Media.Visible = false; // Pirate
         PageNum.Visible = false;
         PageText.Visible = false;
         ShareTime.Visible = false;

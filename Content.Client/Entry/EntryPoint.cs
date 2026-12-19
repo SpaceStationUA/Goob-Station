@@ -77,6 +77,7 @@ namespace Content.Client.Entry
         [Dependency] private readonly IResourceManager _resourceManager = default!;
         [Dependency] private readonly IReplayLoadManager _replayLoad = default!;
         [Dependency] private readonly ILogManager _logManager = default!;
+        [Dependency] private readonly Content.Client._Pirate.Graphics.GraphicsQualityManager _graphicsQuality = default!; // Pirate
         [Dependency] private readonly DebugMonitorManager _debugMonitorManager = default!;
         [Dependency] private readonly TitleWindowManager _titleWindowManager = default!;
         [Dependency] private readonly IEntitySystemManager _entitySystemManager = default!;
@@ -171,6 +172,7 @@ namespace Content.Client.Entry
         {
             base.PostInit();
 
+            _graphicsQuality.Initialize(); // Pirate
             _stylesheetManager.Initialize();
 
             // Setup key contexts
@@ -245,6 +247,7 @@ namespace Content.Client.Entry
             if (level == ModUpdateLevel.FramePreEngine)
             {
                 _debugMonitorManager.FrameUpdate();
+                _graphicsQuality.FrameUpdate(frameEventArgs); // Pirate
             }
 
             if (level == ModUpdateLevel.PreEngine)

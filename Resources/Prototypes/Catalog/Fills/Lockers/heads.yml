@@ -51,6 +51,7 @@
     - id: ClothingHeadsetAltCommand
     - id: ClothingOuterArmorCaptainCarapace
     - id: BoxCaptainCircuitboards
+    - id: TacticalPlanningConsoleFlatpack # Pirate
     - id: DoorRemoteCustom
     - id: MedalCase
     - id: NukeDisk
@@ -131,6 +132,7 @@
     children:
     # Pirate: skill chips
     - id: BoxSkillChipsService
+    - id: ComputerServiceJobBoardFlatpack # Pirate
     - id: AccessConfigurator
     - id: BoxEncryptionKeyPassenger
     - id: BoxEncryptionKeyService
@@ -398,6 +400,7 @@
     children:
     - id: HoverbikeNfsdFlatpack # Pirate
     - id: BoxSkillChipsSec # Pirate: security combat chips
+    - id: TacticalPlanningConsoleFlatpack # Pirate
    # - id: WeaponEnergyMagnum # Goobstation - Remove Energy Magnum
     - id: BookSpaceLaw
     - id: BoxEncryptionKeySecurity
