@@ -65,6 +65,7 @@ namespace Content.Client.Cargo.UI
 
             SearchBar.OnTextChanged += OnSearchBarTextChanged;
             Categories.OnItemSelected += OnCategoryItemSelected;
+            DestinationOptions.OnItemSelected += SelectDestination; // Pirate
             RansomContainer.OnPurchase += ent => OnRansomPurchase?.Invoke(ent); // Pirate
 
             if (entMan.TryGetComponent<CargoOrderConsoleComponent>(owner, out var orderConsole))
@@ -292,6 +293,7 @@ namespace Content.Client.Cargo.UI
 
                 // TODO: Disable based on access.
                 row.SetApproveVisible(orderConsole.Mode != CargoOrderConsoleMode.SendToPrimary);
+                row.Approve.Disabled = SelectedDestination == null; // Pirate: require a deliberate choice.
                 row.Approve.OnPressed += (args) => { OnOrderApproved?.Invoke(args); };
                 Requests.AddChild(row);
             }

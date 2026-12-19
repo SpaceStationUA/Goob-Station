@@ -15,6 +15,7 @@
       departmentAccounts:
         Service: Service
         Cargo: Cargo
+        Engineering: Engineering # Pirate: station goals pay the existing department account.
         Medical: Medical
         Science: Science
     - type: StationCargoOrderDatabase

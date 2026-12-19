@@ -96,6 +96,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - NanoChatCartridge # DeltaV
       - WalletCartridge # Pirate banking
       - RadioCartridge # Pirate internet radio
@@ -181,6 +182,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - NanoChatCartridge # DeltaV
     - CrimeAssistCartridge # Pirate
@@ -199,6 +201,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - MedTekCartridge
       - NanoChatCartridge # DeltaV
       - WalletCartridge # Pirate banking
@@ -517,6 +520,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - StockTradingCartridge # Pirate port - Delta-V stocks trading
     - AstroNavCartridge
     - NanoChatCartridge # DeltaV
@@ -546,6 +550,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - StockTradingCartridge # Pirate port - Delta-V stocks trading
     - NanoChatCartridge # DeltaV
     - WalletCartridge # Pirate banking
@@ -576,6 +581,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
       - WalletCartridge # Pirate banking
@@ -683,6 +689,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge
     - WalletCartridge # Pirate banking
     - RadioCartridge # Pirate internet radio
@@ -727,6 +734,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge
     - WalletCartridge
     - RadioCartridge
@@ -764,6 +772,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge
     - WalletCartridge
     - RadioCartridge
@@ -924,6 +933,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge # DeltaV
     - WalletCartridge # Pirate banking
     - GlimmerMonitorCartridge # Pirate end
@@ -972,6 +982,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - LogProbeCartridge
     - NanoChatCartridge # DeltaV
@@ -1047,6 +1058,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - MedTekCartridge
       - WantedListCartridge
       - LogProbeCartridge
@@ -1079,6 +1091,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - LogProbeCartridge
       - WantedListCartridge
       - MedTekCartridge
@@ -1316,6 +1329,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - MedTekCartridge
       - WantedListCartridge
       - LogProbeCartridge
@@ -1454,6 +1468,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - LogProbeCartridge
     - NanoChatCartridge # DeltaV
@@ -1486,6 +1501,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - MedTekCartridge
     - NanoChatCartridge # DeltaV
