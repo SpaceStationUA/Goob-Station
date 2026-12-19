@@ -32,13 +32,13 @@
       components: [SlimeExtract]
 
 # Starlight fbb8161b. Use Pirate's tier rewards instead of salvage tickets.
-- type: tag
+- type: Tag
   id: RawXenoMeat
 
-- type: tag
+- type: Tag
   id: SpaceBearHide
 
-- type: tag
+- type: Tag
   id: DragonMeat
 
 - type: cargoBounty
