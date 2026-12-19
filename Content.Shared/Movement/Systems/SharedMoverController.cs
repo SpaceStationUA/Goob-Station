@@ -436,11 +436,7 @@ public abstract partial class SharedMoverController : VirtualController
             if (!weightless && MobMoverQuery.TryGetComponent(uid, out var mobMover) &&
                 TryGetSound(weightless, uid, mover, mobMover, xform, out var sound, tileDef: tileDef))
             {
-                var soundModifier = mover.Sprinting ? InputMoverComponent.SprintingSoundModifier : InputMoverComponent.WalkingSoundModifier;
-
-                var audioParams = sound.Params
-                    .WithVolume(sound.Params.Volume + soundModifier)
-                    .WithVariation(sound.Params.Variation ?? mobMover.FootstepVariation);
+                var audioParams = GetFootstepAudioParams((uid, mobMover), sound, mover.Sprinting); // Pirate: Light Step
 
                 // If we're a relay target then predict the sound for all relays.
                 if (relaySource != null)
@@ -843,12 +839,7 @@ public abstract partial class SharedMoverController : VirtualController
             if (MobMoverQuery.TryGetComponent(uid, out var mobMover) &&
                 TryGetSound(false, uid, inputMover, mobMover, targetTransform, out var sound, tileDef: tileDef))
             {
-                var soundModifier = inputMover.Sprinting ? 3.5f : 1.5f;
-                var volume = sound.Params.Volume + soundModifier;
-
-                var audioParams = sound.Params
-                    .WithVolume(volume)
-                    .WithVariation(sound.Params.Variation ?? mobMover.FootstepVariation);
+                var audioParams = GetFootstepAudioParams((uid, mobMover), sound, inputMover.Sprinting); // Pirate: Light Step
 
                 // If we're a relay target then predict the sound for all relays.
                 if (relayTarget != null)

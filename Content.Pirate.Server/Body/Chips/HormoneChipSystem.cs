@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Goobstation.Common.Stunnable;
-using Content.Pirate.Server.Traits.LightStep;
 using Content.Shared._Pirate.Body.Chips;
+using Content.Shared._Pirate.Movement.Components;
 using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared.Body.Organ;
 using Content.Shared.Emp;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Movement.Components;
 using Content.Shared.Temperature.Components;
 
 namespace Content.Pirate.Server.Body.Chips;
@@ -101,13 +100,7 @@ public sealed class HormoneChipSystem : EntitySystem
 
         if (payload.LightStep && host.LightStepSources++ == 0 && !HasComp<LightStepComponent>(body))
         {
-            if (TryComp<FootstepModifierComponent>(body, out var footsteps))
-                host.PreviousFootsteps = footsteps.FootstepSoundCollection;
-            else
-                host.OwnsFootstepModifier = true;
-
             EnsureComp<LightStepComponent>(body);
-            EnsureComp<FootstepModifierComponent>(body);
             host.OwnsLightStep = true;
         }
     }
@@ -146,14 +139,7 @@ public sealed class HormoneChipSystem : EntitySystem
         if (payload.LightStep && --host.LightStepSources == 0 && host.OwnsLightStep)
         {
             RemComp<LightStepComponent>(body);
-            if (host.OwnsFootstepModifier)
-                RemComp<FootstepModifierComponent>(body);
-            else if (TryComp<FootstepModifierComponent>(body, out var footsteps))
-                footsteps.FootstepSoundCollection = host.PreviousFootsteps;
-
             host.OwnsLightStep = false;
-            host.OwnsFootstepModifier = false;
-            host.PreviousFootsteps = null;
         }
 
         if (host.Applied.Count == 0)

@@ -13,6 +13,7 @@ using Content.Server.Power.Components;
 using Content.Server.Store.Systems;
 using Content.Shared._Funkystation.Clothing.Components;
 using Content.Shared._Pirate.Medical.LimbFixation;
+using Content.Shared._Pirate.Movement.Components;
 using Content.Shared._Starlight.VentCrawling;
 using Content.Shared.Alert;
 using Content.Shared.Atmos.Components;
@@ -28,6 +29,8 @@ using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Stacks;
 using Content.Shared.Storage;
@@ -48,6 +51,46 @@ namespace Content.IntegrationTests.Tests._Pirate.Forum;
 [TestFixture]
 public sealed class ForumFixesTest
 {
+    [Test]
+    public async Task LightStepReducesShoeVolumeOnServerAndClient()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var (server, client) = pair;
+        var map = await pair.CreateTestMap();
+        EntityUid wearer = default;
+        EntityUid shoes = default;
+        float volume = default;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            wearer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            shoes = em.SpawnAttachedTo("ClothingShoesClown", map.GridCoords);
+            Assert.That(server.System<InventorySystem>().TryEquip(wearer, shoes, "shoes"), Is.True);
+            var sound = em.GetComponent<FootstepModifierComponent>(shoes).FootstepSoundCollection!;
+            var steps = em.GetComponent<MobMoverComponent>(wearer);
+            var mover = server.System<SharedMoverController>();
+            var normal = mover.GetFootstepAudioParams((wearer, steps), sound, false);
+            em.EnsureComponent<LightStepComponent>(wearer);
+            Assert.That(em.HasComponent<FootstepModifierComponent>(wearer), Is.False);
+            volume = mover.GetFootstepAudioParams((wearer, steps), sound, false).Volume;
+            Assert.That(volume, Is.EqualTo(normal.Volume - 10f).Within(0.001f));
+        });
+
+        await pair.RunTicksSync(5);
+        var clientWearer = pair.ToClientUid(wearer);
+        var clientShoes = pair.ToClientUid(shoes);
+        await client.WaitAssertion(() =>
+        {
+            var em = client.EntMan;
+            var sound = em.GetComponent<FootstepModifierComponent>(clientShoes).FootstepSoundCollection!;
+            var steps = em.GetComponent<MobMoverComponent>(clientWearer);
+            var predicted = client.System<SharedMoverController>().GetFootstepAudioParams((clientWearer, steps), sound, false);
+            Assert.That(predicted.Volume, Is.EqualTo(volume));
+            Assert.That(predicted.Variation, Is.EqualTo(sound.Params.Variation));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task BodyScannerWaitsForPowerBeforeAnnouncingPatient()
     {
