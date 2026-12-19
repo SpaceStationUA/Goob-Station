@@ -6,7 +6,7 @@ meta:
   forkId: ''
   forkVersion: ''
   time: 12/19/2026 12:00:00
-  entityCount: 46
+  entityCount: 50
 maps:
 - 1
 grids:
@@ -92,6 +92,36 @@ entities:
     - type: TileHistory
       chunkHistory: {}
     - type: ExplosionAirtightGrid
+- proto: AlwaysPoweredLightLED
+  entities:
+  - uid: 47
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 1.5,3.5
+    - type: ThunderdomeArenaProtected
+  - uid: 48
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 7.5,3.5
+    - type: ThunderdomeArenaProtected
+  - uid: 49
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 1.5,10.5
+    - type: ThunderdomeArenaProtected
+  - uid: 50
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 7.5,10.5
+    - type: ThunderdomeArenaProtected
 - proto: ThunderdomeArmoredDummy
   entities:
   - uid: 3
