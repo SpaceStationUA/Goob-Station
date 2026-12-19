@@ -98,6 +98,7 @@ public sealed class TacticalPlanningConsoleBoundUserInterface : BoundUserInterfa
         };
 
         _window.DeckSelected += grid => Synchronize(EntMan.GetNetEntity(grid));
+        _window.CheckMapTarget += RefreshMapTarget;
         RefreshMapTarget();
     }
 
@@ -120,13 +121,6 @@ public sealed class TacticalPlanningConsoleBoundUserInterface : BoundUserInterfa
         _window.SetAnnotations([]);
         _window.SetPlanFull(false);
         RequestSnapshot();
-    }
-
-    /// <summary>Follows changes to the console's target grid while its UI is open.</summary>
-    public override void Update()
-    {
-        base.Update();
-        RefreshMapTarget();
     }
 
     private void RequestSnapshot()
