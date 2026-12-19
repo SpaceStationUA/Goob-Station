@@ -20,6 +20,7 @@ public sealed partial class CargoSystem
 {
     private void InitializeTelepad()
     {
+        SubscribeLocalEvent<CargoTelepadComponent, Content.Shared.Examine.ExaminedEvent>(OnPadExamined); // Pirate
         SubscribeLocalEvent<CargoTelepadComponent, ComponentInit>(OnInit);
         SubscribeLocalEvent<CargoTelepadComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<CargoTelepadComponent, PowerChangedEvent>(OnTelepadPowerChange);

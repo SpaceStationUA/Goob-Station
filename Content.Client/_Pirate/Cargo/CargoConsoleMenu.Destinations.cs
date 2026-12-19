@@ -13,6 +13,11 @@ public sealed partial class CargoConsoleMenu
     {
         DestinationOptions.SelectId(args.Id);
         SelectedDestination = args.Id == 0 ? null : _destinations[args.Id - 1];
+        foreach (var child in Requests.Children)
+        {
+            if (child is CargoOrderRow row)
+                row.Approve.Disabled = SelectedDestination == null;
+        }
     }
 
     public void UpdateDestinations(Dictionary<NetEntity, string> destinations)
@@ -29,8 +34,6 @@ public sealed partial class CargoConsoleMenu
         // Never substitute another destination for a vanished pad.
         if (SelectedDestination is { } old && !destinations.ContainsKey(old))
             SelectedDestination = null;
-        else if (SelectedDestination == null && _destinations.Count == 1)
-            SelectedDestination = _destinations[0];
 
         DestinationOptions.SelectId(SelectedDestination is { } selected ? _destinations.IndexOf(selected) + 1 : 0);
     }

@@ -5,12 +5,16 @@ using Content.Server.Power.EntitySystems;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.DeviceLinking;
+using Content.Shared.Examine;
 using Content.Shared.Station.Components;
 
 namespace Content.Server.Cargo.Systems;
 
 public sealed partial class CargoSystem
 {
+    private void OnPadExamined(Entity<CargoTelepadComponent> pad, ExaminedEvent args)
+        => args.PushText(Loc.GetString("pirate-cargo-pad-number", ("number", GetNetEntity(pad).ToString())));
+
     public Dictionary<NetEntity, string> GetDestinations(EntityUid console, EntityUid station)
     {
         var destinations = new Dictionary<NetEntity, string>();
@@ -31,7 +35,7 @@ public sealed partial class CargoSystem
 
             var deck = CompOrNull<CEZLinkedGridComponent>(Transform(pad).GridUid)?.Depth ?? 0;
             destinations[GetNetEntity(pad)] = Loc.GetString("pirate-cargo-pad",
-                ("name", MetaData(pad).EntityName), ("deck", deck));
+                ("name", MetaData(pad).EntityName), ("deck", deck), ("number", GetNetEntity(pad).ToString()));
         }
 
         return destinations;

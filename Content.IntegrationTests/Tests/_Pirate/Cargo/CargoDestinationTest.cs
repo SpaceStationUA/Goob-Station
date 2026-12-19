@@ -38,7 +38,9 @@ public sealed class CargoDestinationTest
             Assert.That(cargo.CanDeliverTo(console, station, first), Is.False);
             Assert.That(links.ToggleLink(null, console, first, "OrderSender", "OrderReceiver"), Is.True);
             Assert.That(links.ToggleLink(null, console, second, "OrderSender", "OrderReceiver"), Is.True);
-            Assert.That(cargo.GetDestinations(console, station), Has.Count.EqualTo(2));
+            var destinations = cargo.GetDestinations(console, station);
+            Assert.That(destinations, Has.Count.EqualTo(2));
+            Assert.That(destinations[em.GetNetEntity(first)], Is.Not.EqualTo(destinations[em.GetNetEntity(second)]));
             Assert.That(cargo.CanDeliverTo(console, first, second), Is.False);
 
             var before = cargo.GetBalanceFromAccount((station, bank), "Engineering");
@@ -55,6 +57,8 @@ public sealed class CargoDestinationTest
             Assert.That(order.NumDispatched, Is.EqualTo(1));
             links.ToggleLink(null, console, second, "OrderSender", "OrderReceiver");
             Assert.That(cargo.CanDeliverTo(console, station, second), Is.False);
+            var remaining = cargo.GetDestinations(console, station);
+            Assert.That(remaining.Keys, Is.EquivalentTo(new[] { em.GetNetEntity(first) }));
             cargo.Update(6f);
             cargo.Update(6f);
             Assert.That(order.NumDispatched, Is.EqualTo(1));

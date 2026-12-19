@@ -293,6 +293,7 @@ namespace Content.Client.Cargo.UI
 
                 // TODO: Disable based on access.
                 row.SetApproveVisible(orderConsole.Mode != CargoOrderConsoleMode.SendToPrimary);
+                row.Approve.Disabled = SelectedDestination == null; // Pirate: require a deliberate choice.
                 row.Approve.OnPressed += (args) => { OnOrderApproved?.Invoke(args); };
                 Requests.AddChild(row);
             }
