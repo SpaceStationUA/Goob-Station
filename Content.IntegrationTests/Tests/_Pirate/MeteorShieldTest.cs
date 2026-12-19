@@ -4,11 +4,13 @@ using System.Numerics;
 using Content.Server._Pirate.MeteorShield;
 using Content.Server._Pirate.StationGoals;
 using Content.Server.Cargo.Components;
+using Content.Server.Cargo.Systems;
 using Content.Server.Station.Systems;
 using Content.Shared._Pirate.MeteorShield;
 using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Pirate;
 
@@ -60,6 +62,9 @@ public sealed class MeteorShieldTest
         var em = server.EntMan;
         var goals = server.System<StationGoalSystem>();
         var shield = server.System<MeteorShieldSystem>();
+        var cargo = server.System<CargoSystem>();
+        var cargoBefore = 0;
+        var engineeringBefore = 0;
         EntityUid station = default;
         await server.WaitAssertion(() =>
         {
@@ -71,8 +76,18 @@ public sealed class MeteorShieldTest
             stationSystem.AddGridToStation(station, map.Grid.Owner);
             stationSystem.AddGridToStation(station, other.Grid.Owner);
 
-            var db = em.EnsureComponent<StationCargoOrderDatabaseComponent>(station);
-            var objectives = em.EnsureComponent<StationGoalsComponent>(station);
+            // Copy the real station reward mapping without spawning shuttles or unrelated services.
+            var components = server.ProtoMan.Index<EntityPrototype>("StandardNanotrasenStation").Components;
+            em.AddComponents(station, new ComponentRegistry
+            {
+                ["StationBankAccount"] = components["StationBankAccount"],
+                ["StationCargoOrderDatabase"] = components["StationCargoOrderDatabase"],
+                ["StationGoals"] = components["StationGoals"],
+            });
+            var db = em.GetComponent<StationCargoOrderDatabaseComponent>(station);
+            var objectives = em.GetComponent<StationGoalsComponent>(station);
+            cargoBefore = cargo.GetBalanceFromAccount(station, "Cargo");
+            engineeringBefore = cargo.GetBalanceFromAccount(station, "Engineering");
             Assert.That(db.Markets.Contains("StationGoalMeteorShield"), Is.False);
             Assert.That(goals.TryActivate((station, objectives), "MeteorShield", true), Is.True);
             Assert.That(db.Markets.Contains("StationGoalMeteorShield"), Is.True);
@@ -81,7 +96,7 @@ public sealed class MeteorShieldTest
             Assert.That(shield.TryToggle(satellite, null), Is.True);
         });
 
-        await server.WaitRunTicks(350);
+        await server.WaitRunTicks(server.Timing.TickRate * 6);
         await server.WaitAssertion(() =>
         {
             Assert.That(goals.TryGetActiveTarget(station, MeteorShieldSystem.CoverageKey, out var target), Is.True);
@@ -90,11 +105,14 @@ public sealed class MeteorShieldTest
             Assert.That(shield.TryToggle(satellite, null), Is.True);
         });
 
-        await server.WaitRunTicks(350);
+        await server.WaitRunTicks(server.Timing.TickRate * 6);
         await server.WaitAssertion(() =>
         {
             Assert.That(goals.TryGetActiveTarget(station, MeteorShieldSystem.CoverageKey, out _), Is.False);
             Assert.That(em.GetComponent<StationCargoOrderDatabaseComponent>(station).Markets.Contains("StationGoalMeteorShield"), Is.False);
+            goals.ReportProgress(station, MeteorShieldSystem.CoverageKey, 100);
+            Assert.That(cargo.GetBalanceFromAccount(station, "Cargo"), Is.EqualTo(cargoBefore + 12500));
+            Assert.That(cargo.GetBalanceFromAccount(station, "Engineering"), Is.EqualTo(engineeringBefore + 12500));
         });
         await pair.CleanReturnAsync();
     }
