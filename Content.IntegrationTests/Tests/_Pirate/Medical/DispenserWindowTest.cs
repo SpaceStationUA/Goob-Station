@@ -15,7 +15,8 @@ public sealed class DispenserWindowTest
     [TestCase(true)]
     public async Task RestoredDispenserFitsTheCurrentScreen(bool energy)
     {
-        await using var pair = await PoolManager.GetServerClient();
+        // Both dispenser windows resolve the client's audio system on construction.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         await pair.Client.WaitAssertion(() =>
         {
             using var root = new LayoutContainer();
