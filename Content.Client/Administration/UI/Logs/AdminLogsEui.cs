@@ -101,23 +101,22 @@ public sealed class AdminLogsEui : BaseEui
         _currentlyExportingLogs = true;
         LogsControl.ExportLogs.Disabled = true;
 
-        var file = await _dialogManager.SaveFile(new FileDialogFilters(new FileDialogFilters.Group("csv")));
-
-        if (file == null)
-            return;
-
         try
         {
+            // Pirate: capture the visible page before the dialog or a refresh can change it.
+            var logs = LogsControl.LogsContainer.Children.OfType<AdminLogLabel>()
+                .Where(label => label.Visible)
+                .Select(label => label.Log)
+                .ToArray();
+            var file = await _dialogManager.SaveFile(new FileDialogFilters(new FileDialogFilters.Group("csv")));
+            if (file == null)
+                return;
+
             // Buffer is set to 4KB for performance reasons. As the average export of 1000 logs is ~200KB
             await using var writer = new StreamWriter(file.Value.fileStream, bufferSize: 4096);
             await writer.WriteLineAsync(CsvHeader);
-            foreach (var child in LogsControl.LogsContainer.Children)
+            foreach (var log in logs)
             {
-                if (child is not AdminLogLabel logLabel || !child.Visible)
-                    continue;
-
-                var log = logLabel.Log;
-
                 // Date
                 // I swear to god if someone adds ,s or "s to the other fields...
                 await writer.WriteAsync(log.Date.ToString("s", System.Globalization.CultureInfo.InvariantCulture));
@@ -152,7 +151,6 @@ public sealed class AdminLogsEui : BaseEui
         }
         finally
         {
-            await file.Value.fileStream.DisposeAsync();
             _currentlyExportingLogs = false;
             LogsControl.ExportLogs.Disabled = false;
         }

@@ -18,6 +18,9 @@
     cost: 100
   - type: OutpostEnrollment
   - type: AntagLoadProfileRule
+    # The spy uniform provides no protection against ignition in oxygen.
+    speciesOverride: Human
+    speciesOverrideBlacklist: [ Plasmaman ]
   - type: AntagObjectives
     objectives: [ ListeningOutpostObjective ]
   - type: AntagSelection

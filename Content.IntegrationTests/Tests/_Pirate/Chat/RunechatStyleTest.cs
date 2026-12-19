@@ -7,7 +7,8 @@ using Robust.Client.UserInterface;
 
 namespace Content.IntegrationTests.Tests._Pirate.Chat;
 
-[TestFixture]
+// Each case already uses two clients concurrently. Let it borrow both existing pairs.
+[TestFixture, NonParallelizable]
 public sealed class RunechatStyleTest
 {
     [TestCase(RunechatStyle.FontPath, 12)]

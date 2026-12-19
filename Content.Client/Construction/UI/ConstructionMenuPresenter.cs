@@ -773,12 +773,14 @@ namespace Content.Client.Construction.UI
                 return;
             }
 
-            if (_selected == null || _selected.Mirror == null)
+            // Pirate: plans and radial recipes can replace placement without changing the menu selection.
+            if (_placementManager.CurrentMode?.pManager.Hijack is not ConstructionPlacementHijack placement ||
+                placement.CurrentPrototype?.Mirror is not { } mirror)
             {
                 return;
             }
 
-            _selected = _prototypeManager.Index<ConstructionPrototype>(_selected.Mirror);
+            _selected = _prototypeManager.Index(mirror);
             UpdateGhostPlacement();
         }
 
