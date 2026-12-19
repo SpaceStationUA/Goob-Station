@@ -9,8 +9,7 @@ namespace Content.Shared._DV.Pager;
 [RegisterComponent]
 public sealed partial class PagerComponent : Component
 {
-    // Pirate: station bells use direct links instead of broadcasting on the device network.
-    public readonly HashSet<EntityUid> LinkedBells = new();
+    // Pirate: rate limit notifications across all station bells.
     public TimeSpan NextPage;
 
     [DataField]

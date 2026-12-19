@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
 using Content.Shared._Pirate.Audio.Jukebox;
 using Robust.Client.UserInterface.Controls;
 
@@ -15,11 +16,8 @@ public sealed partial class JukeboxMenu
     {
         var query = TrackSearch.Text.Trim();
         MusicList.Clear();
-        foreach (var (key, name) in _tracks)
-        {
-            if (name.Contains(query, StringComparison.OrdinalIgnoreCase))
-                MusicList.AddItem(name, metadata: key);
-        }
+        MusicList.Add(_tracks.Where(t => t.Value.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Select(t => new ItemList.Item(MusicList) { Text = t.Value, Metadata = t.Key }));
     }
 
     private void Enqueue(object key)
@@ -43,7 +41,7 @@ public sealed partial class JukeboxMenu
     {
         QueueTitle.Text = Loc.GetString("pirate-jukebox-count", ("count", _queue.Length), ("limit", JukeboxQueue.Limit));
         QueueScroll.Visible = _queue.Length != 0;
-        QueueRows.RemoveAllChildren();
+        QueueRows.DisposeAllChildren();
         for (var i = 0; i < _queue.Length; i++)
         {
             var index = i;

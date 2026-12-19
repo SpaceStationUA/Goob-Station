@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.IntegrationTests.Tests.Interaction;
-using Content.Shared._DV.Pager;
+using Content.Server._Pirate.Pager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Radio.Components;
@@ -26,12 +26,12 @@ public sealed class StationServiceTest : InteractionTest
     [Test]
     public async Task PdaTogglesPersonalBellLink()
     {
-        var bell = ToServer(await SpawnTarget("DeskBell"));
-        var pda = await PlaceInHands("PassengerPDA");
+        var bell = await SpawnTarget("DeskBell");
+        var pda = ToServer(await PlaceInHands("PassengerPDA"));
         await Interact();
-        Assert.That(Comp<PagerComponent>(pda).LinkedBells.Contains(bell), Is.True);
+        Assert.That(Comp<PagerBellComponent>(bell).LinkedPdas.Contains(pda), Is.True);
         await Interact();
-        Assert.That(Comp<PagerComponent>(pda).LinkedBells, Is.Empty);
+        Assert.That(Comp<PagerBellComponent>(bell).LinkedPdas, Is.Empty);
     }
 
     [Test]

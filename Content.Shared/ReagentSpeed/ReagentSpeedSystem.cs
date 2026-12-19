@@ -20,6 +20,9 @@ public sealed class ReagentSpeedSystem : EntitySystem
     public float PreviewMultiplier(Entity<ReagentSpeedComponent?> ent) =>
         (float) CalculateSpeed(ent, TimeSpan.FromSeconds(1), false).TotalSeconds;
 
+    public bool IsSpeedSolution(EntityUid uid, string solution) =>
+        TryComp<ReagentSpeedComponent>(uid, out var speed) && speed.Solution == solution;
+
     private TimeSpan CalculateSpeed(Entity<ReagentSpeedComponent?> ent, TimeSpan time, bool consume)
     {
         if (!Resolve(ent, ref ent.Comp, false))

@@ -26,6 +26,7 @@ public sealed partial class PagerBellComponent : Component
     public ProtoId<DepartmentPrototype>? Department;
 
     public TimeSpan NextRing;
+    public readonly HashSet<EntityUid> LinkedPdas = new();
 }
 
 /// <summary>
@@ -68,11 +69,11 @@ public sealed class PagerBellSystem : EntitySystem
             return;
 
         args.Handled = true;
-        var links = EnsureComp<PagerComponent>(args.Used).LinkedBells;
+        var links = ent.Comp.LinkedPdas;
         links.RemoveWhere(uid => !Exists(uid));
-        var linked = !links.Remove(ent.Owner);
+        var linked = !links.Remove(args.Used);
         if (linked)
-            links.Add(ent.Owner);
+            links.Add(args.Used);
 
         _popup.PopupEntity(Loc.GetString(linked ? "pirate-bell-linked" : "pirate-bell-unlinked"), ent, args.User);
     }
@@ -105,39 +106,49 @@ public sealed class PagerBellSystem : EntitySystem
     {
         var now = _timing.CurTime;
         var grid = Transform(ent).GridUid;
-        if (grid == null || ent.Comp.NextRing > now)
+        if (grid == null || ent.Comp.NextRing > now ||
+            ent.Comp.Department == null && ent.Comp.LinkedPdas.Count == 0)
             return;
 
         ent.Comp.NextRing = now + Cooldown;
         var station = _stations.GetOwningStation(grid);
         string? message = null;
-        var query = EntityQueryEnumerator<PdaComponent, CartridgeLoaderComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var pda, out var loader, out var transform))
+        foreach (var uid in ent.Comp.LinkedPdas)
+        {
+            if (TryComp<CartridgeLoaderComponent>(uid, out var loader))
+                Notify(uid, loader, Transform(uid));
+        }
+
+        if (ent.Comp.Department is { } department)
+        {
+            var query = EntityQueryEnumerator<PdaComponent, CartridgeLoaderComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out var pda, out var loader, out var transform))
+            {
+                if (TryComp<IdCardComponent>(pda.ContainedId, out var card) && card.JobDepartments.Contains(department))
+                    Notify(uid, loader, transform);
+            }
+        }
+
+        if (message != null)
+            _popup.PopupEntity(Loc.GetString("pirate-bell-sent"), ent, args.User);
+
+        void Notify(EntityUid uid, CartridgeLoaderComponent loader, TransformComponent transform)
         {
             if (!loader.NotificationsEnabled || !HasComp<ActorComponent>(transform.ParentUid))
-                continue;
+                return;
 
             TryComp<PagerComponent>(uid, out var pager);
             if (pager?.NextPage > now)
-                continue;
-
-            if (pager?.LinkedBells.Contains(ent.Owner) != true &&
-                (ent.Comp.Department is not { } department ||
-                 !TryComp<IdCardComponent>(pda.ContainedId, out var card) ||
-                 !card.JobDepartments.Contains(department)))
-                continue;
+                return;
 
             if (grid != transform.GridUid &&
                 (station == null || station != _stations.GetOwningStation(transform.GridUid)))
-                continue;
+                return;
 
             // Rate-limit the recipient as well, even when multiple bells are rung.
             (pager ?? EnsureComp<PagerComponent>(uid)).NextPage = now + Cooldown;
             message ??= Loc.GetString("pirate-bell-call", ("location", _navMap.GetNearestBeaconString(ent.Owner, onlyName: true)));
             _loader.SendNotification(uid, Loc.GetString("pirate-bell-title"), message, loader);
         }
-
-        if (message != null)
-            _popup.PopupEntity(Loc.GetString("pirate-bell-sent"), ent, args.User);
     }
 }

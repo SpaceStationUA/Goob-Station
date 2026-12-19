@@ -80,6 +80,7 @@ namespace Content.Server.Lathe
 
             SubscribeLocalEvent<LatheComponent, BeforeActivatableUIOpenEvent>((u, c, _) => UpdateUserInterfaceState(u, c));
             SubscribeLocalEvent<LatheComponent, MaterialAmountChangedEvent>(OnMaterialAmountChanged);
+            SubscribeLocalEvent<LatheComponent, SolutionContainerChangedEvent>(OnSpeedSolutionChanged); // Pirate
             SubscribeLocalEvent<TechnologyDatabaseComponent, LatheGetRecipesEvent>(OnGetRecipes);
             SubscribeLocalEvent<EmagLatheRecipesComponent, LatheGetRecipesEvent>(GetEmagLatheRecipes);
             SubscribeLocalEvent<LatheHeatProducingComponent, LatheStartPrintingEvent>(OnHeatStartPrinting);
@@ -291,6 +292,18 @@ namespace Content.Server.Lathe
             }
         }
 
+
+        // Pirate: refilling an open lathe can change the next print time without changing the queue.
+        private void OnSpeedSolutionChanged(Entity<LatheComponent> ent, ref SolutionContainerChangedEvent args)
+        {
+            if (!_reagentSpeed.IsSpeedSolution(ent.Owner, args.SolutionId) ||
+                !_uiSys.IsUiOpen(ent.Owner, LatheUiKey.Key) ||
+                !_uiSys.TryGetUiState<LatheUpdateState>(ent.Owner, LatheUiKey.Key, out var state))
+                return;
+
+            if (state.NextPrintMultiplier != ent.Comp.TimeMultiplier * _reagentSpeed.PreviewMultiplier(ent.Owner))
+                UpdateUserInterfaceState(ent.Owner, ent.Comp);
+        }
 
         public void UpdateUserInterfaceState(EntityUid uid, LatheComponent? component = null)
         {
