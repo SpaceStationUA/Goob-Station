@@ -76,14 +76,16 @@ public sealed class NewsWriterSaveDraftMessage : BoundUserInterfaceMessage
 }
 
 [Serializable, NetSerializable]
-public sealed class NewsWriterRequestDraftMessage : BoundUserInterfaceMessage
+public sealed class NewsWriterRequestDraftMessage(int requestId) : BoundUserInterfaceMessage
 {
+    public readonly int RequestId = requestId; // Pirate
 }
 
 // Pirate: send the draft only to the editor that requested it.
 [Serializable, NetSerializable]
-public sealed class NewsWriterDraftMessage(string title, string content) : BoundUserInterfaceMessage
+public sealed class NewsWriterDraftMessage(int requestId, string title, string content) : BoundUserInterfaceMessage
 {
+    public readonly int RequestId = requestId;
     public readonly string Title = title;
     public readonly string Content = content;
 }

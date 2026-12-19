@@ -124,6 +124,7 @@ public sealed partial class GraphicsTab : Control
         private const int QualityHigh = 3;
 
         private const int QualityDefault = QualityMedium;
+        private bool _resetRequested; // Pirate: one dropdown represents three independent lighting CVars.
 
         public OptionLightingQuality(OptionsTabControlRow controller, IConfigurationManager cfg, OptionDropDown dropDown) : base(controller)
         {
@@ -145,11 +146,13 @@ public sealed partial class GraphicsTab : Control
 
         public override void LoadValue()
         {
+            _resetRequested = false; // Pirate
             _dropDown.Button.SelectId(GetConfigLightingQuality());
         }
 
         public override void SaveValue()
         {
+            _resetRequested = false; // Pirate
             switch (_dropDown.Button.SelectedId)
             {
                 case QualityVeryLow:
@@ -177,12 +180,13 @@ public sealed partial class GraphicsTab : Control
 
         public override void ResetToDefault()
         {
+            _resetRequested = true; // Pirate: reset even when custom lighting already displays as Medium.
             _dropDown.Button.SelectId(QualityDefault);
         }
 
         public override bool IsModified()
         {
-            return _dropDown.Button.SelectedId != GetConfigLightingQuality();
+            return _resetRequested || _dropDown.Button.SelectedId != GetConfigLightingQuality(); // Pirate
         }
 
         public override bool IsModifiedFromDefault()

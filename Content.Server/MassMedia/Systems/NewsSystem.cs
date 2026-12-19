@@ -443,7 +443,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
     {
         // Pirate: a photo slot update must never replace the editor's text.
         _ui.ServerSendUiMessage(ent.Owner, NewsWriterUiKey.Key,
-            new NewsWriterDraftMessage(ent.Comp.DraftTitle, ent.Comp.DraftContent), msg.Actor);
+            new NewsWriterDraftMessage(msg.RequestId, ent.Comp.DraftTitle, ent.Comp.DraftContent), msg.Actor);
     }
 
     #region Discord Hook

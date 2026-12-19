@@ -17,7 +17,7 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
     // Pirate: identify the card and article as they were shown to this editor.
     private NetEntity? _photo;
     private NewsArticle[] _articles = [];
-    private bool _waitingForDraft;
+    private int _draftRequestId;
 
     public NewsWriterBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
@@ -46,11 +46,8 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
         base.ReceiveMessage(message);
         if (message is NewsWriterPublishedMessage)
             _menu?.ArticleEditorPanel.Published();
-        else if (message is NewsWriterDraftMessage draft && _waitingForDraft)
-        {
-            _waitingForDraft = false;
+        else if (message is NewsWriterDraftMessage draft && draft.RequestId == _draftRequestId)
             _menu?.ArticleEditorPanel.OpenDraft(draft.Title, draft.Content);
-        }
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
@@ -104,12 +101,8 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
 
     private void OnCreateButtonPressed()
     {
-        // Pirate: another click before the reply must not queue a second draft.
-        if (_waitingForDraft)
-            return;
-
-        _waitingForDraft = true;
-        SendMessage(new NewsWriterRequestDraftMessage());
+        // Pirate: allow retry after an interrupted interaction and ignore stale replies.
+        SendMessage(new NewsWriterRequestDraftMessage(++_draftRequestId));
     }
 
     private void OnArticleDraftUpdated(string title, string content)
