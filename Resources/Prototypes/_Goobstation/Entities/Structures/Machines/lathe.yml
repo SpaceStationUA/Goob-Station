@@ -27,6 +27,7 @@
     staticPacks:
     #- SharedBoardsStatic Pirate removed
     - EngineeringBoardsStatic
+    - CombustionTurbinePartsStatic # Pirate
     - CircuitFloorsStatic
     - ToolsStatic
     - PartsStatic

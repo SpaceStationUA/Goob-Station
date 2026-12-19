@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseAutomationFilter
+  id: AutomationFilterMaterial
+  name: material filter
+  description: A filter that can be installed in factory machines. This one detects raw materials and can sort between different types.
+  components:
+  - type: MaterialFilter
+  - type: ActivatableUI
+    key: enum.MaterialFilterUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.MaterialFilterUiKey.Key:
+        type: MaterialFilterBUI
+  - type: Construction
+    node: material
+
+
+- type: construction
+  id: AutomationFilterMaterial
+  graph: AutomationFilter
+  targetNode: material
+  category: construction-category-misc
+  objectType: Item
+  theory:
+    ElectronicsKnowledge: 0
+  useQuality: false

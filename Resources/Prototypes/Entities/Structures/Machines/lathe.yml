@@ -381,6 +381,7 @@
     runningState: fab-active
     staticPacks:
     - RoboticsStatic
+    - RoboticsFactoryMachinesStatic # Pirate: factory flatpacks
     - BorgModulesStatic
     - BorgLimbsStatic
     # Goobstation Packs

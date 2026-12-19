@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Trauma Station #5483
+
+- type: entity
+  abstract: true
+  parent: BaseFlatpack
+  id: BaseRoboticsFactoryFlatpack
+  components:
+  - type: Item
+    size: Normal
+
+- type: entity
+  parent: BaseRoboticsFactoryFlatpack
+  id: RoboticArmFlatPack
+  name: robotic arm flatpack
+  description: A flatpack used for constructing a robotic arm.
+  components:
+  - type: Flatpack
+    entity: RoboticArm
+
+- type: entity
+  parent: BaseRoboticsFactoryFlatpack
+  id: ConstructorFlatPack
+  name: constructor flatpack
+  description: A flatpack used for constructing a constructor.
+  components:
+  - type: Flatpack
+    entity: Constructor
+
+- type: entity
+  parent: BaseRoboticsFactoryFlatpack
+  id: InteractorFlatPack
+  name: interactor flatpack
+  description: A flatpack used for constructing an interactor.
+  components:
+  - type: Flatpack
+    entity: Interactor
+
+- type: latheRecipe
+  id: RoboticArmFlatPack
+  result: RoboticArmFlatPack
+  categories:
+  - Engineering
+  completetime: 5
+  materials:
+    Steel: 500
+    Glass: 500
+    Gold: 50
+
+- type: latheRecipe
+  id: ConstructorFlatPack
+  result: ConstructorFlatPack
+  categories:
+  - Engineering
+  completetime: 5
+  materials:
+    Steel: 500
+    Glass: 500
+
+- type: latheRecipe
+  id: InteractorFlatPack
+  result: InteractorFlatPack
+  categories:
+  - Engineering
+  completetime: 5
+  materials:
+    Steel: 500
+    Glass: 500
+
+- type: latheRecipePack
+  id: RoboticsFactoryMachinesStatic
+  recipes:
+  - RoboticArmFlatPack
+  - ConstructorFlatPack
+  - InteractorFlatPack

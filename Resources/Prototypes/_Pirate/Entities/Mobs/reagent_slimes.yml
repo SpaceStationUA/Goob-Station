@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Trauma Station #5380
+
+- type: entity
+  parent: ReagentSlime
+  id: ReagentSlimeFrezon
+  suffix: Frezon
+  components:
+  - type: Bloodstream
+    bloodReferenceSolution:
+      reagents:
+      - ReagentId: Frezon
+        Quantity: 100
+  - type: PointLight
+    color: "#3a758c"
+  - type: Sprite
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: alive
+      color: "#3a758c"
+
+- type: entity
+  parent: ReagentSlime
+  id: ReagentSlimeArtifexium
+  suffix: Artifexium
+  components:
+  - type: Bloodstream
+    bloodReferenceSolution:
+      reagents:
+      - ReagentId: Artifexium
+        Quantity: 100
+  - type: PointLight
+    color: "#776291"
+  - type: Sprite
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: alive
+      color: "#776291"
+
+- type: entity
+  parent: ReagentSlime
+  id: ReagentSlimeBruizine
+  suffix: Bruizine
+  components:
+  - type: Bloodstream
+    bloodReferenceSolution:
+      reagents:
+      - ReagentId: Bruizine
+        Quantity: 100
+  - type: PointLight
+    color: "#ff3636"
+  - type: Sprite
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: alive
+      color: "#ff3636"
