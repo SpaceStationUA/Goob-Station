@@ -16,7 +16,7 @@ using Content.Shared.Materials;
 namespace Content.Server.Light.EntitySystems;
 
 [UsedImplicitly]
-public sealed class LightReplacerSystem : SharedLightReplacerSystem
+public sealed partial class LightReplacerSystem : SharedLightReplacerSystem // Pirate: area pickup
 {
     [Dependency] private readonly PoweredLightSystem _poweredLight = default!;
     [Dependency] private readonly SharedAudioSystem _audio = default!;
@@ -87,6 +87,12 @@ public sealed class LightReplacerSystem : SharedLightReplacerSystem
         // standard interaction checks
         if (!eventArgs.CanReach)
             return;
+
+        if (TryPickUpNearbyBulbs((uid, component), eventArgs)) // Pirate
+        {
+            eventArgs.Handled = true;
+            return;
+        }
 
         // behaviour will depends on target type
         if (eventArgs.Target != null)
