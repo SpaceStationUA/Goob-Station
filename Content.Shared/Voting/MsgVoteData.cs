@@ -18,7 +18,7 @@ namespace Content.Shared.Voting
         public TimeSpan StartTime; // Server RealTime.
         public TimeSpan EndTime; // Server RealTime.
         // Pirate - map vote previews
-        public (ushort votes, string name, string? icon, EntProtoId? preview)[] Options = default!;
+        public (ushort votes, string name, string? icon, EntProtoId? preview, string? hint)[] Options = default!;
         public bool IsYourVoteDirty;
         public byte? YourVote;
         public bool DisplayVotes;
@@ -42,7 +42,7 @@ namespace Content.Shared.Voting
 
             var length = buffer.ReadByte();
             buffer.AssertAtLeastSize(length * (sizeof(short) + NetMessageExt.MinSizeOfString)); // Pirate: Omu #2166, retain map vote previews.
-            Options = new (ushort votes, string name, string? icon, EntProtoId? preview)[length];
+            Options = new (ushort votes, string name, string? icon, EntProtoId? preview, string? hint)[length];
             for (var i = 0; i < Options.Length; i++)
             {
                 var votes = buffer.ReadUInt16();
@@ -51,7 +51,8 @@ namespace Content.Shared.Voting
                 EntProtoId? preview = buffer.ReadBoolean()
                     ? new EntProtoId(buffer.ReadString())
                     : default;
-                Options[i] = (votes, name, icon, preview);
+                var hint = buffer.ReadBoolean() ? buffer.ReadString() : null; // Pirate
+                Options[i] = (votes, name, icon, preview, hint);
             }
 
             ReadPirateSubtractions(buffer); // Pirate: voting penalties and runoffs
@@ -79,7 +80,7 @@ namespace Content.Shared.Voting
             buffer.WriteVariableInt32(TargetEntity);
 
             buffer.Write((byte) Options.Length);
-            foreach (var (votes, name, icon, preview) in Options)
+            foreach (var (votes, name, icon, preview, hint) in Options)
             {
                 buffer.Write(votes);
                 buffer.Write(name);
@@ -90,6 +91,11 @@ namespace Content.Shared.Voting
                 buffer.Write(preview is not null);
                 if (preview is { } previewId)
                     buffer.Write(previewId.Id);
+
+                // Pirate: only arena ballots carry mode details.
+                buffer.Write(hint != null);
+                if (hint != null)
+                    buffer.Write(hint);
             }
 
             WritePirateSubtractions(buffer); // Pirate: voting penalties and runoffs

@@ -92,6 +92,46 @@
           description: thunderdome-desc-lasercarbine
           category: thunderdome-category-energy
           sprite: WeaponLaserCarbine
+        - gear: ThunderdomeEstoc
+          name: thunderdome-loadout-estoc
+          description: thunderdome-desc-estoc
+          category: thunderdome-category-rifles
+          sprite: WeaponRifleEstoc
+        - gear: ThunderdomeAdvancedLaser
+          name: thunderdome-loadout-aeg
+          description: thunderdome-desc-aeg
+          category: thunderdome-category-energy
+          sprite: WeaponAdvancedLaser
+        - gear: ThunderdomeDeckard
+          name: thunderdome-loadout-deckard
+          description: thunderdome-desc-deckard
+          category: thunderdome-category-revolvers
+          sprite: WeaponRevolverDeckard
+        - gear: ThunderdomeCaptainSabre
+          name: thunderdome-loadout-sabre
+          description: thunderdome-desc-sabre
+          category: thunderdome-category-melee
+          sprite: CaptainSabre
+        - gear: ThunderdomeAtreides
+          name: thunderdome-loadout-atreides
+          description: thunderdome-desc-atreides
+          category: thunderdome-category-smgs
+          sprite: WeaponSubMachineGunAtreides
+        - gear: ThunderdomeLaserPistols
+          name: thunderdome-loadout-laserpistols
+          description: thunderdome-desc-laserpistols
+          category: thunderdome-category-energy
+          sprite: WeaponLaserGun
+        - gear: ThunderdomeRandom
+          name: thunderdome-loadout-random
+          description: thunderdome-desc-random
+          category: thunderdome-category-special
+          sprite: DiceBag
+        - gear: ThunderdomeCounter
+          name: thunderdome-loadout-counter
+          description: thunderdome-desc-counter
+          category: thunderdome-category-melee
+          sprite: ThunderdomeCounterSheath
     - type: LoadMapRule
       mapPath: /Maps/_Goobstation/Nonstations/dm01-entryway.yml
     - type: RuleGrids

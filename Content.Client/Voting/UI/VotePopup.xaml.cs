@@ -49,6 +49,7 @@ namespace Content.Client.Voting.UI
                 option.Button.Group = group;
 
                 var entry = vote.Entries[i];
+                option.Button.ToolTip = entry.Hint; // Pirate
                 if (entry.Icon is { } icon)
                 {
                     option.Button.IconLeft.TexturePath = icon;

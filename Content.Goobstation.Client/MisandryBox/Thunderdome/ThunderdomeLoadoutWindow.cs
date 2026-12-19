@@ -6,7 +6,7 @@ namespace Content.Goobstation.Client.MisandryBox.Thunderdome;
 
 public sealed class ThunderdomeLoadoutWindow : ThunderdomeWindow
 {
-    public event Action<int>? OnLoadoutConfirmed;
+    public event Action<int, bool>? OnLoadoutConfirmed;
 
     private int _weaponSelection = -1;
     private ThunderdomeWeaponCard? _selectedCard;
@@ -54,6 +54,15 @@ public sealed class ThunderdomeLoadoutWindow : ThunderdomeWindow
         scroll.AddChild(_categoriesContainer);
         Contents.AddChild(scroll);
 
+        // Pirate: create a private lane only when the player confirms a loadout.
+        var practice = new CheckBox
+        {
+            Text = Loc.GetString("thunderdome-practice"),
+            ToolTip = Loc.GetString("thunderdome-practice-hint"),
+            HorizontalAlignment = HAlignment.Center,
+        };
+        Contents.AddChild(practice);
+
         _confirmButton = new ThunderdomeButton
         {
             Text = Loc.GetString("thunderdome-loadout-confirm"),
@@ -63,7 +72,7 @@ public sealed class ThunderdomeLoadoutWindow : ThunderdomeWindow
         _confirmButton.OnPressed += () =>
         {
             if (_weaponSelection >= 0)
-                OnLoadoutConfirmed?.Invoke(_weaponSelection);
+                OnLoadoutConfirmed?.Invoke(_weaponSelection, practice.Pressed);
         };
         Contents.AddChild(_confirmButton);
     }

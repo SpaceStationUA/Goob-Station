@@ -1,0 +1,40 @@
+# Select one arena for the whole round, sharing the same loadout catalog.
+- type: entity
+  id: ThunderdomeLargeRule
+  parent: ThunderdomeRule
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: LoadMapRule
+    mapPath: /Maps/_Pirate/Nonstations/thunderdome.yml
+
+# Torso coefficients of ClothingOuterArmorBase.
+- type: damageModifierSet
+  id: ThunderdomeVest
+  coefficients:
+    Blunt: 0.55
+    Slash: 0.55
+    Piercing: 0.55
+    Heat: 0.7
+
+- type: entity
+  id: ThunderdomeDummy
+  parent: TargetHuman
+  components:
+  - type: ThunderdomeDummy
+  - type: Destructible
+    thresholds: []
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+  - type: DamagePopup
+    allowTypeChange: false
+
+- type: entity
+  id: ThunderdomeArmoredDummy
+  parent: ThunderdomeDummy
+  components:
+  - type: Damageable
+    damageModifierSet: ThunderdomeVest
+  - type: Sprite
+    state: target_s

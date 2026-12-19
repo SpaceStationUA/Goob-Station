@@ -3,7 +3,9 @@ using System.Numerics;
 using Content.Client.Resources;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
+using Content.Shared._Pirate.CCVars;
 using Content.Shared._Pirate.StationRadio.Components;
+using Robust.Shared.Configuration;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface.Controls;
@@ -39,7 +41,7 @@ public sealed class StationRadioReceiverWindow : FancyWindow
     public StationRadioReceiverWindow()
     {
         Title = Loc.GetString("station-radio-receiver-title");
-        MinSize = SetSize = new Vector2(500, 180);
+        MinSize = SetSize = new Vector2(500, 214);
 
         var power = new Button
         {
@@ -123,7 +125,26 @@ public sealed class StationRadioReceiverWindow : FancyWindow
             Margin = new Thickness(6),
         };
         panel.AddChild(row);
-        XamlChildren.Add(panel);
+        var cfg = IoCManager.Resolve<IConfigurationManager>();
+        var mute = new CheckBox
+        {
+            Text = Loc.GetString("pirate-radio-live-mute"),
+            Pressed = cfg.GetCVar(PirateVars.StationRadioInstrumentVolume) <= 0f,
+            HorizontalAlignment = HAlignment.Center,
+        };
+        var previous = cfg.GetCVar(PirateVars.StationRadioInstrumentVolume);
+        mute.OnToggled += args =>
+        {
+            var current = cfg.GetCVar(PirateVars.StationRadioInstrumentVolume);
+            if (current > 0f)
+                previous = current;
+            cfg.SetCVar(PirateVars.StationRadioInstrumentVolume,
+                args.Pressed ? 0f : previous > 0f ? previous : 0.75f);
+        };
+        var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
+        root.AddChild(panel);
+        root.AddChild(mute);
+        XamlChildren.Add(root);
     }
 
     public void SetRadio(EntityUid radio) => _radio = radio;

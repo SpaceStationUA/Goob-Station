@@ -19,6 +19,8 @@ public enum StationRadioMixerFader : byte
     Voice,
 
     Monitor,
+
+    Live,
 }
 
 /// <summary>
@@ -59,8 +61,13 @@ public sealed class StationRadioMixerState(
     bool connected,
     int listeners = 0,
     float interference = 0f,
-    float? monitorGain = null) : BoundUserInterfaceState
+    float? monitorGain = null,
+    string? instrument = null,
+    float liveGain = 1f) : BoundUserInterfaceState
 {
+    public readonly string? Instrument = instrument;
+    public readonly float LiveGain = liveGain;
+
     /// <summary>
     /// Volume of the mixer's own radio, null if it has none.
     /// </summary>
@@ -126,3 +133,13 @@ public sealed class StationRadioReceiverVolumeMessage(float volume) : BoundUserI
 
 [Serializable, NetSerializable]
 public sealed class StationRadioReceiverPowerMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
+public sealed class StationRadioLiveMessage(bool connect) : BoundUserInterfaceMessage
+{
+    public readonly bool Connect = connect;
+}
+
+[Serializable, NetSerializable]
+public readonly record struct StationRadioLiveTrack(
+    NetEntity Instrument, byte Program, byte Bank, bool AllowPercussion, bool AllowProgramChange, float Gain = 1f);
