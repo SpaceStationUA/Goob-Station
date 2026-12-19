@@ -324,7 +324,10 @@ public sealed partial class PlumbingConnectorAppearanceSystem : EntitySystem
                 if (reachablePlumbingNode.CurrentPipeLayer != node.CurrentPipeLayer)
                     continue;
 
-                var otherTile = _map.TileIndicesFor(gridUid, grid, Transform(reachablePlumbingNode.Owner).Coordinates);
+                if (!TryComp<TransformComponent>(reachablePlumbingNode.Owner, out var other) || other.GridUid != gridUid)
+                    continue;
+
+                var otherTile = _map.TileIndicesFor(gridUid, grid, other.Coordinates);
                 if (otherTile == neighborTile)
                 {
                     connected |= dir;

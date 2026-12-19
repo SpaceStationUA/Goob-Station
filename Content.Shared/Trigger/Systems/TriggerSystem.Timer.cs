@@ -13,6 +13,7 @@ public sealed partial class TriggerSystem
         SubscribeLocalEvent<RepeatingTriggerComponent, MapInitEvent>(OnRepeatInit);
         SubscribeLocalEvent<RandomTimerTriggerComponent, MapInitEvent>(OnRandomInit);
         SubscribeLocalEvent<TimerTriggerComponent, ComponentShutdown>(OnTimerShutdown);
+        SubscribeLocalEvent<ActiveTimerTriggerComponent, ComponentShutdown>(OnTimerStopped); // Pirate
         SubscribeLocalEvent<TimerTriggerComponent, ExaminedEvent>(OnTimerExamined);
         SubscribeLocalEvent<TimerTriggerComponent, TriggerEvent>(OnTimerTriggered);
         SubscribeLocalEvent<TimerTriggerComponent, GetVerbsEvent<AlternativeVerb>>(OnTimerGetAltVerbs);
@@ -40,6 +41,16 @@ public sealed partial class TriggerSystem
     private void OnTimerShutdown(Entity<TimerTriggerComponent> ent, ref ComponentShutdown args)
     {
         RemComp<ActiveTimerTriggerComponent>(ent);
+    }
+
+    // Pirate: fired, stopped and defused timers must not keep networking the former user.
+    private void OnTimerStopped(Entity<ActiveTimerTriggerComponent> ent, ref ComponentShutdown args)
+    {
+        if (TerminatingOrDeleted(ent) || !TryComp<TimerTriggerComponent>(ent, out var timer) || timer.User == null)
+            return;
+
+        timer.User = null;
+        Dirty(ent.Owner, timer);
     }
 
     private void OnTimerExamined(Entity<TimerTriggerComponent> ent, ref ExaminedEvent args)

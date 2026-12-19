@@ -81,6 +81,19 @@ public sealed class ConstructionCraftingIntegrationTest : InteractionTest
     }
 
     [Test]
+    public async Task PaperMaskCanBeColouredAndCutAfterCrafting()
+    {
+        var paper = await Spawn("Paper");
+        await Pickup(paper);
+        await CraftItem("PaperMaskRed");
+        Target = SEntMan.GetNetEntity(await FindEntity("PaperMaskBlank"));
+        await Drop();
+        await InteractUsing("CrayonRed");
+        await InteractUsing("KitchenKnife");
+        AssertPrototype("ClothingMaskPaperRed");
+    }
+
+    [Test]
     public async Task EveryRevolutionaryCompletionGraphWorksThroughPlayerInteractions()
     {
         foreach (var (start, result) in RevolutionaryWeapons)

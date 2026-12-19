@@ -2,6 +2,21 @@
 #
 # Impstation paper masks by crocodilecarousel (https://github.com/impstation/imp-station-14/pull/4684).
 
+- type: entity
+  parent: BaseItem
+  id: PaperMaskBlank
+  name: paper mask blank
+  description: Colour it with a crayon, then cut out the mask.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: paper
+  - type: Item
+    size: Small
+  - type: Construction
+    graph: ColoredPaper
+    node: blank
+
 # Pirate: paper masks skip the protection on ClothingMaskBase and Impstation's BreathMask.
 - type: entity
   abstract: true
