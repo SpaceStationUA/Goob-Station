@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Impstation 69675da37c89f5ae7754e04dd0e556d5d36cbdb0. Pirate: three charges and local sound.
+# Pirate uses BaseMinorContraband in place of the Impstation tier-one parent.
 
 - type: entity
   name: ACME brand "Bulletcatcher™"
-  parent: [BaseItem, Tier1Contraband]
+  parent: [BaseItem, BaseMinorContraband]
   id: BulletCatcher
   description: You can do anything if you try hard and believe in yourself.
   components:
@@ -28,7 +29,7 @@
 
 - type: entity
   id: BulletCatcherBox
-  parent: [BaseItem, Tier1Contraband]
+  parent: [BaseItem, BaseMinorContraband]
   name: factory-sealed ACME brand "Bulletcatcher™"
   description: Wow! An ACME brand "Bulletcatcher™"! It's what I always wanted!
   components:
@@ -46,7 +47,7 @@
 
 - type: entity
   id: ACMEBoxOpen
-  parent: [BaseItem, Tier1Contraband]
+  parent: [BaseItem, BaseMinorContraband]
   name: discarded ACME brand box
   description: I hope whoever opened this gets the day that they deserve.
   components:

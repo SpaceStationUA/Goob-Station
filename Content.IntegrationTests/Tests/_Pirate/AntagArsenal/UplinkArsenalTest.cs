@@ -14,6 +14,7 @@ using Content.Shared.Silicons.Borgs;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Store;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Pirate.AntagArsenal;
 
@@ -77,7 +78,8 @@ public sealed class UplinkArsenalTest
             var blueprint = entities.SpawnAttachedTo("BlueprintExosuitFabricatorSyndieModuleBasic", map.GridCoords);
             var schematics = server.System<BlueprintSystem>();
             var lathe = server.System<LatheSystem>();
-            var recipe = server.ProtoMan.Index<LatheRecipePrototype>("BorgModuleSyndicateWeapon");
+            ProtoId<LatheRecipePrototype> recipeId = "BorgModuleSyndicateWeapon";
+            var recipe = server.ProtoMan.Index(recipeId);
             var item = (blueprint, entities.GetComponent<BlueprintComponent>(blueprint));
             Assert.That(schematics.TryInsertBlueprint((autolathe, entities.GetComponent<BlueprintReceiverComponent>(autolathe)), item, null), Is.False);
             Assert.That(schematics.TryInsertBlueprint((fab, entities.GetComponent<BlueprintReceiverComponent>(fab)), item, null), Is.True);
@@ -102,6 +104,8 @@ public sealed class UplinkArsenalTest
             var previous = laws.GetLaws(borg).Laws.Select(l => l.LawString).ToArray();
             Assert.That(previous, Is.Not.Empty);
             var borgs = server.System<SharedBorgSystem>();
+            var incompatible = entities.SpawnAttachedTo("XenoborgHeavy", map.GridCoords);
+            Assert.That(borgs.CanInsertModule(incompatible, module.Owner), Is.False);
             Assert.That(borgs.CanInsertModule(borg, module.Owner), Is.True);
             borgs.InsertModule((borg, chassis), module.Owner);
             Assert.That(entities.GetComponent<TransformComponent>(module.Owner).ParentUid, Is.EqualTo(borg));

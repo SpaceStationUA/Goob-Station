@@ -15,7 +15,11 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Foldable;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Projectiles;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.Stunnable;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Events;
@@ -149,6 +153,49 @@ public sealed class ArsenalCombatTest
             Assert.That(inventory.TryEquip(user, belt, "belt", force: true), Is.True);
             Assert.That(inventory.TryUnequip(user, "belt", force: true), Is.True);
             Assert.That(entities.GetComponent<MartialArtsKnowledgeComponent>(user), Is.SameAs(style));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RemovingBeltReleasesSubmissionWithoutClearingTargetImmunity()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var inventory = server.System<InventorySystem>();
+            var status = server.System<StatusEffectsSystem>();
+            var pulling = server.System<PullingSystem>();
+            var stun = server.System<SharedStunSystem>();
+            var target = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var pulled = entities.GetComponent<PullableComponent>(target);
+
+            EntityUid AttemptHold()
+            {
+                var user = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+                var belt = entities.SpawnAttachedTo("ClothingBeltIntercontinentalChampion", map.GridCoords);
+                Assert.That(inventory.TryEquip(user, belt, "belt", force: true), Is.True);
+                Assert.That(stun.TryKnockdown(target, TimeSpan.FromSeconds(2), force: true), Is.True);
+                Assert.That(pulling.TryStartPull(user, target, force: true), Is.True);
+                for (var i = 0; i < 2; i++)
+                    entities.EventBus.RaiseLocalEvent(user, new ComboAttackPerformedEvent(user, target, user, ComboAttackType.Grab));
+                Assert.That(entities.GetComponent<CanPerformComboComponent>(user).BeingPerformed.Id, Is.EqualTo("WrestlingSubmission"));
+                return user;
+            }
+
+            var first = AttemptHold();
+            Assert.That(entities.GetComponent<ArmbarredComponent>(target).Puller, Is.EqualTo(first));
+            Assert.That(inventory.TryUnequip(first, "belt", force: true), Is.True);
+            Assert.That(pulled.Puller, Is.Null);
+            Assert.That(entities.HasComponent<ArmbarredComponent>(target), Is.False);
+            Assert.That(status.HasStatusEffect(target, "StatusEffectWrestlingRecovery"), Is.True);
+
+            var second = AttemptHold();
+            Assert.That(pulled.Puller, Is.EqualTo(second), "Ordinary pulling is unaffected");
+            Assert.That(entities.HasComponent<ArmbarredComponent>(target), Is.False, "A fresh belt cannot chain submissions");
         });
         await pair.CleanReturnAsync();
     }

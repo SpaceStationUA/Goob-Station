@@ -50,8 +50,8 @@ public sealed class ReflectSystem : EntitySystem
     [Dependency] private readonly InventorySystem _inventorySystem = default!;
     [Dependency] private readonly DamageableSystem _damageable = default!; // WD EDIT
 
-    [Dependency] private readonly SharedChargesSystem _charges = default!; // Pirate
-    [Dependency] private readonly SharedHandsSystem _hands = default!; // Pirate
+    [Dependency] private SharedChargesSystem _charges = default!; // Pirate
+    [Dependency] private SharedHandsSystem _hands = default!; // Pirate
 
     // Pirate: also check direct hits on the item, which bypass the equipment relay.
     private bool TryPayReflectionCost(Entity<ReflectComponent> reflector)

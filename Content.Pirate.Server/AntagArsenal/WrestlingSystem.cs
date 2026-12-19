@@ -42,24 +42,24 @@ public sealed partial class GrantWrestlingComponent : GrantMartialArtKnowledgeCo
 /// OmuStation wrestling adapted to Pirate's grab stages and martial art switching.
 /// The belt teaches a temporary form only to a wearer without an existing style.
 /// </summary>
-public sealed class WrestlingSystem : EntitySystem
+public sealed partial class WrestlingSystem : EntitySystem
 {
-    [Dependency] private readonly SharedMartialArtsSystem _arts = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly SharedContainerSystem _containers = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly GrabIntentSystem _grab = default!;
-    [Dependency] private readonly PullingSystem _pulling = default!;
-    [Dependency] private readonly GrabThrownSystem _throw = default!;
-    [Dependency] private readonly DamageableSystem _damage = default!;
-    [Dependency] private readonly SharedStaminaSystem _stamina = default!;
-    [Dependency] private readonly SharedStunSystem _stun = default!;
-    [Dependency] private readonly StatusEffectsSystem _status = default!;
-    [Dependency] private readonly FoldableSystem _foldable = default!;
+    [Dependency] private SharedMartialArtsSystem _arts = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private GrabIntentSystem _grab = default!;
+    [Dependency] private PullingSystem _pulling = default!;
+    [Dependency] private GrabThrownSystem _throw = default!;
+    [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private SharedStaminaSystem _stamina = default!;
+    [Dependency] private SharedStunSystem _stun = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
+    [Dependency] private FoldableSystem _foldable = default!;
 
     private static readonly EntProtoId Chair = "ChairFoldingSteel";
     private static readonly EntProtoId HoldCooldown = "StatusEffectWrestlingRecovery";
@@ -122,7 +122,7 @@ public sealed class WrestlingSystem : EntitySystem
 
         if (ent.Comp.Chair is not { } chair || Deleted(chair))
         {
-            chair = Spawn(Chair, Transform(user).Coordinates);
+            chair = SpawnAttachedTo(Chair, Transform(user).Coordinates);
             ent.Comp.Chair = chair;
         }
         // Do not teleport a chair out of someone else's hand, locker, or another map.
@@ -181,7 +181,8 @@ public sealed class WrestlingSystem : EntitySystem
             case "WrestlingDropkick" when !down:
                 // A standing disarm can still start RKO or an elbow drop.
                 if (!TryComp<InputMoverComponent>(ent, out var mover) || !mover.HasDirectionalMovement ||
-                    !mover.Sprinting || !_status.TryAddStatusEffect(ent, KickCooldown, out _, TimeSpan.FromSeconds(3)))
+                    !mover.Sprinting || _status.HasStatusEffect(ent, KickCooldown) ||
+                    !_status.TryAddStatusEffect(ent, KickCooldown, out _, TimeSpan.FromSeconds(3)))
                     return;
 
                 Release(ent, target);
@@ -233,7 +234,8 @@ public sealed class WrestlingSystem : EntitySystem
             return false;
 
         // Per-target immunity also covers switching wrestlers or swapping belts.
-        if (!_status.TryAddStatusEffect(target, HoldCooldown, out _, TimeSpan.FromSeconds(10)))
+        if (_status.HasStatusEffect(target, HoldCooldown) ||
+            !_status.TryAddStatusEffect(target, HoldCooldown, out _, TimeSpan.FromSeconds(10)))
         {
             _popup.PopupEntity(Loc.GetString("pirate-wrestling-recovering"), user, user);
             return false;
@@ -243,7 +245,12 @@ public sealed class WrestlingSystem : EntitySystem
         user.Comp.LastAttacks.Clear();
         if ((intent.GrabStage != GrabStage.Suffocate || grabbable.GrabStage != GrabStage.Suffocate) &&
             !_grab.TrySetGrabStages((user, puller, intent), (target, pullable, grabbable), GrabStage.Suffocate))
+        {
+            // A failed grab can already have changed stages while allocating virtual hands.
+            Release(user, target);
+            _status.TryRemoveStatusEffect(target, HoldCooldown);
             return false;
+        }
 
         var resistance = new BeforeStaminaDamageEvent(1f);
         RaiseLocalEvent(target, ref resistance);

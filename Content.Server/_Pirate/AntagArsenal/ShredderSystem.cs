@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Shitmed.Damage;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
@@ -36,15 +38,15 @@ public sealed partial class ShredderAuraComponent : Component
 [RegisterComponent]
 public sealed partial class ShredderHeadphonesComponent : Component;
 
-public sealed class ShredderSystem : EntitySystem
+public sealed partial class ShredderSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly DamageableSystem _damage = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly MovementModStatusSystem _speed = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private MovementModStatusSystem _speed = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private static readonly EntProtoId Buff = "StatusEffectShredder";
     private static readonly EntProtoId Effect = "EffectShredder";
@@ -88,7 +90,9 @@ public sealed class ShredderSystem : EntitySystem
         if (!_listeners.Add(uid) || !_speed.TryUpdateMovementSpeedModDuration(uid, Buff, TimeSpan.FromSeconds(5), 1.1f))
             return;
 
-        _damage.TryChangeDamage(uid, aura.Heal, ignoreResistances: true, interruptsDoAfters: false);
-        Spawn(Effect, Transform(uid).Coordinates);
+        _damage.TryChangeDamage(uid, aura.Heal, ignoreResistances: true, interruptsDoAfters: false,
+            targetPart: TargetBodyPart.All, splitDamage: SplitDamageBehavior.SplitEnsureAll, canMiss: false);
+        var effect = SpawnAttachedTo(Effect, Transform(uid).Coordinates);
+        _transform.SetParent(effect, uid);
     }
 }

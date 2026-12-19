@@ -11,6 +11,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Movement.Components;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Trigger.Systems;
 using Content.Shared.Weapons.Ranged.Components;
@@ -30,10 +31,12 @@ public sealed class ArsenalAbilitiesTest
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var map = await pair.CreateTestMap();
+        var batteries = server.System<SharedBatterySystem>();
+        EntityUid book = default;
         await server.WaitAssertion(() =>
         {
             var entities = server.EntMan;
-            var book = entities.SpawnAttachedTo("HobbyistSpellBook", map.GridCoords);
+            book = entities.SpawnAttachedTo("HobbyistSpellBook", map.GridCoords);
             var selector = entities.GetComponent<AmmoSelectorComponent>(book);
             var provider = entities.GetComponent<BatteryAmmoProviderComponent>(book);
             Assert.That(selector.Prototypes, Has.Count.EqualTo(5));
@@ -51,7 +54,14 @@ public sealed class ArsenalAbilitiesTest
                 Assert.That(provider.Prototype.Id, Is.EqualTo(id));
                 Assert.That(provider.FireCost, Is.EqualTo(cost));
             }
+            Assert.That(server.System<SelectableAmmoSystem>().TrySetProto((book, selector), "ProjectileWehBoltHobbyist"), Is.True);
+            Assert.That(batteries.TryUseCharge(book, provider.FireCost), Is.True);
+            Assert.That(batteries.GetCharge(book), Is.Zero);
         });
+        await pair.RunSeconds(4.7f);
+        await server.WaitAssertion(() => Assert.That(batteries.GetCharge(book), Is.Zero));
+        await pair.RunSeconds(1.6f);
+        await server.WaitAssertion(() => Assert.That(batteries.GetCharge(book), Is.EqualTo(1000)));
         await pair.CleanReturnAsync();
     }
 
