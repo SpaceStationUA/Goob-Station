@@ -151,7 +151,8 @@ public sealed class OutpostEnrollmentTest
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings
         {
-            Connected = true, DummyTicker = false, Dirty = true,
+            // Do not auto-spawn the dummy session. It has no database login.
+            Connected = true, InLobby = true, DummyTicker = false, Dirty = true,
         });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
@@ -160,9 +161,10 @@ public sealed class OutpostEnrollmentTest
         {
             var em = server.EntMan;
             var first = pair.Player!;
-            var mind = first.GetMind()!.Value;
+            var minds = em.System<SharedMindSystem>();
+            var mind = minds.CreateMind(first.UserId, first.Name).Owner;
             var ghost = em.SpawnAtPosition("MobObserver", map.GridCoords);
-            em.System<SharedMindSystem>().TransferTo(mind, ghost, ghostCheckOverride: true);
+            minds.TransferTo(mind, ghost, ghostCheckOverride: true);
             var rule = em.Spawn("SyndicateListeningOutpostSpawn", MapCoordinates.Nullspace);
             var enrollment = em.GetComponent<OutpostEnrollmentComponent>(rule);
             enrollment.Station = enrollment.Grid = map.GridCoords.EntityId;
