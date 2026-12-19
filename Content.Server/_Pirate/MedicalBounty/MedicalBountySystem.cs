@@ -12,7 +12,10 @@ using Content.Server.Stack;
 using Content.Server.Station.Systems;
 using Content.Shared._Pirate.MedicalBounty;
 using Content.Shared._Shitmed.Damage;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
 using Content.Shared._Shitmed.Targeting;
+using Content.Shared.Body.Part;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Chemistry.Components;
@@ -61,6 +64,7 @@ public sealed class MedicalBountySystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<MedicalBountyComponent, MapInitEvent>(InitializePatient, after: new[] { typeof(BodySystem) });
+        SubscribeLocalEvent<BodyPartComponent, BeforeTraumaInducedEvent>(OnBeforeTraumaInduced);
         SubscribeLocalEvent<MedicalBountyComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<MedicalBountyComponent, DamageChangedEvent>(OnPatientChanged);
         SubscribeLocalEvent<MedicalBountyComponent, MobStateChangedEvent>(OnPatientChanged);
@@ -105,6 +109,18 @@ public sealed class MedicalBountySystem : EntitySystem
         ent.Comp.MaxBountyValue = reward;
         if (!_mobs.IsDead(ent.Owner, state))
             _mobs.ChangeMobState(ent.Owner, MobState.Dead, state);
+    }
+
+    private void OnBeforeTraumaInduced(Entity<BodyPartComponent> part, ref BeforeTraumaInducedEvent args)
+    {
+        // Initial injuries happen between selecting the profile and fixing the payout.
+        // StorageFill would leave a severed limb outside the pod when it inserts the patient.
+        if (args.TraumaType == TraumaSystem.Dismemberment
+            && part.Comp.Body is { } body
+            && TryComp<MedicalBountyComponent>(body, out var patient)
+            && patient.Bounty != null
+            && patient.MaxBountyValue == null)
+            args.Cancelled = true;
     }
 
     private void OnExamined(Entity<MedicalBountyComponent> ent, ref ExaminedEvent args)
