@@ -97,15 +97,14 @@ public sealed partial class ReplayObserverSystem
         var target = ReplayPosition(roundTime, offset, replay.Duration ?? replay.ReplayTime[^1]);
         _replayPlayback.Playing = false;
         _replayPlayback.ScrubbingTarget = null;
-        var index = FirstTickAtOrAfter(replay.ReplayTime, target);
+        var index = FirstTickAtOrAfter(replay.ReplayTime, _replayPlayback.GetIndex(target), target);
         _pendingJump = new RoundJump(index, FormatRoundTime(replay.ReplayTime[index] + offset), shell);
     }
 
     // The engine rounds down, so at 30 Hz a seek to 45 seconds could pause at 44.999955.
-    internal static int FirstTickAtOrAfter(TimeSpan[] times, TimeSpan target)
+    internal static int FirstTickAtOrAfter(TimeSpan[] times, int index, TimeSpan target)
     {
-        var index = Array.BinarySearch(times, target);
-        return index >= 0 ? index : Math.Min(~index, times.Length - 1);
+        return index + 1 < times.Length && times[index] < target ? index + 1 : index;
     }
 
     // Positive offsets mean a recording started mid-round. Negative offsets include the lobby.
