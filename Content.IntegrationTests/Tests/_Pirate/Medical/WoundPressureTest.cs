@@ -8,6 +8,8 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Pulling.Events;
 using Robust.Shared.GameObjects;
 
@@ -54,6 +56,39 @@ public sealed class WoundPressureTest
             em.EventBus.RaiseLocalEvent(target, ref bleed);
             Assert.That(bleed.BleedAmount, Is.EqualTo(4f));
             Assert.That(hands.IsHolding(user, second), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task DragAndPressureReleaseIndependently(bool releasePressure)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var user = em.SpawnEntity("MobHuman", map.GridCoords);
+            var patient = em.SpawnEntity("MobHuman", map.GridCoords);
+            var pulling = server.System<PullingSystem>();
+            server.System<SharedBloodstreamSystem>().TryModifyBleedAmount(patient, 4);
+            Assert.That(server.System<WoundPressureSystem>().TryApply(patient, user), Is.True);
+            var item = em.GetComponent<WoundPressureComponent>(patient).HandItem;
+            Assert.That(pulling.TryStartPull(user, patient, force: true), Is.True);
+            if (releasePressure)
+            {
+                Assert.That(server.System<SharedHandsSystem>().TryDrop(user, item), Is.True);
+                Assert.That(em.GetComponent<PullerComponent>(user).Pulling, Is.EqualTo(patient));
+                Assert.That(em.HasComponent<WoundPressureComponent>(patient), Is.False);
+            }
+            else
+            {
+                Assert.That(pulling.TryStopPull(patient, em.GetComponent<PullableComponent>(patient), user), Is.True);
+                Assert.That(server.System<SharedHandsSystem>().IsHolding(user, item), Is.True);
+                Assert.That(em.HasComponent<WoundPressureComponent>(patient), Is.True);
+            }
         });
         await pair.CleanReturnAsync();
     }
