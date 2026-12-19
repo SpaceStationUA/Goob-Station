@@ -1359,8 +1359,8 @@ namespace Content.Client.Lobby.UI
             foreach (var (group, loadouts) in roleLoadout.SelectedLoadouts) // Pirate: loadout
             {
                 // Pirate: job and personal uniforms compete for the same jumpsuit slot.
-                if (GlobalLoadoutGroups.Groups.Contains(group) != selectedGroupIsGeneric &&
-                    !occupiedSlots.Contains("jumpsuit"))
+                var crossGroup = GlobalLoadoutGroups.Groups.Contains(group) != selectedGroupIsGeneric;
+                if (crossGroup && !occupiedSlots.Contains("jumpsuit"))
                     continue; // Pirate: loadout
 
                 for (var i = loadouts.Count - 1; i >= 0; i--)
@@ -1368,7 +1368,8 @@ namespace Content.Client.Lobby.UI
                     if (!_prototypeManager.TryIndex(loadouts[i].Prototype, out LoadoutPrototype? loadoutProto))
                         continue;
 
-                    if (OccupiedLoadoutSlots(loadoutProto).Any(occupiedSlots.Contains)) // Pirate: clothing accessories
+                    var slots = OccupiedLoadoutSlots(loadoutProto); // Pirate: clothing accessories
+                    if (crossGroup ? slots.Contains("jumpsuit") : slots.Overlaps(occupiedSlots))
                         loadouts.RemoveAt(i);
                 }
             }

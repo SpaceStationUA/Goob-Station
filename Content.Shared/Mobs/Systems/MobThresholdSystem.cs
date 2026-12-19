@@ -387,13 +387,15 @@ public sealed partial class MobThresholdSystem : EntitySystem
     private void CheckThresholds(EntityUid target, MobStateComponent mobStateComponent,
         MobThresholdsComponent thresholdsComponent, DamageableComponent damageableComponent, EntityUid? origin = null)
     {
-        // Pirate: damage may arrive before the body parts. Keep the server's MobState during replication.
-        if (_timing.ApplyingState)
+        // Pirate: don't substitute total damage while waiting for a complex body's root.
+        var vitalDamage = GetVitalDamage(target, damageableComponent);
+        if (vitalDamage == null && _timing.ApplyingState)
             return;
 
+        var damage = vitalDamage ?? damageableComponent.TotalDamage;
         foreach (var (threshold, mobState) in thresholdsComponent.Thresholds.Reverse())
         {
-            if (CheckVitalDamage(target, damageableComponent) < threshold) // GoobStation
+            if (damage < threshold) // GoobStation
                 continue;
 
             TriggerThreshold(target, mobState, mobStateComponent, thresholdsComponent, origin);

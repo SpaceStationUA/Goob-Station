@@ -365,20 +365,7 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
         if (roleLoadout == null || !_prototypeManager.TryIndex(roleLoadout.Role, out var role))
             return;
 
-        // Pirate: match EquipRoleLoadout even for profiles saved with two uniforms selected.
-        foreach (var (groupId, group) in roleLoadout.SelectedLoadouts.OrderBy(x => role.Groups.FindIndex(id => id == x.Key)))
-        {
-            if (groupId.IsDeprecatedGroup(_prototypeManager)) // Pirate: loadout
-                continue; // Pirate: loadout
-
-            foreach (var loadout in group)
-            {
-                if (!_prototypeManager.Resolve(loadout.Prototype, out var loadoutProto))
-                    continue;
-
-                _spawn.EquipStartingGear(uid, loadoutProto, pirateLoadoutTint: loadout.CustomColorTint); // Pirate: loadout
-            }
-        }
+        _spawn.EquipRoleLoadoutItems(uid, roleLoadout, role); // Pirate: same order and accessories as at spawn.
     }
 
     /// <summary>

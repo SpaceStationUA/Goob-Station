@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.Lobby;
 using Content.Goobstation.Shared.Clothing.Components;
+using Content.Pirate.Shared.Clothing.Accessories;
 using Content.Server._Pirate.Cargo.Components;
 using Content.Server.Cargo.Systems;
 using Content.Server.Medical;
@@ -157,7 +158,7 @@ public sealed class ForumFixesTest
     }
 
     [Test]
-    public async Task PersonalUniformPreviewsBeforeSavedJobUniform()
+    public async Task LobbyPreviewsPersonalUniformAndAttachesRingToGloves()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var client = pair.Client;
@@ -166,12 +167,17 @@ public sealed class ForumFixesTest
             var dummy = client.EntMan.SpawnEntity("MobHumanDummy", MapCoordinates.Nullspace);
             var loadout = new RoleLoadout("JobBartender");
             loadout.SelectedLoadouts["BartenderJumpsuit"] = [new Loadout { Prototype = "BartenderJumpsuit" }];
+            loadout.SelectedLoadouts["Rings"] = [new Loadout { Prototype = "LoadoutRingGold" }];
+            loadout.SelectedLoadouts["PirateGenericPassengerGloves"] = [new Loadout { Prototype = "PassengerGloves" }];
             loadout.SelectedLoadouts["PirateEEGenericUniform"] = [new Loadout { Prototype = "LoadoutUniformJumpsuitTshirtJeans" }];
             var lobby = client.ResolveDependency<IUserInterfaceManager>().GetUIController<LobbyUIController>();
             lobby.GiveDummyLoadout(dummy, loadout);
             Assert.That(client.System<InventorySystem>().TryGetSlotEntity(dummy, "jumpsuit", out var uniform), Is.True);
             Assert.That(client.EntMan.GetComponent<MetaDataComponent>(uniform!.Value).EntityPrototype?.ID,
                 Is.EqualTo("ClothingUniformJumpsuitTshirtJeans"));
+            Assert.That(client.System<InventorySystem>().TryGetSlotEntity(dummy, "gloves", out var gloves), Is.True);
+            var ring = client.System<ClothingAccessorySystem>().GetAccessories(gloves!.Value).Single();
+            Assert.That(client.EntMan.GetComponent<MetaDataComponent>(ring).EntityPrototype?.ID, Is.EqualTo("GoldRing"));
         });
         await pair.CleanReturnAsync();
     }
