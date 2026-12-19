@@ -24,7 +24,14 @@ public sealed class AdaptiveQuality
         Stopped = false;
     }
 
-    public GraphicsQualityLevel Measure(GraphicsQualityLevel level, float fps, int minFps)
+    internal static float TargetFps(int minFps, bool vsync, int maxFps)
+    {
+        // Robust ignores the software cap with VSync. Allow a little timing jitter at the cap.
+        maxFps = Math.Clamp(maxFps, 0, 10_000);
+        return !vsync && maxFps > 0 && maxFps <= minFps ? maxFps * 0.98f : minFps;
+    }
+
+    public GraphicsQualityLevel Measure(GraphicsQualityLevel level, float fps, float minFps)
     {
         if (Stopped || level == GraphicsQualityLevel.Custom)
             return level;
@@ -32,7 +39,8 @@ public sealed class AdaptiveQuality
         if (_previous is { } previous)
         {
             _previous = null;
-            if (fps < _previousFps * 1.1f)
+            // Reaching the target is enough, even if we started just below it.
+            if (fps < minFps && fps < _previousFps * 1.1f)
             {
                 Stopped = true;
                 return previous;

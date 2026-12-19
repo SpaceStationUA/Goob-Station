@@ -75,6 +75,20 @@ public static class GraphicsQualityPresets
         E(CCVars.PirateLampGlowCone, PirateVars.CustomLampGlowCone, false, false, true, true),
     ];
 
+    internal static GraphicsQualityLevel AutoStart(IConfigurationManager cfg, GraphicsQualityLevel current, int cores)
+    {
+        if (current != GraphicsQualityLevel.Custom)
+            return current;
+
+        // A manually configured profile may already match a cheaper preset.
+        if (Matches(cfg, GraphicsQualityLevel.Low))
+            return GraphicsQualityLevel.Low;
+
+        return cores <= 2 || Matches(cfg, GraphicsQualityLevel.Medium)
+            ? GraphicsQualityLevel.Medium
+            : GraphicsQualityLevel.High;
+    }
+
     public static void Apply(IConfigurationManager cfg, GraphicsQualityLevel level, bool reset = false)
     {
         // Capture only when leaving Custom. Automatic step-downs must never overwrite the backup.

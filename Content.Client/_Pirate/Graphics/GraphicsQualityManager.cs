@@ -5,6 +5,7 @@ using Content.Shared._Pirate.CCVars;
 using Robust.Client;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
+using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 
@@ -65,6 +66,14 @@ public sealed partial class GraphicsQualityManager
             entry.Subscribe(_cfg, OnPresetOptionChanged);
         }
 
+        _cfg.OnValueChanged(CVars.DisplayVSync, _ => ResetSamples());
+        _cfg.OnValueChanged(CVars.DisplayMaxFPS, _ =>
+        {
+            if (!_cfg.GetCVar(CVars.DisplayVSync))
+                ResetSamples();
+        });
+        _cfg.OnValueChanged(PirateVars.GraphicsQualityAutoMinFps, _ => ResetSamples());
+
         // Pirate keeps existing graphics settings until the player explicitly selects a preset.
         _dirty = true;
     }
@@ -100,14 +109,13 @@ public sealed partial class GraphicsQualityManager
     }
 
     /// <summary>
-    /// Picks the starting preset. Content cannot see the graphics card, and the processor count or the screen size
-    /// say little about it, so it starts high and the adaptive step-down finds the real level from the frame rate.
-    /// Only machines with very few cores, which are slow at everything, start lower.
+    /// Keep a chosen preset. Starting at High from the default Custom profile avoids
+    /// quadrupling the lighting buffer on machines with more than two logical processors.
     /// </summary>
     public GraphicsQualityLevel GuessLevel()
     {
         var cores = Environment.ProcessorCount;
-        var level = cores <= 2 ? GraphicsQualityLevel.Medium : GraphicsQualityLevel.Ultra;
+        var level = GraphicsQualityPresets.AutoStart(_cfg, Level, cores);
 
         _sawmill.Info($"Starting at {level} with {cores} cores.");
         return level;
@@ -183,7 +191,11 @@ public sealed partial class GraphicsQualityManager
         var fps = _windowFrames / _windowTime;
         ResetWindow();
         var level = Level;
-        var next = _adaptive.Measure(level, fps, _cfg.GetCVar(PirateVars.GraphicsQualityAutoMinFps));
+        var target = AdaptiveQuality.TargetFps(
+            _cfg.GetCVar(PirateVars.GraphicsQualityAutoMinFps),
+            _cfg.GetCVar(CVars.DisplayVSync),
+            _cfg.GetCVar(CVars.DisplayMaxFPS));
+        var next = _adaptive.Measure(level, fps, target);
         if (level == next)
             return;
 
@@ -191,6 +203,13 @@ public sealed partial class GraphicsQualityManager
         ApplyLevel(next);
         if (next < level)
             RestartMeasuring(_settleTime);
+    }
+
+    private void ResetSamples()
+    {
+        // Never compare measurements taken with different frame limits. Keep any warmup in progress.
+        _adaptive.Reset();
+        ResetWindow();
     }
 
     private void RestartMeasuring(TimeSpan delay)
