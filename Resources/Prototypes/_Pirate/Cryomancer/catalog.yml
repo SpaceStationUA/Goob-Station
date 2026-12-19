@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate implementation of Starlight's cryomancer (fbb8161b3867981787c2844865420ba0e5bfb321).
+# Our grimoire caps the starting balance at 10 instead of 11. Spend the entire allowance.
+- type: listing
+  id: SpellbookCryomancer
+  name: spellbook-cryomancer-name
+  description: spellbook-cryomancer-desc
+  priority: 11
+  productEntity: ClothingOuterSoftsuitWizardFrost
+  cost:
+    WizCoin: 10
+  categories: [ SpellbookBundles ]
+  conditions:
+  - !type:BuyerAntagCondition
+    whitelist: [ Wizard ]
+    blacklist: [ WizardDuelist ]
+  - !type:ListingLimitedStockCondition
+    stock: 1
+  disableRefund: true
+
+- type: listing
+  id: SpellbookFreezeRune
+  name: ent-ActionFreezeRune
+  description: spellbook-freezerune-desc
+  priority: 12
+  productAction: ActionFreezeRune
+  cost:
+    WizCoin: 0
+  categories: [ SpellbookBundles ]
+  conditions:
+  - !type:BuyerAntagCondition
+    whitelist: [ Wizard ]
+    blacklist: [ WizardDuelist ]
+  - !type:ListingLimitedStockCondition
+    stock: 1
+  - !type:BuyBeforeCondition
+    whitelist: [ SpellbookCryomancer ]
+
+- type: listing
+  id: SpellbookFrozenTome
+  name: ent-WeaponFrozentome
+  description: spellbook-frozentome-desc
+  priority: 13
+  productEntity: WeaponFrozentome
+  cost:
+    WizCoin: 0
+  categories: [ SpellbookBundles ]
+  conditions:
+  - !type:BuyerAntagCondition
+    whitelist: [ Wizard ]
+    blacklist: [ WizardDuelist ]
+  - !type:ListingLimitedStockCondition
+    stock: 1
+  - !type:BuyBeforeCondition
+    whitelist: [ SpellbookCryomancer ]
+
+- type: listing
+  id: SpellbookIceSculpture
+  name: ent-ActionRuneSummonIce
+  description: spellbook-icesculpture-desc
+  priority: 14
+  productAction: ActionRuneSummonIce
+  cost:
+    WizCoin: 0
+  categories: [ SpellbookBundles ]
+  conditions:
+  - !type:BuyerAntagCondition
+    whitelist: [ Wizard ]
+    blacklist: [ WizardDuelist ]
+  - !type:ListingLimitedStockCondition
+    stock: 1
+  - !type:BuyBeforeCondition
+    whitelist: [ SpellbookCryomancer ]

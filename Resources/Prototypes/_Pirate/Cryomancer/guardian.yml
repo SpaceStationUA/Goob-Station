@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate implementation of Starlight's ice sculpture, art by Romero/Littlemen (CC-BY-SA-3.0).
+- type: entity
+  parent: BaseRuneAction
+  id: ActionRuneSummonIce
+  name: summon ice sculpture
+  components:
+  - type: CryomancerSpell
+  - type: Action
+    useDelay: 60
+    icon:
+      sprite: _Pirate/Cryomancer/Objects/Magic/magicactions.rsi
+      state: sculptureicon
+  - type: TargetAction
+    checkCanAccess: false
+    range: 10
+  - type: WorldTargetAction
+    event: !type:WorldSpawnSpellEvent
+      prototypes:
+      - id: RuneSummonIce
+  - type: SpeakOnAction
+    sentence: action-speech-spell-summonice
+
+- type: entity
+  parent: BaseRune
+  id: RuneSummonIce
+  name: ice summoning pentagram
+  components:
+  - type: Sprite
+    sprite: _Pirate/Cryomancer/Objects/Magic/summoning.rsi
+    layers:
+    - state: summonice
+  - type: TriggerOnSpawn
+  - type: TimerTrigger
+    delay: 2
+  - type: SpawnOnTrigger
+    keysIn: [ timer ]
+    proto: SummonIceSculpture
+  - type: TimedDespawn
+    lifetime: 2.2
+
+- type: entity
+  parent: MobElementalBase
+  id: SummonIceSculpture
+  name: ice sculpture
+  description: An animated ice guardian bound to the wizards.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Cryomancer/Mobs/Demons/icesculpture.rsi
+    state: icesculpture
+  - type: InputMover
+  - type: MobMover
+  - type: NoSlip
+  - type: NpcFactionMember
+    factions: [ Wizard ]
+  - type: HTN
+    rootTask:
+      task: SimpleHostileCompound
+    blackboard:
+      NavSmash: !type:Bool
+        true
+  - type: LanguageKnowledge
+    speaks: [ TauCetiBasic ]
+    understands: [ TauCetiBasic ]
+  - type: GhostTakeoverAvailable
+  - type: GhostRole
+    name: ghost-role-information-icesculpture-name
+    description: ghost-role-information-icesculpture-description
+    rules: ghost-role-information-icesculpture-rules
+    allowMovement: true
+    allowSpeech: false
+    makeSentient: true
+    mindRoles: [ MindRoleGhostRoleTeamAntagonistFlock ]
+  - type: CombatMode
+  - type: Physics
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeCircle
+          radius: 0.35
+        density: 185
+        mask: [ MobMask ]
+        layer: [ MobLayer ]
+  - type: MeleeWeapon
+    hidden: true
+    soundHit:
+      path: /Audio/Weapons/Xeno/alien_claw_flesh3.ogg
+    damage:
+      types:
+        Slash: 20
+        Cold: 10
+  - type: Reflect
+    reflects: [ Energy ]
+    reflectProb: 0.5
+  - type: Prying
+    pryPowered: true
+    force: true
+    speedModifier: 1.5
+    useSound:
+      path: /Audio/Items/crowbar.ogg
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      150: Dead
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ Destruction ]

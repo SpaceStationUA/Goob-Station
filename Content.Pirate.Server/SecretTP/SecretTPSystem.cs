@@ -148,7 +148,8 @@ public sealed class SecretTPSystem : EntitySystem
             }
         }
 
-        var cost = GetDefinitionAntagCost(budget, ev.Definition);
+        // Pirate: grouped ghost enrolments require a budget for the entire team before spawning.
+        var cost = (long) GetDefinitionAntagCost(budget, ev.Definition) * Math.Max(1, ev.RequiredSlots);
         if (cost <= 0)
             return;
 

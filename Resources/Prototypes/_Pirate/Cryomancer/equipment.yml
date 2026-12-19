@@ -1,0 +1,170 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate implementation of Starlight's cryomancer. The original clothing sprites already exist in our wardrobe.
+- type: entity
+  parent: [ ClothingOuterHardsuitBase, BaseMagicalContraband ]
+  id: ClothingOuterSoftsuitWizardFrost
+  name: cryomancer robes
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Expansion/Starlight/Outer/wizardfrost.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Expansion/Starlight/Outer/wizardfrost.rsi
+  - type: WizardClothes
+  - type: ToggleableClothing
+    clothingPrototypes:
+      head: ClothingHeadHelmetsoftsuitWizardFrost
+  - type: PressureProtection
+    highPressureMultiplier: 0.02
+    lowPressureMultiplier: 1000
+  - type: TemperatureProtection
+    heatingCoefficient: 0.01
+    coolingCoefficient: 0.01
+  - type: ExplosionResistance
+    damageCoefficient: 0.5
+  - type: StaminaResistance
+    damageCoefficient: 0.2
+  - type: Armor
+    coverage: [ Chest, Groin, Arm, Hand, Leg, Foot, Tail, Other ]
+    modifiers:
+      coefficients:
+        Blunt: 0.7
+        Slash: 0.2
+        Piercing: 0.3
+        Heat: 0.6
+        Cold: 0.01
+  - type: ClothingSpeedModifier
+    walkModifier: 0.7
+    sprintModifier: 0.7
+  - type: HeldSpeedModifier
+  - type: PointLight
+    radius: 4
+    energy: 5
+    color: "#2CDDF5"
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: ClothingHeadHelmetsoftsuitWizardFrost
+  name: cryomancer hood
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/PlayerCosmetics/Expansion/Starlight/Head/wizardfrost.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/PlayerCosmetics/Expansion/Starlight/Head/wizardfrost.rsi
+  - type: WizardClothes
+  - type: FlashImmunity
+  - type: PressureProtection
+    highPressureMultiplier: 0.08
+    lowPressureMultiplier: 1000
+  - type: TemperatureProtection
+    heatingCoefficient: 0.05
+    coolingCoefficient: 0.05
+  - type: FireProtection
+    reduction: 0.05
+  - type: Armor
+    coverage: [ Head ]
+    modifiers:
+      coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        Heat: 0.9
+        Cold: 0.9
+
+- type: entity
+  parent: BaseRuneAction
+  id: ActionFreezeRune
+  name: freeze rune
+  components:
+  - type: CryomancerSpell
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _Pirate/Cryomancer/Objects/Magic/magicactions.rsi
+      state: icerune
+  - type: TargetAction
+    checkCanAccess: false
+    range: 10
+  - type: WorldTargetAction
+    event: !type:WorldSpawnSpellEvent
+      prototypes:
+      - id: FreezeRuneWiz
+  - type: SpeakOnAction
+    sentence: action-speech-spell-freezerune
+
+# Both effects share the same collision trigger so the rune cannot set off a second copy of itself.
+- type: entity
+  parent: StunRune
+  id: FreezeRuneWiz
+  name: freeze rune
+  components:
+  - type: Sprite
+    sprite: _Pirate/Cryomancer/Objects/Magic/magicactions.rsi
+    layers:
+    - state: icerune
+  - type: StunOnCollide
+    stunAmount: 10
+    knockdownAmount: 10
+    fixture: rune
+  - type: ExplodeOnTrigger
+  - type: Explosive
+    explosionType: Cryo
+    totalIntensity: 1
+    intensitySlope: 0.1
+    maxIntensity: 7
+
+- type: entity
+  parent: [ BaseItem, BaseMagicalContraband ]
+  id: WeaponFrozentome
+  name: frozen tome
+  components:
+  - type: CryomancerSpell
+  - type: Appearance
+  - type: Sprite
+    sprite: _Pirate/Cryomancer/Objects/Weapons/Guns/Battery/frozentome.rsi
+    state: base
+  - type: Item
+    size: Normal
+    sprite: _Pirate/Cryomancer/Objects/Weapons/Guns/Battery/frozentome.rsi
+  - type: Clothing
+    slots: [ Pocket ]
+  - type: Gun
+    fireRate: 0.5
+    selectedMode: SemiAuto
+    availableModes: [ SemiAuto ]
+    soundGunshot:
+      # Starlight has no attribution for frozenbeam.ogg.
+      path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+  - type: Battery
+    maxCharge: 100
+    startingCharge: 100
+  - type: BatterySelfRecharger
+    autoRechargeRate: 100
+  - type: BatteryAmmoProvider
+    proto: FreezeRayWiz
+    fireCost: 1
+
+- type: entity
+  parent: BasicHitscan
+  id: FreezeRayWiz
+  name: frost ray
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Cold: 50
+        Structural: 150
+  - type: HitscanBasicVisuals
+    muzzleFlash:
+      sprite: _Pirate/Cryomancer/Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: muzzle_magic
+    travelFlash:
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: beam_blue
+    impactFlash:
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: impact_blue
+  - type: TriggerOnHitscanFired
+  - type: SpeakOnTrigger
+    text: action-speech-spell-frozentome
+    targetUser: true
