@@ -141,6 +141,7 @@ namespace Content.Client.RoundEnd
             //Put observers at the bottom of the list. Put antags on top.
             var sortedPlayersInfo = playersInfo.OrderBy(p => p.Observer).ThenBy(p => !p.Antag);
 
+            var rows = new List<ManifestRow>(playersInfo.Length); // Pirate: filter existing panels
             //Create labels for each player info.
             foreach (var playerInfo in sortedPlayersInfo)
             {
@@ -339,9 +340,11 @@ namespace Content.Client.RoundEnd
                 hBox.AddChild(textVBox);
                 panel.AddChild(hBox);
                 playerInfoContainer.AddChild(panel);
+                rows.Add(new ManifestRow(panel, playerInfo)); // Pirate
             }
 
             playerInfoContainerScrollbox.AddChild(playerInfoContainer);
+            playerManifestTab.AddChild(ManifestControls(rows, playerInfoContainerScrollbox)); // Pirate
             playerManifestTab.AddChild(playerInfoContainerScrollbox);
 
             return playerManifestTab;

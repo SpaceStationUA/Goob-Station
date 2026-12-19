@@ -13,7 +13,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <SplitContainer Orientation="Horizontal" HorizontalExpand="True" Name="Split">
         <!-- Guide select -->
         <BoxContainer Orientation="Horizontal" Name="TreeBox">
-            <fancyTree:FancyTree Name="Tree" VerticalExpand="True" HorizontalExpand="True" Access="Public"/>
+            <!-- Pirate: guide-wide search is separate from filtering the current article. -->
+            <BoxContainer Orientation="Vertical" MinWidth="235" HorizontalExpand="True" Margin="0 0 5 0">
+                <LineEdit Name="GuideQuery" PlaceHolder="{Loc 'pirate-guide-query'}" Margin="0 5"/>
+                <BoxContainer Orientation="Horizontal" Margin="0 0 0 5">
+                    <Button Name="OnlyBookmarks" Text="{Loc 'pirate-guide-bookmarks'}" ToggleMode="True" HorizontalExpand="True"/>
+                    <Button Name="ToggleBookmark" Text="{Loc 'pirate-guide-save'}" Disabled="True" HorizontalExpand="True"/>
+                </BoxContainer>
+                <ItemList Name="GuideResults" Visible="False" VerticalExpand="True" HorizontalExpand="True"/>
+                <fancyTree:FancyTree Name="Tree" VerticalExpand="True" HorizontalExpand="True" Access="Public"/>
+            </BoxContainer>
             <cc:VSeparator StyleClasses="LowDivider" Margin="0 -2"/>
         </BoxContainer>
         <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
