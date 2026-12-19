@@ -49,6 +49,13 @@ public sealed class PirateThemeClientSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeNetworkEvent<PirateThemeStateEvent>(OnState);
+        if (UnavailableWebViewControl.InUse)
+        {
+            Content.Pirate.UIKit.PdaThemeHost.Provider = UnavailableWebViewControl.AttachPlaceholder;
+            return;
+        }
+
         PirateWebViewScaleWatcher.Watch(v =>
         {
             if (Math.Abs(v - _watchScale) < 0.01f)
@@ -57,7 +64,6 @@ public sealed class PirateThemeClientSystem : EntitySystem
             _scaleDirty = true;
         });
         _watchScale = PirateWebViewScaleWatcher.Current;
-        SubscribeNetworkEvent<PirateThemeStateEvent>(OnState);
         // Bridge for Content.Client (it cannot reference this assembly):
         // the PDA settings tab asks through the static provider.
         Content.Pirate.UIKit.PdaThemeHost.Provider = ToggleThemeHost;
@@ -67,6 +73,9 @@ public sealed class PirateThemeClientSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
+        if (UnavailableWebViewControl.InUse)
+            return;
+
         _nudger.Tick();
         var watchdogDue = false;
         foreach (var host in _hosts.Values)

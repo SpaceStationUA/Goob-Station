@@ -46,6 +46,13 @@ public sealed class PirateEvidenceBoardClientSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeNetworkEvent<EvidenceBoardStateEvent>(OnState);
+        if (UnavailableWebViewControl.InUse)
+        {
+            Content.Pirate.UIKit.EvidenceBoardHost.Provider = UnavailableWebViewControl.AttachPlaceholder;
+            return;
+        }
+
         PirateWebViewScaleWatcher.Watch(v =>
         {
             if (Math.Abs(v - _watchScale) < 0.01f)
@@ -54,7 +61,6 @@ public sealed class PirateEvidenceBoardClientSystem : EntitySystem
             _scaleDirty = true;
         });
         _watchScale = PirateWebViewScaleWatcher.Current;
-        SubscribeNetworkEvent<EvidenceBoardStateEvent>(OnState);
         // Bridge for Content.Client (it cannot reference this assembly):
         // the records console requests through the static provider.
         Content.Pirate.UIKit.EvidenceBoardHost.Provider = ToggleHost;
@@ -64,6 +70,9 @@ public sealed class PirateEvidenceBoardClientSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
+        if (UnavailableWebViewControl.InUse)
+            return;
+
         _nudger.Tick();
         var watchdogDue = false;
         foreach (var host in _hosts.Values)
