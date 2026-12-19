@@ -105,6 +105,7 @@
   - CentrifugeMachineCircuitboard
   - ChemDispenserMachineCircuitboard
   - ChemMasterMachineCircuitboard
+  - ChemiCompilerMachineCircuitboard # Pirate
   - CondenserMachineCircuitBoard
   - HotplateMachineCircuitboard
   - ColdplateMachineCircuitboard # Pirate
