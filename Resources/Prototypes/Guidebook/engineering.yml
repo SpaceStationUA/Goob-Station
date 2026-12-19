@@ -325,6 +325,7 @@
   - SingularityTeslaEngine
   - NuclearReactor # Pirate: DeltaV nuclear reactor
   - TEG
+  - CombustionTurbine # Pirate
   - RTG
   - SolarPanels
   - Supermatter # Goobstation

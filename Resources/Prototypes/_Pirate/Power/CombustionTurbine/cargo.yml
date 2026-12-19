@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: MIT
+# Starlight #6672
+
+# Pirate's heavy flatpack already uses the same large sprite.
+- type: entity
+  abstract: true
+  parent: [ HeavyFlatpackBase, BaseEngineeringContraband ]
+  id: PirateCombustionFlatpack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Animateable
+  - type: Transform
+    noRot: true
+  - type: Flatpack
+    checkObstruction: false # Pirate: a solid pack intersects its own placement tile.
+  - type: StaticPrice
+    price: 250
+
+- type: entity
+  parent: PirateCombustionFlatpack
+  id: CombustionTurbineCompressorFlatpack
+  name: inlet compressor flatpack
+  description: A flatpack used for constructing the inlet compressor of a combustion turbine, with a tier 1 compressor part installed.
+  components:
+  - type: Flatpack
+    entity: CombustionTurbineCompressorFilled
+
+- type: entity
+  parent: PirateCombustionFlatpack
+  id: CombustionTurbineRotorFlatpack
+  name: core rotor flatpack
+  description: A flatpack used for constructing the core rotor of a combustion turbine, with a tier 1 rotor part installed.
+  components:
+  - type: Flatpack
+    entity: CombustionTurbineRotorFilled
+
+- type: entity
+  parent: PirateCombustionFlatpack
+  id: CombustionTurbineOutletFlatpack
+  name: turbine outlet flatpack
+  description: A flatpack used for constructing the outlet of a combustion turbine, with a tier 1 stator part installed.
+  components:
+  - type: Flatpack
+    entity: CombustionTurbineOutletFilled
+
+- type: entity
+  parent: PirateCombustionFlatpack
+  id: ComputerCombustionTurbineFlatpack
+  name: combustion turbine control computer flatpack
+  description: A flatpack used for constructing a combustion turbine control computer.
+  components:
+  - type: Flatpack
+    entity: ComputerCombustionTurbine
+
+- type: cargoProduct
+  id: CombustionTurbineFlatpackPurchase
+  icon:
+    sprite: _Pirate/Structures/Power/Generation/combustion_turbine.rsi
+    state: core_rotor
+  product: CrateCombustionTurbineFlatpack
+  cost: 6000
+  category: cargoproduct-category-name-engineering
+  group: market
+
+- type: entity
+  id: CrateCombustionTurbineFlatpack
+  parent: CrateEngineeringSecure
+  name: combustion turbine crate
+  description: A crate containing a flatpacked combustion turbine with tier 1 parts installed, its control computer and an igniter board. Burn chamber not included.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: CombustionTurbineCompressorFlatpack
+        - id: CombustionTurbineRotorFlatpack
+        - id: CombustionTurbineOutletFlatpack
+        - id: ComputerCombustionTurbineFlatpack
+        - id: IgniterMachineCircuitboard

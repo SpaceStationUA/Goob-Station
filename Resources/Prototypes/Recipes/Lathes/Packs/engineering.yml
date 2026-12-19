@@ -60,6 +60,8 @@
 - type: latheRecipePack
   id: EngineeringBoardsStatic
   recipes:
+  - CombustionTurbineComputerCircuitboard # Pirate
+  - IgniterMachineCircuitboard # Pirate
   - SpaceHeaterMachineCircuitBoard
   - CondenserMachineCircuitBoard # Goob
 
@@ -89,6 +91,9 @@
   - EngineeringBoardsGoob # Goobstation
   id: EngineeringBoards
   recipes:
+  - CombustionTurbineCompressorMachineCircuitboard # Pirate
+  - CombustionTurbineRotorMachineCircuitboard # Pirate
+  - CombustionTurbineOutletMachineCircuitboard # Pirate
   - ThermomachineFreezerMachineCircuitBoard
   - HellfireFreezerMachineCircuitBoard
   - PortableScrubberMachineCircuitBoard
