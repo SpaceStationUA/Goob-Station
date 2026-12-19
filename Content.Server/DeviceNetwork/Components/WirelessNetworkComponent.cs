@@ -11,5 +11,8 @@ namespace Content.Server.DeviceNetwork.Components
     {
         [DataField("range")]
         public int Range { get; set; }
+
+        [DataField] // Pirate: also check range when device links bypass wireless packets.
+        public bool EnforceLinkRange;
     }
 }

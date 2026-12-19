@@ -22,9 +22,13 @@ public sealed partial class ListingLimitedStockPerBuyerCondition : ListingCondit
     {
         var ent = args.EntityManager;
 
-        // No mind means we can't attribute the purchase to anyone, so don't gate it.
-        if (!ent.System<SharedMindSystem>().TryGetMind(args.Buyer, out var mindId, out _)
-            || !ent.TryGetComponent<StorePurchaseRecordComponent>(mindId, out var record))
+        // Pirate: StoreSystem normally passes the mind itself via GetBuyerMind.
+        var mindId = args.Buyer;
+        if (!ent.HasComponent<MindComponent>(mindId) &&
+            !ent.System<SharedMindSystem>().TryGetMind(args.Buyer, out mindId, out _))
+            return true;
+
+        if (!ent.TryGetComponent<StorePurchaseRecordComponent>(mindId, out var record))
             return true;
 
         return record.Purchases.GetValueOrDefault(args.Listing.ID) < Stock;

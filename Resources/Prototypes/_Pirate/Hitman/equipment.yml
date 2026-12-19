@@ -310,6 +310,7 @@
           False: {state: inactive}
   - type: WirelessNetworkConnection
     range: 50
+    enforceLinkRange: true # Pirate: also limit signals to non-wireless devices.
 
 - type: entity
   id: SpyCrewMonitor

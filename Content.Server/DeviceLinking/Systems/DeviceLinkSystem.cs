@@ -16,6 +16,8 @@ public sealed class DeviceLinkSystem : SharedDeviceLinkSystem
 {
     [Dependency] private readonly DeviceNetworkSystem _deviceNetworkSystem = default!;
 
+    [Dependency] private WirelessNetworkSystem _wireless = default!; // Pirate
+
     public override void Initialize()
     {
         base.Initialize();
@@ -59,6 +61,10 @@ public sealed class DeviceLinkSystem : SharedDeviceLinkSystem
     private void InvokeDirect(Entity<DeviceLinkSourceComponent> source, Entity<DeviceLinkSinkComponent?> sink, string sourcePort, string sinkPort, NetworkPayload? data)
     {
         if (!Resolve(sink, ref sink.Comp))
+            return;
+
+        // Pirate: limited-range signallers must also respect distance for direct links.
+        if (!_wireless.InLinkRange(source, sink))
             return;
 
         var invokeCounter = GetEffectiveInvokeCounter(sink.Comp);
