@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using System.Numerics;
+using Content.Server.Power.Components;
+using Content.Shared.Access.Components;
+using Robust.Shared.Maths;
 using Content.Shared._Pirate.Computers.TacticalPlanning;
 using Content.Shared._Pirate.Service;
 using Content.Shared.Pinpointer;
@@ -31,13 +35,39 @@ public sealed class StationConsoleTest
             Assert.That(em.HasComponent<NukeopsStationMapComponent>(enemy), Is.True);
             var regularPlans = em.GetComponent<TacticalPlanningConsoleComponent>(regular);
             var enemyPlans = em.GetComponent<TacticalPlanningConsoleComponent>(enemy);
-            regularPlans.Decks[map.Grid.Owner] = new TacticalPlanDeck();
-            Assert.That(enemyPlans.Decks, Is.Empty);
 
             var console = em.SpawnAttachedTo("ComputerServiceJobBoard", map.GridCoords);
             var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, user);
             var ui = server.System<SharedUserInterfaceSystem>();
+            em.RemoveComponent<ApcPowerReceiverComponent>(regular);
+            em.RemoveComponent<AccessReaderComponent>(regular);
+            var key = TacticalPlanningConsoleUiKey.Key;
+            ui.OpenUi(regular, key, user);
+            void Request(NetEntity? grid) => em.EventBus.RaiseLocalEvent(regular,
+                new TacticalPlanRequestSnapshotMessage(string.Empty, [], grid, 1) { Actor = user, UiKey = key });
+
+            // A client cannot select a foreign grid, nor can a stale request move a drawing to another deck.
+            Request(em.GetNetEntity(station));
+            Assert.That(regularPlans.Decks, Is.Empty);
+            Request(null);
+            Assert.That(regularPlans.Decks, Contains.Key(map.Grid.Owner));
+            var deck = regularPlans.Decks[map.Grid.Owner];
+            void Dot(string token) => em.EventBus.RaiseLocalEvent(regular,
+                new TacticalPlanAddAnnotationMessage(token, TacticalPlanAnnotationKind.Dot, [Vector2.One], Color.Red)
+                {
+                    Actor = user,
+                    UiKey = key,
+                });
+            Dot("stale-deck-token");
+            Assert.That(deck.Annotations, Is.Empty);
+            Dot(deck.CacheToken);
+            Dot(deck.CacheToken);
+            Assert.That(deck.Annotations, Has.Count.EqualTo(1), "The second immediate edit bypassed the submission interval");
+            Assert.That(enemyPlans.Decks, Is.Empty);
+            ui.CloseUi(regular, key, user);
+            Assert.That(regularPlans.Watching.ContainsKey(user), Is.False);
+
             ui.OpenUi(console, ServiceJobBoardUiKey.Key, user);
             Assert.That(ui.TryGetUiState<ServiceJobBoardConsoleState>(console, ServiceJobBoardUiKey.Key, out var state), Is.True);
             Assert.That(state!.AvailableJobs.Select(id => id.Id), Is.EquivalentTo(new[]
