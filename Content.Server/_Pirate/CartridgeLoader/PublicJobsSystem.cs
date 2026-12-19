@@ -50,7 +50,7 @@ public sealed class PublicJobsSystem : EntitySystem
         SubscribeLocalEvent<BountyContractsCartridgeComponent, CartridgeMessageEvent>(OnMessage);
     }
 
-    private void OnReady(Entity<BountyContractsCartridgeComponent> ent, CartridgeUiReadyEvent args)
+    private void OnReady(Entity<BountyContractsCartridgeComponent> ent, ref CartridgeUiReadyEvent args)
     {
         if (TryComp<CartridgeLoaderComponent>(args.Loader, out var loader) && loader.ActiveProgram == ent.Owner)
             UpdateBoard(args.Loader, ent.Comp);
@@ -65,7 +65,7 @@ public sealed class PublicJobsSystem : EntitySystem
         return tags.Contains("HeadOfPersonnel") || tags.Contains("HeadOfSecurity");
     }
 
-    private void OnMessage(Entity<BountyContractsCartridgeComponent> ent, CartridgeMessageEvent args)
+    private void OnMessage(Entity<BountyContractsCartridgeComponent> ent, ref CartridgeMessageEvent args)
     {
         if (args is not PublicJobsMessage message || !TryGetEntity(args.LoaderUid, out var pda) ||
             !TryComp<CartridgeLoaderComponent>(pda, out var loader) || loader.ActiveProgram != ent.Owner ||

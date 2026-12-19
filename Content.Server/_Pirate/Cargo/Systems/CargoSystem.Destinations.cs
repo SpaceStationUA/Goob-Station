@@ -12,7 +12,7 @@ namespace Content.Server.Cargo.Systems;
 
 public sealed partial class CargoSystem
 {
-    private void OnPadExamined(Entity<CargoTelepadComponent> pad, ExaminedEvent args)
+    private void OnPadExamined(Entity<CargoTelepadComponent> pad, ref ExaminedEvent args)
         => args.PushText(Loc.GetString("pirate-cargo-pad-number", ("number", GetNetEntity(pad).ToString())));
 
     public Dictionary<NetEntity, string> GetDestinations(EntityUid console, EntityUid station)

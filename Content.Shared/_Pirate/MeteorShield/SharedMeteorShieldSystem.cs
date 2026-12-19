@@ -36,7 +36,7 @@ public abstract partial class SharedMeteorShieldSystem : EntitySystem
         SubscribeLocalEvent<MeteorShieldSatelliteComponent, ExaminedEvent>(OnSatelliteExamined);
     }
 
-    private void OnSatelliteActivate(Entity<MeteorShieldSatelliteComponent> ent, ActivateInWorldEvent args)
+    private void OnSatelliteActivate(Entity<MeteorShieldSatelliteComponent> ent, ref ActivateInWorldEvent args)
     {
         if (args.Handled || !args.Complex)
             return;
@@ -45,7 +45,7 @@ public abstract partial class SharedMeteorShieldSystem : EntitySystem
         TryToggle((ent, ent.Comp), args.User);
     }
 
-    private void OnSatelliteExamined(Entity<MeteorShieldSatelliteComponent> ent, ExaminedEvent args)
+    private void OnSatelliteExamined(Entity<MeteorShieldSatelliteComponent> ent, ref ExaminedEvent args)
         => args.PushMarkup(Loc.GetString("meteor-shield-satellite-examine",
             ("designation", Designation(ent.Comp)),
             ("active", ent.Comp.Active)));

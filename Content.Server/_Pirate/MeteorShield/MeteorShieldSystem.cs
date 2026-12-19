@@ -63,7 +63,7 @@ public sealed partial class MeteorShieldSystem : SharedMeteorShieldSystem
         _destroyed.Clear();
     }
 
-    private void OnSatelliteMapInit(Entity<MeteorShieldSatelliteComponent> ent, MapInitEvent _)
+    private void OnSatelliteMapInit(Entity<MeteorShieldSatelliteComponent> ent, ref MapInitEvent _)
     {
         ent.Comp.Designation = _nextDesignation++;
         Dirty(ent);
