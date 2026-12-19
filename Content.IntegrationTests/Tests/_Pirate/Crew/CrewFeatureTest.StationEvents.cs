@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using System.Numerics;
 using Content.Goobstation.Server.StationEvents.Components;
 using Content.Server._Pirate.StationEvents;
 using Content.Server._Pirate.StationEvents.Events;
@@ -13,6 +14,7 @@ using Content.Server.Station.Systems;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared._Pirate.CCVars;
 using Content.Shared._Pirate.InvisiblePassenger;
+using Content.Shared.Damage.Components;
 using Content.Shared.EntityTable;
 using Content.Shared.Ghost.Roles.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -21,6 +23,7 @@ using Content.Shared.Psionics.Glimmer;
 using Content.Shared.Station.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Pirate.Crew;
@@ -119,6 +122,61 @@ public sealed partial class CrewFeatureTest
             Assert.That(server.System<GameTicker>().EndGameRule(rule), Is.True);
             Assert.That(server.System<GlimmerDisturbanceSystem>().TryGetDisturbance(toy, out var amount), Is.True);
             Assert.That(amount, Is.Negative);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task AnimatedItemsRespectWallsAndTheirOwnHitCooldown()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var maps = server.System<SharedMapSystem>();
+            for (var x = 1; x <= 2; x++)
+                maps.SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+
+            var station = em.SpawnAttachedTo(null, map.GridCoords);
+            em.EnsureComponent<StationDataComponent>(station);
+            em.EnsureComponent<StationEventEligibleComponent>(station);
+            server.System<StationSystem>().AddGridToStation(station, map.Grid.Owner);
+            var target = em.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(2.2f, 0.5f)));
+            server.System<MindSystem>().ControlMob(pair.Player!.UserId, target);
+            var damage = em.GetComponent<DamageableComponent>(target);
+            var wall = em.SpawnAttachedTo("WallSolid", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            var toy = em.SpawnAttachedTo("PlushieMoth", map.GridCoords.Offset(new Vector2(0.8f, 0.5f)));
+            var ticker = server.System<GameTicker>();
+            Assert.That(ticker.StartGameRule("GlimmerRandomAnimation", out var rule), Is.True);
+            var animation = em.GetComponent<RandomAnimationRuleComponent>(rule);
+            var item = animation.Animated.Single(a => a.Item == toy);
+            var system = server.System<RandomAnimationRule>();
+
+            // Keep both positions fixed while exercising the rule's real movement and hit checks.
+            void Step()
+            {
+                animation.NextMove = TimeSpan.Zero;
+                system.Update(0.15f);
+            }
+
+            Step();
+            Assert.That(damage.TotalDamage.Float(), Is.Zero);
+            Assert.That(item.NextHit, Is.EqualTo(TimeSpan.Zero));
+            em.DeleteEntity(wall);
+            Step();
+            var firstHit = damage.TotalDamage.Float();
+            Assert.That(firstHit, Is.Positive);
+            Assert.That(animation.HitDamage.DamageDict["Blunt"].Float(), Is.EqualTo(5f));
+            Assert.That(item.NextHit, Is.EqualTo(server.Timing.CurTime + TimeSpan.FromSeconds(2)));
+
+            Step();
+            Assert.That(damage.TotalDamage.Float(), Is.EqualTo(firstHit));
+            item.NextHit = server.Timing.CurTime;
+            Step();
+            Assert.That(damage.TotalDamage.Float(), Is.GreaterThan(firstHit));
+            ticker.EndGameRule(rule);
         });
         await pair.CleanReturnAsync();
     }

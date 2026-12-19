@@ -9,9 +9,12 @@ using Content.Shared._EinsteinEngines.Flight;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Cuffs;
 using Content.Shared.Cuffs.Components;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Explosion.Components;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Item;
 using Content.Shared.Magic.Components;
 using Content.Shared.Mobs.Components;
@@ -22,7 +25,10 @@ using Content.Shared.Throwing;
 using Content.Shared.Trigger.Components;
 using Content.Shared.Trigger.Components.Effects;
 using Content.Shared.Trigger.Components.Triggers;
+using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
@@ -39,8 +45,19 @@ public sealed partial class RandomAnimationRuleComponent : Component
     [DataField(required: true)]
     public HashSet<EntProtoId> Items = new();
 
-    public readonly List<(EntityUid Item, EntityUid Grid, TimeSpan Until)> Animated = new();
+    [DataField(required: true)]
+    public DamageSpecifier HitDamage = default!;
+
+    [DataField]
+    public TimeSpan HitCooldown = TimeSpan.FromSeconds(2);
+
+    public readonly List<AnimatedItem> Animated = new();
     public TimeSpan NextMove;
+
+    public sealed record AnimatedItem(EntityUid Item, EntityUid Grid, TimeSpan Until)
+    {
+        public TimeSpan NextHit;
+    }
 }
 
 public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRuleComponent>
@@ -52,7 +69,13 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
     [Dependency] private readonly SharedCuffableSystem _cuffs = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
+    [Dependency] private readonly DamageableSystem _damage = default!;
+    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
+    [Dependency] private readonly SharedMeleeWeaponSystem _melee = default!;
+    [Dependency] private readonly SharedAudioSystem _audio = default!;
 
+    private const float HitRange = 1.5f;
+    private static readonly SoundSpecifier HitSound = new SoundCollectionSpecifier("Punch");
     private readonly List<(EntityUid Player, EntityUid Grid, Vector2 Position)> _targets = new();
 
     protected override void Started(EntityUid uid, RandomAnimationRuleComponent component,
@@ -78,12 +101,12 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
         {
             var (item, grid) = RobustRandom.PickAndTake(candidates);
             var until = Timing.CurTime + TimeSpan.FromSeconds(RobustRandom.NextFloat(15f, 30f));
-            component.Animated.Add((item, grid, until));
+            component.Animated.Add(new(item, grid, until));
         }
     }
 
     // Only loose items on their original grid. Recheck every move in case an item was picked up,
-    // thrown, modified or armed. No attacks, use events, triggers or temporary AI components.
+    // thrown, modified or armed. A bump never activates the item's own weapon or triggers.
     private bool CanMove(EntityUid item, EntityUid grid, TransformComponent xform, PhysicsComponent body,
         RandomAnimationRuleComponent component)
     {
@@ -133,7 +156,8 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
 
         for (var i = component.Animated.Count - 1; i >= 0; i--)
         {
-            var (item, grid, until) = component.Animated[i];
+            var animated = component.Animated[i];
+            var (item, grid, until) = animated;
             if (!TryComp<PhysicsComponent>(item, out var body) ||
                 !CanMove(item, grid, Transform(item), body, component))
             {
@@ -148,7 +172,7 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
                 continue;
             }
 
-            if (!Move(item, grid, body))
+            if (!Move(animated, body, component))
                 component.Animated.RemoveAt(i);
         }
 
@@ -157,8 +181,10 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
             GameTicker.EndGameRule(uid, gameRule);
     }
 
-    private bool Move(EntityUid item, EntityUid grid, PhysicsComponent body)
+    private bool Move(RandomAnimationRuleComponent.AnimatedItem animated, PhysicsComponent body,
+        RandomAnimationRuleComponent component)
     {
+        var (item, grid, _) = animated;
         var cuffs = HasComp<HandcuffComponent>(item);
         var position = _transform.GetWorldPosition(item);
         var nearest = 8f * 8f;
@@ -189,12 +215,26 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
             return false;
         }
 
-        // Toys circle a nearby player. Loose cuffs try to catch up.
+        // Keep circling between strikes. Cuffs only attempt to restrain their target.
         var direction = nearest < 0.01f || !target.IsValid()
             ? RobustRandom.NextAngle().ToVec()
             : Vector2.Normalize(delta);
-        if (!cuffs && nearest < 1.5f * 1.5f)
+        if (!cuffs && nearest < HitRange * HitRange)
+        {
+            if (Timing.CurTime >= animated.NextHit &&
+                _interaction.InRangeUnobstructed(item, target, HitRange, overlapCheck: false))
+            {
+                animated.NextHit = Timing.CurTime + component.HitCooldown;
+                var offset = Transform(target).LocalPosition - Transform(item).LocalPosition;
+                if (offset.LengthSquared() > 0.001f)
+                    _melee.DoLunge(item, item, Angle.Zero, offset, null, Angle.Zero, false, predicted: false);
+
+                if (_damage.TryChangeDamage(target, component.HitDamage, origin: item, canMiss: false))
+                    _audio.PlayPvs(HitSound, item);
+            }
+
             direction = new Vector2(-direction.Y, direction.X);
+        }
 
         _physics.SetLinearVelocity(item, direction * (cuffs ? 3.5f : 2.5f), body: body);
         return true;
