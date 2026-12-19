@@ -2,6 +2,7 @@
 
 using System;
 using Content.Server._Pirate.Objectives.Components;
+using Content.Server.Objectives;
 using Content.Server.Objectives.Systems;
 using Content.Shared._Pirate.Reputation;
 using Content.Shared._Pirate.ZLevels.Core.Components;
@@ -35,6 +36,12 @@ public sealed class ReconContractTest
         {
             var agent = SpawnAgent(entities, map.GridCoords);
             contracts = agent.Contracts;
+            var before = entities.Count<ReconContractComponent>();
+            var mind = entities.GetComponent<MindComponent>(contracts.Owner);
+            var rejected = server.System<ObjectivesSystem>().TryCreateObjective(contracts.Owner, mind, "TraitorContractScanHypospray");
+            Assert.That(rejected, Is.Null);
+            Assert.That(entities.Count<ReconContractComponent>(), Is.EqualTo(before));
+
             var contract = entities.Spawn("TraitorContractScanHypospray", MapCoordinates.Nullspace);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False, "The target does not exist.");
 

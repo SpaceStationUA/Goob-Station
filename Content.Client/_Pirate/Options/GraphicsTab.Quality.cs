@@ -85,10 +85,13 @@ public sealed partial class GraphicsTab
         public override void SaveValue()
         {
             var id = _dropDown.Button.SelectedId;
-            if (id == AutoId)
+            // The individual options already saved their defaults and any edits made before Apply.
+            if (_resetRequested)
+                _manager.UseCurrentSettings();
+            else if (id == AutoId)
                 _manager.EnableAuto();
             else
-                _manager.SetLevel((GraphicsQualityLevel) id, _resetRequested);
+                _manager.SetLevel((GraphicsQualityLevel) id);
 
             _resetRequested = false;
         }

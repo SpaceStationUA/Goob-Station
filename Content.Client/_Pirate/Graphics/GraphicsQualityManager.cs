@@ -81,10 +81,10 @@ public sealed partial class GraphicsQualityManager
     /// <summary>
     /// Sets a fixed preset and turns the automatic adjustment off.
     /// </summary>
-    public void SetLevel(GraphicsQualityLevel level, bool reset = false)
+    public void SetLevel(GraphicsQualityLevel level)
     {
         _cfg.SetCVar(PirateVars.GraphicsQualityAuto, false);
-        ApplyLevel(level, reset);
+        ApplyLevel(level);
     }
 
     /// <summary>
@@ -121,12 +121,12 @@ public sealed partial class GraphicsQualityManager
         return level;
     }
 
-    private void ApplyLevel(GraphicsQualityLevel level, bool reset = false)
+    private void ApplyLevel(GraphicsQualityLevel level)
     {
         _applying = true;
         try
         {
-            GraphicsQualityPresets.Apply(_cfg, level, reset);
+            GraphicsQualityPresets.Apply(_cfg, level);
         }
         finally
         {
@@ -152,8 +152,12 @@ public sealed partial class GraphicsQualityManager
             return;
 
         _sawmill.Info($"An option of the {level} preset was changed by hand, switching to a custom preset.");
-        _cfg.SetCVar(PirateVars.GraphicsQualityAuto, false);
-        _cfg.SetCVar(PirateVars.GraphicsQuality, (int) GraphicsQualityLevel.Custom);
+        UseCurrentSettings();
+    }
+
+    public void UseCurrentSettings()
+    {
+        GraphicsQualityPresets.UseCurrentSettings(_cfg);
         _cfg.SaveToFile();
         Changed?.Invoke();
     }

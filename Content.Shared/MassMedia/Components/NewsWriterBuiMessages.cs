@@ -18,17 +18,13 @@ public sealed class NewsWriterBoundUserInterfaceState : BoundUserInterfaceState
     public readonly NetEntity? Photo; // Pirate
     public readonly bool PublishEnabled;
     public readonly TimeSpan NextPublish;
-    public readonly string DraftTitle;
-    public readonly string DraftContent;
 
-    public NewsWriterBoundUserInterfaceState(NewsArticle[] articles, bool publishEnabled, TimeSpan nextPublish, string draftTitle, string draftContent, NetEntity? photo)
+    public NewsWriterBoundUserInterfaceState(NewsArticle[] articles, bool publishEnabled, TimeSpan nextPublish, NetEntity? photo)
     {
         Photo = photo; // Pirate
         Articles = articles;
         PublishEnabled = publishEnabled;
         NextPublish = nextPublish;
-        DraftTitle = draftTitle;
-        DraftContent = draftContent;
     }
 }
 
@@ -80,8 +76,18 @@ public sealed class NewsWriterSaveDraftMessage : BoundUserInterfaceMessage
 }
 
 [Serializable, NetSerializable]
-public sealed class NewsWriterRequestDraftMessage : BoundUserInterfaceMessage
+public sealed class NewsWriterRequestDraftMessage(int requestId) : BoundUserInterfaceMessage
 {
+    public readonly int RequestId = requestId; // Pirate
+}
+
+// Pirate: send the draft only to the editor that requested it.
+[Serializable, NetSerializable]
+public sealed class NewsWriterDraftMessage(int requestId, string title, string content) : BoundUserInterfaceMessage
+{
+    public readonly int RequestId = requestId;
+    public readonly string Title = title;
+    public readonly string Content = content;
 }
 
 // Pirate: keep the draft open when the attached card no longer matches.

@@ -127,6 +127,10 @@ public sealed partial class ChatUIController : UIController
     /// </summary>
     private const float BubbleDelayFactor = 0.8f / SingleBubbleCharLimit;
 
+    // Pirate: recheck line of sight for lingering bubbles without raycasting every frame.
+    private const float BubbleVisibilityInterval = 0.1f;
+    private float _bubbleVisibilityDelay;
+
     /// <summary>
     ///     The max amount of speech bubbles over a single entity at once.
     /// </summary>
@@ -670,10 +674,10 @@ public sealed partial class ChatUIController : UIController
     private void UpdateQueuedSpeechBubbles(FrameEventArgs delta)
     {
         // Update queued speech bubbles.
-        if (_queuedSpeechBubbles.Count == 0 || _examine == null)
-        {
+        if (_examine == null || (_queuedSpeechBubbles.Count == 0 && _activeSpeechBubbles.Count == 0))
             return;
-        }
+
+        var created = false;
 
         // Pirate: Dictionary.Remove preserves its enumerator. New bubbles go into the active dictionary.
         foreach (var (entity, queueData) in _queuedSpeechBubbles)
@@ -703,7 +707,14 @@ public sealed partial class ChatUIController : UIController
             // We keep the queue around while it has 0 items. This allows us to keep the timer.
             // When the timer hits 0 and there's no messages left, THEN we can clear it up.
             CreateSpeechBubble(entity, msg);
+            created = true;
         }
+
+        // Pirate: a speaker can walk behind a wall long after the last message left the queue.
+        _bubbleVisibilityDelay -= delta.DeltaSeconds;
+        if (!created && _bubbleVisibilityDelay > 0f)
+            return;
+        _bubbleVisibilityDelay = BubbleVisibilityInterval;
 
         var player = _player.LocalEntity;
         var predicate = static (EntityUid uid, (EntityUid compOwner, EntityUid? attachedEntity) data)

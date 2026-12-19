@@ -193,6 +193,13 @@ public sealed partial class NewsSystem : SharedNewsSystem
 
         if (TryAddNews(ent, title, content, out var article, authorName, msg.Actor, photo))
         {
+            // Pirate: the author may close the UI before the confirmation arrives.
+            if (ent.Comp.DraftTitle.Trim() == msg.Title.Trim() && ent.Comp.DraftContent.Trim() == content)
+            {
+                ent.Comp.DraftTitle = string.Empty;
+                ent.Comp.DraftContent = string.Empty;
+            }
+
             if (photo != null)
                 EjectPhoto(ent.Owner, msg.Actor); // Pirate
             if (_ui.IsUiOpen(ent.Owner, NewsWriterUiKey.Key, msg.Actor))
@@ -359,7 +366,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
         if (!TryGetArticles(ent, out var articles))
             return;
 
-        var state = new NewsWriterBoundUserInterfaceState(articles.ToArray(), ent.Comp.PublishEnabled, ent.Comp.NextPublish, ent.Comp.DraftTitle, ent.Comp.DraftContent, AttachedPhoto(ent.Owner)); // Pirate
+        var state = new NewsWriterBoundUserInterfaceState(articles.ToArray(), ent.Comp.PublishEnabled, ent.Comp.NextPublish, AttachedPhoto(ent.Owner)); // Pirate
         _ui.SetUiState(ent.Owner, NewsWriterUiKey.Key, state);
     }
 
@@ -428,13 +435,15 @@ public sealed partial class NewsSystem : SharedNewsSystem
 
     private void OnNewsWriterDraftUpdatedMessage(Entity<NewsWriterComponent> ent, ref NewsWriterSaveDraftMessage args)
     {
-        ent.Comp.DraftTitle = FormattedMessage.EscapeText(args.DraftTitle); // Goob Sanitize Text
+        ent.Comp.DraftTitle = args.DraftTitle; // Pirate: LineEdit uses plain text. Escape once on publication.
         ent.Comp.DraftContent = args.DraftContent;
     }
 
     private void OnRequestArticleDraftMessage(Entity<NewsWriterComponent> ent, ref NewsWriterRequestDraftMessage msg)
     {
-        UpdateWriterUi(ent);
+        // Pirate: a photo slot update must never replace the editor's text.
+        _ui.ServerSendUiMessage(ent.Owner, NewsWriterUiKey.Key,
+            new NewsWriterDraftMessage(msg.RequestId, ent.Comp.DraftTitle, ent.Comp.DraftContent), msg.Actor);
     }
 
     #region Discord Hook

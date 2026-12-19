@@ -70,6 +70,56 @@ public sealed class ChemiCompilerTest : InteractionTest
     }
 
     [Test]
+    public async Task RepeatedIsolationKeepsTheSelectedReagent()
+    {
+        var (_, source, target) = await SetupCompiler();
+        var solutions = Server.System<SharedSolutionContainerSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(solutions.TryGetFitsInDispenser(source, out var solution, out _), Is.True);
+            Assert.That(solutions.TryAddSolution(solution!.Value, new Solution("Sugar", 10)), Is.True);
+        });
+
+        // From reservoir 1 to 2, take 2 units of the second reagent twice.
+        await SendBui(Key, new ChemiCompilerSaveMessage(0, 0, "+}+)'##"));
+        await SendBui(Key, new ChemiCompilerRunMessage(0, 1));
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(solutions.GetTotalPrototypeQuantity(target, "Sugar").Float(), Is.EqualTo(4f));
+            Assert.That(solutions.GetTotalPrototypeQuantity(target, "Water").Float(), Is.Zero);
+            Assert.That(solutions.GetTotalPrototypeQuantity(source, "Sugar").Float(), Is.EqualTo(6f));
+            Assert.That(solutions.GetTotalPrototypeQuantity(source, "Water").Float(), Is.EqualTo(15f));
+        });
+    }
+
+    [Test]
+    public async Task VialOverflowKeepsTheFirstReagentAtItsIndex()
+    {
+        var (machine, source, _) = await SetupCompiler(45);
+        var solutions = Server.System<SharedSolutionContainerSystem>();
+        var storage = Server.System<SharedMaterialStorageSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(storage.TryChangeMaterialAmount(machine, "Glass", 200), Is.True);
+            Assert.That(solutions.TryGetFitsInDispenser(source, out var solution, out _), Is.True);
+            Assert.That(solutions.TryAddSolution(solution!.Value, new Solution("Sugar", 10)), Is.True);
+        });
+
+        // Request 45 units from index 1 twice. A vial holds only 30, so the second must get the remaining 15.
+        var program = "+}+++++++++++)>" + new string('+', 45) + "'<-----------##";
+        await SendBui(Key, new ChemiCompilerSaveMessage(0, 0, program));
+        await SendBui(Key, new ChemiCompilerRunMessage(0, 1));
+        await RunSeconds(4);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(solutions.GetTotalPrototypeQuantity(source, "Water").Float(), Is.Zero);
+            Assert.That(solutions.GetTotalPrototypeQuantity(source, "Sugar").Float(), Is.EqualTo(10f));
+            Assert.That(storage.GetMaterialAmount(machine, "Glass"), Is.Zero);
+        });
+    }
+
+    [Test]
     public async Task PrintsVialPatchAndPillsWithOverflowReturnedToSource()
     {
         var (machine, source, _) = await SetupCompiler(80);
