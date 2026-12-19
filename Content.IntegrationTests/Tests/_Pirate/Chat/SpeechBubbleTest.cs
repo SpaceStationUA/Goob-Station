@@ -43,12 +43,15 @@ public sealed class SpeechBubbleTest
             var remaining = Speak(second);
             Assert.That(remaining, Is.Not.SameAs(removed));
 
-            // Drain both 0.24 s cooldowns. Another queued update would show the bubbles again.
+            // Drain both 0.24 s cooldowns. Visibility must still refresh without a new message.
             chat.FrameUpdate(new FrameEventArgs(1f));
             Assert.That(remaining.Visible, Is.True);
             removed.Visible = remaining.Visible = false;
             chat.FrameUpdate(default);
             Assert.That(remaining.Visible, Is.False);
+            chat.FrameUpdate(new FrameEventArgs(0.15f));
+            Assert.That(remaining.Visible, Is.True);
+            removed.Visible = remaining.Visible = false;
 
             client.EntMan.DeleteEntity(first);
             chat.FrameUpdate(default);
