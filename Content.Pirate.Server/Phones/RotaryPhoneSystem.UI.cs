@@ -43,6 +43,11 @@ public sealed partial class RotaryPhoneSystem
         if (args.UiKey is not PhoneUiKey.Key || !Hands.IsHolding(args.Actor, ent.Owner))
             return;
 
+        RefreshPhoneBook(ent);
+    }
+
+    private void RefreshPhoneBook(Entity<RotaryPhoneComponent> ent)
+    {
         var data = new List<PhoneData>();
         foreach (var (number, id) in _numbers)
         {
@@ -75,8 +80,16 @@ public sealed partial class RotaryPhoneSystem
 
     private void OnPhoneBookButtonPressed(Entity<RotaryPhoneComponent> ent, ref PhoneBookPressedMessage args)
     {
-        if (!CanDial(ent, args) || !_numbers.TryGetValue(args.Value, out var id) || !TryGetListing(id, out _))
+        if (!CanDial(ent, args))
             return;
+
+        if (!_numbers.TryGetValue(args.Value, out var id) || !TryGetListing(id, out _))
+        {
+            // The listing disappeared while the directory was open. Never call the previous selection.
+            ClearNumber(ent);
+            RefreshPhoneBook(ent);
+            return;
+        }
 
         ent.Comp.DialedNumber = args.Value;
         ent.Comp.Digits = args.Value.ToString().Length;

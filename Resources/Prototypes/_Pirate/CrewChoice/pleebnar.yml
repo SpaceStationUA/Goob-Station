@@ -33,9 +33,9 @@
     makeSentient: true
     allowSpeech: true
     allowMovement: true
-    name: ghost-role-information-pleebnar-name
-    description: ghost-role-information-pleebnar-description
-    rules: ghost-role-information-freeagent-rules
+    name: pleebnar-role
+    description: pleebnar-role-desc
+    rules: pleebnar-role-rules
     mindRoles:
     - MindRoleGhostRoleFreeAgentHarmless
   - type: GhostTakeoverAvailable

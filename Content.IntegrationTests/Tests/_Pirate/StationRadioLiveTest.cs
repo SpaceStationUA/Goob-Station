@@ -9,6 +9,8 @@ using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Instruments;
+using Moq;
+using Robust.Client.Audio.Midi;
 using Robust.Shared.Audio.Midi;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -40,6 +42,19 @@ public sealed class StationRadioLiveTest
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(0, 128, 10, 0)), Is.False);
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(0, 42, 255, 0)), Is.False);
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.ControlChange(0, 11, 127, 0)), Is.False);
+    }
+
+    [Test]
+    public void SeekingReleasesHeldKeysAndKeepsTheNextNoteWithoutResettingVolume()
+    {
+        var synth = new Mock<IMidiRenderer>(MockBehavior.Strict);
+        var next = RobustMidiEvent.NoteOn(1, 60, 100, 42);
+        var sequence = new MockSequence();
+        synth.InSequence(sequence).Setup(s => s.StopAllNotes());
+        synth.InSequence(sequence).Setup(s => s.SendMidiEvent(next, false));
+        ClientLive.RelayNotes(synth.Object, [RobustMidiEvent.SystemReset(41), next], 0);
+        synth.Verify(s => s.StopAllNotes(), Times.Once);
+        synth.Verify(s => s.SendMidiEvent(next, false), Times.Once);
     }
 
     [Test]

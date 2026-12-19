@@ -208,10 +208,7 @@ namespace Content.Client.Cargo.BUI
             if (args.Button.Parent?.Parent?.Parent is not CargoOrderRow row || row.Order == null) // Goobstation
                 return;
 
-            if (OrderCount >= OrderCapacity)
-                return;
-
-            // Pirate: leave the selection on this client, not on a shared console.
+            // Pirate: the server checks the paying department's limit. OrderCount is for this console's account.
             if (_menu?.SelectedDestination is { } selected)
                 SendMessage(new CargoConsoleApproveOrderMessage(row.Order.OrderId, selected));
         }

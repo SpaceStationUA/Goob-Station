@@ -5,6 +5,7 @@ using System.Linq;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Pirate.Shared.Phones.Components;
 using Content.Server.DeviceLinking.Systems;
+using Content.Server.Speech.EntitySystems;
 using Content.Server.VoiceMask;
 using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._EinsteinEngines.Language.Systems;
@@ -119,7 +120,8 @@ public sealed class RotaryPhoneTest
             var user = em.SpawnEntity("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, user);
             var stand = em.SpawnEntity("RotaryPhoneStandService", map.GridCoords);
-            var hidden = em.SpawnEntity("RotaryPhoneStandHidden", map.GridCoords);
+            var previous = em.SpawnEntity("RotaryPhoneStandSecurity911", map.GridCoords);
+            var hidden = em.SpawnEntity("RotaryPhoneStandMedical", map.GridCoords);
             var number = em.GetComponent<RotaryPhoneHolderComponent>(hidden).PhoneNumber!.Value;
             Assert.That(slots.TryEject(stand, "phone", null, out var item, doAfter: false), Is.True);
             var phone = item!.Value;
@@ -128,9 +130,20 @@ public sealed class RotaryPhoneTest
             Assert.That(ui.TryGetUiState<PhoneBuiState>(phone, PhoneUiKey.Key, out var state), Is.True);
             var component = em.GetComponent<RotaryPhoneComponent>(phone);
             Assert.That(state!.Phones.Any(p => p.Number == component.PhoneNumber), Is.True);
-            Assert.That(state.Phones.Any(p => p.Number == number), Is.False);
+            Assert.That(state.Phones.Any(p => p.Number == number), Is.True);
+            em.EventBus.RaiseLocalEvent(phone, new PhoneBookPressedMessage(911) { Actor = user, UiKey = PhoneUiKey.Key });
+            Assert.That(component.DialedNumber, Is.EqualTo(911));
+
+            // The second subscriber hides their number after this caller opened the directory.
+            em.GetComponent<RotaryPhoneComponent>(slots.GetItemOrNull(hidden, "phone")!.Value).Category = "Hidden";
             em.EventBus.RaiseLocalEvent(phone, new PhoneBookPressedMessage(number) { Actor = user, UiKey = PhoneUiKey.Key });
             Assert.That(component.DialedNumber, Is.Null);
+            Assert.That(ui.TryGetUiState<PhoneBuiState>(phone, PhoneUiKey.Key, out state), Is.True);
+            Assert.That(state!.Phones.Any(p => p.Number == number), Is.False);
+            em.EventBus.RaiseLocalEvent(phone, new PhoneDialedMessage { Actor = user, UiKey = PhoneUiKey.Key });
+            Assert.That(component.ConnectedPhone, Is.Null);
+            em.DeleteEntity(previous);
+
             em.EventBus.RaiseLocalEvent(phone, new PhoneCategoryChangedMessage("Hidden") { Actor = user, UiKey = PhoneUiKey.Key });
             Assert.That(component.Category?.Id, Is.EqualTo("Service"));
             foreach (var digit in number.ToString())
@@ -213,6 +226,15 @@ public sealed class RotaryPhoneTest
                 Assert.That(server.System<SharedLanguageSystem>().CanUnderstand(user, language.ID), Is.False);
                 chat.TrySendInGameICMessage(caller, "Confidential", mode, ChatTransmitRange.Normal,
                     nameOverride: "Override Alias", checkRadioPrefix: false, languageOverride: language);
+
+                if (mode == InGameICChatType.Whisper)
+                {
+                    var listening = server.System<ListeningSystem>();
+                    var nearby = em.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new(1.75f, 0)));
+                    var distant = em.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new(2.25f, 0)));
+                    listening.PingListeners(nearby, "Nearby whisper", true, "Nearby", SharedLanguageSystem.Universal);
+                    listening.PingListeners(distant, "Too far", true, "Distant", SharedLanguageSystem.Universal);
+                }
             }
             finally
             {
@@ -228,8 +250,10 @@ public sealed class RotaryPhoneTest
             var messages = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>()
                 .History.Select(entry => entry.Msg)
                 .Where(m => m.Channel == ChatChannel.Local && m.SenderEntity == receiver).ToList();
-            // Only the two connected transmissions reached the handset, without feedback or the real name.
-            Assert.That(messages, Has.Count.EqualTo(2));
+            // Only connected transmissions within microphone range reach the handset.
+            Assert.That(messages, Has.Count.EqualTo(mode == InGameICChatType.Whisper ? 3 : 2));
+            if (mode == InGameICChatType.Whisper)
+                Assert.That(messages[2].Message, Is.EqualTo("Nearby whisper"));
             Assert.That(messages[0].Message, Does.Contain("Connected"));
             Assert.That(messages[0].WrappedMessage, Does.Contain("Telephone Alias"));
             Assert.That(messages[1].WrappedMessage, Does.Contain("Override Alias"));
