@@ -38,6 +38,8 @@ public sealed partial class AACWindow : FancyWindow
     private readonly List<ProtoId<QuickPhrasePrototype>> _phraseBuffer = [];
     private readonly List<ProtoId<QuickPhrasePrototype>> _phraseSingle = [];
     private bool _phraseUiInitialized;
+    private (QuickPhrasePrototype Phrase, string Text)[] _searchIndex = [];
+    private QuickPhrasePrototype? _shortestMatch;
 
     public AACWindow()
     {
@@ -48,11 +50,16 @@ public sealed partial class AACWindow : FancyWindow
         _phrases = _prototype.EnumeratePrototypes<QuickPhrasePrototype>()
             .Where(phrase => !phrase.HiddenFromDefault)
             .ToList();
-        _phrases.Sort((a, b) => string.Compare(
-            Loc.GetString(a.Group),
-            Loc.GetString(b.Group),
-            StringComparison.CurrentCultureIgnoreCase));
         SearchBar.OnTextChanged += FilterSearch;
+        SearchBar.OnTextEntered += _ =>
+        {
+            // Moffstation #1841. Use the same buffer, channel and length limit as a button click.
+            if (_shortestMatch == null || ShouldBuffer.Pressed && _phraseBuffer.Count >= MaxPhrases)
+                return;
+
+            OnPhraseButtonPressed(_shortestMatch);
+            SearchBar.SetText(string.Empty, true);
+        };
         SendButton.OnPressed += SendBuffer;
         ClearButton.OnPressed += BackspaceBuffer;
         RadioChannels.OnItemSelected += OnChannelSelected;
@@ -64,6 +71,10 @@ public sealed partial class AACWindow : FancyWindow
             return;
 
         _phraseUiInitialized = true;
+        _searchIndex = _phrases.Select(phrase => (Phrase: phrase, Text: Loc.GetString(phrase.Text)))
+            .OrderBy(entry => Loc.GetString(entry.Phrase.Group), StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(entry => entry.Text, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
         PopulateGui();
         FilterSearch(null);
     }
@@ -114,13 +125,21 @@ public sealed partial class AACWindow : FancyWindow
         SearchResults.RemoveAllChildren();
         _filteredPhrases.Clear();
 
-        var emptySearch = string.IsNullOrEmpty(SearchBar.Text);
-        foreach (var phrase in _phrases)
+        _shortestMatch = null;
+        var shortestLength = int.MaxValue;
+        var query = SearchBar.Text.Trim();
+        foreach (var (phrase, text) in _searchIndex)
         {
-            if (!emptySearch && !Loc.GetString(phrase.Text)
-                    .Contains(SearchBar.Text, StringComparison.CurrentCultureIgnoreCase))
+            if (query.Length > 0)
             {
-                continue;
+                if (!text.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+                    continue;
+
+                if (text.Length < shortestLength)
+                {
+                    _shortestMatch = phrase;
+                    shortestLength = text.Length;
+                }
             }
 
             if (_filteredPhrases.TryGetValue(phrase.Group, out var group))
@@ -131,14 +150,6 @@ public sealed partial class AACWindow : FancyWindow
             {
                 _filteredPhrases.Add(phrase.Group, new List<QuickPhrasePrototype> { phrase });
             }
-        }
-
-        foreach (var phraseList in _filteredPhrases.Values)
-        {
-            phraseList.Sort((a, b) =>
-                string.Compare(Loc.GetString(a.Text),
-                    Loc.GetString(b.Text),
-                    StringComparison.CurrentCultureIgnoreCase));
         }
 
         var boxContainer = CreateBoxContainerForTab(_filteredPhrases);
@@ -287,11 +298,6 @@ public sealed partial class AACWindow : FancyWindow
                 if (_prototype.TryIndex(phraseId, out var phrase))
                     _phrases.Add(phrase);
             }
-
-            _phrases.Sort((a, b) => string.Compare(
-                Loc.GetString(a.Group),
-                Loc.GetString(b.Group),
-                StringComparison.CurrentCultureIgnoreCase));
         }
 
         InitializePhraseUi();

@@ -69,12 +69,18 @@ namespace Content.Client.Input
             human.AddFunction(ContentKeyFunctions.Sprint);
             human.AddFunction(ContentKeyFunctions.SwapHands);
             human.AddFunction(ContentKeyFunctions.SwapHandsReverse);
+            human.AddFunction(CrewKeyFunctions.InteractWithOtherHand); // Pirate
             human.AddFunction(ContentKeyFunctions.Drop);
             human.AddFunction(ContentKeyFunctions.UseItemInHand);
             human.AddFunction(ContentKeyFunctions.AltUseItemInHand);
             human.AddFunction(ContentKeyFunctions.OpenCharacterMenu);
             human.AddFunction(ContentKeyFunctions.OpenEmotesMenu);
             human.AddFunction(ContentKeyFunctions.OpenLanguageMenu); // Einstein Engines - Language
+            human.AddFunction(CrewKeyFunctions.CycleLanguage); // Pirate
+            human.AddFunction(CrewKeyFunctions.NanoChatNavigateUp); // Pirate
+            human.AddFunction(CrewKeyFunctions.NanoChatNavigateDown); // Pirate
+            human.AddFunction(CrewKeyFunctions.NanoChatNavigateUpUnread); // Pirate
+            human.AddFunction(CrewKeyFunctions.NanoChatNavigateDownUnread); // Pirate
             human.AddFunction(ContentKeyFunctions.ActivateItemInWorld);
             human.AddFunction(SecurityKeyFunctions.Tackle); // Pirate: Omu tackles
             human.AddFunction(ContentKeyFunctions.ThrowItemInHand);
