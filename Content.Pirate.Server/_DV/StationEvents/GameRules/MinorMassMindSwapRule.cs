@@ -49,6 +49,14 @@ internal sealed class MinorMassMindSwapRule : StationEventSystem<MinorMassMindSw
         _chat.DispatchGlobalAnnouncement(announcement, sender, true, component.AnnouncementSound, Color.White);
     }
 
+    protected override void Ended(EntityUid uid, MinorMassMindSwapRuleComponent component, GameRuleComponent gameRule, GameRuleEndedEvent args)
+    {
+        // Ended rules remain on the map, including when an admin cancels the countdown.
+        component.SoundTime = null;
+        component.SwapTime = null;
+        base.Ended(uid, component, gameRule, args);
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
