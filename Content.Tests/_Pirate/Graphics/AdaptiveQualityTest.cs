@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System;
 using Content.Client._Pirate.Graphics;
 using Content.Shared._Pirate.CCVars;
 using Content.Goobstation.Common.CCVar;
@@ -45,10 +46,69 @@ public sealed class AdaptiveQualityTest
         Assert.That(cfg.GetCVar(CVars.LightResolutionScale), Is.EqualTo(CVars.LightResolutionScale.DefaultValue));
     }
 
+    [TestCase(2, GraphicsQualityLevel.Medium)]
+    [TestCase(8, GraphicsQualityLevel.High)]
+    public void AutoKeepsDefaultLightingAndRespectsChosenPresets(int cores, GraphicsQualityLevel expected)
+    {
+        var cfg = MockInterfaces.MakeConfigurationManager(new Mock<IGameTiming>().Object, new LogManager(),
+            isServer: false, loadCvarsFromTypes: [typeof(CVars), typeof(CCVars), typeof(GoobCVars), typeof(PirateVars)]);
+        const GraphicsQualityLevel custom = GraphicsQualityLevel.Custom;
+        var start = GraphicsQualityPresets.AutoStart(cfg, custom, cores);
+        Assert.That(start, Is.EqualTo(expected));
+        GraphicsQualityPresets.Apply(cfg, start);
+        Assert.That(cfg.GetCVar(CVars.LightResolutionScale), Is.EqualTo(CVars.LightResolutionScale.DefaultValue));
+
+        foreach (var level in Enum.GetValues<GraphicsQualityLevel>())
+        {
+            if (level == custom)
+                continue;
+
+            GraphicsQualityPresets.Apply(cfg, level);
+            Assert.That(GraphicsQualityPresets.AutoStart(cfg, level, cores), Is.EqualTo(level));
+        }
+
+        foreach (var level in new[] { GraphicsQualityLevel.Low, GraphicsQualityLevel.Medium })
+        {
+            GraphicsQualityPresets.Apply(cfg, level);
+            cfg.SetCVar(PirateVars.GraphicsQuality, (int) custom);
+            Assert.That(GraphicsQualityPresets.AutoStart(cfg, custom, cores), Is.EqualTo(level));
+        }
+    }
+
+    [TestCase(false, 30, 29.9f, false)]
+    [TestCase(false, 30, 25f, true)]
+    [TestCase(false, 40, 39.9f, false)]
+    [TestCase(false, 60, 39.9f, true)]
+    [TestCase(false, 0, 30f, true)]
+    [TestCase(true, 30, 30f, true)]
+    public void OnlyAnActiveFrameCapLimitsTheTarget(bool vsync, int cap, float fps, bool stepDown)
+    {
+        var controller = new AdaptiveQuality();
+        var target = AdaptiveQuality.TargetFps(40, vsync, cap);
+        const GraphicsQualityLevel high = GraphicsQualityLevel.High;
+        Assert.That(controller.Measure(high, fps, target), Is.EqualTo(high));
+        Assert.That(controller.Measure(high, fps, target), Is.EqualTo(high));
+        Assert.That(controller.Measure(high, fps, target), Is.EqualTo(stepDown ? GraphicsQualityLevel.Medium : high));
+    }
+
+    [TestCase(40f)]
+    [TestCase(41f)]
+    public void ReachingTargetRetainsStepEvenWithSmallGain(float fps)
+    {
+        var controller = new AdaptiveQuality();
+        const GraphicsQualityLevel high = GraphicsQualityLevel.High;
+        const GraphicsQualityLevel medium = GraphicsQualityLevel.Medium;
+        controller.Measure(high, 38, 40);
+        controller.Measure(high, 38, 40);
+        Assert.That(controller.Measure(high, 38, 40), Is.EqualTo(medium));
+        Assert.That(controller.Measure(medium, fps, 40), Is.EqualTo(medium));
+        Assert.That(controller.Stopped, Is.False);
+    }
+
     [TestCase(32f, GraphicsQualityLevel.High, true)]
     [TestCase(33f, GraphicsQualityLevel.Medium, false)]
     [TestCase(60f, GraphicsQualityLevel.Medium, false)]
-    public void StepIsRetainedOnlyWithTenPercentGain(float fps, GraphicsQualityLevel expected, bool stopped)
+    public void RetainStepWithTenPercentGainOrTargetReached(float fps, GraphicsQualityLevel expected, bool stopped)
     {
         var controller = new AdaptiveQuality();
         const GraphicsQualityLevel high = GraphicsQualityLevel.High;
