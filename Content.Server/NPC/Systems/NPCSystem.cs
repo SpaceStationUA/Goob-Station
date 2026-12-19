@@ -44,7 +44,12 @@ namespace Content.Server.NPC.Systems
         {
             base.Initialize();
 
-            Subs.CVar(_configurationManager, CCVars.NPCEnabled, value => Enabled = value, true);
+            Subs.CVar(_configurationManager, CCVars.NPCEnabled, value =>
+            {
+                Enabled = value;
+                if (!value)
+                    ActiveGauge.Set(0); // Pirate: disabled NPCs no longer update the gauge each tick.
+            }, true);
             Subs.CVar(_configurationManager, CCVars.NPCMaxUpdates, obj => _maxUpdates = obj, true);
         }
 
