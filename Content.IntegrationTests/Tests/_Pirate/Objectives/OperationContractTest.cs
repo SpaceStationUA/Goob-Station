@@ -349,7 +349,8 @@ public sealed class OperationContractTest
         await server.WaitAssertion(() =>
         {
             var (body, mind) = SpawnTraitor(server.EntMan, map.GridCoords);
-            var rule = new TraitorRuleComponent { GiveUplink = giveUplink };
+            var ruleId = server.EntMan.Spawn(giveUplink ? "Traitor" : "TraitorReinforcement", MapCoordinates.Nullspace);
+            var rule = server.EntMan.GetComponent<TraitorRuleComponent>(ruleId);
             Assert.That(server.System<TraitorRuleSystem>().MakeTraitor(body, rule), Is.True);
             Assert.That(server.System<SharedRoleSystem>().MindHasRole<TraitorRoleComponent>(mind, out var role), Is.True);
             var briefing = server.EntMan.GetComponent<RoleBriefingComponent>(role!.Value.Owner).Briefing.Id;
