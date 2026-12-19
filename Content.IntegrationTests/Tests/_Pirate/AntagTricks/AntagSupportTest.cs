@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+using System;
 using System.Linq;
 using Content.Server._Pirate.AntagTricks;
 using Content.Server._Pirate.Cargo;
@@ -8,12 +9,11 @@ using Content.Server.Ghost.Roles.Components;
 using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._EinsteinEngines.Language.Components.Translators;
 using Content.Shared._EinsteinEngines.Language.Systems;
+using Content.Shared._Pirate.Cargo.TamperSeal;
 using Content.Shared._Pirate.Cargo.TamperSeal.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
-using Content.Shared.Damage;
-using Content.Shared.Damage.Prototypes;
-using Content.Shared.Damage.Systems;
+using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
@@ -135,8 +135,10 @@ public sealed class AntagSupportTest
             void Apply() => em.EventBus.RaiseLocalEvent(item, new AfterInteractEvent(user, item, crate, map.GridCoords, true));
             Apply();
             Assert.That(em.IsQueuedForDeletion(item), Is.False);
-            server.System<DamageableSystem>().ChangeDamage(crate,
-                new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 100), ignoreResistances: true);
+            // Break only the original ribbon. The crate itself must survive the delivery.
+            var tear = new DoAfterArgs(em, user, TimeSpan.Zero, new TamperSealDestroyedDoAfterEvent(), crate, target: crate);
+            Assert.That(server.System<SharedDoAfterSystem>().TryStartDoAfter(tear), Is.True);
+            Assert.That(em.IsQueuedForDeletion(crate), Is.False);
             var balance = cargo.GetBalanceFromAccount((station, bank), "Cargo");
             Assert.That(seal.AppearsSealed, Is.False);
             Apply();
