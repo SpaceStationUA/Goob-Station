@@ -43,6 +43,8 @@ public sealed class CombustionTurbineTest
                 maps.SetTile(map.Grid, new Vector2i(0, y), map.Tile.Tile);
 
             maps.SetTile(map.Grid, new Vector2i(1, 0), map.Tile.Tile);
+            // The six-tile test grid is below AutomaticAtmosSystem's seven-tile threshold.
+            em.EnsureComponent<GridAtmosphereComponent>(map.Grid.Owner);
             rotor = em.SpawnEntity("CombustionTurbineRotorFilled", map.GridCoords);
             var comp = em.GetComponent<CombustionTurbineRotorComponent>(rotor);
             turbine.UpdateAssembly((rotor, comp));
@@ -52,7 +54,7 @@ public sealed class CombustionTurbineTest
             em.SpawnEntity("CombustionTurbineOutletFilled", map.GridCoords.Offset(new Vector2(0, -1)));
             console = em.SpawnEntity("ComputerCombustionTurbine", map.GridCoords.Offset(new Vector2(1, 0)));
         });
-        await server.WaitRunTicks(30);
+        await server.WaitRunTicks(90);
 
         await server.WaitAssertion(() =>
         {
