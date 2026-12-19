@@ -37,6 +37,8 @@
 - type: latheRecipePack
   id: ServiceBoardsStatic
   recipes:
+  - DeepFryerCircuitboard # Pirate
+  - IceCreamMakerMachineCircuitBoard # Pirate
   - BiogeneratorMachineCircuitboard
   - UniformPrinterMachineCircuitboard
   - MicrowaveMachineCircuitboard

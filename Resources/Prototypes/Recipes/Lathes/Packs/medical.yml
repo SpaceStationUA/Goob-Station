@@ -58,6 +58,7 @@
 - type: latheRecipePack
   id: MedicalStatic
   recipes:
+  - MedicalHyposprayEmpty # Pirate: vial-fed injector
   - Implanter
   - Defibrillator
   - HandheldHealthAnalyzer

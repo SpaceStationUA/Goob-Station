@@ -477,6 +477,30 @@ public sealed class DemonologyTest : InteractionTest
         Assert.That(edge!.Steps.OfType<TagConstructionGraphStep>().Count(), Is.EqualTo(expectedVials), graphId);
     }
 
+    [Test]
+    public async Task CraftInkConsumesHolyAshAndBloodVial()
+    {
+        await AssertCraftInkConsumes("HolyAsh");
+    }
+
+    private async Task AssertCraftInkConsumes(string catalyst)
+    {
+        var source = await Spawn(catalyst);
+        var vial = await PlaceInHands("BloodVialFull");
+        await CraftItem("CraftInk");
+        await RunTicks(10);
+        Target = null;
+
+        var spawnedInk = (await DoEntityLookup())
+            .Single(uid => Inks.Any(ink => PrototypeId(uid) == ink.Ink));
+        Assert.Multiple(() =>
+        {
+            Assert.That(SEntMan.Deleted(ToServer(source)), $"{catalyst} was not consumed");
+            Assert.That(SEntMan.Deleted(ToServer(vial)), "Blood vial was not consumed");
+        });
+        await Delete(spawnedInk);
+    }
+
     private async Task AssertCraftingWorks()
     {
         var paper = await Spawn("Paper");
@@ -497,20 +521,7 @@ public sealed class DemonologyTest : InteractionTest
         });
         await Delete(bloodBible);
 
-        var fragment = await Spawn("DemonSoulFragment");
-        vial = await PlaceInHands("BloodVialFull");
-        await CraftItem("CraftInk");
-        await RunTicks(10);
-        Target = null;
-
-        var spawnedInk = (await DoEntityLookup())
-            .Single(uid => Inks.Any(ink => PrototypeId(uid) == ink.Ink));
-        Assert.Multiple(() =>
-        {
-            Assert.That(SEntMan.Deleted(ToServer(fragment)), "Soul fragment was not consumed");
-            Assert.That(SEntMan.Deleted(ToServer(vial)), "Blood vial was not consumed");
-        });
-        await Delete(spawnedInk);
+        await AssertCraftInkConsumes("DemonSoulFragment");
 
         var emptyVial = await Spawn("BloodVial");
         var vialUid = ToServer(emptyVial);

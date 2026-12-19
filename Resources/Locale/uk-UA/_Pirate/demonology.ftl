@@ -2,7 +2,7 @@
 
 construction-category-demonology = Демонологія
 construction-graph-tag-bloodvial = повна колба крові
-construction-graph-tag-demonsoul = уламок демонічної душі
+construction-graph-tag-demonsoul = уламок демонічної душі або освячений попіл
 construction-graph-tag-bible = будь-яка свята книга
 ghost-role-information-demon-name = Демон
 ghost-role-information-demon-desc = ВБИВАЙ ТИХ, ХТО НАВАЖИВСЯ ТЕБЕ ПРИКЛИКАТИ!!!

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "Original Pirate pixel artwork created for SpaceStationUA with Codex.",
+  "size": { "x": 32, "y": 32 },
+  "states": [{ "name": "icon" }]
+}
