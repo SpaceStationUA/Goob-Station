@@ -7,6 +7,7 @@ using Content.Server._Pirate.Photo;
 using Content.Server.CartridgeLoader;
 using Content.Server.CartridgeLoader.Cartridges;
 using Content.Server.GameTicking;
+using Content.Server.MassMedia.Components;
 using Content.Server.MassMedia.Systems;
 using Content.Shared.Access.Components;
 using Content.Shared.CartridgeLoader;
@@ -61,8 +62,15 @@ public sealed class NewsPhotoTest
             Publish(photo);
             Assert.That(articleList, Is.Empty, "Publishing requires journalism access");
             em.RemoveComponent<AccessReaderComponent>(writer);
+            var editor = em.GetComponent<NewsWriterComponent>(writer);
+            em.EventBus.RaiseLocalEvent(writer, new NewsWriterSaveDraftMessage("Репортаж", "Зміна почалась")
+            {
+                Actor = actor,
+                UiKey = NewsWriterUiKey.Key,
+            });
             Publish(null);
             Assert.That(articleList, Is.Empty, "A stale editor must not publish an unexpected photo");
+            Assert.That(editor.DraftContent, Is.EqualTo("Зміна почалась"));
 
             var data = em.GetComponent<PhotoCardComponent>(card);
             data.CaptureRound = server.System<GameTicker>().RoundId;
@@ -80,6 +88,8 @@ public sealed class NewsPhotoTest
             Publish(photo);
 
             Assert.That(articleList, Has.Count.EqualTo(1));
+            Assert.That(editor.DraftTitle, Is.Empty, "Publication clears the matching draft without a client reply");
+            Assert.That(editor.DraftContent, Is.Empty);
             Assert.That(slots.GetItemOrNull(writer, "photo"), Is.Null);
             var id = articleList[0].Id;
             var media = em.GetComponent<StationNewsMediaComponent>(station);
