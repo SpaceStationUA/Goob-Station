@@ -40,6 +40,7 @@
   - type: TacticalPlanningConsole
   - type: AccessReader
     access: [[Command], [Security]]
+  - type: ActivatableUIRequiresAccess
   - type: ActivatableUI
     key: enum.TacticalPlanningConsoleUiKey.Key
   - type: UserInterface

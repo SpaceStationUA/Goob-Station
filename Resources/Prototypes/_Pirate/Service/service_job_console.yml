@@ -24,6 +24,7 @@
   - type: ServiceJobBoardConsole
   - type: AccessReader
     access: [[Service], [Bar], [Kitchen], [Theatre], [Command]]
+  - type: ActivatableUIRequiresAccess
   - type: ActivatableUI
     key: enum.ServiceJobBoardUiKey.Key
   - type: UserInterface
