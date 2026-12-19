@@ -57,7 +57,7 @@ public sealed class LightOverloadRuleSystem : StationEventSystem<LightOverloadRu
         component.Breaker = selected.Owner;
         var transform = Transform(selected.Owner);
         // The donor ESEffectSparks ignites gas. Use the visual-only effect here.
-        Spawn("PirateOverloadSparks", transform.Coordinates);
+        SpawnAttachedTo("PirateOverloadSparks", transform.Coordinates);
         var location = FormattedMessage.RemoveMarkupPermissive(_navMap.GetNearestBeaconString(selected.Owner));
         ChatSystem.DispatchStationAnnouncement(station.Value,
             Loc.GetString("pirate-light-overload-announcement", ("location", location)),
@@ -99,7 +99,7 @@ public sealed class LightOverloadRuleSystem : StationEventSystem<LightOverloadRu
             component.Failures.RemoveAt(i);
             if (TryComp<PoweredLightComponent>(lamp, out var light) && Transform(lamp).Anchored &&
                 _lights.TryDestroyBulb(lamp, light) && RobustRandom.Prob(0.5f))
-                Spawn("PirateOverloadSparks", Transform(lamp).Coordinates);
+                SpawnAttachedTo("PirateOverloadSparks", Transform(lamp).Coordinates);
         }
     }
 
@@ -110,7 +110,18 @@ public sealed class LightOverloadRuleSystem : StationEventSystem<LightOverloadRu
         if (component.Breaker is { } id && TryComp<ApcComponent>(id, out var apc) &&
             !apc.MainBreakerEnabled && !apc.TripFlag && Transform(id).Anchored &&
             HasComp<PowerNetworkBatteryComponent>(id))
-            _apc.ApcToggleBreaker(id, apc);
+        {
+            if (TryComp<MalfAiApcSiphonedComponent>(id, out var siphoned))
+            {
+                // The siphon saved our temporary outage. Let its timer restore the pre-overload state.
+                siphoned.OriginalBreakerState = true;
+                Dirty(id, siphoned);
+            }
+            else
+            {
+                _apc.ApcToggleBreaker(id, apc);
+            }
+        }
 
         component.Breaker = null;
         base.Ended(uid, component, gameRule, args);

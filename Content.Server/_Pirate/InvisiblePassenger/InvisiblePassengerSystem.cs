@@ -52,7 +52,7 @@ public sealed class InvisiblePassengerSystem : EntitySystem
                 }
 
                 QueueDel(original);
-                Spawn("EffectSlasherJauntOut", Transform(uid).Coordinates);
+                SpawnAttachedTo("EffectSlasherJauntOut", Transform(uid).Coordinates);
                 _audio.PlayPvs(AppearSound, uid);
                 return;
             }

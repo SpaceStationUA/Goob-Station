@@ -67,7 +67,7 @@ public sealed class UtilityLineRuptureRule : StationEventSystem<UtilityLineRuptu
 
         // Pirate puddles have no TileFireEvent handler. A single short-lived flame can
         // be put out with water and does not turn the surrounding atmosphere into fuel.
-        var flame = Spawn("UtilityLineFlame", coords);
+        var flame = SpawnAttachedTo("UtilityLineFlame", coords);
         _flammable.SetFireStacks(flame, 2f, ignite: true);
     }
 }

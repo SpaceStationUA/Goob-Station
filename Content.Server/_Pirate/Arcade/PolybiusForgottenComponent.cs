@@ -5,7 +5,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._Pirate.Arcade;
 
-[RegisterComponent, Access(typeof(PolybiusSystem))]
+[RegisterComponent, Access(typeof(PolybiusSystem)), AutoGenerateComponentPause]
 public sealed partial class PolybiusForgottenComponent : Component
 {
     [DataField]
@@ -18,5 +18,7 @@ public sealed partial class PolybiusForgottenComponent : Component
     public LocId Popup = "polybius-forgotten-popup";
 
     public string? LastWord;
+
+    [AutoPausedField]
     public TimeSpan NextWhisper;
 }

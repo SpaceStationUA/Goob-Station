@@ -17,6 +17,9 @@
     eventType: Chaotic
   - type: VentSpawnRule # Pirate equivalent of the donor's midround spawn fallback.
   - type: AntagLoadProfileRule
+    # As on the listening post, this outfit has no compatible envirohelm or envirosuit.
+    speciesOverride: Human
+    speciesOverrideBlacklist: [ Plasmaman ]
   - type: AntagObjectives
     objectives:
     - ButlerServeObjective
