@@ -11,6 +11,7 @@ using Robust.Client.Audio;
 using Robust.Client.Audio.Midi;
 using Robust.Shared.Audio.Midi;
 using Robust.Shared.Configuration;
+using Robust.Shared.Map;
 using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.StationRadio.Systems;
@@ -101,35 +102,10 @@ public sealed partial class StationRadioLiveSystem : EntitySystem
             (local.IsInputOpen || local.IsMidiOpen || listener.InRange(_transform.GetMapCoordinates(source.Value), 3f)))
             return false;
 
-        var best = float.MaxValue;
-        var gain = 0f;
-        EntityUid? nearest = null;
-        StationRadioLiveTrack track = default;
-        var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var receiver, out var xform))
-        {
-            if (receiver.Live is not { } live || live.Instrument != instrument ||
-                !receiver.Active || receiver.Volume <= 0f || live.Gain <= 0f || !_power.IsPowered(uid))
-                continue;
-
-            var pos = _transform.GetMapCoordinates(xform);
-            var range = receiver.BoostVolume ? receiver.BoostedParams.MaxDistance : receiver.DefaultParams.MaxDistance;
-            if (!listener.InRange(pos, range))
-                continue;
-
-            var distance = Vector2.DistanceSquared(listener.Position, pos.Position);
-            if (distance >= best)
-                continue;
-
-            nearest = uid;
-            best = distance;
-            track = live;
-            gain = personal * live.Gain * receiver.Volume * (1f - receiver.Interference * 0.7f);
-        }
-
-        if (nearest == null || !float.IsFinite(gain) || gain <= 0f)
+        if (!TryFindReceiver(listener, out var nearest, out var track, out var gain) || track.Instrument != instrument)
             return false;
 
+        gain *= personal;
         if (_renderer == null || _renderer.Disposed || _current?.Instrument != instrument)
         {
             Stop();
@@ -154,6 +130,40 @@ public sealed partial class StationRadioLiveSystem : EntitySystem
         for (byte channel = 0; channel < RobustMidiEvent.MaxChannels; channel++)
             _renderer.SendMidiEvent(RobustMidiEvent.ControlChange(channel, 11, expression, 0), false);
         return true;
+    }
+
+    // Two grids (for example, a docked shuttle and a station) can have independent servers.
+    // Choose the nearest audible receiver before matching a packet to avoid switching synths on every note.
+    internal bool TryFindReceiver(MapCoordinates listener, out EntityUid nearest, out StationRadioLiveTrack track,
+        out float gain)
+    {
+        var best = float.MaxValue;
+        gain = 0f;
+        nearest = default;
+        track = default;
+        var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var receiver, out var xform))
+        {
+            if (receiver.Live is not { } live ||
+                !receiver.Active || receiver.Volume <= 0f || live.Gain <= 0f || !_power.IsPowered(uid))
+                continue;
+
+            var pos = _transform.GetMapCoordinates(xform);
+            var range = receiver.BoostVolume ? receiver.BoostedParams.MaxDistance : receiver.DefaultParams.MaxDistance;
+            if (!listener.InRange(pos, range))
+                continue;
+
+            var distance = Vector2.DistanceSquared(listener.Position, pos.Position);
+            if (distance >= best)
+                continue;
+
+            nearest = uid;
+            best = distance;
+            track = live;
+            gain = live.Gain * receiver.Volume * (1f - receiver.Interference * 0.7f);
+        }
+
+        return nearest.Valid && float.IsFinite(gain) && gain > 0f;
     }
 
     private void OnNotes(InstrumentMidiEventEvent msg)

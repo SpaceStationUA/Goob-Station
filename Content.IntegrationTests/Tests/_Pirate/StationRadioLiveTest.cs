@@ -9,6 +9,7 @@ using Content.Shared.DeviceLinking;
 using Content.Shared.Hands.EntitySystems;
 using Robust.Shared.Audio.Midi;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using ClientLive = Content.Client._Pirate.StationRadio.Systems.StationRadioLiveSystem;
 
 namespace Content.IntegrationTests.Tests._Pirate;
@@ -37,6 +38,38 @@ public sealed class StationRadioLiveTest
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(0, 128, 10, 0)), Is.False);
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(0, 42, 255, 0)), Is.False);
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.ControlChange(0, 11, 127, 0)), Is.False);
+    }
+
+    [Test]
+    public async Task ListenerPicksOneNearestActiveReceiverAcrossOverlappingBroadcasts()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var client = pair.Client;
+        await client.WaitAssertion(() =>
+        {
+            var em = client.EntMan;
+            var radio = client.System<ClientLive>();
+            client.System<SharedMapSystem>().CreateMap(out var mapId);
+            var listener = new MapCoordinates(Vector2.Zero, mapId);
+            var near = em.SpawnEntity(null, new MapCoordinates(2f, 0f, mapId));
+            var far = em.SpawnEntity(null, new MapCoordinates(6f, 0f, mapId));
+            var first = em.EnsureComponent<StationRadioReceiverComponent>(near);
+            var second = em.EnsureComponent<StationRadioReceiverComponent>(far);
+            first.Live = new StationRadioLiveTrack(new NetEntity(100), 1, 0, false, false, 0.5f);
+            second.Live = new StationRadioLiveTrack(new NetEntity(200), 1, 0, false, false);
+            first.Volume = 0.5f;
+            Assert.That(radio.TryFindReceiver(listener, out var chosen, out var track, out var gain), Is.True);
+            Assert.That(chosen, Is.EqualTo(near));
+            Assert.That(track.Instrument, Is.EqualTo(new NetEntity(100)));
+            Assert.That(gain, Is.EqualTo(0.25f));
+            first.Active = false;
+            Assert.That(radio.TryFindReceiver(listener, out chosen, out track, out _), Is.True);
+            Assert.That(chosen, Is.EqualTo(far));
+            Assert.That(track.Instrument, Is.EqualTo(new NetEntity(200)));
+            second.Volume = 0f;
+            Assert.That(radio.TryFindReceiver(listener, out _, out _, out _), Is.False);
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]
