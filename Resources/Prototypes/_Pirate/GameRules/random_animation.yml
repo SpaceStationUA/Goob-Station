@@ -10,6 +10,9 @@
   - type: GlimmerEvent
     minimumGlimmer: 500
   - type: RandomAnimationRule
+    hitDamage:
+      types:
+        Blunt: 5
     # Exact IDs only. Never include tools, weapons, grenades or their children.
     items:
     - Handcuffs
