@@ -14,9 +14,9 @@ public sealed class ThunderdomeLoadoutEui : BaseEui
     {
         _window = new ThunderdomeLoadoutWindow();
         _window.OnClose += () => SendMessage(new CloseEuiMessage());
-        _window.OnLoadoutConfirmed += weaponIdx =>
+        _window.OnLoadoutConfirmed += (weaponIdx, practice) => // Pirate
         {
-            SendMessage(new ThunderdomeLoadoutSelectedMessage(weaponIdx));
+            SendMessage(new ThunderdomeLoadoutSelectedMessage(weaponIdx, practice));
         };
     }
 

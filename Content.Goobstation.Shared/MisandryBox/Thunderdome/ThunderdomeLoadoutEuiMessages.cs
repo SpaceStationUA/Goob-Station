@@ -31,8 +31,11 @@ public sealed class ThunderdomeLoadoutSelectedMessage : EuiMessageBase
 {
     public int WeaponIndex { get; }
 
-    public ThunderdomeLoadoutSelectedMessage(int weaponIndex)
+    public bool Practice { get; } // Pirate
+
+    public ThunderdomeLoadoutSelectedMessage(int weaponIndex, bool practice = false)
     {
         WeaponIndex = weaponIndex;
+        Practice = practice; // Pirate
     }
 }

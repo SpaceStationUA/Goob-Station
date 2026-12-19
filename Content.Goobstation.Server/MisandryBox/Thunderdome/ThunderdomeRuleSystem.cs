@@ -117,7 +117,10 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
         if (_ruleEntity != null)
             return;
 
-        if (!_ticker.StartGameRule(RulePrototype, out var ruleEntity))
+        // Pirate: keep a single arena even if the population changes mid-round.
+        var minimum = _cfg.GetCVar(ThunderdomeCVars.LargeArenaPlayers);
+        var prototype = minimum > 0 && _playerManager.PlayerCount >= minimum ? "ThunderdomeLargeRule" : RulePrototype;
+        if (!_ticker.StartGameRule(prototype, out var ruleEntity))
             return;
 
         _ruleEntity = ruleEntity;
@@ -241,7 +244,7 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
         GhostDomePlayer(ent, rule, playSound: false);
     }
 
-    public void SpawnPlayer(ICommonSession session, EntityUid ruleEntity, int weaponIdx)
+    public void SpawnPlayer(ICommonSession session, EntityUid ruleEntity, int weaponIdx, bool practice = false)
     {
         if (!TryComp<ThunderdomeRuleComponent>(ruleEntity, out var rule)
             || !rule.Active
@@ -249,8 +252,17 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
             || !HasComp<GhostComponent>(ghostEntity))
             return;
 
-        var spawnCoords = GetRandomSpawnPoint(rule);
-        if (spawnCoords == null || !_mind.TryGetMind(ghostEntity, out _, out var mindComp))
+        // Pirate: never let a failed practice request fall through into combat.
+        if ((uint) weaponIdx >= (uint) rule.WeaponLoadouts.Count ||
+            !_mind.TryGetMind(ghostEntity, out _, out var mindComp))
+            return;
+
+        var lane = new ThunderdomePracticeRequest();
+        if (practice)
+            RaiseLocalEvent(ref lane);
+
+        var spawnCoords = practice ? lane.Coordinates : GetRandomSpawnPoint(rule);
+        if (spawnCoords == null)
             return;
 
         HumanoidCharacterProfile? profile = null;
@@ -266,19 +278,23 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
         var tdPlayer = EnsureComp<ThunderdomePlayerComponent>(mob);
         tdPlayer.RuleEntity = ruleEntity;
         tdPlayer.WeaponSelection = weaponIdx;
+        tdPlayer.PracticeMap = lane.Map; // Pirate
+
+        if (!_tempMind.TrySwapTempMind(session, mob))
+        {
+            // Pirate: release any reserved practice lane.
+            QueueDel(mob);
+            return;
+        }
 
         if (originalBody is { Valid: true } body && !HasComp<ThunderdomeOriginalBodyComponent>(body))
         {
             var marker = EnsureComp<ThunderdomeOriginalBodyComponent>(body);
-            if (mindComp.UserId is { } ownerId)
-                marker.Owner = ownerId;
-
+            marker.Owner = session.UserId; // Pirate: swap cleared the original mind’s user ID.
         }
 
-        if (!_tempMind.TrySwapTempMind(session, mob))
-            return;
-
-        rule.Players.Add(GetNetEntity(mob));
+        if (!practice)
+            rule.Players.Add(GetNetEntity(mob));
 
         _activeEuis.Remove(session);
 
@@ -335,6 +351,9 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
 
     private void CreditKill(Entity<ThunderdomePlayerComponent> victim, ThunderdomeRuleComponent rule, EntityUid? killer = null)
     {
+        if (victim.Comp.PracticeMap != null) // Pirate
+            return;
+
         victim.Comp.Deaths++;
         victim.Comp.CurrentStreak = 0;
 
@@ -523,8 +542,22 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
         if (rule.WeaponLoadouts.Count == 0)
             return;
 
-        weaponIdx = Math.Clamp(weaponIdx, 0, rule.WeaponLoadouts.Count - 1);
-        _stationSpawning.EquipStartingGear(mob, rule.WeaponLoadouts[weaponIdx].Gear);
+        if (ResolveLoadout(weaponIdx, rule) is { } gear)
+            _stationSpawning.EquipStartingGear(mob, gear);
+    }
+
+    // Pirate: ADT rolls a fresh, concrete loadout on each spawn.
+    public string? ResolveLoadout(int index, ThunderdomeRuleComponent rule)
+    {
+        if ((uint) index >= (uint) rule.WeaponLoadouts.Count)
+            return null;
+
+        var gear = rule.WeaponLoadouts[index].Gear;
+        if (gear != "ThunderdomeRandom")
+            return gear;
+
+        var pool = rule.WeaponLoadouts.Where(w => w.Gear != gear).ToList();
+        return pool.Count == 0 ? null : _random.Pick(pool).Gear;
     }
 
     private EntityCoordinates? GetRandomSpawnPoint(ThunderdomeRuleComponent rule)

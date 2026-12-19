@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Adapted from Trauma-Station 855662c, Weapons/SheathCounterattack.
+
+using Content.Goobstation.Shared.MisandryBox.Thunderdome;
+using Content.Shared.ActionBlocker;
+using Content.Shared.CombatMode;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.IdentityManagement;
+using Content.Shared.Interaction;
+using Content.Shared.Inventory;
+using Content.Shared.Popups;
+using Content.Shared.Verbs;
+using Content.Shared.Weapons.Melee;
+using Content.Shared.Weapons.Melee.Events;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
+using Robust.Shared.Timing;
+
+namespace Content.Pirate.Server.Thunderdome;
+
+[RegisterComponent]
+public sealed partial class ThunderdomeCounterSheathComponent : Component;
+
+[RegisterComponent]
+public sealed partial class ThunderdomeCounterComponent : Component
+{
+    public EntityUid Target;
+    public EntityUid Sheath;
+    public EntityUid Blade;
+    public string Hand = string.Empty;
+    public TimeSpan WindowEnds;
+    public TimeSpan ReadyAt;
+}
+
+/// <summary>Only the special arena belt grants the captain's one-second parry.</summary>
+public sealed class ThunderdomeCounterSystem : EntitySystem
+{
+    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly SharedCombatModeSystem _combat = default!;
+    [Dependency] private readonly SharedHandsSystem _hands = default!;
+    [Dependency] private readonly InventorySystem _inventory = default!;
+    [Dependency] private readonly ItemSlotsSystem _slots = default!;
+    [Dependency] private readonly ActionBlockerSystem _blocker = default!;
+    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
+    [Dependency] private readonly SharedMeleeWeaponSystem _melee = default!;
+    [Dependency] private readonly DamageableSystem _damage = default!;
+    [Dependency] private readonly SharedAudioSystem _audio = default!;
+    [Dependency] private readonly SharedPopupSystem _popup = default!;
+
+    private static readonly SoundSpecifier ReadySound = new SoundPathSpecifier("/Audio/_Goobstation/Effects/Parry/parry.ogg");
+    private static readonly SoundSpecifier ParrySound = new SoundPathSpecifier("/Audio/_Goobstation/Heretic/parry.ogg");
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<ThunderdomePlayerComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
+        SubscribeLocalEvent<ThunderdomeCounterComponent, BeforeHarmfulActionEvent>(OnAttack);
+    }
+
+    private void OnVerbs(Entity<ThunderdomePlayerComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
+    {
+        var user = args.User;
+        if (!args.CanAccess || !args.CanInteract || !CanPrepare(user, ent.Owner))
+            return;
+
+        args.Verbs.Add(new AlternativeVerb
+        {
+            Text = Loc.GetString("thunderdome-counter"),
+            Priority = 10,
+            Act = () => TryPrepare(user, ent.Owner),
+        });
+    }
+
+    private bool CanPrepare(EntityUid user, EntityUid target)
+    {
+        return user != target && HasComp<ThunderdomePlayerComponent>(user) &&
+               HasComp<ThunderdomePlayerComponent>(target) &&
+               (!TryComp<ThunderdomeCounterComponent>(user, out var state) || _timing.CurTime >= state.ReadyAt) &&
+               Ready(user, target) != null;
+    }
+
+    private (EntityUid Sheath, EntityUid Blade, string Hand)? Ready(EntityUid user, EntityUid target)
+    {
+        if (!_combat.IsInCombatMode(user) || _hands.GetActiveHand(user) is not { } hand ||
+            _hands.GetActiveItem(user) != null || !_blocker.CanInteract(user, target) ||
+            !_inventory.TryGetSlotEntity(user, "belt", out var belt) ||
+            !HasComp<ThunderdomeCounterSheathComponent>(belt) ||
+            _slots.GetItemOrNull(belt.Value, "item") is not { } blade ||
+            !TryComp<MeleeWeaponComponent>(blade, out var weapon) || weapon.NextAttack > _timing.CurTime ||
+            !_interaction.InRangeAndAccessible(user, target))
+            return null;
+
+        return (belt.Value, blade, hand);
+    }
+
+    public bool TryPrepare(EntityUid user, EntityUid target)
+    {
+        if (!CanPrepare(user, target) || Ready(user, target) is not { } ready)
+            return false;
+
+        var state = EnsureComp<ThunderdomeCounterComponent>(user);
+        state.Target = target;
+        (state.Sheath, state.Blade, state.Hand) = ready;
+        state.WindowEnds = _timing.CurTime + TimeSpan.FromSeconds(1);
+        state.ReadyAt = state.WindowEnds + TimeSpan.FromSeconds(10);
+        _popup.PopupEntity(Loc.GetString("thunderdome-counter-ready", ("target", Identity.Entity(target, EntityManager))),
+            Loc.GetString("thunderdome-counter-warn", ("user", Identity.Entity(user, EntityManager))), user, user);
+        _audio.PlayPvs(ReadySound, user);
+        return true;
+    }
+
+    private void OnAttack(Entity<ThunderdomeCounterComponent> ent, ref BeforeHarmfulActionEvent args)
+    {
+        var state = ent.Comp;
+        if (args.Cancelled || args.Type != HarmfulActionType.Harm || args.User != state.Target ||
+            _timing.CurTime >= state.WindowEnds || Ready(ent.Owner, args.User) is not { } ready ||
+            ready != (state.Sheath, state.Blade, state.Hand) ||
+            !TryComp<MeleeWeaponComponent>(state.Blade, out var weapon) ||
+            !_melee.InRange(ent.Owner, args.User, weapon.Range, null) ||
+            !_slots.TryGetSlot(state.Sheath, "item", out var slot) ||
+            !_slots.TryEjectToHands(state.Sheath, slot, ent.Owner, doAfter: false) ||
+            _hands.GetActiveItem(ent.Owner) != state.Blade)
+            return;
+
+        // Consume before the nested attack so two counters cannot recurse.
+        state.WindowEnds = state.ReadyAt = _timing.CurTime;
+        args.Cancel();
+        if (!_melee.AttemptLightAttack(ent.Owner, state.Blade, weapon, args.User))
+            return;
+
+        var bonus = weapon.Damage * 1.5f;
+        bonus.ArmorPenetration = 0.5f;
+        bonus.WoundSeverityMultipliers = new() { ["Slash"] = 2 };
+        _damage.ChangeDamage(args.User, bonus, origin: ent.Owner, canMiss: false);
+        _audio.PlayPvs(ParrySound, ent.Owner);
+    }
+}

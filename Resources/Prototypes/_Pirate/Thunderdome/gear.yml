@@ -47,3 +47,80 @@
     - WeaponLaserCarbine
   equipment:
     suitstorage: PortableRecharger
+
+- type: startingGear
+  id: ThunderdomeEstoc
+  equipment:
+    suitstorage: WeaponRifleEstoc
+  storage:
+    back:
+    - MagazineRifle
+    - MagazineRifle
+    - MagazineRifle
+    - MagazineRifle
+
+- type: startingGear
+  id: ThunderdomeAdvancedLaser
+  inhand:
+    - WeaponAdvancedLaser
+  equipment:
+    suitstorage: PortableRecharger
+
+- type: startingGear
+  id: ThunderdomeDeckard
+  equipment:
+    suitstorage: WeaponRevolverDeckard
+  storage:
+    back:
+    - SpeedLoaderMagnum
+    - SpeedLoaderMagnum
+    - SpeedLoaderMagnum
+    - Stimpack
+    - StimpackMini
+
+- type: startingGear
+  id: ThunderdomeCaptainSabre
+  equipment:
+    suitstorage: CaptainSabre
+  storage:
+    back:
+    - EnergyShield
+    - StimpackMini
+    - Stimpack
+
+- type: startingGear
+  id: ThunderdomeAtreides
+  equipment:
+    suitstorage: WeaponSubMachineGunAtreides
+  storage:
+    back:
+      - MagazinePistolSubMachineGun
+      - MagazinePistolSubMachineGun
+      - MagazinePistolSubMachineGun
+      - MagazinePistolSubMachineGun
+      - ClothingMaskRat
+
+- type: startingGear
+  id: ThunderdomeLaserPistols
+  inhand:
+    - WeaponLaserGun
+  equipment:
+    suitstorage: PortableRecharger
+  storage:
+    back:
+      - WeaponLaserGun
+
+- type: startingGear
+  id: ThunderdomeRandom
+
+# Pirate: independent Trauma-style counter kit for arena use only.
+- type: startingGear
+  id: ThunderdomeCounter
+  equipment:
+    belt: ThunderdomeCounterSheath
+
+- type: entity
+  id: ThunderdomeCounterSheath
+  parent: ClothingBeltSheathFilled
+  components:
+  - type: ThunderdomeCounterSheath
