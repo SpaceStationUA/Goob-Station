@@ -21,10 +21,20 @@ public sealed class GpsBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUs
         _window.DistressPressed += OnDistressPressed;
         _window.PartnerSosPressed += () => SendMessage(new GpsPartnerSosMessage()); // Pirate
         _window.EnabledPressed += OnEnabledPressed;
+        _window.Waypoints.AddPoint += name => SendMessage(new GpsAddWaypointMessage(name)); // Pirate
+        _window.Waypoints.RemovePoint += id => SendMessage(new GpsRemoveWaypointMessage(id)); // Pirate
 
         UpdateWindow();
 
         _window.UpdateGpsName(Owner); // Because of shitty logic i have to do that here
+    }
+
+    // Pirate: only waypoint edits require rebuilding their rows.
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        base.UpdateState(state);
+        if (state is GpsWaypointState waypoints)
+            _window?.Waypoints.Populate(waypoints);
     }
 
     public void UpdateWindow()

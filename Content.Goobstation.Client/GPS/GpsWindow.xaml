@@ -1,4 +1,5 @@
 <ui:GpsWindow xmlns="https://spacestation14.io"
+            xmlns:pirate="clr-namespace:Content.Client._Pirate.GPS;assembly=Content.Client"
             xmlns:ui="clr-namespace:Content.Goobstation.Client.GPS"
             xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
             SetWidth="400" SetHeight="670"
@@ -62,9 +63,15 @@
                         <ui:CompassControl Name="CompassContainer" Modulate="#FAFAFA" MinSize="250 250" />
                     </BoxContainer>
 
-                    <ScrollContainer VerticalExpand="True" Margin="0 5 0 5">
-                        <GridContainer Name="GpsList" Columns="2" HorizontalAlignment="Center" />
-                    </ScrollContainer>
+                    <!-- Pirate: local waypoints have their own tab so tracking and SOS remain available. -->
+                    <TabContainer Name="GpsTabs" VerticalExpand="True" Margin="0 5 0 5">
+                        <ScrollContainer>
+                            <GridContainer Name="GpsList" Columns="2" HorizontalAlignment="Center" />
+                        </ScrollContainer>
+                        <ScrollContainer HScrollEnabled="False">
+                            <pirate:GpsWaypointsControl Name="Waypoints" Access="Public" HorizontalExpand="True"/>
+                        </ScrollContainer>
+                    </TabContainer>
                     <BoxContainer Orientation="Horizontal">
                         <Button Name="DistressButton" Text="⚠" StyleClasses="ButtonCaution" ToolTip="{Loc 'gps-window-alarm-tooltip'}"/>
                         <!-- Pirate: private SOS for a mutually tracked GPS pair -->

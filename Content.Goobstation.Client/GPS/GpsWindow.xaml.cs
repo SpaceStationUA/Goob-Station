@@ -51,6 +51,8 @@ public sealed partial class GpsWindow : BaseWindow
         _transform = _entityManager.System<SharedTransformSystem>();
         _sprite = _entityManager.System<SpriteSystem>();
 
+        GpsTabs.SetTabTitle(0, Loc.GetString("pirate-gps-signals")); // Pirate
+        GpsTabs.SetTabTitle(1, Loc.GetString("pirate-gps-waypoints")); // Pirate
         ClearButton.OnPressed += _ => TrackedEntitySelected?.Invoke(null);
         GpsName.OnTextEntered += GpsNameOnOnTextEntered;
         PartnerSosButton.OnPressed += _ => PartnerSosPressed?.Invoke(); // Pirate
@@ -184,6 +186,7 @@ public sealed partial class GpsWindow : BaseWindow
         var mapCoords = _transform.GetMapCoordinates(_owner);
         GpsPositionLabel.Text = $"{mapCoords.Position.X:F0}, {mapCoords.Position.Y:F0}";
         CompassContainer.UpdatePosition(mapCoords);
+        Waypoints.UpdatePosition(mapCoords, args.DeltaSeconds); // Pirate
     }
 
     protected override DragMode GetDragModeFor(Vector2 relativeMousePos)
