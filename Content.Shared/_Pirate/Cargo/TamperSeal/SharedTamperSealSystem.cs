@@ -160,12 +160,15 @@ public abstract partial class SharedTamperSealSystem : EntitySystem
     /// </summary>
     private void OnExamined(EntityUid uid, TamperSealComponent seal, ExaminedEvent args)
     {
-        if (seal.Destroyed)
+        if (seal.AppearsSealed && (seal.CounterfeitOrderId ?? seal.OrderId) is { } number)
+            args.PushText(Loc.GetString("pirate-seal-serial", ("number", number)), 100);
+
+        if (seal.Destroyed && !seal.AppearsSealed)
         {
             args.PushMarkup(Loc.GetString("tamper-seal-examine-destroyed", ("recipient", GetLocRecipientName(seal))));
             return;
         }
-        if (seal.Opened)
+        if (!seal.AppearsSealed)
             return;
 
         // High-priority text so it shows at the top, since the tamper seal is the first thing you need to deal with

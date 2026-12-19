@@ -63,6 +63,7 @@ public sealed class CargoSealSettlementSystem : EntitySystem
         EnsureComp<AppearanceComponent>(uid);
         var seal = EnsureComp<TamperSealComponent>(uid);
         seal.Recipient = account;
+        seal.OrderId = args.Order.OrderId;
         seal.RecipientName = recipient.Name;
         seal.RecipientExamineColor = recipient.Color;
         seal.Color = Color.FromHex(account.Id switch
