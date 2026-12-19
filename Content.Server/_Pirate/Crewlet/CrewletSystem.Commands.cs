@@ -64,7 +64,9 @@ public sealed partial class CrewletSystem
 
         if (response == "crewlet-fetch")
         {
-            if (ent.Comp.LastBall is { } ball && !TerminatingOrDeleted(ball)
+            if (companion.RetryDropAt != null)
+                response = "crewlet-ball-stuck";
+            else if (ent.Comp.LastBall is { } ball && !TerminatingOrDeleted(ball)
                 && !_containers.IsEntityInContainer(ball) && now < ent.Comp.BallExpires
                 && _interaction.InRangeUnobstructed(uid, ball, 7f))
             {

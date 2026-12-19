@@ -27,3 +27,4 @@ crewlet-jealous = А мене погладити? Я ж тут!
 crewlet-dance = А тепер повторюй за мною!
 crewlet-fetch = Лови-и-и!
 crewlet-no-ball = А де м’ячик?
+crewlet-ball-stuck = М’ячик прилип!

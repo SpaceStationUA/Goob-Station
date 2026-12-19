@@ -58,6 +58,7 @@ public sealed partial class CrewletSystem : EntitySystem
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     private static readonly EntProtoId Kit = "CrewletKit";
+
     private TimeSpan _nextUpdate;
 
     public override void Initialize()
@@ -67,6 +68,7 @@ public sealed partial class CrewletSystem : EntitySystem
         SubscribeLocalEvent<CrewletOwnerComponent, UserInteractHandEvent>(OnPet);
         SubscribeLocalEvent<CrewletOwnerComponent, EmoteEvent>(OnEmote);
         SubscribeLocalEvent<CrewletOwnerComponent, DidUnequipHandEvent>(OnRelease);
+        SubscribeLocalEvent<CrewletComponent, DidUnequipHandEvent>(OnBallReleased);
         SubscribeLocalEvent<CrewletComponent, ComponentShutdown>(OnShutdown);
     }
 
@@ -123,6 +125,9 @@ public sealed partial class CrewletSystem : EntitySystem
                 continue;
             }
 
+            if (now >= companion.RetryDropAt)
+                DropBall(uid, companion);
+
             if (mob.CurrentState == MobState.Dead || TerminatingOrDeleted(companion.Host))
             {
                 _steering.Unregister(uid);
@@ -170,7 +175,13 @@ public sealed partial class CrewletSystem : EntitySystem
         }
 
         foreach (var held in new List<EntityUid>(_hands.EnumerateHeld(uid)))
+        {
             _hands.TryDrop(uid, held, checkActionBlocker: false);
+
+            // As in RemoveHand, free a stuck item before the hand container is deleted.
+            if (_hands.IsHolding(uid, held, out var hand) && _containers.TryGetContainer(uid, hand, out var container))
+                _containers.EmptyContainer(container, force: true);
+        }
 
         var slots = _inventory.GetSlotEnumerator(uid);
         while (slots.NextItem(out _, out var slot))
@@ -191,7 +202,7 @@ public sealed partial class CrewletSystem : EntitySystem
         }
 
         var owner = companion.Host;
-        if (companion.Fetch is { } ball)
+        if (companion.Fetch is { } ball && companion.RetryDropAt == null)
         {
             if (now >= companion.FetchExpires || TerminatingOrDeleted(ball))
                 DropBall(uid, companion);
@@ -257,12 +268,28 @@ public sealed partial class CrewletSystem : EntitySystem
 
     private void DropBall(EntityUid uid, CrewletComponent companion)
     {
-        if (companion.Fetch is not { } ball)
+        if (companion.Fetch is not { } ball || _timing.CurTime < companion.RetryDropAt)
             return;
 
-        if (!TerminatingOrDeleted(ball) && _hands.IsHolding(uid, ball))
-            _hands.TryDrop(uid, ball, checkActionBlocker: false);
+        if (!TerminatingOrDeleted(ball) && !_hands.TryDrop(uid, ball, checkActionBlocker: false)
+            && _hands.IsHolding(uid, ball))
+        {
+            // Glue may temporarily prevent the crewlet from letting go.
+            companion.RetryDropAt = _timing.CurTime + TimeSpan.FromSeconds(1);
+            return;
+        }
+
         companion.Fetch = null;
+        companion.RetryDropAt = null;
+    }
+
+    private void OnBallReleased(Entity<CrewletComponent> ent, ref DidUnequipHandEvent args)
+    {
+        if (ent.Comp.Fetch != args.Unequipped)
+            return;
+
+        ent.Comp.Fetch = null;
+        ent.Comp.RetryDropAt = null;
     }
 
     private bool HearsMusic(EntityUid uid)
