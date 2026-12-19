@@ -48,12 +48,14 @@ public sealed partial class VoiceChatConnectPanel : BoxContainer, IDocumentTag
                 _clipboard.SetText(url);
         };
 
-        var buttons = new BoxContainer
+        // Pirate: long localized button labels can exceed the reader's minimum width.
+        var buttons = new WrapContainer
         {
-            Orientation = LayoutOrientation.Horizontal,
+            LayoutAxis = Axis.Horizontal,
             VerticalAlignment = VAlignment.Bottom,
             VerticalExpand = true,
             SeparationOverride = 6,
+            CrossSeparationOverride = 6,
         };
         buttons.AddChild(_open);
         buttons.AddChild(_copy);
@@ -107,10 +109,12 @@ public sealed partial class VoiceChatConnectPanel : BoxContainer, IDocumentTag
         phone.AddChild(_pageUrl);
         phone.AddChild(_code);
 
-        var columns = new BoxContainer
+        // Pirate: keep the phone URL and code together below the buttons when space is tight.
+        var columns = new WrapContainer
         {
-            Orientation = LayoutOrientation.Horizontal,
+            LayoutAxis = Axis.Horizontal,
             SeparationOverride = 16,
+            CrossSeparationOverride = 10,
         };
         columns.AddChild(computer);
         columns.AddChild(phone);
