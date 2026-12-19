@@ -131,6 +131,7 @@
     children:
     # Pirate: skill chips
     - id: BoxSkillChipsService
+    - id: ComputerServiceJobBoardFlatpack # Pirate
     - id: AccessConfigurator
     - id: BoxEncryptionKeyPassenger
     - id: BoxEncryptionKeyService
