@@ -14,7 +14,6 @@ using Content.Shared.PDA;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
-using Robust.Shared.Utility;
 
 namespace Content.Server._Pirate.CartridgeLoader;
 
@@ -142,7 +141,7 @@ public sealed class PublicJobsSystem : EntitySystem
 
             if (job != null && cartridge.NotificationsEnabled)
                 _loader.SendNotification(uid, Loc.GetString("pirate-jobs-name"),
-                    Loc.GetString("pirate-jobs-announcement", ("title", FormattedMessage.EscapeText(job.Title)), ("reward", job.Reward)), loader);
+                    Loc.GetString("pirate-jobs-announcement", ("title", job.Title), ("reward", job.Reward)), loader);
         }
     }
 
