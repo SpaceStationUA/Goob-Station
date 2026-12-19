@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Globalization;
 using System.Linq;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Pirate.Shared.Phones.Components;
 using Content.Server.DeviceLinking.Systems;
+using Content.Server.VoiceMask;
+using Content.Shared._EinsteinEngines.Language;
+using Content.Shared._EinsteinEngines.Language.Systems;
 using Content.Shared.Chat;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Inventory;
 using Content.Shared.Light.Components;
 using Content.Shared.Speech;
 using Content.Shared.Storage.Components;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._Pirate.Service;
 
@@ -146,8 +152,9 @@ public sealed class RotaryPhoneTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task PrivateSpeechReachesTheClientOnlyDuringTheCall()
+    [TestCase(InGameICChatType.Speak)]
+    [TestCase(InGameICChatType.Whisper)]
+    public async Task PrivateCallPreservesVoiceAndLanguageOnlyWhileConnected(InGameICChatType mode)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -164,6 +171,7 @@ public sealed class RotaryPhoneTest
         });
         await pair.RunTicksSync(10);
 
+        NetEntity receiver = default;
         await server.WaitAssertion(() =>
         {
             var origin = em.SpawnEntity("RotaryPhoneStandNoRot", map.GridCoords);
@@ -180,7 +188,34 @@ public sealed class RotaryPhoneTest
             Assert.That(slots.TryEject(target, "phone", null, out var b, doAfter: false), Is.True);
             Assert.That(hands.TryPickupAnyHand(user, b!.Value), Is.True);
             em.EventBus.RaiseLocalEvent(first, new ListenEvent("phone-loopback", b.Value));
-            em.EventBus.RaiseLocalEvent(first, new ListenEvent("during-call", caller));
+            receiver = em.GetNetEntity(b.Value);
+
+            server.System<MetaDataSystem>().SetEntityName(caller, "Real Operator");
+            var mask = em.SpawnEntity("ClothingMaskGasVoiceChameleon", map.GridCoords);
+            Assert.That(server.System<InventorySystem>().TryEquip(caller, mask, "mask", silent: true, force: true), Is.True);
+            var voice = em.GetComponent<VoiceMaskComponent>(mask);
+            voice.VoiceMaskName = "Telephone Alias";
+            voice.TransformSay = mode == InGameICChatType.Speak;
+            voice.TransformWhisper = mode == InGameICChatType.Whisper;
+
+            var localization = server.ResolveDependency<ILocalizationManager>();
+            var culture = localization.DefaultCulture;
+            try
+            {
+                localization.SetCulture(CultureInfo.GetCultureInfo("uk-UA"));
+                var chat = server.System<SharedChatSystem>();
+                chat.TrySendInGameICMessage(caller, "Connected", mode, ChatTransmitRange.Normal,
+                    checkRadioPrefix: false, languageOverride: SharedLanguageSystem.Universal);
+
+                var draconic = server.ProtoMan.Index<LanguagePrototype>("Draconic");
+                Assert.That(server.System<SharedLanguageSystem>().CanUnderstand(user, draconic.ID), Is.False);
+                chat.TrySendInGameICMessage(caller, "Confidential", mode, ChatTransmitRange.Normal,
+                    nameOverride: "Override Alias", checkRadioPrefix: false, languageOverride: draconic);
+            }
+            finally
+            {
+                localization.SetCulture(culture!);
+            }
 
             Assert.That(slots.TryInsert(origin, "phone", first, caller), Is.True);
             em.EventBus.RaiseLocalEvent(first, new ListenEvent("after-hangup", caller));
@@ -189,10 +224,16 @@ public sealed class RotaryPhoneTest
         await client.WaitAssertion(() =>
         {
             var messages = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>()
-                .History.Select(entry => entry.Msg).Where(m => m.Channel == ChatChannel.Local)
-                .Select(m => m.Message).ToList();
-            Assert.That(messages.Count(m => m.Contains("during-call")), Is.EqualTo(1));
-            Assert.That(messages.Any(m => m.Contains("before-answer") || m.Contains("phone-loopback") || m.Contains("after-hangup")), Is.False);
+                .History.Select(entry => entry.Msg)
+                .Where(m => m.Channel == ChatChannel.Local && m.SenderEntity == receiver).ToList();
+            // Only the two connected transmissions reached the handset, without feedback or the real name.
+            Assert.That(messages, Has.Count.EqualTo(2));
+            Assert.That(messages[0].Message, Does.Contain("Connected"));
+            Assert.That(messages[0].WrappedMessage, Does.Contain("Telephone Alias"));
+            Assert.That(messages[1].WrappedMessage, Does.Contain("Override Alias"));
+            Assert.That(messages[1].Message, Does.Not.Contain("Confidential"));
+            Assert.That(messages[1].WrappedMessage, Does.Not.Contain("Confidential"));
+            Assert.That(messages.Any(m => m.WrappedMessage.Contains("Real Operator")), Is.False);
         });
         await pair.CleanReturnAsync();
     }

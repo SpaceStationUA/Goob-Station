@@ -633,6 +633,7 @@ public sealed partial class ChatSystem : SharedChatSystem
                 speech = proto;
         }
 
+        var voiceName = name; // Pirate: preserve the same voice for listening devices.
         name = FormattedMessage.EscapeText(name);
 
         // Einstein Engines - Language begin
@@ -674,7 +675,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             checkLOS: typeLOS // Floofstation - Check Line-Of-Sight
             );
 
-        var ev = new EntitySpokeEvent(source, message, null, false, language); // Einstein Engines - Language
+        var ev = new EntitySpokeEvent(source, message, null, false, language) { VoiceName = voiceName }; // Pirate, Einstein Engines - Language
         RaiseLocalEvent(source, ev, true);
 
         // To avoid logging any messages sent by entities that are not players, like vendors, cloning, etc.
@@ -737,6 +738,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             RaiseLocalEvent(source, nameEv);
             name = nameEv.VoiceName;
         }
+        var voiceName = name; // Pirate: preserve the same voice for listening devices.
         name = FormattedMessage.EscapeText(name);
 
         // Goobstation start
@@ -815,7 +817,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         _replay.RecordServerMessage(new ChatMessage(ChatChannel.Whisper, message, replayWrap, GetNetEntity(source), null, MessageRangeHideChatForReplay(range)));
         // Einstein Engines - Languages end
 
-        var ev = new EntitySpokeEvent(source, message, channel, true, language); // Einstein Engines - Languages
+        var ev = new EntitySpokeEvent(source, message, channel, true, language) { VoiceName = voiceName }; // Pirate, Einstein Engines - Languages
         RaiseLocalEvent(source, ev, true);
         if (!hideLog)
             if (originalMessage == message)
