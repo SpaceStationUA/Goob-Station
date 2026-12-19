@@ -5,11 +5,14 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Controls;
+using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Server.Chat.Systems;
 using Content.Server.Speech;
 using Content.Shared.Chat;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mind;
+using Moq;
+using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -20,6 +23,41 @@ namespace Content.IntegrationTests.Tests._Pirate.Chat;
 [TestFixture]
 public sealed class CrewChatHudTest
 {
+    [Test]
+    public async Task SearchJumpUsesScrolledLinesAndLeavesRepliesVisible()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            // Headless fonts have zero height. Give the panel measurable rows and gaps.
+            var font = new Mock<Font>();
+            font.Setup(f => f.GetHeight(It.IsAny<float>())).Returns(18);
+            font.Setup(f => f.GetLineHeight(It.IsAny<float>())).Returns(20);
+            using var panel = new CustomOutputPanel
+            {
+                Stylesheet = new Stylesheet([StylesheetHelpers.Element<CustomOutputPanel>().Prop("font", font.Object)]),
+            };
+            panel.DoStyleUpdate();
+            panel.Measure(new Vector2(400, 100));
+            panel.Arrange(UIBox2.FromDimensions(0, 0, 400, 100));
+            for (var i = 0; i < 20; i++)
+                panel.AddText(i is 2 or 12 ? "Войд" : "відповідь");
+
+            panel.ScrollToEntry(12);
+            var y = panel.PixelHeight * 0.2f;
+            Assert.That(panel.EntryAtPixel(new Vector2(10, y + 5)), Is.EqualTo(12));
+            Assert.That(panel.EntryAtPixel(new Vector2(10, y + 19)), Is.Null);
+            Assert.That(panel.EntryAtPixel(new Vector2(10, y + 25)), Is.EqualTo(13));
+            Assert.That(panel.EntryAtPixel(new Vector2(500, y)), Is.Null);
+            panel.RemoveEntry(0);
+            panel.ScrollToEntry(0);
+            Assert.That(panel.EntryAtPixel(new Vector2(10, 5)), Is.EqualTo(0));
+            panel.Clear();
+            Assert.That(panel.EntryAtPixel(new Vector2(10, 5)), Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task ChatInputStaysUsableWithLongChannelNames()
     {
