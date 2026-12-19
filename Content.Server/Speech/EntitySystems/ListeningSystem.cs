@@ -48,8 +48,8 @@ public sealed class ListeningSystem : EntitySystem
 
             // range checks
             // TODO proper speech occlusion
-            var distance = (sourcePos - _xforms.GetWorldPosition(xform, xformQuery)).LengthSquared();
-            if (distance > listener.Range * listener.Range)
+            var distanceSquared = (sourcePos - _xforms.GetWorldPosition(xform, xformQuery)).LengthSquared();
+            if (distanceSquared > listener.Range * listener.Range)
                 continue;
 
             RaiseLocalEvent(listenerUid, attemptEv);
@@ -59,7 +59,8 @@ public sealed class ListeningSystem : EntitySystem
                 continue;
             }
 
-            if (obfuscatedEv != null && distance > ChatSystem.WhisperClearRange)
+            // Pirate: match the clear whisper radius used by chat.
+            if (obfuscatedEv != null && distanceSquared > ChatSystem.WhisperClearRange * ChatSystem.WhisperClearRange)
                 RaiseLocalEvent(listenerUid, obfuscatedEv);
             else
                 RaiseLocalEvent(listenerUid, ev);
