@@ -88,6 +88,29 @@ public sealed class StationConsoleTest
                 "ServiceJobTalentShow", "ServiceJobEatingContest",
             }));
             Assert.That(state.ActiveJob, Is.Null);
+
+            var second = em.SpawnAttachedTo("ComputerServiceJobBoard", map.GridCoords);
+            em.RemoveComponent<ApcPowerReceiverComponent>(console);
+            void Select(int revision) => em.EventBus.RaiseLocalEvent(console,
+                new ServiceJobBoardSelectMessage("ServiceJobConcert", revision)
+                {
+                    Actor = user,
+                    UiKey = ServiceJobBoardUiKey.Key,
+                });
+
+            Select(state.Revision);
+            Assert.That(ui.TryGetUiState<ServiceJobBoardConsoleState>(console, ServiceJobBoardUiKey.Key, out var denied), Is.True);
+            Assert.That(denied!.ActiveJob, Is.Null, "An unauthorized actor cannot start an event");
+            em.RemoveComponent<AccessReaderComponent>(console);
+            Select(state.Revision);
+            Select(state.Revision);
+            Assert.That(ui.TryGetUiState<ServiceJobBoardConsoleState>(second, ServiceJobBoardUiKey.Key, out var active), Is.True);
+            Assert.That(active!.ActiveJob?.Id, Is.EqualTo("ServiceJobConcert"));
+            Assert.That(active.Revision, Is.EqualTo(state.Revision + 1), "A stale selection must not cancel a concert");
+            Select(active.Revision);
+            Assert.That(ui.TryGetUiState<ServiceJobBoardConsoleState>(second, ServiceJobBoardUiKey.Key, out var cancelled), Is.True);
+            Assert.That(cancelled!.ActiveJob, Is.Null);
+            Assert.That(cancelled.EndTime, Is.Not.Null, "Cancelling starts the shared cooldown");
         });
         await pair.CleanReturnAsync();
     }
