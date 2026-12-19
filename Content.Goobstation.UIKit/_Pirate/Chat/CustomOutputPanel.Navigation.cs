@@ -7,7 +7,7 @@ namespace Content.Goobstation.UIKit.UserInterface.Controls;
 
 public sealed partial class CustomOutputPanel
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IGameTiming _timing = default!;
     private int _highlightedEntry = -1;
     private TimeSpan _highlightUntil;
 
