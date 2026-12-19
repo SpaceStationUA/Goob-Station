@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallening
 
 using System.Numerics;
+using Content.Client._EstacaoPirata.Cards; // Pirate
 using Content.Goobstation.Common.CCVar;
 using Content.Shared._ST.Interaction;
 using Content.Shared.Humanoid;
@@ -25,6 +26,7 @@ public sealed partial class StellarInteractionParticleSystem : EntitySystem
 {
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private CardSpriteSystem _cards = default!; // Pirate
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private AnimationPlayerSystem _animation = default!;
     [Dependency] private TransformSystem _xform = default!;
@@ -174,7 +176,8 @@ public sealed partial class StellarInteractionParticleSystem : EntitySystem
             // Force appearance update in case we changed the appearance after spawning.
             _appearance.OnChangeData(usedEntity, usedSprite);
 
-            _sprite.CopySprite((usedEntity, usedSprite), particle);
+            if (!_cards.HandleCardAnimation(usedEntity, particle)) // Pirate: keep card faces private.
+                _sprite.CopySprite((usedEntity, usedSprite), particle);
             _sprite.SetDrawDepth(particle, (int) Shared.DrawDepth.DrawDepth.Effects);
         }
         else if (type == StellarInteractionParticleType.Use && GetHandSprite(performer) is { } handSprite)
