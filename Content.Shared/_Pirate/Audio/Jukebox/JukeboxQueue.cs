@@ -9,6 +9,15 @@ namespace Content.Shared._Pirate.Audio.Jukebox;
 public readonly record struct JukeboxTrack(string? SongId, NetEntity? Record);
 
 [Serializable, NetSerializable]
+public sealed class JukeboxQueueRequestMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
+public sealed class JukeboxQueueMessage(JukeboxTrack[] tracks) : BoundUserInterfaceMessage
+{
+    public JukeboxTrack[] Tracks { get; } = tracks;
+}
+
+[Serializable, NetSerializable]
 public sealed class JukeboxEnqueueMessage(JukeboxTrack track) : BoundUserInterfaceMessage
 {
     public JukeboxTrack Track { get; } = track;

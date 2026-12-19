@@ -8,6 +8,21 @@ namespace Content.Server.Audio.Jukebox;
 
 public sealed partial class JukeboxSystem
 {
+    // Keep the queue out of UserInterfaceComponent.States, which is replicated to everyone in PVS.
+    private void OnRequestQueue(Entity<JukeboxComponent> ent, ref JukeboxQueueRequestMessage args)
+    {
+        if (ent.Comp.Queue.Count > 0)
+            _userInterface.ServerSendUiMessage(ent.Owner, JukeboxUiKey.Key,
+                new JukeboxQueueMessage(ent.Comp.Queue.Snapshot()), args.Actor);
+    }
+
+    private void SendQueue(Entity<JukeboxComponent> ent)
+    {
+        if (_userInterface.IsUiOpen(ent.Owner, JukeboxUiKey.Key))
+            _userInterface.ServerSendUiMessage(ent.Owner, JukeboxUiKey.Key,
+                new JukeboxQueueMessage(ent.Comp.Queue.Snapshot()));
+    }
+
     private void OnEnqueue(Entity<JukeboxComponent> ent, ref JukeboxEnqueueMessage args)
     {
         if (ent.Comp.Queue.Count >= JukeboxQueue.Limit ||
@@ -18,7 +33,7 @@ public sealed partial class JukeboxSystem
         if (ent.Comp.AudioStream == null)
             PlayNext(ent);
         else
-            UpdateUI(ent);
+            SendQueue(ent);
     }
 
     private bool IsPlayable(EntityUid uid, JukeboxTrack track)
@@ -37,13 +52,13 @@ public sealed partial class JukeboxSystem
     private void OnEditQueue(Entity<JukeboxComponent> ent, ref JukeboxEditQueueMessage args)
     {
         if (ent.Comp.Queue.Edit(args.Index, args.Track, args.Offset))
-            UpdateUI(ent);
+            SendQueue(ent);
     }
 
     private void OnQueuedRecordRemoved(Entity<JukeboxComponent> ent, ref EntRemovedFromContainerMessage args)
     {
         if (ent.Comp.Queue.Count > 0 && ent.Comp.Queue.RemoveRecord(GetNetEntity(args.Entity)))
-            UpdateUI(ent);
+            SendQueue(ent);
     }
 
     private bool PlayNext(Entity<JukeboxComponent> ent)
@@ -61,13 +76,13 @@ public sealed partial class JukeboxSystem
             comp.SelectedSongId = track.SongId;
             comp.SelectedRecord = track.Record is { } record ? GetEntity(record) : null;
             comp.FirstPlay = true;
-            UpdateUI(ent);
+            SendQueue(ent);
             var play = new JukeboxPlayingMessage();
             OnJukeboxPlay(ent.Owner, comp, ref play);
             return true;
         }
 
-        UpdateUI(ent);
+        SendQueue(ent);
         return false;
     }
 }

@@ -71,6 +71,18 @@ public sealed class JukeboxBoundUserInterface : BoundUserInterface
         _menu.SetTime += SetTime;
         PopulateMusic();
         Reload();
+
+        // Pirate: request after the open input, when this window can receive the reply.
+        if (PlayerManager.LocalEntity is { } actor && UiSystem.IsUiOpen(Owner, UiKey, actor))
+            SendPredictedMessage(new JukeboxQueueRequestMessage());
+    }
+
+    // Pirate: only open windows receive queue updates.
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        if (message is JukeboxQueueMessage queue)
+            _menu?.SetQueue(queue.Tracks);
     }
 
     /// <summary>

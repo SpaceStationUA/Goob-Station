@@ -220,8 +220,6 @@ public sealed partial class JukeboxMenu : FancyWindow
             return;
 
         UpdateJukeboxButtons(convState);
-        _queue = convState.Queue; // Pirate
-        RefreshQueue();
     }
 
     private void UpdateJukeboxButtons(JukeboxInterfaceState state)

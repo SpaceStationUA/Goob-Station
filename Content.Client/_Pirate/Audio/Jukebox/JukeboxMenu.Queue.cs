@@ -33,6 +33,12 @@ public sealed partial class JukeboxMenu
         OnQueueMessage?.Invoke(new JukeboxEnqueueMessage(track));
     }
 
+    public void SetQueue(JukeboxTrack[] tracks)
+    {
+        _queue = tracks;
+        RefreshQueue();
+    }
+
     private void RefreshQueue()
     {
         QueueTitle.Text = Loc.GetString("pirate-jukebox-count", ("count", _queue.Length), ("limit", JukeboxQueue.Limit));

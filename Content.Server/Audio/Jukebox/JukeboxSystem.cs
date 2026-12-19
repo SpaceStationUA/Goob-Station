@@ -29,8 +29,12 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
     {
         base.Initialize();
         // Pirate: queue requests and discard ejected records.
-        SubscribeLocalEvent<JukeboxComponent, JukeboxEnqueueMessage>(OnEnqueue);
-        SubscribeLocalEvent<JukeboxComponent, JukeboxEditQueueMessage>(OnEditQueue);
+        Subs.BuiEvents<JukeboxComponent>(JukeboxUiKey.Key, subs =>
+        {
+            subs.Event<JukeboxQueueRequestMessage>(OnRequestQueue);
+            subs.Event<JukeboxEnqueueMessage>(OnEnqueue);
+            subs.Event<JukeboxEditQueueMessage>(OnEditQueue);
+        });
         SubscribeLocalEvent<JukeboxComponent, Robust.Shared.Containers.EntRemovedFromContainerMessage>(OnQueuedRecordRemoved);
         SubscribeLocalEvent<JukeboxComponent, JukeboxSelectedMessage>(OnJukeboxSelected);
         SubscribeLocalEvent<JukeboxComponent, JukeboxPlayingMessage>(OnJukeboxPlay);
@@ -61,7 +65,7 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
 
     private void UpdateUI(Entity<JukeboxComponent> ent)
     {
-        var state = new JukeboxInterfaceState(ent.Comp.PlaybackMode, ent.Comp.Queue.Snapshot());
+        var state = new JukeboxInterfaceState(ent.Comp.PlaybackMode);
         _userInterface.SetUiState(ent.Owner, JukeboxUiKey.Key, state);
     }
     // End Pirate: Shuffle & Repeat
