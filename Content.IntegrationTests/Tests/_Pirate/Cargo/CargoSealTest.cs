@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Numerics;
+using Content.Server.Station.Systems;
 using Content.Server._Pirate.Cargo;
 using Content.Server._Pirate.Cargo.TamperSeal;
 using Content.Server.Cargo.Systems;
@@ -45,15 +47,22 @@ public sealed class CargoSealTest
 
         await server.WaitAssertion(() =>
         {
+            // Keep the courier and three crates on separate tiles throughout the do-after.
+            var tiles = server.System<SharedMapSystem>();
+            for (var x = 1; x < 4; x++)
+                tiles.SetTile(map.Grid.Owner, map.Grid.Comp, map.GridCoords.Offset(new Vector2(x, 0)), map.Tile.Tile);
+
             station = em.SpawnAttachedTo(null, map.GridCoords);
-            em.EnsureComponent<StationMemberComponent>(map.Grid.Owner).Station = station;
+            em.EnsureComponent<StationDataComponent>(station);
+            server.System<StationSystem>().AddGridToStation(station, map.Grid.Owner);
             var bank = em.EnsureComponent<StationBankAccountComponent>(station);
             balance = cargo.GetBalanceFromAccount((station, bank), "Cargo");
-            user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            user = em.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(3.5f, 0.5f)));
             em.EnsureComponent<AccessComponent>(user);
+            var slot = 0;
             EntityUid Deliver(string account, bool courier)
             {
-                var product = em.SpawnAttachedTo("CrateGenericSteel", map.GridCoords);
+                var product = em.SpawnAttachedTo("CrateGenericSteel", map.GridCoords.Offset(new Vector2(0.5f + slot++, 0.5f)));
                 var order = new CargoOrderData(1, "CrateGenericSteel", "crate", 105, 1, "User", "", account, 0);
                 var delivery = new CargoDeliveryEvent(station, order, courier);
                 em.EventBus.RaiseLocalEvent(product, ref delivery);
@@ -70,6 +79,7 @@ public sealed class CargoSealTest
         await server.WaitRunTicks(60);
         await server.WaitAssertion(() =>
         {
+            Assert.That(server.System<StationSystem>().GetOwningStation(crate), Is.EqualTo(station));
             Assert.That(em.GetComponent<TamperSealComponent>(crate).Opened, Is.False);
             Assert.That(access.TrySetTags(user, ["Medical"]), Is.True);
             TryUnseal();
@@ -77,7 +87,9 @@ public sealed class CargoSealTest
         await server.WaitRunTicks(60);
         await server.WaitAssertion(() =>
         {
+            Assert.That(server.System<StationSystem>().GetOwningStation(crate), Is.EqualTo(station));
             Assert.That(em.GetComponent<TamperSealComponent>(crate).Opened, Is.True);
+            Assert.That(em.GetComponent<CargoSealSettlementComponent>(crate).Settled, Is.True);
             var reopen = new StorageOpenAttemptEvent(user, false);
             em.EventBus.RaiseLocalEvent(crate, ref reopen);
             Assert.That(reopen.Cancelled, Is.False);
