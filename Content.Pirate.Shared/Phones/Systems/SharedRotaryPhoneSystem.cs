@@ -44,7 +44,8 @@ public abstract partial class SharedRotaryPhoneSystem : EntitySystem
     private void OnInsertAttemptContainer(Entity<RotaryPhoneComponent> ent, ref ContainerGettingInsertedAttemptEvent args)
     {
         if (TryComp<RotaryPhoneHolderComponent>(args.Container.Owner, out var holder)
-            && (holder.ConnectedPhone == null || holder.ConnectedPhone == ent.Owner))
+            && (holder.ConnectedPhone == null || holder.ConnectedPhone == ent.Owner)
+            && (ent.Comp.ConnectedPhoneStand == null || ent.Comp.ConnectedPhoneStand == args.Container.Owner))
             return;
 
         if (!Hands.TryGetHand(args.Container.Owner, args.Container.ID, out _))

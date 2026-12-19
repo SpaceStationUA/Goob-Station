@@ -71,9 +71,9 @@ public sealed partial class RotaryPhoneComponent : Component
     public EntityUid? ConnectedPlayer;
 
     /// <summary>
-    /// What player is holding the other phone
+    /// The stand to which this receiver is permanently wired.
     /// </summary>
-    [DataField]
+    [DataField, AutoNetworkedField]
     public EntityUid? ConnectedPhoneStand;
 
     [DataField]
