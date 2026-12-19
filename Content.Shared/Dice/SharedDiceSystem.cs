@@ -79,6 +79,10 @@ public abstract class SharedDiceSystem : EntitySystem
         var roll = rand.Next(1, entity.Comp.Sides + 1);
         SetCurrentSide(entity, roll);
 
+        // Pirate: notify artifact triggers only on a real roll, not on initialization or value edits.
+        var rolled = new DiceRolledEvent();
+        RaiseLocalEvent(entity, ref rolled);
+
         var popupString = Loc.GetString("dice-component-on-roll-land",
             ("die", entity),
             ("currentSide", entity.Comp.CurrentValue));
