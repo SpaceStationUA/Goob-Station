@@ -44,9 +44,9 @@ public sealed partial class ChatUIController
 
     private void DetachChatHud()
     {
-        _announcementPanel?.Dispose();
+        _announcementPanel?.Orphan();
         _announcementPanel = null;
-        _draftPanel?.Dispose();
+        _draftPanel?.Orphan();
         _draftPanel = null;
         _lastDraft = null;
     }

@@ -97,7 +97,7 @@ public sealed class PagerBellSystem : EntitySystem
             {
                 Text = Loc.GetString(linked ? "pirate-bell-release" : "pirate-bell-assign",
                     ("name", Loc.GetString(_prototypes.Index(id).Name))),
-                Act = () => ent.Comp.Department = linked ? null : id,
+                Act = () => ent.Comp.Department = linked ? (ProtoId<DepartmentPrototype>?) null : id,
             });
         }
     }
@@ -124,7 +124,11 @@ public sealed class PagerBellSystem : EntitySystem
             var query = EntityQueryEnumerator<PdaComponent, CartridgeLoaderComponent, TransformComponent>();
             while (query.MoveNext(out var uid, out var pda, out var loader, out var transform))
             {
-                if (TryComp<IdCardComponent>(pda.ContainedId, out var card) && card.JobDepartments.Contains(department))
+                if (!TryComp<IdCardComponent>(pda.ContainedId, out var card))
+                    continue;
+
+                var departments = card.JobDepartments;
+                if (departments.Contains(department))
                     Notify(uid, loader, transform);
             }
         }

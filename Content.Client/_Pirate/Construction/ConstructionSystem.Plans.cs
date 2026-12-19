@@ -175,7 +175,7 @@ public sealed partial class ConstructionSystem
             }
 
             if (placed < total)
-                system._popupSystem.PopupCursor(Loc.GetString("pirate-plan-placed", ("placed", placed), ("total", total)));
+                system._popupSystem.PopupCursor(system.Loc.GetString("pirate-plan-placed", ("placed", placed), ("total", total)));
             return true;
         }
     }

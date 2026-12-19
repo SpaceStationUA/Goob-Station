@@ -55,7 +55,7 @@ public sealed class GpsWaypointsControl : BoxContainer
 
         _save.Disabled = state.Points.Length >= GpsWaypointsMessage.MaxPoints;
         _name.Editable = !_save.Disabled;
-        _rows.DisposeAllChildren();
+        _rows.RemoveAllChildren();
         _indicators.Clear();
         _refreshIn = 0;
         _previousOrigin = null;

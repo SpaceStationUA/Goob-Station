@@ -53,7 +53,7 @@ public sealed partial class ConstructionMenu
         }
         catch (Exception error)
         {
-            Logger.Warning($"Construction plan file error: {error.Message}");
+            Logger.GetSawmill("construction").Warning($"Construction plan file error: {error.Message}");
             if (!Disposed && IsOpen)
                 _entities.System<PopupSystem>().PopupCursor(Loc.GetString("pirate-plan-error"));
         }

@@ -41,7 +41,7 @@ public sealed partial class JukeboxMenu
     {
         QueueTitle.Text = Loc.GetString("pirate-jukebox-count", ("count", _queue.Length), ("limit", JukeboxQueue.Limit));
         QueueScroll.Visible = _queue.Length != 0;
-        QueueRows.DisposeAllChildren();
+        QueueRows.RemoveAllChildren();
         for (var i = 0; i < _queue.Length; i++)
         {
             var index = i;

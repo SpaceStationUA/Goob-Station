@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using Content.Shared.Guidebook;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.ContentPack;
+using Robust.Shared.Localization;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -14,6 +15,7 @@ namespace Content.Client.Guidebook.Controls;
 
 public sealed partial class GuidebookWindow
 {
+    [Dependency] private readonly ILocalizationManager _localization = default!;
     private static readonly ResPath BookmarksFile = new("/pirate_guide_bookmarks.txt");
     private static readonly Regex Markup = new("<!--.*?-->|<[^>]+>|\\[textlink=\"([^\"]*)\"[^\\]]*\\]|\\[[^\\]]*\\]", RegexOptions.Singleline);
     private readonly Dictionary<ResPath, string> _articleText = new();
@@ -145,7 +147,7 @@ public sealed partial class GuidebookWindow
 
             if (!_aliases.TryGetValue(entry.Id, out var aliases))
             {
-                Loc.TryGetString("pirate-guide-alias-" + entry.Id.ToLowerInvariant(), out aliases);
+                _localization.TryGetString("pirate-guide-alias-" + entry.Id.ToLowerInvariant(), out aliases);
                 _aliases.Add(entry.Id, aliases);
             }
             if (_terms.All(term => title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
