@@ -244,6 +244,8 @@
   - HoPJumpskirt
   - HoPJumpsuitMilitary # goob
   - HoPSummerShirt # goob
+  - HeadofSecurityFormalSuit
+  - HeadofSecurityFormalSkirt
 
 - type: loadoutGroup
   id: HoPNeck
