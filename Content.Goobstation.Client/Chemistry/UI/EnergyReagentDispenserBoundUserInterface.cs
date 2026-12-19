@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Client.Chemistry.UI; // Pirate
 using Content.Client.Guidebook.Components;
 using Content.Client.UserInterface.Controls;
 using Content.Goobstation.Shared.Chemistry;
@@ -31,6 +32,7 @@ namespace Content.Goobstation.Client.Chemistry.UI
 
             // Setup window layout/elements
             _window = this.CreateWindow<EnergyReagentDispenserWindow>();
+            ReagentDispenserRecipeUiHelper.FitDispenserWindow(_window); // Pirate: keep recipes on screen.
             _window.SetInfoFromEntity(EntMan, Owner);
 
             // Setup static button actions.
