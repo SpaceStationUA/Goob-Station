@@ -4,6 +4,6 @@ alerts-shadowkin-light-desc = Скільки світла зараз падає 
 shadowkin-core-damaged = Виглядає як безжиттєвий шмат тіньовичого м'яса.
 shadowkin-core-undamaged = Ядро інколи пульсує, відчуваючись живим.
 
-ent-OrganShadowkinCoreUndamaged = ядро тіньовика
+ent-OrganShadowkinCoreUndamaged = { ent-OrganShadowkinCore }
     .desc = { ent-OrganShadowkinCore.desc }
     .suffix = Непошкоджене

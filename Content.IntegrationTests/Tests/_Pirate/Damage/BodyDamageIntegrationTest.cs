@@ -12,6 +12,9 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DoAfter;
+using Content.Shared.Medical;
+using Content.Shared.Stacks;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -47,6 +50,93 @@ public sealed class BodyDamageIntegrationTest
             Assert.That(remaining, Is.LessThan(FixedPoint2.New(5)));
             Assert.That(em.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(remaining));
             em.DeleteEntity(mob);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ShadowkinPassiveHealingSpendsEachShareOnResidualWoundsOnlyOnce()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var mob = em.SpawnEntity("MobShadowkin", MapCoordinates.Nullspace);
+            var wounds = server.System<WoundSystem>();
+            var body = server.System<SharedBodySystem>();
+            var chest = body.GetBodyChildrenOfType(mob, BodyPartType.Chest).Single().Id;
+            var head = body.GetBodyChildrenOfType(mob, BodyPartType.Head).Single().Id;
+            var damage = server.System<DamageableSystem>();
+            var cold = server.ProtoMan.Index<DamageTypePrototype>("Cold");
+
+            // Shadowkin split healing only among damaged organic parts. The chest also has a residual wound.
+            Assert.That(wounds.TryInduceWound(chest, "Cold", FixedPoint2.New(2), out _), Is.True);
+            damage.ChangeDamage(chest, new DamageSpecifier(cold, FixedPoint2.FromCents(1)), ignoreResistances: true);
+            damage.ChangeDamage(head, new DamageSpecifier(cold, 1), ignoreResistances: true);
+            var chestBefore = wounds.GetWoundableSeverityPoint(chest);
+            var headBefore = wounds.GetWoundableSeverityPoint(head);
+
+            em.GetComponent<PassiveDamageComponent>(mob).NextDamage = TimeSpan.Zero;
+            server.System<PassiveDamageSystem>().Update(0f);
+
+            // The chest used all 0.05 even though it only had 0.01 stored. The head must not get the extra 0.04.
+            Assert.That(chestBefore - wounds.GetWoundableSeverityPoint(chest), Is.EqualTo(FixedPoint2.FromCents(5)));
+            Assert.That(headBefore - wounds.GetWoundableSeverityPoint(head), Is.EqualTo(FixedPoint2.FromCents(5)));
+            Assert.That(em.GetComponent<DamageableComponent>(chest).TotalDamage, Is.EqualTo(FixedPoint2.Zero));
+            em.DeleteEntity(mob);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TopicalsChargeOnlyEffectiveTreatmentOnABleedingLimb()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var mob = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var body = server.System<SharedBodySystem>();
+            var wounds = server.System<WoundSystem>();
+            var stacks = server.System<SharedStackSystem>();
+            var chest = body.GetBodyChildrenOfType(mob, BodyPartType.Chest).Single().Id;
+            var head = body.GetBodyChildrenOfType(mob, BodyPartType.Head).Single().Id;
+            em.GetComponent<TargetingComponent>(mob).Target = TargetBodyPart.Chest;
+
+            // All three wounds have zero stored damage. Only the cut is bleeding.
+            Assert.That(wounds.TryInduceWound(chest, "Slash", FixedPoint2.New(2), out var cut), Is.True);
+            var cutId = cut!.Value.Owner;
+            Assert.That(wounds.CanHealWound(cutId), Is.False);
+            Assert.That(wounds.TryInduceWound(chest, "Cold", FixedPoint2.New(6), out _), Is.True);
+            Assert.That(wounds.TryInduceWound(head, "Cold", FixedPoint2.New(6), out _), Is.True);
+            Assert.That(em.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(FixedPoint2.Zero));
+
+            Treat("Brutepack", 0);
+            Assert.That(wounds.GetWoundableSeverityPoint(chest), Is.EqualTo(FixedPoint2.New(8)));
+
+            // Ointment treats six points on the chest and has only four left for the head.
+            Treat("Ointment", 1);
+            Assert.That(wounds.GetWoundableSeverityPoint(chest), Is.EqualTo(FixedPoint2.New(2)));
+            Assert.That(wounds.GetWoundableSeverityPoint(head), Is.EqualTo(FixedPoint2.New(2)));
+            Assert.That(wounds.CanHealWound(cutId), Is.False);
+            em.DeleteEntity(mob);
+
+            void Treat(string prototype, int doses)
+            {
+                var item = em.SpawnAttachedTo(prototype, map.GridCoords);
+                var initial = stacks.GetCount(item);
+                var action = new DoAfterArgs(em, mob, TimeSpan.Zero, new HealingDoAfterEvent(), mob, target: mob, used: item);
+                Assert.That(server.System<SharedDoAfterSystem>().TryStartDoAfter(action), Is.True);
+                Assert.That(stacks.GetCount(item), Is.EqualTo(initial - doses));
+                em.DeleteEntity(item);
+            }
         });
 
         await pair.CleanReturnAsync();

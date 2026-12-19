@@ -1,4 +1,7 @@
+using Content.Server._DV.StationEvents.Components;
+using Content.Server.GameTicking;
 using Content.Server.Psionics.Glimmer;
+using Content.Server.StationEvents.Components;
 using Content.Shared._DV.Psionics.Events;
 using Content.Shared.Damage;
 using Content.Shared.Inventory;
@@ -10,6 +13,38 @@ namespace Content.IntegrationTests.Tests._Pirate;
 [TestFixture]
 public sealed class GlimmerDisturbanceTest
 {
+    [TestCase("MassMindSwap")]
+    [TestCase("MinorMassMindSwap")]
+    public async Task EndingMindSwapCancelsTheWarningAndSwap(string id)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var ticker = server.System<GameTicker>();
+            var em = server.EntMan;
+            Assert.That(ticker.StartGameRule(id, out var rule), Is.True);
+            if (!ticker.IsGameRuleActive(rule))
+                Assert.That(ticker.StartGameRule(rule), Is.True);
+
+            (TimeSpan? Sound, TimeSpan? Swap) ReadTimers()
+            {
+                if (em.TryGetComponent<MassMindSwapRuleComponent>(rule, out var major))
+                    return (major.SoundTime, major.SwapTime);
+
+                var minor = em.GetComponent<MinorMassMindSwapRuleComponent>(rule);
+                return (minor.SoundTime, minor.SwapTime);
+            }
+
+            Assert.That(ReadTimers().Sound, Is.Not.Null);
+            Assert.That(ReadTimers().Swap, Is.Not.Null);
+            Assert.That(ticker.EndGameRule(rule), Is.True);
+            Assert.That(ReadTimers().Sound, Is.Null);
+            Assert.That(ReadTimers().Swap, Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task DetectorAndNewDisturbanceAccountForTimeBetweenCleanups()
     {
