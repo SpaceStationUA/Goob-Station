@@ -269,6 +269,7 @@ public sealed partial class ChatUIController : UIController
         _config.OnValueChanged(CCVars.ChatWindowOpacity, OnChatWindowOpacityChanged);
 
         InitializeHighlights();
+        InitializeChatHud(); // Pirate
     }
 
     public void OnScreenLoad()
@@ -277,12 +278,14 @@ public sealed partial class ChatUIController : UIController
 
         var viewportContainer = UIManager.ActiveScreen!.FindControl<LayoutContainer>("ViewportContainer");
         SetSpeechBubbleRoot(viewportContainer);
+        AttachChatHud(viewportContainer); // Pirate
 
         SetChatWindowOpacity(_config.GetCVar(CCVars.ChatWindowOpacity));
     }
 
     public void OnScreenUnload()
     {
+        DetachChatHud(); // Pirate
         SetMainChat(false);
     }
 
@@ -346,6 +349,7 @@ public sealed partial class ChatUIController : UIController
         }
 
         chatBox.Main = setting;
+        _hudChat = setting ? chatBox : null; // Pirate
     }
 
     private void SetChatSizing(string sizing, InGameScreen screen, bool setting)
@@ -654,6 +658,7 @@ public sealed partial class ChatUIController : UIController
             ExpireSpeechBubbles(_timing.RealTime);
 
         UpdateQueuedSpeechBubbles(delta);
+        UpdateChatHud(); // Pirate
     }
 
     // Pirate: hidden bubbles don't receive FrameUpdate. Expire them even when chat is quiet.
@@ -805,6 +810,9 @@ public sealed partial class ChatUIController : UIController
                 break;
             default:
                 box.ChatInput.ChannelSelector.UpdateChannelSelectButton(prefixChannel, radioChannel, null);
+                // Pirate: use the same radio color in the selector, draft and received messages.
+                if (radioChannel != null && _radioColors != null)
+                    box.ChatInput.ChannelSelector.Modulate = _radioColors.GetColor(radioChannel.ID);
                 break;
         }
         // </Goobstation>
@@ -992,6 +1000,8 @@ public sealed partial class ChatUIController : UIController
         {
             History.Add((_timing.CurTick, msg));
             MessageAdded?.Invoke(msg);
+            if (msg.IsAnnouncement) // Pirate
+                ShowAnnouncement(msg);
 
             if (!msg.Read)
             {
@@ -1074,6 +1084,7 @@ public sealed partial class ChatUIController : UIController
 
     public void Repopulate()
     {
+        HideAnnouncement(); // Pirate: deletes and replay seeks invalidate the current overlay.
         foreach (var chat in _chats)
         {
             chat.Repopulate();

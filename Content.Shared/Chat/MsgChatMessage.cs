@@ -36,6 +36,7 @@ namespace Content.Shared.Chat
         public int? SenderKey;
 
         public bool HideChat;
+        public bool IsAnnouncement; // Pirate: distinguish station announcements from radio speech.
         public Color? MessageColorOverride;
         public string? AudioPath;
         public float AudioVolume;

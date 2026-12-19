@@ -3,3 +3,13 @@ pirate-chat-search-hint = Пошук у видимих каналах
 pirate-chat-search-close = Закрити пошук (Esc)
 pirate-chat-search-count = Збігів — { $count }
 pirate-chat-search-limit = Останні { $limit }
+
+pirate-chat-draft = Показувати чернетку й канал чату біля персонажа
+pirate-chat-announcement-hud = Дублювати оголошення станції на екрані
+pirate-chat-announcement-settings = Розташування й вигляд оголошень
+pirate-chat-announcement-drag = Перетягніть оголошення у зручне місце на зразку екрана.
+pirate-chat-announcement-x = Положення по горизонталі
+pirate-chat-announcement-y = Положення по вертикалі
+pirate-chat-announcement-size = Розмір шрифту оголошень
+pirate-chat-announcement-color = Колір тексту оголошень
+pirate-chat-announcement-example = На станції оголошено зелений код.
