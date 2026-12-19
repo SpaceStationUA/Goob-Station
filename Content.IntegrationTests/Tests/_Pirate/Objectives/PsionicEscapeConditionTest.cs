@@ -25,8 +25,8 @@ public sealed class PsionicEscapeConditionTest
             var initial = glimmer.Glimmer;
             var map = entities.System<SharedMapSystem>().CreateMap();
             var coords = new EntityCoordinates(map, Vector2.Zero);
-            var objective = entities.SpawnEntity("SpyPsionicEscapeObjective", MapCoordinates.Nullspace);
-            var body = entities.SpawnEntity("MobHuman", coords);
+            var objective = entities.Spawn("SpyPsionicEscapeObjective", MapCoordinates.Nullspace);
+            var body = entities.SpawnAttachedTo("MobHuman", coords);
             var minds = entities.System<SharedMindSystem>();
             var mind = minds.CreateMind(null);
             minds.TransferTo(mind.Owner, body, mind: mind.Comp);
@@ -46,7 +46,7 @@ public sealed class PsionicEscapeConditionTest
                 Assert.That(Progress(), Is.EqualTo(0.5f), "Glimmer alone cannot replace evacuation.");
                 glimmer.SetGlimmer(150, "objective test");
                 Assert.That(Progress(), Is.EqualTo(0.25f));
-                minds.TransferTo(mind.Owner, entities.SpawnEntity("MobHuman", coords), mind: mind.Comp);
+                minds.TransferTo(mind.Owner, entities.SpawnAttachedTo("MobHuman", coords), mind: mind.Comp);
                 Assert.That(Progress(), Is.Zero, "Psionic powers belong to the body.");
             }
             finally

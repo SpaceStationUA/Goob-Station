@@ -50,7 +50,7 @@ public sealed class WizardDuelTest
                 var point = transform.GetMapCoordinates(spawner.Item3);
                 Assert.That(points, Does.Contain(point));
                 Assert.That(seats.Add(point), Is.True, "Each duelist needs a separate place at the table.");
-                var wizard = em.SpawnEntity("MobHuman", point);
+                var wizard = em.Spawn("MobHuman", point);
                 var takeover = new AntagSelectLocationEvent(null, (rule, selection), wizard)
                 {
                     SpawnerPrototype = def.SpawnerPrototype,
@@ -78,11 +78,11 @@ public sealed class WizardDuelTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            var wizard = em.SpawnEntity("MobHuman", map.GridCoords);
+            var wizard = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             var minds = server.System<SharedMindSystem>();
             var mind = minds.CreateMind(null);
             minds.TransferTo(mind.Owner, wizard, mind: mind.Comp);
-            var objective = em.SpawnEntity("WizardDuelistMedallionObjective", MapCoordinates.Nullspace);
+            var objective = em.Spawn("WizardDuelistMedallionObjective", MapCoordinates.Nullspace);
             var assigned = new ObjectiveAssignedEvent(mind.Owner, mind.Comp);
             em.EventBus.RaiseLocalEvent(objective, ref assigned);
             Assert.That(assigned.Cancelled, Is.False);
@@ -94,9 +94,9 @@ public sealed class WizardDuelTest
                 return progress.Progress;
             }
 
-            var red = em.SpawnEntity("RedWizardDuelistMedallion", map.GridCoords);
-            var blue = em.SpawnEntity("BlueWizardDuelistMedallion", map.GridCoords);
-            var yellow = em.SpawnEntity("YellowWizardDuelistMedallion", map.GridCoords);
+            var red = em.SpawnAttachedTo("RedWizardDuelistMedallion", map.GridCoords);
+            var blue = em.SpawnAttachedTo("BlueWizardDuelistMedallion", map.GridCoords);
+            var yellow = em.SpawnAttachedTo("YellowWizardDuelistMedallion", map.GridCoords);
             var hands = server.System<SharedHandsSystem>();
             Assert.That(server.System<InventorySystem>().TryEquip(wizard, red, "neck", force: true), Is.True);
             Assert.That(Progress(), Is.EqualTo(1f / 3f));

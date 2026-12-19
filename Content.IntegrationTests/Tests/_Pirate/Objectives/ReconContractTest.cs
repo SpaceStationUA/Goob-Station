@@ -35,10 +35,10 @@ public sealed class ReconContractTest
         {
             var agent = SpawnAgent(entities, map.GridCoords);
             contracts = agent.Contracts;
-            var contract = entities.SpawnEntity("TraitorContractScanHypospray", MapCoordinates.Nullspace);
+            var contract = entities.Spawn("TraitorContractScanHypospray", MapCoordinates.Nullspace);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False, "The target does not exist.");
 
-            hypo = entities.SpawnEntity("Hypospray", map.GridCoords);
+            hypo = entities.SpawnAttachedTo("Hypospray", map.GridCoords);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.True);
             scanner = entities.GetComponent<ReconContractComponent>(contract).Tool!.Value;
             entities.GetComponent<ReconToolComponent>(scanner).ScanDuration = TimeSpan.FromSeconds(0.1);
@@ -52,7 +52,7 @@ public sealed class ReconContractTest
             }
 
             Assert.That(Scan(SpawnAgent(entities, map.GridCoords).Body, hypo), Is.False);
-            Assert.That(Scan(agent.Body, entities.SpawnEntity("HandTeleporter", map.GridCoords)), Is.False);
+            Assert.That(Scan(agent.Body, entities.SpawnAttachedTo("HandTeleporter", map.GridCoords)), Is.False);
             Assert.That(Scan(agent.Body, hypo), Is.True);
             Assert.That(reputation.TryCompleteContract(contracts, 0), Is.False, "Scanning takes time.");
         });
@@ -81,10 +81,10 @@ public sealed class ReconContractTest
             var (body, contracts) = SpawnAgent(entities, map.GridCoords);
             var other = SpawnAgent(entities, map.GridCoords);
             var reputation = server.System<ReputationSystem>();
-            var contract = entities.SpawnEntity("TraitorContractBugCMO", MapCoordinates.Nullspace);
-            entities.SpawnEntity("DefaultStationBeaconRDRoom", map.GridCoords);
+            var contract = entities.Spawn("TraitorContractBugCMO", MapCoordinates.Nullspace);
+            entities.SpawnAttachedTo("DefaultStationBeaconRDRoom", map.GridCoords);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False);
-            entities.SpawnEntity("DefaultStationBeaconCMORoom", office.GridCoords);
+            entities.SpawnAttachedTo("DefaultStationBeaconCMORoom", office.GridCoords);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False, "Unrelated maps are not eligible.");
             entities.EnsureComponent<CEZLinkedGridComponent>(map.Grid.Owner).PeerGrids[1] = office.Grid.Owner;
             entities.EnsureComponent<CEZLinkedGridComponent>(office.Grid.Owner).PeerGrids[0] = map.Grid.Owner;
@@ -92,7 +92,7 @@ public sealed class ReconContractTest
 
             var bug = entities.GetComponent<ReconContractComponent>(contract).Tool!.Value;
             Assert.That(server.System<SharedHandsSystem>().TryDrop(body, bug), Is.True);
-            var wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            var wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             var anchor = entities.GetComponent<AnchorableComponent>(bug);
             var anchoring = server.System<AnchorableSystem>();
             anchoring.AnchorEntity((bug, anchor), body, wrench);
@@ -114,7 +114,7 @@ public sealed class ReconContractTest
     private static (EntityUid Body, Entity<ContractsComponent> Contracts) SpawnAgent(
         IEntityManager entities, EntityCoordinates coords)
     {
-        var body = entities.SpawnEntity("MobHuman", coords);
+        var body = entities.SpawnAttachedTo("MobHuman", coords);
         var minds = entities.System<SharedMindSystem>();
         var mind = minds.CreateMind(null);
         minds.TransferTo(mind.Owner, body, mind: mind.Comp);

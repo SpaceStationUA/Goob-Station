@@ -30,19 +30,19 @@ public sealed class WoundPressureTest
             var em = server.EntMan;
             var pressure = server.System<WoundPressureSystem>();
             var hands = server.System<SharedHandsSystem>();
-            var user = em.SpawnEntity("MobHuman", map.GridCoords);
-            var target = self ? user : em.SpawnEntity("MobHuman", map.GridCoords);
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var target = self ? user : em.SpawnAttachedTo("MobHuman", map.GridCoords);
             Assert.That(pressure.TryApply(target, user), Is.False, "The patient is not bleeding.");
             Assert.That(server.System<SharedBloodstreamSystem>().TryModifyBleedAmount(target, 4), Is.True);
 
-            var first = em.SpawnEntity("Wrench", map.GridCoords);
-            var second = em.SpawnEntity("Wrench", map.GridCoords);
+            var first = em.SpawnAttachedTo("Wrench", map.GridCoords);
+            var second = em.SpawnAttachedTo("Wrench", map.GridCoords);
             Assert.That(hands.TryPickupAnyHand(user, first), Is.True);
             Assert.That(hands.TryPickupAnyHand(user, second), Is.True);
             Assert.That(pressure.TryApply(target, user), Is.False, "Do not drop held equipment.");
             Assert.That(hands.TryDrop(user, first), Is.True);
             Assert.That(pressure.TryApply(target, user), Is.True);
-            Assert.That(pressure.TryApply(target, em.SpawnEntity("MobHuman", map.GridCoords)), Is.False);
+            Assert.That(pressure.TryApply(target, em.SpawnAttachedTo("MobHuman", map.GridCoords)), Is.False);
             var hand = em.GetComponent<WoundPressureComponent>(target).HandItem;
             Assert.That(hands.IsHolding(user, hand), Is.True);
             var bleed = new BleedModifierEvent(4f, 0.5f);
@@ -70,8 +70,8 @@ public sealed class WoundPressureTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            var user = em.SpawnEntity("MobHuman", map.GridCoords);
-            var patient = em.SpawnEntity("MobHuman", map.GridCoords);
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var patient = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             var pulling = server.System<PullingSystem>();
             server.System<SharedBloodstreamSystem>().TryModifyBleedAmount(patient, 4);
             Assert.That(server.System<WoundPressureSystem>().TryApply(patient, user), Is.True);
@@ -104,8 +104,8 @@ public sealed class WoundPressureTest
             var em = server.EntMan;
             var respiration = server.System<RespiratorSystem>();
             var state = server.System<MobStateSystem>();
-            var patient = em.SpawnEntity("MobExperiment", map.GridCoords);
-            var rescuer = em.SpawnEntity("MobHuman", map.GridCoords);
+            var patient = em.SpawnAttachedTo("MobExperiment", map.GridCoords);
+            var rescuer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             var lungs = em.GetComponent<RespiratorComponent>(patient);
             var normal = respiration.GetBreathVolume((patient, lungs));
 
