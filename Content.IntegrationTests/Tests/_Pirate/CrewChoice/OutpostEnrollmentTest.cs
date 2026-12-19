@@ -122,17 +122,18 @@ public sealed class OutpostEnrollmentTest
 
             var rule = em.Spawn("SyndicateListeningOutpostSpawn", MapCoordinates.Nullspace);
             var def = em.GetComponent<AntagSelectionComponent>(rule).Definitions.Single();
-            var budget = em.EnsureComponent<SecretTPComponent>(rule);
-            em.EnsureComponent<ActiveGameRuleComponent>(rule);
-            budget.JobPoints["Passenger"] = 19;
-            budget.AntagPoints["SyndicateSpy"] = 10;
+            var scheduler = em.Spawn("SecretTP", MapCoordinates.Nullspace);
+            var budget = em.GetComponent<SecretTPComponent>(scheduler);
+            em.EnsureComponent<ActiveGameRuleComponent>(scheduler);
+            Assert.That(budget.AntagPoints["SyndicateSpy"], Is.EqualTo(1));
+            budget.JobPoints["Passenger"] = 1;
             var single = new PirateAntagAssignmentAttemptEvent(rule, pair.Player!, def);
             em.EventBus.RaiseLocalEvent(rule, ref single, true);
             Assert.That(single.Cancelled, Is.False);
             var team = new PirateAntagAssignmentAttemptEvent(rule, pair.Player!, def, RequiredSlots: 2);
             em.EventBus.RaiseLocalEvent(rule, ref team, true);
             Assert.That(team.Cancelled);
-            budget.JobPoints["Passenger"] = 20;
+            budget.JobPoints["Passenger"] = 2;
             team = new PirateAntagAssignmentAttemptEvent(rule, pair.Player!, def, RequiredSlots: 2);
             em.EventBus.RaiseLocalEvent(rule, ref team, true);
             Assert.That(team.Cancelled, Is.False);
