@@ -21,7 +21,6 @@ public sealed partial class AACWindow : FancyWindow
 {
     [Dependency] private readonly IPrototypeManager _prototype = default!;
     private readonly List<QuickPhrasePrototype> _phrases;
-    private readonly Dictionary<string, List<QuickPhrasePrototype>> _filteredPhrases = new();
     public event Action<List<ProtoId<QuickPhrasePrototype>>, ProtoId<RadioChannelPrototype>?>? PhraseButtonPressed;
     public event Action? Typing;
     public event Action? SubmitPressed;
@@ -38,7 +37,8 @@ public sealed partial class AACWindow : FancyWindow
     private readonly List<ProtoId<QuickPhrasePrototype>> _phraseBuffer = [];
     private readonly List<ProtoId<QuickPhrasePrototype>> _phraseSingle = [];
     private bool _phraseUiInitialized;
-    private (QuickPhrasePrototype Phrase, string Text)[] _searchIndex = [];
+    private readonly List<SearchGroup> _searchIndex = [];
+    private sealed record SearchGroup(Label Header, GridContainer Grid, List<(QuickPhrasePrototype Phrase, string Text, Button Button)> Entries);
     private QuickPhrasePrototype? _shortestMatch;
 
     public AACWindow()
@@ -71,10 +71,25 @@ public sealed partial class AACWindow : FancyWindow
             return;
 
         _phraseUiInitialized = true;
-        _searchIndex = _phrases.Select(phrase => (Phrase: phrase, Text: Loc.GetString(phrase.Text)))
-            .OrderBy(entry => Loc.GetString(entry.Phrase.Group), StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(entry => entry.Text, StringComparer.CurrentCultureIgnoreCase)
-            .ToArray();
+        // Keep the same buttons during typing, history navigation and clearing the query.
+        foreach (var group in _phrases.GroupBy(p => p.Group)
+                     .OrderBy(g => Loc.GetString(g.Key), StringComparer.CurrentCultureIgnoreCase))
+        {
+            var searchGroup = new SearchGroup(CreateHeaderForGroup(group.Key), CreateButtonContainer(), []);
+            foreach (var phrase in group.OrderBy(p => Loc.GetString(p.Text), StringComparer.CurrentCultureIgnoreCase))
+            {
+                var text = Loc.GetString(phrase.Text);
+                var button = CreatePhraseButton(text, phrase.StyleClass);
+                button.OnPressed += _ => OnPhraseButtonPressed(phrase);
+                searchGroup.Grid.AddChild(button);
+                searchGroup.Entries.Add((phrase, text, button));
+            }
+
+            SearchResults.AddChild(searchGroup.Header);
+            SearchResults.AddChild(searchGroup.Grid);
+            _searchIndex.Add(searchGroup);
+        }
+
         PopulateGui();
         FilterSearch(null);
     }
@@ -122,38 +137,28 @@ public sealed partial class AACWindow : FancyWindow
 
     private void FilterSearch(LineEdit.LineEditEventArgs? obj)
     {
-        SearchResults.RemoveAllChildren();
-        _filteredPhrases.Clear();
-
         _shortestMatch = null;
         var shortestLength = int.MaxValue;
         var query = SearchBar.Text.Trim();
-        foreach (var (phrase, text) in _searchIndex)
+        foreach (var group in _searchIndex)
         {
-            if (query.Length > 0)
+            var any = false;
+            foreach (var (phrase, text, button) in group.Entries)
             {
-                if (!text.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+                button.Visible = text.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+                if (!button.Visible)
                     continue;
 
-                if (text.Length < shortestLength)
+                any = true;
+                if (query.Length > 0 && text.Length < shortestLength)
                 {
                     _shortestMatch = phrase;
                     shortestLength = text.Length;
                 }
             }
 
-            if (_filteredPhrases.TryGetValue(phrase.Group, out var group))
-            {
-                group.Add(phrase);
-            }
-            else
-            {
-                _filteredPhrases.Add(phrase.Group, new List<QuickPhrasePrototype> { phrase });
-            }
+            group.Header.Visible = group.Grid.Visible = any;
         }
-
-        var boxContainer = CreateBoxContainerForTab(_filteredPhrases);
-        SearchResults.AddChild(boxContainer);
     }
 
     private void PopulateGui()
