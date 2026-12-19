@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Pirate.Server.SecretTP.Components;
+using Content.Server._Pirate.Antag;
 using Content.Server._Pirate.CrewChoice;
 using Content.Server._Pirate.ListeningPost.Components;
 using Content.Server._Pirate.ListeningPost.Systems;
@@ -11,9 +13,11 @@ using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.StationEvents.Components;
 using Content.Shared._Pirate.CrewChoice;
+using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Players;
+using Content.Shared.Roles;
 using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -94,6 +98,45 @@ public sealed class OutpostEnrollmentTest
                 Assert.That(system.RecordTransmission((spy, agent), source));
                 Assert.That(system.RecordTransmission((spy, agent), source), Is.False);
             }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task SecretBudgetMustCoverBothAgentsBeforeLoadingThePost()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true, InLobby = true, Dirty = true,
+        });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var body = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var minds = em.System<SharedMindSystem>();
+            var mind = minds.CreateMind(null);
+            minds.TransferTo(mind.Owner, body, mind: mind.Comp);
+            em.System<SharedRoleSystem>().MindAddJobRole(mind.Owner, silent: true, jobPrototype: "Passenger");
+
+            var rule = em.Spawn("SyndicateListeningOutpostSpawn", MapCoordinates.Nullspace);
+            var def = em.GetComponent<AntagSelectionComponent>(rule).Definitions.Single();
+            var budget = em.EnsureComponent<SecretTPComponent>(rule);
+            em.EnsureComponent<ActiveGameRuleComponent>(rule);
+            budget.JobPoints["Passenger"] = 19;
+            budget.AntagPoints["SyndicateSpy"] = 10;
+            var single = new PirateAntagAssignmentAttemptEvent(rule, pair.Player!, def);
+            em.EventBus.RaiseLocalEvent(rule, ref single, true);
+            Assert.That(single.Cancelled, Is.False);
+            var team = new PirateAntagAssignmentAttemptEvent(rule, pair.Player!, def, RequiredSlots: 2);
+            em.EventBus.RaiseLocalEvent(rule, ref team, true);
+            Assert.That(team.Cancelled);
+            budget.JobPoints["Passenger"] = 20;
+            team = new PirateAntagAssignmentAttemptEvent(rule, pair.Player!, def, RequiredSlots: 2);
+            em.EventBus.RaiseLocalEvent(rule, ref team, true);
+            Assert.That(team.Cancelled, Is.False);
+            Assert.That(em.GetComponent<OutpostEnrollmentComponent>(rule).Grid, Is.Null);
         });
         await pair.CleanReturnAsync();
     }
