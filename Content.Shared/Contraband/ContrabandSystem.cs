@@ -54,7 +54,7 @@ public sealed class ContrabandSystem : EntitySystem
             return;
 
         // Pirate: only detector glasses add the colored tier to the ordinary legal details.
-        var ev = new GetContrabandDetailsEvent();
+        var ev = new GetContrabandDetailsEvent { Item = component.Owner };
         RaiseLocalEvent(args.User, ref ev);
         if (_contrabandExamineOnlyInHudEnabled && !ev.CanShowContraband)
             return;

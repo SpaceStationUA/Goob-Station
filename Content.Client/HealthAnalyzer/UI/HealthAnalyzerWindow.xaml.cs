@@ -134,6 +134,10 @@ namespace Content.Client.HealthAnalyzer.UI
         {
             if (_target is null)
             {
+                // Pirate: clear the last patient's diagnostics when the target disappears.
+                DecayHeading.Visible = DecayLabel.Visible = false;
+                BatteryHeading.Visible = BatteryReading.Visible = false;
+                RobotHeading.Visible = RobotReading.Visible = false;
                 NoPatientDataText.Visible = true;
                 return false;
             }

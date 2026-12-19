@@ -78,7 +78,7 @@ public sealed class ContrabandDetectorTest
             var em = server.EntMan;
             var inventory = server.System<InventorySystem>();
             var officer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var ev = new GetContrabandDetailsEvent();
+            var ev = new GetContrabandDetailsEvent { Item = em.SpawnAttachedTo("WeaponPistolViper", map.GridCoords) };
             em.EventBus.RaiseLocalEvent(officer, ref ev);
             Assert.That(ev.Detector, Is.False);
             var glasses = em.SpawnAttachedTo("ClothingEyesGlassesSecurityContraDetect", map.GridCoords);
@@ -89,6 +89,12 @@ public sealed class ContrabandDetectorTest
             var wearer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             var hat = em.SpawnAttachedTo("ClothingHeadHatChameleon", map.GridCoords);
             Assert.That(inventory.TryEquip(wearer, hat, "head", force: true), Is.True);
+            ev = new GetContrabandDetailsEvent { Item = hat };
+            em.EventBus.RaiseLocalEvent(officer, ref ev);
+            Assert.That(ev.Detector, Is.False);
+            ev = new GetContrabandDetailsEvent { Item = em.SpawnAttachedTo("Shiv", map.GridCoords) };
+            em.EventBus.RaiseLocalEvent(officer, ref ev);
+            Assert.That(ev.Detector, Is.False);
             Assert.That(server.System<ContrabandIconsSystem>().GetGrade(wearer), Is.EqualTo(DetectorGrade.None));
         });
         await pair.CleanReturnAsync();

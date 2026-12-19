@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Goobstation.Shared.GPS;
 using Content.Goobstation.Shared.GPS.Components;
+using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared._Pirate.GPS;
 using Content.Pirate.Server.GPS;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Trigger;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 
@@ -50,9 +56,47 @@ public sealed class GpsPartnerTest
             transform.SetMapCoordinates(partner, map.MapCoords);
             Assert.That(system.TrySend(a, miner, false), Is.True);
             Assert.That(system.TrySend(a, miner, false), Is.False);
-            Assert.That(system.TrySend(a, miner, true), Is.True);
+            var implant = em.SpawnAttachedTo("DeathRattleLavalandImplant", map.GridCoords);
+            server.System<MobStateSystem>().ChangeMobState(miner, MobState.Critical);
+            var trigger = new TriggerEvent(miner);
+            em.EventBus.RaiseLocalEvent(implant, ref trigger);
+            Assert.That(trigger.Handled, Is.True);
+            Assert.That(em.GetComponent<GpsPartnerCooldownComponent>(a.Owner).NextAutomatic, Is.GreaterThan(server.Timing.CurTime));
             Assert.That(system.TrySend(a, miner, true), Is.False);
         });
         await pair.CleanReturnAsync();
+    }
+}
+
+public sealed class GpsPartnerInterfaceTest : InteractionTest
+{
+    [Test]
+    public async Task ManualButtonHonorsCooldownAndNeverTurnsOnPublicDistress()
+    {
+        var sender = await PlaceInHands("HandheldGPSBasic");
+        NetEntity partnerGps = default;
+        await Server.WaitAssertion(() =>
+        {
+            var coords = SEntMan.GetCoordinates(PlayerCoords);
+            var partner = SEntMan.SpawnAttachedTo("MobHuman", coords);
+            var receiver = SEntMan.SpawnAttachedTo("HandheldGPSBasic", coords);
+            var containers = Server.System<SharedContainerSystem>();
+            Assert.That(containers.Insert(receiver, containers.EnsureContainer<ContainerSlot>(partner, "test-receiver")), Is.True);
+            var gps = SEntMan.GetComponent<GPSComponent>(receiver);
+            gps.TrackedEntity = sender;
+            gps.Enabled = true;
+            partnerGps = SEntMan.GetNetEntity(receiver);
+        });
+        await UseInHand();
+        await RunTicks(15);
+        await SendBui(GpsUiKey.Key, new GpsSetEnabledMessage(true), sender);
+        await SendBui(GpsUiKey.Key, new GpsSetTrackedEntityMessage(partnerGps), sender);
+        await SendBui(GpsUiKey.Key, new GpsPartnerSosMessage(), sender);
+        var cooldown = SEntMan.GetComponent<GpsPartnerCooldownComponent>(ToServer(sender));
+        var next = cooldown.NextManual;
+        Assert.That(next, Is.GreaterThan(Server.Timing.CurTime));
+        await SendBui(GpsUiKey.Key, new GpsPartnerSosMessage(), sender);
+        Assert.That(cooldown.NextManual, Is.EqualTo(next));
+        Assert.That(SEntMan.GetComponent<GPSComponent>(ToServer(sender)).InDistress, Is.False);
     }
 }

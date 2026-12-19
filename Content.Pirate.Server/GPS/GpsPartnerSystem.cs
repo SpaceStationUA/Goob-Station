@@ -8,7 +8,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
-using Content.Shared.Trigger;
+using Content.Server._Pirate.Trigger;
 using Content.Shared.Trigger.Components.Effects;
 using Robust.Server.Audio;
 using Robust.Shared.Audio;
@@ -43,7 +43,7 @@ public sealed class GpsPartnerSystem : EntitySystem
     {
         base.Initialize();
         Subs.BuiEvents<GPSComponent>(GpsUiKey.Key, subs => subs.Event<GpsPartnerSosMessage>(OnManual));
-        SubscribeLocalEvent<RattleOnTriggerComponent, TriggerEvent>(OnRattle);
+        SubscribeLocalEvent<RattleOnTriggerComponent, PartnerRattleEvent>(OnRattle);
     }
 
     private void OnManual(Entity<GPSComponent> gps, ref GpsPartnerSosMessage args)
@@ -55,13 +55,9 @@ public sealed class GpsPartnerSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString(sent ? "gps-partner-sent" : "gps-partner-unavailable"), args.Actor, args.Actor);
     }
 
-    private void OnRattle(Entity<RattleOnTriggerComponent> implant, ref TriggerEvent args)
+    private void OnRattle(Entity<RattleOnTriggerComponent> implant, ref PartnerRattleEvent args)
     {
-        if (!implant.Comp.RelayToStationWhenOffStation || !implant.Comp.TargetUser
-            || args.User is not { } patient || (args.Key != null && !implant.Comp.KeysIn.Contains(args.Key))
-            || (!_mobs.IsCritical(patient) && !_mobs.IsDead(patient)))
-            return;
-
+        var patient = args.Patient;
         var devices = EntityQueryEnumerator<GPSComponent>();
         while (devices.MoveNext(out var uid, out var gps))
         {

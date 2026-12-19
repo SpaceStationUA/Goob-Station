@@ -48,15 +48,24 @@ public abstract partial class SharedContrabandIconsSystem : EntitySystem
         SubscribeLocalEvent<IdCardComponent, HandDeselectedEvent>((_, _, ev) => QueueScan(ev.User));
         SubscribeLocalEvent<PdaComponent, HandSelectedEvent>((_, _, ev) => QueueScan(ev.User));
         SubscribeLocalEvent<PdaComponent, HandDeselectedEvent>((_, _, ev) => QueueScan(ev.User));
-        SubscribeLocalEvent<PdaComponent, EntInsertedIntoContainerMessage>((uid, _, _) => QueueScan(Transform(uid).ParentUid));
-        SubscribeLocalEvent<PdaComponent, EntRemovedFromContainerMessage>((uid, _, _) => QueueScan(Transform(uid).ParentUid));
+        SubscribeLocalEvent<IdCardComponent, EntGotInsertedIntoContainerMessage>((_, _, ev) => OnIdChanged(ev.Container.Owner));
+        SubscribeLocalEvent<IdCardComponent, EntGotRemovedFromContainerMessage>((_, _, ev) => OnIdChanged(ev.Container.Owner));
         SubscribeLocalEvent<ChameleonDisguisedComponent, ComponentStartup>((uid, _, _) => QueueScan(uid));
         SubscribeLocalEvent<ChameleonDisguisedComponent, ComponentShutdown>((uid, _, _) => QueueScan(uid));
     }
 
+    private void OnIdChanged(EntityUid holder)
+    {
+        if (HasComp<PdaComponent>(holder))
+            QueueScan(Transform(holder).ParentUid);
+    }
+
+    private bool IsDisguised(EntityUid item) =>
+        HasComp<ChameleonClothingComponent>(item) || HasComp<ChameleonDisguiseComponent>(item);
+
     private void OnDetails(Entity<ShowContrabandIconsComponent> ent, ref GetContrabandDetailsEvent args)
     {
-        if (_isEnabled)
+        if (_isEnabled && args.Item is { } item && !IsDisguised(item) && _detectorSystem.IsContraband(item))
             args.CanShowContraband = args.Detector = true;
     }
 
@@ -105,7 +114,7 @@ public abstract partial class SharedContrabandIconsSystem : EntitySystem
         var grade = DetectorGrade.None;
         foreach (var item in _detectorSystem.FindContraband(wearer, false, VisibleSlots))
         {
-            if (item == wearer || HasComp<ChameleonClothingComponent>(item) || HasComp<ChameleonDisguiseComponent>(item))
+            if (item == wearer || IsDisguised(item))
                 continue;
             var next = DetectorGrades.Grade(Comp<ContrabandComponent>(item).Severity);
             if (next > grade)
