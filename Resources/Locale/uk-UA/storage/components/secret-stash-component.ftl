@@ -3,7 +3,7 @@
 comp-secret-stash-secret-part-name = { THE($item) }
 comp-secret-stash-action-hide-success = Ви сховали { THE($item) } у схованці «{ $stashname }».
 comp-secret-stash-action-hide-container-not-empty = Тут щось вже є?!
-comp-secret-stash-action-hide-item-too-big = { THE($item) } занадто велике щоб поміститися у {$stash}!
+comp-secret-stash-action-hide-item-too-big = У схованці «{ $stashname }» замало місця для предмета «{ THE($item) }»!
 comp-secret-stash-action-get-item-found-something = У схованці «{ $stashname }» щось було!
 secret-stash-part-plant = рослина
 secret-stash-part-toilet = туалетний бачок

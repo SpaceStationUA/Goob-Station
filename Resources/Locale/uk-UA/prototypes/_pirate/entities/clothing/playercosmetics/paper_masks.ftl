@@ -1,3 +1,5 @@
+ent-PaperMaskBlank = заготовка паперової маски
+    .desc = Розмалюйте її крейдою, а потім виріжте маску ножем.
 ent-ClothingMaskPaperBlack = паперова маска кажана
     .desc = Кажан із чорними крилами, вирізаний з паперу.
 ent-ClothingMaskPaperBlue = паперова маска квітки

@@ -61,6 +61,10 @@ public sealed partial class ChangelingRuleSystem : GameRuleSystem<ChangelingRule
         if (!_mind.TryGetMind(target, out var mindId, out var mind))
             return false;
 
+        // Pirate: a second selection must not grant the role or its starting points again.
+        if (_role.MindHasRole<ChangelingRoleComponent>(mindId))
+            return false;
+
         _role.MindAddRole(mindId, mindRole.Id, mind, true);
 
         // briefing
@@ -87,7 +91,7 @@ public sealed partial class ChangelingRuleSystem : GameRuleSystem<ChangelingRule
         foreach (var category in rule.StoreCategories)
             store.Categories.Add(category);
         store.CurrencyWhitelist.Add(Currency);
-        store.Balance.Add(Currency, StartingCurrency);
+        store.Balance.TryAdd(Currency, StartingCurrency); // Pirate: preserve an existing balance.
         store.Tree = rule.StoreTree;
 
         rule.ChangelingMinds.Add(mindId);

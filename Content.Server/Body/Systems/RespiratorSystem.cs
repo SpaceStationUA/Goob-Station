@@ -52,6 +52,7 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
     [Dependency] private readonly ConsciousnessSystem _consciousness = default!; // Shitmed Change
 
     private static readonly ProtoId<MetabolismGroupPrototype> GasId = new("Gas");
+    private readonly List<Entity<RespiratorComponent>> _dueRespirators = new(); // Pirate
 
     public override void Initialize()
     {
@@ -79,10 +80,18 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
     {
         base.Update(frameTime);
 
+        // Pirate: breathing and damage events can change the set of bodies during the tick.
+        _dueRespirators.Clear();
         var query = EntityQueryEnumerator<RespiratorComponent, BodyComponent>();
-        while (query.MoveNext(out var uid, out var respirator, out var body))
+        while (query.MoveNext(out var uid, out var respirator, out _))
         {
-            if (_gameTiming.CurTime < respirator.NextUpdate)
+            if (_gameTiming.CurTime >= respirator.NextUpdate)
+                _dueRespirators.Add((uid, respirator));
+        }
+
+        foreach (var (uid, respirator) in _dueRespirators)
+        {
+            if (respirator.Deleted || !HasComp<BodyComponent>(uid))
                 continue;
 
             respirator.NextUpdate += respirator.AdjustedUpdateInterval;
