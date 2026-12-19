@@ -108,7 +108,7 @@ public sealed class ReconContractSystem : EntitySystem
         return (objective, job);
     }
 
-    private void OnInteract(Entity<StealTargetComponent> target, InteractUsingEvent args)
+    private void OnInteract(Entity<StealTargetComponent> target, ref InteractUsingEvent args)
     {
         if (args.Handled || !TryComp<ReconToolComponent>(args.Used, out var tool) ||
             GetActiveJob((args.Used, tool), args.User) is not { } job ||
@@ -141,7 +141,7 @@ public sealed class ReconContractSystem : EntitySystem
         QueueDel(tool.Owner);
     }
 
-    private void OnAnchor(Entity<ReconToolComponent> tool, UserAnchoredEvent args)
+    private void OnAnchor(Entity<ReconToolComponent> tool, ref UserAnchoredEvent args)
     {
         if (GetActiveJob(tool, args.User) is not { } job || job.Comp.Office is not { } office)
             return;

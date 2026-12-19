@@ -88,7 +88,7 @@ public sealed class WoundPressureSystem : EntitySystem
             args.BleedAmount *= 0.5f;
     }
 
-    private void OnReleased(Entity<WoundPressureComponent> patient, VirtualItemDeletedEvent args)
+    private void OnReleased(Entity<WoundPressureComponent> patient, ref VirtualItemDeletedEvent args)
     {
         if (args.VirtualItem == patient.Comp.HandItem)
             RemComp<WoundPressureComponent>(patient);
