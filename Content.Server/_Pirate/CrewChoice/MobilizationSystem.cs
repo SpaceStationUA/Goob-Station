@@ -46,12 +46,17 @@ public sealed class MobilizationSystem : StationEventSystem<MobilizationRuleComp
     [Dependency] private readonly RoundEndSystem _end = default!;
     [Dependency] private readonly IConfigurationManager _config = default!;
     private readonly HashSet<EntityUid> _destroyed = new();
+    private readonly HashSet<EntityUid> _mobilized = new();
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<MobilizationConditionComponent, ObjectiveGetProgressEvent>(OnProgress);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _destroyed.Clear());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+        {
+            _destroyed.Clear();
+            _mobilized.Clear();
+        });
         SubscribeLocalEvent<NukeExplodedEvent>(ev =>
         {
             if (ev.OwningStation is { } station)
@@ -62,14 +67,20 @@ public sealed class MobilizationSystem : StationEventSystem<MobilizationRuleComp
     internal static bool MetQuota(int evacuated, int survivors) =>
         survivors > 0 && evacuated <= survivors && 10L * evacuated > 9L * survivors;
 
+    // Only a minority should stay behind, including on small shifts.
+    internal static int DeserterLimit(int eligible, int rolled) =>
+        Math.Min((eligible + 1) / 3, rolled);
+
     internal static bool Habitable(GasMixture? air) =>
         air is { Pressure: >= 80 and <= 140, Temperature: >= 273 and <= 318, TotalMoles: > 0 } &&
-        air.GetMoles(Gas.Oxygen) * air.Pressure / air.TotalMoles >= 16;
+        air.GetMoles(Gas.Oxygen) * air.Pressure / air.TotalMoles >= 16 &&
+        (air.TotalMoles - air.GetMoles(Gas.Nitrogen) - air.GetMoles(Gas.Oxygen) -
+         air.GetMoles(Gas.WaterVapor)) / air.TotalMoles < 0.001f;
 
     private bool CanStart(EntityUid station)
     {
         return GameTicker.RunLevel == GameRunLevel.InRound && !_destroyed.Contains(station) &&
-               !_end.IsRoundEndRequested() && !_shuttle.EmergencyShuttleArrived && !_shuttle.ShuttlesLeft &&
+               !_mobilized.Contains(station) && !_end.IsRoundEndRequested() && !_shuttle.EmergencyShuttleArrived && !_shuttle.ShuttlesLeft &&
                _config.GetCVar(CCVars.EmergencyShuttleEnabled) && HasComp<StationDataComponent>(station) &&
                StationSystem.GetLargestGrid((station, null)) != null &&
                TryComp<StationEmergencyShuttleComponent>(station, out var evac) &&
@@ -94,7 +105,7 @@ public sealed class MobilizationSystem : StationEventSystem<MobilizationRuleComp
         while (query.MoveNext(out var id, out var crew, out var mind))
         {
             if (crew.Job != "Captain" || mind.OwnedEntity is not { } body || !CanStart(crew.Station) ||
-                !_tasks.Eligible(id, body, crew.Station) || Candidates(crew.Station).Count == 0)
+                !_tasks.Eligible(id, body, crew.Station) || Candidates(crew.Station).Count < 2)
                 continue;
 
             var captain = id;
@@ -137,12 +148,13 @@ public sealed class MobilizationSystem : StationEventSystem<MobilizationRuleComp
             return;
 
         var team = Candidates(station);
-        if (team.Count == 0 || !_mind.TryAddObjective(captain, Comp<MindComponent>(captain), "RRCardWar"))
+        if (team.Count < 2 || !_mind.TryAddObjective(captain, Comp<MindComponent>(captain), "RRCardWar"))
             return;
 
+        _mobilized.Add(station);
         rule.Confirmed = true;
         RobustRandom.Shuffle(team);
-        foreach (var member in team.Take(RobustRandom.Next(5, 31)))
+        foreach (var member in team.Take(DeserterLimit(team.Count, RobustRandom.Next(5, 31))))
         {
             if (!_mind.TryAddObjective(member.Owner, member.Comp, "RRCardWarDeserter"))
                 continue;

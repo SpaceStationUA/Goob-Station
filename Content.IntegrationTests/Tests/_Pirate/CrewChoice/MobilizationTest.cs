@@ -24,6 +24,15 @@ public sealed class MobilizationTest
         Assert.That(MobilizationSystem.MetQuota(escaped, alive), Is.EqualTo(success));
     }
 
+    [TestCase(1, 12, 0)]
+    [TestCase(2, 30, 1)]
+    [TestCase(5, 30, 2)]
+    [TestCase(61, 5, 5)]
+    public void SecretAssignmentsStayInTheMinority(int eligible, int rolled, int expected)
+    {
+        Assert.That(MobilizationSystem.DeserterLimit(eligible, rolled), Is.EqualTo(expected));
+    }
+
     [Test]
     public void ExcludesVacuumAndUnsafeAtmosphere()
     {
@@ -35,6 +44,9 @@ public sealed class MobilizationTest
         air.SetMoles(Gas.Nitrogen, 80);
         air.SetMoles(Gas.Oxygen, 21);
         Assert.That(MobilizationSystem.Habitable(air));
+        air.SetMoles(Gas.Plasma, 1);
+        Assert.That(MobilizationSystem.Habitable(air), Is.False);
+        air.SetMoles(Gas.Plasma, 0);
         air.Temperature = 350;
         Assert.That(MobilizationSystem.Habitable(air), Is.False);
     }

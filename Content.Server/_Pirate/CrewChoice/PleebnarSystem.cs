@@ -31,6 +31,9 @@ public sealed class PleebnarSystem : EntitySystem
     private static readonly string[] Visions =
     [
         "pleebnar-flowers", "pleebnar-fear", "pleebnar-sandwich", "pleebnar-clown",
+        "pleebnar-life", "pleebnar-monolith", "pleebnar-pyramid", "pleebnar-plans",
+        "pleebnar-eggs", "pleebnar-worms", "pleebnar-face", "pleebnar-child",
+        "pleebnar-universe", "pleebnar-jester", "pleebnar-pig", "pleebnar-skull",
         "pleebnar-animals", "pleebnar-ants", "pleebnar-meters", "pleebnar-organ",
     ];
 

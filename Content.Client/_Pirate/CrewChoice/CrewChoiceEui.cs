@@ -31,12 +31,26 @@ public sealed class CrewChoiceEui : BaseEui
             SeparationOverride = 6,
         };
         body.AddChild(new RichTextLabel { Text = choice.Description, SetWidth = 420 });
+        var options = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            SeparationOverride = 4,
+        };
+        if (choice.Choices.Length > 6)
+        {
+            var scroll = new ScrollContainer { SetHeight = 270, SetWidth = 440, HScrollEnabled = false };
+            scroll.AddChild(options);
+            body.AddChild(scroll);
+        }
+        else
+            body.AddChild(options);
+
         for (var i = 0; i < choice.Choices.Length; i++)
         {
             var index = i;
             var button = new Button { Text = choice.Choices[i], HorizontalExpand = true };
             button.OnPressed += _ => SendMessage(new SelectCrewChoice(index));
-            body.AddChild(button);
+            options.AddChild(button);
         }
 
         body.AddChild(new Countdown(choice.Deadline) { Modulate = Color.LightGray });
