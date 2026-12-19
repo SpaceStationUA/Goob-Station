@@ -7,6 +7,7 @@
     anchored: true
   - type: Physics
     bodyType: Static
+    canCollide: false
   - type: Appearance
   - type: Sprite
     drawdepth: Effects
