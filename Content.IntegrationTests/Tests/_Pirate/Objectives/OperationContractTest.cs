@@ -62,7 +62,11 @@ public sealed class OperationContractTest
             void AddCash(string id)
                 => Assert.That(containers.Insert(em.SpawnAttachedTo(id, map.GridCoords), storage), Is.True);
 
-            var contract = objectives.TryCreateObjective(contracts.Owner, mind, "TraitorContractFortune")!.Value;
+            // OnMapInit may already have rolled the unique offer. Reuse it instead of requesting a duplicate.
+            var offer = contracts.Comp.Offerings.FirstOrDefault(id => id is { } uid && em.HasComponent<FortuneConditionComponent>(uid))
+                ?? objectives.TryCreateObjective(contracts.Owner, mind, "TraitorContractFortune");
+            Assert.That(offer, Is.Not.Null);
+            var contract = offer!.Value;
             Change(5000, BankTransactionType.Salary);
             AddCash("SpaceCash5000");
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.True);
