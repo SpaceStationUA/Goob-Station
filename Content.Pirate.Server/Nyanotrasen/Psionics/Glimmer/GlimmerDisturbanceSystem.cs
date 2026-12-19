@@ -1,3 +1,4 @@
+using Content.Server._Pirate.StationEvents.Events;
 using Content.Server.Antag;
 using Content.Shared.Anomaly.Components;
 using Content.Shared.GameTicking.Components;
@@ -38,6 +39,18 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
         SubscribeLocalEvent<AnomalyCoreSpawnedEvent>(OnAnomalyCoreSpawned);
         SubscribeLocalEvent<AfterAntagEntitySelectedEvent>(OnAntagEntitySelected);
         SubscribeLocalEvent<AfterAntagSpawnerCreatedEvent>(OnAntagSpawnerCreated);
+        SubscribeLocalEvent<GameRuleStartedEvent>(OnRandomAnimationStarted, after: [typeof(RandomAnimationRule)]);
+    }
+
+    private void OnRandomAnimationStarted(ref GameRuleStartedEvent ev)
+    {
+        if (!TryComp<RandomAnimationRuleComponent>(ev.RuleEntity, out var animation) ||
+            !HasComp<GlimmerEventComponent>(ev.RuleEntity))
+            return;
+
+        // Picked-up and expired items leave the animation list before the disturbance is distributed.
+        foreach (var (item, _, _) in animation.Animated)
+            RegisterAffected(ev.RuleEntity, item);
     }
 
     private void OnAntagSpawnerCreated(ref AfterAntagSpawnerCreatedEvent ev)

@@ -14,6 +14,7 @@ using Content.Shared.Cloning;
 using Content.Shared.Cloning.Events;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
@@ -45,6 +46,7 @@ public sealed class CrewletOmenRule : StationEventSystem<CrewletOmenRuleComponen
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     private static readonly ProtoId<CloningSettingsPrototype> Settings = "Crewlet";
+    private static readonly ProtoId<SpeciesPrototype> Plasmaman = "Plasmaman";
 
     protected override void Started(EntityUid uid, CrewletOmenRuleComponent component,
         GameRuleComponent gameRule, GameRuleStartedEvent args)
@@ -56,9 +58,9 @@ public sealed class CrewletOmenRule : StationEventSystem<CrewletOmenRuleComponen
 
         var candidates = new List<EntityUid>();
         var query = EntityQueryEnumerator<ActorComponent, HumanoidAppearanceComponent, MobStateComponent>();
-        while (query.MoveNext(out var target, out _, out _, out var mobState))
+        while (query.MoveNext(out var target, out _, out var appearance, out var mobState))
         {
-            if (mobState.CurrentState != MobState.Alive || !IsEligible(target, station.Value))
+            if (mobState.CurrentState != MobState.Alive || !IsEligible(target, station.Value, appearance))
                 continue;
 
             var attempt = new CloningAttemptEvent(PrototypeManager.Index(Settings));
@@ -76,9 +78,11 @@ public sealed class CrewletOmenRule : StationEventSystem<CrewletOmenRuleComponen
         SpawnAttachedTo("CrewletOmenGlow", new EntityCoordinates(host, Vector2.Zero));
     }
 
-    private bool IsEligible(EntityUid target, EntityUid station)
+    private bool IsEligible(EntityUid target, EntityUid station, HumanoidAppearanceComponent appearance)
     {
-        return !HasComp<UncloneableComponent>(target)
+        // Crewlets spawn without protective gear, so a plasmaman would ignite in station air.
+        return appearance.Species != Plasmaman
+               && !HasComp<UncloneableComponent>(target)
                && !HasComp<HolographicCloneComponent>(target)
                && !HasComp<CrewletComponent>(target)
                && !HasComp<CrewletOwnerComponent>(target)
@@ -100,7 +104,8 @@ public sealed class CrewletOmenRule : StationEventSystem<CrewletOmenRuleComponen
 
         if (!TryComp<ActorComponent>(host, out var actor)
             || !TryComp<MobStateComponent>(host, out var state) || state.CurrentState != MobState.Alive
-            || !IsEligible(host, station))
+            || !TryComp<HumanoidAppearanceComponent>(host, out var appearance)
+            || !IsEligible(host, station, appearance))
         {
             component.Host = null;
             return;
@@ -118,8 +123,7 @@ public sealed class CrewletOmenRule : StationEventSystem<CrewletOmenRuleComponen
         }
 
         component.Host = null;
-        if (!TryComp<HumanoidAppearanceComponent>(host, out var appearance)
-            || !PrototypeManager.Resolve(appearance.Species, out var species))
+        if (!PrototypeManager.Resolve(appearance.Species, out var species))
             return;
 
         // Respect cloning blockers but copy appearance only. Pirate's full CloningEvent also

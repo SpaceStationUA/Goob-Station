@@ -19,6 +19,10 @@
     onAdd:
     - type: ArcaneInvisibility
 
+- type: startingGear
+  id: InvisiblePassengerGear
+  parent: [ PassengerGear, LimitedPassengerGear ]
+
 - type: entity
   parent: MobHuman
   id: MobInvisible
@@ -29,7 +33,7 @@
   - type: InvisibilityHeart
   - type: Loadout
     prototypes:
-    - PassengerGear
+    - InvisiblePassengerGear
 
 - type: entity
   id: InvisibleSpawner

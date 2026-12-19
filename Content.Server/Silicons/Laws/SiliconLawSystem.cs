@@ -142,11 +142,18 @@ public sealed class SiliconLawSystem : SharedSiliconLawSystem
 
     private void OnBoundUIOpened(EntityUid uid, SiliconLawBoundComponent component, BoundUIOpenedEvent args)
     {
+        // Pirate: only send laws when the laws window itself opens.
+        if (args.UiKey is SiliconLawsUiKey.Key)
+            UpdateLawsUi(uid, component);
+    }
+
+    private void UpdateLawsUi(EntityUid uid, SiliconLawBoundComponent component)
+    {
         TryComp(uid, out IntrinsicRadioTransmitterComponent? intrinsicRadio);
         var radioChannels = intrinsicRadio?.Channels;
 
-        var state = new SiliconLawBuiState(GetLaws(uid).Laws, radioChannels);
-        _userInterface.SetUiState(args.Entity, SiliconLawsUiKey.Key, state);
+        var state = new SiliconLawBuiState(GetLaws(uid, component).Laws, radioChannels);
+        _userInterface.SetUiState(uid, SiliconLawsUiKey.Key, state);
     }
 
     private void OnPlayerSpawnComplete(EntityUid uid, SiliconLawBoundComponent component, PlayerSpawnCompleteEvent args)
@@ -292,6 +299,10 @@ public sealed class SiliconLawSystem : SharedSiliconLawSystem
     public override void NotifyLawsChanged(EntityUid uid, SoundSpecifier? cue = null)
     {
         base.NotifyLawsChanged(uid, cue);
+
+        // Pirate: SetLaws replaces the list held by an open laws window.
+        if (_userInterface.IsUiOpen(uid, SiliconLawsUiKey.Key) && TryComp<SiliconLawBoundComponent>(uid, out var bound))
+            UpdateLawsUi(uid, bound);
 
         if (!TryComp<ActorComponent>(uid, out var actor))
             return;

@@ -2,16 +2,22 @@
 
 using System.Linq;
 using Content.Goobstation.Server.StationEvents.Components;
+using Content.Server._Pirate.StationEvents;
 using Content.Server._Pirate.StationEvents.Events;
 using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles.Events;
+using Content.Server.Mind;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
 using Content.Server.Storage.EntitySystems;
+using Content.Shared._Pirate.CCVars;
 using Content.Shared._Pirate.InvisiblePassenger;
 using Content.Shared.EntityTable;
 using Content.Shared.Ghost.Roles.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Inventory;
+using Content.Shared.Psionics.Glimmer;
 using Content.Shared.Station.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -100,6 +106,7 @@ public sealed partial class CrewFeatureTest
             Assert.That(selected, Does.Not.Contain(grenade));
             Assert.That(selected, Does.Not.Contain(modular));
             Assert.That(selected, Does.Not.Contain(pen));
+            Assert.That(em.GetComponent<GlimmerEventAffectedComponent>(rule).Entities, Is.EquivalentTo(selected));
             var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, toy), Is.True);
         });
@@ -108,7 +115,37 @@ public sealed partial class CrewFeatureTest
         {
             var animated = server.EntMan.GetComponent<RandomAnimationRuleComponent>(rule).Animated;
             Assert.That(animated.Select(a => a.Item), Does.Not.Contain(toy));
-            server.System<GameTicker>().EndGameRule(rule);
+            server.System<GlimmerSystem>().SetGlimmer(500, "animated items test");
+            Assert.That(server.System<GameTicker>().EndGameRule(rule), Is.True);
+            Assert.That(server.System<GlimmerDisturbanceSystem>().TryGetDisturbance(toy, out var amount), Is.True);
+            Assert.That(amount, Is.Negative);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("MobHuman", true)]
+    [TestCase("MobPlasmaman", false)]
+    public async Task CrewletOmenSkipsHostsThatIgniteWithoutProtectiveGear(string prototype, bool eligible)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            server.CfgMan.SetCVar(PirateVars.EventsDelayOverride, 0f);
+            var station = em.SpawnAttachedTo(null, map.GridCoords);
+            em.EnsureComponent<StationDataComponent>(station);
+            em.EnsureComponent<StationEventEligibleComponent>(station);
+            server.System<StationSystem>().AddGridToStation(station, map.Grid.Owner);
+            var host = em.SpawnAttachedTo(prototype, map.GridCoords);
+            server.System<MindSystem>().ControlMob(pair.Player!.UserId, host);
+
+            var ticker = server.System<GameTicker>();
+            Assert.That(ticker.StartGameRule("CrewletOmen", out var rule), Is.True);
+            var selected = em.GetComponent<CrewletOmenRuleComponent>(rule).Host;
+            Assert.That(selected, Is.EqualTo(eligible ? host : (EntityUid?) null));
+            ticker.EndGameRule(rule);
         });
         await pair.CleanReturnAsync();
     }
@@ -129,6 +166,9 @@ public sealed partial class CrewFeatureTest
             Assert.That(em.HasComponent<ArcaneInvisibilityComponent>(passenger), Is.False);
             em.EventBus.RaiseLocalEvent(passenger, new GhostRoleSpawnerUsedEvent(spawner, passenger), true);
             Assert.That(em.HasComponent<ArcaneInvisibilityComponent>(passenger), Is.True);
+            var inventory = server.System<InventorySystem>();
+            foreach (var slot in new[] { "jumpsuit", "shoes", "id", "ears" })
+                Assert.That(inventory.TryGetSlotEntity(passenger, slot, out _), Is.True, slot);
         });
         await pair.CleanReturnAsync();
     }
