@@ -71,7 +71,9 @@ public readonly partial record struct CargoBountyItemEntry()
     [DataField]
     public EntityWhitelist? Blacklist { get; init; } = null;
 
-    // todo: implement some kind of simple generic condition system
+    // Pirate: livestock orders require live animals without a player mind.
+    [DataField]
+    public bool RequireLivingNpc { get; init; }
 
     /// <summary>
     /// How much of the item must be present to satisfy the entry

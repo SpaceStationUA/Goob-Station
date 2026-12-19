@@ -1,0 +1,84 @@
+# Trauma Station 855662c6. Only live, unoccupied ranch animals count.
+- type: cargoBounty
+  id: BountyRanchingHen
+  reward: 4000
+  description: bounty-description-ranching-hen
+  entries:
+  - name: bounty-item-ranching-hen
+    amount: 1
+    requireLivingNpc: true
+    whitelist:
+      components: [RanchingEggLayer]
+
+- type: cargoBounty
+  id: BountyRanchingRooster
+  reward: 3000
+  description: bounty-description-ranching-rooster
+  entries:
+  - name: bounty-item-ranching-rooster
+    amount: 1
+    requireLivingNpc: true
+    whitelist:
+      components: [EggFertilizer]
+
+- type: cargoBounty
+  id: BountySlimeExtract
+  reward: 5000
+  description: bounty-description-slime-extract
+  entries:
+  - name: bounty-item-slime-extract
+    amount: 5
+    whitelist:
+      components: [SlimeExtract]
+
+# Starlight fbb8161b. Use Pirate's tier rewards instead of salvage tickets.
+- type: tag
+  id: RawXenoMeat
+
+- type: tag
+  id: SpaceBearHide
+
+- type: tag
+  id: DragonMeat
+
+- type: cargoBounty
+  id: BountySalvageRawXenoMeat
+  reward: 7500
+  description: bounty-description-salvage-raw-xeno-meat
+  group: SalvageJobTier1
+  sprite:
+    sprite: Objects/Consumable/Food/meat.rsi
+    state: xeno
+  entries:
+  - name: bounty-item-raw-xeno-meat
+    amount: 10
+    whitelist:
+      tags: [RawXenoMeat]
+
+- type: cargoBounty
+  id: BountySalvageSpaceBearHide
+  reward: 7500
+  description: bounty-description-salvage-space-bear-hide
+  group: SalvageJobTier1
+  sprite:
+    sprite: Objects/Materials/materials.rsi
+    state: bearpelt
+  entries:
+  - name: bounty-item-space-bear-hide
+    amount: 1
+    whitelist:
+      tags: [SpaceBearHide]
+
+- type: cargoBounty
+  id: BountySalvageDragon
+  reward: 20000
+  description: bounty-description-salvage-dragon
+  group: SalvageJobTier3
+  sprite:
+    sprite: Objects/Consumable/Food/meat.rsi
+    state: dragon
+  entries:
+  - name: bounty-item-dragon
+    amount: 2
+    whitelist:
+      tags: [DragonMeat]

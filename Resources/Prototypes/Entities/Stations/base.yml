@@ -175,11 +175,11 @@
       0:
         title: salvage-job-rank-title-0
         bountyGroup: SalvageJobTier1
-      3:
+      4: # Pirate: six first-tier jobs, two may be skipped
         title: salvage-job-rank-title-1
         bountyGroup: SalvageJobTier2
         unlockedMarket: SalvageJobReward2
-      6:
+      7: # Pirate: three more jobs unlock tier three
         title: salvage-job-rank-title-2
         bountyGroup: SalvageJobTier3
         unlockedMarket: SalvageJobReward3

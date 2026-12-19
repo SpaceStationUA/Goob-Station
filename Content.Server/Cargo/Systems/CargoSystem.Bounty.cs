@@ -11,6 +11,8 @@ using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Database;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Labels.EntitySystems;
+using Content.Shared.Mind;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.NameIdentifier;
 using Content.Shared.Paper;
 using Content.Shared.Stacks;
@@ -29,6 +31,10 @@ public sealed partial class CargoSystem
     [Dependency] private readonly ContainerSystem _container = default!;
     [Dependency] private readonly NameIdentifierSystem _nameIdentifier = default!;
     [Dependency] private readonly EntityWhitelistSystem _whitelistSys = default!;
+
+    // Pirate: livestock bounties
+    [Dependency] private readonly MobStateSystem _bountyMobState = default!;
+    [Dependency] private readonly SharedMindSystem _bountyMinds = default!;
 
     private static readonly ProtoId<NameIdentifierGroupPrototype> BountyNameIdentifierGroup = "Bounty";
 
@@ -322,6 +328,10 @@ public sealed partial class CargoSystem
     public bool IsValidBountyEntry(EntityUid entity, CargoBountyItemEntry entry)
     {
         if (!_whitelistSys.IsValid(entry.Whitelist, entity))
+            return false;
+
+        // Pirate: a critter matching a bounty bypasses the pallet's normal mob exclusion.
+        if (entry.RequireLivingNpc && (!_bountyMobState.IsAlive(entity) || _bountyMinds.TryGetMind(entity, out _, out _)))
             return false;
 
         if (entry.Blacklist != null && _whitelistSys.IsValid(entry.Blacklist, entity))
