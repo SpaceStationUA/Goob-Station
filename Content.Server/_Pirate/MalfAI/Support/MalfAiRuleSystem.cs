@@ -90,6 +90,12 @@ public sealed class MalfAiRuleSystem : GameRuleSystem<MalfAiRuleComponent>
         EnsureComp<Content.Shared._Pirate.MalfAI.MalfAiMarkerComponent>(aiEnt);
 
         var store = EnsureComp<Content.Shared.Store.Components.StoreComponent>(aiEnt);
+        // Standard AI programs cannot be bought with CPU or carried into a malfunction.
+        RemComp<Content.Shared._Pirate.StationAi.StationAiShopComponent>(aiEnt);
+        store.Categories.Remove("AiAbilities");
+        store.CurrencyWhitelist.Remove("AiMemory");
+        store.Balance.Remove("AiMemory");
+
         // Configure store minimal settings
         store.Name = "store-preset-name-malfai";
 
