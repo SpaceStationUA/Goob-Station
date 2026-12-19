@@ -7,6 +7,8 @@ using Content.Server._Pirate.Banking;
 using Content.Server._Pirate.Objectives.Operations;
 using Content.Server._Pirate.StationRadio;
 using Content.Server.Cargo.Components;
+using Content.Server.GameTicking.Rules;
+using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Objectives;
 using Content.Server.Shuttles.Components;
 using Content.Shared._Pirate.Banking;
@@ -19,6 +21,7 @@ using Content.Shared.DeviceLinking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.Roles;
+using Content.Shared.Roles.Components;
 using Content.Shared.Station.Components;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
@@ -71,6 +74,9 @@ public sealed class OperationContractTest
             Assert.That(Progress(), Is.Zero);
             AddCash("SpaceCash2500");
             Change(499, BankTransactionType.Salary);
+            Change(-250, BankTransactionType.Purchase);
+            Assert.That(Progress(), Is.LessThan(0.95f));
+            Change(250, BankTransactionType.Refund);
             Assert.That(Progress(), Is.GreaterThan(0.99f));
             Assert.That(reputation.TryCompleteContract(contracts, 0), Is.False);
             Change(1, BankTransactionType.Salary);
@@ -124,14 +130,14 @@ public sealed class OperationContractTest
         {
             var station = em.SpawnAttachedTo(null, map.GridCoords);
             em.EnsureComponent<StationMemberComponent>(map.Grid.Owner).Station = station;
-            em.EnsureComponent<StationBankAccountComponent>(station);
-            var (body, contracts) = SpawnAgent(em, map.GridCoords);
+            var (_, contracts) = SpawnAgent(em, map.GridCoords);
             var reputation = server.System<ReputationSystem>();
             var contract = em.Spawn("TraitorContractRadioTakeover", MapCoordinates.Nullspace);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False);
 
             var deck = em.SpawnAttachedTo(null, map.GridCoords);
             var player = em.EnsureComponent<VinylPlayerComponent>(deck);
+            player.AllowLocalPlayback = player.Standalone = true;
             var rig = em.SpawnAttachedTo(null, map.GridCoords);
             em.EnsureComponent<RadioRigComponent>(rig);
             var tx = em.SpawnAttachedTo(null, map.GridCoords);
@@ -145,6 +151,7 @@ public sealed class OperationContractTest
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False, "A disconnected deck cannot broadcast.");
             Assert.That(links.ToggleLink(null, deck, rig, "VinylPlayerPort", "StationRadioRigPort"), Is.True);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.True);
+            player.Standalone = false; // A linked turntable refreshes this flag on playback.
             var disc = em.GetComponent<FieldOperationComponent>(contract).Issued!.Value;
             var advert = em.GetComponent<ContractAdvertComponent>(disc);
 
@@ -181,7 +188,7 @@ public sealed class OperationContractTest
             var payouts = em.GetComponent<StationRadioPayoutsComponent>(station);
             Assert.That(payouts.LastAdvertPaid, Is.Null);
             Assert.That(payouts.AdsPaid, Is.Empty);
-            Assert.That(em.EntityExists(body), Is.True);
+            Assert.That(em.HasComponent<StationBankAccountComponent>(station), Is.False);
         });
         await pair.CleanReturnAsync();
     }
@@ -257,6 +264,8 @@ public sealed class OperationContractTest
             var contract = em.Spawn("TraitorContractTradeTakeover", MapCoordinates.Nullspace);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False);
             em.EnsureComponent<TradeStationComponent>(trade.Grid.Owner);
+            var member = em.EnsureComponent<StationMemberComponent>(trade.Grid.Owner);
+            member.Station = station;
             var target = trade.GridCoords.Offset(new Vector2(0.5f));
             em.SpawnAttachedTo("CargoPalletBuy", target);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False, "No cargo shuttle.");
@@ -264,6 +273,9 @@ public sealed class OperationContractTest
             em.EnsureComponent<ShuttleComponent>(map.Grid.Owner);
             Assert.That(objectives.TryCreateObjective(contracts.Owner, mind, "TraitorContractTradeTakeover"), Is.Null);
             reputation.GiveReputation(contracts, 20);
+            member.Station = em.SpawnAttachedTo(null, trade.GridCoords);
+            Assert.That(reputation.TryTakeContract(contracts, contract), Is.False, "Another station owns that outpost.");
+            member.Station = station;
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.True);
             item = em.GetComponent<FieldOperationComponent>(contract).Issued!.Value;
             beacon = em.GetComponent<TradeTakeoverBeaconComponent>(item);
@@ -323,8 +335,37 @@ public sealed class OperationContractTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task OnlyAgentsWithAnUplinkGetOneOptionalPromptInTheirBriefing(bool giveUplink)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var (body, mind) = SpawnTraitor(server.EntMan, map.GridCoords);
+            var rule = new TraitorRuleComponent { GiveUplink = giveUplink };
+            Assert.That(server.System<TraitorRuleSystem>().MakeTraitor(body, rule), Is.True);
+            Assert.That(server.System<SharedRoleSystem>().MindHasRole<TraitorRoleComponent>(mind, out var role), Is.True);
+            var briefing = server.EntMan.GetComponent<RoleBriefingComponent>(role!.Value.Owner).Briefing.Id;
+            var prompts = server.ProtoMan.Index<LocalizedDatasetPrototype>("PirateTraitorPrompts").Values;
+            var matches = prompts.Count(id => briefing.Contains(
+                Loc.GetString("pirate-traitor-prompt", ("idea", Loc.GetString(id)))));
+            Assert.That(matches, Is.EqualTo(giveUplink ? 1 : 0));
+            Assert.That(server.System<ReputationSystem>().GetMindReputation(mind), Is.EqualTo(giveUplink ? 0 : (int?) null));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     private static (EntityUid Body, Entity<ContractsComponent> Contracts) SpawnAgent(
         IEntityManager entities, EntityCoordinates coords)
+    {
+        var (body, mind) = SpawnTraitor(entities, coords);
+        return (body, (mind, entities.EnsureComponent<ContractsComponent>(mind)));
+    }
+
+    private static (EntityUid Body, EntityUid Mind) SpawnTraitor(IEntityManager entities, EntityCoordinates coords)
     {
         var body = entities.SpawnAttachedTo("MobHuman", coords);
         var minds = entities.System<SharedMindSystem>();
@@ -333,6 +374,6 @@ public sealed class OperationContractTest
         var roles = entities.System<SharedRoleSystem>();
         roles.MindAddJobRole(mind.Owner, silent: true, jobPrototype: "Passenger");
         roles.MindAddRole(mind.Owner, "MindRoleTraitor", silent: true);
-        return (body, (mind.Owner, entities.EnsureComponent<ContractsComponent>(mind.Owner)));
+        return (body, mind.Owner);
     }
 }

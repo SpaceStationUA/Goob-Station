@@ -322,8 +322,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return;
         }
 
-        if (_station.GetOwningStation(serverUid) is not { } station
-            || !TryComp<StationBankAccountComponent>(station, out var bank))
+        if (_station.GetOwningStation(serverUid) is not { } station)
             return;
 
         // Contract discs use their own interval and never consume commercial airtime or pay service.
@@ -366,7 +365,8 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return;
         }
 
-        if (!_cargo.TryGetAccount((station, bank), ent.Comp.Account, out var balance))
+        if (!TryComp<StationBankAccountComponent>(station, out var bank) ||
+            !_cargo.TryGetAccount((station, bank), ent.Comp.Account, out var balance))
             return;
 
         var full = Math.Min(server.Listeners * ent.Comp.RewardPerListener, ent.Comp.MaxReward);

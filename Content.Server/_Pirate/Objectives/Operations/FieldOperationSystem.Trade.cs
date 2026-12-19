@@ -38,9 +38,9 @@ public sealed partial class FieldOperationSystem
         SubscribeLocalEvent<TradeTakeoverBeaconComponent, TradeBeaconDoAfterEvent>(OnDisarm);
     }
 
-    private bool OnPallet(TransformComponent xf)
+    private bool OnPallet(TransformComponent xf, EntityUid? station)
     {
-        if (xf.GridUid is not { } grid || xf.ParentUid != grid || !HasComp<TradeStationComponent>(grid) ||
+        if (xf.GridUid is not { } grid || xf.ParentUid != grid || !IsTradeGrid(grid, station) ||
             !TryComp<MapGridComponent>(grid, out var map))
             return false;
 
@@ -99,7 +99,7 @@ public sealed partial class FieldOperationSystem
         }
 
         var xf = Transform(ent.Owner);
-        if (!OnPallet(xf) || !_transform.AnchorEntity(ent.Owner, xf))
+        if (!OnPallet(xf, job.Comp.Station) || !_transform.AnchorEntity(ent.Owner, xf))
         {
             _popup.PopupEntity(Loc.GetString("pirate-contract-trade-invalid"), ent.Owner, user);
             return;
@@ -158,7 +158,7 @@ public sealed partial class FieldOperationSystem
                 continue;
             }
 
-            if (!xf.Anchored || !OnPallet(xf))
+            if (!xf.Anchored || !OnPallet(xf, job.Comp.Station))
             {
                 PauseBeacon((uid, beacon), job.Comp, end);
                 continue;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server._Pirate.Objectives.Systems;
-using Content.Server.Cargo.Components;
 using Content.Server._Pirate.StationRadio.Systems;
+using Content.Server.Cargo.Components;
 using Content.Server.Objectives.Systems;
 using Content.Server.Shuttles.Components;
 using Content.Server.Station.Systems;
@@ -15,6 +15,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.Objectives.Components;
 using Content.Shared.Popups;
+using Content.Shared.Power.EntitySystems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -58,6 +59,7 @@ public sealed partial class FieldOperationSystem : EntitySystem
 {
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly StationRadioReceiverSystem _radio = default!;
+    [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
     [Dependency] private readonly StationSystem _stations = default!;
     [Dependency] private readonly CodeConditionSystem _code = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
@@ -102,12 +104,18 @@ public sealed partial class FieldOperationSystem : EntitySystem
         while (decks.MoveNext(out var uid, out var deck))
         {
             // The original mapped turntables also accept CDs via Vinyl.
-            if (!deck.Standalone && !HasComp<RadioRigComponent>(uid) && _stations.GetOwningStation(uid) == station &&
+            // AllowLocalPlayback decks refresh Standalone only when starting a new track.
+            if ((deck.AllowLocalPlayback || !deck.Standalone) && !HasComp<RadioRigComponent>(uid) &&
+                _power.IsPowered(uid) && _stations.GetOwningStation(uid) == station &&
                 _radio.TryGetLinkedPoweredServer(uid, out var server) && _stations.GetOwningStation(server) == station)
                 return true;
         }
         return false;
     }
+
+    // The mapped trade outpost is a station grid. Other stations may have their own outposts.
+    private bool IsTradeGrid(EntityUid? grid, EntityUid? station)
+        => station != null && HasComp<TradeStationComponent>(grid) && _stations.GetOwningStation(grid) == station;
 
     private bool HasRoute(EntityUid station)
     {
@@ -120,7 +128,7 @@ public sealed partial class FieldOperationSystem : EntitySystem
             var pallets = EntityQueryEnumerator<CargoPalletComponent, TransformComponent>();
             while (pallets.MoveNext(out _, out var pad, out var xf))
             {
-                if (xf.Anchored && pad.PalletType != 0 && HasComp<TradeStationComponent>(xf.GridUid))
+                if (xf.Anchored && pad.PalletType != 0 && IsTradeGrid(xf.GridUid, station))
                     return true;
             }
             break;
