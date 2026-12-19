@@ -53,7 +53,7 @@ public sealed class CovertEquipmentTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            EntityUid Spawn(string id) => em.SpawnEntity(id, map.GridCoords);
+            EntityUid Spawn(string id) => em.SpawnAttachedTo(id, map.GridCoords);
             EntityUid[] Contents(EntityUid uid) => em.GetComponent<StorageComponent>(uid).Container.ContainedEntities.ToArray();
             var props = Contents(Spawn("ClothingBackpackDuffelSyndicateMurderSceneBundle"));
             Assert.That(props, Has.Length.EqualTo(13));
@@ -117,7 +117,7 @@ public sealed class CovertEquipmentTest
         EntityUid owner = default;
         EntityUid briefcase = default;
         EntityUid screwdriver = default;
-        EntityUid Spawn(string id) => em.SpawnEntity(id, map.GridCoords);
+        EntityUid Spawn(string id) => em.SpawnAttachedTo(id, map.GridCoords);
         void Use(EntityUid item)
         {
             em.EventBus.RaiseLocalEvent(briefcase, new InteractUsingEvent(owner, item, briefcase, map.GridCoords));
@@ -169,7 +169,7 @@ public sealed class CovertEquipmentTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            EntityUid Spawn(string id) => em.SpawnEntity(id, map.GridCoords);
+            EntityUid Spawn(string id) => em.SpawnAttachedTo(id, map.GridCoords);
             var cane = Spawn("ADTWhiteCaneShotgun");
             var guns = server.System<SharedGunSystem>();
             Assert.That(guns.GetAmmoCount(cane), Is.EqualTo(3));
@@ -186,11 +186,13 @@ public sealed class CovertEquipmentTest
             Assert.That(storage.CanInsert(tray, Spawn("FoodApple"), out _), Is.True);
             Assert.That(storage.CanInsert(tray, Spawn("Screwdriver"), out _), Is.False);
             Assert.That(em.GetComponent<MeleeWeaponComponent>(tray).Damage.DamageDict["Slash"].Float(), Is.EqualTo(8f));
-            Assert.That(em.GetComponent<DamageOtherOnHitComponent>(tray).Damage.DamageDict["Slash"].Float(), Is.EqualTo(20f));
+            var trayDamage = em.GetComponent<DamageOtherOnHitComponent>(tray).Damage;
+            Assert.That(trayDamage.DamageDict["Slash"].Float(), Is.EqualTo(20f));
 
             var card = Spawn("ADTGameAntagCard");
             Assert.That(em.GetComponent<MeleeWeaponComponent>(card).Damage.DamageDict["Slash"].Float(), Is.EqualTo(5f));
-            Assert.That(em.GetComponent<DamageOtherOnHitComponent>(card).Damage.DamageDict["Slash"].Float(), Is.EqualTo(10f));
+            var cardDamage = em.GetComponent<DamageOtherOnHitComponent>(card).Damage;
+            Assert.That(cardDamage.DamageDict["Slash"].Float(), Is.EqualTo(10f));
             var target = Spawn("MobHuman");
             var stamina = server.System<SharedStaminaSystem>();
             var before = stamina.GetStaminaDamage(target);
@@ -212,7 +214,7 @@ public sealed class CovertEquipmentTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            var bundle = em.SpawnEntity("ClothingBackpackDuffelSyndicateChameleonEVABundle", map.GridCoords);
+            var bundle = em.SpawnAttachedTo("ClothingBackpackDuffelSyndicateChameleonEVABundle", map.GridCoords);
             var items = em.GetComponent<StorageComponent>(bundle).Container.ContainedEntities
                 .ToDictionary(uid => em.GetComponent<MetaDataComponent>(uid).EntityPrototype!.ID);
             Assert.That(items.Keys, Is.EquivalentTo(new[]
@@ -233,7 +235,7 @@ public sealed class CovertEquipmentTest
             Assert.That(em.HasComponent<PressureProtectionComponent>(suit), Is.True);
             Assert.That(em.HasComponent<PressureProtectionComponent>(helmet), Is.True);
 
-            var headset = em.SpawnEntity("ClothingHeadsetSyndicateInfiltrator", map.GridCoords);
+            var headset = em.SpawnAttachedTo("ClothingHeadsetSyndicateInfiltrator", map.GridCoords);
             var keys = em.GetComponent<EncryptionKeyHolderComponent>(headset);
             Assert.That(keys.KeySlots, Is.EqualTo(6));
             Assert.That(keys.KeyContainer.ContainedEntities, Is.Empty);
@@ -254,14 +256,14 @@ public sealed class CovertEquipmentTest
             var em = server.EntMan;
             var hands = server.System<SharedHandsSystem>();
             var links = server.System<DeviceLinkSystem>();
-            var user = em.SpawnEntity("MobHuman", map.GridCoords);
-            var button = em.SpawnEntity("NetworkConfiguratorWithTrigger", map.GridCoords);
-            var deadman = em.SpawnEntity("DeadMansSignaler", map.GridCoords);
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var button = em.SpawnAttachedTo("NetworkConfiguratorWithTrigger", map.GridCoords);
+            var deadman = em.SpawnAttachedTo("DeadMansSignaler", map.GridCoords);
             Assert.That(em.HasComponent<NetworkConfiguratorComponent>(button), Is.True);
 
             EntityUid Receiver(bool linked)
             {
-                var uid = em.SpawnEntity("Paper", map.GridCoords);
+                var uid = em.SpawnAttachedTo("Paper", map.GridCoords);
                 links.EnsureSinkPorts(uid, "Toggle");
                 if (linked)
                 {
@@ -303,9 +305,9 @@ public sealed class CovertEquipmentTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            var cash = em.SpawnEntity("SlipperySpesos", map.GridCoords);
-            var user = em.SpawnEntity("MobHuman", map.GridCoords);
-            var atm = em.SpawnEntity("ATM", map.GridCoords);
+            var cash = em.SpawnAttachedTo("SlipperySpesos", map.GridCoords);
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var atm = em.SpawnAttachedTo("ATM", map.GridCoords);
             Assert.That(em.HasComponent<CashComponent>(cash), Is.False);
             Assert.That(em.HasComponent<CurrencyComponent>(cash), Is.False);
             Assert.That(em.HasComponent<StackComponent>(cash), Is.False);

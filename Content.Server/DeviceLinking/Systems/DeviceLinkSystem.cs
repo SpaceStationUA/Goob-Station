@@ -16,7 +16,7 @@ public sealed class DeviceLinkSystem : SharedDeviceLinkSystem
 {
     [Dependency] private readonly DeviceNetworkSystem _deviceNetworkSystem = default!;
 
-    [Dependency] private readonly WirelessNetworkSystem _wireless = default!; // Pirate
+    [Dependency] private WirelessNetworkSystem _wireless = default!; // Pirate
 
     public override void Initialize()
     {

@@ -45,7 +45,7 @@ public sealed class CovertUplinkTest
 
             EntityUid Uplink(EntityUid? mind)
             {
-                var uid = em.SpawnEntity("UplinkImplant", map.GridCoords);
+                var uid = em.SpawnAttachedTo("UplinkImplant", map.GridCoords);
                 var store = em.GetComponent<StoreComponent>(uid);
                 store.Balance["Telecrystal"] = 200;
                 stores.RefreshAllListings(store);
