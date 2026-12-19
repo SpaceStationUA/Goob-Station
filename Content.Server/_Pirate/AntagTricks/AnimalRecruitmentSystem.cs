@@ -17,7 +17,6 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Objectives.Components;
 using Content.Shared.Roles;
 using Content.Shared.Roles.Components;
-using Robust.Server.Player;
 
 namespace Content.Server._Pirate.AntagTricks;
 
@@ -48,13 +47,14 @@ public sealed class AnimalRecruitmentSystem : EntitySystem
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly IAdminLogManager _log = default!;
     [Dependency] private readonly IChatManager _chat = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<AnimalRecruiterComponent, AfterInteractEvent>(OnRecruit);
-        SubscribeLocalEvent<AnimalRecruitComponent, MindAddedMessage>(OnMindAdded);
+        SubscribeLocalEvent<AnimalRecruitComponent, TakeGhostRoleEvent>(
+            OnTakeGhostRole,
+            after: [typeof(GhostRoleSystem)]);
     }
 
     private void OnRecruit(Entity<AnimalRecruiterComponent> item, ref AfterInteractEvent args)
@@ -97,9 +97,10 @@ public sealed class AnimalRecruitmentSystem : EntitySystem
         QueueDel(item);
     }
 
-    private void OnMindAdded(Entity<AnimalRecruitComponent> recruit, ref MindAddedMessage args)
+    private void OnTakeGhostRole(Entity<AnimalRecruitComponent> recruit, ref TakeGhostRoleEvent args)
     {
-        if (args.Mind.Comp.UserId is { } userId && _players.TryGetSessionById(userId, out var session))
-            _chat.DispatchServerMessage(session, Loc.GetString("pirate-animal-handler", ("agent", recruit.Comp.HandlerName)));
+        // A mind swap also raises MindAddedMessage and must not reveal the agent.
+        if (args.TookRole)
+            _chat.DispatchServerMessage(args.Player, Loc.GetString("pirate-animal-handler", ("agent", recruit.Comp.HandlerName)));
     }
 }

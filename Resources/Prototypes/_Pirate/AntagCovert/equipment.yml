@@ -134,6 +134,15 @@
     range: 50
     enforceLinkRange: true # Pirate: also limit signals to non-wireless devices.
 
+# The hidden Gun Game headset cannot be selected as its own chameleon disguise.
+- type: entity
+  parent: ClothingHeadsetSyndicateInfiltrator
+  id: ClothingHeadsetSyndicateInfiltratorUplink
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ChameleonClothing
+    default: ClothingHeadsetGrey
+
 # Pirate: Trauma's independent disguises use the existing EVA protection and cosmetic UI.
 - type: entity
   parent: [ ClothingHeadHelmetEVA, BaseChameleon ]

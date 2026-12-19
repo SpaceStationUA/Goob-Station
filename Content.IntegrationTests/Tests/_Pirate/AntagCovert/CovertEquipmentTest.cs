@@ -31,6 +31,7 @@ using Content.Shared.Stacks;
 using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Store;
 using Content.Shared.Throwing;
 using Content.Shared.Tools.Components;
 using Content.Shared.Weapons.Melee;
@@ -235,7 +236,11 @@ public sealed class CovertEquipmentTest
             Assert.That(em.HasComponent<PressureProtectionComponent>(suit), Is.True);
             Assert.That(em.HasComponent<PressureProtectionComponent>(helmet), Is.True);
 
-            var headset = em.SpawnAttachedTo("ClothingHeadsetSyndicateInfiltrator", map.GridCoords);
+            var listing = server.ProtoMan.Index<ListingPrototype>("UplinkClothingHeadsetSyndicateInfiltrator");
+            var headset = em.SpawnAttachedTo(listing.ProductEntity!.Value, map.GridCoords);
+            var ui = server.System<SharedUserInterfaceSystem>();
+            Assert.That(ui.TryGetUiState<ChameleonBoundUserInterfaceState>(headset, ChameleonUiKey.Key, out var state), Is.True);
+            Assert.That(state!.SelectedId, Is.EqualTo("ClothingHeadsetGrey"));
             var keys = em.GetComponent<EncryptionKeyHolderComponent>(headset);
             Assert.That(keys.KeySlots, Is.EqualTo(6));
             Assert.That(keys.KeyContainer.ContainedEntities, Is.Empty);

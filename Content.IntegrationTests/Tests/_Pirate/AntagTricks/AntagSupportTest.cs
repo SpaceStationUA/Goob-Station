@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 using System;
+using System.Globalization;
 using System.Linq;
+using Content.Client.UserInterface.Systems.Chat;
 using Content.Server._Pirate.AntagTricks;
 using Content.Server._Pirate.Cargo;
 using Content.Server._Pirate.Cargo.TamperSeal;
@@ -13,6 +15,7 @@ using Content.Shared._Pirate.Cargo.TamperSeal;
 using Content.Shared._Pirate.Cargo.TamperSeal.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
+using Content.Shared.Chat;
 using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -20,7 +23,9 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Mind;
 using Content.Shared.Objectives.Components;
 using Content.Shared.Storage.Components;
+using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._Pirate.AntagTricks;
 
@@ -107,6 +112,61 @@ public sealed class AntagSupportTest
             Apply(agent, spare, hamster);
             Assert.That(em.HasComponent<AnimalRecruitComponent>(hamster), Is.False);
             Assert.That(em.IsQueuedForDeletion(spare), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task OnlySuccessfulGhostTakeoverRevealsAnimalHandler()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            EntityUid Recruit(string handler)
+            {
+                var mouse = em.SpawnEntity("MobMouse", map.GridCoords);
+                em.EnsureComponent<AnimalRecruitComponent>(mouse).HandlerName = handler;
+                em.GetComponent<GhostRoleComponent>(mouse).MindRoles = ["MindRoleGhostRoleTeamAntagonist"];
+                return mouse;
+            }
+
+            var first = Recruit("Agent Alpha");
+            var second = Recruit("Agent Bravo");
+            var player = pair.Player!;
+            var localization = server.ResolveDependency<ILocalizationManager>();
+            var culture = localization.DefaultCulture;
+            try
+            {
+                localization.SetCulture(CultureInfo.GetCultureInfo("uk-UA"));
+                var takeover = new TakeGhostRoleEvent(player);
+                em.EventBus.RaiseLocalEvent(first, ref takeover);
+                Assert.That(takeover.TookRole, Is.True);
+
+                // Transferring into a different agent's mouse must not disclose that agent.
+                var minds = server.System<SharedMindSystem>();
+                Assert.That(minds.TryGetMind(first, out var mind, out _), Is.True);
+                minds.TransferTo(mind, second);
+                Assert.That(player.AttachedEntity, Is.EqualTo(second));
+                var failed = new TakeGhostRoleEvent(player);
+                em.EventBus.RaiseLocalEvent(second, ref failed);
+                Assert.That(failed.TookRole, Is.False);
+            }
+            finally
+            {
+                localization.SetCulture(culture!);
+            }
+        });
+        await pair.RunTicksSync(20);
+        await client.WaitAssertion(() =>
+        {
+            var messages = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>()
+                .History.Select(entry => entry.Msg).Where(m => m.Channel == ChatChannel.Server).ToList();
+            Assert.That(messages.Count(m => m.Message.Contains("Agent Alpha")), Is.EqualTo(1));
+            Assert.That(messages.Any(m => m.Message.Contains("Agent Bravo")), Is.False);
         });
         await pair.CleanReturnAsync();
     }
