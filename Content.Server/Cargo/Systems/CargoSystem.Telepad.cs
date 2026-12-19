@@ -8,6 +8,7 @@ using Content.Server.Power.EntitySystems;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.DeviceLinking;
+using Content.Shared.DeviceLinking.Events; // Pirate
 using Content.Shared.Power;
 using Content.Shared.Station.Components;
 using Robust.Shared.Audio;
@@ -20,6 +21,8 @@ public sealed partial class CargoSystem
 {
     private void InitializeTelepad()
     {
+        SubscribeLocalEvent<CargoOrderConsoleComponent, NewLinkEvent>(OnReceiverLinked); // Pirate
+        SubscribeLocalEvent<CargoOrderConsoleComponent, PortDisconnectedEvent>(OnReceiverDisconnected); // Pirate
         SubscribeLocalEvent<CargoTelepadComponent, Content.Shared.Examine.ExaminedEvent>(OnPadExamined); // Pirate
         SubscribeLocalEvent<CargoTelepadComponent, ComponentInit>(OnInit);
         SubscribeLocalEvent<CargoTelepadComponent, ComponentShutdown>(OnShutdown);
@@ -27,6 +30,22 @@ public sealed partial class CargoSystem
         // Shouldn't need re-anchored event
         SubscribeLocalEvent<CargoTelepadComponent, AnchorStateChangedEvent>(OnTelepadAnchorChange);
         SubscribeLocalEvent<FulfillCargoOrderEvent>(OnTelepadFulfillCargoOrder);
+    }
+
+    // Pirate: unlink events fire before the device link system removes the port.
+    // Refresh once the link and all power transitions for the frame have settled.
+    private readonly HashSet<EntityUid> _changedDestinations = new();
+
+    private void OnReceiverLinked(Entity<CargoOrderConsoleComponent> console, ref NewLinkEvent args)
+        => QueueDestinationRefresh(console.Owner);
+
+    private void OnReceiverDisconnected(Entity<CargoOrderConsoleComponent> console, ref PortDisconnectedEvent args)
+        => QueueDestinationRefresh(console.Owner);
+
+    private void QueueDestinationRefresh(EntityUid uid)
+    {
+        if (_station.GetOwningStation(uid) is { } station)
+            _changedDestinations.Add(station);
     }
 
     // Pirate: queue one record per order, not one reference to the same batch per crate.
@@ -55,7 +74,10 @@ public sealed partial class CargoSystem
 
             // Pirate: never dispatch to a moved, detached, or unpowered receiver.
             if (comp.CurrentOrders.Count > 0 && !IsOriginalLink((uid, comp)))
+            {
                 RefundPending(comp);
+                continue; // Never dispatch an orphaned order, even if the bank is unavailable.
+            }
 
             if (!xform.Anchored || !this.IsPowered(uid, EntityManager))
                 continue;
@@ -64,6 +86,7 @@ public sealed partial class CargoSystem
             {
                 comp.CurrentState = CargoTelepadState.Idle;
                 _appearance.SetData(uid, CargoTelepadVisuals.State, CargoTelepadState.Idle, appearance);
+                QueueDestinationRefresh(uid); // Pirate
                 comp.Accumulator = comp.Delay;
                 continue;
             }
@@ -73,6 +96,8 @@ public sealed partial class CargoSystem
             // Uhh listen teleporting takes time and I just want the 1 float.
             if (comp.Accumulator > 0f)
             {
+                if (comp.CurrentState != CargoTelepadState.Idle) // Pirate
+                    QueueDestinationRefresh(uid);
                 comp.CurrentState = CargoTelepadState.Idle;
                 _appearance.SetData(uid, CargoTelepadVisuals.State, CargoTelepadState.Idle, appearance);
                 continue;
@@ -92,14 +117,21 @@ public sealed partial class CargoSystem
                 if (++currentOrder.NumDispatched >= currentOrder.OrderQuantity) // Pirate
                     comp.CurrentOrders.RemoveAt(0);
 
-                if (_station.GetOwningStation(uid) is { } station)
-                    UpdateOrders(station);
+                QueueDestinationRefresh(uid); // Pirate
                 comp.CurrentState = CargoTelepadState.Teleporting;
                 _appearance.SetData(uid, CargoTelepadVisuals.State, CargoTelepadState.Teleporting, appearance);
             }
 
             comp.Accumulator += comp.Delay;
         }
+
+        // Pirate
+        foreach (var station in _changedDestinations)
+        {
+            if (!TerminatingOrDeleted(station))
+                UpdateOrders(station);
+        }
+        _changedDestinations.Clear();
     }
 
     private void OnInit(EntityUid uid, CargoTelepadComponent telepad, ComponentInit args)
@@ -125,6 +157,8 @@ public sealed partial class CargoSystem
             return;
 
         TryComp<AppearanceComponent>(uid, out var appearance);
+        if (component.CurrentState != CargoTelepadState.Unpowered) // Pirate
+            QueueDestinationRefresh(uid);
         component.CurrentState = CargoTelepadState.Unpowered;
         _appearance.SetData(uid, CargoTelepadVisuals.State, CargoTelepadState.Unpowered, appearance);
     }

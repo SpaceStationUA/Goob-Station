@@ -4,6 +4,7 @@ using Content.Server.Cargo.Components;
 using Content.Server.Cargo.Systems;
 using Content.Server.Power.Components;
 using Content.Shared.Cargo;
+using Content.Shared.Cargo.BUI;
 using Content.Shared.Cargo.Components;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Station.Components;
@@ -41,6 +42,10 @@ public sealed class CargoDestinationTest
             Assert.That(cargo.CanDeliverTo(console, station, first), Is.False);
             Assert.That(links.ToggleLink(null, console, first, "OrderSender", "OrderReceiver"), Is.True);
             Assert.That(links.ToggleLink(null, console, second, "OrderSender", "OrderReceiver"), Is.True);
+            var ui = server.System<SharedUserInterfaceSystem>();
+            cargo.Update(0f);
+            Assert.That(ui.TryGetUiState<CargoConsoleInterfaceState>(console, CargoConsoleUiKey.Orders, out var linked), Is.True);
+            Assert.That(linked!.Destinations, Has.Count.EqualTo(2));
             var destinations = cargo.GetDestinations(console, station);
             Assert.That(destinations, Has.Count.EqualTo(2));
             Assert.That(destinations[em.GetNetEntity(first)], Is.Not.EqualTo(destinations[em.GetNetEntity(second)]));
@@ -70,7 +75,20 @@ public sealed class CargoDestinationTest
             Assert.That(order.NumDispatched, Is.EqualTo(1));
             Assert.That(cargo.GetOutstandingOrderCount((station, database), "Engineering"), Is.Zero);
             Assert.That(cargo.GetBalanceFromAccount((station, bank), "Engineering"), Is.EqualTo(before - 40));
-            Assert.That(em.GetComponent<CargoTelepadComponent>(second).CurrentOrders, Is.Empty);
+            var pad = em.GetComponent<CargoTelepadComponent>(second);
+            Assert.That(pad.CurrentOrders, Is.Empty);
+            Assert.That(ui.TryGetUiState<CargoConsoleInterfaceState>(console, CargoConsoleUiKey.Orders, out var unlinked), Is.True);
+            Assert.That(unlinked!.Destinations.Keys, Is.EquivalentTo(remaining.Keys));
+
+            // When a refund cannot be issued yet, the invalid link still stops dispatch.
+            var retry = new FulfillCargoOrderEvent((station, data), order,
+                (console, em.GetComponent<CargoOrderConsoleComponent>(console))) { Destination = first };
+            em.EventBus.RaiseEvent(EventSource.Local, ref retry);
+            Assert.That(retry.Handled, Is.True);
+            em.RemoveComponent<StationBankAccountComponent>(station);
+            links.ToggleLink(null, console, first, "OrderSender", "OrderReceiver");
+            cargo.Update(6f);
+            Assert.That(order.NumDispatched, Is.EqualTo(1));
         });
         await pair.CleanReturnAsync();
     }
