@@ -427,7 +427,10 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
         if (split.Volume <= FixedPoint2.Zero)
             return Step.Next; // source was empty
 
-        return Deliver(ent, active, soln.Value, split);
+        var result = Deliver(ent, active, split);
+        if (split.Volume > FixedPoint2.Zero)
+            _solution.TryTransferSolution(soln.Value, split, split.Volume);
+        return result;
     }
 
     /// <summary>
@@ -446,27 +449,30 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
         if (index < 0 || index >= solution.Contents.Count)
             return Step.Failed; // no such reagent in there
 
-        // Repeated # instructions address the same entry until it runs out.
-        var reagent = solution.Contents[index].Reagent;
-        var split = new Solution { Temperature = solution.Temperature };
-        var removed = solution.RemoveReagent(reagent, FixedPoint2.New(active.Amount), preserveOrder: true);
-        split.AddReagent(reagent, removed);
-        _solution.UpdateChemicals(soln.Value);
-
-        if (split.Volume <= FixedPoint2.Zero)
+        if (active.Target == active.Source)
             return Step.Next;
 
-        return Deliver(ent, active, soln.Value, split);
+        // Deduct only what fit. Removing an entire entry and returning overflow appends it
+        // at the end of the list, so another # at the same index would select a different reagent.
+        var (reagent, available) = solution.Contents[index];
+        var amount = FixedPoint2.Min(available, FixedPoint2.New(active.Amount));
+        var dose = new Solution { Temperature = solution.Temperature };
+        dose.AddReagent(reagent, amount);
+        var result = Deliver(ent, active, dose);
+        if (dose.Volume < amount)
+        {
+            solution.RemoveReagent(reagent, amount - dose.Volume, preserveOrder: true);
+            _solution.UpdateChemicals(soln.Value);
+        }
+        return result;
     }
 
     /// <summary>
-    /// Puts reagents that have already been taken out of a reservoir wherever the target register points.
-    /// Anything that doesn't fit goes back where it came from, so reagents are never quietly lost.
+    /// Delivers to the selected target, leaving any unused volume in the supplied solution.
     /// </summary>
     private Step Deliver(
         Entity<ChemiCompilerComponent> ent,
         ActiveChemiCompilerComponent active,
-        Entity<SolutionComponent> source,
         Solution split)
     {
         var comp = ent.Comp;
@@ -479,10 +485,7 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
 
             case ChemiCompilerComponent.TargetVial:
                 if (!MakeVial(ent, split))
-                {
-                    Refund(source, split);
                     return Step.Failed;
-                }
                 break;
 
             case ChemiCompilerComponent.TargetEject:
@@ -495,10 +498,7 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
                 if (comp.TryGetPatch(active.Target, out var patch))
                 {
                     if (!MakePatch(ent, patch, split))
-                    {
-                        Refund(source, split);
                         return Step.Failed;
-                    }
 
                     break;
                 }
@@ -507,10 +507,7 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
                     !TryGetReservoir(ent, active.Target, out var target, out var destination) ||
                     !HasComp<ActorComponent>(active.Operator) ||
                     !_mixing.CanMix(active.Operator, split, destination))
-                {
-                    Refund(source, split);
                     return Step.Failed;
-                }
 
                 _solution.TryTransferSolution(target.Value, split, split.Volume);
                 break;
@@ -520,8 +517,6 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
         // than a stream, and it is the only way to hear that the program is doing chemistry at all
         _audio.PlayPvs(comp.TransferSound, ent);
 
-        // whatever wouldn't fit goes back in the source beaker
-        Refund(source, split);
         return Step.Next;
     }
 
@@ -644,15 +639,6 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
 
         var spend = cost.ToDictionary(pair => pair.Key, pair => -pair.Value);
         return _material.TryChangeMaterialAmount((ent.Owner, storage), spend);
-    }
-
-    /// <summary>
-    /// Puts leftovers back into the reservoir they were taken from.
-    /// </summary>
-    private void Refund(Entity<SolutionComponent> source, Solution split)
-    {
-        if (split.Volume > FixedPoint2.Zero)
-            _solution.TryTransferSolution(source, split, split.Volume);
     }
 
     /// <summary>
