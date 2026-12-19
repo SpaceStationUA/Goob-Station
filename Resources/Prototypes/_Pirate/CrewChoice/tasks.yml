@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Independent Pirate implementation, based on Starlight's RailroadingMinor.
+- type: entity
+  parent: BaseStationEventShortDelay
+  id: RailroadingMinor
+  components:
+  - type: StationEvent
+    earliestStart: 1
+    weight: 33.3
+    minimumPlayers: 10
+    duration: 45
+    maxOccurrences: 1
+    eventType: Neutral
+  - type: GameRule
+    chaosScore: 10
+  - type: CrewTaskRule
+
+- type: entity
+  parent: BaseObjective
+  id: RRCardMailOpen
+  name: open two personal deliveries
+  components:
+  - type: Objective
+    difficulty: 0
+    issuer: crew-task-title
+    icon:
+      sprite: Objects/Specific/Cargo/mail.rsi
+      state: icon
+  - type: CrewTaskCondition
+
+- type: entity
+  parent: BaseObjective
+  id: RRCardFoodApplePie
+  name: eat apple pie
+  components:
+  - type: Objective
+    difficulty: 0
+    issuer: crew-task-title
+    icon:
+      sprite: Objects/Consumable/Food/Baked/pie.rsi
+      state: apple
+  - type: CrewTaskCondition
+
+- type: entity
+  parent: RRCardFoodApplePie
+  id: RRCardChefsMeal
+  name: have a meal from the chef

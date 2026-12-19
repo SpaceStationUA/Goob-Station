@@ -36,6 +36,7 @@
     - id: DerelictCyborgSyndicateSpawn # Goobstation - usually calm
     - id: MalignRiftSpawn # DeltaV
     - id: FloorGoblinMidRound # Goobstation
+    - id: RailroadingMinor # Pirate
     - id: ClownGoblinMigration # Goobstation - New Midrounds
     - !type:NestedSelector # Goobstation
       tableId: FestiveEventTable
