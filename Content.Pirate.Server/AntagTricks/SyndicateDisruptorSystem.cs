@@ -35,21 +35,21 @@ public sealed partial class DisruptorCooldownComponent : Component
 }
 
 /// <summary>Starlight's event selector reduced to two administrative incidents and one shared station cooldown.</summary>
-public sealed class SyndicateDisruptorSystem : EntitySystem
+public sealed partial class SyndicateDisruptorSystem : EntitySystem
 {
-    [Dependency] private readonly GameTicker _ticker = default!;
-    [Dependency] private readonly StationSystem _stations = default!;
-    [Dependency] private readonly StationJobsSystem _jobs = default!;
-    [Dependency] private readonly EventManagerSystem _events = default!;
-    [Dependency] private readonly EmergencyShuttleSystem _shuttle = default!;
-    [Dependency] private readonly RoundEndSystem _roundEnd = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly ActionBlockerSystem _blocker = default!;
-    [Dependency] private readonly SharedChargesSystem _charges = default!;
-    [Dependency] private readonly IAdminLogManager _log = default!;
-    [Dependency] private readonly IPrototypeManager _prototypes = default!;
-    [Dependency] private readonly PopupSystem _popup = default!;
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private StationSystem _stations = default!;
+    [Dependency] private StationJobsSystem _jobs = default!;
+    [Dependency] private EventManagerSystem _events = default!;
+    [Dependency] private EmergencyShuttleSystem _shuttle = default!;
+    [Dependency] private RoundEndSystem _roundEnd = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private SharedChargesSystem _charges = default!;
+    [Dependency] private IAdminLogManager _log = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private PopupSystem _popup = default!;
 
     private static readonly (string Id, string Label, int Minutes)[] Events =
     [
@@ -112,9 +112,9 @@ public sealed class SyndicateDisruptorSystem : EntitySystem
             return TryComp<StationRecordsComponent>(station, out var records) && records.Records.Keys.Count > 0;
 
         return id == "BureaucraticError" && HasComp<StationJobsComponent>(station) &&
-               _prototypes.Index<EntityPrototype>(id).TryGetComponent<BureaucraticErrorRuleComponent>(
+               _prototypes.Index<EntityPrototype>(id).TryComp<BureaucraticErrorRuleComponent>(
                    out var rule, EntityManager.ComponentFactory) &&
-               _jobs.GetJobs(station).Keys.Any(job => !rule.IgnoredJobs.Contains(job));
+               _jobs.GetJobs(station).Keys.Except(rule.IgnoredJobs).Any();
     }
 
     private bool AllowedByScheduler(string id)

@@ -137,8 +137,8 @@ public sealed class AntagEquipmentTest
                 Assert.That(apes, Has.Count.EqualTo(Math.Min(6, i * 3)));
                 foreach (var (_, faction, despawn) in apes)
                 {
-                    Assert.That(faction.HostileFactions.Contains("NanoTrasen"), Is.True);
-                    Assert.That(faction.HostileFactions.Contains("Syndicate"), Is.True);
+                    Assert.That(faction.HostileFactions.Select(f => f.Id), Does.Contain("NanoTrasen"));
+                    Assert.That(faction.HostileFactions.Select(f => f.Id), Does.Contain("Syndicate"));
                     Assert.That(despawn.Lifetime, Is.InRange(118f, 120f));
                 }
             });
