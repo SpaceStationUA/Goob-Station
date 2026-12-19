@@ -1203,9 +1203,9 @@ namespace Content.Client.Lobby.UI
                 if (!touched.Add((location.Role, location.Group)))
                     continue;
 
-                var roleLoadout = updated.Loadouts.TryGetValue(location.Role, out var existing)
-                    ? existing.Clone()
-                    : new RoleLoadout(location.Role);
+                // Pirate: include the default job uniform on the first edit of a new profile.
+                var roleLoadout = updated.GetLoadoutOrDefault(location.Role, _playerManager.LocalSession,
+                    updated.Species, _entManager, _prototypeManager).Clone();
 
                 if (!roleLoadout.SelectedLoadouts.TryGetValue(location.Group, out var groupLoadouts))
                 {
@@ -1310,9 +1310,8 @@ namespace Content.Client.Lobby.UI
             var customDescription = NormalizeCustomText(description, defaultDescription);
             var customColorTint = choice.Prototype.CustomColorTint && color.HasValue ? color.Value.ToHex() : null;
 
-            var roleLoadout = Profile.Loadouts.TryGetValue(location.Role, out var existing)
-                ? existing.Clone()
-                : new RoleLoadout(location.Role);
+            var roleLoadout = Profile.GetLoadoutOrDefault(location.Role, _playerManager.LocalSession,
+                Profile.Species, _entManager, _prototypeManager).Clone();
 
             if (!roleLoadout.SelectedLoadouts.TryGetValue(location.Group, out var groupLoadouts))
             {
@@ -1359,7 +1358,9 @@ namespace Content.Client.Lobby.UI
 
             foreach (var (group, loadouts) in roleLoadout.SelectedLoadouts) // Pirate: loadout
             {
-                if (GlobalLoadoutGroups.Groups.Contains(group) != selectedGroupIsGeneric) // Pirate: loadout
+                // Pirate: job and personal uniforms compete for the same jumpsuit slot.
+                if (GlobalLoadoutGroups.Groups.Contains(group) != selectedGroupIsGeneric &&
+                    !occupiedSlots.Contains("jumpsuit"))
                     continue; // Pirate: loadout
 
                 for (var i = loadouts.Count - 1; i >= 0; i--)

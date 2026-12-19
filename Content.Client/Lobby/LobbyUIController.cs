@@ -362,10 +362,11 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
     public void GiveDummyLoadout(EntityUid uid, RoleLoadout? roleLoadout)
     {
-        if (roleLoadout == null)
+        if (roleLoadout == null || !_prototypeManager.TryIndex(roleLoadout.Role, out var role))
             return;
 
-        foreach (var (groupId, group) in roleLoadout.SelectedLoadouts) // Pirate: loadout
+        // Pirate: match EquipRoleLoadout even for profiles saved with two uniforms selected.
+        foreach (var (groupId, group) in roleLoadout.SelectedLoadouts.OrderBy(x => role.Groups.FindIndex(id => id == x.Key)))
         {
             if (groupId.IsDeprecatedGroup(_prototypeManager)) // Pirate: loadout
                 continue; // Pirate: loadout

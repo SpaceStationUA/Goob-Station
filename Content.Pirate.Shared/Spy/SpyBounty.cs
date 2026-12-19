@@ -139,6 +139,9 @@ public sealed partial class SpyPrototypeBountySelectorEvent : BaseSpyBountySelec
 {
     [DataField(required: true)]
     public List<EntProtoId> Protos = [];
+
+    [DataField]
+    public LocId? Description;
 }
 
 public sealed partial class SpySpecificEntityBountySelectorEvent : BaseSpyBountySelectorEvent
