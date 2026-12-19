@@ -16,13 +16,13 @@ namespace Content.Server._Pirate.Service;
 
 public sealed class ServiceJobBoardSystem : EntitySystem
 {
-    [Dependency] private readonly ChatSystem _chat = default!;
-    [Dependency] private readonly AccessReaderSystem _access = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly RadioSystem _radio = default!;
-    [Dependency] private readonly StationSystem _station = default!;
-    [Dependency] private readonly UserInterfaceSystem _ui = default!;
+    [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private AccessReaderSystem _access = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private RadioSystem _radio = default!;
+    [Dependency] private StationSystem _station = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
 
     public override void Initialize()
     {
@@ -95,7 +95,7 @@ public sealed class ServiceJobBoardSystem : EntitySystem
         var jobs = _prototype.EnumeratePrototypes<ServiceJobPrototype>()
             .OrderBy(job => job.ID, StringComparer.Ordinal)
             .Select(job => new ProtoId<ServiceJobPrototype>(job.ID)).ToList();
-        ProtoId<ServiceJobPrototype>? active = schedule.ActiveJob is { } id ? new ProtoId<ServiceJobPrototype>(id) : null;
+        ProtoId<ServiceJobPrototype>? active = schedule.ActiveJob;
         _ui.SetUiState(console, ServiceJobBoardUiKey.Key,
             new ServiceJobBoardConsoleState(jobs, active, schedule.EndTime, schedule.Revision));
     }

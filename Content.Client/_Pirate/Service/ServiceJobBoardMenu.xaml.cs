@@ -13,10 +13,10 @@ namespace Content.Client._Pirate.Service;
 [GenerateTypedNameReferences]
 public sealed partial class ServiceJobBoardMenu : FancyWindow
 {
-    [Dependency] private readonly IEntityManager _entityManager = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
+    [Dependency] private IEntityManager _entityManager = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
 
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private TimeSpan? _endTime;
     private bool _active;
