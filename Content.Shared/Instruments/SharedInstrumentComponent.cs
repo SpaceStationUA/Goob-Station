@@ -159,7 +159,7 @@ public sealed class InstrumentMidiEventEvent : EntityEventArgs
 {
     public NetEntity Uid { get; }
     public RobustMidiEvent[] MidiEvent { get; }
-    public bool OnAir; // Pirate: overwritten server-side on every accepted batch.
+    public ushort? RadioMutedChannels; // Pirate: null off air, otherwise the server-selected channel mask.
 
     public InstrumentMidiEventEvent(NetEntity uid, RobustMidiEvent[] midiEvent)
     {
