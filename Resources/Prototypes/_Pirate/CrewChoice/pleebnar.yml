@@ -164,7 +164,7 @@
     normalState: Mouse_burning
   - type: Damageable
     damageContainer: Biological
-    damageModifierSet: Mouse
+    damageModifierSet: Pleebnar
   - type: PointLight
     enabled: true
     color: "#8bff82"
@@ -217,3 +217,9 @@
       state: hivemind_access
   - type: InstantAction
     event: !type:PleebnarVisionEvent
+
+# Impstation's Mouse damage modifiers are not present on Pirate.
+- type: damageModifierSet
+  id: Pleebnar
+  coefficients:
+    Shock: 1.4
