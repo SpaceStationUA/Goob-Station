@@ -146,23 +146,35 @@ public sealed partial class AudioMuffleSystem
         _rebuildPassed.Clear();
     }
 
+    // Reuse nodes only for matching coordinates in the immediately preceding graph.
+    // Costs and links are always rebuilt, including after a door changes state.
+    private Dictionary<Vector2i, MuffleTileData> _previousTiles = new();
+
+    private MuffleTileData GetTileNode(Vector2i indices, MuffleTileData? previous, float cost)
+    {
+        if (!_previousTiles.TryGetValue(indices, out var node))
+            node = new MuffleTileData(indices);
+
+        node.Next.Clear();
+        node.Previous = previous;
+        node.TotalCost = cost;
+        return node;
+    }
+
     private void Expand(Vector2i start)
     {
-        var newNode = new MuffleTileData(start);
-
-        // Clear and rebuild from the newNode
-        TileDataDict.Clear();
+        (TileDataDict, _previousTiles) = (_previousTiles, TileDataDict);
+        var newNode = GetTileNode(start, null, 0f);
         TileDataDict[start] = newNode;
 
-        var vec = Vector2i.One;
         _frontier.Clear();
         _frontier.Add(newNode);
-        Expand(_frontier,
-            start,
-            new HashSet<Vector2i> { start },
-            vec,
-            vec);
+        _rebuildPassed.Clear();
+        _rebuildPassed.Add(start);
+        Expand(_frontier, start, _rebuildPassed, Vector2i.One, Vector2i.One);
         _frontier.Clear();
+        _rebuildPassed.Clear();
+        _previousTiles.Clear();
     }
 
     private void Expand(PriorityQueue<MuffleTileData> frontier,
@@ -234,11 +246,7 @@ public sealed partial class AudioMuffleSystem
                         if (!_map.CollidesWithGrid(grid.Owner, grid.Comp, neighbor))
                             continue;
 
-                        var newNode = new MuffleTileData(neighbor)
-                        {
-                            TotalCost = score,
-                            Previous = node,
-                        };
+                        var newNode = GetTileNode(neighbor, node, score);
 
                         node.Next.Add(newNode);
                         TileDataDict[neighbor] = newNode;
@@ -429,8 +437,10 @@ public sealed partial class AudioMuffleSystem
         var toUpdate = (node.Previous?.TotalCost ?? -1f) + 1f;
         if (iteration <= 1)
         {
+            // A door update checks its immediate neighbours, but descendants farther down
+            // the same path also need the new cost while the listener stands still.
             if (firstIteration)
-                UpdateTotalCostOfNextTileData(node, toUpdate, iteration, true);
+                UpdateTotalCostOfNextTileData(node, toUpdate, PathfindingRange, true);
             return true;
         }
 
