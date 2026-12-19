@@ -5,6 +5,7 @@ using System.Linq;
 using Content.Goobstation.Common.Ingestion;
 using Content.Server.StationEvents.Events;
 using Content.Shared.Delivery;
+using Content.Shared.FingerprintReader;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Hands;
@@ -55,7 +56,8 @@ public sealed class CrewTaskSystem : StationEventSystem<CrewTaskRuleComponent>
     {
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawn);
-        SubscribeLocalEvent<DeliveryComponent, DeliveryOpenedEvent>(OnMail);
+        // MailCompanion handles DeliveryComponent. Only personal mail has a fingerprint reader.
+        SubscribeLocalEvent<FingerprintReaderComponent, DeliveryOpenedEvent>(OnMail);
         SubscribeLocalEvent<EdibleComponent, GotEquippedHandEvent>(OnFoodHeld);
         SubscribeLocalEvent<MindContainerComponent, AfterEatingEvent>(OnEat);
         SubscribeLocalEvent<CrewTaskConditionComponent, ObjectiveGetProgressEvent>(OnProgress);
@@ -129,12 +131,13 @@ public sealed class CrewTaskSystem : StationEventSystem<CrewTaskRuleComponent>
         return true;
     }
 
-    private void OnMail(Entity<DeliveryComponent> ent, ref DeliveryOpenedEvent args)
+    private void OnMail(Entity<FingerprintReaderComponent> ent, ref DeliveryOpenedEvent args)
     {
-        if (!_mind.TryGetMind(args.User, out var mind, out var owner) ||
+        if (!TryComp<DeliveryComponent>(ent.Owner, out var delivery) ||
+            !_mind.TryGetMind(args.User, out var mind, out var owner) ||
             !TryComp<CrewAssignmentComponent>(mind, out var crew) || crew.TaskId != "RRCardMailOpen" ||
-            crew.Completed || ent.Comp.WasPenalized || ent.Comp.IsLocked ||
-            string.IsNullOrWhiteSpace(ent.Comp.RecipientName) || ent.Comp.RecipientName != owner.CharacterName ||
+            crew.Completed || delivery.WasPenalized || delivery.IsLocked ||
+            string.IsNullOrWhiteSpace(delivery.RecipientName) || delivery.RecipientName != owner.CharacterName ||
             crew.FirstLetter == ent.Owner)
             return;
 

@@ -26,7 +26,7 @@ public sealed class CryomancerSystem : EntitySystem
 
     private bool CanCast(EntityUid user) =>
         _mind.TryGetMind(user, out var mind, out _) &&
-        _roles.MindGetRole<WizardRoleComponent>(mind)?.Comp.AntagPrototype?.Id == "Wizard";
+        _roles.MindHasRole<WizardRoleComponent>(mind, out var role) && role.Value.Comp1.AntagPrototype?.Id == "Wizard";
 
     private void OnCast(Entity<CryomancerSpellComponent> ent, ref ActionAttemptEvent args) =>
         args.Cancelled |= !CanCast(args.User);
