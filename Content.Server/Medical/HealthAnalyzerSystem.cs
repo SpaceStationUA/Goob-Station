@@ -303,6 +303,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 
         SendTriageUpdate(healthAnalyzer, target, scanMode); // Pirate
 
+        var decay = scanMode ? GetDecayReading(target) : null; // Pirate
         var bodyTemperature = float.NaN;
 
         if (TryComp<TemperatureComponent>(target, out var temp))
@@ -363,7 +364,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     pain,
                     bloodLow, // Goobstation
                     part != null ? GetNetEntity(part) : null
-                ));
+                ) { Decay = decay }); // Pirate
                 break;
 
             case HealthAnalyzerMode.Organs:
@@ -379,7 +380,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     bodyStatus,
                     organs,
                     _organChips.GetScannedChips(target) // Pirate: skill chips
-                ));
+                ) { Decay = decay }); // Pirate
                 break;
 
             case HealthAnalyzerMode.Chemicals:
@@ -394,7 +395,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     vitalDamage, // Goobstation
                     bodyStatus,
                     chemicals
-                ));
+                ) { Decay = decay }); // Pirate
                 break;
         }
     }

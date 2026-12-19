@@ -184,6 +184,20 @@ namespace Content.Client.HealthAnalyzer.UI
                 ? $"{msg.BloodLevel * 100:F1} %"
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
+            // Pirate: stale readings must disappear on a new or disconnected scan.
+            DecayHeading.Visible = DecayLabel.Visible = msg.Decay != null;
+            if (msg.Decay is { } decay)
+            {
+                var minutes = (int) Math.Ceiling(decay.Time.TotalMinutes);
+                DecayLabel.Text = (decay.Started, decay.Paused) switch
+                {
+                    (true, true) => Loc.GetString("health-analyzer-decay-halted", ("minutes", minutes)),
+                    (true, false) => Loc.GetString("health-analyzer-decay-started", ("minutes", minutes)),
+                    (false, true) => Loc.GetString("health-analyzer-decay-paused"),
+                    _ => Loc.GetString("health-analyzer-decay-remaining", ("minutes", minutes)),
+                };
+            }
+
             StatusLabel.Text =
                 _entityManager.TryGetComponent<MobStateComponent>(_target.Value, out var mobStateComponent)
                     ? GetStatus(mobStateComponent.CurrentState)
