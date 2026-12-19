@@ -139,6 +139,7 @@ namespace Content.Client.ContextMenu.UI
                 args.Function == ContentKeyFunctions.ActivateItemInWorld ||
                 args.Function == ContentKeyFunctions.AltActivateItemInWorld ||
                 args.Function == ContentKeyFunctions.Point ||
+                args.Function == ContentKeyFunctions.OpenEmotesMenu || // Pirate: target the selected entry
                 args.Function == ContentKeyFunctions.TryPullObject ||
                 args.Function == ContentKeyFunctions.MovePulledObject)
             {

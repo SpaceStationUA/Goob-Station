@@ -13,3 +13,12 @@ pirate-chat-announcement-y = Положення по вертикалі
 pirate-chat-announcement-size = Розмір шрифту оголошень
 pirate-chat-announcement-color = Колір тексту оголошень
 pirate-chat-announcement-example = На станції оголошено зелений код.
+
+pirate-emote-menu-targeted = Адресні жести
+pirate-emote-target-unavailable = Цілі вже не видно.
+pirate-emote-wave = Помахати рукою
+pirate-emote-look = Поглянути
+pirate-emote-wink = Підморгнути
+pirate-emote-msg-wave = махає рукою в бік «{ $target }».
+pirate-emote-msg-look = дивиться в бік «{ $target }».
+pirate-emote-msg-wink = підморгує в бік «{ $target }».
