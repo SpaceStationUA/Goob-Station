@@ -4,10 +4,16 @@ using System;
 using System.IO;
 using Content.Server._Pirate.MassMedia;
 using Content.Server._Pirate.Photo;
+using Content.Server.CartridgeLoader;
+using Content.Server.CartridgeLoader.Cartridges;
 using Content.Server.GameTicking;
 using Content.Server.MassMedia.Systems;
 using Content.Shared.Access.Components;
+using Content.Shared.CartridgeLoader;
+using Content.Shared.CartridgeLoader.Cartridges;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.PDA;
+using Content.Shared.Players.RateLimiting;
 using Content.Shared.MassMedia.Components;
 using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
@@ -79,6 +85,40 @@ public sealed class NewsPhotoTest
             var media = em.GetComponent<StationNewsMediaComponent>(station);
             Assert.That(media.Entries[id].Photo, Is.EqualTo(data.ImageData));
             Assert.That(media.Entries[id].Photo, Is.Not.SameAs(data.ImageData));
+
+            var pda = em.SpawnAttachedTo("PassengerPDA", map.GridCoords);
+            var loader = server.System<CartridgeLoaderSystem>();
+            Assert.That(loader.TryGetProgram<NewsReaderCartridgeComponent>(pda, out var reader), Is.True);
+            var ui = server.System<SharedUserInterfaceSystem>();
+            ui.OpenUi(pda, PdaUiKey.Key, actor);
+
+            void Read(NewsReaderUiAction action, Guid articleId)
+                => em.EventBus.RaiseLocalEvent(pda, new CartridgeUiMessage(new NewsReaderUiMessageEvent(action, articleId))
+                {
+                    Actor = actor,
+                    UiKey = PdaUiKey.Key,
+                });
+
+            Read(NewsReaderUiAction.Like, id);
+            Assert.That(media.Entries[id].Likes, Is.Zero, "The reader cartridge must be active");
+            loader.ActivateProgram(pda, reader!.Value);
+            Read(NewsReaderUiAction.Like, Guid.Empty);
+            Assert.That(media.Entries[id].Likes, Is.Zero, "A stale article must not receive reactions");
+            Read(NewsReaderUiAction.Like, id);
+            Read(NewsReaderUiAction.Dislike, id);
+            Assert.That(ui.TryGetUiState<NewsReaderBoundUserInterfaceState>(pda, PdaUiKey.Key, out var state), Is.True);
+            Assert.That(state!.Article.Id, Is.EqualTo(id));
+            Assert.That(state.HasPhoto, Is.True);
+            Assert.That(state.HasReacted, Is.True);
+            Assert.That(state.Likes, Is.EqualTo(1));
+            Assert.That(state.Dislikes, Is.Zero);
+
+            Read(NewsReaderUiAction.ViewPhoto, Guid.Empty);
+            Read(NewsReaderUiAction.ViewPhoto, id);
+            var limits = server.ResolveDependency<SharedPlayerRateLimitManager>();
+            Assert.That(limits.CountAction(pair.Player!, "NewsPhotoView"), Is.EqualTo(RateLimitStatus.Allowed));
+            Assert.That(limits.CountAction(pair.Player!, "NewsPhotoView"), Is.EqualTo(RateLimitStatus.Blocked));
+            ui.CloseUi(pda, PdaUiKey.Key, actor);
 
             void Delete(Guid articleId)
             {
