@@ -198,6 +198,17 @@ namespace Content.Client.HealthAnalyzer.UI
                 };
             }
 
+            // Pirate: robot diagnostics
+            BatteryHeading.Visible = BatteryReading.Visible = msg.Robot != null;
+            RobotHeading.Visible = RobotReading.Visible = msg.Robot is { PanelLocked: true } or { CanRestart: true };
+            if (msg.Robot is { } robot)
+            {
+                BatteryReading.Text = robot.ChargePercent is { } charge
+                    ? $"{charge} %"
+                    : Loc.GetString("robot-scan-no-cell");
+                RobotReading.Text = Loc.GetString(robot.CanRestart ? "robot-scan-reboot" : "robot-scan-locked");
+            }
+
             StatusLabel.Text =
                 _entityManager.TryGetComponent<MobStateComponent>(_target.Value, out var mobStateComponent)
                     ? GetStatus(mobStateComponent.CurrentState)

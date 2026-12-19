@@ -56,7 +56,11 @@ public sealed partial class BorgSystem
                 chassis.ModuleCount,
                 hasBrain,
                 canDisable,
-                HasComp<AiRemoteControllerComponent>(uid)); // Corvax-Next-AiRemoteControl
+                HasComp<AiRemoteControllerComponent>(uid)) // Corvax-Next-AiRemoteControl
+            {
+                // Pirate: a spoofed shutdown must not reveal the borg's position.
+                Beacon = comp.FakeDisabled ? null : GetEmergencyBeacon(uid, chargeFraction, hasBrain),
+            };
 
             var payload = new NetworkPayload()
             {

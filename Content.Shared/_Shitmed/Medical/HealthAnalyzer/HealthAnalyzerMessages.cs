@@ -14,6 +14,7 @@ namespace Content.Shared._Shitmed.Medical.HealthAnalyzer;
 [Serializable, NetSerializable]
 public abstract class HealthAnalyzerBaseMessage : BoundUserInterfaceMessage
 {
+    public RobotReading? Robot { get; init; } // Pirate
     public DecayReading? Decay { get; init; } // Pirate
     public readonly NetEntity? TargetEntity;
     public readonly float Temperature;

@@ -55,26 +55,29 @@ public sealed class DeadStartupButtonSystem : SharedDeadStartupButtonSystem
 
     }
 
+    // Pirate: share the actual restart thresholds with the health analyzer.
+    public bool CanRestart(EntityUid uid)
+    {
+        return HasComp<DeadStartupButtonComponent>(uid)
+            && _mobState.IsDead(uid)
+            && TryComp<MobThresholdsComponent>(uid, out var thresholds)
+            && TryComp<DamageableComponent>(uid, out var damage)
+            && ((_mobThreshold.TryGetThresholdForState(uid, MobState.Critical, out var critical, thresholds)
+                 && damage.TotalDamage < critical)
+                || (_mobThreshold.TryGetThresholdForState(uid, MobState.Dead, out var dead, thresholds)
+                    && damage.TotalDamage < dead));
+    }
+
     private void OnDoAfter(EntityUid uid, DeadStartupButtonComponent comp, OnDoAfterButtonPressedEvent args)
     {
         if (args.Handled || args.Cancelled
             || !TryComp<MobStateComponent>(uid, out var mobStateComponent)
             || !_mobState.IsDead(uid, mobStateComponent)
-            || !TryComp<MobThresholdsComponent>(uid, out var mobThresholdsComponent)
-            || !TryComp<DamageableComponent>(uid, out var damageable))
+            || !HasComp<MobThresholdsComponent>(uid)
+            || !HasComp<DamageableComponent>(uid))
             return;
 
-        // Check if entity have critical state
-        if (_mobThreshold.TryGetThresholdForState(uid, MobState.Critical, out var criticalThreshold, mobThresholdsComponent)
-            && damageable.TotalDamage < criticalThreshold)
-        {
-            _mobState.ChangeMobState(uid, MobState.Alive, mobStateComponent);
-            return;
-        }
-
-        // Check if entity have dead state
-        if (_mobThreshold.TryGetThresholdForState(uid, MobState.Dead, out var deadThreshold, mobThresholdsComponent)
-            && damageable.TotalDamage < deadThreshold)
+        if (CanRestart(uid))
         {
             _mobState.ChangeMobState(uid, MobState.Alive, mobStateComponent);
             return;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.Medical; // Pirate
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
@@ -124,6 +125,8 @@ public partial record struct CyborgControlData
     /// </summary>
     [DataField]
     public bool HasBrain;
+
+    public BorgBeacon? Beacon; // Pirate: live transponder data only
 
     /// <summary>
     /// Whether the borg can currently be disabled if the brain is installed,
