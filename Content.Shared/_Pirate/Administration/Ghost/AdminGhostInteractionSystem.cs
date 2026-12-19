@@ -14,6 +14,7 @@ public sealed class AdminGhostInteractionSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<AdminGhostComponent, ComponentStartup>(OnStartup);
+        SubscribeLocalEvent<AdminGhostComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<AdminGhostComponent, InteractionAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<AdminGhostComponent, ToggleInteractionEvent>(OnToggle);
     }
@@ -21,6 +22,12 @@ public sealed class AdminGhostInteractionSystem : EntitySystem
     private void OnStartup(Entity<AdminGhostComponent> ent, ref ComponentStartup args)
     {
         UpdateAlert(ent);
+    }
+
+    private void OnShutdown(Entity<AdminGhostComponent> ent, ref ComponentShutdown args)
+    {
+        if (!TerminatingOrDeleted(ent.Owner))
+            _alerts.ClearAlert(ent.Owner, ent.Comp.InteractionAlert);
     }
 
     private void OnAttempt(Entity<AdminGhostComponent> ent, ref InteractionAttemptEvent args)
@@ -32,6 +39,9 @@ public sealed class AdminGhostInteractionSystem : EntitySystem
 
     private void OnToggle(Entity<AdminGhostComponent> ent, ref ToggleInteractionEvent args)
     {
+        if (args.Handled || args.User != ent.Owner)
+            return;
+
         args.Handled = true;
         ent.Comp.BlockInteraction = !ent.Comp.BlockInteraction;
         UpdateAlert(ent);

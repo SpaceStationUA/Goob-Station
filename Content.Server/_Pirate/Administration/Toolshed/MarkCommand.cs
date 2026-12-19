@@ -14,10 +14,21 @@ public sealed class MarkCommand : ToolshedCommand
     private static IEnumerable<EntityUid> Current(IInvocationContext ctx)
         => ctx.ReadVar("marked") as IEnumerable<EntityUid> ?? [];
 
+    // A selection may outlive an entity or even the round in which it was marked.
+    internal static IEnumerable<EntityUid> LiveEntities(IEntityManager manager, IEnumerable<EntityUid> entities)
+    {
+        foreach (var uid in entities)
+        {
+            if (manager.TryGetComponent<MetaDataComponent>(uid, out var meta) &&
+                meta.EntityLifeStage < EntityLifeStage.Terminating && !manager.IsQueuedForDeletion(uid))
+                yield return uid;
+        }
+    }
+
     // Snapshot once, even if the input is a lazy pipeline over the current selection.
     private List<EntityUid> Store(IInvocationContext ctx, IEnumerable<EntityUid> entities)
     {
-        var selection = entities.Where(uid => !Deleted(uid)).ToList();
+        var selection = LiveEntities(EntityManager, entities).ToList();
         ctx.WriteVar("marked", selection);
         return selection;
     }
