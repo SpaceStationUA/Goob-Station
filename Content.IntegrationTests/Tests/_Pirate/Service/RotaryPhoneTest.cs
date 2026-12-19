@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Client.UserInterface.Systems.Chat;
 using Content.Pirate.Shared.Phones.Components;
 using Content.Server.DeviceLinking.Systems;
+using Content.Shared.Chat;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Light.Components;
+using Content.Shared.Speech;
 using Content.Shared.Storage.Components;
+using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Pirate.Service;
@@ -138,6 +142,57 @@ public sealed class RotaryPhoneTest
             var remaining = em.EntityQuery<RotaryPhoneComponent>().Single();
             Assert.That(remaining.ConnectedPhone, Is.Null);
             Assert.That(remaining.SoundEntity, Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PrivateSpeechReachesTheClientOnlyDuringTheCall()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var slots = server.System<ItemSlotsSystem>();
+        var hands = server.System<SharedHandsSystem>();
+        EntityUid user = default;
+        await server.WaitAssertion(() =>
+        {
+            user = em.SpawnEntity("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, user);
+        });
+        await pair.RunTicksSync(10);
+
+        await server.WaitAssertion(() =>
+        {
+            var origin = em.SpawnEntity("RotaryPhoneStandNoRot", map.GridCoords);
+            var target = em.SpawnEntity("RotaryPhoneStandMedical", map.GridCoords);
+            var caller = em.SpawnEntity("MobHuman", map.GridCoords);
+            var number = em.GetComponent<RotaryPhoneHolderComponent>(target).PhoneNumber!.Value;
+            Assert.That(slots.TryEject(origin, "phone", null, out var a, doAfter: false), Is.True);
+            var first = a!.Value;
+            Assert.That(hands.TryPickupAnyHand(caller, first), Is.True);
+            em.EventBus.RaiseLocalEvent(first, new PhoneBookPressedMessage(number) { Actor = caller, UiKey = PhoneUiKey.Key });
+            em.EventBus.RaiseLocalEvent(first, new PhoneDialedMessage { Actor = caller, UiKey = PhoneUiKey.Key });
+            em.EventBus.RaiseLocalEvent(first, new ListenEvent("before-answer", caller));
+
+            Assert.That(slots.TryEject(target, "phone", null, out var b, doAfter: false), Is.True);
+            Assert.That(hands.TryPickupAnyHand(user, b!.Value), Is.True);
+            em.EventBus.RaiseLocalEvent(first, new ListenEvent("phone-loopback", b.Value));
+            em.EventBus.RaiseLocalEvent(first, new ListenEvent("during-call", caller));
+
+            Assert.That(slots.TryInsert(origin, "phone", first, caller), Is.True);
+            em.EventBus.RaiseLocalEvent(first, new ListenEvent("after-hangup", caller));
+        });
+        await pair.RunTicksSync(20);
+        await client.WaitAssertion(() =>
+        {
+            var messages = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>()
+                .History.Select(entry => entry.Msg).Where(m => m.Channel == ChatChannel.Local)
+                .Select(m => m.Message).ToList();
+            Assert.That(messages.Count(m => m.Contains("during-call")), Is.EqualTo(1));
+            Assert.That(messages.Any(m => m.Contains("before-answer") || m.Contains("phone-loopback") || m.Contains("after-hangup")), Is.False);
         });
         await pair.CleanReturnAsync();
     }
