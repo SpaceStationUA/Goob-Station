@@ -70,6 +70,7 @@ public sealed partial class LatheMenu
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        UpdatePrintProgress(); // Pirate
 
         if (_entityManager.TryGetComponent<MiningPointsComponent>(Entity, out var points))
             UpdateMiningPoints(points.Points);

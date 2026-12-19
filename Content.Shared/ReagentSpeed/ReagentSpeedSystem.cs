@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.FixedPoint; // Pirate
 
 namespace Content.Shared.ReagentSpeed;
 
@@ -13,6 +14,13 @@ public sealed class ReagentSpeedSystem : EntitySystem
     /// This can be production time firing delay etc.
     /// </summary>
     public TimeSpan ApplySpeed(Entity<ReagentSpeedComponent?> ent, TimeSpan time)
+        => CalculateSpeed(ent, time, true);
+
+    // Pirate: preview the next print without consuming lubricant.
+    public float PreviewMultiplier(Entity<ReagentSpeedComponent?> ent) =>
+        (float) CalculateSpeed(ent, TimeSpan.FromSeconds(1), false).TotalSeconds;
+
+    private TimeSpan CalculateSpeed(Entity<ReagentSpeedComponent?> ent, TimeSpan time, bool consume)
     {
         if (!Resolve(ent, ref ent.Comp, false))
             return time;
@@ -22,7 +30,9 @@ public sealed class ReagentSpeedSystem : EntitySystem
 
         foreach (var (reagent, fullModifier) in ent.Comp.Modifiers)
         {
-            var used = solution.RemoveReagent(reagent, ent.Comp.Cost);
+            var used = consume // Pirate
+                ? solution.RemoveReagent(reagent, ent.Comp.Cost)
+                : FixedPoint2.Min(solution.GetTotalPrototypeQuantity(reagent), ent.Comp.Cost);
             var efficiency = (used / ent.Comp.Cost).Float();
             // scale the speed modifier so microdosing has less effect
             var reduction = (1f - fullModifier) * efficiency;

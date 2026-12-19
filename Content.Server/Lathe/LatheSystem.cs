@@ -302,6 +302,13 @@ namespace Content.Server.Lathe
                 producing = node.Value.Recipe;
 
             var state = new LatheUpdateState(GetAvailableRecipes(uid, component), component.Queue.ToArray(), producing);
+            // Pirate: the head of a stalled queue is not an active print.
+            state.NextPrintMultiplier = component.TimeMultiplier * _reagentSpeed.PreviewMultiplier(uid);
+            if (component.CurrentRecipe != null && TryComp<LatheProducingComponent>(uid, out var job))
+            {
+                state.PrintStarted = job.StartTime;
+                state.PrintDuration = job.ProductionLength;
+            }
             _uiSys.SetUiState(uid, LatheUiKey.Key, state);
         }
 
