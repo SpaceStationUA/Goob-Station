@@ -1,0 +1,16 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+<controls:FancyWindow xmlns="https://spacestation14.io"
+        xmlns:controls="using:Content.Client.UserInterface.Controls"
+        Title="{Loc 'material-filter-title'}"
+        MinSize="280 350">
+    <BoxContainer Orientation="Vertical" Margin="10">
+        <CheckButton Name="InvertButton" HorizontalExpand="True"/>
+        <LineEdit Name="Search" PlaceHolder="{Loc 'material-filter-search'}" HorizontalExpand="True" Margin="10"/>
+        <ScrollContainer VerticalExpand="True" HorizontalExpand="True">
+            <BoxContainer Name="Materials" Orientation="Vertical" HorizontalExpand="True"/> <!-- Populated in constructor -->
+        </ScrollContainer>
+    </BoxContainer>
+</controls:FancyWindow>
