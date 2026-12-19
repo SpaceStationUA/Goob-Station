@@ -57,7 +57,8 @@ internal sealed class NoosphericFryRule : StationEventSystem<NoosphericFryRuleCo
 
             var ev = new NoosphericFryEvent(damage, fireStacks);
             RaiseLocalEvent(psion, ref ev);
-            _disturbance.RegisterAffected(uid, psion);
+            if (ev.Affected)
+                _disturbance.RegisterAffected(uid, psion);
         }
 
         // for probers:
