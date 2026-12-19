@@ -86,6 +86,7 @@ public sealed partial class AwaySystem : EntitySystem
         var ev = new GoAwayDoAfterEvent { Minutes = minutes, Player = Comp<ActorComponent>(uid).PlayerSession.UserId };
         return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, uid, TimeSpan.FromSeconds(10), ev, uid)
         {
+            MultiplyDelay = false, // The ten-second countdown is independent of job or equipment speed.
             BreakOnMove = true,
             BreakOnDamage = true,
             CancelDuplicate = false,
@@ -110,7 +111,7 @@ public sealed partial class AwaySystem : EntitySystem
 
     private void OnSleep(Entity<AwayComponent> ent, ref SleepStateChangedEvent args)
     {
-        if (!args.FellAsleep)
+        if (!args.FellAsleep && !TerminatingOrDeleted(ent.Owner))
             RemCompDeferred<AwayComponent>(ent.Owner);
     }
 
@@ -124,6 +125,10 @@ public sealed partial class AwaySystem : EntitySystem
 
     private void Finish(EntityUid uid)
     {
+        // On teardown the engine removes both components. Waking would start a stand-up DoAfter.
+        if (TerminatingOrDeleted(uid))
+            return;
+
         RemCompDeferred<AwayComponent>(uid);
         _sleep.TryWaking(uid); // Never override chemically or otherwise forced sleep.
     }

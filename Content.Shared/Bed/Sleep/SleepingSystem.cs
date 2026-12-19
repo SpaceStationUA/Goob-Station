@@ -119,7 +119,7 @@ public sealed partial class SleepingSystem : EntitySystem
     private void OnSleepStateChanged(Entity<MobStateComponent> ent, ref SleepStateChangedEvent args)
     {
         // Pirate: the server replicates these side effects; changing components here invalidates the client's removal batch.
-        if (_gameTiming.ApplyingState)
+        if (_gameTiming.ApplyingState || TerminatingOrDeleted(ent.Owner)) // Pirate: never start standing during deletion.
             return;
 
         if (args.FellAsleep)
