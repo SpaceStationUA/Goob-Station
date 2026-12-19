@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
+using Content.Server._Pirate.AntagTricks; // Pirate
 using Content.Server.StationEvents.Components;
 using Content.Shared.GameTicking.Components;
 using JetBrains.Annotations;
@@ -27,7 +28,10 @@ public sealed class BureaucraticErrorRule : StationEventSystem<BureaucraticError
     {
         base.Started(uid, component, gameRule, args);
 
-        if (!TryGetRandomStation(out var chosenStation, HasComp<StationJobsComponent>))
+        // Pirate: only player-triggered incidents have a fixed destination.
+        var target = CompOrNull<DisruptorTargetComponent>(uid)?.Station;
+        if (!TryGetRandomStation(out var chosenStation,
+                station => (target == null || target == station) && HasComp<StationJobsComponent>(station)))
             return;
 
         var jobList = _stationJobs.GetJobs(chosenStation.Value).Keys.ToList();

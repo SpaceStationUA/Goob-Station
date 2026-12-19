@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Pirate.AntagTricks; // Pirate
 using Content.Server.StationEvents.Components;
 using Content.Server.StationRecords;
 using Content.Server.StationRecords.Systems;
@@ -17,7 +18,10 @@ public sealed class ClericalErrorRule : StationEventSystem<ClericalErrorRuleComp
     {
         base.Started(uid, component, gameRule, args);
 
-        if (!TryGetRandomStation(out var chosenStation))
+        // Pirate: only player-triggered incidents have a fixed destination.
+        var target = CompOrNull<DisruptorTargetComponent>(uid)?.Station;
+        if (!TryGetRandomStation(out var chosenStation,
+                station => (target == null || target == station)))
             return;
 
         if (!TryComp<StationRecordsComponent>(chosenStation, out var stationRecords))

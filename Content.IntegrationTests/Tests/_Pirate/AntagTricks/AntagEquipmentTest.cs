@@ -10,6 +10,7 @@ using Content.Server.GameTicking;
 using Content.Server.RoundEnd;
 using Content.Server.Station.Systems;
 using Content.Server.StationEvents;
+using Content.Server.StationRecords.Systems;
 using Content.Shared._Goobstation.Wizard.FadingTimedDespawn;
 using Content.Shared.CCVar;
 using Content.Shared.Charges.Systems;
@@ -17,7 +18,7 @@ using Content.Shared.Flash.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.NPC.Components;
-using Content.Shared.Station.Components;
+using Content.Shared.StationRecords;
 using Content.Shared.Trigger.Systems;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
@@ -29,6 +30,19 @@ namespace Content.IntegrationTests.Tests._Pirate.AntagTricks;
 [TestFixture]
 public sealed class AntagEquipmentTest
 {
+    [TestPrototypes]
+    private const string Prototypes = """
+        - type: entity
+          id: TestDisruptorStation
+          components:
+          - type: StationJobs
+            availableJobs:
+              Botanist: [3, 3]
+          - type: StationEventEligible
+          - type: StationRecords
+          - type: StationData
+        """;
+
     [Test]
     public async Task ProjectorsShareSitesButNotEngineeringCooldown()
     {
@@ -146,8 +160,7 @@ public sealed class AntagEquipmentTest
             var ticker = server.System<GameTicker>();
             var end = server.System<RoundEndSystem>();
             var charges = server.System<SharedChargesSystem>();
-            var station = em.SpawnAttachedTo(null, map.GridCoords);
-            em.EnsureComponent<StationDataComponent>(station);
+            var station = em.SpawnAttachedTo("TestDisruptorStation", map.GridCoords);
             server.System<StationSystem>().AddGridToStation(station, map.Grid.Owner);
             var user = em.SpawnEntity("MobHuman", map.GridCoords);
             var first = em.SpawnEntity("SyndicateDisruptor", map.GridCoords);
@@ -161,6 +174,10 @@ public sealed class AntagEquipmentTest
                 server.System<SharedVerbSystem>().GetLocalVerbs(device, user, typeof(Verb))
                     .Single(v => v.Text == Loc.GetString(action)).Act!();
 
+            server.CfgMan.SetCVar(CCVars.EventsEnabled, true);
+            Activate(first, "pirate-disruptor-clerical");
+            Assert.That(charges.GetCurrentCharges(first), Is.EqualTo(1));
+            server.System<StationRecordsSystem>().AddRecordEntry(station, new GeneralStationRecord { Name = "Test" });
             server.CfgMan.SetCVar(CCVars.EventsEnabled, false);
             Activate(first, "pirate-disruptor-clerical");
             server.CfgMan.SetCVar(CCVars.EventsEnabled, true);
@@ -175,6 +192,8 @@ public sealed class AntagEquipmentTest
             Assert.That(charges.GetCurrentCharges(first), Is.Zero);
             Assert.That(ticker.IsGameRuleAdded("ClericalError"), Is.True);
             Assert.That(em.HasComponent<DisruptorCooldownComponent>(station), Is.True);
+            Assert.That(em.EntityQuery<DisruptorTargetComponent>().Single().Station, Is.EqualTo(station));
+            server.System<StationJobsSystem>().TrySetJobSlot(station, "Botanist", 3, createSlot: true);
             Activate(second, "pirate-disruptor-bureaucratic");
             Assert.That(charges.GetCurrentCharges(second), Is.EqualTo(1));
             Assert.That(ticker.IsGameRuleAdded("BureaucraticError"), Is.False);
