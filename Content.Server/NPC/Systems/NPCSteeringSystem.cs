@@ -131,6 +131,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
     {
         if (!obj)
         {
+            ActiveSteeringGauge.Set(0); // Pirate: disabled steering no longer updates the gauge each tick.
             foreach (var (comp, mover) in EntityQuery<NPCSteeringComponent, InputMoverComponent>())
             {
                 mover.CurTickSprintMovement = Vector2.Zero;
