@@ -1,0 +1,41 @@
+<Document>
+  # Дуель чарівників
+  <Box>
+    <GuideEntityEmbed Entity="ClothingHeadHatRedwizardReal" Caption=""/>
+    <GuideEntityEmbed Entity="ClothingHeadHatWizardReal" Caption=""/>
+    <GuideEntityEmbed Entity="ClothingHeadHatYellowwizard" Caption=""/>
+    <GuideEntityEmbed Entity="ClothingHeadHatGreenwizard" Caption=""/>
+    <GuideEntityEmbed Entity="ClothingHeadHatPurplewizard" Caption=""/>
+    <GuideEntityEmbed Entity="ClothingHeadHatOrangewizard" Caption=""/>
+  </Box>
+  Коли школи Федерації космічних чарівників не можуть порозумітися, кожна з них відряджає на дуель свого представника. Чия магія сильніша, той і визначить майбутнє Федерації.
+
+  Ви дієте самостійно. Ваші суперники — інші чарівники. Запропонуйте їм цікаве змагання, а екіпажу дайте нагоду долучитися.
+
+  ## Перед першим закляттям
+  <Box>
+    <GuideEntityEmbed Entity="ScrollTeleport" Caption=""/>
+    <GuideEntityEmbed Entity="WizardsGrimoire" Caption=""/>
+    <GuideEntityEmbed Entity="EncryptionKeyWinds" Caption=""/>
+  </Box>
+  Зустріньтеся у Дворі чарівників і домовтеся про умови. Які закляття, жезли та спорядження дозволені? Чи можуть мешканці станції стати вашими союзниками? Як суперник визнає поразку?
+
+  На території Федерації битися заборонено. Скористайтеся сувоєм, щоб перенестися на станцію. Для перемовин на відстані вставте ключ «Вітри магії» з рюкзака в гарнітуру.
+
+  ## Правила дуелі
+  <Box>
+    <GuideEntityEmbed Entity="RedWizardDuelistMedallion" Caption=""/>
+    <GuideEntityEmbed Entity="BlueWizardDuelistMedallion" Caption=""/>
+    <GuideEntityEmbed Entity="YellowWizardDuelistMedallion" Caption=""/>
+    <GuideEntityEmbed Entity="GreenWizardDuelistMedallion" Caption=""/>
+    <GuideEntityEmbed Entity="PurpleWizardDuelistMedallion" Caption=""/>
+    <GuideEntityEmbed Entity="OrangeWizardDuelistMedallion" Caption=""/>
+  </Box>
+  - Дотримуйтеся узгоджених умов і застосовуйте магію.
+  - Носіть кольори своєї школи. Виняток для скафандра чи мантії порожнечі допускається лише за крайньої потреби.
+  - Завжди носіть свій медальйон на видноті. Поверніть його, якщо стороння особа вкраде реліквію.
+  - Для перемоги зберіть щонайменше три медальйони, включно з власним, і виживіть.
+  - Якщо по три медальйони здобули кілька дуелянтів, продовжуйте змагання, доки стільки не залишиться лише в одного.
+
+  Федерація понад усе цінує винахідливість. Здивуйте суперників і поверніться живими, щоб розповісти, як вам це вдалося.
+</Document>

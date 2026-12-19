@@ -2,6 +2,7 @@
 
 using Content.Server.Atmos.Rotting;
 using Content.Server.Body.Components;
+using Content.Server.Body.Systems; // Pirate
 using Content.Server.DoAfter;
 using Content.Server.Nutrition.EntitySystems;
 using Content.Server.Popups;
@@ -28,6 +29,7 @@ namespace Content.Server.Medical.CPR;
 
 public sealed class CPRSystem : EntitySystem
 {
+    [Dependency] private readonly RespiratorSystem _respirator = default!; // Pirate
     [Dependency] private readonly PopupSystem _popupSystem = default!;
     [Dependency] private readonly DoAfterSystem _doAfterSystem = default!;
     [Dependency] private readonly MobStateSystem _mobStateSystem = default!;
@@ -47,7 +49,8 @@ public sealed class CPRSystem : EntitySystem
 
     private void AddCPRVerb(Entity<CPRTrainingComponent> performer, ref GetVerbsEvent<InnateVerb> args)
     {
-        if (!args.CanInteract || !args.CanAccess || !TryComp<MobStateComponent>(args.Target, out var targetState)
+        if (performer.Owner == args.Target || // Pirate: no self-CPR in softcrit
+            !args.CanInteract || !args.CanAccess || !TryComp<MobStateComponent>(args.Target, out var targetState)
             || targetState.CurrentState == MobState.Alive)
             return;
 
@@ -122,7 +125,9 @@ public sealed class CPRSystem : EntitySystem
             _rottingSystem.ReduceAccumulator(
                 (EntityUid)args.Target, performer.Comp.DoAfterDuration * performer.Comp.RotReductionMultiplier);
 
-        if (_robustRandom.Prob(performer.Comp.ResuscitationChance)
+        _respirator.AssistBreathing(args.Target.Value); // Pirate: Trauma softcrit
+        if (_mobStateSystem.IsDead(args.Target.Value) // Pirate: resuscitation must never put a conscious patient into critical.
+            && _robustRandom.Prob(performer.Comp.ResuscitationChance)
             && _mobThreshold.TryGetThresholdForState((EntityUid)args.Target, MobState.Dead, out var threshold)
             && TryComp<DamageableComponent>(args.Target, out var damageableComponent)
             && TryComp<MobStateComponent>(args.Target, out var state)

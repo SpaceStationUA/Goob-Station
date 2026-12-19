@@ -514,7 +514,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         // Therefore any component subscribing to this has to make sure both subscriptions return the same value
         // or the ghost role raffle location preview will be wrong.
 
-        var getPosEv = new AntagSelectLocationEvent(session, ent, player);
+        var getPosEv = new AntagSelectLocationEvent(session, ent, player) { SpawnerPrototype = def.SpawnerPrototype }; // Pirate
         RaiseLocalEvent(ent, ref getPosEv, true);
         if (getPosEv.Handled)
         {
@@ -753,6 +753,7 @@ public record struct AntagSelectLocationEvent(ICommonSession? Session, Entity<An
     // the entity of the antagonist
     public EntityUid Entity = Entity;
 
+    public EntProtoId? SpawnerPrototype; // Pirate: let duelist spawners and their players share a seat.
     public List<MapCoordinates> Coordinates = new();
 }
 
