@@ -1,0 +1,27 @@
+- type: entity
+  id: UtilityLineFlame
+  categories: [ HideSpawnMenu ]
+  name: burning fuel
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Appearance
+  - type: Sprite
+    drawdepth: Effects
+    noRot: true
+  - type: FireVisuals
+    sprite: Effects/fire.rsi
+    normalState: fire
+  - type: Reactive
+    groups:
+      Extinguish: [ Touch ]
+  - type: Flammable
+    fireSpread: false
+    canExtinguish: true
+    damage:
+      types: {}
+  - type: TimedDespawn
+    lifetime: 10

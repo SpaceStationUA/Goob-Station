@@ -94,7 +94,7 @@ namespace Content.Client.Cargo.BUI
 
                 // Pirate
                 _orderMenu.PersonalButton.Visible = PersonalCargoOrderMessage.IsAvailable(row.Product);
-                _orderMenu.PersonalButton.Text = Loc.GetString("pirate-cargo-personal-button", ("cost", row.Product.Cost));
+                _orderMenu.PersonalButton.Text = Loc.GetString("pirate-cargo-personal-button", ("cost", _menu.UnitPrice(row.Product)));
                 _orderMenu.OpenCentered();
             };
             _menu.OnOrderApproved += ApproveOrder;
@@ -107,7 +107,7 @@ namespace Content.Client.Cargo.BUI
                 if (_product == null || _orderMenu.Amount.Value != 1)
                     return;
 
-                SendMessage(new PersonalCargoOrderMessage(_product.ID));
+                SendMessage(new PersonalCargoOrderMessage(_product.ID, _menu.UnitPrice(_product)));
                 _orderMenu.Close();
             };
             _orderMenu.SubmitButton.OnPressed += (_) =>
@@ -160,6 +160,15 @@ namespace Content.Client.Cargo.BUI
                 return;
 
             _menu.ProductCatalogue = cState.Products;
+            // Pirate: a price change may arrive while the order popup is open.
+            _menu.Surge = cState.Surge;
+            if (_product != null && _orderMenu is { IsOpen: true })
+            {
+                var price = _menu.UnitPrice(_product);
+                _orderMenu.PointCost.Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", price.ToString()));
+                _orderMenu.PersonalButton.Text = Loc.GetString("pirate-cargo-personal-button", ("cost", price));
+            }
+
 
             _menu?.UpdateStation(station);
             _menu?.UpdateDestinations(cState.Destinations); // Pirate

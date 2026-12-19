@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Content.Shared._Pirate.Cargo; // Pirate
 using Content.Shared._Pirate.Traitor; // Pirate
 using Content.Shared.Cargo.Prototypes;
 using Robust.Shared.Prototypes;
@@ -18,6 +19,7 @@ public sealed class CargoConsoleInterfaceState : BoundUserInterfaceState
     public List<RansomData> Ransoms; // Pirate
     public List<ProtoId<CargoProductPrototype>> Products;
 
+    public CargoCategorySurge? Surge; // Pirate
     public Dictionary<NetEntity, string> Destinations = new(); // Pirate
 
     // Pirate: ransom entries are shown in the cargo console.

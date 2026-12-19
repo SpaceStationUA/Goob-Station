@@ -9,6 +9,7 @@
     - id: CockroachMigration
     - id: MouseMigration
     - id: PleebnarMigration # Pirate
+    - id: LuggageMigration # Pirate
 
 - type: entityTable
   id: SpicyPestEventsTable

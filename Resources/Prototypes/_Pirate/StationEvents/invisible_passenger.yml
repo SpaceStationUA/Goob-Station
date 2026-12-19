@@ -1,0 +1,47 @@
+# ArcaneSS14/arcane #310
+- type: shader
+  id: ArcaneInvisibility
+  kind: source
+  path: /Shaders/_Pirate/arcane_invisibility.swsl
+  params:
+    visibility: 0.01
+
+- type: entity
+  parent: OrganHumanHeart
+  id: OrganInvisibilityHeart
+  name: mysterious heart
+  description: A strange, faintly pulsing heart from somewhere else entirely.
+  components:
+  - type: Sprite
+    sprite: _White/Mobs/Species/Xenomorph/organs.rsi
+  - type: Organ
+    removable: false
+    onAdd:
+    - type: ArcaneInvisibility
+
+- type: entity
+  parent: MobHuman
+  id: MobInvisible
+  name: invisible passenger
+  components:
+  - type: RandomHumanoidAppearance
+    randomizeName: true
+  - type: InvisibilityHeart
+  - type: Loadout
+    prototypes:
+    - PassengerGear
+
+- type: entity
+  id: InvisibleSpawner
+  name: invisible passenger spawner
+  components:
+  - type: GhostRole
+    name: ghost-role-information-invisible-name
+    description: ghost-role-information-invisible-description
+    rules: ghost-role-information-nonantagonist-rules
+    raffle:
+      settings: default
+    mindRoles:
+    - MindRoleGhostRoleNeutral
+  - type: GhostRoleMobSpawner
+    prototype: MobInvisible

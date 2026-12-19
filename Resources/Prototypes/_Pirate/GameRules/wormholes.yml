@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# WWhiteDreamProject/wwdpublic #156. Use the CC BY-SA 3.0 ADT sprite in lieu of WWDP's NC art.
+- type: entity
+  parent: BaseGameRule
+  id: WormholesSpawn
+  components:
+  - type: GameRule
+    chaosScore: 30
+  - type: StationEvent
+    startAnnouncement: station-event-wormholes-spawn-announcement
+    weight: 7
+    duration: 10
+    minimumPlayers: 15
+    earliestStart: 35
+    reoccurrenceDelay: 50
+    occursDuringRoundEnd: false
+    eventType: Chaotic
+    chaos:
+      Anomaly: 30
+  - type: RandomMultipleSpawnRule
+    prototype: AnomalyWormhole
+    minAmount: 20
+    maxAmount: 36 # Pirate's maxAmount is exclusive.
+
+- type: entity
+  parent: BasePortal
+  id: AnomalyWormhole
+  components:
+  - type: Sprite
+    sprite: _Pirate/Effects/Wormhole.rsi
+    drawdepth: Effects
+    layers:
+    - state: wormhole
+  - type: TimedDespawn
+    lifetime: 90
+  - type: PointLight
+    radius: 2
+    energy: 5.5
+    color: "#00ccff"
+    castShadows: false
+  - type: WormholeAnomaly
+  - type: Portal
+    maxRandomRadius: 20

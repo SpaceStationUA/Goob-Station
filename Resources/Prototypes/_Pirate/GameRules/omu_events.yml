@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ProjectOmu/OmuStation #2289, #2301 and #2232.
+- type: entity
+  parent: BaseGameRule
+  id: Polybius
+  name: Polybius
+  components:
+  - type: PolybiusRule
+    prototype: PolybiusArcade
+  - type: StationEvent
+    earliestStart: 10
+    weight: 5
+    maxOccurrences: 1
+    eventType: Chaotic
+  - type: GameRule
+    chaosScore: 30
+
+- type: entity
+  parent: BaseStationEvent
+  id: CrewletOmen
+  components:
+  - type: StationEvent
+    weight: 1
+    duration: 10 # Pirate runs the 3s warning and 7s hatch on the active rule.
+    earliestStart: 20
+    maxOccurrences: 1
+    eventType: Neutral
+  - type: GameRule
+    chaosScore: 20
+  - type: CrewletOmenRule

@@ -67,7 +67,14 @@ public sealed partial class CargoSystem
             return;
         }
 
-        var cost = product.Cost;
+        var cost = GetCargoUnitPrice(station, product);
+        if (args.QuotedPrice != cost)
+        {
+            Deny("pirate-cargo-quote-changed");
+            UpdateOrderState(uid, station);
+            return;
+        }
+
         if (!_personalBank.TryChangeBalance(account.AccountId, -cost, BankTransactionType.Purchase, product.Name))
         {
             ConsolePopup(buyer, Loc.GetString("cargo-console-insufficient-funds", ("cost", cost)));

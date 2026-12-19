@@ -7,9 +7,10 @@ using Robust.Shared.Serialization;
 namespace Content.Shared._Pirate.Cargo;
 
 [Serializable, NetSerializable]
-public sealed class PersonalCargoOrderMessage(ProtoId<CargoProductPrototype> product) : BoundUserInterfaceMessage
+public sealed class PersonalCargoOrderMessage(ProtoId<CargoProductPrototype> product, int quotedPrice) : BoundUserInterfaceMessage
 {
     public readonly ProtoId<CargoProductPrototype> Product = product;
+    public readonly int QuotedPrice = quotedPrice;
 
     // Pirate's general market also carries restricted products. Opt in individual supplies.
     public static bool IsAvailable(CargoProductPrototype item) =>

@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+using System.Linq;
+using Content.Goobstation.Server.StationEvents.Components;
+using Content.Server._Pirate.StationEvents.Events;
+using Content.Server.GameTicking;
+using Content.Server.Ghost.Roles.Events;
+using Content.Server.Station.Components;
+using Content.Server.Station.Systems;
+using Content.Server.Storage.EntitySystems;
+using Content.Shared._Pirate.InvisiblePassenger;
+using Content.Shared.EntityTable;
+using Content.Shared.Ghost.Roles.Components;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Station.Components;
+using Robust.Shared.Containers;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
+
+namespace Content.IntegrationTests.Tests._Pirate.Crew;
+
+public sealed partial class CrewFeatureTest
+{
+    [Test]
+    public async Task StationEventsUseTheCorrectSchedulers()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var tables = server.System<EntityTableSystem>();
+            string[] Draw(string table) => tables.GetSpawns(server.ProtoMan.Index<EntityTablePrototype>(table))
+                .Select(id => id.Id).ToArray();
+
+            var common = new[]
+            {
+                "CargoCategorySurgeEvent", "CentComRandomEvent", "CrewletOmen", "InvisibleSpawn",
+                "LawBreakerVirus", "LightOverloadRuleBlinking", "LuggageMigration", "NightShift",
+                "Polybius", "SecurityDrill", "UtilityLineRupture", "VendorMalfunction",
+                "WireCutVendingMachine", "WormholesSpawn",
+            };
+            foreach (var scheduler in new[] { "BlueshiftDirector", "SecretSalt" })
+            {
+                var director = server.ProtoMan.Index<EntityPrototype>(scheduler);
+                Assert.That(director.TryGetComponent<SelectedGameRulesComponent>(out var selected,
+                    server.EntMan.ComponentFactory), Is.True);
+                var rules = tables.GetSpawns(selected!.ScheduledGameRules).Select(id => id.Id).ToArray();
+                Assert.That(rules, Is.SupersetOf(common), scheduler);
+                Assert.That(rules, Does.Not.Contain("GlimmerRandomAnimation"), scheduler);
+                if (scheduler == "BlueshiftDirector")
+                    Assert.That(rules, Does.Not.Contain("ButlerSpawn"), scheduler);
+            }
+
+            var calm = Draw("BasicGameRulesTableNoAntag");
+            Assert.That(calm, Is.SupersetOf(common));
+            Assert.That(calm, Does.Not.Contain("ButlerSpawn"));
+            Assert.That(Draw("BasicAntagEventsTable"), Does.Contain("ButlerSpawn"));
+            Assert.That(Draw("UnknownShuttlesFriendlyTable"), Does.Contain("UnknownShuttleSkeletonMafia"));
+            Assert.That(Draw("GlimmerEventsTable"), Does.Contain("GlimmerRandomAnimation"));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task AnimatedItemsExcludeGrenadesAndHeldObjects()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        EntityUid rule = default;
+        EntityUid toy = default;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var station = em.SpawnAttachedTo(null, map.GridCoords);
+            em.EnsureComponent<StationDataComponent>(station);
+            em.EnsureComponent<StationEventEligibleComponent>(station);
+            server.System<StationSystem>().AddGridToStation(station, map.Grid.Owner);
+            var cuffs = em.SpawnAttachedTo("Handcuffs", map.GridCoords);
+            var grenade = em.SpawnAttachedTo("ExGrenade", map.GridCoords);
+            var modular = em.SpawnAttachedTo("ModularGrenade", map.GridCoords);
+            toy = em.SpawnAttachedTo("PlushieMoth", map.GridCoords);
+            var loadedToy = em.SpawnAttachedTo("PlushieMoth", map.GridCoords);
+            var hidden = em.SpawnAttachedTo("ExGrenade", map.GridCoords);
+            var containers = server.System<SharedContainerSystem>();
+            Assert.That(containers.Insert(hidden, containers.GetContainer(loadedToy, "stash")), Is.True);
+            var pen = em.SpawnAttachedTo("Pen", map.GridCoords);
+            var luggage = em.SpawnAttachedTo("MobDiscworldLuggage", map.GridCoords);
+            var mouse = em.SpawnAttachedTo("MobMouse", map.GridCoords);
+            var storage = server.System<EntityStorageSystem>();
+            Assert.That(storage.CanInsert(mouse, luggage), Is.False);
+            Assert.That(storage.Insert(pen, luggage), Is.True);
+
+            var ticker = server.System<GameTicker>();
+            Assert.That(ticker.StartGameRule("GlimmerRandomAnimation", out rule), Is.True);
+            var selected = em.GetComponent<RandomAnimationRuleComponent>(rule).Animated.Select(a => a.Item).ToArray();
+            Assert.That(selected, Does.Contain(cuffs));
+            Assert.That(selected, Does.Contain(toy));
+            Assert.That(selected, Does.Not.Contain(loadedToy));
+            Assert.That(selected, Does.Not.Contain(grenade));
+            Assert.That(selected, Does.Not.Contain(modular));
+            Assert.That(selected, Does.Not.Contain(pen));
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, toy), Is.True);
+        });
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            var animated = server.EntMan.GetComponent<RandomAnimationRuleComponent>(rule).Animated;
+            Assert.That(animated.Select(a => a.Item), Does.Not.Contain(toy));
+            server.System<GameTicker>().EndGameRule(rule);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PassengerGetsInvisibilityWhenGhostTakesRole()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var spawner = em.SpawnAttachedTo("InvisibleSpawner", map.GridCoords);
+            var prototype = em.GetComponent<GhostRoleMobSpawnerComponent>(spawner).Prototype;
+            Assert.That(prototype?.Id, Is.EqualTo("MobInvisible"));
+            var passenger = em.SpawnAttachedTo(prototype, map.GridCoords);
+            Assert.That(em.HasComponent<ArcaneInvisibilityComponent>(passenger), Is.False);
+            em.EventBus.RaiseLocalEvent(passenger, new GhostRoleSpawnerUsedEvent(spawner, passenger), true);
+            Assert.That(em.HasComponent<ArcaneInvisibilityComponent>(passenger), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+}

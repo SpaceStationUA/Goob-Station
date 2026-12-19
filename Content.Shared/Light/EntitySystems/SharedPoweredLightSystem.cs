@@ -21,7 +21,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared.Light.EntitySystems;
 
-public abstract class SharedPoweredLightSystem : EntitySystem
+public abstract partial class SharedPoweredLightSystem : EntitySystem // Pirate: night shift
 {
     [Dependency] protected readonly IGameTiming GameTiming = default!;
     [Dependency] private readonly DamageOnInteractSystem _damageOnInteractSystem = default!;
@@ -258,7 +258,8 @@ public abstract class SharedPoweredLightSystem : EntitySystem
         PoweredLightComponent? light = null,
         SharedApcPowerReceiverComponent? powerReceiver = null,
         AppearanceComponent? appearance = null,
-        EntityUid? user = null)
+        EntityUid? user = null,
+        bool quiet = false) // Pirate: silent night shift transitions
     {
         // We don't do anything during state application on the client as if
         // it's due to an entity spawn, we'd have to wait for component init to
@@ -287,15 +288,18 @@ public abstract class SharedPoweredLightSystem : EntitySystem
             return;
         }
 
+        var night = HasComp<NightLightingDimmedComponent>(uid); // Pirate
         switch (lightBulb.State)
         {
             case LightBulbState.Normal:
                 if (powerReceiver.Powered && light.On)
                 {
-                    SetLight(uid, true, lightBulb.Color, light, lightBulb.LightRadius, lightBulb.LightEnergy, lightBulb.LightSoftness);
+                    // Pirate: reapply dimming after a blackout, switch toggle or bulb replacement.
+                    SetLight(uid, true, night ? lightBulb.Color * NightTint : lightBulb.Color, light,
+                        lightBulb.LightRadius * (night ? 0.85f : 1f), lightBulb.LightEnergy * (night ? 0.5f : 1f), lightBulb.LightSoftness);
                     _appearance.SetData(uid, PoweredLightVisuals.BulbState, PoweredLightState.On, appearance);
                     var time = GameTiming.CurTime;
-                    if (time > light.LastThunk + ThunkDelay)
+                    if (!quiet && time > light.LastThunk + ThunkDelay)
                     {
                         light.LastThunk = time;
                         Dirty(uid, light);
@@ -318,7 +322,7 @@ public abstract class SharedPoweredLightSystem : EntitySystem
                 break;
         }
 
-        powerReceiver.Load = (light.On && lightBulb.State == LightBulbState.Normal) ? lightBulb.PowerUse : 0;
+        powerReceiver.Load = (light.On && lightBulb.State == LightBulbState.Normal) ? lightBulb.PowerUse * (night ? 0.5f : 1f) : 0; // Pirate
     }
 
     /// <summary>
