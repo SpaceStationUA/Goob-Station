@@ -204,8 +204,8 @@
     id: FlashlightLantern
     belt: ClothingBeltSyndieHolster
     back: EnergyDaggerLoud
-    pocket1: MagazineRifle
-    pocket2: MagazineRifle
+    pocket1: MagazineLightRifle
+    pocket2: MagazineLightRifle
   inhand:
   - WeaponRifleEstoc
 

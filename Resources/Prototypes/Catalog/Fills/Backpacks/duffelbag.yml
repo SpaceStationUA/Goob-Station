@@ -103,7 +103,7 @@
       storagebase: !type:AllSelector
         children:
         - id: WeaponRifleEstoc
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Pirate: Estoc .30
           amount: 2
 
 - type: entity
@@ -185,7 +185,7 @@
           amount: 4
         - id: MagazineShotgun
           amount: 4
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Pirate: Estoc .30
           amount: 3
         - id: MagazineShotgunSlug
         - id: MagazineLightRifleBox
