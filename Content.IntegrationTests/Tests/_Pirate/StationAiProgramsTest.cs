@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Content.Server._Pirate.StationAi;
 using Content.Shared._Pirate.MalfAI;
 using Content.Shared._Pirate.StationAi;
 using Content.Shared.Actions;
@@ -55,6 +56,11 @@ public sealed class StationAiProgramsTest
                 Buy(listing == "AiEmergencySealant" ? "AiRepairNanites" : "AiEmergencySealant");
                 Assert.That(store.Balance["AiMemory"], Is.EqualTo(FixedPoint2.New(1)));
             }
+
+            // Conversion also removes purchased actions if the AI has already lost its core-only shop.
+            em.RemoveComponent<StationAiShopComponent>(brain);
+            server.System<StationAiShopSystem>().RemovePrograms(brain);
+            Assert.That(actions.GetActions(brain).Any(a => a.Owner == action.Owner), Is.False);
         });
         await pair.CleanReturnAsync();
     }
