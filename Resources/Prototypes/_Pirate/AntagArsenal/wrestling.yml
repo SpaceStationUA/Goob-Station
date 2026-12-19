@@ -29,6 +29,9 @@
     damageCoefficient: 0.8
     meleeResistance: true
   - type: GrantWrestling
+  - type: GuideHelp
+    guides:
+    - Wrestling
   - type: ActionGrant
     actions: [ActionSummonSteelChair]
   - type: ItemActionGrant

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using System.Numerics;
 using Content.Client.UserInterface.Systems.Chat;
+using Content.Client.UserInterface.Systems.Chat.Controls;
 using Content.Server.Chat.Systems;
 using Content.Server.Speech;
 using Content.Shared.Chat;
@@ -11,12 +13,42 @@ using Content.Shared.Mind;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate.Chat;
 
 [TestFixture]
 public sealed class CrewChatHudTest
 {
+    [Test]
+    public async Task ChatInputStaysUsableWithLongChannelNames()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            using var chat = new ChatInputBox();
+            // Reserve the space taken by localized channel names even with headless fonts.
+            foreach (var control in chat.ChannelSelector.Parent!.Children)
+                control.Visible = true;
+            chat.ChannelSelector.MinSize = new Vector2(140, 30);
+            chat.VoiceRadio.MinSize = new Vector2(130, 30);
+            chat.FilterButton.MinSize = new Vector2(32, 30);
+
+            foreach (var width in new[] { 780, 461, 780 })
+            {
+                chat.Measure(new Vector2(width, float.PositiveInfinity));
+                chat.Arrange(UIBox2.FromDimensions(0, 0, width, chat.DesiredSize.Y));
+                var input = chat.Input;
+                Assert.That(input.Width, Is.GreaterThanOrEqualTo(150));
+                Assert.That(input.GlobalPosition.Y >= chat.ChannelSelector.GlobalPosition.Y + chat.ChannelSelector.Height,
+                    Is.EqualTo(width == 461));
+                Assert.That(input.GlobalPosition.X + input.Width, Is.LessThanOrEqualTo(chat.SearchButton.GlobalPosition.X));
+                Assert.That(chat.FilterButton.GlobalPosition.X + chat.FilterButton.Width, Is.LessThanOrEqualTo(width));
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task TargetedGesturesUseApparentIdentityAndAnnouncementsKeepChatDelivery()
     {
