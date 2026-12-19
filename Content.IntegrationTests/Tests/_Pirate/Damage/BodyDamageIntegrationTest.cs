@@ -66,25 +66,27 @@ public sealed class BodyDamageIntegrationTest
             var em = server.EntMan;
             var mob = em.SpawnEntity("MobShadowkin", MapCoordinates.Nullspace);
             var wounds = server.System<WoundSystem>();
-            var parts = server.System<SharedBodySystem>().GetBodyChildren(mob).ToArray();
-            foreach (var (part, _) in parts)
-                Assert.That(wounds.TryInduceWound(part, "Blunt", FixedPoint2.New(2), out _), Is.True);
+            var body = server.System<SharedBodySystem>();
+            var chest = body.GetBodyChildrenOfType(mob, BodyPartType.Chest).Single().Id;
+            var head = body.GetBodyChildrenOfType(mob, BodyPartType.Head).Single().Id;
+            var damage = server.System<DamageableSystem>();
+            var cold = server.ProtoMan.Index<DamageTypePrototype>("Cold");
 
-            Assert.That(em.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(FixedPoint2.Zero));
-            var before = TotalSeverity();
-            var passive = em.GetComponent<PassiveDamageComponent>(mob);
-            for (var i = 0; i < 2; i++)
-            {
-                passive.NextDamage = TimeSpan.Zero;
-                server.System<PassiveDamageSystem>().Update(0f);
-            }
+            // Shadowkin split healing only among damaged organic parts. The chest also has a residual wound.
+            Assert.That(wounds.TryInduceWound(chest, "Cold", FixedPoint2.New(2), out _), Is.True);
+            damage.ChangeDamage(chest, new DamageSpecifier(cold, FixedPoint2.FromCents(1)), ignoreResistances: true);
+            damage.ChangeDamage(head, new DamageSpecifier(cold, 1), ignoreResistances: true);
+            var chestBefore = wounds.GetWoundableSeverityPoint(chest);
+            var headBefore = wounds.GetWoundableSeverityPoint(head);
 
-            // Two 0.1 ticks give each of eleven parts one hundredth, with 0.09 carried to the next tick.
-            Assert.That(before - TotalSeverity(), Is.EqualTo(FixedPoint2.FromCents(11)));
+            em.GetComponent<PassiveDamageComponent>(mob).NextDamage = TimeSpan.Zero;
+            server.System<PassiveDamageSystem>().Update(0f);
+
+            // The chest used all 0.05 even though it only had 0.01 stored. The head must not get the extra 0.04.
+            Assert.That(chestBefore - wounds.GetWoundableSeverityPoint(chest), Is.EqualTo(FixedPoint2.FromCents(5)));
+            Assert.That(headBefore - wounds.GetWoundableSeverityPoint(head), Is.EqualTo(FixedPoint2.FromCents(5)));
+            Assert.That(em.GetComponent<DamageableComponent>(chest).TotalDamage, Is.EqualTo(FixedPoint2.Zero));
             em.DeleteEntity(mob);
-
-            FixedPoint2 TotalSeverity() => parts.Aggregate(FixedPoint2.Zero,
-                (total, part) => total + wounds.GetWoundableSeverityPoint(part.Id));
         });
 
         await pair.CleanReturnAsync();
