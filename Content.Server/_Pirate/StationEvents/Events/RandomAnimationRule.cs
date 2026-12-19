@@ -6,6 +6,7 @@ using Content.Server.Explosion.Components;
 using Content.Server.StationEvents.Events;
 using Content.Server.Traitor.Uplink;
 using Content.Shared._EinsteinEngines.Flight;
+using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Cuffs;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Explosion.Components;
@@ -105,6 +106,10 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
 
         foreach (var container in _containers.GetAllContainers(item, manager))
         {
+            // Edible plushies and snacks store their own ingredients in a solution slot.
+            if (container is ContainerSlot { ContainedEntity: { } contents } && HasComp<ContainedSolutionComponent>(contents))
+                continue;
+
             if (container.Count > 0)
                 return true;
         }
