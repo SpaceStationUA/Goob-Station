@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Goobstation.Shared.Overlays;
 using Content.Pirate.Shared.Vampire.Components;
 using Content.Pirate.Shared.Vampire.Components.Classes;
@@ -20,6 +21,7 @@ using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -46,6 +48,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
     [Dependency] private readonly SharedRoofSystem _roof = default!;
     [Dependency] private readonly MetaDataSystem _metadata = default!;
     [Dependency] private readonly GameTicker _ticker = default!;
+    [Dependency] private readonly IPrototypeManager _prototypes = default!;
 
     private static readonly TimeSpan UpdateCooldown = TimeSpan.FromSeconds(1);
     private const float LightLookupRange = 20f;
@@ -221,6 +224,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
             if (!lightComp.Enabled
                 || lightComp.Radius < 1f
                 || lightComp.Energy <= 0f
+                || lightComp.Color is { R: 0f, G: 0f, B: 0f }
                 || lightComp.ContainerOccluded)
                 continue;
 
@@ -228,9 +232,14 @@ public sealed class ShadowkinLightSystem : EntitySystem
             if (lightComp.Offset != default)
                 lightPos += lightRot.RotateVec(lightComp.Offset);
 
-            var distanceSquared = (lightPos - worldPos).LengthSquared();
+            var delta = worldPos - lightPos;
+            var distanceSquared = delta.LengthSquared();
             var radiusSquared = lightComp.Radius * lightComp.Radius;
             if (distanceSquared >= radiusSquared)
+                continue;
+
+            var mask = GetMaskFactor(lightComp, delta, lightRot);
+            if (mask <= 0f)
                 continue;
 
             if (!_examine.InRangeUnOccluded(
@@ -241,7 +250,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
                 continue;
 
             var attenuation = 1f - distanceSquared / radiusSquared;
-            exposure += lightComp.Energy * attenuation * attenuation;
+            exposure += lightComp.Energy * mask * attenuation * attenuation;
 
             if (exposure >= cap)
                 break;
@@ -249,6 +258,30 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
         _nearbyLights.Clear();
         return MathF.Min(exposure, cap);
+    }
+
+    // Match Robust's LightLevelSystem cone angles while keeping the Shadowkin attenuation curve.
+    private float GetMaskFactor(SharedPointLightComponent light, Vector2 delta, Angle worldRotation)
+    {
+        if (light.LightMask is not { } id || !_prototypes.TryIndex(id, out var mask))
+            return 1f;
+
+        var relative = MathHelper.CloseTo(delta.LengthSquared(), 0f)
+            ? Angle.Zero
+            : Angle.FromWorldVec(delta) - SharedPointLightSystem.GetMaskWorldRotation(light, worldRotation);
+        var factor = 0d;
+        foreach (var cone in mask.LightCones)
+        {
+            var angle = Math.Abs(Angle.ShortestDistance(relative, cone.Direction).Theta);
+            if (angle <= cone.InnerWidth.Theta)
+                return 1f;
+            if (angle >= cone.OuterWidth.Theta)
+                continue;
+
+            factor = Math.Max(factor, (cone.OuterWidth.Theta - angle) / (cone.OuterWidth.Theta - cone.InnerWidth.Theta));
+        }
+
+        return (float) factor;
     }
 
     private Color GetAmbientColor(EntityUid mapUid, MapLightComponent mapLight)
