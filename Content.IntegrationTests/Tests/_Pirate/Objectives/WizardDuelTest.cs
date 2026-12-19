@@ -4,14 +4,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
-using Content.Server.GameTicking.Rules.Components;
+using Content.Server.GameTicking;
 using Content.Server.Spawners.Components;
 using Content.Shared.Clothing;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Objectives.Components;
-using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -28,13 +27,11 @@ public sealed class WizardDuelTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            var rule = em.SpawnEntity("WizardDuel", MapCoordinates.Nullspace);
-            var path = em.GetComponent<LoadMapRuleComponent>(rule).MapPath!.Value;
-            Assert.That(server.System<MapLoaderSystem>().TryLoadMap(path, out var court, out _), Is.True);
-            var id = court!.Value.Comp.MapId;
-            server.System<SharedMapSystem>().InitializeMap(id);
-            var points = em.EntityQuery<SpawnPointComponent, TransformComponent>()
-                .Where(point => point.Item2.MapID == id).Select(point => point.Item2.Coordinates).Distinct().ToArray();
+            var rule = server.System<GameTicker>().AddGameRule("WizardDuel");
+            var transform = server.System<SharedTransformSystem>();
+            var points = em.EntityQuery<SpawnPointComponent, MetaDataComponent, TransformComponent>()
+                .Where(point => point.Item2.EntityPrototype?.ID == "SpawnPointMarkerWizard")
+                .Select(point => transform.GetMapCoordinates(point.Item3)).Distinct().ToArray();
             Assert.That(points, Has.Length.EqualTo(6));
 
             var selection = em.GetComponent<AntagSelectionComponent>(rule);
@@ -44,9 +41,22 @@ public sealed class WizardDuelTest
 
             var inventory = server.System<InventorySystem>();
             var medals = new HashSet<string>();
+            var seats = new HashSet<MapCoordinates>();
             foreach (var def in selection.Definitions)
             {
-                var wizard = em.SpawnEntity("MobHuman", points[medals.Count]);
+                Assert.That(antags.MakeAntag((rule, selection), null, def), Is.True);
+                var spawner = em.EntityQuery<GhostRoleAntagSpawnerComponent, MetaDataComponent, TransformComponent>()
+                    .Single(point => point.Item2.EntityPrototype?.ID == def.SpawnerPrototype!.Value.Id);
+                var point = transform.GetMapCoordinates(spawner.Item3);
+                Assert.That(points, Does.Contain(point));
+                Assert.That(seats.Add(point), Is.True, "Each duelist needs a separate place at the table.");
+                var wizard = em.SpawnEntity("MobHuman", point);
+                var takeover = new AntagSelectLocationEvent(null, (rule, selection), wizard)
+                {
+                    SpawnerPrototype = def.SpawnerPrototype,
+                };
+                em.EventBus.RaiseLocalEvent(rule, ref takeover);
+                Assert.That(takeover.Coordinates.Single(), Is.EqualTo(point), "Taking a ghost role should keep its seat.");
                 server.System<LoadoutSystem>().Equip(wizard, [def.StartingGear!.Value], def.RoleLoadout);
                 Assert.That(inventory.TryGetSlotEntity(wizard, "neck", out var medal), Is.True);
                 Assert.That(em.GetComponent<StealTargetComponent>(medal!.Value).StealGroup.Id, Is.EqualTo("WizardMedallionCollection"));

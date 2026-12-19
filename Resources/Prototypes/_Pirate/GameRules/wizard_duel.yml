@@ -26,6 +26,7 @@
   - type: LoadMapRule
     mapPath: /Maps/_Pirate/Nonstations/wizards-court.yml
   - type: RuleGrids
+  - type: WizardDuelSpawns
   - type: AntagLoadProfileRule
     speciesOverride: Human
     speciesOverrideBlacklist: [ Yowie, Plasmaman, Synth ]
