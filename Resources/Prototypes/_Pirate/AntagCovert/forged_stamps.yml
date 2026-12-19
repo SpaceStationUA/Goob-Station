@@ -1,0 +1,311 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate: Starlight's assorted forgeries. No StealTarget, official stamp IDs
+# or large icons (the paper UI must show the misspelled text).
+
+- type: entity
+  parent: BaseItem
+  id: RubberStampBaseFake
+  abstract: true
+  description: A rubber stamp for important documents.
+  suffix: Forged
+  components:
+  - type: Stamp
+    sound:
+      path: /Audio/Items/Stamp/thick_stamp_sub.ogg
+      params:
+        volume: -2
+        maxDistance: 5
+  - type: Sprite
+    sprite: Objects/Misc/stamps.rsi
+  - type: Item
+    size: Tiny
+
+- type: entity
+  parent: [ BoxCardboard, BaseSyndicateContraband ]
+  id: BoxStampsFake
+  name: box of forged stamps
+  description: Ten stamps of questionable authenticity.
+  components:
+  - type: Storage
+    grid:
+    - 0,0,4,1
+    whitelist:
+      components: [ Stamp ]
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - !type:GroupSelector
+          children:
+          - id: RubberStampCaptainFake
+          - id: RubberStampCaptainFake1
+          - id: RubberStampCaptainFake2
+        - !type:GroupSelector
+          children:
+          - id: RubberStampClownFake
+          - id: RubberStampClownFake1
+          - id: RubberStampClownFake2
+        - !type:GroupSelector
+          children:
+          - id: RubberStampCEFake
+          - id: RubberStampCEFake1
+          - id: RubberStampCEFake2
+        - !type:GroupSelector
+          children:
+          - id: RubberStampCMOFake
+          - id: RubberStampCMOFake1
+          - id: RubberStampCMOFake2
+        - !type:GroupSelector
+          children:
+          - id: RubberStampHopFake
+          - id: RubberStampHopFake1
+          - id: RubberStampHopFake2
+        - !type:GroupSelector
+          children:
+          - id: RubberStampHosFake
+          - id: RubberStampHosFake1
+          - id: RubberStampHosFake2
+        - !type:GroupSelector
+          children:
+          - id: RubberStampQmFake
+          - id: RubberStampQmFake1
+          - id: RubberStampQmFake2
+        - !type:GroupSelector
+          children:
+          - id: RubberStampRdFake
+          - id: RubberStampRdFake1
+          - id: RubberStampRdFake2
+        - id: RubberStampApprovedFake
+        - id: RubberStampDeniedFake
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampCaptainFake
+  name: Captain rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-01
+    stampedColor: "#3681bb"
+    stampState: paper_stamp-cap
+  - type: Sprite
+    state: stamp-cap
+
+- type: entity
+  parent: RubberStampCaptainFake
+  id: RubberStampCaptainFake1
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-02
+
+- type: entity
+  parent: RubberStampCaptainFake
+  id: RubberStampCaptainFake2
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-03
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampClownFake
+  name: Clown rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-04
+    stampedColor: "#ff33cc"
+    stampState: paper_stamp-clown
+  - type: Sprite
+    state: stamp-clown
+
+- type: entity
+  parent: RubberStampClownFake
+  id: RubberStampClownFake1
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-05
+
+- type: entity
+  parent: RubberStampClownFake
+  id: RubberStampClownFake2
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-06
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampCEFake
+  name: CE rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-07
+    stampedColor: "#c69b17"
+    stampState: paper_stamp-ce
+  - type: Sprite
+    state: stamp-ce
+
+- type: entity
+  parent: RubberStampCEFake
+  id: RubberStampCEFake1
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-08
+
+- type: entity
+  parent: RubberStampCEFake
+  id: RubberStampCEFake2
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-09
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampCMOFake
+  name: CMO rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-10
+    stampedColor: "#33ccff"
+    stampState: paper_stamp-cmo
+  - type: Sprite
+    state: stamp-cmo
+
+- type: entity
+  parent: RubberStampCMOFake
+  id: RubberStampCMOFake1
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-11
+
+- type: entity
+  parent: RubberStampCMOFake
+  id: RubberStampCMOFake2
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-12
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampHopFake
+  name: Hop rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-13
+    stampedColor: "#6ec0ea"
+    stampState: paper_stamp-hop
+  - type: Sprite
+    state: stamp-hop
+
+- type: entity
+  parent: RubberStampHopFake
+  id: RubberStampHopFake1
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-14
+
+- type: entity
+  parent: RubberStampHopFake
+  id: RubberStampHopFake2
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-15
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampHosFake
+  name: Hos rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-16
+    stampedColor: "#cc0000"
+    stampState: paper_stamp-hos
+  - type: Sprite
+    state: stamp-hos
+
+- type: entity
+  parent: RubberStampHosFake
+  id: RubberStampHosFake1
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-17
+
+- type: entity
+  parent: RubberStampHosFake
+  id: RubberStampHosFake2
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-18
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampQmFake
+  name: Qm rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-19
+    stampedColor: "#a23e3e"
+    stampState: paper_stamp-qm
+  - type: Sprite
+    state: stamp-qm
+
+- type: entity
+  parent: RubberStampQmFake
+  id: RubberStampQmFake1
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-20
+
+- type: entity
+  parent: RubberStampQmFake
+  id: RubberStampQmFake2
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-21
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampRdFake
+  name: Rd rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-22
+    stampedColor: "#1f66a0"
+    stampState: paper_stamp-rd
+  - type: Sprite
+    state: stamp-rd
+
+- type: entity
+  parent: RubberStampRdFake
+  id: RubberStampRdFake1
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-23
+
+- type: entity
+  parent: RubberStampRdFake
+  id: RubberStampRdFake2
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-24
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampApprovedFake
+  name: Approved rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-25
+    stampedColor: "#00be00"
+    stampState: paper_stamp-ok
+  - type: Sprite
+    state: stamp-ok
+
+- type: entity
+  parent: RubberStampBaseFake
+  id: RubberStampDeniedFake
+  name: Denied rubber stamp
+  components:
+  - type: Stamp
+    stampedName: pirate-forgery-26
+    stampedColor: "#a23e3e"
+    stampState: paper_stamp-deny
+  - type: Sprite
+    state: stamp-deny

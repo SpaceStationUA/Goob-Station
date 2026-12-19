@@ -1,0 +1,169 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate: these offers belong to an agent's contract-enabled uplink.
+# Explicit reputation 0 also excludes implants without an assigned agent.
+
+- type: listing
+  id: UplinkMurderSceneBundle
+  name: pirate-uplink-crime-scene
+  description: pirate-uplink-crime-scene-desc
+  productEntity: ClothingBackpackDuffelSyndicateMurderSceneBundle
+  cost:
+    Telecrystal: 18
+  reputation: 0
+  categories: [ UplinkDeception ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+
+- type: listing
+  id: UplinkSyndicateBoxStampsFake
+  name: pirate-uplink-forged-stamps
+  description: pirate-uplink-forged-stamps-desc
+  productEntity: BoxStampsFake
+  cost:
+    Telecrystal: 8
+  reputation: 0
+  categories: [ UplinkDeception ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: UplinkStorageBriefCase
+  name: pirate-uplink-briefcase
+  description: pirate-uplink-briefcase-desc
+  productEntity: BriefcaseBrownFake
+  cost:
+    Telecrystal: 8
+  reputation: 0
+  categories: [ UplinkDeception ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+
+- type: listing
+  id: UplinkADTAntagIronTray
+  name: pirate-uplink-tray
+  description: pirate-uplink-tray-desc
+  productEntity: ADTAntagIronTray
+  cost:
+    Telecrystal: 10
+  reputation: 0
+  categories: [ UplinkJob ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+  - !type:BuyerJobCondition
+    whitelist: [ Chef, Clown, Mime, Botanist, Bartender ]
+
+- type: listing
+  id: UplinkDeadMansSignaller
+  name: pirate-uplink-deadman
+  description: pirate-uplink-deadman-desc
+  productEntity: DeadMansSignaler
+  cost:
+    Telecrystal: 8
+  reputation: 0
+  categories: [ UplinkDisruption ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+
+- type: listing
+  id: UplinkClothingHeadsetSyndicateInfiltrator
+  name: pirate-uplink-infiltrator
+  description: pirate-uplink-infiltrator-desc
+  productEntity: ClothingHeadsetSyndicateInfiltrator
+  cost:
+    Telecrystal: 5
+  reputation: 0
+  categories: [ UplinkWearables ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+
+- type: listing
+  id: ADTuplinkCaneShotgun
+  name: pirate-uplink-cane
+  description: pirate-uplink-cane-desc
+  productEntity: ADTWhiteCaneShotgun
+  cost:
+    Telecrystal: 35
+  reputation: 40
+  categories: [ UplinkJob ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+  - !type:BuyerJobCondition
+    whitelist: [ Mime, Passenger ]
+  - !type:ListingLimitedStockPerBuyerCondition
+    stock: 1
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: ADTUplinkGameAntagCard
+  name: pirate-uplink-card
+  description: pirate-uplink-card-desc
+  productEntity: ADTGameAntagCard
+  cost:
+    Telecrystal: 6
+  reputation: 0
+  categories: [ UplinkPointless ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+
+- type: listing
+  id: UplinkNetworkConfiguratorWithTrigger
+  name: pirate-uplink-trigger
+  description: pirate-uplink-trigger-desc
+  productEntity: NetworkConfiguratorWithTrigger
+  cost:
+    Telecrystal: 10
+  reputation: 0
+  categories: [ UplinkJob ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+  - !type:BuyerJobCondition
+    whitelist: [ TechnicalAssistant, StationEngineer, AtmosphericTechnician ]
+
+- type: listing
+  id: UplinkChameleonEVABundle
+  name: pirate-uplink-eva
+  description: pirate-uplink-eva-desc
+  productEntity: ClothingBackpackDuffelSyndicateChameleonEVABundle
+  cost:
+    Telecrystal: 25
+  reputation: 20
+  categories: [ UplinkWearables ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
+
+- type: listing
+  id: UplinkSlipperySpesos
+  name: pirate-uplink-fake-cash
+  description: pirate-uplink-fake-cash-desc
+  productEntity: SlipperySpesos
+  cost:
+    Telecrystal: 5
+  reputation: 0
+  categories: [ UplinkDeception ]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [ StoreContracts ]
