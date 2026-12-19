@@ -73,20 +73,61 @@ public sealed class StarlightOverlay : Overlay
                     var localBounds = _xform.GetInvWorldMatrix(grid.Owner).TransformBox(bounds);
                     var tileSize = grid.Comp.TileSize;
                     var tiles = _maps.GetLocalTilesIntersecting(grid.Owner, grid.Comp, localBounds);
+                    var opaque = new OpaqueTileRun(tileSize);
 
                     while (tiles.MoveNext(out var tile))
                     {
                         var light = _starlight.GetTileLight(grid, tile, starlight, strength);
+                        if (opaque.Append(tile.GridIndices, light is null) is { } blocked)
+                            handle.DrawRect(blocked, Color.Black);
 
-                        if (light == starlight)
+                        if (light is not { } tint || tint == starlight)
                             continue;
 
                         var box = Box2.FromDimensions((Vector2) tile.GridIndices * tileSize, new Vector2(tileSize, tileSize));
-                        handle.DrawRect(box, light ?? Color.Black);
+                        handle.DrawRect(box, tint);
                     }
+
+                    if (opaque.Flush() is { } last)
+                        handle.DrawRect(last, Color.Black);
                 }
 
                 handle.SetTransform(Matrix3x2.Identity);
             }, null);
+    }
+
+    // The map enumerator advances along local Y and skips empty tiles. Only join exact neighbours.
+    internal struct OpaqueTileRun(float tileSize)
+    {
+        private Vector2i _start;
+        private int _height;
+
+        public Box2? Append(Vector2i tile, bool opaque)
+        {
+            if (opaque && _height > 0 && tile.X == _start.X && tile.Y == _start.Y + _height)
+            {
+                _height++;
+                return null;
+            }
+
+            var previous = Flush();
+            if (opaque)
+            {
+                _start = tile;
+                _height = 1;
+            }
+
+            return previous;
+        }
+
+        public Box2? Flush()
+        {
+            if (_height == 0)
+                return null;
+
+            var box = Box2.FromDimensions((Vector2) _start * tileSize, new Vector2(tileSize, _height * tileSize));
+            _height = 0;
+            return box;
+        }
     }
 }
