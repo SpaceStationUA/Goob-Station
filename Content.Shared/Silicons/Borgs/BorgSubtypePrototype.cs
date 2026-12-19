@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Numerics;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -38,6 +39,12 @@ public sealed partial class BorgSubtypePrototype : IPrototype
     /// </summary>
     [DataField]
     public string? SpriteBodyState { get; set; }
+
+    [DataField]
+    public string? SpriteBodyMovementState { get; set; }
+
+    [DataField]
+    public Vector2? SpriteScale { get; set; }
 
     [DataField]
     public string? SpriteHasMindState { get; set; }

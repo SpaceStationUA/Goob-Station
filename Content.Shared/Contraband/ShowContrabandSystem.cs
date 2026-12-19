@@ -23,5 +23,7 @@ public sealed partial class ShowContrabandSystem : EntitySystem
 [ByRefEvent]
 public record struct GetContrabandDetailsEvent(bool CanShowContraband = false) : IInventoryRelayEvent
 {
+    public EntityUid? Item; // Pirate
+    public bool Detector; // Pirate: graded detector glasses only.
     SlotFlags IInventoryRelayEvent.TargetSlots => SlotFlags.EYES;
 }

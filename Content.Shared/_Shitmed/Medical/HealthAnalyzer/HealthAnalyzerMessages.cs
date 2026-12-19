@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.Medical; // Pirate
 using Content.Shared._Shitmed.Medical.Surgery.Traumas;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds;
@@ -13,6 +14,8 @@ namespace Content.Shared._Shitmed.Medical.HealthAnalyzer;
 [Serializable, NetSerializable]
 public abstract class HealthAnalyzerBaseMessage : BoundUserInterfaceMessage
 {
+    public RobotReading? Robot { get; init; } // Pirate
+    public DecayReading? Decay { get; init; } // Pirate
     public readonly NetEntity? TargetEntity;
     public readonly float Temperature;
     public readonly float BloodLevel;

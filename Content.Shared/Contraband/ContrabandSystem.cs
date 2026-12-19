@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.Contraband; // Pirate
 using Content.Shared.Access.Systems;
 using Content.Shared.CCVar;
 using Content.Shared.Examine;
@@ -52,14 +53,11 @@ public sealed class ContrabandSystem : EntitySystem
         if (!_contrabandExamineEnabled)
             return;
 
-        // Checking if contraband is only shown in the HUD
-        if (_contrabandExamineOnlyInHudEnabled)
-        {
-            var ev = new GetContrabandDetailsEvent();
-            RaiseLocalEvent(args.User, ref ev);
-            if (!ev.CanShowContraband)
-                return;
-        }
+        // Pirate: only detector glasses add the colored tier to the ordinary legal details.
+        var ev = new GetContrabandDetailsEvent { Item = component.Owner };
+        RaiseLocalEvent(args.User, ref ev);
+        if (_contrabandExamineOnlyInHudEnabled && !ev.CanShowContraband)
+            return;
 
         // CanAccess is not used here, because we want people to be able to examine legality in strip menu.
         if (!args.CanInteract)
@@ -81,24 +79,21 @@ public sealed class ContrabandSystem : EntitySystem
             departmentExamineMessage = Loc.GetString(severity.ExamineText);
         }
 
-        // text based on ID card
-        List<ProtoId<DepartmentPrototype>> departments = new();
-        var jobId = "";
-        if (_id.TryFindIdCard(args.User, out var id))
+        // Pirate: classify the visible item and use the detector's ID check.
+        if (ev.Detector)
         {
-            departments = id.Comp.JobDepartments;
-            if (id.Comp.LocalizedJobTitle is not null)
+            var key = DetectorGrades.Grade(component.Comp.Severity) switch
             {
-                jobId = id.Comp.LocalizedJobTitle;
-            }
+                DetectorGrade.Minor => "pirate-detector-minor",
+                DetectorGrade.Restricted => "pirate-detector-restricted",
+                _ => "pirate-detector-dangerous",
+            };
+            departmentExamineMessage = Loc.GetString(key) + "\n" + departmentExamineMessage;
         }
 
-        var jobs = component.Comp.AllowedJobs.Select(p => _proto.Index(p).LocalizedName).ToArray(); //Goobstation?
-        // if it is fully restricted, you're department-less, or your department isn't in the allowed list, you cannot carry it. Otherwise, you can.
         var carryingMessage = Loc.GetString("contraband-examine-text-avoid-carrying-around");
         var iconTexture = "/Textures/Interface/VerbIcons/lock-red.svg.192dpi.png";
-        if (departments.Intersect(component.Comp.AllowedDepartments).Any() // Goobstation?
-            || jobs.Contains(jobId))
+        if (HasPermission(args.User, component.Comp))
         {
             carryingMessage = Loc.GetString("contraband-examine-text-in-the-clear");
             iconTexture = "/Textures/Interface/VerbIcons/unlock-green.svg.192dpi.png";
@@ -109,6 +104,22 @@ public sealed class ContrabandSystem : EntitySystem
             Loc.GetString("contraband-examinable-verb-text"),
             examineMarkup.ToMarkup(),
             iconTexture);
+    }
+
+    // Pirate: alternate titles must use the job's stable ID, including on the HUD.
+    public bool HasPermission(EntityUid user, ContrabandComponent item)
+    {
+        if (!_id.TryFindIdCard(user, out var id))
+            return false;
+
+        if (item.AllowedDepartments.Overlaps(id.Comp.JobDepartments))
+            return true;
+
+        if (id.Comp.JobPrototype is { } job)
+            return item.AllowedJobs.Contains(job);
+
+        return id.Comp.LocalizedJobTitle is { } title &&
+               item.AllowedJobs.Any(p => _proto.Index(p).LocalizedName == title);
     }
 
     public string GenerateDepartmentExamineMessage(HashSet<ProtoId<DepartmentPrototype>> allowedDepartments, HashSet<ProtoId<JobPrototype>> allowedJobs, ContrabandItemType itemType = ContrabandItemType.Item)

@@ -1,3 +1,4 @@
+using Content.Server._Pirate.Trigger; // Pirate
 using Content.Server.Radio.EntitySystems;
 using Content.Server.Pinpointer;
 using Content.Shared.Mobs.Components;
@@ -43,6 +44,13 @@ public sealed class RattleOnTriggerSystem : EntitySystem
 
         if (!ent.Comp.Messages.TryGetValue(mobstate.CurrentState, out var messageId))
             return;
+
+        // Pirate: notify a paired GPS even when the local telecom server is unreachable.
+        if (ent.Comp.RelayToStationWhenOffStation && ent.Comp.TargetUser)
+        {
+            var rattle = new PartnerRattleEvent(target.Value);
+            RaiseLocalEvent(ent.Owner, ref rattle);
+        }
 
         // Gets the location of the user
         var pos = _transform.GetMapCoordinates(target.Value); // Pirates: death rattle update

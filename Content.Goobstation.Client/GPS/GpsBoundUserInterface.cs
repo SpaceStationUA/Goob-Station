@@ -1,4 +1,5 @@
 using Content.Goobstation.Shared.GPS;
+using Content.Shared._Pirate.GPS; // Pirate
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 
@@ -18,6 +19,7 @@ public sealed class GpsBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUs
         _window.TrackedEntitySelected += OnTrackedEntitySelected;
         _window.GpsNameChanged += OnGpsNameChanged;
         _window.DistressPressed += OnDistressPressed;
+        _window.PartnerSosPressed += () => SendMessage(new GpsPartnerSosMessage()); // Pirate
         _window.EnabledPressed += OnEnabledPressed;
 
         UpdateWindow();

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Pirate.Server.Botany.Components;
+using Content.Pirate.Server.Silicons.Borgs;
 using Content.Server._Pirate.Banking;
 using Content.Server.Kitchen.Components;
 using Content.Server.Power.Components;
@@ -12,6 +13,7 @@ using Content.Shared._Pirate.Banking;
 using Content.Shared._Pirate.Banking.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Mind;
+using Content.Shared.Movement.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell;
 using Content.Shared.PowerCell.Components;
@@ -40,6 +42,21 @@ public sealed class BorgServiceTest : InteractionTest
 
     private Task SelectChassis(string type) => SendBui(BorgSwitchableTypeUiKey.SelectBorgType,
         new BorgSelectTypeMessage(type, $"{type}_default"), Player);
+
+    [Test]
+    public async Task SecurityQuadRequiresSecurityChassisAndKeepsItsAccessPolicy()
+    {
+        await SendBui(BorgSwitchableTypeUiKey.SelectBorgType,
+            new BorgSelectTypeMessage("generic", "quadsecurity"), Player);
+        Assert.That(SEntMan.HasComponent<SecurityBorgAlertLevelAccessComponent>(SPlayer), Is.False);
+
+        await SendBui(BorgSwitchableTypeUiKey.SelectBorgType,
+            new BorgSelectTypeMessage("security", "quadsecurity"), Player);
+        Assert.That(SEntMan.HasComponent<SecurityBorgAlertLevelAccessComponent>(SPlayer), Is.True);
+        var movement = SEntMan.GetComponent<SpriteMovementComponent>(SPlayer);
+        Assert.That(movement.NoMovementLayers["movement"].State, Is.EqualTo("quadsec"));
+        Assert.That(movement.MovementLayers["movement"].State, Is.EqualTo("quadsec_m"));
+    }
 
     [TestCase("quadservice", "VendingMachineSeeds", "TomatoSeeds")]
     [TestCase("quadmedical", "VendingMachineMedical", "Gauze")]

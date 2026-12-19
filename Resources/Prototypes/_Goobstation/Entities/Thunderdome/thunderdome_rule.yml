@@ -66,6 +66,32 @@
           description: thunderdome-desc-mosin
           category: thunderdome-category-snipers
           sprite: WeaponSniperMosin
+        # Pirate: additional ADT loadouts
+        - gear: ThunderdomeFireAxe
+          name: thunderdome-loadout-fireaxe
+          description: thunderdome-desc-fireaxe
+          category: thunderdome-category-melee
+          sprite: FireAxe
+        - gear: ThunderdomeEnforcer
+          name: thunderdome-loadout-enforcer
+          description: thunderdome-desc-enforcer
+          category: thunderdome-category-shotguns
+          sprite: WeaponShotgunEnforcer
+        - gear: ThunderdomeViper
+          name: thunderdome-loadout-viper
+          description: thunderdome-desc-viper
+          category: thunderdome-category-pistols
+          sprite: WeaponPistolViper
+        - gear: ThunderdomeCobra
+          name: thunderdome-loadout-cobra
+          description: thunderdome-desc-cobra
+          category: thunderdome-category-pistols
+          sprite: WeaponPistolCobra
+        - gear: ThunderdomeLaserCarbine
+          name: thunderdome-loadout-lasercarbine
+          description: thunderdome-desc-lasercarbine
+          category: thunderdome-category-energy
+          sprite: WeaponLaserCarbine
     - type: LoadMapRule
       mapPath: /Maps/_Goobstation/Nonstations/dm01-entryway.yml
     - type: RuleGrids

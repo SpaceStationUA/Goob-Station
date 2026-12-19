@@ -449,6 +449,7 @@
     tags:
     - Raw
     - Meat
+    - DragonMeat # Pirate: salvage bounty
   - type: Sprite
     layers:
     - state: dragon
@@ -709,6 +710,7 @@
     tags:
     - Raw
     - Meat
+    - RawXenoMeat # Pirate: salvage bounty
   - type: Sprite
     state: xeno
   - type: SolutionContainerManager

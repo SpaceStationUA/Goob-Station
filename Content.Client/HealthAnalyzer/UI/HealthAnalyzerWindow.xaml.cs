@@ -134,6 +134,10 @@ namespace Content.Client.HealthAnalyzer.UI
         {
             if (_target is null)
             {
+                // Pirate: clear the last patient's diagnostics when the target disappears.
+                DecayHeading.Visible = DecayLabel.Visible = false;
+                BatteryHeading.Visible = BatteryReading.Visible = false;
+                RobotHeading.Visible = RobotReading.Visible = false;
                 NoPatientDataText.Visible = true;
                 return false;
             }
@@ -183,6 +187,31 @@ namespace Content.Client.HealthAnalyzer.UI
             BloodLabel.Text = !float.IsNaN(msg.BloodLevel)
                 ? $"{msg.BloodLevel * 100:F1} %"
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
+
+            // Pirate: stale readings must disappear on a new or disconnected scan.
+            DecayHeading.Visible = DecayLabel.Visible = msg.Decay != null;
+            if (msg.Decay is { } decay)
+            {
+                var minutes = (int) Math.Ceiling(decay.Time.TotalMinutes);
+                DecayLabel.Text = (decay.Started, decay.Paused) switch
+                {
+                    (true, true) => Loc.GetString("health-analyzer-decay-halted", ("minutes", minutes)),
+                    (true, false) => Loc.GetString("health-analyzer-decay-started", ("minutes", minutes)),
+                    (false, true) => Loc.GetString("health-analyzer-decay-paused"),
+                    _ => Loc.GetString("health-analyzer-decay-remaining", ("minutes", minutes)),
+                };
+            }
+
+            // Pirate: robot diagnostics
+            BatteryHeading.Visible = BatteryReading.Visible = msg.Robot != null;
+            RobotHeading.Visible = RobotReading.Visible = msg.Robot is { PanelLocked: true } or { CanRestart: true };
+            if (msg.Robot is { } robot)
+            {
+                BatteryReading.Text = robot.ChargePercent is { } charge
+                    ? $"{charge} %"
+                    : Loc.GetString("robot-scan-no-cell");
+                RobotReading.Text = Loc.GetString(robot.CanRestart ? "robot-scan-reboot" : "robot-scan-locked");
+            }
 
             StatusLabel.Text =
                 _entityManager.TryGetComponent<MobStateComponent>(_target.Value, out var mobStateComponent)

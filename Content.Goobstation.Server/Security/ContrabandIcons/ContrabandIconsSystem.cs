@@ -1,7 +1,5 @@
 using Content.Goobstation.Shared.Security.ContrabandIcons;
 using Content.Goobstation.Shared.Security.ContrabandIcons.Components;
-using Content.Shared._Goobstation.Security.ContrabandIcons;
-using Content.Shared.Inventory;
 
 namespace Content.Goobstation.Server.Security.ContrabandIcons;
 
@@ -16,6 +14,6 @@ public sealed class ContrabandIconsSystem : SharedContrabandIconsSystem
     
     private void OnMapInit(EntityUid uid, VisibleContrabandComponent component, MapInitEvent args)
     {
-        ContrabandDetect(uid, component, SlotFlags.WITHOUT_POCKET);
+        QueueScan(uid); // Pirate: defer until all starting gear has been equipped.
     }
 }

@@ -1,0 +1,12 @@
+thunderdome-category-pistols = Пістолети
+thunderdome-category-energy = Енергетична зброя
+thunderdome-loadout-fireaxe = Пожежна сокира
+thunderdome-desc-fireaxe = Дворучна сокира та три стимулятори для ближнього бою.
+thunderdome-loadout-enforcer = Енфорсер
+thunderdome-desc-enforcer = Напівавтоматичний дробовик із картеччю та кулями.
+thunderdome-loadout-viper = Вайпер
+thunderdome-desc-viper = Автоматичний пістолет із трьома запасними магазинами та стимулятором.
+thunderdome-loadout-cobra = Кобра
+thunderdome-desc-cobra = Пістолет із глушником, чотирма запасними магазинами та стимулятором.
+thunderdome-loadout-lasercarbine = Лазерний карабін
+thunderdome-desc-lasercarbine = Лазерний карабін із портативним зарядним пристроєм.
