@@ -1,0 +1,9 @@
+ent-ReagentSlimeFrezon = { ent-ReagentSlime }
+    .desc = { ent-ReagentSlime.desc }
+    .suffix = Фрезон
+ent-ReagentSlimeArtifexium = { ent-ReagentSlime }
+    .desc = { ent-ReagentSlime.desc }
+    .suffix = Артифексій
+ent-ReagentSlimeBruizine = { ent-ReagentSlime }
+    .desc = { ent-ReagentSlime.desc }
+    .suffix = Бруїзин
