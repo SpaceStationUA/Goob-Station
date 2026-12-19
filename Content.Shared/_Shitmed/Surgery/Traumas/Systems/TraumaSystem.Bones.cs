@@ -80,15 +80,6 @@ public partial class TraumaSystem
                 foreach (var trauma in traumas.Where(trauma => trauma.Comp.TraumaTarget == bone))
                     RemoveTrauma(trauma);
         }
-
-        switch (bodyComp.PartType)
-        {
-            case BodyPartType.Leg:
-            case BodyPartType.Foot:
-                ProcessLegsState(bodyComp.Body.Value);
-
-                break;
-        }
     }
 
     private void OnGetDoAfterDelayMultiplier(Entity<BoneComponent> bone, ref GetDoAfterDelayMultiplierEvent args)
@@ -278,7 +269,13 @@ public partial class TraumaSystem
         if (boneComp.BoneWoundable != null
             && TryComp<BodyPartComponent>(boneComp.BoneWoundable.Value, out var bodyPartComp)
             && bodyPartComp.Body is { } body)
+        {
             UpdateBodyBoneAlert(body);
+
+            // Pirate: movement must use the new severity, which is still stale in BoneIntegrityChangedEvent.
+            if (bodyPartComp.PartType is BodyPartType.Leg or BodyPartType.Foot)
+                ProcessLegsState(body);
+        }
     }
 
 
