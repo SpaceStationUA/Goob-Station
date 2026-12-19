@@ -94,6 +94,7 @@ namespace Content.Client.Construction.UI
             RobustXamlLoader.Load(this);
 
             Title = Loc.GetString("construction-menu-title");
+            InitializePlanFiles(); // Pirate
 
             BuildButton.Text = Loc.GetString("construction-menu-place-ghost");
             Recipes.ItemPressed += (_, data) => RecipeSelected?.Invoke(this, data as ConstructionMenuListData);

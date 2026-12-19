@@ -24,7 +24,7 @@ namespace Content.Client.Construction
     /// The client-side implementation of the construction system, which is used for constructing entities in game.
     /// </summary>
     [UsedImplicitly]
-    public sealed class ConstructionSystem : SharedConstructionSystem
+    public sealed partial class ConstructionSystem : SharedConstructionSystem // Pirate: material shortcuts and plans
     {
         [Dependency] private readonly IPlayerManager _playerManager = default!;
         [Dependency] private readonly ExamineSystemShared _examineSystem = default!;
@@ -45,6 +45,7 @@ namespace Content.Client.Construction
             base.Initialize();
 
             WarmupRecipesCache();
+            InitializeShortcuts(); // Pirate
 
             UpdatesOutsidePrediction = true;
             SubscribeLocalEvent<LocalPlayerAttachedEvent>(HandlePlayerAttached);
@@ -148,6 +149,7 @@ namespace Content.Client.Construction
         {
             base.Shutdown();
 
+            _materialMenu?.Close(); // Pirate
             CommandBinds.Unregister<ConstructionSystem>();
         }
 
