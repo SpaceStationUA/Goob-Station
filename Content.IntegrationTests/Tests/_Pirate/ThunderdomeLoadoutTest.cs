@@ -215,9 +215,11 @@ public sealed class ThunderdomeLoadoutTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task OnlySelectedOpponentCanTriggerCounterWithSameHand(bool swap)
+    [TestCase(false, false, false)]
+    [TestCase(true, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(false, false, true)]
+    public async Task CounterRequiresSameHandOpenWindowAndAnUnblockedHit(bool swap, bool expired, bool mutual)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -250,12 +252,27 @@ public sealed class ThunderdomeLoadoutTest
                     hands.TrySetActiveHand(fighter, comp.SortedHands.First(x => x != comp.ActiveHandId));
                 }
 
+                if (expired)
+                {
+                    em.GetComponent<ThunderdomeCounterComponent>(fighter).WindowEnds = TimeSpan.Zero;
+                    Assert.That(system.TryPrepare(fighter, opponent), Is.False);
+                }
+
+                if (mutual)
+                {
+                    server.System<SharedStationSpawningSystem>().EquipStartingGear(opponent, "ThunderdomeCounter");
+                    server.System<SharedCombatModeSystem>().SetInCombatMode(opponent, true);
+                    Assert.That(system.TryPrepare(opponent, fighter), Is.True);
+                }
+
                 var incoming = new BeforeHarmfulActionEvent(opponent, HarmfulActionType.Harm);
                 em.EventBus.RaiseLocalEvent(fighter, incoming);
-                Assert.That(incoming.Cancelled, Is.EqualTo(!swap));
-                Assert.That(hands.GetActiveItem(fighter).HasValue, Is.EqualTo(!swap));
-                if (!swap)
-                    Assert.That(em.GetComponent<DamageableComponent>(opponent).TotalDamage > 0, Is.True);
+                var triggered = !swap && !expired;
+                Assert.That(incoming.Cancelled, Is.EqualTo(triggered));
+                Assert.That(hands.GetActiveItem(fighter).HasValue, Is.EqualTo(triggered));
+                Assert.That(em.GetComponent<DamageableComponent>(opponent).TotalDamage > 0,
+                    Is.EqualTo(triggered && !mutual));
+                Assert.That(em.GetComponent<DamageableComponent>(fighter).TotalDamage > 0, Is.EqualTo(mutual));
             }
             finally
             {

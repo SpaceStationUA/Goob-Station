@@ -7,7 +7,10 @@ using Content.Server.GameTicking.Presets;
 using Content.Server.Voting;
 using Content.Shared._Pirate.Away;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.SSDIndicator;
+using Robust.Shared.Maths;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
@@ -46,6 +49,30 @@ public sealed class AwayAndVotingTest
         await pair.CleanReturnAsync();
     }
 
+    [Test]
+    public async Task LeavingDuringTheCountdownDoesNotPutAnUnoccupiedBodyToSleep()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        EntityUid original = default;
+        await server.WaitAssertion(() =>
+        {
+            original = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.EntMan.EnsureComponent<NOSSDSleepComponent>(original); // Isolate voluntary sleep from the normal disconnect timer.
+            server.PlayerMan.SetAttachedEntity(pair.Player!, original);
+            Assert.That(server.System<AwaySystem>().TryStart(original, 5), Is.True);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, server.EntMan.SpawnAttachedTo("MobObserver", map.GridCoords));
+        });
+        await pair.RunTicksSync(server.Timing.TickRate * 11);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.EntMan.HasComponent<AwayComponent>(original), Is.False);
+            Assert.That(server.EntMan.HasComponent<SleepingComponent>(original), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [TestCase(2, false)]
     [TestCase(5, true)]
     [TestCase(10, false)]
@@ -77,6 +104,11 @@ public sealed class AwayAndVotingTest
             Assert.That((state.Until - now).TotalSeconds, Is.EqualTo(minutes * 60).Within(2));
             if (wakeEarly)
                 Assert.That(server.System<SleepingSystem>().TryWaking(user), Is.True);
+            else if (minutes == 10)
+            {
+                var mover = em.GetComponent<InputMoverComponent>(user);
+                server.System<SharedMoverController>().SetVelocityDirection((user, mover), Direction.North, 0, true);
+            }
             else
                 state.Until = now;
         });

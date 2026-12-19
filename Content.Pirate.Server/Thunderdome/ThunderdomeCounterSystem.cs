@@ -2,6 +2,7 @@
 // Adapted from Trauma-Station 855662c, Weapons/SheathCounterattack.
 
 using Content.Goobstation.Shared.MisandryBox.Thunderdome;
+using Content.Shared._Pirate.Weapons.Melee.Events;
 using Content.Shared.ActionBlocker;
 using Content.Shared.CombatMode;
 using Content.Shared.Containers.ItemSlots;
@@ -23,6 +24,14 @@ namespace Content.Pirate.Server.Thunderdome;
 
 [RegisterComponent]
 public sealed partial class ThunderdomeCounterSheathComponent : Component;
+
+// Attached only for the synchronous light attack. The engine may accept and then cancel a swing.
+[RegisterComponent]
+public sealed partial class ThunderdomeRiposteComponent : Component
+{
+    public EntityUid Fighter;
+    public EntityUid Opponent;
+}
 
 [RegisterComponent]
 public sealed partial class ThunderdomeCounterComponent : Component
@@ -58,6 +67,7 @@ public sealed partial class ThunderdomeCounterSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<ThunderdomePlayerComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
         SubscribeLocalEvent<ThunderdomeCounterComponent, BeforeHarmfulActionEvent>(OnAttack);
+        SubscribeLocalEvent<ThunderdomeRiposteComponent, AfterMeleeHitEvent>(OnRiposte);
     }
 
     private void OnVerbs(Entity<ThunderdomePlayerComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
@@ -130,13 +140,30 @@ public sealed partial class ThunderdomeCounterSystem : EntitySystem
         // Consume before the nested attack so two counters cannot recurse.
         state.WindowEnds = state.ReadyAt = _timing.CurTime;
         args.Cancel();
-        if (!_melee.AttemptLightAttack(ent.Owner, state.Blade, weapon, args.User))
+        var riposte = EnsureComp<ThunderdomeRiposteComponent>(state.Blade);
+        riposte.Fighter = ent.Owner;
+        riposte.Opponent = args.User;
+        try
+        {
+            _melee.AttemptLightAttack(ent.Owner, state.Blade, weapon, args.User);
+        }
+        finally
+        {
+            RemComp<ThunderdomeRiposteComponent>(state.Blade);
+        }
+    }
+
+    private void OnRiposte(Entity<ThunderdomeRiposteComponent> ent, ref AfterMeleeHitEvent args)
+    {
+        if (!args.IsHit || args.User != ent.Comp.Fighter || args.Direction != null ||
+            args.HitEntities.Count != 1 || args.HitEntities[0] != ent.Comp.Opponent ||
+            args.DealedDamage.GetTotal() <= 0 || !TryComp<MeleeWeaponComponent>(ent.Owner, out var weapon))
             return;
 
         var bonus = weapon.Damage * 1.5f;
         bonus.ArmorPenetration = 0.5f;
         bonus.WoundSeverityMultipliers = new() { ["Slash"] = 2 };
-        _damage.ChangeDamage(args.User, bonus, origin: ent.Owner, canMiss: false);
-        _audio.PlayPvs(ParrySound, ent.Owner);
+        _damage.ChangeDamage(ent.Comp.Opponent, bonus, origin: args.User, canMiss: false);
+        _audio.PlayPvs(ParrySound, args.User);
     }
 }
