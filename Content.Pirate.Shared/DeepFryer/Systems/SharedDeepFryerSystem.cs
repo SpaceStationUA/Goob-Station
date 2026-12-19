@@ -63,14 +63,16 @@ public abstract partial class SharedDeepFryerSystem : EntitySystem
             || deepFryerSolution.Volume <= 100f)
         {
             args.Cancelled = true;
-            _popup.PopupEntity(Loc.GetString("deep-fryer-not-enough-liquid"), ent.Owner, args.User);
+            if (args.User is { } user)
+                _popup.PopupEntity(Loc.GetString("deep-fryer-not-enough-liquid"), ent.Owner, user);
             return;
         }
 
         if (!_power.IsPowered(ent.Owner))
         {
             args.Cancelled = true;
-            _popup.PopupEntity(Loc.GetString("deep-fryer-no-power"), ent.Owner, args.User);
+            if (args.User is { } user)
+                _popup.PopupEntity(Loc.GetString("deep-fryer-no-power"), ent.Owner, user);
             return;
         }
 
