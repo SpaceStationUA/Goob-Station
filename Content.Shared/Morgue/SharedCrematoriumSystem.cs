@@ -1,4 +1,5 @@
 using Content.Goobstation.Common.CrematorImmune;
+using Content.Shared._Pirate.Funeral; // Pirate
 using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.Mind;
@@ -139,16 +140,18 @@ public abstract class SharedCrematoriumSystem : EntitySystem
 
         if (ent.Comp2.Contents.ContainedEntities.Count > 0)
         {
+            var output = new CremationOutputEvent(ent.Comp1.LeftOverProtoId); // Pirate: consecrated remains
             for (var i = ent.Comp2.Contents.ContainedEntities.Count - 1; i >= 0; i--)
             {
                 var item = ent.Comp2.Contents.ContainedEntities[i];
                 if (HasComp<CrematoriumImmuneComponent>(item)) // GOOBCODE ALERT //
                     continue;
 
+                RaiseLocalEvent(item, ref output); // Pirate
                 _container.Remove(item, ent.Comp2.Contents);
                 PredictedDel(item);
             }
-            PredictedTrySpawnInContainer(ent.Comp1.LeftOverProtoId, ent.Owner, ent.Comp2.Contents.ID, out _);
+            PredictedTrySpawnInContainer(output.OutputPrototype, ent.Owner, ent.Comp2.Contents.ID, out _);
         }
 
         EntityStorage.OpenStorage(ent.Owner, ent.Comp2);

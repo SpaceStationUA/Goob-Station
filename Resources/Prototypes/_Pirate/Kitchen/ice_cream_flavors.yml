@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: MIT
+# From ss14Starlight/space-station-14@fbb8161b3867981787c2844865420ba0e5bfb321 (_Starlight).
+
+- type: flavor
+  id: vanillaIceCream
+  flavorType: Complex
+  description: flavor-complex-vanilla-ice-cream
+
+- type: flavor
+  id: chocolateIceCream
+  flavorType: Complex
+  description: flavor-complex-chocolate-ice-cream
+
+- type: flavor
+  id: strawberryIceCream
+  flavorType: Complex
+  description: flavor-complex-strawberry-ice-cream
+
+- type: flavor
+  id: coffeeIceCream
+  flavorType: Complex
+  description: flavor-complex-coffee-ice-cream
+
+- type: flavor
+  id: snowcreamIceCream
+  flavorType: Complex
+  description: flavor-complex-snowcream-ice-cream
+
+- type: flavor
+  id: sherbetIceCream
+  flavorType: Complex
+  description: flavor-complex-sherbet-ice-cream
+
+- type: flavor
+  id: bananaSplitIceCream
+  flavorType: Complex
+  description: flavor-complex-banana-split-ice-cream
+
+- type: flavor
+  id: neapolitanIceCream
+  flavorType: Complex
+  description: flavor-complex-neapolitan-ice-cream
+
+- type: flavor
+  id: rockyRoadIceCream
+  flavorType: Complex
+  description: flavor-complex-rocky-road-ice-cream
+
+- type: flavor
+  id: pistachioIceCream
+  flavorType: Complex
+  description: flavor-complex-pistachio-ice-cream

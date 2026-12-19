@@ -53,6 +53,8 @@
     ChemistryBottleBicaridine: 1
     Syringe: 5
     JetInjector: 2
+    MedicalHyposprayFilled: 4 # Pirate: M7-compatible vials
+    ChemistryEmptyVial: 4 # Pirate
     BoxBottle: 3
     PillCanisterTricordrazine: 3
     PillCanisterIron: 1

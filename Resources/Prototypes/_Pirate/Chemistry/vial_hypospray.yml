@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseHypospray
+  id: MedicalHyposprayEmpty
+  name: medical hypospray
+  suffix: Empty
+  description: A sterile injector for rapid administration of drugs to patients. This mass-produced version is fed by an attached vial.
+  components:
+  - type: Item
+    sprite: _Pirate/Objects/Specific/Medical/medical_hypospray.rsi
+  - type: Sprite
+    sprite: _Pirate/Objects/Specific/Medical/medical_hypospray.rsi
+    layers:
+    - state: hypo
+      map: ["enum.SolutionContainerLayers.Base"]
+    - state: fill-1
+      map: ["enum.SolutionContainerLayers.Fill"]
+      visible: false
+  # Pirate: connected container lookup uses the existing M7 vial's solution name.
+  - type: Spillable
+    solution: beaker
+  - type: ExaminableSolution
+    solution: beaker
+  - type: Injector
+    solutionName: beaker
+    activeModeProtoId: HyposprayInjectMode
+    allowedModes:
+    - HyposprayInjectMode
+  - type: VialHypospray
+    slot: vial
+  - type: UseDelay
+    delay: 0.5
+  - type: SolutionContainerVisuals
+    insertedItemSlotID: vial
+    maxFillLevels: 6
+    fillBaseName: fill-
+    solutionName: beaker
+  - type: ItemMapper
+    mapLayers:
+      hypo-vial:
+        whitelist:
+          tags:
+          - CentrifugeCompatible
+  - type: ContainerContainer
+    containers:
+      vial: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      vial:
+        name: medical-hypospray-vial-slot
+        whitelist:
+          tags:
+          - CentrifugeCompatible
+
+- type: entity
+  parent: MedicalHyposprayEmpty
+  id: MedicalHyposprayFilled
+  suffix: Filled
+  components:
+  - type: ContainerFill
+    containers:
+      vial:
+      - ChemistryEmptyVial
+
+- type: latheRecipe
+  id: MedicalHyposprayEmpty
+  result: MedicalHyposprayEmpty
+  completetime: 5
+  materials:
+    Steel: 500
+    Glass: 300
+    Silver: 150

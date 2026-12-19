@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Moffstation c76ab7b2 adapted to Pirate's xenoArchTrigger prototypes.
+- type: xenoArchTrigger
+  id: TriggerDCFive
+  tip: xenoarch-trigger-tip-dc-five
+  components:
+  - type: XATDiceRoll
+    requiredSides: 20
+    triggerValue: 5
