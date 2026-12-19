@@ -14,7 +14,7 @@ public sealed class AdminGhostInteractionSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<AdminGhostComponent, ComponentStartup>(OnStartup);
-        SubscribeLocalEvent<AdminGhostComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<AdminGhostComponent, ComponentRemove>(OnRemove);
         SubscribeLocalEvent<AdminGhostComponent, InteractionAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<AdminGhostComponent, ToggleInteractionEvent>(OnToggle);
     }
@@ -24,7 +24,7 @@ public sealed class AdminGhostInteractionSystem : EntitySystem
         UpdateAlert(ent);
     }
 
-    private void OnShutdown(Entity<AdminGhostComponent> ent, ref ComponentShutdown args)
+    private void OnRemove(Entity<AdminGhostComponent> ent, ref ComponentRemove args)
     {
         if (!TerminatingOrDeleted(ent.Owner))
             _alerts.ClearAlert(ent.Owner, ent.Comp.InteractionAlert);
