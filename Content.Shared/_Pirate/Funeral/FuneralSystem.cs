@@ -32,16 +32,16 @@ public sealed class FuneralSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<HumanoidAppearanceComponent, MindAddedMessage>(OnMindAdded);
+        SubscribeLocalEvent<BodyComponent, MindAddedMessage>(OnMindAdded);
         SubscribeLocalEvent<BibleComponent, BeforeRangedInteractEvent>(OnConsecrate);
         SubscribeLocalEvent<FuneralHolyComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<FuneralHolyComponent, MobStateChangedEvent>(OnStateChanged);
         SubscribeLocalEvent<FuneralHolyComponent, CremationOutputEvent>(OnCremated);
     }
 
-    private void OnMindAdded(Entity<HumanoidAppearanceComponent> ent, ref MindAddedMessage args)
+    private void OnMindAdded(Entity<BodyComponent> ent, ref MindAddedMessage args)
     {
-        if (_net.IsClient)
+        if (_net.IsClient || !HasComp<HumanoidAppearanceComponent>(ent))
             return;
 
         // Pirate has no HadMind flag. Remember only bodies actually occupied by a player.
