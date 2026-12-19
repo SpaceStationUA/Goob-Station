@@ -28,6 +28,16 @@ env:
     Content.IntegrationTests.Tests.Atmos.GridJoinTest
     Content.IntegrationTests.Tests.Atmos.RoomSpacingTest
     Content.IntegrationTests.Tests.Atmos.SharedGasSpecificHeatsTest
+    Content.IntegrationTests.Tests._Pirate.Atmos.
+    Content.IntegrationTests.Tests._Pirate.Temperature.
+    Content.IntegrationTests.Tests._Pirate.Shuttles.
+    Content.IntegrationTests.Tests._Pirate.Blueshield.
+    Content.IntegrationTests.Tests._Pirate.Crew.
+    Content.IntegrationTests.Tests.Round.
+    Content.IntegrationTests.Tests.RoundEndTest
+    Content.IntegrationTests.Tests.RestartRoundTest
+    Content.IntegrationTests.Tests.ResettingEntitySystemTests
+    Content.IntegrationTests.Tests.Replays.
   VALIDATION_SERIALIZATION_TEST_PATTERNS: >-
     Content.IntegrationTests.Tests.Mapping
     Content.IntegrationTests.Tests.PrototypeSaveTest
@@ -54,7 +64,17 @@ env:
     Content.IntegrationTests.Tests.Tiles
     Content.IntegrationTests.Tests.Weldable
     Content.IntegrationTests.Tests.Wires
-  MIND_TEST_PATTERNS: Content.IntegrationTests.Tests.Minds
+    Content.IntegrationTests.Tests._Pirate.Chat.
+    Content.IntegrationTests.Tests._Pirate.Crayon.
+    Content.IntegrationTests.Tests._Pirate.CustomMarkings.
+  MIND_TEST_PATTERNS: >-
+    Content.IntegrationTests.Tests.Minds
+    Content.IntegrationTests.Tests._Pirate.Ghost.
+    Content.IntegrationTests.Tests._Pirate.Newbies.
+    Content.IntegrationTests.Tests._Pirate.StarlightSpecies.
+    Content.IntegrationTests.Tests._Pirate.Humanoid.
+    Content.IntegrationTests.Tests._Pirate.Genetics.
+    Content.IntegrationTests.Tests._Pirate.Knowledge.
   GAMEPLAY_VALIDATION_TEST_PATTERNS: >-
     Content.IntegrationTests.Tests.ConfigPresetTests
     Content.IntegrationTests.Tests.Guidebook
@@ -82,6 +102,10 @@ env:
     Content.IntegrationTests.Tests.Storage
     Content.IntegrationTests.Tests.Strip
     Content.IntegrationTests.Tests.Weapons
+    Content.IntegrationTests.Tests.DummyIconTest
+    Content.IntegrationTests.Tests.FillLevelSpriteTest
+    Content.IntegrationTests.Tests.MaterialArbitrageTest
+    Content.IntegrationTests.Tests.Administration.Logs.
 
 jobs:
   build:
@@ -123,17 +147,28 @@ jobs:
       - name: Build Project
         run: dotnet build Content.IntegrationTests/Content.IntegrationTests.csproj --configuration DebugOpt --no-restore /m
 
+      - name: Bundle test binaries and engine resources
+        shell: bash
+        run: |
+          # Pirate: tar stores identical dependencies just once and restores both paths.
+          for file in bin/Content.Tests/*.{dll,pdb}; do
+            shared="bin/Content.IntegrationTests/${file##*/}"
+            if [[ ! "$file" -ef "$shared" ]] && cmp -s "$file" "$shared"; then
+              ln -f "$shared" "$file"
+            fi
+          done
+          tar -cf "$RUNNER_TEMP/test-build.tar" \
+            bin/Content.*/*.json \
+            bin/Content.IntegrationTests/*.{dll,pdb} \
+            bin/Content.IntegrationTests/runtimes/linux-x64 \
+            bin/Content.Tests/*.{dll,pdb} \
+            RobustToolbox/Resources
+
       - name: Save build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: build-output
-          path: |
-            bin/Content.*/*.json
-            bin/Content.IntegrationTests/*.dll
-            bin/Content.IntegrationTests/*.pdb
-            bin/Content.IntegrationTests/runtimes/linux-x64/**
-            bin/Content.Tests/*.dll
-            bin/Content.Tests/*.pdb
+          path: ${{ runner.temp }}/test-build.tar
           retention-days: 1
           if-no-files-found: error
 
@@ -143,7 +178,7 @@ jobs:
     if: github.event.pull_request.draft == false
     strategy:
       fail-fast: false
-      # Pirate: leave two runner slots for packaging and map-renderer checks.
+      # Pirate: balance work across the existing eight jobs, shared with other workflows.
       max-parallel: 8
       matrix:
         include:
@@ -172,17 +207,6 @@ jobs:
     - name: Checkout Master
       uses: actions/checkout@v4.2.2
 
-    - name: Setup Submodule
-      run: git submodule update --init
-
-    - name: Pull engine updates
-      uses: space-wizards/submodule-dependency@v0.1.5
-
-    - name: Update Engine Submodules
-      run: |
-        cd RobustToolbox/
-        git submodule update --init --recursive
-
     - &dotnet
       name: Setup .NET Core
       uses: actions/setup-dotnet@v6.0.0
@@ -193,7 +217,11 @@ jobs:
       uses: actions/download-artifact@v4
       with:
         name: build-output
-        path: bin/
+        path: ${{ runner.temp }}
+
+    # Pirate: use the resources from the same engine revision as the compiled assemblies.
+    - name: Extract test binaries and engine resources
+      run: tar -xf "$RUNNER_TEMP/test-build.tar"
 
     - name: Link unit test runtimes
       if: matrix.shard == 'world-unit'
