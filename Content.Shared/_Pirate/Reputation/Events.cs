@@ -5,6 +5,9 @@ namespace Content.Shared._Pirate.Reputation;
 [ByRefEvent]
 public readonly record struct StoreContractsMindChangedEvent(EntityUid? Mind);
 
+[ByRefEvent]
+public readonly record struct ReputationChangedEvent;
+
 /// <summary>
 /// Event that gets raised on an objective after it has been added and taken.
 /// </summary>

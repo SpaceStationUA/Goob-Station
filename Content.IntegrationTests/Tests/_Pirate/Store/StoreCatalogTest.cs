@@ -3,13 +3,17 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client._Impstation.Uplink;
+using Content.Client._Pirate.Store;
 using Content.Goobstation.Client.Store.UI;
 using Content.Goobstation.UIKit.UserInterface.Controls.NodeTree;
 using Content.Client.Store.Ui;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Store.Systems;
+using Content.Shared._Pirate.Reputation;
 using Content.Shared.FixedPoint;
 using Content.Shared.Input;
+using Content.Shared.Mind;
+using Content.Shared.Roles;
 using Content.Shared.Store;
 using Content.Shared.Store.Components;
 using Robust.Client.UserInterface.Controls;
@@ -34,6 +38,77 @@ public sealed class StoreCatalogTest : InteractionTest
             Assert.That(menu.FindControl<BoxContainer>("CategoryListContainer").ChildCount, Is.Positive);
             Assert.That(menu.FindControl<BoxContainer>("StoreListingsContainer").ChildCount, Is.Positive);
         });
+    }
+
+    [Test]
+    public async Task BorrowedUplinkTracksOwnerReputationAndSharedStock()
+    {
+        const string cane = "ADTuplinkCaneShotgun";
+        var pen = ToServer(await SpawnTarget("Pen", PlayerCoords));
+        var reputation = Server.System<ReputationSystem>();
+        EntityUid owner = default;
+        EntityUid mind = default;
+
+        void BindStore(EntityUid uid)
+        {
+            var store = SEntMan.GetComponent<StoreComponent>(uid);
+            store.AccountOwner = mind;
+            store.Balance["Telecrystal"] = 100;
+            reputation.SetStoreMind((uid, SEntMan.GetComponent<StoreContractsComponent>(uid)), mind);
+        }
+
+        await Server.WaitPost(() =>
+        {
+            var minds = Server.System<SharedMindSystem>();
+            owner = SEntMan.SpawnEntity("MobHuman", ToServer(PlayerCoords));
+            mind = minds.CreateMind(null).Owner;
+            minds.TransferTo(mind, owner);
+            Server.System<SharedRoleSystem>().MindAddJobRole(mind, silent: true, jobPrototype: "Passenger");
+            // The test pool disables PVS. Keep the owner's contracts off the borrower's client.
+            SEntMan.AddComponent(mind, new ContractsComponent { NetSyncEnabled = false });
+            BindStore(pen);
+            Server.System<StoreSystem>().ToggleUi(SPlayer, pen);
+        });
+
+        async Task AssertCatalog(bool briefcaseDisabled, bool evaDisabled, bool? caneAvailable = null)
+        {
+            await RunTicks(10);
+            await Client.WaitAssertion(() =>
+            {
+                var uid = GetWindow<UplinkMenu>().Owner;
+                var clientMind = CEntMan.GetComponent<StoreContractsComponent>(uid).Mind;
+                Assert.That(CEntMan.HasComponent<ContractsComponent>(clientMind), Is.False);
+                var catalog = (StoreUpdateState)Client.System<StoreCatalogSystem>().GetCatalog(uid)!;
+
+                void AssertButton(string id, bool disabled)
+                {
+                    var item = catalog.Listings.Single(l => l.ID == id);
+                    var listing = new UplinkMarketListing(item, "", "", item.CanBuyWith(catalog.Balance), uid);
+                    Assert.That(listing.StoreItemBuyButton.Disabled, Is.EqualTo(disabled), id);
+                }
+
+                AssertButton("UplinkStorageBriefCase", briefcaseDisabled);
+                AssertButton("UplinkChameleonEVABundle", evaDisabled);
+                if (caneAvailable is {} available)
+                    Assert.That(catalog.Listings.Any(l => l.ID == cane), Is.EqualTo(available), cane);
+            });
+        }
+
+        await AssertCatalog(briefcaseDisabled: false, evaDisabled: true);
+        await Server.WaitAssertion(() => Assert.That(reputation.GiveMindReputation(mind, 40), Is.True));
+        await AssertCatalog(briefcaseDisabled: false, evaDisabled: false, caneAvailable: true);
+
+        await Server.WaitPost(() =>
+        {
+            var implant = SEntMan.SpawnEntity("UplinkImplant", ToServer(PlayerCoords));
+            BindStore(implant);
+            SEntMan.EventBus.RaiseLocalEvent(implant, new StoreBuyListingMessage(cane) { Actor = owner });
+        });
+        await AssertCatalog(briefcaseDisabled: false, evaDisabled: false, caneAvailable: false);
+
+        await Server.WaitPost(() =>
+            reputation.SetStoreMind((pen, SEntMan.GetComponent<StoreContractsComponent>(pen)), null));
+        await AssertCatalog(briefcaseDisabled: true, evaDisabled: true);
     }
 
     [Test]

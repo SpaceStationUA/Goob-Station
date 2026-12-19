@@ -60,6 +60,7 @@ public sealed partial class ManifestListingsSystem : EntitySystem
 
         var record = EnsureComp<StorePurchaseRecordComponent>(mind);
         record.Purchases[data.ID] = record.Purchases.GetValueOrDefault(data.ID) + 1;
+        _stores.RefreshAccountCatalogs(mind, except: store.Owner); // Pirate: StoreSystem refreshes this one after purchase.
     }
 
     private void OnPrepend(Entity<MindListingsComponent> ent, ref PrependObjectivesSummaryTextEvent args)

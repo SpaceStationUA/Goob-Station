@@ -401,31 +401,15 @@ public sealed class ReputationSystem : EntitySystem
     }
 
     /// <summary>
-    /// Gets the reputation for a store, null if it had no <see cref="StoreContractsComponent"/>.
+    /// Capture the same purchase rules for the open catalogue and for server-side validation.
+    /// A borrowed uplink's owner may be outside the viewer's PVS.
     /// </summary>
-    public int? GetStoreReputation(Entity<StoreContractsComponent?> ent)
+    public StoreReputation GetStoreReputation(EntityUid uid)
     {
-        if (!Resolve(ent, ref ent.Comp, false))
-            return null;
+        if (!TryComp<StoreContractsComponent>(uid, out var store))
+            return default;
 
-        return GetMindReputation(ent.Comp.Mind);
-    }
-
-    /// <summary>
-    /// Returns true if a store is allowed to purchase an item with some reputation requirement.
-    /// </summary>
-    public bool CanStorePurchase(EntityUid uid, int? needed)
-    {
-        if (needed is not { } rep)
-            return true; // listing doesn't want reputation
-
-        if (!TryComp<StoreContractsComponent>(uid, out var comp))
-            return true; // nukie uplink or surplus
-
-        if (GetStoreReputation((uid, comp)) is not { } reputation)
-            return false; // uplink implant in non-traitor, no epic gamer loot
-
-        return reputation >= rep;
+        return new StoreReputation(true, GetMindReputation(store.Mind));
     }
 
     public void SetStoreMind(Entity<StoreContractsComponent> ent, EntityUid? mind)
@@ -458,9 +442,16 @@ public sealed class ReputationSystem : EntitySystem
         if (amount == 0)
             return false;
 
-        ent.Comp.Reputation = Math.Clamp(ent.Comp.Reputation + amount, 0, 100);
+        var previous = ent.Comp.Reputation;
+        ent.Comp.Reputation = Math.Clamp(previous + amount, 0, 100);
         Dirty(ent);
         UpdateLevel(ent);
+        if (previous != ent.Comp.Reputation)
+        {
+            var ev = new ReputationChangedEvent();
+            RaiseLocalEvent(ent.Owner, ref ev);
+        }
+
         return true;
     }
 

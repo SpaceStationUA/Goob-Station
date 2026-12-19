@@ -1,3 +1,4 @@
+using Content.Shared._Pirate.Reputation; // Pirate
 using Content.Shared.FixedPoint;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
@@ -22,12 +23,19 @@ public sealed class StoreUpdateState : BoundUserInterfaceState
 
     public readonly bool AllowRefund;
 
-    public StoreUpdateState(HashSet<ListingDataWithCostModifiers> listings, Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2> balance, bool showFooter, bool allowRefund)
+    public readonly StoreReputation Reputation; // Pirate: only sent to the viewer.
+
+    public StoreUpdateState(HashSet<ListingDataWithCostModifiers> listings,
+        Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2> balance,
+        bool showFooter,
+        bool allowRefund,
+        StoreReputation reputation)
     {
         Listings = listings;
         Balance = balance;
         ShowFooter = showFooter;
         AllowRefund = allowRefund;
+        Reputation = reputation; // Pirate
     }
 }
 
