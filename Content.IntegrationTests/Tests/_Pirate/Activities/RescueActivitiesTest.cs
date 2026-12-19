@@ -2,6 +2,7 @@
 
 using System.Linq;
 using System.Numerics;
+using Content.IntegrationTests.Tests.Helpers;
 using Content.Server._Pirate.MedicalBounty;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Medical;
@@ -9,14 +10,20 @@ using Content.Server.Power.Components;
 using Content.Shared._Pirate.Atmos;
 using Content.Shared._Pirate.MedicalBounty;
 using Content.Shared._Pirate.Towing;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
 using Content.Shared.Administration.Systems;
 using Content.Shared.Atmos.Components;
+using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Construction;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Item.ItemToggle;
@@ -27,6 +34,7 @@ using Content.Shared.Stacks;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.IoC;
 using Robust.Shared.Localization;
 using Robust.Shared.Maths;
 
@@ -35,6 +43,63 @@ namespace Content.IntegrationTests.Tests._Pirate.Activities;
 [TestFixture]
 public sealed class RescueActivitiesTest
 {
+    public sealed class PatientInjuryListener : TestListenerSystem<BeforeDamageChangedEvent>
+    {
+        [Dependency] private readonly SharedBodySystem _body = default!;
+        [Dependency] private readonly TraumaSystem _trauma = default!;
+
+        protected override void OnDirectedEvent(Entity<TestListenerComponent> ent, ref BeforeDamageChangedEvent args)
+        {
+            if (!HasComp<MedicalBountyComponent>(ent.Owner) || Count(ent.Owner) != 0)
+                return;
+
+            // Force the rare dismemberment roll while the real profile damage is being applied.
+            base.OnDirectedEvent(ent, ref args);
+            var hand = _body.GetBodyChildrenOfType(ent.Owner, BodyPartType.Hand, symmetry: BodyPartSymmetry.Left)
+                .Single();
+            var woundable = Comp<WoundableComponent>(hand.Id);
+            var severity = FixedPoint2.New(50);
+            var fracture = new BeforeTraumaInducedEvent(severity, woundable.Bone.ContainedEntities.Single(), TraumaSystem.BoneDamage);
+            RaiseLocalEvent(hand.Id, ref fracture);
+            Assert.That(fracture.Cancelled, Is.False);
+
+            Assert.That(_trauma.TryInflictTrauma((hand.Id, woundable), TraumaSystem.Dismemberment, severity), Is.True);
+            Assert.That(hand.Component.Body, Is.EqualTo(ent.Owner));
+        }
+    }
+
+    [Test]
+    public async Task InitialInjuriesKeepTheHandAttachedUntilThePodIsDeleted()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var patient = em.CreateEntityUninitialized("SpawnRandomHumanoidCorpseMedicalBounty", map.GridCoords);
+            em.GetComponent<MedicalBountyComponent>(patient).Bounty = "MildBruteMix";
+            em.EnsureComponent<TestListenerComponent>(patient);
+            em.InitializeAndStartEntity(patient);
+            Assert.That(server.System<PatientInjuryListener>().Count(patient), Is.EqualTo(1));
+
+            var hand = server.System<SharedBodySystem>()
+                .GetBodyChildrenOfType(patient, BodyPartType.Hand, symmetry: BodyPartSymmetry.Left).Single();
+            var parent = em.GetComponent<WoundableComponent>(hand.Id).ParentWoundable!.Value;
+            var later = new BeforeTraumaInducedEvent(FixedPoint2.New(50), parent, TraumaSystem.Dismemberment);
+            em.EventBus.RaiseLocalEvent(hand.Id, ref later);
+            Assert.That(later.Cancelled, Is.False);
+
+            var pod = em.SpawnAttachedTo("MedicalPod", map.GridCoords);
+            var containers = server.System<SharedContainerSystem>();
+            Assert.That(containers.Insert(patient, containers.GetContainer(pod, "entity_storage")), Is.True);
+            em.DeleteEntity(pod);
+            Assert.That(em.EntityExists(patient), Is.False);
+            Assert.That(em.EntityExists(hand.Id), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task EveryMedicalProfileProducesAnInjuredPatientWithAFixedContract()
     {
