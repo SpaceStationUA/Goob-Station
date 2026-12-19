@@ -26,7 +26,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared.Follower;
 
-public sealed class FollowerSystem : EntitySystem
+public sealed partial class FollowerSystem : EntitySystem // Pirate: hidden admin ghosts
 {
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly TagSystem _tagSystem = default!;
@@ -100,7 +100,7 @@ public sealed class FollowerSystem : EntitySystem
         if (ev.User == ev.Target || IsClientSide(ev.Target))
             return;
 
-        if (HasComp<GhostComponent>(ev.User))
+        if (HasComp<GhostComponent>(ev.User) && CanGhostFollow(ev.User, ev.Target)) // Pirate
         {
             var verb = new AlternativeVerb()
             {
@@ -189,6 +189,10 @@ public sealed class FollowerSystem : EntitySystem
     public void StartFollowingEntity(EntityUid follower, EntityUid entity)
     {
         if (follower == entity || TerminatingOrDeleted(entity))
+            return;
+
+        // Pirate: reject stale warp and verb requests before changing the current target.
+        if (HasComp<GhostComponent>(follower) && !CanGhostFollow(follower, entity))
             return;
 
         // No recursion for you
