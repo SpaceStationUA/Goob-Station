@@ -53,7 +53,8 @@ public sealed partial class CargoSystem
 
         return TryComp<CargoTelepadComponent>(destination, out var pad)
             && (pad.CurrentOrders.Count == 0 || pad.DispatchConsole == console && pad.DispatchStation == station)
-            && pad.CurrentState == CargoTelepadState.Idle
+            // The dispatch animation must not drop the operator's selected receiver.
+            && pad.CurrentState is CargoTelepadState.Idle or CargoTelepadState.Teleporting
             && this.IsPowered(destination, EntityManager)
             && HasDeliveryLink(console, station, destination);
     }
