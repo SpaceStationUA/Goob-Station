@@ -3,6 +3,8 @@
   parent: BaseGameRule
   id: UtilityLineRupture
   components:
+  - type: GameRule
+    chaosScore: 40
   - type: UtilityLineRuptureRule
   - type: StationEvent
     earliestStart: 15
@@ -20,6 +22,8 @@
   parent: BaseGameRule
   id: WireCutVendingMachine
   components:
+  - type: GameRule
+    chaosScore: 10
   - type: StationEvent
     earliestStart: 15
     minimumPlayers: 10
@@ -33,6 +37,8 @@
   parent: BaseGameRule
   id: LawBreakerVirus
   components:
+  - type: GameRule
+    chaosScore: 30
   - type: StationEvent
     weight: 2
     reoccurrenceDelay: 20
@@ -51,6 +57,8 @@
   id: LuggageMigration
   parent: BaseStationEventShortDelay
   components:
+  - type: GameRule
+    chaosScore: 10
   - type: StationEvent
     weight: 1.5
   - type: RandomEntityStorageSpawnRule
@@ -60,6 +68,8 @@
   parent: BaseGameRule
   id: InvisibleSpawn
   components:
+  - type: GameRule
+    chaosScore: 20
   - type: StationEvent
     weight: 6
     earliestStart: 10
@@ -71,6 +81,8 @@
   parent: BaseGameRule
   id: NightShift
   components:
+  - type: GameRule
+    chaosScore: 10
   - type: StationEvent
     occursDuringRoundEnd: false
     weight: 20

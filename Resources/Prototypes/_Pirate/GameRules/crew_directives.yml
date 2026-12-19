@@ -4,6 +4,8 @@
   parent: BaseGameRule
   id: CentComRandomEvent
   components:
+  - type: GameRule
+    chaosScore: 5
   - type: StationEvent
     earliestStart: 30
     weight: 3
@@ -26,6 +28,8 @@
   parent: BaseGameRule
   id: SecurityDrill
   components:
+  - type: GameRule
+    chaosScore: 10
   - type: StationEvent
     weight: 8
     startAudio:
