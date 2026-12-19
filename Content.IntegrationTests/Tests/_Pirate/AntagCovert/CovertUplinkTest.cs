@@ -3,7 +3,11 @@
 using System.Linq;
 using Content.Server.Store.Systems;
 using Content.Shared._Pirate.Reputation;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Lube;
 using Content.Shared.Mind;
+using Content.Shared.Paper;
 using Content.Shared.Roles;
 using Content.Shared.Store;
 using Content.Shared.Store.Components;
@@ -79,6 +83,12 @@ public sealed class CovertUplinkTest
             Assert.That(offers, Does.Contain(cane));
             Assert.That(offers, Does.Contain(tray));
             Assert.That(offers, Does.Not.Contain(trigger));
+            Purchase(mime, implant, "UplinkSlipperySpesos", 5);
+            var envelope = server.System<SharedHandsSystem>().EnumerateHeld(mime).Single();
+            Assert.That(em.GetComponent<EnvelopeComponent>(envelope).State, Is.EqualTo(EnvelopeComponent.EnvelopeState.Sealed));
+            Assert.That(server.System<ItemSlotsSystem>().TryGetSlot(envelope, "letter_slot", out var slot), Is.True);
+            Assert.That(em.GetComponent<LubedComponent>(slot!.Item!.Value).SlipsLeft, Is.EqualTo(20));
+
             Purchase(mime, implant, trigger, 0);
             Purchase(mime, implant, tray, 10);
             Purchase(mime, implant, stamps, 8);
@@ -106,7 +116,6 @@ public sealed class CovertUplinkTest
             Purchase(engineer, engineering, "UplinkDeadMansSignaller", 8);
             Purchase(engineer, engineering, "UplinkClothingHeadsetSyndicateInfiltrator", 5);
             Purchase(engineer, engineering, "ADTUplinkGameAntagCard", 6);
-            Purchase(engineer, engineering, "UplinkSlipperySpesos", 5);
         });
         await pair.CleanReturnAsync();
     }

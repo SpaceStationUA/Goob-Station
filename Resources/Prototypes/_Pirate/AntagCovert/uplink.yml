@@ -158,7 +158,7 @@
   id: UplinkSlipperySpesos
   name: pirate-uplink-fake-cash
   description: pirate-uplink-fake-cash-desc
-  productEntity: SlipperySpesos
+  productEntity: SlipperySpesosEnvelope
   cost:
     Telecrystal: 5
   reputation: 0

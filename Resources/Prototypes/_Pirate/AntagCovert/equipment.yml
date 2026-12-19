@@ -189,3 +189,21 @@
     slipStrength: 10
     slipsLeft: 20
     applyNamePrefix: false
+
+# Pirate: the store auto-picks up purchases. Let the agent carry the bait
+# and trigger the first slip by opening an ordinary sealed envelope.
+- type: entity
+  parent: Envelope
+  id: SlipperySpesosEnvelope
+  suffix: Counterfeit money
+  components:
+  - type: Envelope
+    state: Sealed
+  - type: ItemSlots
+    slots:
+      letter_slot:
+        name: envelope-letter-slot
+        startingItem: SlipperySpesos
+        ejectSound: /Audio/Effects/packetrip.ogg
+        whitelist:
+          components: [ Lubed ]
