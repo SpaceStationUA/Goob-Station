@@ -25,7 +25,7 @@ public abstract partial class SharedContrabandIconsSystem : EntitySystem
     [Dependency] private SharedContrabandDetectorSystem _detectorSystem = default!;
     [Dependency] private IConfigurationManager _configuration = default!;
     // Pirate: coalesce inventory changes and scan only outward-facing slots and hands.
-    [Dependency] private readonly INetManager _net = default!;
+    [Dependency] private INetManager _net = default!;
     private readonly HashSet<EntityUid> _pending = new();
     private const SlotFlags VisibleSlots = SlotFlags.HEAD | SlotFlags.MASK | SlotFlags.OUTERCLOTHING
         | SlotFlags.BACK | SlotFlags.BELT | SlotFlags.SUITSTORAGE | SlotFlags.FEET | SlotFlags.GLOVES | SlotFlags.NECK;
