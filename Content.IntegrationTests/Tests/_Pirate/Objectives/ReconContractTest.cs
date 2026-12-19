@@ -4,6 +4,7 @@ using System;
 using Content.Server._Pirate.Objectives.Components;
 using Content.Server.Objectives.Systems;
 using Content.Shared._Pirate.Reputation;
+using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Shared.Construction.Components;
 using Content.Shared.Construction.EntitySystems;
 using Content.Shared.Hands.EntitySystems;
@@ -73,6 +74,7 @@ public sealed class ReconContractTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
+        var office = await pair.CreateTestMap();
         var entities = server.EntMan;
         await server.WaitAssertion(() =>
         {
@@ -82,17 +84,28 @@ public sealed class ReconContractTest
             var contract = entities.SpawnEntity("TraitorContractBugCMO", MapCoordinates.Nullspace);
             entities.SpawnEntity("DefaultStationBeaconRDRoom", map.GridCoords);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False);
-            entities.SpawnEntity("DefaultStationBeaconCMORoom", map.GridCoords);
+            entities.SpawnEntity("DefaultStationBeaconCMORoom", office.GridCoords);
+            Assert.That(reputation.TryTakeContract(contracts, contract), Is.False, "Unrelated maps are not eligible.");
+            entities.EnsureComponent<CEZLinkedGridComponent>(map.Grid.Owner).PeerGrids[1] = office.Grid.Owner;
+            entities.EnsureComponent<CEZLinkedGridComponent>(office.Grid.Owner).PeerGrids[0] = map.Grid.Owner;
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.True);
 
             var bug = entities.GetComponent<ReconContractComponent>(contract).Tool!.Value;
             Assert.That(server.System<SharedHandsSystem>().TryDrop(body, bug), Is.True);
             var wrench = entities.SpawnEntity("Wrench", map.GridCoords);
             var anchor = entities.GetComponent<AnchorableComponent>(bug);
-            server.System<AnchorableSystem>().AnchorEntity((bug, anchor), other.Body, wrench);
+            var anchoring = server.System<AnchorableSystem>();
+            anchoring.AnchorEntity((bug, anchor), body, wrench);
+            Assert.That(server.System<CodeConditionSystem>().IsCompleted(contract), Is.False, "Wrong deck.");
+            anchoring.UnanchorEntity((bug, anchor), body, wrench);
+            var transform = server.System<SharedTransformSystem>();
+            foreach (var entity in new[] { body, other.Body, bug, wrench })
+                transform.SetCoordinates(entity, office.GridCoords);
+            anchoring.AnchorEntity((bug, anchor), other.Body, wrench);
             Assert.That(entities.GetComponent<TransformComponent>(bug).Anchored, Is.True);
             Assert.That(server.System<CodeConditionSystem>().IsCompleted(contract), Is.False);
-            entities.EventBus.RaiseLocalEvent(bug, new UserAnchoredEvent(body, wrench));
+            anchoring.UnanchorEntity((bug, anchor), body, wrench);
+            anchoring.AnchorEntity((bug, anchor), body, wrench);
             Assert.That(reputation.TryCompleteContract(contracts, 0), Is.True);
         });
         await pair.CleanReturnAsync();

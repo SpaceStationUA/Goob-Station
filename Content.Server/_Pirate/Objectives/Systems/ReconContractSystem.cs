@@ -4,6 +4,7 @@ using Content.Server._Pirate.Objectives.Components;
 using Content.Server.Objectives.Systems;
 using Content.Shared._Pirate.Objectives;
 using Content.Shared._Pirate.Reputation;
+using Content.Shared._Pirate.ZLevels.Core.EntitySystems;
 using Content.Shared.Construction.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
@@ -21,6 +22,7 @@ namespace Content.Server._Pirate.Objectives.Systems;
 /// </summary>
 public sealed class ReconContractSystem : EntitySystem
 {
+    [Dependency] private readonly CESharedZLevelsSystem _zLevels = default!;
     [Dependency] private readonly SharedMindSystem _minds = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
@@ -44,18 +46,19 @@ public sealed class ReconContractSystem : EntitySystem
         if (args.Cancelled)
             return;
 
-        if (args.Mind.OwnedEntity is not { } body || Transform(body).MapUid is not { } map)
+        if (args.Mind.OwnedEntity is not { } body || Transform(body).MapUid == null)
         {
             args.Cancelled = true;
             return;
         }
 
+        var coverage = _zLevels.GetGridCoverage(body);
         if (ent.Comp.ScanTarget is { } group)
         {
             var targets = EntityQueryEnumerator<StealTargetComponent, TransformComponent>();
-            while (targets.MoveNext(out var target, out var transform))
+            while (targets.MoveNext(out var uid, out var target, out var transform))
             {
-                if (target.StealGroup == group && transform.MapUid == map)
+                if (target.StealGroup == group && _zLevels.IsInCoverage(coverage, uid, transform))
                     return;
             }
         }
@@ -65,8 +68,8 @@ public sealed class ReconContractSystem : EntitySystem
             var beacons = EntityQueryEnumerator<NavMapBeaconComponent, TransformComponent>();
             while (beacons.MoveNext(out var uid, out _, out var transform))
             {
-                if (transform.MapUid == map && transform.Anchored && transform.GridUid != null &&
-                    Prototype(uid)?.ID == beacon.Id)
+                if (transform.Anchored && transform.GridUid != null && Prototype(uid)?.ID == beacon.Id &&
+                    _zLevels.IsInCoverage(coverage, uid, transform))
                 {
                     ent.Comp.Office = transform.Coordinates;
                     return;
