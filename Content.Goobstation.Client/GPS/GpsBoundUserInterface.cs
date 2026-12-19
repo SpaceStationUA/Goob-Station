@@ -30,10 +30,9 @@ public sealed class GpsBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUs
     }
 
     // Pirate: only waypoint edits require rebuilding their rows.
-    protected override void UpdateState(BoundUserInterfaceState state)
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
-        base.UpdateState(state);
-        if (state is GpsWaypointState waypoints)
+        if (message is GpsWaypointsMessage waypoints)
             _window?.Waypoints.Populate(waypoints);
     }
 

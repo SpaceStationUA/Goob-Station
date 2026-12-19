@@ -14,7 +14,7 @@ namespace Content.Pirate.Server.GPS;
 [RegisterComponent]
 public sealed partial class GpsWaypointsComponent : Component
 {
-    public readonly List<GpsWaypoint> Points = new(GpsWaypointState.MaxPoints);
+    public readonly List<GpsWaypoint> Points = new(GpsWaypointsMessage.MaxPoints);
     public int NextId;
 }
 
@@ -40,7 +40,7 @@ public sealed class GpsWaypointSystem : EntitySystem
     private void OnOpened(Entity<GPSComponent> ent, ref BoundUIOpenedEvent args)
     {
         if (TryComp<GpsWaypointsComponent>(ent.Owner, out var waypoints))
-            UpdateState(ent.Owner, waypoints);
+            UpdateState(ent.Owner, args.Actor, waypoints);
     }
 
     private bool CanEdit(EntityUid device, EntityUid user)
@@ -52,7 +52,7 @@ public sealed class GpsWaypointSystem : EntitySystem
 
     private void OnAdd(Entity<GPSComponent> ent, ref GpsAddWaypointMessage args)
     {
-        if (args.Name is not { Length: <= GpsWaypointState.MaxNameLength } ||
+        if (args.Name is not { Length: <= GpsWaypointsMessage.MaxNameLength } ||
             args.Name.Any(char.IsControl) || !CanEdit(ent.Owner, args.Actor))
             return;
 
@@ -61,7 +61,7 @@ public sealed class GpsWaypointSystem : EntitySystem
             return;
 
         var waypoints = EnsureComp<GpsWaypointsComponent>(ent.Owner);
-        if (waypoints.Points.Count >= GpsWaypointState.MaxPoints || _filter.Reject(args.Actor, args.Name))
+        if (waypoints.Points.Count >= GpsWaypointsMessage.MaxPoints || _filter.Reject(args.Actor, args.Name))
             return;
 
         var name = args.Name.Trim();
@@ -69,7 +69,7 @@ public sealed class GpsWaypointSystem : EntitySystem
             name = Loc.GetString("pirate-gps-waypoint-default", ("number", waypoints.NextId + 1));
 
         waypoints.Points.Add(new GpsWaypoint(waypoints.NextId++, name, coordinates));
-        UpdateState(ent.Owner, waypoints);
+        UpdateState(ent.Owner, args.Actor, waypoints);
     }
 
     private void OnRemove(Entity<GPSComponent> ent, ref GpsRemoveWaypointMessage args)
@@ -80,11 +80,12 @@ public sealed class GpsWaypointSystem : EntitySystem
         // A delayed second click must never delete the next row.
         var id = args.Id;
         if (waypoints.Points.RemoveAll(point => point.Id == id) != 0)
-            UpdateState(ent.Owner, waypoints);
+            UpdateState(ent.Owner, args.Actor, waypoints);
     }
 
-    private void UpdateState(EntityUid device, GpsWaypointsComponent waypoints)
+    private void UpdateState(EntityUid device, EntityUid actor, GpsWaypointsComponent waypoints)
     {
-        _ui.SetUiState(device, GpsUiKey.Key, new GpsWaypointState(waypoints.Points.ToArray()));
+        // Only the current user needs these coordinates, not everyone in PVS.
+        _ui.ServerSendUiMessage(device, GpsUiKey.Key, new GpsWaypointsMessage(waypoints.Points.ToArray()), actor);
     }
 }

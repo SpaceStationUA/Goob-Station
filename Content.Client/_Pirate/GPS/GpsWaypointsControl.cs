@@ -16,7 +16,7 @@ public sealed class GpsWaypointsControl : BoxContainer
     {
         HorizontalExpand = true,
         PlaceHolder = Loc.GetString("pirate-gps-waypoint-name"),
-        IsValid = value => value.Length <= GpsWaypointState.MaxNameLength,
+        IsValid = value => value.Length <= GpsWaypointsMessage.MaxNameLength,
     };
     private readonly Button _save = new() { Text = Loc.GetString("pirate-gps-waypoint-save") };
     private readonly BoxContainer _rows = new() { Orientation = LayoutOrientation.Vertical };
@@ -47,12 +47,12 @@ public sealed class GpsWaypointsControl : BoxContainer
             AddPoint?.Invoke(_name.Text);
     }
 
-    public void Populate(GpsWaypointState state)
+    public void Populate(GpsWaypointsMessage state)
     {
         if (state.Points.Length > _indicators.Count)
             _name.Clear();
 
-        _save.Disabled = state.Points.Length >= GpsWaypointState.MaxPoints;
+        _save.Disabled = state.Points.Length >= GpsWaypointsMessage.MaxPoints;
         _name.Editable = !_save.Disabled;
         _rows.DisposeAllChildren();
         _indicators.Clear();

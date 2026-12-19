@@ -9,7 +9,7 @@ namespace Content.Shared._Pirate.GPS;
 public readonly record struct GpsWaypoint(int Id, string Name, MapCoordinates Coordinates);
 
 [Serializable, NetSerializable]
-public sealed class GpsWaypointState(GpsWaypoint[] points) : BoundUserInterfaceState
+public sealed class GpsWaypointsMessage(GpsWaypoint[] points) : BoundUserInterfaceMessage
 {
     public const int MaxPoints = 3;
     public const int MaxNameLength = 12;
