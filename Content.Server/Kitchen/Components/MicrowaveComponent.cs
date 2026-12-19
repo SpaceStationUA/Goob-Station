@@ -11,6 +11,10 @@ namespace Content.Server.Kitchen.Components
     [RegisterComponent]
     public sealed partial class MicrowaveComponent : Component
     {
+        // Pirate: Starlight's ice cream maker shares the cooking timer and ingredient container.
+        [DataField]
+        public bool IceCreamMaker;
+
         [DataField("cookTimeMultiplier"), ViewVariables(VVAccess.ReadWrite)]
         public float CookTimeMultiplier = 1;
 

@@ -118,6 +118,8 @@ namespace Content.Server.Kitchen.EntitySystems
             if (!TryComp<MicrowaveComponent>(ent, out var microwaveComponent))
                 return;
             SetAppearance(ent.Owner, MicrowaveVisualState.Cooking, microwaveComponent);
+            if (microwaveComponent.IceCreamMaker && TryComp<ApcPowerReceiverComponent>(ent, out var apc))
+                apc.Load = 300; // Pirate
 
             microwaveComponent.PlayingStream =
                 _audio.PlayPvs(microwaveComponent.LoopingSound, ent, AudioParams.Default.WithLoop(true).WithMaxDistance(5))?.Entity;
@@ -129,6 +131,8 @@ namespace Content.Server.Kitchen.EntitySystems
                 return;
 
             SetAppearance(ent.Owner, MicrowaveVisualState.Idle, microwaveComponent);
+            if (microwaveComponent.IceCreamMaker && TryComp<ApcPowerReceiverComponent>(ent, out var apc))
+                apc.Load = 5; // Pirate
             microwaveComponent.PlayingStream = _audio.Stop(microwaveComponent.PlayingStream);
         }
 
@@ -299,7 +303,7 @@ namespace Content.Server.Kitchen.EntitySystems
         /// </summary>
         private void OnSuicideByEnvironment(Entity<MicrowaveComponent> ent, ref SuicideByEnvironmentEvent args)
         {
-            if (args.Handled)
+            if (args.Handled || ent.Comp.IceCreamMaker) // Pirate
                 return;
 
             // The act of getting your head microwaved doesn't actually kill you
@@ -536,7 +540,8 @@ namespace Content.Server.Kitchen.EntitySystems
             {
                 // special behavior when being microwaved ;)
                 var ev = new BeingMicrowavedEvent(uid, user);
-                RaiseLocalEvent(item, ev);
+                if (!component.IceCreamMaker) // Pirate: freezing cannot microwave IDs or ignite items.
+                    RaiseLocalEvent(item, ev);
 
                 // TODO MICROWAVE SPARKS & EFFECTS
                 // Various microwaveable entities should probably spawn a spark, play a sound, and generate a pop=up.
@@ -548,12 +553,12 @@ namespace Content.Server.Kitchen.EntitySystems
                     return;
                 }
 
-                if (_tag.HasTag(item, MetalTag))
+                if (!component.IceCreamMaker && _tag.HasTag(item, MetalTag)) // Pirate
                 {
                     malfunctioning = true;
                 }
 
-                if (_tag.HasTag(item, PlasticTag))
+                if (!component.IceCreamMaker && _tag.HasTag(item, PlasticTag)) // Pirate
                 {
                     var junk = Spawn(component.BadRecipeEntityId, Transform(uid).Coordinates);
                     _container.Insert(junk, component.Storage);
@@ -634,6 +639,10 @@ namespace Content.Server.Kitchen.EntitySystems
 
         public static (FoodRecipePrototype, int) CanSatisfyRecipe(MicrowaveComponent component, FoodRecipePrototype recipe, Dictionary<string, int> solids, Dictionary<string, FixedPoint2> reagents)
         {
+            // Pirate: keep freezer recipes out of microwaves and vice versa.
+            if (component.IceCreamMaker != (recipe.Group == "IceCream"))
+                return (recipe, 0);
+
             var portions = 0;
 
             if (component.CurrentCookTimerTime % recipe.CookTime != 0)

@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: MIT
+# From ss14Starlight/space-station-14@fbb8161b3867981787c2844865420ba0e5bfb321 (_Starlight).
+
+- type: microwaveMealRecipe
+  id: RecipeVanillaIceCream
+  name: ent-FoodVanillaIceCream
+  result: FoodVanillaIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+  reagents:
+    IceCream: 15
+    Cream: 5
+
+- type: microwaveMealRecipe
+  id: RecipeChocolateIceCream
+  name: ent-FoodChocolateIceCream
+  result: FoodChocolateIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+  reagents:
+    IceCream: 15
+    CocoaPowder: 5
+
+- type: microwaveMealRecipe
+  id: RecipeStrawberryIceCream
+  name: ent-FoodStrawberryIceCream
+  result: FoodStrawberryIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+    FoodBerries: 1
+  reagents:
+    IceCream: 15
+
+- type: microwaveMealRecipe
+  id: RecipeCoffeeIceCream
+  name: ent-FoodCoffeeIceCream
+  result: FoodCoffeeIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+  reagents:
+    IceCream: 15
+    Coffee: 5
+
+- type: microwaveMealRecipe
+  id: RecipeSnowcreamIceCream
+  name: ent-FoodSnowcreamIceCream
+  result: FoodSnowcreamIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+    FoodFrozenSandwich: 1
+  reagents:
+    IceCream: 15
+
+- type: microwaveMealRecipe
+  id: RecipeSherbetIceCream
+  name: ent-FoodSherbetIceCream
+  result: FoodSherbetIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+    FoodBerries: 1
+    FoodOrange: 1
+    FoodLime: 1
+    FoodLemon: 1
+  reagents:
+    IceCream: 10
+
+- type: microwaveMealRecipe
+  id: RecipeBananaSplitIceCream
+  name: ent-FoodBananaSplitIceCream
+  result: FoodBananaSplitIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+    FoodBanana: 1
+    FoodBerries: 1
+  reagents:
+    IceCream: 10
+    CocoaPowder: 5
+
+- type: microwaveMealRecipe
+  id: RecipeNeapolitanIceCream
+  name: ent-FoodNeapolitanIceCream
+  result: FoodNeapolitanIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+    FoodBerries: 1
+  reagents:
+    IceCream: 15
+    CocoaPowder: 5
+
+- type: microwaveMealRecipe
+  id: RecipeRockyRoadIceCream
+  name: ent-FoodRockyRoadIceCream
+  result: FoodRockyRoadIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+    FoodSnackPistachios: 1
+  reagents:
+    IceCream: 15
+    CocoaPowder: 10
+
+- type: microwaveMealRecipe
+  id: RecipePistachioIceCream
+  name: ent-FoodPistachioIceCream
+  result: FoodPistachioIceCream
+  time: 5
+  group: IceCream
+  solids:
+    DrinkGlass: 1
+    FoodSnackPistachios: 1
+  reagents:
+    IceCream: 20

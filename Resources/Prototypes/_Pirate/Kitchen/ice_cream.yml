@@ -1,0 +1,306 @@
+# SPDX-License-Identifier: MIT
+# From ss14Starlight/space-station-14@fbb8161b3867981787c2844865420ba0e5bfb321 (_Starlight).
+
+- type: Tag
+  id: IceCream
+
+- type: entity
+  parent: Jug
+  suffix: Ice cream
+  id: JugIceCream
+  components:
+  - type: Label
+    currentLabel: reagent-name-ice-cream
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 240
+        reagents:
+        - ReagentId: IceCream
+          Quantity: 240
+
+- type: entity
+  parent: Jug
+  suffix: Cocoa powder
+  id: JugCocoaPowder
+  components:
+  - type: Label
+    currentLabel: reagent-name-cocoapowder
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 240
+        reagents:
+        - ReagentId: CocoaPowder
+          Quantity: 240
+
+- type: entity
+  abstract: true
+  parent: FoodMealBase
+  id: FoodIceCreamBase
+  components:
+  - type: Appearance
+  - type: Edible
+    transferAmount: 4
+    utensil: Spoon
+    trash:
+    - DrinkGlass
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 20
+  - type: Sprite
+    layers:
+    - state: icon_empty
+      map: [ "enum.SolutionContainerLayers.Base" ]
+    - state: fill-1
+      map: [ "enum.SolutionContainerLayers.Fill" ]
+      visible: false
+  - type: SolutionContainerVisuals
+    changeColor: false
+    solutionName: food
+    maxFillLevels: 5
+    fillBaseName: fill-
+  - type: Tag
+    tags:
+      - IceCream
+
+- type: entity
+  name: vanilla ice cream
+  parent: FoodIceCreamBase
+  id: FoodVanillaIceCream
+  description: A bowl of vanilla ice cream every spacer knows.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - vanillaIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/vanilla_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/vanilla_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Cream
+          Quantity: 15
+
+- type: entity
+  name: chocolate ice cream
+  parent: FoodIceCreamBase
+  id: FoodChocolateIceCream
+  description: A bowl of rich chocolate with dark chocolate chips and a cinnamon stick.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - chocolateIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/chocolate_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/chocolate_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Theobromine
+          Quantity: 5
+        - ReagentId: Cream
+          Quantity: 10
+
+- type: entity
+  name: strawberry ice cream
+  parent: FoodIceCreamBase
+  id: FoodStrawberryIceCream
+  description: Pink strawberry ice cream with real strawberries!
+  components:
+  - type: FlavorProfile
+    flavors:
+    - strawberryIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/strawberry_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/strawberry_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Cream
+          Quantity: 15
+
+- type: entity
+  name: coffee ice cream
+  parent: FoodIceCreamBase
+  id: FoodCoffeeIceCream
+  description: Coffee flavored ice cream with a few toasted coffee beans.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - coffeeIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/coffee_icecream_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/coffee_icecream_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Coffee
+          Quantity: 10
+        - ReagentId: Cream
+          Quantity: 5
+
+- type: entity
+  name: snowcream special ice cream
+  parent: FoodIceCreamBase
+  id: FoodSnowcreamIceCream
+  description: Vanilla ice cream with wafer cookies in a familiar shape.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - snowcreamIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/snowcream_special.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/snowcream_special.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Cream
+          Quantity: 15
+
+- type: entity
+  name: sherbet ice cream
+  parent: FoodIceCreamBase
+  id: FoodSherbetIceCream
+  description: Lemon, Lime, Orange, and Strawberry in a fruity tangy blend.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - sherbetIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/rainbow_sherbet_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/rainbow_sherbet_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Cream
+          Quantity: 15
+
+- type: entity
+  name: banana split ice cream
+  parent: FoodIceCreamBase
+  id: FoodBananaSplitIceCream
+  description: The holy trio of ice cream.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - bananaSplitIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/banana_split_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/banana_split_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Theobromine
+          Quantity: 2
+        - ReagentId: Cream
+          Quantity: 13
+
+- type: entity
+  name: neapolitan ice cream
+  parent: FoodIceCreamBase
+  id: FoodNeapolitanIceCream
+  description: Vanilla, strawberry, and chocolate stacked together.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - neapolitanIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/napoleon_icecream_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/napoleon_icecream_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Theobromine
+          Quantity: 5
+        - ReagentId: Cream
+          Quantity: 10
+
+- type: entity
+  name: rocky road ice cream
+  parent: FoodIceCreamBase
+  id: FoodRockyRoadIceCream
+  description: Chocolate ice cream with marshmallows and almonds.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - rockyRoadIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/rockyroad_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/rockyroad_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Theobromine
+          Quantity: 5
+        - ReagentId: Cream
+          Quantity: 10
+
+- type: entity
+  name: pistachio ice cream
+  parent: FoodIceCreamBase
+  id: FoodPistachioIceCream
+  description: Ice cream infused with pistachios.
+  components:
+  - type: FlavorProfile
+    flavors:
+    - pistachioIceCream
+  - type: Sprite
+    sprite: _Pirate/Objects/Consumable/IceCream/pistachio_bowl.rsi
+  - type: Icon
+    sprite: _Pirate/Objects/Consumable/IceCream/pistachio_bowl.rsi
+    state: icon
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 5
+        - ReagentId: Cream
+          Quantity: 15
