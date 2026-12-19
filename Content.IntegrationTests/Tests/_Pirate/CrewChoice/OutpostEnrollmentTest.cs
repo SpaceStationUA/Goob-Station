@@ -11,6 +11,7 @@ using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.StationEvents.Components;
 using Content.Shared._Pirate.CrewChoice;
+using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Content.Shared.Station.Components;
@@ -30,7 +31,6 @@ public sealed class OutpostEnrollmentTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            var system = em.System<OutpostEnrollmentSystem>();
             var rule = em.Spawn("SyndicateListeningOutpostSpawn", MapCoordinates.Nullspace);
             var evt = em.GetComponent<StationEventComponent>(rule);
             Assert.That(evt.EarliestStart, Is.EqualTo(45));
@@ -41,13 +41,13 @@ public sealed class OutpostEnrollmentTest
             var selection = em.GetComponent<AntagSelectionComponent>(rule);
             Assert.That(selection.AssignmentComplete, "Only selected volunteers may be assigned.");
             Assert.That(selection.Definitions.Single().PickPlayer, Is.False);
-            Assert.That(system.DrawTeam(Array.Empty<int>()), Is.Empty);
-            Assert.That(system.DrawTeam(new[] { 1, 1 }), Is.Empty);
-            Assert.That(system.DrawTeam(new[] { 1, 2 }), Is.EquivalentTo(new[] { 1, 2 }));
-            var winners = system.DrawTeam(new[] { 1, 2, 3, 4 });
+            Assert.That(OutpostEnrollmentSystem.FillTeam(Array.Empty<int>(), _ => true), Is.Empty);
+            Assert.That(OutpostEnrollmentSystem.FillTeam(new[] { 1, 1 }, _ => true), Is.Empty);
+            Assert.That(OutpostEnrollmentSystem.FillTeam(new[] { 1, 2 }, _ => true), Is.EquivalentTo(new[] { 1, 2 }));
+            var winners = OutpostEnrollmentSystem.FillTeam(new[] { 1, 2, 3, 4 }, id => id != 2);
             Assert.That(winners, Has.Count.EqualTo(2));
             Assert.That(winners, Is.Unique);
-            Assert.That(winners, Is.SubsetOf(new[] { 1, 2, 3, 4 }));
+            Assert.That(winners, Is.EqualTo(new[] { 1, 3 }), "The third volunteer replaces the failed spawn.");
         });
         await pair.CleanReturnAsync();
     }
@@ -94,6 +94,44 @@ public sealed class OutpostEnrollmentTest
                 Assert.That(system.RecordTransmission((spy, agent), source));
                 Assert.That(system.RecordTransmission((spy, agent), source), Is.False);
             }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task LostSecondVolunteerRestoresTheFirstToTheirOriginalMind()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true, DummyTicker = false, Dirty = true,
+        });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var second = await server.AddDummySession("OutpostReserve");
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var first = pair.Player!;
+            var mind = first.GetMind()!.Value;
+            var ghost = em.SpawnAtPosition("MobObserver", map.GridCoords);
+            em.System<SharedMindSystem>().TransferTo(mind, ghost, ghostCheckOverride: true);
+            var rule = em.Spawn("SyndicateListeningOutpostSpawn", MapCoordinates.Nullspace);
+            var enrollment = em.GetComponent<OutpostEnrollmentComponent>(rule);
+            enrollment.Station = enrollment.Grid = map.GridCoords.EntityId;
+            enrollment.Seats.Add(em.SpawnAttachedTo("SpawnPointSyndicateSpy", map.GridCoords));
+            enrollment.Enrolled.Add(first, ghost);
+            // A second volunteer no longer controls the enrolled observer.
+            enrollment.Enrolled.Add(second, em.SpawnAtPosition("MobObserver", map.GridCoords));
+            var team = em.System<OutpostEnrollmentSystem>().AssignTeam(rule, enrollment, [first, second]);
+            Assert.That(team, Is.Empty);
+            Assert.That(enrollment.Seats, Is.Empty, "The first member really did spawn before rollback.");
+            Assert.That(first.GetMind(), Is.EqualTo(mind));
+            Assert.That(first.AttachedEntity, Is.Not.EqualTo(ghost));
+            Assert.That(em.HasComponent<GhostComponent>(first.AttachedEntity!.Value));
+            var selection = em.GetComponent<AntagSelectionComponent>(rule);
+            Assert.That(selection.AssignedMinds, Is.Empty);
+            Assert.That(selection.AssignedSessions, Is.Empty);
+            Assert.That(selection.PreSelectedSessions, Is.Empty);
         });
         await pair.CleanReturnAsync();
     }

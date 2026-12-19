@@ -10,12 +10,14 @@ using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Events;
+using Content.Server.Ghost;
 using Content.Server.Radio;
 using Content.Server.StationEvents.Events;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Objectives.Components;
+using Content.Shared.Players;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
@@ -53,6 +55,7 @@ public sealed class OutpostEnrollmentSystem : StationEventSystem<OutpostEnrollme
 {
     [Dependency] private readonly CrewChoiceSystem _choices = default!;
     [Dependency] private readonly AntagSelectionSystem _antags = default!;
+    [Dependency] private readonly GhostSystem _ghosts = default!;
     [Dependency] private readonly IBanManager _bans = default!;
     [Dependency] private readonly MapLoaderSystem _loader = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
@@ -99,7 +102,7 @@ public sealed class OutpostEnrollmentSystem : StationEventSystem<OutpostEnrollme
     {
         if (GameTicker.RunLevel != GameRunLevel.InRound || player.Status != SessionStatus.InGame ||
             player.AttachedEntity != ghost || TerminatingOrDeleted(ghost) ||
-            !TryComp<GhostComponent>(ghost, out var observer) || !observer.CanTakeGhostRoles)
+            player.GetMind() == null || !TryComp<GhostComponent>(ghost, out var observer) || !observer.CanTakeGhostRoles)
             return false;
 
         var selection = Comp<AntagSelectionComponent>(rule);
@@ -114,7 +117,7 @@ public sealed class OutpostEnrollmentSystem : StationEventSystem<OutpostEnrollme
             return false;
 
         // Check the current SecretTP budget before committing the post or either player.
-        var assignment = new PirateAntagAssignmentAttemptEvent(rule, player, def);
+        var assignment = new PirateAntagAssignmentAttemptEvent(rule, player, def, RequiredSlots: TeamSize);
         RaiseLocalEvent(rule, ref assignment, true);
         return !assignment.Cancelled;
     }
@@ -124,17 +127,27 @@ public sealed class OutpostEnrollmentSystem : StationEventSystem<OutpostEnrollme
         // Joining a different ghost role, reconnecting or being revived invalidates that entry.
         var pool = component.Enrolled.Where(entry => Eligible(uid, entry.Key, entry.Value))
             .Select(entry => entry.Key).ToList();
-        return DrawTeam(pool);
+        RobustRandom.Shuffle(pool);
+        return pool;
     }
 
-    internal List<T> DrawTeam<T>(IEnumerable<T> volunteers)
+    internal static List<T> FillTeam<T>(IEnumerable<T> volunteers, Func<T, bool> assign)
     {
         var pool = volunteers.Distinct().ToList();
         if (pool.Count < TeamSize)
             return [];
 
-        RobustRandom.Shuffle(pool);
-        return pool.Take(TeamSize).ToList();
+        var team = new List<T>(TeamSize);
+        foreach (var candidate in pool)
+        {
+            if (!assign(candidate))
+                continue;
+
+            team.Add(candidate);
+            if (team.Count == TeamSize)
+                break;
+        }
+        return team;
     }
 
     protected override void ActiveTick(EntityUid uid, OutpostEnrollmentComponent component,
@@ -145,37 +158,76 @@ public sealed class OutpostEnrollmentSystem : StationEventSystem<OutpostEnrollme
 
         component.Deadline = null;
         var pool = Draw(uid, component);
-        foreach (var volunteer in component.Enrolled.Keys)
+        var team = new List<ICommonSession>();
+        if (pool.Count >= TeamSize && TryGetRandomStation(out var station) &&
+            StationSystem.GetLargestGrid((station.Value, null)) is { } main &&
+            LoadOutpost(component, _transform.GetMapCoordinates(main)))
         {
-            if (!pool.Contains(volunteer) && volunteer.Status == SessionStatus.InGame &&
-                volunteer.AttachedEntity == component.Enrolled[volunteer])
+            component.Station = station;
+            team = AssignTeam(uid, component, pool);
+        }
+
+        foreach (var (volunteer, ghost) in component.Enrolled)
+        {
+            if (!team.Contains(volunteer) && volunteer.Status == SessionStatus.InGame &&
+                volunteer.AttachedEntity == ghost)
                 ChatManager.DispatchServerMessage(volunteer,
-                    Loc.GetString(pool.Count == 0 ? "outpost-not-enough" : "outpost-not-chosen"));
+                    Loc.GetString(team.Count == 0 ? "outpost-not-enough" : "outpost-not-chosen"));
         }
         component.Enrolled.Clear();
-        if (pool.Count < TeamSize || !TryGetRandomStation(out var station) ||
-            StationSystem.GetLargestGrid((station.Value, null)) is not { } main ||
-            !LoadOutpost(component, _transform.GetMapCoordinates(main)))
-        {
-            foreach (var member in pool)
-                ChatManager.DispatchServerMessage(member, Loc.GetString("outpost-not-enough"));
-            Fallback(uid);
-            return;
-        }
-
-        component.Station = station;
-        var selection = Comp<AntagSelectionComponent>(uid);
-        var def = selection.Definitions.Single();
-        foreach (var member in pool)
-        {
-            _antags.MakeAntag((uid, selection), member, def, ignoreSpawner: true);
-        }
-
-        if (selection.AssignedSessions.Count == 0)
+        if (team.Count == 0)
         {
             QueueDel(component.Grid);
             Fallback(uid);
         }
+    }
+
+    internal List<ICommonSession> AssignTeam(EntityUid uid, OutpostEnrollmentComponent component,
+        List<ICommonSession> pool)
+    {
+        var selection = Comp<AntagSelectionComponent>(uid);
+        var def = selection.Definitions.Single();
+        var original = new Dictionary<ICommonSession, (EntityUid Mind, EntityCoordinates Position, bool CanReturn)>();
+
+        // Keep the rest of the shuffled pool as replacements. AssignedSessions is modified
+        // before the character has spawned, so only a successful MakeAntag counts.
+        var team = FillTeam(pool, member =>
+        {
+            var ghost = component.Enrolled[member];
+            if (member.AttachedEntity != ghost || member.GetMind() is not { } mind ||
+                !TryComp<GhostComponent>(ghost, out var observer) || !observer.CanTakeGhostRoles)
+                return false;
+
+            original[member] = (mind, Transform(ghost).Coordinates, observer.CanReturnToBody);
+            if (_antags.MakeAntag((uid, selection), member, def, ignoreSpawner: true))
+                return true;
+
+            selection.AssignedSessions.Remove(member);
+            selection.PreSelectedSessions.GetValueOrDefault(def)?.Remove(member);
+            return false;
+        });
+        if (team.Count == TeamSize)
+            return team;
+
+        // No replacements left. Detaching an observer queued its ghost for deletion.
+        // Restore the original mind on a fresh observer before discarding the failed post.
+        foreach (var member in team)
+        {
+            var (mind, position, canReturn) = original[member];
+            var body = member.AttachedEntity;
+            var spyMind = member.GetMind();
+            _mind.WipeMind(spyMind);
+            _mind.UnVisit(mind);
+            _ghosts.SpawnGhost((mind, null), position, canReturn);
+            _mind.SetUserId(mind, member.UserId);
+            QueueDel(body);
+            QueueDel(spyMind);
+            ChatManager.DispatchServerMessage(member, Loc.GetString("outpost-not-enough"));
+        }
+        selection.AssignedMinds.Clear();
+        selection.AssignedSessions.Clear();
+        selection.PreSelectedSessions.Clear();
+        return [];
     }
 
     private void Fallback(EntityUid uid)

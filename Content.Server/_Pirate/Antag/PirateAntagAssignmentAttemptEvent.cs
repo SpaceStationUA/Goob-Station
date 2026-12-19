@@ -9,4 +9,5 @@ public record struct PirateAntagAssignmentAttemptEvent(
     ICommonSession Session,
     AntagSelectionDefinition Definition,
     bool Cancelled = false,
-    string? RejectionReason = null);
+    string? RejectionReason = null,
+    int RequiredSlots = 1);
