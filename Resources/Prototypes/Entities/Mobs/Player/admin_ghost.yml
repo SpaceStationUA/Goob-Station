@@ -24,6 +24,7 @@
     context: "aghost"
   - type: Ghost
     canInteract: true
+  - type: AdminGhost # Pirate: observation controls
   - type: GhostHearing
   - type: Hands
     hands:

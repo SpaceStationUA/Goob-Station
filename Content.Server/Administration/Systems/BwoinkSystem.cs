@@ -720,7 +720,8 @@ namespace Content.Server.Administration.Systems
             var escapedText = FormattedMessage.EscapeText(bwoinkParams.Message.Text);
             var adminColor = _config.GetCVar(GoobCVars.AdminBwoinkColor);
             var adminPrefix = "";
-            var bwoinkText = $"{bwoinkParams.SenderName}";
+            var senderName = FormattedMessage.EscapeText(bwoinkParams.SenderName); // Pirate
+            var bwoinkText = senderName;
 
             //Getting an administrator position
             if (_config.GetCVar(CCVars.AhelpAdminPrefix))
@@ -751,19 +752,33 @@ namespace Content.Server.Administration.Systems
             {
                 if (bwoinkParams.SenderAdmin.Flags ==
                     AdminFlags.Adminhelp) // Mentor. Not full admin. That's why it's colored differently.
-                    bwoinkText = $"[color=purple]{adminPrefix}{bwoinkParams.SenderName}[/color]";
+                    bwoinkText = $"[color=purple]{adminPrefix}{senderName}[/color]";
                 else if (bwoinkParams.FromWebhook || bwoinkParams.SenderAdmin.HasFlag(AdminFlags.Adminhelp)) // Frontier: anything sent via webhooks are from an admin.
-                    bwoinkText = $"[color={adminColor}]{adminPrefix}{bwoinkParams.SenderName}[/color]";
+                    bwoinkText = $"[color={adminColor}]{adminPrefix}{senderName}[/color]";
             }
 
             if (bwoinkParams.FromWebhook)
                 bwoinkText = $"{_config.GetCVar(GoobCVars.DiscordReplyPrefix)}{bwoinkText}";
 
-            bwoinkText = $"{(bwoinkParams.Message.AdminOnly ? Loc.GetString("bwoink-message-admin-only") : !bwoinkParams.Message.PlaySound ? Loc.GetString("bwoink-message-silent") : "")} {bwoinkText}: {escapedText}";
+            // Pirate: keep the prefix identical for the ordinary and privileged copies.
+            var prefix = $"{(bwoinkParams.Message.AdminOnly ? Loc.GetString("bwoink-message-admin-only") : !bwoinkParams.Message.PlaySound ? Loc.GetString("bwoink-message-silent") : "")} {bwoinkText}: ";
+            bwoinkText = prefix + escapedText;
 
             // If it's not an admin / admin chooses to keep the sound and message is not an admin only message, then play it.
             var playSound = (bwoinkParams.SenderAdmin == null || bwoinkParams.Message.PlaySound) && !bwoinkParams.Message.AdminOnly;
-            var msg = new BwoinkTextMessage(bwoinkParams.Message.UserId, bwoinkParams.SenderId, bwoinkText, playSound: playSound, adminOnly: bwoinkParams.Message.AdminOnly);
+            // Pirate: only the sender of a personal request may set its category.
+            AHelpCategory? category = null;
+            if (!bwoinkParams.FromWebhook && bwoinkParams.SenderId == bwoinkParams.Message.UserId &&
+                bwoinkParams.SenderAdmin?.HasFlag(AdminFlags.Adminhelp) != true &&
+                bwoinkParams.Message.Category is { } selected && Enum.IsDefined(selected))
+            {
+                category = selected;
+            }
+
+            var msg = new BwoinkTextMessage(bwoinkParams.Message.UserId, bwoinkParams.SenderId, bwoinkText, playSound: playSound, adminOnly: bwoinkParams.Message.AdminOnly)
+            {
+                Category = category,
+            };
 
             LogBwoink(msg);
 
@@ -772,9 +787,23 @@ namespace Content.Server.Administration.Systems
             // Notify all admins
             if (!bwoinkParams.UserOnly)
             {
+                // Pirate: create a single privileged copy. No body or account IDs go to players,
+                // mentors without Admin, private webhook replies or the Discord relay.
+                BwoinkTextMessage? linked = null;
                 foreach (var channel in admins)
                 {
-                    RaiseNetworkEvent(msg, channel);
+                    if (_playerManager.TryGetSessionByChannel(channel, out var staff) &&
+                        _adminManager.HasAdminFlag(staff, AdminFlags.Admin))
+                    {
+                        linked ??= LinkBodyNames(bwoinkParams.Message.Text, PlayerBodies()) is { } names
+                            ? new BwoinkTextMessage(msg.UserId, msg.TrueSender,
+                                prefix + names, msg.SentAt, playSound, msg.AdminOnly)
+                                { Category = category }
+                            : msg;
+                        RaiseNetworkEvent(linked, channel);
+                    }
+                    else
+                        RaiseNetworkEvent(msg, channel);
                 }
             }
 

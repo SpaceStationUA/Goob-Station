@@ -34,6 +34,7 @@
   - alertType: Rooted
   - alertType: Pacified
   - alertType: Stealthy
+  - alertType: ToggleInteraction # Pirate: admin ghost
   - alertType: ShadowCloak # Goobstation
   - alertType: DragonPower # Goobstation
   - category: Ninjutsu # Goobstation

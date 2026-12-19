@@ -10,6 +10,11 @@
                                           MinSize="100 100"
                                           MouseFilter="Ignore" />
             </Control>
+            <!-- Pirate: Omu #2229, only the regular camera has an eye to configure. -->
+            <BoxContainer Name="EyeControls" Margin="5 5 5 0">
+                <Button StyleClasses="OpenRight" Name="DrawFovButton" ToggleMode="True" HorizontalExpand="True" Text="{Loc pirate-admin-camera-fov}" />
+                <Button StyleClasses="OpenLeft" Name="DrawLightButton" ToggleMode="True" HorizontalExpand="True" Text="{Loc pirate-admin-camera-light}" />
+            </BoxContainer>
             <!-- Controller buttons -->
             <BoxContainer Orientation="Horizontal" Margin="5 5 5 5">
                 <Button StyleClasses="OpenRight" Name="FollowButton" HorizontalExpand="True" Access="Public" Text="{Loc 'admin-camera-window-follow'}" />

@@ -1,0 +1,62 @@
+# Starlight #5136 (MIT). Only the mapper sees the marker.
+- type: entity
+  parent: [MarkerBase, WallSolid]
+  id: WallSolidHoneypot
+  description: &honeypotDesc Сповіщає адміністрацію про пошкодження.
+  suffix: &honeypotSuffix Сповіщення про пошкодження
+  components:
+    - type: AdminDamageMarker
+      proto: WallSolid
+      overrides: &honeypotOverrides
+        - type: AdminNotifyOnDamage
+    - &solidWallSprite
+      type: Sprite
+      sprite: Structures/Walls/solid.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: &scale 1.25,1.25
+        - state: full
+
+- type: entity
+  parent: [MarkerBase, WallSolid]
+  id: WallSolidHoneypotIndestructible
+  description: &honeypotDescIndestructible Сповіщає адміністрацію про пошкодження. Не руйнується.
+  suffix: &honeypotSuffixIndestructible Сповіщення про пошкодження, неруйнівна конструкція
+  components:
+    - type: AdminDamageMarker
+      proto: WallSolid
+      overrides: &honeypotOverridesIndestructible
+        - type: AdminNotifyOnDamage
+        - type: Destructible
+          thresholds: []
+    - *solidWallSprite
+
+- type: entity
+  parent: [MarkerBase, WallReinforced]
+  id: WallReinforcedHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: WallReinforced
+      overrides: *honeypotOverrides
+    - &reinforcedWallSprite
+      type: Sprite
+      sprite: Structures/Walls/solid.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: rgeneric
+
+- type: entity
+  parent: [MarkerBase, WallReinforced]
+  id: WallReinforcedHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: WallReinforced
+      overrides: *honeypotOverridesIndestructible
+    - *reinforcedWallSprite

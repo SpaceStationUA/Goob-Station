@@ -113,6 +113,9 @@ public sealed class AHelpUIController : UIController, IOnSystemChanged<BwoinkSys
         DebugTools.Assert(_bwoinkSystem != null);
         _bwoinkSystem!.OnBwoinkTextMessageRecieved -= ReceivedBwoink;
         _bwoinkSystem = null;
+        // Pirate: the selected conversation and its history belong to this connection only.
+        UIHelper?.Dispose();
+        UIHelper = null;
     }
 
     private void SetAHelpPressed(bool pressed)
@@ -179,7 +182,10 @@ public sealed class AHelpUIController : UIController, IOnSystemChanged<BwoinkSys
         UIHelper = isAdmin ? new AdminAHelpUIHandler(ownerUserId) : new UserAHelpUIHandler(ownerUserId);
         UIHelper.DiscordRelayChanged(_discordRelayActive);
 
-        UIHelper.SendMessageAction = (userId, textMessage, playSound, adminOnly) => _bwoinkSystem?.Send(userId, textMessage, playSound, adminOnly);
+        // Pirate: keep the category separate from the message, including Discord and rating handling.
+        UIHelper.SendMessageAction = (userId, textMessage, playSound, adminOnly) =>
+            _bwoinkSystem?.Send(userId, textMessage, playSound, adminOnly,
+                (UIHelper as UserAHelpUIHandler)?.SelectedCategory);
         UIHelper.InputTextChanged += (channel, text) => _bwoinkSystem?.SendInputTextUpdated(channel, text.Length > 0);
         //Pirate Changes Start
         // UIHelper.OnClose += () => { SetAHelpPressed(false); };
@@ -206,7 +212,7 @@ public sealed class AHelpUIController : UIController, IOnSystemChanged<BwoinkSys
         EnsureUIHelper();
         if (UIHelper!.IsOpen)
             return;
-        UIHelper!.Open(localUser.Value, _discordRelayActive);
+        UIHelper!.Open((UIHelper as AdminAHelpUIHandler)?.LastChannel ?? localUser.Value, _discordRelayActive); // Pirate
     }
 
     public void Open(NetUserId userId)
@@ -352,6 +358,7 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
     public bool IsAdmin => true;
     public bool IsOpen => Window is { Disposed: false, IsOpen: true } || ClydeWindow is { IsDisposed: false };
     public bool EverOpened;
+    public NetUserId? LastChannel { get; set; } // Pirate
 
     public BwoinkWindow? Window;
     public WindowRoot? WindowRoot;
@@ -384,7 +391,6 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
         if (ClydeWindow != null)
         {
             ClydeWindow.RequestClosed -= OnRequestClosed;
-            ClydeWindow.Dispose();
             // need to dispose control cause we cant reattach it directly back to the window
             // but orphan panels first so -they- can get readded when the window is opened again
             if (Control != null)
@@ -395,6 +401,11 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
                 }
                 Control?.Dispose();
             }
+            // Pirate: keep the detached panels alive until their conversation is reopened.
+            ClydeWindow.Dispose();
+            ClydeWindow = null;
+            WindowRoot = null;
+            Control = null;
             // window wont be closed here so we will invoke ourselves
             OnClose?.Invoke();
         }
@@ -448,6 +459,9 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
         {
             OnOpen?.Invoke();
             EverOpened = true;
+            // Pirate: also restore the selection after closing a detached window.
+            if (LastChannel is { } last)
+                Control?.SelectChannel(last);
         };
 
         // need to readd any unattached panels..
@@ -476,7 +490,10 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
         if (_activePanelMap.TryGetValue(channelId, out var existingPanel))
             return existingPanel;
 
-        _activePanelMap[channelId] = existingPanel = new BwoinkPanel(text => SendMessageAction?.Invoke(channelId, text, Window?.Bwoink.PlaySound.Pressed ?? true, Window?.Bwoink.AdminOnly.Pressed ?? false));
+        // Pirate: a detached control keeps its own sound and staff-only switches.
+        _activePanelMap[channelId] = existingPanel = new BwoinkPanel(text => SendMessageAction?.Invoke(channelId, text,
+            Control?.PlaySound.Pressed ?? true, Control?.AdminOnly.Pressed ?? false));
+        existingPanel.EnableAHelp(admin: true);
         existingPanel.InputTextChanged += text => InputTextChanged?.Invoke(channelId, text);
         existingPanel.Visible = false;
         if (!Control!.BwoinkArea.Children.Contains(existingPanel))
@@ -494,6 +511,8 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
 
     public void Dispose()
     {
+        if (ClydeWindow is { IsDisposed: false })
+            Close(); // Pirate: close detached conversations on permission or session changes.
         Window?.Dispose();
         Window = null;
         Control = null;
@@ -513,6 +532,7 @@ public sealed class UserAHelpUIHandler : IAHelpUIHandler
     public bool IsOpen => _window is { Disposed: false, IsOpen: true };
     private DefaultWindow? _window;
     private BwoinkPanel? _chatPanel;
+    public AHelpCategory? SelectedCategory => _chatPanel?.SelectedCategory; // Pirate
     private bool _discordRelayActive;
 
     public void Receive(SharedBwoinkSystem.BwoinkTextMessage message)
@@ -576,6 +596,7 @@ public sealed class UserAHelpUIHandler : IAHelpUIHandler
         if (_window is { Disposed: false })
             return;
         _chatPanel = new BwoinkPanel(text => SendMessageAction?.Invoke(_ownerId, text, true, false));
+        _chatPanel.EnableAHelp(admin: false); // Pirate
         _chatPanel.InputTextChanged += text => InputTextChanged?.Invoke(_ownerId, text);
         _chatPanel.RelayedToDiscordLabel.Visible = relayActive;
         _window = new DefaultWindow()

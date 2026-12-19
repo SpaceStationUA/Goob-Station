@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server.GameTicking;
 using Content.Server.Voting;
+using Content.Shared.Database;
+using Robust.Shared.Player;
 using Content.Server.Voting.Managers;
 using Content.Shared._Pirate.CCVars;
 using Content.Server._Pirate.RoundEnd;
@@ -32,6 +35,28 @@ public sealed partial class RoundEndSystem
             if (args.Winner == null || (bool)args.Winner)
                 RequestRoundEnd(checkCooldown: false, text: "round-end-system-vote-shuttle-called-announcement");
         };
+    }
+
+    public string AdjustAutoCall(ICommonSession? admin, float seconds)
+    {
+        if (!float.IsFinite(seconds) || seconds == 0 || Math.Abs(seconds) > TimeSpan.FromDays(1).TotalSeconds)
+            return Loc.GetString("pirate-admin-shift-invalid");
+
+        var delay = GetShuttleVoteDelay();
+        if (_gameTicker.RunLevel != GameRunLevel.InRound || delay <= TimeSpan.Zero ||
+            _shuttle.EmergencyShuttleArrived || ExpectedCountdownEnd != null)
+            return Loc.GetString("pirate-admin-shift-unavailable");
+
+        // Only the next vote or call moves. The existing reset restores the mode's normal delay.
+        AutoCallStartTime += TimeSpan.FromSeconds(seconds);
+        var remaining = AutoCallStartTime + delay - _gameTiming.CurTime;
+        var message = Loc.GetString("pirate-admin-shift-changed",
+            ("admin", admin?.Name ?? Loc.GetString("pirate-admin-console")),
+            ("seconds", seconds),
+            ("remaining", Math.Max(0, Math.Ceiling(remaining.TotalSeconds))));
+        _adminLogger.Add(LogType.AdminCommands, LogImpact.High, $"{admin:actor} changed the next evacuation timer by {seconds} seconds.");
+        _chatManager.SendAdminAnnouncement(message);
+        return message;
     }
 
     private TimeSpan GetShuttleVoteDelay()

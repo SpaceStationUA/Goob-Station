@@ -2,6 +2,7 @@
 
 using System.Linq;
 using System.Numerics;
+using Content.Client._Pirate.Replay; // Pirate
 using Content.Client.Examine;
 using Content.Client.Hands.Systems;
 using Content.Client.Strip;
@@ -210,6 +211,17 @@ namespace Content.Client.Inventory
 
         private void SlotPressed(GUIBoundKeyEventArgs ev, SlotControl slot)
         {
+            // Pirate: inspect nested storage or papers without trying to strip the recorded player.
+            var replay = EntMan.System<ReplayObserverSystem>();
+            if (replay.IsViewing() && (ev.Function == EngineKeyFunctions.Use || ev.Function == ContentKeyFunctions.ActivateItemInWorld))
+            {
+                if (slot.Entity is { } item)
+                    replay.TryOpenDefaultView(item);
+
+                ev.Handle();
+                return;
+            }
+
             // TODO: allow other interactions? Verbs? But they should then generate a pop-up and/or have a delay so the
             // user that is being stripped can prevent the verbs from being exectuted.
             // So for now: only stripping & examining
@@ -243,7 +255,8 @@ namespace Content.Client.Inventory
 
             // If this is a full pocket, obscure the real entity
             // this does not work for modified clients because they are still sent the real entity
-            if (entity != null && _strippable.IsStripHidden(slotDef, _player.LocalEntity))
+            if (entity != null && _strippable.IsStripHidden(slotDef, _player.LocalEntity)
+                && !EntMan.System<ReplayObserverSystem>().IsViewing()) // Pirate: pockets in recordings
                 entity = _virtualHiddenEntity;
 
             // Goobstation: Playing Cards are always obscured in strip menu.

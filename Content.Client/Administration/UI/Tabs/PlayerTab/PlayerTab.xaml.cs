@@ -11,6 +11,7 @@ using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
+using Robust.Shared.Prototypes; // Pirate
 using static Content.Client.Administration.UI.Tabs.PlayerTab.PlayerTabHeader;
 using static Robust.Client.UserInterface.Controls.BaseButton;
 
@@ -22,6 +23,8 @@ public sealed partial class PlayerTab : Control
     [Dependency] private readonly IEntityManager _entManager = default!;
     [Dependency] private readonly IConfigurationManager _config = default!;
     [Dependency] private readonly IPlayerManager _playerMan = default!;
+
+    [Dependency] private readonly IPrototypeManager _prototypes = default!; // Pirate
 
     private const string ArrowUp = "↑";
     private const string ArrowDown = "↓";
@@ -149,16 +152,19 @@ public sealed partial class PlayerTab : Control
         _players = players;
         PlayerCount.Text = Loc.GetString("player-tab-player-count", ("count", _playerMan.PlayerCount));
 
-        var filteredPlayers = players.Where(info => _showDisconnected || info.Connected).ToList();
-
-        var sortedPlayers = new List<PlayerInfo>(filteredPlayers);
+        var sortedPlayers = players.Where(info => _showDisconnected || info.Connected).ToList(); // Pirate
         sortedPlayers.Sort(Compare);
 
         UpdateHeaderSymbols();
 
-        SearchList.PopulateList(sortedPlayers.Select(info => new PlayerListData(info,
-                $"{info.Username} {info.CharacterName} {info.IdentityName} {info.StartingJob}"))
-            .ToList());
+        // Pirate: only include the localized roles the server allowed this admin to see.
+        SearchList.PopulateList(sortedPlayers.Select(info =>
+        {
+            var role = _prototypes.TryIndex(info.RoleProto, out var proto) ? Loc.GetString(proto.Name) : string.Empty;
+            var subtype = string.IsNullOrEmpty(info.Subtype) ? string.Empty : Loc.GetString(info.Subtype);
+            return new PlayerListData(info,
+                $"{info.Username} {info.CharacterName} {info.IdentityName} {info.StartingJob} {role} {subtype}");
+        }).ToList());
     }
 
     private void GenerateButton(ListData data, ListContainerButton button)

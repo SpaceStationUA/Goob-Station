@@ -198,7 +198,7 @@ public sealed class AdminLogsEui : BaseEui
         }
 
         LogsControl.SetCurrentRound(s.RoundId);
-        LogsControl.SetPlayers(s.Players);
+        LogsControl.SetPlayers(s.Players, FirstState ? s.InitialPlayer : null); // Pirate
         LogsControl.UpdateCount(round: s.RoundLogs);
 
         if (!FirstState)
@@ -220,11 +220,11 @@ public sealed class AdminLogsEui : BaseEui
             case NewLogs newLogs:
                 if (newLogs.Replace)
                 {
-                    LogsControl.SetLogs(newLogs.Logs);
+                    LogsControl.SetLogs(newLogs.Logs, newLogs.CurrentRound); // Pirate
                 }
                 else
                 {
-                    LogsControl.AddLogs(newLogs.Logs);
+                    LogsControl.AddLogs(newLogs.Logs, newLogs.CurrentRound); // Pirate
                 }
 
                 LogsControl.NextButton.Disabled = !newLogs.HasNext;

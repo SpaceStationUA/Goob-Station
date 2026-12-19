@@ -2,6 +2,7 @@
 
 using System.Linq;
 using System.Numerics;
+using Content.Client._Pirate.Replay; // Pirate
 using Content.Client.Examine;
 using Content.Client.Hands.Systems;
 using Content.Client.Interaction;
@@ -50,6 +51,8 @@ public sealed class StorageUIController : UIController, IOnSystemChanged<Storage
     public ItemGridPiece? DraggingGhost => _menuDragHelper.Dragged;
     public Angle DraggingRotation = Angle.Zero;
     public bool StaticStorageUIEnabled;
+    // Pirate: replay observers have no hands hotbar to host a docked bag.
+    public bool UsesDockedWindows => StaticStorageUIEnabled && !EntityManager.System<ReplayObserverSystem>().IsViewing();
     public bool OpaqueStorageWindow;
     private int _openStorageLimit = -1;
 
@@ -107,7 +110,7 @@ public sealed class StorageUIController : UIController, IOnSystemChanged<Storage
             OnPieceUnpressed(args, window, piece);
         };
 
-        if (StaticStorageUIEnabled)
+        if (UsesDockedWindows)
         {
             var hotbar = UIManager.GetActiveUIWidgetOrNull<HotbarGui>();
             // this lambda handles the nested storage case
@@ -245,6 +248,17 @@ public sealed class StorageUIController : UIController, IOnSystemChanged<Storage
         if (IsDragging || !window.IsOpen)
             return;
 
+        // Pirate: allow inspection in recordings without moving the original items.
+        var replay = EntityManager.System<ReplayObserverSystem>();
+        if (replay.IsViewing() && args.Function != ContentKeyFunctions.ExamineEntity && args.Function != EngineKeyFunctions.UseSecondary)
+        {
+            if (args.Function == ContentKeyFunctions.ActivateItemInWorld || args.Function == EngineKeyFunctions.Use)
+                replay.TryOpenDefaultView(control.Entity);
+
+            args.Handle();
+            return;
+        }
+
         if (args.Function == ContentKeyFunctions.MoveStoredItem)
         {
             DraggingRotation = control.Location.Rotation;
@@ -290,7 +304,7 @@ public sealed class StorageUIController : UIController, IOnSystemChanged<Storage
 
     private void OnPieceUnpressed(GUIBoundKeyEventArgs args, StorageWindow window, ItemGridPiece control)
     {
-        if (args.Function != ContentKeyFunctions.MoveStoredItem)
+        if (args.Function != ContentKeyFunctions.MoveStoredItem || EntityManager.System<ReplayObserverSystem>().IsViewing()) // Pirate
             return;
 
         // Want to get the control under the dragged control.

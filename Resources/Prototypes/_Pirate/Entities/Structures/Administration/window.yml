@@ -1,0 +1,265 @@
+# Starlight #5136 (MIT). Only the mapper sees the marker.
+- type: entity
+  parent: [MarkerBase, ReinforcedWindow]
+  id: ReinforcedWindowHoneypot
+  description: &honeypotDesc Сповіщає адміністрацію про пошкодження.
+  suffix: &honeypotSuffix Сповіщення про пошкодження
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedWindow
+      overrides: &honeypotOverrides
+        - type: AdminNotifyOnDamage
+    - &glassReinforcedWindowSprite
+      type: Sprite
+      sprite: Structures/Windows/reinforced_window.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: &scale 1.25,1.25
+        - state: full
+
+- type: entity
+  parent: [MarkerBase, ReinforcedWindow]
+  id: ReinforcedWindowHoneypotIndestructible
+  description: &honeypotDescIndestructible Сповіщає адміністрацію про пошкодження. Не руйнується.
+  suffix: &honeypotSuffixIndestructible Сповіщення про пошкодження, неруйнівна конструкція
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedWindow
+      overrides: &honeypotOverridesIndestructible
+        - type: AdminNotifyOnDamage
+        - type: Destructible
+          thresholds: []
+    - *glassReinforcedWindowSprite
+
+- type: entity
+  parent: [MarkerBase, ReinforcedWindowDiagonal]
+  id: ReinforcedWindowDiagonalHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedWindowDiagonal
+      overrides: *honeypotOverrides
+    - &glassReinforcedDiagonalSprite
+      type: Sprite
+      sprite: Structures/Windows/reinforced_window_diagonal.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: state0
+
+- type: entity
+  parent: [MarkerBase, ReinforcedWindowDiagonal]
+  id: ReinforcedWindowDiagonalHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedWindowDiagonal
+      overrides: *honeypotOverridesIndestructible
+    - *glassReinforcedDiagonalSprite
+
+- type: entity
+  parent: [MarkerBase, WindowReinforcedDirectional]
+  id: WindowReinforcedDirectionalHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: WindowReinforcedDirectional
+      overrides: *honeypotOverrides
+    - &glassReinforcedDirectionalSprite
+      type: Sprite
+      sprite: Structures/Windows/directional.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: reinforced_window
+
+- type: entity
+  parent: [MarkerBase, WindowReinforcedDirectional]
+  id: WindowReinforcedDirectionalHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: WindowReinforcedDirectional
+      overrides: *honeypotOverridesIndestructible
+    - *glassReinforcedDirectionalSprite
+
+- type: entity
+  parent: [MarkerBase, ReinforcedPlasmaWindow]
+  id: ReinforcedPlasmaWindowHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedPlasmaWindow
+      overrides: *honeypotOverrides
+    - &plasmaReinforcedSprite
+      type: Sprite
+      sprite: Structures/Windows/reinforced_plasma_window.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: full
+
+- type: entity
+  parent: [MarkerBase, ReinforcedPlasmaWindow]
+  id: ReinforcedPlasmaWindowHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedPlasmaWindow
+      overrides: *honeypotOverridesIndestructible
+    - *plasmaReinforcedSprite
+
+- type: entity
+  parent: [MarkerBase, ReinforcedPlasmaWindowDiagonal]
+  id: ReinforcedPlasmaWindowDiagonalHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedPlasmaWindowDiagonal
+      overrides: *honeypotOverrides
+    - &plasmaReinforcedDiagonalSprite
+      type: Sprite
+      sprite: Structures/Windows/reinforced_plasma_diagonal.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: state0
+
+- type: entity
+  parent: [MarkerBase, ReinforcedPlasmaWindowDiagonal]
+  id: ReinforcedPlasmaWindowDiagonalHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedPlasmaWindowDiagonal
+      overrides: *honeypotOverridesIndestructible
+    - *plasmaReinforcedDiagonalSprite
+
+- type: entity
+  parent: [MarkerBase, PlasmaReinforcedWindowDirectional]
+  id: PlasmaReinforcedWindowDirectionalHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: PlasmaReinforcedWindowDirectional
+      overrides: *honeypotOverrides
+    - &plasmaReinforcedDirectionalSprite
+      type: Sprite
+      sprite: Structures/Windows/directional.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: plasma_reinforced_window
+
+- type: entity
+  parent: [MarkerBase, PlasmaReinforcedWindowDirectional]
+  id: PlasmaReinforcedWindowDirectionalHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: PlasmaReinforcedWindowDirectional
+      overrides: *honeypotOverridesIndestructible
+    - *plasmaReinforcedDirectionalSprite
+
+- type: entity
+  parent: [MarkerBase, ReinforcedUraniumWindow]
+  id: ReinforcedUraniumWindowHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedUraniumWindow
+      overrides: *honeypotOverrides
+    - &uraniumReinforcedSprite
+      type: Sprite
+      sprite: Structures/Windows/reinforced_uranium_window.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: full
+
+- type: entity
+  parent: [MarkerBase, ReinforcedUraniumWindow]
+  id: ReinforcedUraniumWindowHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedUraniumWindow
+      overrides: *honeypotOverridesIndestructible
+    - *uraniumReinforcedSprite
+
+- type: entity
+  parent: [MarkerBase, ReinforcedUraniumWindowDiagonal]
+  id: ReinforcedUraniumWindowDiagonalHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedUraniumWindowDiagonal
+      overrides: *honeypotOverrides
+    - &uraniumReinforcedDiagonalSprite
+      type: Sprite
+      sprite: Structures/Windows/reinforced_uranium_diagonal.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: state0
+
+- type: entity
+  parent: [MarkerBase, ReinforcedUraniumWindowDiagonal]
+  id: ReinforcedUraniumWindowDiagonalHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: ReinforcedUraniumWindowDiagonal
+      overrides: *honeypotOverridesIndestructible
+    - *uraniumReinforcedDiagonalSprite
+
+- type: entity
+  parent: [MarkerBase, UraniumReinforcedWindowDirectional]
+  id: UraniumReinforcedWindowDirectionalHoneypot
+  description: *honeypotDesc
+  suffix: *honeypotSuffix
+  components:
+    - type: AdminDamageMarker
+      proto: UraniumReinforcedWindowDirectional
+      overrides: *honeypotOverrides
+    - &uraniumReinforcedDirectionalSprite
+      type: Sprite
+      sprite: Structures/Windows/directional.rsi
+      layers:
+        - sprite: _Pirate/Markers/cross.rsi
+          state: orange
+          scale: *scale
+        - state: uranium_reinforced_window
+
+- type: entity
+  parent: [MarkerBase, UraniumReinforcedWindowDirectional]
+  id: UraniumReinforcedWindowDirectionalHoneypotIndestructible
+  description: *honeypotDescIndestructible
+  suffix: *honeypotSuffixIndestructible
+  components:
+    - type: AdminDamageMarker
+      proto: UraniumReinforcedWindowDirectional
+      overrides: *honeypotOverridesIndestructible
+    - *uraniumReinforcedDirectionalSprite

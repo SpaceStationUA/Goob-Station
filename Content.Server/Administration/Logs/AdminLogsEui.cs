@@ -54,6 +54,8 @@ public sealed class AdminLogsEui : BaseEui
         };
     }
 
+    public Guid? InitialPlayer { get; init; } // Pirate
+
     private int CurrentRoundId => _e.System<GameTicker>().RoundId;
 
     public override async void Opened()
@@ -89,7 +91,10 @@ public sealed class AdminLogsEui : BaseEui
             };
         }
 
-        var state = new AdminLogsEuiState(CurrentRoundId, _players, _roundLogs);
+        var state = new AdminLogsEuiState(CurrentRoundId, _players, _roundLogs)
+        {
+            InitialPlayer = InitialPlayer, // Pirate
+        };
 
         return state;
     }
@@ -191,7 +196,10 @@ public sealed class AdminLogsEui : BaseEui
             filter.LastLogId = logs[largestId].Id;
         }
 
-        var message = new NewLogs(logs, replace, logs.Count >= filter.Limit);
+        var message = new NewLogs(logs, replace, logs.Count >= filter.Limit)
+        {
+            CurrentRound = filter.Round == CurrentRoundId, // Pirate: use the actual batch, not the round selector.
+        };
 
         SendMessage(message);
 

@@ -46,6 +46,7 @@ public sealed partial class NoteEdit : FancyWindow
         SeverityOption.AddItem(Loc.GetString("admin-note-editor-severity-high"), (int) Shared.Database.NoteSeverity.High);
         SeverityOption.OnItemSelected += OnSeverityChanged;
 
+        InitializeDuration(note); // Pirate: Starlight #7113
         PermanentCheckBox.OnPressed += OnPermanentPressed;
         SecretCheckBox.OnPressed += OnSecretPressed;
         SubmitButton.OnPressed += OnSubmitButtonPressed;
@@ -88,7 +89,7 @@ public sealed partial class NoteEdit : FancyWindow
             {
                 PermanentCheckBox.Pressed = false;
                 UpdatePermanentCheckboxFields();
-                ExpiryLineEdit.Text = ExpiryTime.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                ShowDuration(note.CreatedAt, ExpiryTime.Value); // Pirate
             }
         }
 
@@ -181,7 +182,7 @@ public sealed partial class NoteEdit : FancyWindow
         ExpiryLabel.Visible = !PermanentCheckBox.Pressed;
         ExpiryLineEdit.Visible = !PermanentCheckBox.Pressed;
 
-        ExpiryLineEdit.Text = !PermanentCheckBox.Pressed ? DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") : string.Empty;
+        ExpiryUnit.Visible = !PermanentCheckBox.Pressed; // Pirate: preserve input when toggling permanent
     }
 
     private void OnSecretPressed(BaseButton.ButtonEventArgs _)
@@ -271,13 +272,13 @@ public sealed partial class NoteEdit : FancyWindow
             return true;
         }
 
-        if (string.IsNullOrWhiteSpace(ExpiryLineEdit.Text) || !DateTime.TryParse(ExpiryLineEdit.Text, out var result) || DateTime.UtcNow > result)
+        if (!TryGetExpiry(out var result)) // Pirate: relative duration or exact local time
         {
             ExpiryLineEdit.ModulateSelfOverride = Color.Red;
             return false;
         }
 
-        ExpiryTime = result.ToUniversalTime();
+        ExpiryTime = result; // Pirate: already UTC
         ExpiryLineEdit.ModulateSelfOverride = null;
         return true;
     }

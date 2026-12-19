@@ -58,6 +58,7 @@ public sealed partial class FaxSlipSystem : EntitySystem
             var payload = new NetworkPayload()
             {
                 { DeviceNetworkConstants.Command, FaxConstants.FaxSendEntityCommand },
+                { FaxConstants.FaxUserData, args.Args.Actor }, // Pirate
                 { FaxConstants.FaxEntitySentData, args.Fax.Comp.PaperSlot.Item },
                 { FaxConstants.FaxWorkCrossGridData, ent.Comp.CrossGrid }
             };
