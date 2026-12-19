@@ -503,8 +503,12 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
         // Pirate: never default to sending a private draft to the player.
         _activePanelMap[channelId] = existingPanel = new BwoinkPanel(text =>
         {
-            if (Control is { Disposed: false } control)
-                SendMessageAction?.Invoke(channelId, text, control.PlaySound.Pressed, control.AdminOnly.Pressed);
+            if (Control is not { Disposed: false } control)
+                return;
+
+            if (control.AdminOnly.Pressed)
+                _activePanelMap[channelId].ForgetPrivateMessage(text);
+            SendMessageAction?.Invoke(channelId, text, control.PlaySound.Pressed, control.AdminOnly.Pressed);
         });
         existingPanel.EnableAHelp(admin: true);
         existingPanel.InputTextChanged += text => InputTextChanged?.Invoke(channelId, text);

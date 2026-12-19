@@ -20,6 +20,14 @@ public sealed partial class RoundEndSystem
     private bool EvacuationVoteActive =>
         _vote.TryGetVote(_evacuationVoteId, out var vote) && !vote.Finished;
 
+    private void CancelEvacuationVote()
+    {
+        if (_vote.TryGetVote(_evacuationVoteId, out var vote) && !vote.Finished)
+            vote.Cancel();
+
+        _evacuationVoteId = 0;
+    }
+
     public void CallEvacuationVote()
     {
         if (EvacuationVoteActive)

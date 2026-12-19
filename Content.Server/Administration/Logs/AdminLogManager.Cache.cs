@@ -102,7 +102,13 @@ public sealed partial class AdminLogManager
                 return false;
             }
 
-            cache = cached.ToArray();
+            // Pirate: keep the original end of the round's log until the next refresh.
+            if (filter.LogsSent == 0 || filter.SnapshotSize == null)
+                filter.SnapshotSize = cached.Count;
+
+            var count = Math.Min(filter.SnapshotSize.Value, cached.Count);
+            cache = new SharedAdminLog[count];
+            cached.CopyTo(0, cache, 0, count);
         }
 
         // Pirate: read the snapshot directly. Reverse() would buffer a second copy of the round.

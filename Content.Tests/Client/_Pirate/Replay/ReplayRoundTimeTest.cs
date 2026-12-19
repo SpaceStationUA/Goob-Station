@@ -51,6 +51,16 @@ public sealed class ReplayRoundTimeTest
         Assert.That(position, Is.EqualTo(TimeSpan.FromSeconds(expected)));
     }
 
+    [TestCase(0L, 0)]
+    [TestCase(449999550L, 1)]
+    [TestCase(450000000L, 2)]
+    [TestCase(500000000L, 2)]
+    public void SeekDoesNotRoundDownToThePreviousSecond(long ticks, int expectedIndex)
+    {
+        TimeSpan[] times = [TimeSpan.Zero, TimeSpan.FromTicks(449999550), TimeSpan.FromTicks(450332883)];
+        Assert.That(ReplayObserverSystem.FirstTickAtOrAfter(times, TimeSpan.FromTicks(ticks)), Is.EqualTo(expectedIndex));
+    }
+
     [TestCase(-61, "-00:01:01")]
     [TestCase(0, "00:00:00")]
     [TestCase(86462, "24:01:02")]

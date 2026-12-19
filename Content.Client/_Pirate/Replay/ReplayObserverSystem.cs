@@ -82,6 +82,7 @@ public sealed partial class ReplayObserverSystem : EntitySystem
         CancelRoundJump();
         ShutdownSeekBar();
         _releasedSeekBar = null;
+        _roundOffset = null;
         DetachRoundTimeControls();
         _warpWindow?.Close();
         _warpWindow = null;

@@ -33,7 +33,8 @@ public sealed partial class ReplayObserverSystem
     private Button? _jumpButton;
     private Button? _warpsButton;
     private Button? _summaryButton;
-    private int? _lastShownSecond;
+    private TimeSpan? _roundOffset;
+    private (long Seconds, bool Negative)? _lastShownSecond;
 
     /// <summary>
     /// Server time the round started, or the recording start for replays without it, which matches for auto-recorded rounds.
@@ -92,11 +93,19 @@ public sealed partial class ReplayObserverSystem
             return;
         }
 
-        var offset = replay.StartTime - _roundStart;
+        var offset = _roundOffset ??= replay.StartTime - _roundStart;
         var target = ReplayPosition(roundTime, offset, replay.Duration ?? replay.ReplayTime[^1]);
         _replayPlayback.Playing = false;
         _replayPlayback.ScrubbingTarget = null;
-        _pendingJump = new RoundJump(_replayPlayback.GetIndex(target), FormatRoundTime(target + offset), shell);
+        var index = FirstTickAtOrAfter(replay.ReplayTime, target);
+        _pendingJump = new RoundJump(index, FormatRoundTime(replay.ReplayTime[index] + offset), shell);
+    }
+
+    // The engine rounds down, so at 30 Hz a seek to 45 seconds could pause at 44.999955.
+    internal static int FirstTickAtOrAfter(TimeSpan[] times, TimeSpan target)
+    {
+        var index = Array.BinarySearch(times, target);
+        return index >= 0 ? index : Math.Min(~index, times.Length - 1);
     }
 
     // Positive offsets mean a recording started mid-round. Negative offsets include the lobby.
@@ -173,17 +182,19 @@ public sealed partial class ReplayObserverSystem
         if (widget != _roundTimeWidget)
             AttachRoundTimeControls(widget);
 
-        if (widget == null || _roundTimeLabel == null || _replayPlayback.Replay is not { } replay)
+        if (widget == null || _roundTimeLabel == null || _replayPlayback.Replay is not { CurrentIndex: >= 0 } replay)
             return;
 
-        // Same position the widget's own labels use, so they agree while scrubbing.
-        var second = (int) widget.TickSlider.Value;
+        var offset = _roundOffset ??= replay.StartTime - _roundStart;
+        var position = widget.TickSlider.Grabbed
+            ? TimeSpan.FromSeconds(widget.TickSlider.Value)
+            : replay.CurrentReplayTime;
+        var current = position + offset;
+        var second = (current.Ticks / TimeSpan.TicksPerSecond, current < TimeSpan.Zero);
         if (_lastShownSecond == second)
             return;
 
         _lastShownSecond = second;
-        var offset = replay.StartTime - _roundStart;
-        var current = TimeSpan.FromSeconds(widget.TickSlider.Value) + offset;
         var end = replay.Duration is { } duration ? FormatRoundTime(duration + offset) : "—";
         _roundTimeLabel.Text = Loc.GetString("replay-observer-round-time", ("current", FormatRoundTime(current)), ("end", end));
     }

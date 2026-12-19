@@ -26,6 +26,17 @@ public sealed partial class BwoinkPanel
         DraftOptions = string.IsNullOrWhiteSpace(SenderLineEdit.Text) ? null : options;
     }
 
+    // HistoryLineEdit appends before the send callback. Do not recall staff-only text into a player reply.
+    internal void ForgetPrivateMessage(string text)
+    {
+        var history = SenderLineEdit.History;
+        if (history.Count > 0 && history[^1] == text)
+        {
+            history.RemoveAt(history.Count - 1);
+            SenderLineEdit.HistoryIndex = history.Count;
+        }
+    }
+
     public AHelpCategory? LastCategory { get; private set; }
     public AHelpCategory SelectedCategory => (AHelpCategory) CategorySelection.SelectedId;
 
