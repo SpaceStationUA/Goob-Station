@@ -18,6 +18,7 @@ public sealed class TileEmissionOverlay : Overlay
     private SharedMapSystem _mapSystem;
     private SharedTransformSystem _xformSystem;
 
+    private readonly IEntityManager _entManager; // Pirate
     private readonly EntityLookupSystem _lookup;
 
     private readonly EntityQuery<TransformComponent> _xformQuery;
@@ -31,6 +32,7 @@ public sealed class TileEmissionOverlay : Overlay
     {
         IoCManager.InjectDependencies(this);
 
+        _entManager = entManager; // Pirate
         _lookup = entManager.System<EntityLookupSystem>();
         _mapSystem = entManager.System<SharedMapSystem>();
         _xformSystem = entManager.System<SharedTransformSystem>();
@@ -38,6 +40,9 @@ public sealed class TileEmissionOverlay : Overlay
         _xformQuery = entManager.GetEntityQuery<TransformComponent>();
         ZIndex = ContentZIndex;
     }
+
+    // Pirate: skip the render target and grid searches when no loaded tile emits light.
+    protected override bool BeforeDraw(in OverlayDrawArgs args) => _entManager.Count<TileEmissionComponent>() > 0;
 
     protected override void Draw(in OverlayDrawArgs args)
     {

@@ -38,9 +38,12 @@ public sealed partial class IPCHealthGlitchOverlay : Overlay
         _glitchShader.SetParameter("strength", _strength);
     }
 
+    // Clyde copies the entire viewport for RequestScreenTexture after BeforeDraw succeeds.
+    protected override bool BeforeDraw(in OverlayDrawArgs args) => _strength > 0f;
+
     protected override void Draw(in OverlayDrawArgs args)
     {
-        if (_strength <= 0f || ScreenTexture is null)
+        if (ScreenTexture is null)
             return;
 
         _glitchShader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
