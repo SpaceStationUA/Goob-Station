@@ -41,9 +41,16 @@ public sealed class AdaptiveQualityTest
         GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Custom);
         Assert.That(cfg.GetCVar(CVars.LightBlur), Is.True);
 
-        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.High);
-        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Custom, reset: true);
+        // Reset in the options tab, then change particles before pressing Apply.
+        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Ultra);
+        cfg.SetCVar(PirateVars.GraphicsQualityAuto, true);
+        cfg.SetCVar(CVars.LightResolutionScale, CVars.LightResolutionScale.DefaultValue);
+        cfg.SetCVar(GoobCVars.ParticleQuality, 1);
+        GraphicsQualityPresets.UseCurrentSettings(cfg);
+        Assert.That(cfg.GetCVar(PirateVars.GraphicsQualityAuto), Is.False);
+        Assert.That(cfg.GetCVar(PirateVars.GraphicsQuality), Is.EqualTo((int) GraphicsQualityLevel.Custom));
         Assert.That(cfg.GetCVar(CVars.LightResolutionScale), Is.EqualTo(CVars.LightResolutionScale.DefaultValue));
+        Assert.That(cfg.GetCVar(GoobCVars.ParticleQuality), Is.EqualTo(1));
     }
 
     [TestCase(2, GraphicsQualityLevel.Medium)]
