@@ -18,6 +18,7 @@ public class ChatInputBox : PanelContainer
     public readonly ChannelSelectorButton ChannelSelector;
     public readonly HistoryLineEdit Input;
     public readonly ChannelFilterButton FilterButton;
+    public readonly Button SearchButton; // Pirate: search the local chat history
     public readonly VoiceRadioButton VoiceRadio; // Goobstation - Voice chat
     protected readonly BoxContainer Container;
     protected ChatChannel ActiveChannel { get; private set; } = ChatChannel.Local;
@@ -57,6 +58,9 @@ public class ChatInputBox : PanelContainer
             StyleClasses = { StyleClassChatLineEdit }
         };
         Container.AddChild(Input);
+        // Pirate: keep the search field separate from outgoing messages and typing indicators.
+        SearchButton = new Button { Text = Loc.GetString("pirate-chat-search"), ToggleMode = true };
+        Container.AddChild(SearchButton);
         FilterButton = new ChannelFilterButton
         {
             Name = "FilterButton",

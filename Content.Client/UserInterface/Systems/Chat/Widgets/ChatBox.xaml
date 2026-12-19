@@ -15,6 +15,13 @@ SPDX-License-Identifier: MIT
     <PanelContainer Name="ChatWindowPanel" Access="Public" HorizontalExpand="True" VerticalExpand="True"
                     StyleClasses="ChatPanel"> <!-- Pirate: ui fixes (legacy style migration; prefer upstream on conflict) -->
         <BoxContainer Orientation="Vertical" SeparationOverride="4" HorizontalExpand="True" VerticalExpand="True">
+            <!-- Pirate: chat search -->
+            <BoxContainer Name="SearchRow" Visible="False" Margin="8 8 8 0" SeparationOverride="6">
+                <LineEdit Name="SearchInput" HorizontalExpand="True" PlaceHolder="{Loc 'pirate-chat-search-hint'}"/>
+                <Label Name="SearchCount" />
+                <Button Name="CloseSearchButton" Text="×" ToolTip="{Loc 'pirate-chat-search-close'}"/>
+            </BoxContainer>
+            <goobcontrols:CustomOutputPanel Name="SearchResults" Visible="False" HorizontalExpand="True" VerticalExpand="True" Margin="8 0 8 4"/>
             <!-- Goobstation Change - Output Panel -->
             <goobcontrols:CustomOutputPanel Name="Contents" HorizontalExpand="True" VerticalExpand="True" Margin="8 8 8 4" />
             <controls:ChatInputBox HorizontalExpand="True" Name="ChatInput" Access="Public" Margin="2"/>

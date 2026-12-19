@@ -60,6 +60,7 @@ public partial class ChatBox : UIWidget
         _controller.MessageAdded += OnMessageAdded;
         _controller.HighlightsUpdated += OnHighlightsUpdated;
         _controller.RegisterChat(this);
+        InitializeSearch(); // Pirate: chat search
 
         // WD EDIT START
         _coalescence = _cfg.GetCVar(GoobCVars.CoalesceIdenticalMessages); // i am uncomfortable calling repopulate on chatbox in its ctor, even though it worked in testing i'll still err on the side of caution
@@ -162,6 +163,12 @@ public partial class ChatBox : UIWidget
 
     public void AddLine(string message, Color color, int repeat = 0)
     {
+        Contents.AddMessage(FormatLine(message, color, repeat), tagsAllowed: null);
+    }
+
+    // Pirate: use identical formatting and links for chat and its search results.
+    private FormattedMessage FormatLine(string message, Color color, int repeat = 0)
+    {
         var formatted = new FormattedMessage(4); // WD EDIT // specifying size beforehand smells like a useless microoptimisation, but i'll give them the benefit of doubt
         formatted.PushColor(color);
         formatted.AddMarkupOrThrow(message);
@@ -177,7 +184,7 @@ public partial class ChatBox : UIWidget
         } // WD EDIT END
         if (message.Contains("[airadiolink ", StringComparison.Ordinal)) // Pirate: retain speaker text through highlight matching.
             formatted = Content.Client._Pirate.StationAi.AiRadioSpeakerTag.CreateLinks(formatted);
-        Contents.AddMessage(formatted, tagsAllowed: null);
+        return formatted;
     }
 
     public void Focus(ChatSelectChannel? channel = null)
@@ -268,6 +275,10 @@ public partial class ChatBox : UIWidget
 
         if (!disposing) return;
         _controller.UnregisterChat(this);
+        // Pirate: a disposed chat must not keep receiving messages and search updates.
+        _controller.MessageAdded -= OnMessageAdded;
+        _controller.HighlightsUpdated -= OnHighlightsUpdated;
+        _controller.FilterableChannelsChanged -= SearchPermissionsChanged;
         ChatInput.Input.OnTextEntered -= OnTextEntered;
         ChatInput.Input.OnKeyBindDown -= OnInputKeyBindDown;
         ChatInput.Input.OnTextChanged -= OnTextChanged;
