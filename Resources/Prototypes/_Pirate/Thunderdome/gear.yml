@@ -54,10 +54,10 @@
     suitstorage: WeaponRifleEstoc
   storage:
     back:
-    - MagazineRifle
-    - MagazineRifle
-    - MagazineRifle
-    - MagazineRifle
+    - MagazineLightRifle
+    - MagazineLightRifle
+    - MagazineLightRifle
+    - MagazineLightRifle
 
 - type: startingGear
   id: ThunderdomeAdvancedLaser

@@ -267,7 +267,7 @@
   id: CartridgeHeavyRifle # .10 caliber ammo type only used by WeaponMinigun (but the tag is unused).
 
 - type: Tag
-  id: CartridgeLightRifle # .30 caliber used by lmgs and middle range rifles like WeaponLightMachineGunL6, WeaponRifleAk, WeaponSniperMosin.
+  id: CartridgeLightRifle # Pirate - .30 for WeaponLightMachineGunL6, WeaponRifleAk, WeaponSniperMosin, WeaponRifleEstoc
 
 - type: Tag
   id: CartridgeMagnum # .45 caliber used by revolvers and big boy pistols like BaseWeaponRevolver, WeaponPistolN1984.
@@ -276,7 +276,7 @@
   id: CartridgePistol # .35 caliber used by pistols and smgs like WeaponPistolMk58, WeaponSubMachineGunC20r, WeaponSubMachineGunDrozd.
 
 - type: Tag
-  id: CartridgeRifle # .20 caliber used by precise rifles like WeaponRifleLecter, WeaponRifleEstoc.
+  id: CartridgeRifle # Pirate - .20 for WeaponRifleLecter, WeaponRifleM90GrenadeLauncher
 
 - type: Tag
   id: CartridgeRocket # Specialty ammo for WeaponLauncherRocket.
@@ -905,7 +905,7 @@
   id: MagazineHeavyRifle # Unused (Exists on BaseMagazineHeavyRifle)
 
 - type: Tag
-  id: MagazineLightRifle # WeaponRifleAk
+  id: MagazineLightRifle # Pirate - WeaponRifleAk, WeaponRifleEstoc
 
 - type: Tag
   id: MagazineLightRifleBox # WeaponLightMachineGunL6
@@ -935,7 +935,7 @@
   id: MagazineMagnumSubMachineGun
 
 - type: Tag
-  id: MagazineRifle # WeaponRifleLecter, WeaponRifleEstoc, WeaponRifleM90GrenadeLauncher
+  id: MagazineRifle # Pirate - WeaponRifleLecter, WeaponRifleM90GrenadeLauncher
 
 - type: Tag
   id: MagazineShotgun # WeaponShotgunBulldog
