@@ -384,7 +384,9 @@ namespace Content.Server.Ghost
                 return;
             }
 
-            WarpTo(attached, target);
+            // Pirate: an open warp menu may still contain a now-hidden admin or their items.
+            if (_followerSystem.CanGhostFollow(attached, target))
+                WarpTo(attached, target);
         }
 
         private void OnGhostnadoRequest(GhostnadoRequestEvent msg, EntitySessionEventArgs args)
