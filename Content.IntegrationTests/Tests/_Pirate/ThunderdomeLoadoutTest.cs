@@ -121,7 +121,7 @@ public sealed class ThunderdomeLoadoutTest
             }
             Assert.That(hits, Is.EqualTo(2));
         });
-        await server.WaitRunTicks(360);
+        await server.WaitRunTicks(server.Timing.TickRate * 6);
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;

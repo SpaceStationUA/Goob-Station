@@ -16,6 +16,7 @@ using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Pirate.Server.Thunderdome;
@@ -105,8 +106,9 @@ public sealed class ThunderdomeCounterSystem : EntitySystem
         (state.Sheath, state.Blade, state.Hand) = ready;
         state.WindowEnds = _timing.CurTime + TimeSpan.FromSeconds(1);
         state.ReadyAt = state.WindowEnds + TimeSpan.FromSeconds(10);
-        _popup.PopupEntity(Loc.GetString("thunderdome-counter-ready", ("target", Identity.Entity(target, EntityManager))),
-            Loc.GetString("thunderdome-counter-warn", ("user", Identity.Entity(user, EntityManager))), user, user);
+        _popup.PopupEntity(Loc.GetString("thunderdome-counter-ready", ("target", Identity.Entity(target, EntityManager))), user, user);
+        _popup.PopupEntity(Loc.GetString("thunderdome-counter-warn", ("user", Identity.Entity(user, EntityManager))),
+            user, Filter.PvsExcept(user, entityManager: EntityManager), true);
         _audio.PlayPvs(ReadySound, user);
         return true;
     }
