@@ -257,13 +257,26 @@ namespace Content.Server.Cargo.Systems
                 }
             }
 
-            var ev = new FulfillCargoOrderEvent((station.Value, stationData), order, (uid, component));
+            // Pirate: validate the operator's choice again before charging or dispatching.
+            var destination = GetEntity(args.Destination);
+            if (!CanDeliverTo(uid, station.Value, destination))
+            {
+                ConsolePopup(args.Actor, Loc.GetString("pirate-cargo-destination-lost"));
+                PlayDenySound(uid, component);
+                UpdateOrderState(uid, station);
+                return;
+            }
+
+            var ev = new FulfillCargoOrderEvent((station.Value, stationData), order, (uid, component))
+            {
+                Destination = destination,
+            };
             RaiseLocalEvent(ref ev);
             ev.FulfillmentEntity ??= station.Value;
 
             if (!ev.Handled)
             {
-                ev.FulfillmentEntity = TryFulfillOrder((station.Value, stationData), order.Account, order, orderDatabase);
+                ev.FulfillmentEntity = TryFulfillOrder((station.Value, stationData), order.Account, order, orderDatabase, destination); // Pirate
 
                 if (ev.FulfillmentEntity == null)
                 {
@@ -310,7 +323,7 @@ namespace Content.Server.Cargo.Systems
             UpdateOrders(station.Value);
         }
 
-        private EntityUid? TryFulfillOrder(Entity<StationDataComponent> stationData, ProtoId<CargoAccountPrototype> account, CargoOrderData order, StationCargoOrderDatabaseComponent orderDatabase)
+        private EntityUid? TryFulfillOrder(Entity<StationDataComponent> stationData, ProtoId<CargoAccountPrototype> account, CargoOrderData order, StationCargoOrderDatabaseComponent orderDatabase, EntityUid? selectedTrade = null) // Pirate
         {
             // No slots at the trade station
             _listEnts.Clear();
@@ -320,6 +333,9 @@ namespace Content.Server.Cargo.Systems
             // Try to fulfill from any station where possible, if the pad is not occupied.
             foreach (var trade in _listEnts)
             {
+                if (selectedTrade != null && trade != selectedTrade) // Pirate: no silent rerouting.
+                    continue;
+
                 var tradePads = GetCargoPallets(trade, BuySellType.Buy);
                 _random.Shuffle(tradePads);
 
@@ -479,8 +495,10 @@ namespace Content.Server.Cargo.Systems
                     GetNetEntity(station.Value),
                     RelevantOrders((station!.Value, orderDatabase), (consoleUid, console)),
                     _ransom.GetRansoms(), // Pirate
-                    GetAvailableProducts((consoleUid, console))
-                ));
+                    GetAvailableProducts((consoleUid, console)))
+                    {
+                        Destinations = GetDestinations(consoleUid, station.Value), // Pirate
+                    });
             }
         }
 

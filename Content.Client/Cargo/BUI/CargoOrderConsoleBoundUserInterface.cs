@@ -162,6 +162,7 @@ namespace Content.Client.Cargo.BUI
             _menu.ProductCatalogue = cState.Products;
 
             _menu?.UpdateStation(station);
+            _menu?.UpdateDestinations(cState.Destinations); // Pirate
             Populate(cState.Orders);
             _menu?.UpdateRansoms(cState.Ransoms, BankBalance); // Pirate
         }
@@ -210,7 +211,9 @@ namespace Content.Client.Cargo.BUI
             if (OrderCount >= OrderCapacity)
                 return;
 
-            SendMessage(new CargoConsoleApproveOrderMessage(row.Order.OrderId));
+            // Pirate: leave the selection on this client, not on a shared console.
+            if (_menu?.SelectedDestination is { } selected)
+                SendMessage(new CargoConsoleApproveOrderMessage(row.Order.OrderId, selected));
         }
     }
 }
