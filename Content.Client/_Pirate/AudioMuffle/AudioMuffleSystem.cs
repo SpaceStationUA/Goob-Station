@@ -186,11 +186,18 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         _relayedQuery.TryComp(local, out var relay);
         var isRelayed = uid == relay?.RelayEntity;
         var isBlocker = _blockerQuery.HasComp(uid);
-        if (uid != local && !isBlocker && !isRelayed &&
-            !(relay != null && _aiEyeQuery.HasComp(relay.RelayEntity) && HasComp<StationAiVisionComponent>(uid)))
+        var isCamera = relay != null && _aiEyeQuery.HasComp(relay.RelayEntity) && HasComp<StationAiVisionComponent>(uid);
+        if (uid != local && !isBlocker && !isRelayed && !isCamera)
             return;
 
-        if (ResolvePlayer() is not { } player || (uid != player && !isBlocker && !isRelayed))
+        if (ResolvePlayer() is not { } player)
+            return;
+
+        // Moving the nearest camera away can switch the listener even if the AI eye stays put.
+        if (isCamera && uid != player)
+            PlayerMoved(player, _xform.GetMapCoordinates(player));
+
+        if (uid != player && !isBlocker && !isRelayed)
             return;
 
         var oldMap = ev.OldPosition.IsValid(EntityManager)
@@ -494,17 +501,22 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
         var xform = Transform(player);
         var playerPos = _xform.GetMapCoordinates(player, xform);
+        if (playerPos.MapId != listener.MapId)
+            return SmoothOcclusion(ignoredEnt, CalculateRaycastOcclusion(listener, delta, distance, ignoredEnt));
+
         var audioPos = new MapCoordinates(listener.Position + delta, listener.MapId);
+        // Both the ray origin and its direction must use the resolved listener (e.g. an AI camera).
         delta = audioPos.Position - playerPos.Position;
         distance = delta.Length();
 
-        if (TryFindCommonPlayerGrid(playerPos, audioPos) is not { } grid)
-            return SmoothOcclusion(ignoredEnt, CalculateRaycastOcclusion(listener, delta, distance, ignoredEnt));
+        if (TryFindCommonPlayerGrid(playerPos, audioPos) is not { } grid ||
+            xform.GridUid is { } listenerGrid && listenerGrid != grid.Owner)
+            return SmoothOcclusion(ignoredEnt, CalculateRaycastOcclusion(playerPos, delta, distance, ignoredEnt));
 
         var root = _map.TileIndicesFor(grid, playerPos);
         var tile = _map.TileIndicesFor(grid, audioPos);
         var target = OldPlayerTile != root || !TileDataDict.TryGetValue(tile, out var data)
-            ? CalculateRaycastOcclusion(listener, delta, distance, ignoredEnt)
+            ? CalculateRaycastOcclusion(playerPos, delta, distance, ignoredEnt)
             : CalculatePathfindingOcclusion(root, tile, data);
 
         return SmoothOcclusion(ignoredEnt, target);
