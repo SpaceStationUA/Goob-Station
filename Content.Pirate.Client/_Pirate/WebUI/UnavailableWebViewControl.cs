@@ -3,6 +3,7 @@
 
 using System.IO;
 using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 
 namespace Content.Pirate.Client._Pirate.WebUI;
@@ -13,6 +14,20 @@ namespace Content.Pirate.Client._Pirate.WebUI;
 /// </summary>
 public sealed class UnavailableWebViewControl : PanelContainer
 {
+    internal static bool InUse => typeof(WebViewControl) == typeof(UnavailableWebViewControl);
+
+    // The tab owns the native panel. It scales with the UI and needs no browser host or JS handshake.
+    internal static void AttachPlaceholder(Control parent, EntityUid _)
+    {
+        foreach (var child in parent.Children)
+        {
+            if (child is UnavailableWebViewControl)
+                return;
+        }
+
+        parent.AddChild(new UnavailableWebViewControl { HorizontalExpand = true, VerticalExpand = true });
+    }
+
     public string Url { get; set; } = string.Empty;
     public bool AlwaysActive { get; set; }
 

@@ -11,6 +11,7 @@ using Content.Shared.CCVar;
 using Content.Shared.Examine;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Input;
+using Content.Shared.Interaction;
 using Content.Shared.Verbs;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -55,6 +56,12 @@ namespace Content.Client.ContextMenu.UI
         [UISystemDependency] private readonly CombatModeSystem _combatMode = default!;
 
         private bool _updating;
+
+        // Pirate: reuse the key snapshot and synchronous ray predicate across visibility checks.
+        private readonly List<EntityUid> _visibleEntities = new();
+        private SharedInteractionSystem.Ignored? _ignoreEndpoints;
+        private EntityUid _examiner;
+        private EntityUid _examined;
 
         /// <summary>
         ///     This maps the currently displayed entities to the actual GUI elements.
@@ -189,13 +196,27 @@ namespace Content.Client.ContextMenu.UI
             if (!_updating || _context.RootMenu == null)
                 return;
 
-            if (!_context.RootMenu.Visible)
+            if (!_context.RootMenu.Visible || Elements.Count == 0 || _visibleEntities.Count != 0)
                 return;
 
             if (_playerManager.LocalEntity is not { } player ||
                 !player.IsValid())
                 return;
 
+            // Pirate: removal can collapse a submenu. Keep this snapshot until all callbacks return.
+            _visibleEntities.AddRange(Elements.Keys);
+            try
+            {
+                CheckVisibility(player);
+            }
+            finally
+            {
+                _visibleEntities.Clear();
+            }
+        }
+
+        private void CheckVisibility(EntityUid player)
+        {
             // Do we need to do in-range unOccluded checks?
             var visibility = _verbSystem.Visibility;
 
@@ -215,7 +236,9 @@ namespace Content.Client.ContextMenu.UI
             _entityManager.TryGetComponent(player, out ExaminerComponent? examiner);
             var xformQuery = _entityManager.GetEntityQuery<TransformComponent>();
 
-            foreach (var entity in Elements.Keys.ToList())
+            _examiner = player;
+            _ignoreEndpoints ??= uid => uid == _examiner || uid == _examined;
+            foreach (var entity in _visibleEntities)
             {
                 if (!xformQuery.TryGetComponent(entity, out var xform))
                 {
@@ -229,7 +252,8 @@ namespace Content.Client.ContextMenu.UI
 
                 var pos = new MapCoordinates(_xform.GetWorldPosition(xform, xformQuery), xform.MapID);
 
-                if (!_examineSystem.CanExamine(player, pos, e => e == player || e == entity, entity, examiner))
+                _examined = entity;
+                if (!_examineSystem.CanExamine(player, pos, _ignoreEndpoints, entity, examiner))
                     RemoveEntity(entity);
             }
         }
