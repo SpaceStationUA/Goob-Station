@@ -61,6 +61,7 @@
     - id: MothroachSpawn
     - id: BlueshiftMalignRiftSpawn
     - id: BlueshiftFloorGoblinMidRound
+    - id: RailroadingMinor
     - id: BlueshiftClownGoblinMigration
     - id: EeepEvent
     - id: SnailMigration
