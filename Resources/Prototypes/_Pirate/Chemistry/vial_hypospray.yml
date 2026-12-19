@@ -32,7 +32,7 @@
   - type: UseDelay
     delay: 0.5
   - type: SolutionContainerVisuals
-    insertedItemSlotID: vial # thank you shitcoder that added this
+    insertedItemSlotID: vial
     maxFillLevels: 6
     fillBaseName: fill-
     solutionName: beaker

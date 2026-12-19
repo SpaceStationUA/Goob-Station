@@ -124,17 +124,22 @@ public sealed class ChemiCompilerTest : InteractionTest
 
         EntityUid printed = default;
         EntityUid injector = default;
+        EntityUid patient = default;
         void Inject() => SEntMan.EventBus.RaiseLocalEvent(injector,
-            new AfterInteractEvent(SPlayer, injector, SPlayer, SEntMan.GetCoordinates(PlayerCoords), true));
+            new AfterInteractEvent(SPlayer, injector, patient, SEntMan.GetCoordinates(PlayerCoords), true));
 
         await Server.WaitAssertion(() =>
         {
+            // The one-handed InteractionTestMob can hold an injector but has no bloodstream.
+            patient = SEntMan.SpawnAtPosition("MobHuman", SEntMan.GetCoordinates(PlayerCoords));
             printed = outputs.Single(uid => SEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "ChemistryEmptyVial");
             Assert.That(solutions.GetTotalPrototypeQuantity(printed, "Water").Float(), Is.EqualTo(12f));
             injector = SEntMan.SpawnAtPosition("MedicalHyposprayEmpty", SEntMan.GetCoordinates(PlayerCoords));
             Assert.That(Server.System<SharedHandsSystem>().TryPickupAnyHand(SPlayer, injector), Is.True);
             Assert.That(slots.TryInsert(injector, "vial", printed, null), Is.True);
+            var before = solutions.GetTotalPrototypeQuantity(patient, "Water");
             Inject();
+            Assert.That((solutions.GetTotalPrototypeQuantity(patient, "Water") - before).Float(), Is.EqualTo(5f));
             Assert.That(solutions.GetTotalPrototypeQuantity(printed, "Water").Float(), Is.EqualTo(7f));
             Assert.That(slots.TryEject(injector, "vial", null, out var old), Is.True);
             Assert.That(old, Is.EqualTo(printed));
