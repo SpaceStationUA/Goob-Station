@@ -2,6 +2,7 @@
 
 using System.IO;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Content.Client.Eui;
 using Content.Shared._Pirate.Administration.GameSnapshot;
@@ -12,6 +13,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Input;
+using Timer = Robust.Shared.Timing.Timer;
 
 namespace Content.Client._Pirate.Administration.GameSnapshot;
 
@@ -36,10 +38,16 @@ public sealed class GameSnapshotEui : BaseEui
         HorizontalExpand = true,
         VerticalExpand = true,
     };
-    private readonly Label _status = new() { HorizontalExpand = true, ClipText = true };
+    private readonly Label _status = new() { HorizontalExpand = true };
     private readonly Label _lastFrame = new();
     private readonly Button _zoom = new() { Text = Loc.GetString("admin-spy-zoom"), ToggleMode = true, Disabled = true };
+    private readonly CheckBox _autoRefresh = new()
+    {
+        Text = Loc.GetString("admin-spy-auto-refresh"),
+        ToolTip = Loc.GetString("admin-spy-auto-refresh-tooltip", ("seconds", MsgRequestGameSnapshot.Cooldown.TotalSeconds)),
+    };
     private readonly Button _refresh = new() { Text = Loc.GetString("admin-spy-refresh"), Disabled = true };
+    private CancellationTokenSource? _refreshTimer;
     private OwnedTexture? _texture;
     private GameSnapshotFrame? _incoming;
     private uint _requestId;
@@ -50,15 +58,22 @@ public sealed class GameSnapshotEui : BaseEui
     public GameSnapshotEui()
     {
         var layout = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
-        var footer = new BoxContainer();
+        var footer = new WrapContainer
+        {
+            Justification = WrapContainer.ItemJustification.End,
+            SeparationOverride = 6,
+            CrossSeparationOverride = 4,
+        };
         footer.AddChild(_status);
         footer.AddChild(_lastFrame);
         footer.AddChild(_zoom);
+        footer.AddChild(_autoRefresh);
         footer.AddChild(_refresh);
         _scroll.AddChild(_image);
         layout.AddChild(_scroll);
         layout.AddChild(footer);
         _window.Contents.AddChild(layout);
+        _autoRefresh.OnToggled += _ => ScheduleAutoRefresh();
         _refresh.OnPressed += _ => Refresh();
         _image.OnKeyBindDown += args =>
         {
@@ -72,13 +87,39 @@ public sealed class GameSnapshotEui : BaseEui
         _window.OnResized += UpdateZoom;
         _window.OnClose += () =>
         {
+            CancelAutoRefresh();
             if (!_closing)
+            {
+                _closing = true;
                 SendMessage(new CloseEuiMessage());
+            }
         };
+    }
+
+    private void CancelAutoRefresh()
+    {
+        _refreshTimer?.Cancel();
+        _refreshTimer?.Dispose();
+        _refreshTimer = null;
+    }
+
+    private void ScheduleAutoRefresh()
+    {
+        CancelAutoRefresh();
+        if (_closing || !_autoRefresh.Pressed || _refresh.Disabled)
+            return;
+
+        // Wait for the entire frame, including decoding, before scheduling the next request.
+        _refreshTimer = new CancellationTokenSource();
+        Timer.Spawn(MsgRequestGameSnapshot.Cooldown, Refresh, _refreshTimer.Token);
     }
 
     private void Refresh()
     {
+        if (_closing || _refresh.Disabled)
+            return;
+
+        CancelAutoRefresh();
         _refresh.Disabled = true;
         _status.Text = Loc.GetString("admin-spy-waiting");
         SendMessage(new RefreshGameSnapshot());
@@ -107,7 +148,7 @@ public sealed class GameSnapshotEui : BaseEui
 
     public override async void HandleState(EuiStateBase state)
     {
-        if (state is not GameSnapshotState snapshot)
+        if (_closing || state is not GameSnapshotState snapshot)
             return;
 
         var revision = ++_revision;
@@ -149,6 +190,10 @@ public sealed class GameSnapshotEui : BaseEui
             return;
 
         _refresh.Disabled = status is GameSnapshotStatus.Waiting or GameSnapshotStatus.Offline;
+        _autoRefresh.Disabled = status == GameSnapshotStatus.Offline;
+        if (_autoRefresh.Disabled)
+            _autoRefresh.Pressed = false;
+        ScheduleAutoRefresh();
         _status.Text = status switch
         {
             GameSnapshotStatus.Received => string.Empty,
