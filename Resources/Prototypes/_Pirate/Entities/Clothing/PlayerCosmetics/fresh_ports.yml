@@ -776,7 +776,7 @@
 
 # Lua Frontier: capes
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: PirateFreshFrontierCapeCrystal
   name: crystal cape
   description: A soft pink cape with a blue crystal on the back.
@@ -787,7 +787,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Fresh/Frontier/Neck/Capes/crystal.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: PirateFreshFrontierCapeNeon
   name: neon cape
   description: A cape in bright neon colors.
@@ -798,7 +798,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Fresh/Frontier/Neck/Capes/neon.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: PirateFreshFrontierCapeViolet
   name: violet cape
   description: A lilac cape with a heart on the back.
@@ -809,7 +809,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Fresh/Frontier/Neck/Capes/violet.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: PirateFreshFrontierCapeGalaxy
   name: galaxy cape
   description: A cape patterned with a distant galaxy.
@@ -820,7 +820,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Fresh/Frontier/Neck/Capes/galaxy.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: PirateFreshFrontierCapeSirius
   name: Sirius cape
   description: A cape inspired by the brightest star in the night sky.
@@ -831,7 +831,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Fresh/Frontier/Neck/Capes/sirius.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: PirateFreshFrontierCapeLua
   name: Lua cape
   description: A bright blue cape with a playful emblem.
@@ -842,7 +842,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Fresh/Frontier/Neck/Capes/lua.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: PirateFreshFrontierFlameCape
   name: plasma flame cape
   description: A cape patterned with vivid plasma flames.

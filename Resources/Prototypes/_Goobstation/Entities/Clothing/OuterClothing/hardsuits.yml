@@ -262,9 +262,9 @@
     accent: "#008BED"
   #endregion Pirate: suit wrap
   - type: Sprite
-    sprite: _Pirate/Clothing/OuterClothing/Hardsuits/security.rsi # Pirate edit
+    sprite: _Goobstation/Clothing/OuterClothing/Voidsuits/security.rsi # Pirate: includes the Hydrakin suit
   - type: Clothing
-    sprite: _Pirate/Clothing/OuterClothing/Hardsuits/security.rsi # Pirate edit
+    sprite: _Goobstation/Clothing/OuterClothing/Voidsuits/security.rsi
   - type: PressureProtection
     highPressureMultiplier: 0.05
     lowPressureMultiplier: 1000

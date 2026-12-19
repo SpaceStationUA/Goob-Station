@@ -78,6 +78,10 @@ public sealed class SpyAndVisitorTest
     }
 
     [TestCase("ClothingHandsGlovesColorYellow", "ClothingHandsGlovesColorYellow")]
+    [TestCase("ClothingHandsGlovesSecurity", "ClothingHandsGlovesSecurityBlue")]
+    [TestCase("ClothingBeltSecurity", "ClothingBeltSecurityFilled")]
+    [TestCase("ClothingBeltSecurity", "ClothingBeltSecurityWebbingFilled")]
+    [TestCase("ClothingBeltSecurity", "ClothingBeltCorporateJudoFilled")]
     [TestCase("FreezerHeater", "GasThermoMachineFreezer")]
     [TestCase("FreezerHeater", "GasThermoMachineHeater")]
     public async Task TwoSpiesScanningDifferentCopiesOnlyEarnOneReward(string bountyId, string targetId)
@@ -126,7 +130,7 @@ public sealed class SpyAndVisitorTest
                 Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.True);
             }
         });
-        await pair.RunSeconds(6);
+        await pair.RunSeconds(9); // Medium bounties take six seconds plus the two-second fade.
         await server.WaitAssertion(() =>
         {
             Assert.That(devices.Count(d => em.EntityExists(d.Target)), Is.EqualTo(1));

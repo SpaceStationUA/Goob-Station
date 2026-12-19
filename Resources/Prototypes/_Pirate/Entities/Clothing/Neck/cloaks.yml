@@ -1,3 +1,13 @@
+# Use the winter poncho's layer so the bag stays visible from every direction.
+- type: entity
+  parent: ClothingNeckBase
+  id: PirateClothingNeckCloakBase
+  abstract: true
+  components:
+  - type: ClothingLayerRemap
+    fromLayer: neck
+    toLayer: belt
+
 - type: entity
   parent: SurveillanceWirelessCameraBodySecurity
   id: ClothingNeckCloakInstructor
@@ -24,7 +34,7 @@
 
 # Не зміна Нюпека
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: ClothingUniformDama0965
   name: чорний хутряний плащ
   description: Стильний плащ з хутром на комірі та по низу.
