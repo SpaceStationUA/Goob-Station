@@ -14,7 +14,7 @@ public sealed partial class RoundEndSummaryWindow
         public readonly PanelContainer Panel = panel;
         public readonly string Character = info.PlayerICName ?? string.Empty;
         public readonly string Player = info.PlayerOOCName;
-        public readonly string Role = info.PlayerICName != null ? Loc.GetString(info.Role) : Loc.GetString("pirate-manifest-observer");
+        public readonly string Role = info.Observer ? Loc.GetString("pirate-manifest-observer") : Loc.GetString(info.Role);
     }
 
     private static BoxContainer ManifestControls(List<ManifestRow> rows, ScrollContainer scroll)

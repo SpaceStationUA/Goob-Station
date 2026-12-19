@@ -73,12 +73,12 @@ public sealed partial class ConstructionSystem
         _materialMenu.OpenOverMouseScreenPosition();
     }
 
-    private bool Available(ConstructionPrototype recipe, EntityUid player) =>
-        !recipe.Hide && !recipe.Abstract && !_whitelists.IsWhitelistFail(recipe.EntityWhitelist, player);
+    private bool Available(ConstructionPrototype recipe, EntityUid player, bool allowLayer = false) =>
+        (!recipe.Hide || allowLayer) && !recipe.Abstract && !_whitelists.IsWhitelistFail(recipe.EntityWhitelist, player);
 
-    private bool CanUseRecipe(ConstructionPrototype recipe, bool notify)
+    private bool CanUseRecipe(ConstructionPrototype recipe, bool notify, bool allowLayer = false)
     {
-        if (!CraftingEnabled || _playerManager.LocalEntity is not { } user || !Available(recipe, user))
+        if (!CraftingEnabled || _playerManager.LocalEntity is not { } user || !Available(recipe, user, allowLayer))
             return false;
 
         var attempt = new ConstructAttemptEvent(recipe.ID, notify);

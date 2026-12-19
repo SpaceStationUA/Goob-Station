@@ -20,7 +20,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     <Button Name="OnlyBookmarks" Text="{Loc 'pirate-guide-bookmarks'}" ToggleMode="True" HorizontalExpand="True"/>
                     <Button Name="ToggleBookmark" Text="{Loc 'pirate-guide-save'}" Disabled="True" HorizontalExpand="True"/>
                 </BoxContainer>
-                <ItemList Name="GuideResults" Visible="False" VerticalExpand="True" HorizontalExpand="True"/>
+                <ItemList Name="GuideResults" SelectMode="Button" Visible="False" VerticalExpand="True" HorizontalExpand="True"/>
                 <fancyTree:FancyTree Name="Tree" VerticalExpand="True" HorizontalExpand="True" Access="Public"/>
             </BoxContainer>
             <cc:VSeparator StyleClasses="LowDivider" Margin="0 -2"/>

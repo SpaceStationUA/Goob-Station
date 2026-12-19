@@ -56,7 +56,10 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
         if (Tree.TryGetIndexFromMetadata(entry, out var index))
         {
             Tree.ExpandParentEntries(index.Value);
-            Tree.SetSelectedIndex(index);
+            if (Tree.SelectedIndex == index && _currentGuide != entry) // Pirate: returning from a nested link
+                ShowGuide(entry);
+            else
+                Tree.SetSelectedIndex(index);
         }
         else
             ShowGuide(entry);

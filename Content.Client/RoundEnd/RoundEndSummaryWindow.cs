@@ -151,6 +151,8 @@ namespace Content.Client.RoundEnd
                     Margin = new Thickness(0, 0, 0, 6)
                 };
 
+                var manifestRow = new ManifestRow(panel, playerInfo); // Pirate: use the same role for display and search
+                rows.Add(manifestRow);
                 var hBox = new BoxContainer
                 {
                     Orientation = LayoutOrientation.Horizontal,
@@ -199,7 +201,7 @@ namespace Content.Client.RoundEnd
                     };
                     playerTitleBox.AddChild(playerNameText);
 
-                    var role = Loc.GetString(playerInfo.Role);
+                    var role = manifestRow.Role; // Pirate
                     var playerRoleText = new Label
                     {
                         VerticalAlignment = VAlignment.Bottom,
@@ -340,7 +342,6 @@ namespace Content.Client.RoundEnd
                 hBox.AddChild(textVBox);
                 panel.AddChild(hBox);
                 playerInfoContainer.AddChild(panel);
-                rows.Add(new ManifestRow(panel, playerInfo)); // Pirate
             }
 
             playerInfoContainerScrollbox.AddChild(playerInfoContainer);

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Content.Shared.Guidebook;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -16,6 +17,7 @@ public sealed partial class GuidebookWindow
     private static readonly ResPath BookmarksFile = new("/pirate_guide_bookmarks.txt");
     private static readonly Regex Markup = new("<!--.*?-->|<[^>]+>|\\[textlink=\"([^\"]*)\"[^\\]]*\\]|\\[[^\\]]*\\]", RegexOptions.Singleline);
     private readonly Dictionary<ResPath, string> _articleText = new();
+    private readonly Dictionary<string, string?> _aliases = new();
     private readonly HashSet<string> _bookmarks = new();
     private readonly List<(GuideEntry Entry, int Rank)> _matches = new();
     private GuideEntry? _homeGuide;
@@ -67,7 +69,7 @@ public sealed partial class GuidebookWindow
     private void UpdateBookmarkButton(GuideEntry? entry)
     {
         _currentGuide = entry;
-        ToggleBookmark.Disabled = entry == null;
+        ToggleBookmark.Disabled = entry == null || !Tree.TryGetIndexFromMetadata(entry, out _);
         ToggleBookmark.Text = Loc.GetString(entry != null && _bookmarks.Contains(entry.Id)
             ? "pirate-guide-unsave"
             : "pirate-guide-save");
@@ -132,12 +134,20 @@ public sealed partial class GuidebookWindow
             if (!_articleText.TryGetValue(entry.Text, out var text))
             {
                 remainingReads--;
-                using var file = _resourceManager.ContentFileReadText(entry.Text);
-                text = Markup.Replace(file.ReadToEnd(), " $1 ");
+                text = string.Empty;
+                if (_resourceManager.TryContentFileRead(entry.Text, out var stream))
+                {
+                    using var file = new StreamReader(stream, EncodingHelpers.UTF8);
+                    text = Markup.Replace(file.ReadToEnd(), " $1 ");
+                }
                 _articleText.Add(entry.Text, text);
             }
 
-            Loc.TryGetString("pirate-guide-alias-" + entry.Id.ToLowerInvariant(), out var aliases);
+            if (!_aliases.TryGetValue(entry.Id, out var aliases))
+            {
+                Loc.TryGetString("pirate-guide-alias-" + entry.Id.ToLowerInvariant(), out aliases);
+                _aliases.Add(entry.Id, aliases);
+            }
             if (_terms.All(term => title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                                    aliases?.Contains(term, StringComparison.OrdinalIgnoreCase) == true ||
                                    text.Contains(term, StringComparison.OrdinalIgnoreCase)))
@@ -148,8 +158,12 @@ public sealed partial class GuidebookWindow
             return;
 
         _nextArticle = -1;
-        foreach (var match in _matches.OrderBy(m => m.Rank))
-            GuideResults.AddItem(Loc.GetString(match.Entry.Name), metadata: match.Entry);
+        // ItemList recalculates the height of every row on each Add call.
+        GuideResults.Add(_matches.OrderBy(m => m.Rank).Select(match => new ItemList.Item(GuideResults)
+        {
+            Text = Loc.GetString(match.Entry.Name),
+            Metadata = match.Entry,
+        }));
         if (_matches.Count == 0)
             GuideResults.AddItem(Loc.GetString("pirate-guide-empty"), selectable: false);
     }
