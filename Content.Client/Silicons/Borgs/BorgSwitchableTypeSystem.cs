@@ -60,7 +60,8 @@ public sealed class BorgSwitchableTypeSystem : SharedBorgSwitchableTypeSystem
         var hasMindState = subtypePrototype?.SpriteHasMindState ?? prototype.SpriteHasMindState;
         var noMindState = subtypePrototype?.SpriteNoMindState ?? prototype.SpriteNoMindState;
         var toggleLightState = subtypePrototype?.SpriteToggleLightState ?? prototype.SpriteToggleLightState;
-        var hasMovementState = subtypePrototype is null || prototype.SpriteBodyMovementState is null;
+        var movementOverride = subtypePrototype?.SpriteBodyMovementState ?? prototype.SpriteBodyMovementState;
+        var hasMovementState = subtypePrototype is null || movementOverride is null;
 
         if (TryComp(entity, out SpriteComponent? sprite) && subtypePrototype is not null)
         {
@@ -74,7 +75,7 @@ public sealed class BorgSwitchableTypeSystem : SharedBorgSwitchableTypeSystem
                 _sprite.LayerSetRsi((entity, sprite), BorgVisualLayers.Light, resource.RSI, hasMind ? hasMindState : noMindState);
                 _sprite.LayerSetRsi((entity, sprite), BorgVisualLayers.LightStatus, resource.RSI, toggleLightState);
 
-                if (prototype.SpriteBodyMovementState is { } movementState)
+                if (movementOverride is { } movementState)
                     hasMovementState = resource.RSI.TryGetState(movementState, out _);
             }
             else
@@ -83,7 +84,7 @@ public sealed class BorgSwitchableTypeSystem : SharedBorgSwitchableTypeSystem
             }
             #endregion
 
-            _sprite.SetScale((entity, sprite), prototype.SpriteScale); // Pirate: source quadborg art uses a custom sprite scale.
+            _sprite.SetScale((entity, sprite), subtypePrototype.SpriteScale ?? prototype.SpriteScale); // Pirate: source quadborg art uses a custom sprite scale.
             sprite.NoRotation = prototype.SpriteNoRotation; // Pirate: source quadborg art uses directional states.
         }
 

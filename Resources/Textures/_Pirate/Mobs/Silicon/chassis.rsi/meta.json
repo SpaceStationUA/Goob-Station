@@ -8,6 +8,48 @@
   "copyright": "Made by Fenndragon discord: 190763499276861440, edits by LucasTheDrgn discord: 97135517740593152 and dakodragon discord: 56038550335922176. Ported from https://github.com/lagrange14/substations/pull/560.",
   "states": [
     {
+      "name": "quadsec",
+      "directions": 4
+    },
+    {
+      "name": "quadsec_e_r",
+      "directions": 4
+    },
+    {
+      "name": "quadsec_l",
+      "directions": 4
+    },
+    {
+      "name": "quadsec_m",
+      "directions": 4,
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
       "name": "quadsalv",
       "directions": 4
     },
