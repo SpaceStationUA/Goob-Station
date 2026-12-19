@@ -22,6 +22,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
+using Content.Shared._Shitmed.Body;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
 using Content.Shared._Pirate.StarlightSpecies.Neocyte;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
@@ -352,8 +353,11 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
             if (victimBlood.BloodSolution is not { } victimSolution)
                 return false;
 
-            var units = comp.UnitsToSucc;
-            var drawn = _solutionSystem.SplitSolution(victimSolution, units);
+            var drawn = _solutionSystem.SplitSolution(victimSolution, comp.UnitsToSucc);
+            var units = drawn.Volume.Float();
+            if (units <= 0f)
+                return false;
+
             _bloodstreamSystem.TryAddToBloodstream((bloodsucker, suckerBlood), drawn);
 
             // Copy the victim's drunkenness instead of pouring ethanol into the already drawn
@@ -404,8 +408,14 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
         /// </summary>
         private void HealBody(EntityUid uid, DamageSpecifier healing)
         {
+            if (!TryComp<BodyComponent>(uid, out var body) || body.BodyType != BodyType.Complex)
+            {
+                _damageableSystem.TryChangeDamage(uid, healing, true);
+                return;
+            }
+
             var parts = new List<(EntityUid Part, FixedPoint2 Damage)>();
-            foreach (var (part, _) in _body.GetBodyChildren(uid))
+            foreach (var (part, _) in _body.GetBodyChildren(uid, body))
             {
                 if (!HasComp<WoundableComponent>(part)
                     || !TryComp<DamageableComponent>(part, out var damageable))

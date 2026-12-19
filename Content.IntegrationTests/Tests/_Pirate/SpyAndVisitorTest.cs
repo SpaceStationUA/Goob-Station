@@ -273,6 +273,7 @@ public sealed class SpyAndVisitorTest
         {
             var gnome = em.SpawnAttachedTo("MobGnome", map.GridCoords);
             Assert.That(em.HasComponent<GhostRoleComponent>(gnome), Is.True);
+            Assert.That(em.HasComponent<PsionicInvisibilityPowerComponent>(gnome), Is.False);
             Assert.That(em.GetComponent<PsionicRegenerationPowerComponent>(gnome).ActionEntity, Is.Not.Null);
             var thief = em.GetComponent<ThievingComponent>(gnome);
             Assert.That(thief.Stealthy || thief.AllowStealthToggle, Is.False);

@@ -48,18 +48,17 @@
     polymorphSound: /Audio/_Pirate/Voice/Gnome/gnomelaugh.ogg
     inventory: Drop # drop items in hands when jaunting
 
-# If you need this psionic, consider whether DarkSwap can be used instead.
-# - type: entity
-#   parent: BasePsionicAction
-#   id: ActionPsionicInvisibility
-#   name: Psionic Invisibility
-#   description: Render yourself invisible to any entity that could potentially be psychic. Borgs, animals, and so on are not affected.
-#   components:
-#   - type: Action
-#     icon:
-#       sprite: _Pirate/_DV/Interface/Actions/actions_psionics.rsi
-#       state: invisibility
-#     useDelay: 120
-#     checkCanInteract: false
-#   - type: InstantAction
-#     event: !type:PsionicInvisibilityPowerActionEvent
+- type: entity
+  parent: BasePsionicAction
+  id: ActionPsionicInvisibility
+  name: Psionic Invisibility
+  description: Render yourself invisible to any entity that could potentially be psychic. Borgs, animals, and so on are not affected.
+  components:
+  - type: Action
+    icon:
+      sprite: _Pirate/_DV/Interface/Actions/actions_psionics.rsi
+      state: invisibility
+    useDelay: 120
+    checkCanInteract: false
+  - type: InstantAction
+    event: !type:PsionicInvisibilityPowerActionEvent

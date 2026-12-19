@@ -94,7 +94,9 @@ internal sealed class MassMindSwapRule : StationEventSystem<MassMindSwapRuleComp
             var target02 = _random.PickAndTake(psionicActors);
 
             // Do the swap. Also ignore mindshields, because this is the big boi swap.
-            _mindSwap.SwapMinds(target01, target02, false, component.IsTemporary, true);
+            if (!_mindSwap.SwapMinds(target01, target02, false, component.IsTemporary, true))
+                continue;
+
             _disturbance.RegisterAffected(uid, target01);
             _disturbance.RegisterAffected(uid, target02);
         }

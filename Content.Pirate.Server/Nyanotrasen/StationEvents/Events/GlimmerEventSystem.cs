@@ -29,12 +29,12 @@ public sealed class GlimmerEventSystem : StationEventSystem<GlimmerEventComponen
     protected override void Ended(EntityUid uid, GlimmerEventComponent component, GameRuleComponent gameRule, GameRuleEndedEvent args)
     {
         base.Ended(uid, component, gameRule, args);
-        var glimmerBurned = RobustRandom.Next(component.GlimmerBurnLower, component.GlimmerBurnUpper + 1);
-
+        var requested = RobustRandom.Next(component.GlimmerBurnLower, component.GlimmerBurnUpper + 1);
         var before = _glimmerSystem.Glimmer;
-        _glimmerSystem.AdjustGlimmer(-glimmerBurned, "glimmer station event ended", uid);
+        _glimmerSystem.AdjustGlimmer(-requested, "glimmer station event ended", uid);
+        var glimmerBurned = before - _glimmerSystem.Glimmer;
         // The event entity itself is not tracked, so give its disturbance to the entities it affected.
-        _disturbance.DistributeToAffected(uid, _glimmerSystem.Glimmer - before);
+        _disturbance.DistributeToAffected(uid, -glimmerBurned);
 
         var reportEv = new GlimmerEventEndedEvent(component.SophicReport, glimmerBurned);
         RaiseLocalEvent(ref reportEv);

@@ -33,8 +33,10 @@ public sealed class PsionicNosebleedRule : StationEventSystem<PsionicNosebleedRu
             if (!_psionic.CanBeTargeted(psion))
                 continue;
 
+            if (!_bloodstream.TryModifyBleedAmount(psion, comp.BleedAmount))
+                continue;
+
             _popup.PopupEntity(Loc.GetString("psionic-nosebleed-message"), psion, psion, PopupType.MediumCaution);
-            _bloodstream.TryModifyBleedAmount(psion, comp.BleedAmount);
             _disturbance.RegisterAffected(uid, psion);
         }
     }

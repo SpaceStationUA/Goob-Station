@@ -89,7 +89,6 @@ internal sealed class MinorMassMindSwapRule : StationEventSystem<MinorMassMindSw
         }
 
         // We go with 4 pairs for now
-        List<EntityUid> actorsToSwap = [];
         var swapPairCount = _random.Next(1, component.MaxNumberOfPairs + 1);
 
         for (; swapPairCount > 0 && psionicActors.Count > 1; swapPairCount--)
@@ -97,7 +96,9 @@ internal sealed class MinorMassMindSwapRule : StationEventSystem<MinorMassMindSw
             var target01 = _random.PickAndTake(psionicActors);
             var target02 = _random.PickAndTake(psionicActors);
 
-            _mindSwap.SwapMinds(target01, target02, false, component.IsTemporary);
+            if (!_mindSwap.SwapMinds(target01, target02, false, component.IsTemporary))
+                continue;
+
             _disturbance.RegisterAffected(uid, target01);
             _disturbance.RegisterAffected(uid, target02);
         }

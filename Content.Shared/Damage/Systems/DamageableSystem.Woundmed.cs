@@ -113,7 +113,7 @@ public sealed partial class DamageableSystem
         return true;
     }
 
-    private bool IsNoOpHeal(Entity<DamageableComponent> ent, DamageSpecifier damage)
+    internal bool IsNoOpHeal(Entity<DamageableComponent> ent, DamageSpecifier damage) // Pirate: also used by passive regeneration.
     {
         var current = ent.Comp.Damage.DamageDict;
         foreach (var (type, value) in damage.DamageDict)

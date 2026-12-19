@@ -60,7 +60,7 @@ public sealed class PassiveDamageSystem : EntitySystem
             if (comp.AllowedStates == null || !TryComp<MobStateComponent>(uid, out var mobState))
             {
                 _damageable.TryChangeDamage(uid, comp.Damage, true, false);
-                return;
+                continue; // Pirate: the other entities still need their ticks.
             }
 
             // Damage them
@@ -101,6 +101,9 @@ public sealed class PassiveDamageSystem : EntitySystem
         // multipliers, so both must stay with the normal damage system.
         if (comp.SplitBehavior is SplitDamageBehavior.None or SplitDamageBehavior.SplitExplosion)
             return false;
+
+        if (_damageable.IsNoOpHeal(ent, comp.Damage))
+            return true;
 
         var damagedOnly = comp.SplitBehavior is SplitDamageBehavior.SplitEnsureAllDamaged
             or SplitDamageBehavior.SplitEnsureAllDamagedAndOrganic;

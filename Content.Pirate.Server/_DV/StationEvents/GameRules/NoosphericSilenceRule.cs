@@ -52,12 +52,8 @@ internal sealed class NoosphericSilenceRule : StationEventSystem<NoosphericSilen
         foreach (var psion in psionics.Take(toSilence))
         {
             // TODO Replace with statusEffectSystemNew when Upstream makes a muted prototype.
-            _statusEffectsSystem.TryAddStatusEffect(psion,
-                "Muted",
-                duration,
-                false,
-                "Muted");
-            _disturbance.RegisterAffected(uid, psion);
+            if (_statusEffectsSystem.TryAddStatusEffect(psion, "Muted", duration, false, "Muted"))
+                _disturbance.RegisterAffected(uid, psion);
         }
     }
 }

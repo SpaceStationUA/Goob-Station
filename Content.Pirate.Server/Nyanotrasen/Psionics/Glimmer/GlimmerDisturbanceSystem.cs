@@ -164,6 +164,7 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
     {
         var affected = EnsureComp<GlimmerEventAffectedComponent>(rule);
         var total = amount + affected.PendingAmount;
+        affected.PendingAmount = 0;
         if (total == 0)
             return;
 

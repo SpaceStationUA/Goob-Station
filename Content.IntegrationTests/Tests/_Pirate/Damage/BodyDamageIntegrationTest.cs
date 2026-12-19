@@ -1,4 +1,6 @@
 using System.Linq;
+using Content.Pirate.Server.Traits.Vampirism.Components;
+using Content.Pirate.Server.Traits.Vampirism.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared._Shitmed.Damage;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
@@ -10,6 +12,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._Pirate.Damage;
@@ -17,6 +20,68 @@ namespace Content.IntegrationTests.Tests._Pirate.Damage;
 [TestFixture]
 public sealed class BodyDamageIntegrationTest
 {
+    [Test]
+    public async Task ShadowkinPassiveHealingUpdatesBodyDamage()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var mob = em.SpawnEntity("MobShadowkin", MapCoordinates.Nullspace);
+            var body = server.System<SharedBodySystem>();
+            var chest = body.GetBodyChildrenOfType(mob, BodyPartType.Chest).Single().Id;
+            var blunt = server.ProtoMan.Index<DamageTypePrototype>("Blunt");
+            server.System<DamageableSystem>().ChangeDamage(chest, new DamageSpecifier(blunt, 5), ignoreResistances: true);
+
+            // The normal 0.1 heal is smaller than one hundredth per part on an eleven-part body.
+            var passive = em.GetComponent<PassiveDamageComponent>(mob);
+            for (var i = 0; i < 2; i++)
+            {
+                passive.NextDamage = TimeSpan.Zero;
+                server.System<PassiveDamageSystem>().Update(0f);
+            }
+
+            var remaining = em.GetComponent<DamageableComponent>(chest).TotalDamage;
+            Assert.That(remaining, Is.LessThan(FixedPoint2.New(5)));
+            Assert.That(em.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(remaining));
+            em.DeleteEntity(mob);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task BloodSuckingUpdatesBodyDamageOnTheSameSip()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var mob = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var victim = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var body = server.System<SharedBodySystem>();
+            var chest = body.GetBodyChildrenOfType(mob, BodyPartType.Chest).Single().Id;
+            var blunt = server.ProtoMan.Index<DamageTypePrototype>("Blunt");
+            server.System<DamageableSystem>().ChangeDamage(chest, new DamageSpecifier(blunt, 5), ignoreResistances: true);
+
+            em.EnsureComponent<BloodSuckerComponent>(mob).Delay = TimeSpan.Zero;
+            server.System<BloodSuckerSystem>().StartSuccDoAfter(mob, victim);
+
+            var remaining = em.GetComponent<DamageableComponent>(chest).TotalDamage;
+            Assert.That(remaining, Is.LessThan(FixedPoint2.New(5)));
+            Assert.That(em.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(remaining));
+            em.DeleteEntity(victim);
+            em.DeleteEntity(mob);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task LimbIntegrityCapIsSharedAcrossDamageTypes()
     {

@@ -436,9 +436,8 @@ public sealed class HealingSystem : EntitySystem
                 healingLeft -= healed;
         }
 
-        var isAnyTypeFullyConsumed = healingLeft.DamageDict.Any(d => d.Value == 0);
-
-        if (!healedBleed && !isAnyTypeFullyConsumed && (leftoverHealAndTrauma || leftoverHealAndBleed))
+        // Pirate: partial treatment still consumes a dose, even if a bleeding wound blocked the rest.
+        if (!healedBleed && !healedBleedLevel && healedTotal.Empty && (leftoverHealAndTrauma || leftoverHealAndBleed))
         {
             if (leftoverHealAndTrauma)
                 _popupSystem.PopupClient(Loc.GetString("medical-item-requires-surgery-rebell", ("target", ent)), ent, args.User, PopupType.MediumCaution);
