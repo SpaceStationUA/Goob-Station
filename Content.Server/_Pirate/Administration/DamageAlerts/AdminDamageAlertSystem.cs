@@ -66,21 +66,20 @@ public sealed class AdminDamageAlertSystem : EntitySystem
 
         ent.Comp.NextAlert = _timing.CurTime + ent.Comp.NotifyCooldown;
         var position = _transform.TryGetMapOrGridCoordinates(ent, out var coords)
-            ? coords.ToString()
+            ? coords.Value.ToString()
             : Loc.GetString("pirate-admin-damage-unknown");
         var message = Loc.GetString("pirate-admin-damage-alert",
-            ("object", ToPrettyString(ent).ToString()), ("position", position));
+            ("object", ToPrettyString(ent.Owner, null).ToString()), ("position", position));
         var links = $"[cmdlink=\"{Loc.GetString("pirate-admin-damage-object")}\" command=\"tpto {GetNetEntity(ent)}\"/]";
         if (args.Origin is { } source && Exists(source))
         {
-            _chat.SendAdminAlert(source, message);
+            // The player-specific overload also exposes antagonist status to alert recipients.
+            message = Loc.GetString("pirate-admin-damage-with-source",
+                ("message", message), ("source", ToPrettyString(source, null).ToString()));
             links += $"  [cmdlink=\"{Loc.GetString("pirate-admin-damage-source")}\" command=\"tpto {GetNetEntity(source)}\"/]";
         }
-        else
-        {
-            _chat.SendAdminAlert(message);
-        }
 
+        _chat.SendAdminAlert(message);
         _chat.SendAdminAlertNoFormatOrEscape(links);
     }
 }

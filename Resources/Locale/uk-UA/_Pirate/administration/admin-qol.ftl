@@ -27,6 +27,7 @@ pirate-admin-console = Серверна консоль
 pirate-admin-watch-damage = Сповіщати про пошкодження
 pirate-admin-unwatch-damage = Вимкнути сповіщення про пошкодження
 pirate-admin-damage-alert = Пошкоджено { $object }. Координати — { $position }.
+pirate-admin-damage-with-source = { $message } Джерело — { $source }.
 pirate-admin-damage-unknown = невідомі
 pirate-admin-damage-object = До об’єкта
 pirate-admin-damage-source = До джерела пошкодження
