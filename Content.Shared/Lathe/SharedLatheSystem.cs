@@ -8,6 +8,7 @@ using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Localizations;
 using Content.Shared.Materials;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Research.Systems; // Pirate
 using JetBrains.Annotations;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -22,6 +23,7 @@ public abstract class SharedLatheSystem : EntitySystem
     [Dependency] private readonly IPrototypeManager _proto = default!;
     [Dependency] private readonly SharedMaterialStorageSystem _materialStorage = default!;
     [Dependency] private readonly EmagSystem _emag = default!;
+    [Dependency] protected readonly BlueprintSystem Blueprints = default!; // Pirate
 
     public readonly Dictionary<string, List<LatheRecipePrototype>> InverseRecipes = new();
     public const int MaxItemsPerRequest = 10_000;
@@ -89,7 +91,7 @@ public abstract class SharedLatheSystem : EntitySystem
             return false;
         if (!HasRecipe(uid, recipe, component))
             return false;
-        if (amount <= 0)
+        if (amount <= 0 || amount > 1 && Blueprints.GetSingleUseBlueprint(uid, recipe.ID) != null) // Pirate
             return false;
 
         foreach (var (material, needed) in recipe.Materials)

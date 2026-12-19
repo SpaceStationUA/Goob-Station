@@ -113,8 +113,8 @@ public sealed class FortuneConditionSystem : EntitySystem
             }
         }
 
-        // SharedObjectivesSystem treats 0.999 as complete. Require the last credit too.
-        args.Progress = gain >= condition.Target ? 1f : Math.Clamp((float) gain / condition.Target, 0f, 0.998f);
+        // Round-end scoring awards full credit above 0.99, even before the uplink's 0.999 threshold.
+        args.Progress = gain >= condition.Target ? 1f : Math.Clamp((float) gain / condition.Target, 0f, 0.99f);
     }
 
     private long CountCash(EntityUid body)

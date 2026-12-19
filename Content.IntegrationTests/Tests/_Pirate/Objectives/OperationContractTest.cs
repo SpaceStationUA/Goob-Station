@@ -22,6 +22,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.Roles;
 using Content.Shared.Roles.Components;
+using Content.Shared.Stacks;
 using Content.Shared.Station.Components;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
@@ -81,7 +82,7 @@ public sealed class OperationContractTest
             Change(-250, BankTransactionType.Purchase);
             Assert.That(Progress(), Is.LessThan(0.95f));
             Change(250, BankTransactionType.Refund);
-            Assert.That(Progress(), Is.GreaterThan(0.99f));
+            Assert.That(Progress(), Is.EqualTo(0.99f), "One credit short must still be partial at round end.");
             Assert.That(reputation.TryCompleteContract(contracts, 0), Is.False);
             Change(1, BankTransactionType.Salary);
             Assert.That(reputation.TryCompleteContract(contracts, 0), Is.True);
@@ -115,6 +116,10 @@ public sealed class OperationContractTest
             Assert.That(objectives.IsCompleted(objective, mind), Is.False);
             var cash = em.SpawnAttachedTo("SpaceCash2000", map.GridCoords);
             hands.PickupOrDrop(body, cash);
+            var stacks = server.System<SharedStackSystem>();
+            stacks.SetCount((cash, null), 1499);
+            Assert.That(objectives.GetProgress(objective, mind), Is.EqualTo(0.99f));
+            stacks.SetCount((cash, null), 1500);
             Assert.That(objectives.IsCompleted(objective, mind), Is.True);
             Assert.That(hands.TryDrop(body, cash), Is.True);
             Assert.That(objectives.IsCompleted(objective, mind), Is.False);

@@ -80,7 +80,7 @@
   id: UplinkClothingHeadsetSyndicateInfiltrator
   name: pirate-uplink-infiltrator
   description: pirate-uplink-infiltrator-desc
-  productEntity: ClothingHeadsetSyndicateInfiltrator
+  productEntity: ClothingHeadsetSyndicateInfiltratorUplink
   cost:
     Telecrystal: 5
   reputation: 0

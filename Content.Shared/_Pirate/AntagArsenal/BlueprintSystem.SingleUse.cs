@@ -8,30 +8,20 @@ namespace Content.Shared.Research.Systems;
 
 public sealed partial class BlueprintSystem
 {
-    /// <summary>
-    /// The server has already validated the recipe and materials. A second
-    /// request, even in the same tick, must no longer see this blueprint.
-    /// </summary>
-    public bool TryConsumeSingleUse(EntityUid machine, ProtoId<LatheRecipePrototype> recipe, int quantity)
+    public EntityUid? GetSingleUseBlueprint(EntityUid machine, ProtoId<LatheRecipePrototype> recipe)
     {
-        if (!TryComp<BlueprintReceiverComponent>(machine, out var receiver))
-            return true;
+        if (!TryComp<BlueprintReceiverComponent>(machine, out var receiver) ||
+            !_container.TryGetContainer(machine, receiver.ContainerId, out var container))
+            return null;
 
-        var container = _container.GetContainer(machine, receiver.ContainerId);
         foreach (var item in container.ContainedEntities)
         {
-            if (!TryComp<BlueprintComponent>(item, out var blueprint)
-                || !blueprint.SingleUse
-                || !blueprint.ProvidedRecipes.Contains(recipe))
-                continue;
-
-            if (quantity != 1)
-                return false;
-
-            Del(item);
-            return true;
+            if (TryComp<BlueprintComponent>(item, out var blueprint) &&
+                blueprint.SingleUse &&
+                blueprint.ProvidedRecipes.Contains(recipe))
+                return item;
         }
 
-        return true;
+        return null;
     }
 }

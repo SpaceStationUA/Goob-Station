@@ -26,7 +26,6 @@ using Content.Shared.Power;
 using Content.Shared.ReagentSpeed;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
-using Content.Shared.Research.Systems; // Pirate
 using JetBrains.Annotations;
 using Robust.Server.Containers;
 using Robust.Server.GameObjects;
@@ -56,7 +55,6 @@ namespace Content.Server.Lathe
         [Dependency] private readonly SharedSolutionContainerSystem _solution = default!;
         [Dependency] private readonly StackSystem _stack = default!;
         [Dependency] private readonly TransformSystem _transform = default!;
-        [Dependency] private BlueprintSystem _blueprints = default!; // Pirate
         [Dependency] private readonly RadioSystem _radio = default!;
 
         /// <summary>
@@ -182,9 +180,12 @@ namespace Content.Server.Lathe
                 return false;
             quantity = int.Min(quantity, MaxItemsPerRequest);
 
-            if (!CanProduce(uid, recipe, quantity, component) ||
-                !_blueprints.TryConsumeSingleUse(uid, recipe.ID, quantity)) // Pirate: only after all normal checks.
+            if (!CanProduce(uid, recipe, quantity, component))
                 return false;
+
+            // Pirate: consume only after validation and before another request can reuse it.
+            if (quantity == 1 && Blueprints.GetSingleUseBlueprint(uid, recipe.ID) is { } blueprint)
+                Del(blueprint);
 
             foreach (var (mat, amount) in GetAdjustedAmount(component, recipe))
                 _materialStorage.TryChangeMaterialAmount(uid, mat, -amount * quantity);

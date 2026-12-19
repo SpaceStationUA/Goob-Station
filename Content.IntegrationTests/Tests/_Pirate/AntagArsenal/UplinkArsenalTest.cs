@@ -87,6 +87,8 @@ public sealed class UplinkArsenalTest
             foreach (var (material, amount) in recipe.Materials)
                 Assert.That(server.System<SharedMaterialStorageSystem>().TryChangeMaterialAmount(fab, material, amount * 3), Is.True);
 
+            Assert.That(lathe.CanProduce(fab, recipe, 2), Is.False, "The menu must reject batches for a single-use blueprint");
+            Assert.That(lathe.CanProduce(fab, recipe, 1), Is.True);
             Assert.That(lathe.TryAddToQueue(fab, recipe, 2), Is.False);
             Assert.That(lathe.TryAddToQueue(fab, recipe, 1), Is.True);
             Assert.That(lathe.TryAddToQueue(fab, recipe, 1), Is.False, "No same-tick replay");
