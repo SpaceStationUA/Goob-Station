@@ -1,6 +1,7 @@
 using Content.Shared._Shitmed.Body; // Pirate
 using Content.Shared._Shitmed.Body.Part; // Pirate
 using Content.Shared._Shitmed.Damage; // Pirate
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems; // Pirate
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Body.Components; // Pirate
 using Content.Shared.Body.Systems; // Pirate
@@ -19,6 +20,7 @@ public sealed class PassiveDamageSystem : EntitySystem
     [Dependency] private readonly DamageableSystem _damageable = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedBodySystem _body = default!; // Pirate
+    [Dependency] private readonly WoundSystem _wounds = default!; // Pirate
 
     public override void Initialize()
     {
@@ -205,11 +207,13 @@ public sealed class PassiveDamageSystem : EntitySystem
                     if (!bodyDamageStarted)
                         bodyDamageStarted = _damageable.BeginApplyingBodyDamage(ent.Owner);
 
+                    // Pirate: this single-type heal may also reduce residual wounds after stored damage is gone.
+                    var severity = _wounds.GetWoundableSeverityPoint(part.Owner);
                     var result = _damageable.ChangeDamage(part.Owner, partHeal, ignoreResistances: true, interruptsDoAfters: false, canMiss: false, ignoreGlobalModifiers: true);
-                    var applied = result.DamageDict.GetValueOrDefault(type);
-                    if (applied > FixedPoint2.Zero)
-                        applied = FixedPoint2.Zero;
-                    surplus = FixedPoint2.Min(requested - applied, FixedPoint2.Zero);
+                    var storedHealed = -result.DamageDict.GetValueOrDefault(type);
+                    var woundHealed = severity - _wounds.GetWoundableSeverityPoint(part.Owner);
+                    var spent = FixedPoint2.Max(storedHealed, woundHealed);
+                    surplus = FixedPoint2.Clamp(requested + spent, requested, FixedPoint2.Zero);
                 }
             }
         }
