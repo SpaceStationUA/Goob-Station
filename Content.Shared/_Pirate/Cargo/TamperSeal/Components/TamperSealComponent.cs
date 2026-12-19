@@ -56,6 +56,11 @@ public sealed partial class TamperSealComponent : Component
     #endregion
     #region State
 
+    // Pirate: counterfeit numbers affect only the displayed seal, never the delivery ledger or access checks.
+    [DataField, AutoNetworkedField] public int? OrderId;
+    [DataField, AutoNetworkedField] public int? CounterfeitOrderId;
+    public bool AppearsSealed => !Opened || CounterfeitOrderId != null;
+
     /// <summary>
     /// Whether the tamper seal was opened. Does not distinguish between unsealing and destroying the seal.
     /// </summary>

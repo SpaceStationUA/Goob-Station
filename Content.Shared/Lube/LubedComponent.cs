@@ -10,4 +10,7 @@ public sealed partial class LubedComponent : Component
 
     [DataField("slipStrength"), ViewVariables(VVAccess.ReadWrite)]
     public int SlipStrength;
+
+    [DataField] // Pirate: counterfeit cash disguises its coating.
+    public bool ApplyNamePrefix = true;
 }

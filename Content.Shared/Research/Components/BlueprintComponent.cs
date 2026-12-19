@@ -13,6 +13,8 @@ namespace Content.Shared.Research.Components;
 [RegisterComponent, NetworkedComponent, Access(typeof(BlueprintSystem))]
 public sealed partial class BlueprintComponent : Component
 {
+    [DataField] public bool SingleUse; // Pirate: consumed on queueing exactly one item.
+
     /// <summary>
     /// The recipes that this blueprint provides.
     /// </summary>

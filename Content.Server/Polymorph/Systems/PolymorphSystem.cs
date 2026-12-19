@@ -91,7 +91,9 @@ public sealed partial class PolymorphSystem : EntitySystem
 
         SubscribeLocalEvent<PolymorphedEntityComponent, BeforeFullySlicedEvent>(OnBeforeFullySliced);
         SubscribeLocalEvent<PolymorphedEntityComponent, DestructionEventArgs>(OnDestruction);
-        SubscribeLocalEvent<PolymorphedEntityComponent, EntityTerminatingEvent>(OnPolymorphedTerminating);
+        // Pirate: return the mind before MindSystem detaches it from a deleted form.
+        SubscribeLocalEvent<PolymorphedEntityComponent, EntityTerminatingEvent>(OnPolymorphedTerminating,
+            before: [typeof(Content.Server.Mind.MindSystem)]);
 
         InitializeMap();
     }
@@ -190,11 +192,10 @@ public sealed partial class PolymorphSystem : EntitySystem
         if (ent.Comp.Reverted)
             return;
 
-        if (ent.Comp.Configuration.RevertOnDelete)
-            Revert(ent.AsNullable());
+        // Pirate: Revert marks Reverted but retains Parent. Never queue the restored body for deletion.
+        if (ent.Comp.Configuration.RevertOnDelete && Revert(ent.AsNullable()) != null)
+            return;
 
-        // Remove our original entity too
-        // Note that Revert will set Parent to null, so reverted entities will not be deleted
         QueueDel(ent.Comp.Parent);
     }
 

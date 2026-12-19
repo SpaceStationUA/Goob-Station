@@ -24,27 +24,30 @@ namespace Content.Server.DeviceNetwork.Systems
         /// </summary>
         private void OnBeforePacketSent(EntityUid uid, WirelessNetworkComponent component, BeforePacketSentEvent args)
         {
-            var ownPosition = args.SenderPosition;
-            var xform = Transform(uid);
-
             // not a wireless to wireless connection, just let it happen
             if (!TryComp<WirelessNetworkComponent>(args.Sender, out var sendingComponent))
                 return;
 
-            #region Pirate: multiz
-            if (args.SenderTransform.MapID == xform.MapID)
-            {
-                if ((ownPosition - _transformSystem.GetWorldPosition(xform)).Length() > sendingComponent.Range)
-                    args.Cancel();
-                return;
-            }
-
-            if (!TryGetZStackDistance(args.SenderTransform, ownPosition, xform, out var stackedDistance)
-                || stackedDistance > sendingComponent.Range)
-            {
+            if (!InRange(args.SenderTransform, args.SenderPosition, Transform(uid), sendingComponent.Range))
                 args.Cancel();
-            }
-            #endregion
+        }
+
+        // Pirate: direct device links can target sinks without a wireless receiver.
+        public bool InLinkRange(EntityUid source, EntityUid sink)
+        {
+            if (!TryComp<WirelessNetworkComponent>(source, out var wireless) || !wireless.EnforceLinkRange)
+                return true;
+
+            var sender = Transform(source);
+            return InRange(sender, _transformSystem.GetWorldPosition(sender), Transform(sink), wireless.Range);
+        }
+
+        private bool InRange(TransformComponent source, Vector2 position, TransformComponent sink, int range)
+        {
+            if (source.MapID == sink.MapID)
+                return Vector2.Distance(position, _transformSystem.GetWorldPosition(sink)) <= range;
+
+            return TryGetZStackDistance(source, position, sink, out var distance) && distance <= range;
         }
 
         #region Pirate: multiz

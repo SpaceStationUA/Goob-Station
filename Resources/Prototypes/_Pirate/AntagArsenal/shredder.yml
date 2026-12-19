@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from ProjectOmu/OmuStation @ b0959f79882b42509fb0ea5241d6e200c91b463c
+
+- type: entity
+  parent: [RockGuitarInstrument, BaseSyndicateContraband]
+  id: WeaponShredder
+  name: Shredder
+  description: Knock 'em dead.
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagArsenal/shredder.rsi
+  - type: Item
+    sprite: _Pirate/AntagArsenal/shredder.rsi
+  - type: Clothing
+    sprite: _Pirate/AntagArsenal/shredder.rsi
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/_Pirate/AntagArsenal/shredderhit.ogg
+      params:
+        variation: 0.125
+    wideAnimationRotation: -135
+    animationRotation: 180
+    attackRate: 1.25
+    damage:
+      types:
+        Slash: 2
+        Blunt: 6
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Slash: 2
+        Blunt: 2
+        Shock: 8
+  - type: ShredderAura
+
+- type: entity
+  parent: ClothingMultipleHeadphones
+  id: ClothingMultipleBloodredHeadphones
+  name: blood-red headphones
+  description: For listening to evil tunes. Gain a boost when near someone wielding the Shredder!
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagArsenal/bloodred-headphones.rsi
+    layers:
+    - state: icon
+      map: [ "enum.ToggleableVisuals.Layer" ]
+  - type: Clothing
+    sprite: _Pirate/AntagArsenal/bloodred-headphones.rsi
+  - type: ShredderHeadphones
+
+- type: entity
+  parent: MobStatusEffectBase
+  id: StatusEffectShredder
+  name: shredder buff
+  components:
+  - type: MovementModStatusEffect
+    walkSpeedModifier: 1.1
+    sprintSpeedModifier: 1.1
+
+- type: entity
+  id: EffectShredder
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 0.85
+  - type: Sprite
+    noRot: true
+    drawdepth: SmallMobs
+    sprite: _Pirate/AntagArsenal/shredder_aura.rsi
+    offset: 0, -0.5
+    state: effect
+  - type: EffectVisuals
+  - type: Tag
+    tags:
+      - HideContextMenu
+  - type: AnimationPlayer

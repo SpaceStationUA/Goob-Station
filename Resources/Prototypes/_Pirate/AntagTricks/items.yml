@@ -1,0 +1,220 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Adventure Time 9db63d63. Pirate keeps the engineering field's collision and placement checks.
+- type: entity
+  parent: [HoloprojectorField, BaseSyndicateContraband]
+  id: ADTSyndiHoloprojectorField
+  name: red force field projector
+  description: Projects one short-lived red barrier at a time.
+  components:
+  - type: RedProjector
+  - type: HolosignProjector
+    signProto: ADTSyndiHolosignForcefield
+    chargeUse: 45
+  - type: Sprite
+    sprite: _Pirate/AntagTricks/Objects/Devices/Holoprojectors/field.rsi
+    state: icon
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellHyper
+
+- type: entity
+  parent: HolosignForcefield
+  id: ADTSyndiHolosignForcefield
+  name: red holographic force field
+  description: A temporary red barrier. It can be broken.
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagTricks/Structures/Holo/field.rsi
+    state: icon
+  - type: PointLight
+    color: red
+  - type: TimedDespawn
+    lifetime: 15
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 60
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [Destruction]
+
+# ADT and Trauma. Keep Pirate's own film, photo UI and real prints.
+- type: entity
+  parent: [PhotoCameraFilled, BaseSyndicateContraband]
+  id: TravelCamera
+  name: travel camera
+  description: A film camera with a discreet switch by the flash.
+  components:
+  - type: SouvenirCamera
+  - type: LimitedCharges
+    maxCharges: 2
+  - type: AutoRecharge
+    rechargeDuration: 60
+
+# Starlight fbb8161b. Pirate uses server verbs and the local Syndicate radio sprite.
+- type: entity
+  parent: [BaseItem, BaseSyndicateContraband]
+  id: SyndicateDisruptor
+  name: syndicate disruptor
+  description: Choose a single administrative incident from the context menu.
+  components:
+  - type: Sprite
+    sprite: Objects/Devices/communication.rsi
+    state: old-radio-syndicat
+  - type: SyndicateDisruptor
+  - type: LimitedCharges
+    maxCharges: 1
+
+# Starlight fbb8161b. The Pirate scattering grenade base already has a timer.
+- type: entity
+  parent: [FragileGrenadeBase, ScatteringGrenadeBase, BaseSyndicateContraband]
+  id: ApeGrenade
+  name: compressed ape grenade
+  description: Is that a banana peel under the pin?
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagTricks/Objects/Weapons/Grenades/gorillanade.rsi
+    layers:
+    - state: icon
+      map: ["enum.TriggerVisualLayers.Base"]
+  - type: GenericVisualizer
+    visuals:
+      enum.Trigger.TriggerVisuals.VisualState:
+        enum.TriggerVisualLayers.Base:
+          Primed: { state: primed }
+          Unprimed: { state: icon }
+  - type: ScatteringGrenade
+    fillPrototype: PirateGrenadeGorilla
+    capacity: 3
+    velocity: 30
+  - type: TimerTrigger
+    beepSound:
+      path: /Audio/Effects/beep1.ogg
+      params:
+        volume: 5
+    initialBeepDelay: 0
+    beepInterval: 2
+  - type: EmitSoundOnTrigger
+    keysIn: [timer]
+    sound:
+      path: /Audio/Weapons/Guns/Gunshots/batrifle.ogg
+    positional: true
+
+- type: entity
+  parent: MobGorillaAngryTemp
+  id: PirateGrenadeGorilla
+  suffix: Grenade, temporary
+  components:
+  - type: GrenadeGorilla
+
+# Trauma 855662c6. Keep the manual reusable, without a writable Paper UI.
+- type: entity
+  parent: [BaseItem, BaseSyndicateContraband]
+  id: DeluxeCodespeakManual
+  name: deluxe codespeak manual
+  description: A pocket guide to entirely innocent conversations.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/books.rsi
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#b8280d"
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_Goobstation/Items/handling/book_pickup.ogg
+      params:
+        volume: -4
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_Goobstation/Items/handling/book_drop.ogg
+      params:
+        volume: -4
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_Goobstation/Items/handling/book_drop.ogg
+      params:
+        volume: -4
+  - type: CodespeakManual
+
+# One replacement per word via the same language pipeline as whispers and telephones.
+# These are fictional names, never drawn from the station manifest.
+- type: language
+  id: Codespeak
+  isVisibleLanguage: false
+  obfuscation: !type:SyllableObfuscation
+    minSyllables: 1
+    maxSyllables: 1
+    replacement:
+    - Остап Кульбаба
+    - Олівія Цукор
+    - Пан Карамель
+    - Мишко Круасан
+    - яблучний пиріг
+    - капітан
+    - крамар
+    - солоний огірок
+    - вареники
+    - принесе
+    - замовляє
+    - у буфеті
+    - чекає
+    - після обіду
+
+# Impstation da3c96c5. One dedicated applicator per kit replaces transferable doses.
+- type: entity
+  parent: [BoxCardboard, BaseSyndicateContraband]
+  id: AnimalFriendsKit
+  name: animal friends kit
+  description: Two dehydrated mice, an animal recruiter and a leaflet.
+  components:
+  - type: Sprite
+    layers:
+    - state: box_of_doom
+    - state: syringe
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: MouseCube
+          amount: 2
+        - id: PirateAnimalRecruiter
+        - id: PaperWrittenAnimalFriendsKit
+
+- type: entity
+  parent: Paper
+  id: PaperWrittenAnimalFriendsKit
+  name: animal friends kit instructions
+  components:
+  - type: Paper
+    content: pirate-animal-instructions
+
+- type: entity
+  parent: [BaseItem, BaseSyndicateContraband]
+  id: PirateAnimalRecruiter
+  name: animal recruiter
+  description: A single-use applicator for small rodents.
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Medical/medipen.rsi
+    state: medipen
+    color: "#eb5959"
+  - type: Item
+    size: Tiny
+  - type: AnimalRecruiter
+
+- type: entity
+  parent: [BaseItem, BaseSyndicateContraband]
+  id: PirateCounterfeitSeal
+  name: counterfeit cargo seal
+  description: A convincing spare seal. The number might be slightly off.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Storage/tamper_seal32.rsi
+    state: crate_ribbon_sealed
+  - type: Item
+    size: Tiny
+  - type: CounterfeitSeal

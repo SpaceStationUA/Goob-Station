@@ -59,5 +59,6 @@ public enum MartialArtsForms
     // Pirate martial arts start
     LegendaryCloseQuartersCombat,
     UnathiTailArts,
+    Wrestling,
     // Pirate end
 }

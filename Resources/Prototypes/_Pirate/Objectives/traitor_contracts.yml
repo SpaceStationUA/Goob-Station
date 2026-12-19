@@ -9,6 +9,7 @@
     PirateTraitorContractGroupSabotage: 1
     PirateTraitorContractGroupSpecial: 0.2
     PirateTraitorContractGroupRansom: 1
+    PirateTraitorContractGroupOperations: 0.75
 
 - type: entity
   abstract: true
