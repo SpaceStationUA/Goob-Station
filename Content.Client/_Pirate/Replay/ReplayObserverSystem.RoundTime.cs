@@ -7,8 +7,8 @@ using Content.Shared._Pirate.Replay;
 using Robust.Client.Replays.UI;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Console;
 using Robust.Shared.Serialization.Markdown.Value;
-using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.Replay;
 
@@ -24,9 +24,8 @@ public sealed partial class ReplayObserverSystem
     // Far past any server's uptime. Replay times beyond it are corrupt, and adding them together could overflow.
     private static readonly TimeSpan _maxReplayTime = TimeSpan.FromDays(3650);
 
-    // Past this, a jump is reported unfinished; jumping again continues it. The catch-up only replays ticks after the
-    // nearest checkpoint, at most replay.checkpoint_interval (500 by default), so this matters for sparse checkpoints.
-    private static readonly TimeSpan _maxJumpCatchUp = TimeSpan.FromSeconds(2);
+    private sealed record RoundJump(int Index, string Clock, IConsoleShell? Shell);
+    private RoundJump? _pendingJump;
 
     private ReplayControlWidget? _roundTimeWidget;
     private Label? _roundTimeLabel;
@@ -79,67 +78,93 @@ public sealed partial class ReplayObserverSystem
     /// <summary>
     /// Jumps to a round time like "1:23:45", "23:45" or "45".
     /// </summary>
-    public bool TryJumpToRoundTime(string text, out string message)
+    public void JumpToRoundTime(string text, IConsoleShell? shell = null)
     {
-        if (_replayPlayback.Replay is not { } replay)
+        if (_replayPlayback.Replay is not { Count: > 0 } replay)
         {
-            message = Loc.GetString("replay-observer-jump-not-replay");
-            return false;
+            NotifyReplay(Loc.GetString("replay-observer-jump-not-replay"), shell, error: true);
+            return;
         }
 
         if (!TryParseRoundTime(text, out var roundTime))
         {
-            message = Loc.GetString("replay-observer-jump-invalid", ("time", text));
-            return false;
+            NotifyReplay(Loc.GetString("replay-observer-jump-invalid", ("time", text)), shell, error: true);
+            return;
         }
 
-        // The offset first, so a large start time is never added on its own.
-        var target = roundTime + (_roundStart - replay.StartTime);
-        if (target < TimeSpan.Zero)
-            target = TimeSpan.Zero;
-        else if (replay.Duration is { } duration && target > duration)
-            target = duration;
+        var offset = replay.StartTime - _roundStart;
+        var target = ReplayPosition(roundTime, offset, replay.Duration ?? replay.ReplayTime[^1]);
+        _replayPlayback.Playing = false;
+        _replayPlayback.ScrubbingTarget = null;
+        _pendingJump = new RoundJump(_replayPlayback.GetIndex(target), FormatRoundTime(target + offset), shell);
+    }
 
-        var shown = FormatRoundTime(target + (replay.StartTime - _roundStart));
-        var index = _replayPlayback.GetIndex(target);
+    // Positive offsets mean a recording started mid-round. Negative offsets include the lobby.
+    internal static TimeSpan ReplayPosition(TimeSpan roundTime, TimeSpan offset, TimeSpan duration)
+    {
+        var target = roundTime - offset;
+        if (target < TimeSpan.Zero || duration < TimeSpan.Zero)
+            return TimeSpan.Zero;
 
-        // Uncaught, a failed seek would abort the key press or click that started the jump partway through.
+        return target > duration ? duration : target;
+    }
+
+    private void CancelRoundJump() => _pendingJump = null;
+
+    // The engine limits each SetIndex call to replay.max_scrub_time. Keep the target ourselves because
+    // the replay widget clears ScrubbingTarget every frame and the engine would also advance it each tick.
+    private void UpdateRoundJump()
+    {
+        if (_pendingJump is not { } jump)
+            return;
+
+        _pendingJump = null;
+        if (_replayPlayback.Replay is not { } replay || _replayPlayback.Playing
+            || _replayPlayback.ScrubbingTarget != null || _roundTimeWidget?.TickSlider.Grabbed == true)
+            return;
+
+        var before = replay.CurrentIndex;
         try
         {
-            _replayPlayback.SetIndex(index);
-            FinishSeek();
+            _replayPlayback.SetIndex(jump.Index);
+            if (_replayPlayback.Replay != replay || _pendingJump != null)
+                return;
+
+            if (replay.CurrentIndex == jump.Index)
+            {
+                NotifyReplay(Loc.GetString("replay-observer-jump-done", ("time", jump.Clock)), jump.Shell);
+                return;
+            }
+
+            if (replay.CurrentIndex != before && _replayPlayback.ScrubbingTarget == jump.Index)
+            {
+                _pendingJump = jump;
+                return;
+            }
+
+            Log.Warning($"Replay seek to index {jump.Index} stopped at {replay.CurrentIndex}.");
         }
         catch (Exception e)
         {
-            Log.Error($"Replay jump to {target} failed: {e}");
+            Log.Error($"Replay seek to index {jump.Index} failed: {e}");
         }
-
-        if (replay.CurrentIndex != index)
+        finally
         {
-            Log.Warning($"Replay jump to {target} (index {index}) stopped at index {replay.CurrentIndex}.");
-            message = Loc.GetString("replay-observer-jump-failed", ("time", shown));
-            return false;
+            if (_replayPlayback.Replay == replay && _replayPlayback.ScrubbingTarget == jump.Index)
+                _replayPlayback.ScrubbingTarget = null;
         }
 
-        message = Loc.GetString("replay-observer-jump-done", ("time", shown));
-        return true;
+        NotifyReplay(Loc.GetString("replay-observer-jump-failed", ("time", jump.Clock)), jump.Shell, error: true);
     }
 
-    // SetIndex stops after replay.max_scrub_time and leaves the rest to ScrubbingTarget, which the engine's replay
-    // widget clears every frame, so a jump would stop near the checkpoint before its target.
-    private void FinishSeek()
+    private void NotifyReplay(string message, IConsoleShell? shell, bool error = false)
     {
-        var stopwatch = RStopwatch.StartNew();
-        while (stopwatch.Elapsed < _maxJumpCatchUp
-            && _replayPlayback.Replay is { } replay
-            && _replayPlayback.ScrubbingTarget is { } target
-            && replay.CurrentIndex < target)
-        {
-            var before = replay.CurrentIndex;
-            _replayPlayback.SetIndex(target);
-            if (replay.CurrentIndex == before)
-                return;
-        }
+        if (shell == null)
+            _popup.PopupCursor(message);
+        else if (error)
+            shell.WriteError(message);
+        else
+            shell.WriteLine(message);
     }
 
     private void UpdateRoundTimeWidget()
@@ -198,7 +223,8 @@ public sealed partial class ReplayObserverSystem
         _warpsButton.OnPressed += _ => OpenWarps();
         buttons.AddChild(_warpsButton);
         _summaryButton = new Button { Text = Loc.GetString("replay-observer-round-summary-button") };
-        _summaryButton.OnPressed += _ => OpenRoundSummaryOrNotify();
+        _summaryButton.OnPressed += _ => RequestRoundSummary();
+        _summaryButton.Disabled = _summaryIndex != null;
         buttons.AddChild(_summaryButton);
     }
 
@@ -223,16 +249,12 @@ public sealed partial class ReplayObserverSystem
         if (string.IsNullOrWhiteSpace(text))
             return;
 
-        TryJumpToRoundTime(text.Trim(), out var message);
-
-        // The jump can replace the observer, and a spectated mob isn't the observer.
-        _popup.PopupCursor(message);
-
+        JumpToRoundTime(text.Trim());
         _jumpEdit?.ReleaseKeyboardFocus();
     }
 
     // "h:mm:ss", "m:ss" or "s". TimeSpan.Parse would read "23:45" as hours and minutes.
-    private static bool TryParseRoundTime(string text, out TimeSpan time)
+    internal static bool TryParseRoundTime(string text, out TimeSpan time)
     {
         time = TimeSpan.Zero;
         var parts = text.Split(':', StringSplitOptions.None);
@@ -261,7 +283,7 @@ public sealed partial class ReplayObserverSystem
     }
 
     // Total hours, so replays past a day don't wrap back to 00.
-    private static string FormatRoundTime(TimeSpan time)
+    internal static string FormatRoundTime(TimeSpan time)
     {
         var duration = time.Duration();
         var text = $"{(long) duration.TotalHours:00}:{duration.ToString(RoundTimeFormat)}";

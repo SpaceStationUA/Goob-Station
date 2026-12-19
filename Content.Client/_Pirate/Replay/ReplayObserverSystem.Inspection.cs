@@ -3,6 +3,7 @@
 
 using System.Linq;
 using Content.Client._Pirate.Replay.UI;
+using Content.Client.Paper.UI;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
@@ -10,6 +11,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Paper;
 using Content.Shared.Verbs;
 using Robust.Shared.Utility;
 
@@ -24,6 +26,7 @@ public sealed partial class ReplayObserverSystem
 
     private readonly Dictionary<(EntityUid Target, Report Kind), ReplayInspectionWindow> _reports = new();
     private readonly List<(EntityUid Target, Report Kind)> _reportScratch = new();
+    private readonly Dictionary<EntityUid, PaperWindow> _papers = new();
     private float _reportRefresh;
     private int _lastReportIndex = -1;
 
@@ -67,9 +70,32 @@ public sealed partial class ReplayObserverSystem
         window.OpenCenteredLeft();
     }
 
+    private void ShowPaper(EntityUid target, PaperComponent paper)
+    {
+        if (_papers.TryGetValue(target, out var existing))
+        {
+            existing.MoveToFront();
+            return;
+        }
+
+        var window = new PaperWindow();
+        window.OnClose += () => _papers.Remove(target);
+        _papers.Add(target, window);
+        window.OpenReplayPaper(target, paper);
+    }
+
     private void UpdateReports(float frameTime)
     {
-        if (_reports.Count == 0 || _replayPlayback.Replay is not { } replay || _lastReportIndex == replay.CurrentIndex)
+        if (_reports.Count == 0 && _papers.Count == 0)
+            return;
+
+        if (!IsViewing())
+        {
+            CloseReports();
+            return;
+        }
+
+        if (_replayPlayback.Replay is not { } replay || _lastReportIndex == replay.CurrentIndex)
             return;
 
         _reportRefresh += frameTime;
@@ -78,6 +104,14 @@ public sealed partial class ReplayObserverSystem
 
         _lastReportIndex = replay.CurrentIndex;
         _reportRefresh = 0f;
+        foreach (var (target, paper) in _papers)
+        {
+            if (TryComp<PaperComponent>(target, out var component))
+                paper.RefreshReplayPaper(component);
+            else
+                paper.Close();
+        }
+
         _reportScratch.Clear();
         _reportScratch.AddRange(_reports.Keys);
         foreach (var key in _reportScratch)
@@ -99,6 +133,10 @@ public sealed partial class ReplayObserverSystem
             window.Close();
 
         _reports.Clear();
+        foreach (var paper in _papers.Values.ToArray())
+            paper.Close();
+
+        _papers.Clear();
         _lastReportIndex = -1;
         _reportRefresh = 0f;
     }

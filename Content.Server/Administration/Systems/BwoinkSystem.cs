@@ -727,10 +727,10 @@ namespace Content.Server.Administration.Systems
             if (_config.GetCVar(CCVars.AhelpAdminPrefix))
             {
                 if (bwoinkParams.SenderAdmin is not null && bwoinkParams.SenderAdmin.Title is not null)
-                    adminPrefix = $"[bold]\\[{bwoinkParams.SenderAdmin.Title}\\][/bold] ";
+                    adminPrefix = $"[bold]\\[{FormattedMessage.EscapeText(bwoinkParams.SenderAdmin.Title)}\\][/bold] ";
 
                 if (_config.GetCVar(GoobCVars.UseDiscordRoleName) && bwoinkParams.RoleName is not null)
-                    adminPrefix = $"[bold]\\[{bwoinkParams.RoleName}\\][/bold] ";
+                    adminPrefix = $"[bold]\\[{FormattedMessage.EscapeText(bwoinkParams.RoleName)}\\][/bold] ";
             }
 
             // If role color is enabled and exists, use it, otherwise use the discord reply color
@@ -811,7 +811,7 @@ namespace Content.Server.Administration.Systems
 
             if (_config.GetCVar(CCVars.AhelpAdminPrefixWebhook) && bwoinkParams.SenderAdmin is not null && bwoinkParams.SenderAdmin.Title is not null)
             {
-                adminPrefixWebhook = $"[bold]\\[{bwoinkParams.SenderAdmin.Title}\\][/bold] ";
+                adminPrefixWebhook = $"[bold]\\[{FormattedMessage.EscapeText(bwoinkParams.SenderAdmin.Title)}\\][/bold] ";
             }
 
             // Notify player
@@ -831,7 +831,7 @@ namespace Content.Server.Administration.Systems
                         else if (bwoinkParams.SenderAdmin is not null && bwoinkParams.SenderAdmin.HasFlag(AdminFlags.Adminhelp))
                             overrideMsgText = $"[color=red]{adminPrefixWebhook}{_overrideClientName}[/color]";
                         else
-                            overrideMsgText = $"{bwoinkParams.SenderName}"; // Not an admin, name is not overridden.
+                            overrideMsgText = senderName; // Not an admin, name is not overridden.
 
                         if (bwoinkParams.FromWebhook)
                             overrideMsgText = $"{_config.GetCVar(GoobCVars.DiscordReplyPrefix)}{overrideMsgText}";

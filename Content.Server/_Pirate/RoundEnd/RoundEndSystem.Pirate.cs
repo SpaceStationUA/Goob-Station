@@ -16,8 +16,15 @@ public sealed partial class RoundEndSystem
 {
     [Dependency] private readonly IVoteManager _vote = default!;
 
+    private int _evacuationVoteId;
+    private bool EvacuationVoteActive =>
+        _vote.TryGetVote(_evacuationVoteId, out var vote) && !vote.Finished;
+
     public void CallEvacuationVote()
     {
+        if (EvacuationVoteActive)
+            return;
+
         var options = new VoteOptions
         {
             Title = Loc.GetString("round-end-system-vote-title"),
@@ -29,6 +36,7 @@ public sealed partial class RoundEndSystem
         options.Options.Add((Loc.GetString("round-end-system-vote-continue"), false));
 
         var vote = _vote.CreateVote(options);
+        _evacuationVoteId = vote.Id;
 
         vote.OnFinished += (_, args) =>
         {
@@ -44,7 +52,7 @@ public sealed partial class RoundEndSystem
 
         var delay = GetShuttleVoteDelay();
         if (_gameTicker.RunLevel != GameRunLevel.InRound || delay <= TimeSpan.Zero ||
-            _shuttle.EmergencyShuttleArrived || ExpectedCountdownEnd != null)
+            _shuttle.EmergencyShuttleArrived || IsRoundEndRequested() || ExpectedCountdownEnd != null || EvacuationVoteActive)
             return Loc.GetString("pirate-admin-shift-unavailable");
 
         // Only the next vote or call moves. The existing reset restores the mode's normal delay.

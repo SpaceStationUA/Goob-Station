@@ -136,7 +136,6 @@ public sealed class AHelpUIController : UIController, IOnSystemChanged<BwoinkSys
 
     private void ReceivedBwoink(object? sender, SharedBwoinkSystem.BwoinkTextMessage message)
     {
-        Log.Info($"@{message.UserId}: {message.Text}");
         var localPlayer = _playerManager.LocalSession;
         if (localPlayer == null)
         {
@@ -359,6 +358,7 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
     public bool IsOpen => Window is { Disposed: false, IsOpen: true } || ClydeWindow is { IsDisposed: false };
     public bool EverOpened;
     public NetUserId? LastChannel { get; set; } // Pirate
+    private (bool PlaySound, bool AdminOnly) _lastOptions = (true, false); // Pirate
 
     public BwoinkWindow? Window;
     public WindowRoot? WindowRoot;
@@ -395,6 +395,7 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
             // but orphan panels first so -they- can get readded when the window is opened again
             if (Control != null)
             {
+                HideAllPanels(); // Pirate: retain the switches before discarding the control.
                 foreach (var (_, panel) in _activePanelMap)
                 {
                     panel.Orphan();
@@ -454,6 +455,7 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
 
         Window = new BwoinkWindow();
         Control = Window.Bwoink;
+        Control.MessageOptions = _lastOptions; // Pirate
         Window.OnClose += () => { OnClose?.Invoke(); };
         Window.OnOpen += () =>
         {
@@ -477,8 +479,16 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
 
     public void HideAllPanels()
     {
+        // Pirate: each draft keeps its own audience even if another channel changes the switches.
+        if (Control != null)
+            _lastOptions = Control.MessageOptions;
+
         foreach (var panel in _activePanelMap.Values)
         {
+            if (!panel.Visible)
+                continue;
+
+            panel.SaveDraftOptions(_lastOptions);
             panel.Visible = false;
         }
     }
@@ -490,9 +500,12 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
         if (_activePanelMap.TryGetValue(channelId, out var existingPanel))
             return existingPanel;
 
-        // Pirate: a detached control keeps its own sound and staff-only switches.
-        _activePanelMap[channelId] = existingPanel = new BwoinkPanel(text => SendMessageAction?.Invoke(channelId, text,
-            Control?.PlaySound.Pressed ?? true, Control?.AdminOnly.Pressed ?? false));
+        // Pirate: never default to sending a private draft to the player.
+        _activePanelMap[channelId] = existingPanel = new BwoinkPanel(text =>
+        {
+            if (Control is { Disposed: false } control)
+                SendMessageAction?.Invoke(channelId, text, control.PlaySound.Pressed, control.AdminOnly.Pressed);
+        });
         existingPanel.EnableAHelp(admin: true);
         existingPanel.InputTextChanged += text => InputTextChanged?.Invoke(channelId, text);
         existingPanel.Visible = false;

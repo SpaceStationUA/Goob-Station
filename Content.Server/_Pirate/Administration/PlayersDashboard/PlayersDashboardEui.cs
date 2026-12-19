@@ -9,6 +9,7 @@ using Content.Server.EUI;
 using Content.Server.GameTicking;
 using Content.Shared._Pirate.Administration.PlayersDashboard;
 using Content.Shared.Administration;
+using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Robust.Server.Player;
 using Robust.Shared.Enums;
@@ -72,7 +73,8 @@ public sealed class PlayersDashboardEui : BaseEui
 
             if (session.AttachedEntity is not { } uid)
             {
-                if (ticker.PlayerGameStatuses.ContainsKey(session.UserId))
+                if (ticker.PlayerGameStatuses.TryGetValue(session.UserId, out var status) &&
+                    status != PlayerGameStatus.JoinedGame)
                     state.Lobby++;
                 continue;
             }

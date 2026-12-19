@@ -139,6 +139,14 @@ public sealed partial class ReplayObserverSystem
         if (Observer is not { } observer || !Exists(target))
             return;
 
+        if (key is PaperComponent.PaperUiKey)
+        {
+            if (TryComp<PaperComponent>(target, out var paper))
+                ShowPaper(target, paper);
+
+            return;
+        }
+
         if (_ui.IsUiOpen(target, key, observer))
         {
             // Already open, possibly hidden behind a nested bag.
@@ -159,9 +167,6 @@ public sealed partial class ReplayObserverSystem
 
         if (key is StorageComponent.StorageUiKey)
             PrepareStorageView(target, observer);
-
-        if (key is PaperComponent.PaperUiKey && TryComp<PaperComponent>(target, out var paper))
-            _ui.SetUiState(target, key, new PaperComponent.PaperBoundUserInterfaceState(paper.Content, paper.StampedBy));
 
         ApplyLawState(target, key);
         ForceOpen(target, key, observer);

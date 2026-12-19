@@ -1,5 +1,7 @@
 replay-observer-warps-button = Переміститися
 replay-observer-round-summary-button = Підсумки зміни
+replay-observer-round-summary-search = Шукаю підсумки зміни в записі…
+replay-observer-round-summary-error = Не вдалося прочитати підсумки зміни. Подробиці в журналі клієнта.
 replay-observer-round-summary-missing = У цьому записі немає підсумків зміни.
 cmd-replay-round-summary-desc = Відкриває підсумки зміни з поточного запису.
 cmd-replay-round-summary-help = Використання: replay_round_summary

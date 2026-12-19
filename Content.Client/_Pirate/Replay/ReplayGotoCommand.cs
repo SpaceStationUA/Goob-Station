@@ -19,9 +19,6 @@ public sealed partial class ReplayGotoCommand : LocalizedEntityCommands
             return;
         }
 
-        if (_observer.TryJumpToRoundTime(args[0], out var message))
-            shell.WriteLine(message);
-        else
-            shell.WriteError(message);
+        _observer.JumpToRoundTime(args[0], shell);
     }
 }

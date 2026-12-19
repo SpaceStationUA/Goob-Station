@@ -332,6 +332,18 @@ namespace Content.Client.Administration.UI.Bwoink
             return sb.ToString();
         }
 
+        // Pirate: setting Pressed programmatically does not raise OnToggled.
+        internal (bool PlaySound, bool AdminOnly) MessageOptions
+        {
+            get => (PlaySound.Pressed, AdminOnly.Pressed);
+            set
+            {
+                PlaySound.Pressed = value.PlaySound;
+                AdminOnly.Pressed = value.AdminOnly;
+                PlaySound.Disabled = value.AdminOnly;
+            }
+        }
+
         private void SwitchToChannel(NetUserId? ch)
         {
             UpdateButtons();
@@ -340,6 +352,8 @@ namespace Content.Client.Administration.UI.Bwoink
             if (ch != null)
             {
                 var panel = AHelpHelper.EnsurePanel(ch.Value);
+                if (panel.DraftOptions is { } options)
+                    MessageOptions = options; // Pirate
                 panel.Visible = true;
             }
         }

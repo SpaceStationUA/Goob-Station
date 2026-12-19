@@ -64,8 +64,8 @@ public sealed class AdminLogsEui : BaseEui
 
         _adminManager.OnPermsChanged += OnPermsChanged;
 
-        var roundId = _filter.Round ?? CurrentRoundId;
-        await LoadFromDb(roundId);
+        var filter = _filter;
+        await LoadFromDb(filter.Round ?? CurrentRoundId, filter.CancellationToken); // Pirate
     }
 
     private void ClientBatchSizeChanged(int value)
@@ -115,8 +115,9 @@ public sealed class AdminLogsEui : BaseEui
                 _sawmill.Info($"Admin log request from admin with id {Player.UserId.UserId} and name {Player.Name}");
 
                 _logSendCancellation.Cancel();
+                _logSendCancellation.Dispose(); // Pirate
                 _logSendCancellation = new CancellationTokenSource();
-                _filter = new LogFilter
+                var filter = new LogFilter
                 {
                     CancellationToken = _logSendCancellation.Token,
                     Round = request.RoundId,
@@ -133,13 +134,16 @@ public sealed class AdminLogsEui : BaseEui
                     Limit = _clientBatchSize
                 };
 
-                var roundId = _filter.Round ??= CurrentRoundId;
-                await LoadFromDb(roundId);
+                // Pirate: only this request may publish its round and begin a new batch.
+                _filter = filter;
+                var roundId = filter.Round ??= CurrentRoundId;
+                await LoadFromDb(roundId, filter.CancellationToken);
 
-                SendLogs(true, _filter);
+                if (!filter.CancellationToken.IsCancellationRequested)
+                    SendLogs(true, filter);
                 break;
             }
-            case NextLogsRequest:
+            case NextLogsRequest when !_isLoading && _filter.Round != null:
             {
                 _sawmill.Info($"Admin log next batch request from admin with id {Player.UserId.UserId} and name {Player.Name}");
 
@@ -219,7 +223,7 @@ public sealed class AdminLogsEui : BaseEui
         _logSendCancellation.Dispose();
     }
 
-    private async Task LoadFromDb(int roundId)
+    private async Task LoadFromDb(int roundId, CancellationToken cancellationToken)
     {
         _isLoading = true;
         StateDirty();
@@ -227,6 +231,10 @@ public sealed class AdminLogsEui : BaseEui
         var round = _adminLogs.Round(roundId);
         var count = _adminLogs.CountLogs(roundId);
         await Task.WhenAll(round, count);
+
+        // Pirate: the EUI may have closed or switched rounds while the reads ran.
+        if (cancellationToken.IsCancellationRequested)
+            return;
 
         var players = (await round).Players
             .ToDictionary(player => player.UserId, player => player.LastSeenUserName);

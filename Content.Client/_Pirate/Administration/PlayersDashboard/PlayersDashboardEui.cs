@@ -12,7 +12,11 @@ namespace Content.Client._Pirate.Administration.PlayersDashboard;
 [UsedImplicitly]
 public sealed class PlayersDashboardEui : BaseEui
 {
-    private readonly DefaultWindow _window = new() { Title = Loc.GetString("pirate-admin-dashboard") };
+    private readonly DefaultWindow _window = new()
+    {
+        Title = Loc.GetString("pirate-admin-dashboard"),
+        MinSize = new(310, 270),
+    };
     private readonly Label _counts = new() { Margin = new Thickness(12) };
 
     public PlayersDashboardEui()

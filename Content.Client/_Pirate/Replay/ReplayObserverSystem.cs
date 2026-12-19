@@ -47,6 +47,8 @@ public sealed partial class ReplayObserverSystem : EntitySystem
 
         _replayPlayback.ReplayPlaybackStarted += OnPlaybackStarted;
         _replayPlayback.ReplayPlaybackStopped += OnPlaybackStopped;
+        _replayPlayback.BeforeSetTick += BeforeSeek;
+        _replayPlayback.ReplayUnpaused += CancelRoundJump;
         InitializeRoundSummary();
         InitializeViewer();
     }
@@ -55,6 +57,8 @@ public sealed partial class ReplayObserverSystem : EntitySystem
     {
         _replayPlayback.ReplayPlaybackStarted -= OnPlaybackStarted;
         _replayPlayback.ReplayPlaybackStopped -= OnPlaybackStopped;
+        _replayPlayback.BeforeSetTick -= BeforeSeek;
+        _replayPlayback.ReplayUnpaused -= CancelRoundJump;
         ShutdownRoundSummary();
         ShutdownViewer();
         OnPlaybackStopped();
@@ -66,8 +70,16 @@ public sealed partial class ReplayObserverSystem : EntitySystem
         InitializeSeekBar();
     }
 
+    private void BeforeSeek()
+    {
+        CancelRoundJump();
+        // Entity IDs and the list of connected players may change at the next checkpoint.
+        _warpWindow?.Close();
+    }
+
     private void OnPlaybackStopped()
     {
+        CancelRoundJump();
         ShutdownSeekBar();
         _releasedSeekBar = null;
         DetachRoundTimeControls();
@@ -86,6 +98,11 @@ public sealed partial class ReplayObserverSystem : EntitySystem
             return;
 
         UpdateSeekBar();
+        if (_pendingJump != null)
+            UpdateRoundJump();
+        else if (_summaryIndex != null)
+            UpdateRoundSummarySearch();
+
         UpdateRoundTimeWidget();
         UpdateReports(frameTime);
     }

@@ -540,9 +540,12 @@ namespace Content.Client.Paper.UI
         #region Pirate: paper drawings
         private void UpdateDrawingPreview()
         {
-            if (_paperEntity is not { } paper
-                || !_entityManager.TryGetComponent<PaintSurfaceComponent>(paper, out var surface)
-                || surface.Image is not { } image)
+            // Pirate: a replay viewer can turn to a different leaf without changing the recorded surface.
+            var image = _replayPageDrawing;
+            if (_paperEntity is { } paper && _entityManager.TryGetComponent<PaintSurfaceComponent>(paper, out var surface))
+                image = surface.Image;
+
+            if (image == null)
             {
                 _drawingImage = null;
                 _hasDrawing = false;
@@ -591,7 +594,6 @@ namespace Content.Client.Paper.UI
                 texture.SetSubImage(Vector2i.Zero, image.Size, new ReadOnlySpan<Rgba32>(_drawingBuffer));
                 DrawingPreview.Texture = texture;
                 UpdateDrawingLayout();
-                PaperContent.OnResized += UpdateDrawingLayout; // Pirate: paper drawings
             }
 
             DrawingPreview.Visible = _hasDrawing;

@@ -6,6 +6,7 @@ using Content.Shared.GameTicking;
 using Robust.Client.UserInterface;
 using Robust.Shared.Console;
 using Robust.Shared.Serialization.Markdown.Mapping;
+using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.Replay;
 
@@ -19,6 +20,11 @@ public sealed partial class ReplayObserverSystem
     // The summary is sent a few minutes before the recording ends; this bounds how far back we load.
     private static readonly TimeSpan RoundEndSearchWindow = TimeSpan.FromMinutes(20);
 
+    private static readonly TimeSpan SummaryFrameBudget = TimeSpan.FromMilliseconds(2);
+
+    private int? _summaryIndex;
+    private TimeSpan _summaryCutoff;
+    private IConsoleShell? _summaryShell;
     private bool _roundEndSearched;
     private RoundEndMessageEvent? _roundEnd;
 
@@ -36,8 +42,7 @@ public sealed partial class ReplayObserverSystem
 
     private void OnRoundSummaryPlaybackStarted(MappingDataNode yamlMappingNode, List<object> objects)
     {
-        _roundEndSearched = false;
-        _roundEnd = null;
+        ResetSummarySearch();
 
         _conHost.RegisterCommand(RoundSummaryCommand,
             Loc.GetString("cmd-replay-round-summary-desc"),
@@ -48,59 +53,106 @@ public sealed partial class ReplayObserverSystem
     private void OnRoundSummaryPlaybackStopped()
     {
         _conHost.UnregisterCommand(RoundSummaryCommand);
+        ResetSummarySearch();
+    }
+
+    private void ResetSummarySearch()
+    {
+        _summaryIndex = null;
+        _summaryShell = null;
         _roundEndSearched = false;
         _roundEnd = null;
     }
 
     private void RoundSummaryCommandCallback(IConsoleShell shell, string argStr, string[] args)
     {
-        if (!TryOpenRoundSummary())
-            shell.WriteError(Loc.GetString("replay-observer-round-summary-missing"));
+        RequestRoundSummary(shell);
     }
 
-    public void OpenRoundSummaryOrNotify()
+    private void RequestRoundSummary(IConsoleShell? shell = null)
     {
-        if (TryOpenRoundSummary())
+        if (_roundEndSearched || _replayPlayback.Replay is not { Count: > 0 } replay)
+        {
+            ShowRoundSummary(shell);
+            return;
+        }
+
+        if (_summaryIndex == null)
+        {
+            _summaryIndex = replay.Count - 1;
+            _summaryCutoff = replay.ReplayTime[^1] - RoundEndSearchWindow;
+            _summaryShell = shell;
+            if (_summaryButton != null)
+                _summaryButton.Disabled = true;
+        }
+
+        NotifyReplay(Loc.GetString("replay-observer-round-summary-search"), shell);
+    }
+
+    // GetMessages can synchronously load a whole compressed block. Yield after a slow block
+    // and cap the number of cached ticks per frame. Keep both hits and misses until the replay stops.
+    private void UpdateRoundSummarySearch()
+    {
+        if (_summaryIndex is not { } index || _replayPlayback.Replay is not { } replay)
             return;
 
-        if (_player.LocalEntity is { } ent)
-            _popup.PopupEntity(Loc.GetString("replay-observer-round-summary-missing"), ent);
+        var watch = RStopwatch.StartNew();
+        try
+        {
+            for (var count = 0; index >= 0 && replay.ReplayTime[index] >= _summaryCutoff; count++, index--)
+            {
+                if (count >= 256 || count > 0 && watch.Elapsed >= SummaryFrameBudget)
+                {
+                    _summaryIndex = index;
+                    return;
+                }
+
+                foreach (var message in replay.GetMessages(index).Messages)
+                {
+                    if (message is RoundEndMessageEvent roundEnd)
+                    {
+                        _roundEnd = roundEnd;
+                        break;
+                    }
+                }
+
+                if (_roundEnd != null)
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Could not read replay messages at index {index}: {e}");
+            NotifyReplay(Loc.GetString("replay-observer-round-summary-error"), _summaryShell, error: true);
+            FinishSummarySearch();
+            return;
+        }
+
+        _roundEndSearched = true;
+        var shell = _summaryShell;
+        FinishSummarySearch();
+        ShowRoundSummary(shell);
     }
 
-    public bool TryOpenRoundSummary()
+    private void FinishSummarySearch()
     {
-        if (FindRoundEnd() is not { } roundEnd)
-            return false;
+        _summaryIndex = null;
+        _summaryShell = null;
+        if (_summaryButton != null)
+            _summaryButton.Disabled = false;
+    }
+
+    private void ShowRoundSummary(IConsoleShell? shell)
+    {
+        if (_roundEnd == null)
+        {
+            NotifyReplay(Loc.GetString("replay-observer-round-summary-missing"), shell, error: true);
+            return;
+        }
 
         // The controller won't re-open a window for a round it has already shown.
         var controller = _uiManager.GetUIController<RoundEndSummaryUIController>();
         controller.CloseReplaySummary();
-        controller.OpenRoundEndSummaryWindow(roundEnd);
-        return true;
-    }
-
-    private RoundEndMessageEvent? FindRoundEnd()
-    {
-        if (_roundEndSearched)
-            return _roundEnd;
-
-        _roundEndSearched = true;
-
-        if (_replayPlayback.Replay is not { Count: > 0 } replay)
-            return null;
-
-        var last = replay.Count - 1;
-        var cutoff = replay.ReplayTime[last] - RoundEndSearchWindow;
-
-        for (var i = last; i >= 0 && replay.ReplayTime[i] >= cutoff; i--)
-        {
-            foreach (var message in replay.GetMessages(i).Messages)
-            {
-                if (message is RoundEndMessageEvent roundEnd)
-                    return _roundEnd = roundEnd;
-            }
-        }
-
-        return null;
+        controller.OpenRoundEndSummaryWindow(_roundEnd);
     }
 }

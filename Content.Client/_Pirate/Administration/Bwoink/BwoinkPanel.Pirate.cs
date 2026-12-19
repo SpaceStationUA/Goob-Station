@@ -19,6 +19,13 @@ public sealed partial class BwoinkPanel
     private readonly List<(FormattedMessage Message, string PlainText)> _messages = new();
     private string _filter = string.Empty;
 
+    internal (bool PlaySound, bool AdminOnly)? DraftOptions { get; private set; }
+
+    internal void SaveDraftOptions((bool PlaySound, bool AdminOnly) options)
+    {
+        DraftOptions = string.IsNullOrWhiteSpace(SenderLineEdit.Text) ? null : options;
+    }
+
     public AHelpCategory? LastCategory { get; private set; }
     public AHelpCategory SelectedCategory => (AHelpCategory) CategorySelection.SelectedId;
 
