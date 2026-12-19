@@ -168,7 +168,7 @@ public sealed partial class StationRadioLiveSystem : EntitySystem
 
     private void OnNotes(InstrumentMidiEventEvent msg)
     {
-        if (!msg.OnAir || msg.MidiEvent.Length is 0 or > 60)
+        if (msg.RadioMutedChannels is not { } muted || msg.MidiEvent.Length is 0 or > 60)
             return;
 
         if (!Tune(msg.Uid))
@@ -182,13 +182,23 @@ public sealed partial class StationRadioLiveSystem : EntitySystem
         _expires = _timing.RealTime + TimeSpan.FromSeconds(8);
         foreach (var note in msg.MidiEvent)
         {
-            if (IsRelayNote(note))
+            if (IsRelayNote(note, muted))
                 _renderer!.SendMidiEvent(note, false);
         }
     }
 
-    public static bool IsRelayNote(RobustMidiEvent note) =>
-        note.Data1 <= 127 && note.Data2 <= 127 &&
-        (note.MidiCommand is RobustMidiCommand.NoteOn or RobustMidiCommand.NoteOff or RobustMidiCommand.ProgramChange ||
-         note.MidiCommand == RobustMidiCommand.SystemMessage && note.Control == 0x0B);
+    public static bool IsRelayNote(RobustMidiEvent note, ushort muted = 0)
+    {
+        if (note.Data1 > 127 || note.Data2 > 127)
+            return false;
+
+        return note.MidiCommand switch
+        {
+            // A zero-velocity note-on releases a key, including on channels just muted.
+            RobustMidiCommand.NoteOn => note.Velocity == 0 || (muted & (1 << note.Channel)) == 0,
+            RobustMidiCommand.NoteOff or RobustMidiCommand.ProgramChange => true,
+            RobustMidiCommand.SystemMessage => note.Control == 0x0B,
+            _ => false,
+        };
+    }
 }

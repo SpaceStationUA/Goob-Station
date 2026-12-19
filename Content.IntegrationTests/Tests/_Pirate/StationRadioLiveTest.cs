@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Collections;
 using System.Numerics;
 using Content.Server._Pirate.StationRadio.Systems;
 using Content.Server.Instruments;
@@ -7,6 +8,7 @@ using Content.Shared._Pirate.StationRadio;
 using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Instruments;
 using Robust.Shared.Audio.Midi;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -38,6 +40,23 @@ public sealed class StationRadioLiveTest
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(0, 128, 10, 0)), Is.False);
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(0, 42, 255, 0)), Is.False);
         Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.ControlChange(0, 11, 127, 0)), Is.False);
+    }
+
+    [Test]
+    public void MutedChannelsStopHeldNotesWithoutBlockingOtherVoices()
+    {
+        var channels = new BitArray(RobustMidiEvent.MaxChannels);
+        channels[0] = channels[15] = true;
+        var muted = InstrumentSystem.GetChannelMask(channels);
+        Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(0, 60, 100, 0), muted), Is.False);
+        Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(15, 60, 100, 0), muted), Is.False);
+        Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(1, 60, 100, 0), muted), Is.True);
+        Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(0, 60, 0, 0), muted), Is.True);
+        Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOff(0, 60, 0), muted), Is.True);
+        Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.AllNotesOff(15, 0), muted), Is.True);
+        channels[15] = false;
+        Assert.That(ClientLive.IsRelayNote(RobustMidiEvent.NoteOn(15, 60, 100, 0),
+            InstrumentSystem.GetChannelMask(channels)), Is.True);
     }
 
     [Test]
@@ -116,6 +135,15 @@ public sealed class StationRadioLiveTest
             batch = new InstrumentRadioBatch(actor, 5);
             em.EventBus.RaiseLocalEvent(instrument, ref batch);
             Assert.That(batch.Accepted, Is.True);
+
+            var instruments = server.System<InstrumentSystem>();
+            Entity<InstrumentComponent> entity = (instrument, em.GetComponent<InstrumentComponent>(instrument));
+            instruments.Clean(instrument, entity.Comp);
+            var release = new InstrumentMidiEventEvent(em.GetNetEntity(instrument), [RobustMidiEvent.AllNotesOff(0, 0)]);
+            instruments.AnnotateRadioBatch(entity, actor, release);
+            Assert.That(release.RadioMutedChannels, Is.EqualTo(0));
+            instruments.AnnotateRadioBatch(entity, speaker, release);
+            Assert.That(release.RadioMutedChannels, Is.Null);
 
             var radio = server.System<StationRadioReceiverSystem>();
             transmitter.LiveGain = 0.5f;
