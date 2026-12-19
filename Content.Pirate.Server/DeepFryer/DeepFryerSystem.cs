@@ -42,8 +42,12 @@ public sealed partial class DeepFryerSystem : SharedDeepFryerSystem
         var query = EntityQueryEnumerator<ActiveDeepFryerComponent, DeepFryerComponent, EntityStorageComponent>();
         while (query.MoveNext(out var uid, out _, out var comp, out var storage))
         {
-            if (storage.Open || !_solution.TryGetSolution(uid, comp.FryerSolutionContainer, out var bath, out _))
+            if (storage.Open || !_solution.TryGetSolution(uid, comp.FryerSolutionContainer, out var bath, out var liquid)
+                || liquid.Volume <= 0)
+            {
+                Deactivate((uid, comp));
                 continue;
+            }
 
             _solution.AddThermalEnergyClamped(bath.Value, comp.HeatToAddToSolution * frameTime, 293f, comp.MaxHeat);
             if (storage.Contents.ContainedEntities.Count == 0)
@@ -51,9 +55,10 @@ public sealed partial class DeepFryerSystem : SharedDeepFryerSystem
 
             // Pirate: only process entities that are still in this fryer. The door can be
             // opened, or contents removed by other systems, before a cycle completes.
-            foreach (var item in storage.Contents.ContainedEntities)
+            foreach (var item in storage.Contents.ContainedEntities.ToArray())
             {
-                if (HasComp<DamageableComponent>(item) && !HasComp<DeepFryerImmuneComponent>(item))
+                if (HasComp<DamageableComponent>(item) && !HasComp<DeepFryerImmuneComponent>(item)
+                    && (HasComp<BodyComponent>(item) || CanFry(item)))
                     _damageable.TryChangeDamage(item, new DamageSpecifier(_prototypes.Index(Heat), comp.HeatDamage * frameTime));
             }
 

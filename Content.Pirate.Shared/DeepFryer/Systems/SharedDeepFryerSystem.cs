@@ -121,7 +121,7 @@ public abstract partial class SharedDeepFryerSystem : EntitySystem
         }
     }
 
-    private void Deactivate(Entity<DeepFryerComponent> ent)
+    protected void Deactivate(Entity<DeepFryerComponent> ent)
     {
         ent.Comp.LastUser = null;
 

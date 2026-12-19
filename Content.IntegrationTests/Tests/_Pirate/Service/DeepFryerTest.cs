@@ -111,4 +111,32 @@ public sealed class DeepFryerTest
         });
         await pair.CleanReturnAsync();
     }
+
+    [Test]
+    public async Task DrainingTheClosedFryerStopsTheCycle()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        await server.WaitAssertion(() =>
+        {
+            var uid = em.SpawnEntity("KitchenDeepFryer", map.GridCoords);
+            var storage = server.System<SharedEntityStorageSystem>();
+            var solutions = server.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(uid, "fryer", out var bath), Is.True);
+            Assert.That(solutions.TryAddSolution(bath!.Value, new Solution("Cornoil", 120)), Is.True);
+            em.GetComponent<ApcPowerReceiverComponent>(uid).Powered = true;
+            Assert.That(storage.TryCloseStorage(uid), Is.True);
+            var potato = em.SpawnEntity("FoodPotato", map.GridCoords);
+            Assert.That(storage.Insert(potato, uid), Is.True);
+            solutions.RemoveAllSolution(bath.Value);
+            em.GetComponent<DeepFryerComponent>(uid).FryFinishTime = TimeSpan.Zero;
+            server.System<DeepFryerSystem>().Update(0);
+            Assert.That(em.HasComponent<ActiveDeepFryerComponent>(uid), Is.False);
+            Assert.That(em.HasComponent<DeepFriedComponent>(potato), Is.False);
+            Assert.That(em.IsQueuedForDeletion(potato), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
 }
