@@ -18,6 +18,10 @@ namespace Content.Server.Body.Components
         [DataField]
         public float BreathVolume = Atmospherics.BreathVolume;
 
+        // Pirate: one full breathing cycle after successful CPR.
+        [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+        public TimeSpan AssistedUntil;
+
         /// <summary>
         ///     How much of the gas we inhale is metabolized? Value range is (0, 1]
         /// </summary>

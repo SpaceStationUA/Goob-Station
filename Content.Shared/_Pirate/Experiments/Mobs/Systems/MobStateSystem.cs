@@ -23,6 +23,13 @@ public partial class MobStateSystem : EntitySystem
     {
         SubscribeLocalEvent<MobStateComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshMovementSpeed);
         SubscribeLocalEvent<MobStateComponent, StandUpAttemptEvent>(StandUpAttemptEvent);
+        SubscribeLocalEvent<MobStateComponent, AttemptStopPullingEvent>(OnSoftCriticalPull);
+    }
+
+    private void OnSoftCriticalPull(Entity<MobStateComponent> ent, ref AttemptStopPullingEvent args)
+    {
+        if (args.User == ent.Owner && IsSoftCritical(ent))
+            args.Cancelled = true;
     }
 
     /// <summary>
