@@ -1,0 +1,229 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from impstation/imp-station-14 #3992, #4392, #4444 (69675da37c).
+
+- type: entity
+  parent: BaseGameRule
+  id: ButlerSpawn
+  components:
+  - type: GameRule
+    chaosScore: 10
+  - type: StationEvent
+    weight: 1.5
+    reoccurrenceDelay: 5
+    minimumPlayers: 15
+    earliestStart: 25
+    occursDuringRoundEnd: false
+    duration: null
+    eventType: Chaotic
+  - type: VentSpawnRule # Pirate equivalent of the donor's midround spawn fallback.
+  - type: AntagLoadProfileRule
+  - type: AntagObjectives
+    objectives:
+    - ButlerServeObjective
+    - ButlerDieObjective
+  - type: AntagSelection
+    selectionTime: PostPlayerSpawn
+    agentName: ghost-role-information-butler-name
+    definitions:
+    - spawnerPrototype: SpawnPointGhostButler
+      min: 1
+      max: 1
+      pickPlayer: false
+      startingGear: ButlerGear
+      roleLoadout:
+      - RoleSurvivalStandard
+      components:
+      - type: RandomHumanoidAppearance
+      - type: WieldingBlocker
+      - type: NpcFactionMember
+        factions:
+        - Passive
+      mindRoles:
+      - MindRoleButler
+  - type: Tag
+    tags:
+    - MidroundAntag
+
+- type: antag
+  id: Butler
+  name: ghost-role-information-butler-name
+  antagonist: false
+  setPreference: false
+  objective: roles-antag-butler-objective
+
+- type: entity
+  parent: BaseMindRole
+  id: MindRoleButler
+  name: Butler Role
+  components:
+  - type: MindRole
+    antag: true
+    antagPrototype: Butler
+    roleType: Familiar
+  - type: ButlerRole
+
+- type: entity
+  categories: [ HideSpawnMenu, Spawner ]
+  parent: BaseAntagSpawner
+  id: SpawnPointGhostButler
+  components:
+  - type: GhostRole
+    name: ghost-role-information-butler-name
+    description: ghost-role-information-butler-description
+    rules: ghost-role-information-butler-rules
+    mindRoles:
+    - MindRoleButler
+  - type: Sprite
+    layers:
+    - sprite: Markers/jobs.rsi
+      state: green
+    - sprite: Mobs/Aliens/paradox_clone.rsi
+      state: preview
+
+- type: startingGear
+  id: ButlerGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitBartender
+    head: ClothingHeadHatTophat
+    back: ClothingBackpack
+    eyes: ClothingEyesMonocle
+    outerClothing: ClothingOuterApronCuteBar
+    shoes: ClothingShoesBootsLaceup
+    gloves: ClothingHandsGlovesColorWhite
+    id: ServiceWorkerPDA
+    ears: ClothingHeadsetService
+    belt: ClothingBeltChefFilled
+    pocket1: RagItem
+    pocket2: HandLabeler
+  inhand:
+  - DrinkTeapot
+  - DrinkTeacupEmpty
+
+- type: entity
+  parent: ClothingEyesBase
+  id: ClothingEyesMonocle
+  name: monocle
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Eyes/Glasses/monocle.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Eyes/Glasses/monocle.rsi
+
+- type: entity
+  abstract: true
+  parent: BaseObjective
+  id: BaseButlerObjective
+  components:
+  - type: Objective
+    difficulty: 1.5
+    issuer: objective-issuer-butler
+  - type: RoleRequirement
+    roles:
+    - ButlerRole
+
+- type: entity
+  parent: BaseButlerObjective
+  id: ButlerServeObjective
+  components:
+  - type: Objective
+    icon:
+      sprite: Objects/Consumable/Drinks/teapot.rsi
+      state: icon
+  - type: TargetObjective
+    title: objective-condition-butler-serve
+  - type: PickRandomPerson
+    filters:
+    - !type:ConnectedMindFilter
+  - type: ButlerCondition
+  - type: KeepAliveCondition
+
+- type: entity
+  parent: BaseButlerObjective
+  id: ButlerDieObjective
+  name: Die a Butler Death.
+  components:
+  - type: Objective
+    icon:
+      sprite: Mobs/Ghosts/ghost_human.rsi
+      state: icon
+  - type: DieCondition
+
+- type: entity
+  parent: BoxCardboard
+  id: BoxButler
+  name: butler care package
+  components:
+  - type: Item
+    size: Normal
+    shape:
+    - 0,0,1,1
+  - type: Sprite
+    sprite: _Pirate/Objects/Storage/ButlerBox.rsi
+    layers:
+    - state: box_butler
+    - state: goldentoiletsir
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,1,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: RemoteSignallerButler
+        - id: PaperMailButlerExplanation
+        - !type:GroupSelector
+          children:
+          - id: FoodBakedCookie
+          - id: FoodBakedCookieOatmeal
+          - id: FoodBakedCookieSugar
+
+- type: entity
+  parent: Paper
+  id: PaperMailButlerExplanation
+  name: letter from the Sirs Collective
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Paper
+    content: pirate-butler-letter
+
+- type: entity
+  parent: BaseItem
+  id: RemoteSignallerButler
+  name: butler detonation device
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Devices/butlersignaller.rsi
+    state: icon
+  - type: Item
+    size: Small
+    sprite: _Pirate/Objects/Devices/butlersignaller.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      right:
+      - state: inhand-right
+  - type: ButlerRemote
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: ButlerBombImplant
+  name: butler bomb implant
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SubdermalImplant
+    permanent: true
+  - type: Explosive
+    explosionType: ButlerFarewell
+    maxIntensity: 30
+    intensitySlope: 5
+    totalIntensity: 20
+    canCreateVacuum: false
+
+# Pirate: the butler dies directly. The blast must spare the employer and the station.
+- type: explosion
+  id: ButlerFarewell
+  damagePerIntensity:
+    types: {}
+  tileBreakChance: [0]
+  tileBreakIntensity: [0]
