@@ -46,6 +46,8 @@ public sealed class CrewChoiceSystem : EntitySystem
         return true;
     }
 
+    internal CrewChoiceEui? GetOffer(EntityUid body) => _pending.GetValueOrDefault(body);
+
     internal void Select(CrewChoiceEui ui, int index)
     {
         if (_pending.GetValueOrDefault(ui.Body) != ui || ui.Player.AttachedEntity != ui.Body ||
