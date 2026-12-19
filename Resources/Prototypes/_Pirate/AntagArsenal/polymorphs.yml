@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from ProjectOmu/OmuStation @ b0959f79882b42509fb0ea5241d6e200c91b463c
+
+- type: polymorph
+  id: LizardPlushieMagicMorph
+  configuration:
+    entity: PlushieLizard
+    transferName: true
+    transferDamage: false
+    inventory: None
+    duration: 5
+    cooldown: 15 # Pirate: immunity begins on reverting.
+    attachToGridOrMap: true # Pirate: do not insert a restored body into the toy's container.
+    revertOnDelete: true
+    revertOnEat: true
+    allowMovement: false
+    forced: true
+    revertOnCrit: true
+    revertOnDeath: true
