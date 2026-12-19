@@ -25,16 +25,16 @@ public sealed partial class StationRadioInputComponent : Component
     public int Sent;
 }
 
-public sealed class StationRadioLiveSystem : EntitySystem
+public sealed partial class StationRadioLiveSystem : EntitySystem
 {
-    [Dependency] private readonly StationRadioReceiverSystem _radio = default!;
-    [Dependency] private readonly InstrumentSystem _instruments = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
-    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private StationRadioReceiverSystem _radio = default!;
+    [Dependency] private InstrumentSystem _instruments = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedPowerReceiverSystem _power = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
 
     private TimeSpan _nextScan;
 

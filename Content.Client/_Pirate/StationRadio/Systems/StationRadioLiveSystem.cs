@@ -19,14 +19,14 @@ namespace Content.Client._Pirate.StationRadio.Systems;
 /// Use one positional synthesizer for the closest audible radio, even when a receiver
 /// and its projection are both visible. The actual instrument may be outside PVS.
 /// </summary>
-public sealed class StationRadioLiveSystem : EntitySystem
+public sealed partial class StationRadioLiveSystem : EntitySystem
 {
-    [Dependency] private readonly IMidiManager _midi = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly AudioSystem _audio = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IMidiManager _midi = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private SharedPowerReceiverSystem _power = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private IMidiRenderer? _renderer;
     private StationRadioLiveTrack? _current;

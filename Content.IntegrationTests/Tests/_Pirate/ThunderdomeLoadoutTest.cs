@@ -143,7 +143,7 @@ public sealed class ThunderdomeLoadoutTest
             var hits = 0;
             while (ids.MoveNext(out var uid, out _, out var damageable))
             {
-                var hit = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Piercing"), 20);
+                var hit = new DamageSpecifier(server.ProtoMan.Index(new ProtoId<DamageTypePrototype>("Piercing")), 20);
                 server.System<DamageableSystem>().ChangeDamage(uid, hit, origin: user);
                 var armored = em.GetComponent<MetaDataComponent>(uid).EntityPrototype!.ID == "ThunderdomeArmoredDummy";
                 Assert.That(damageable.TotalDamage.Float(), Is.EqualTo(armored ? 11f : 20f).Within(0.1));

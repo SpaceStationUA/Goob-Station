@@ -32,13 +32,13 @@ public sealed class AwayCommand : LocalizedEntityCommands
     }
 }
 
-public sealed class AwaySystem : EntitySystem
+public sealed partial class AwaySystem : EntitySystem
 {
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly ActionBlockerSystem _blocker = default!;
-    [Dependency] private readonly MobStateSystem _mob = default!;
-    [Dependency] private readonly SleepingSystem _sleep = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private MobStateSystem _mob = default!;
+    [Dependency] private SleepingSystem _sleep = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private static readonly int[] Durations = [2, 5, 10];
 

@@ -7,9 +7,9 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client._Pirate.Away;
 
-public sealed class AwayIconSystem : EntitySystem
+public sealed partial class AwayIconSystem : EntitySystem
 {
-    [Dependency] private readonly IPrototypeManager _prototypes = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
 
     public override void Initialize()
     {
@@ -19,6 +19,6 @@ public sealed class AwayIconSystem : EntitySystem
 
     private void OnIcons(Entity<AwayComponent> ent, ref GetStatusIconsEvent args)
     {
-        args.StatusIcons.Add(_prototypes.Index<SsdIconPrototype>("PirateAwayClock"));
+        args.StatusIcons.Add(_prototypes.Index(new ProtoId<SsdIconPrototype>("PirateAwayClock")));
     }
 }
