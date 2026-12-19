@@ -32,13 +32,15 @@ public sealed class CargoPackingErrorRule : StationEventSystem<CargoPackingError
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<EntityStorageComponent, CargoDeliveryEvent>(OnDelivery);
+        // Storage already handles this event for tamper seals.
+        SubscribeLocalEvent<MetaDataComponent, CargoDeliveryEvent>(OnDelivery);
         SubscribeLocalEvent<CargoPackingErrorComponent, StorageAfterOpenEvent>(OnOpen);
     }
 
-    private void OnDelivery(Entity<EntityStorageComponent> crate, ref CargoDeliveryEvent args)
+    private void OnDelivery(Entity<MetaDataComponent> crate, ref CargoDeliveryEvent args)
     {
-        if (crate.Comp.Open || args.Order.Account == "Medical" || HasComp<CargoPackingErrorComponent>(crate))
+        if (args.Order.Account == "Medical" || !TryComp<EntityStorageComponent>(crate, out var storage) ||
+            storage.Open || HasComp<CargoPackingErrorComponent>(crate))
             return;
 
         var rules = EntityQueryEnumerator<CargoPackingErrorRuleComponent, GameRuleComponent>();
