@@ -23,7 +23,12 @@ public sealed partial class AdminLogsControl : Control
 
     private readonly Comparer<AdminLogPlayerButton> _adminLogPlayerButtonComparer =
         Comparer<AdminLogPlayerButton>.Create((a, b) =>
-            string.Compare(a.Text, b.Text, StringComparison.Ordinal));
+        {
+            var result = string.Compare(a.Text, b.Text, StringComparison.Ordinal);
+            return result != 0 ? result : a.Id.CompareTo(b.Id); // Pirate: historical names need not be unique.
+        });
+
+    internal bool AllPlayersSelected { get; private set; } = true; // Pirate: distinct from explicit UUIDs.
 
     public AdminLogsControl()
     {
@@ -153,6 +158,7 @@ public sealed partial class AdminLogsControl : Control
 
     private void SelectAllPlayers(ButtonEventArgs args)
     {
+        AllPlayersSelected = true; // Pirate
         SelectedPlayers.Clear();
 
         foreach (var control in PlayersContainer.Children)
@@ -171,6 +177,7 @@ public sealed partial class AdminLogsControl : Control
 
     private void SelectNoPlayers(ButtonEventArgs args)
     {
+        AllPlayersSelected = false; // Pirate
         SelectedPlayers.Clear();
 
         foreach (var control in PlayersContainer.Children)
@@ -317,6 +324,7 @@ public sealed partial class AdminLogsControl : Control
 
     private void PlayerButtonPressed(ButtonEventArgs args)
     {
+        AllPlayersSelected = false; // Pirate
         var button = (AdminLogPlayerButton) args.Button;
         if (button.Pressed)
         {
@@ -419,59 +427,64 @@ public sealed partial class AdminLogsControl : Control
         UpdateLogs();
     }
 
-    public void SetPlayers(Dictionary<Guid, string> players)
+    // Pirate: preserve explicit filters even when the player was absent in an intermediate round.
+    public void SetPlayers(Dictionary<Guid, string> players, Guid? initialPlayer = null)
     {
-        var buttons = new SortedSet<AdminLogPlayerButton>(_adminLogPlayerButtonComparer);
-        var allSelected = true;
-
-        foreach (var control in PlayersContainer.Children.ToArray())
+        if (initialPlayer is { } target)
         {
-            if (control is not AdminLogPlayerButton player)
+            AllPlayersSelected = false;
+            SelectedPlayers.Clear();
+            SelectedPlayers.Add(target);
+        }
+
+        if (AllPlayersSelected)
+        {
+            SelectedPlayers.Clear();
+            SelectedPlayers.UnionWith(players.Keys);
+        }
+
+        var buttons = new SortedSet<AdminLogPlayerButton>(_adminLogPlayerButtonComparer);
+        foreach (var player in PlayersContainer.Children.OfType<AdminLogPlayerButton>())
+        {
+            if (players.Remove(player.Id, out var name))
+                player.Text = name;
+            else if (!SelectedPlayers.Contains(player.Id))
                 continue;
 
-            if (!SelectedPlayers.Contains(player.Id))
-                allSelected = false;
-
-            if (!players.Remove(player.Id))
-                continue;
-
+            player.Pressed = SelectedPlayers.Contains(player.Id);
             buttons.Add(player);
         }
 
-        foreach (var (id, name) in players)
+        if (initialPlayer is { } id && !players.ContainsKey(id) && !buttons.Any(b => b.Id == id))
+            players.Add(id, id.ToString());
+
+        foreach (var (userId, name) in players)
         {
-            var button = new AdminLogPlayerButton(id)
+            var button = new AdminLogPlayerButton(userId)
             {
                 Text = name,
-                Pressed = allSelected
+                Pressed = SelectedPlayers.Contains(userId),
             };
-
-            if (allSelected)
-                SelectedPlayers.Add(id);
-
             button.OnPressed += PlayerButtonPressed;
-
             buttons.Add(button);
         }
 
         PlayersContainer.RemoveAllChildren();
-
         foreach (var player in buttons)
-        {
             PlayersContainer.AddChild(player);
-        }
 
+        UpdatePlayers();
         UpdateLogs();
     }
 
-    public void AddLogs(List<SharedAdminLog> logs)
+    public void AddLogs(List<SharedAdminLog> logs, bool currentRound) // Pirate
     {
         var span = CollectionsMarshal.AsSpan(logs);
         for (var i = 0; i < span.Length; i++)
         {
             ref var log = ref span[i];
             var separator = new HSeparator();
-            var label = new AdminLogLabel(ref log, separator);
+            var label = new AdminLogLabel(ref log, separator, currentRound); // Pirate
             label.Visible = ShouldShowLog(label);
 
             TotalLogs++;
@@ -488,11 +501,11 @@ public sealed partial class AdminLogsControl : Control
         UpdateCount();
     }
 
-    public void SetLogs(List<SharedAdminLog> logs)
+    public void SetLogs(List<SharedAdminLog> logs, bool currentRound) // Pirate
     {
         LogsContainer.RemoveAllChildren();
         UpdateCount(0, 0);
-        AddLogs(logs);
+        AddLogs(logs, currentRound); // Pirate
     }
 
     public void UpdateCount(int? shown = null, int? total = null, int? round = null)

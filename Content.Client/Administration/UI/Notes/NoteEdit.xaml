@@ -9,9 +9,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <BoxContainer Orientation="Vertical" Margin="4">
         <TextEdit Name="NoteTextEdit" Access="Public" HorizontalExpand="True" VerticalExpand="True" />
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
-            <Label Name="ExpiryLabel" Text="{Loc admin-note-editor-expiry-label}" Visible="False" />
-            <HistoryLineEdit Name="ExpiryLineEdit" PlaceHolder="{Loc admin-note-editor-expiry-placeholder}"
-                             Visible="False" HorizontalExpand="True" />
+            <!-- Pirate: Starlight #7113. Keep exact date entry for older notes. -->
+            <Label Name="ExpiryLabel" Text="{Loc pirate-admin-note-duration}" Visible="False" />
+            <HistoryLineEdit Name="ExpiryLineEdit" Visible="False" HorizontalExpand="True" />
+            <OptionButton Name="ExpiryUnit" Visible="False" />
         </BoxContainer>
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
             <OptionButton Name="TypeOption" HorizontalAlignment="Center" />

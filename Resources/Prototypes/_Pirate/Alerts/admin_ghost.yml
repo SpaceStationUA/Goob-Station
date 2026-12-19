@@ -1,0 +1,13 @@
+# Pirate: Omu #1309 (Cosmatic Drift).
+- type: alert
+  id: ToggleInteraction
+  clickEvent: !type:ToggleInteractionEvent
+  icons:
+  - sprite: _Pirate/Interface/Alerts/admin_interaction.rsi
+    state: icon
+  - sprite: Interface/Alerts/pacified.rsi
+    state: icon
+  name: pirate-aghost-interaction
+  description: pirate-aghost-interaction-desc
+  minSeverity: 0
+  maxSeverity: 1

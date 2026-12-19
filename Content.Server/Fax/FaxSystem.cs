@@ -344,7 +344,7 @@ public sealed class FaxSystem : EntitySystem
                         photoEntityDescription: photoEntityDescription);
                     #endregion
 
-                    Receive(uid, printout, args.SenderAddress);
+                    Receive(uid, printout, args.SenderAddress, component, args); // Pirate
 
                     break;
                 // Goobstation
@@ -359,7 +359,7 @@ public sealed class FaxSystem : EntitySystem
                     var faxXform = Transform(uid);
                     _transform.SetCoordinates(received.Value, faxXform.Coordinates);
                     _container.AttachParentToContainerOrGrid((received.Value, Transform(received.Value)));
-                    Receive(uid, null, args.SenderAddress);
+                    Receive(uid, null, args.SenderAddress, component, args); // Pirate
 
                     break;
             }
@@ -725,6 +725,7 @@ public sealed class FaxSystem : EntitySystem
                 var photoPayload = new NetworkPayload()
                 {
                     { DeviceNetworkConstants.Command, FaxConstants.FaxPrintCommand },
+                    { FaxConstants.FaxUserData, args.Actor }, // Pirate
                     { FaxConstants.FaxPaperNameData, nameMod?.BaseName ?? metadata.EntityName },
                     { FaxConstants.FaxPaperLabelData, labelComponent?.CurrentLabel },
                     { FaxConstants.FaxPaperContentData, photoContent },
@@ -766,6 +767,7 @@ public sealed class FaxSystem : EntitySystem
         {
             // Goobstation merge conflict landmine: if how faxes work is changed FaxSlipSystem.cs might become broken
             { DeviceNetworkConstants.Command, FaxConstants.FaxPrintCommand },
+            { FaxConstants.FaxUserData, args.Actor }, // Pirate
             { FaxConstants.FaxPaperNameData, nameMod?.BaseName ?? metadata.EntityName },
             { FaxConstants.FaxPaperLabelData, labelComponent?.CurrentLabel },
             { FaxConstants.FaxPaperContentData, paper.Content },
@@ -809,7 +811,8 @@ public sealed class FaxSystem : EntitySystem
     ///     If has parameter "notifyAdmins" also output a special message to admin chat.
     /// </summary>
     // Goobstation - make printout nullable
-    public void Receive(EntityUid uid, FaxPrintout? printout, string? fromAddress = null, FaxMachineComponent? component = null)
+    public void Receive(EntityUid uid, FaxPrintout? printout, string? fromAddress = null, FaxMachineComponent? component = null,
+        DeviceNetworkPacketEvent? packet = null) // Pirate
     {
         if (!Resolve(uid, ref component))
             return;
@@ -822,8 +825,10 @@ public sealed class FaxSystem : EntitySystem
         if (printout != null) // Goobstation
             _appearanceSystem.SetData(uid, FaxMachineVisuals.VisualState, FaxMachineVisualState.Printing);
 
-        if (component.NotifyAdmins)
-            NotifyAdmins(faxName);
+        // Pirate: automated deliveries have no user and should not ping staff.
+        if (component.NotifyAdmins && packet != null &&
+            packet.Data.TryGetValue(FaxConstants.FaxUserData, out EntityUid user) && user.IsValid())
+            NotifyAdmins(faxName, user, packet.Sender);
 
         if (printout != null) // Goobstation
             component.PrintingQueue.Enqueue(printout);
@@ -888,9 +893,10 @@ public sealed class FaxSystem : EntitySystem
         _adminLogger.Add(LogType.Action, LogImpact.Low, $"\"{component.FaxName}\" {ToPrettyString(uid):tool} printed {ToPrettyString(printed):subject}: {printout.Content}");
     }
 
-    private void NotifyAdmins(string faxName)
+    private void NotifyAdmins(string faxName, EntityUid user, EntityUid sender) // Pirate
     {
-        _chat.SendAdminAnnouncement(Loc.GetString("fax-machine-chat-notify", ("fax", faxName)));
+        _chat.SendAdminAnnouncement(Loc.GetString("pirate-admin-fax-received",
+            ("fax", faxName), ("user", ToPrettyString(user).ToString()), ("sender", ToPrettyString(sender).ToString())));
 
         // Goobstation - Admin Notifications / Admin Notifications
         // _audioSystem.PlayGlobal("/Audio/Machines/high_tech_confirm.ogg", Filter.Empty().AddPlayers(_adminManager.ActiveAdmins), false, AudioParams.Default.WithVolume(-8f));

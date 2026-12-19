@@ -31,14 +31,14 @@ namespace Content.Client.Administration.UI.Bwoink
         public AdminAHelpUIHandler AHelpHelper = default!;
 
         private PlayerInfo? _currentPlayer;
+        private int _newPlayerThreshold;
+
+        private void UpdateThreshold(int threshold) => _newPlayerThreshold = threshold;
 
         public BwoinkControl()
         {
             RobustXamlLoader.Load(this);
             IoCManager.InjectDependencies(this);
-
-            var newPlayerThreshold = 0;
-            _cfg.OnValueChanged(CCVars.NewPlayerThreshold, (val) => { newPlayerThreshold = val; }, true);
 
             var uiController = _ui.GetUIController<AHelpUIController>();
             if (uiController.UIHelper is not AdminAHelpUIHandler helper)
@@ -46,6 +46,7 @@ namespace Content.Client.Administration.UI.Bwoink
 
             AHelpHelper = helper;
 
+            _cfg.OnValueChanged(CCVars.NewPlayerThreshold, UpdateThreshold, true);
             _adminManager.AdminStatusUpdated += UpdateButtons;
             UpdateButtons();
 
@@ -54,8 +55,17 @@ namespace Content.Client.Administration.UI.Bwoink
             ChannelSelector.OnSelectionChanged += sel =>
             {
                 _currentPlayer = sel;
+                if (sel != null)
+                    AHelpHelper.LastChannel = sel.SessionId; // Pirate: clearing a filter may briefly clear selection.
                 SwitchToChannel(sel?.SessionId);
                 ChannelSelector.PlayerListContainer.DirtyList();
+            };
+
+            // Pirate: retain the selection when the same account changes body or job.
+            ChannelSelector.OnSelectionUpdated += player =>
+            {
+                _currentPlayer = player;
+                UpdateButtons();
             };
 
             ChannelSelector.OverrideText += (info, text) =>
@@ -77,6 +87,10 @@ namespace Content.Client.Administration.UI.Bwoink
                     sb.Append(' ');
                 }
 
+                // Pirate: keep the last player-selected category through staff replies.
+                if (panel?.LastCategory is { } category)
+                    sb.Append('[').Append(BwoinkPanel.CategoryName(category)).Append("] ");
+
                 // Mark antagonists with symbol
                 if (info.Antag && info.ActiveThisRound)
                     sb.Append(new Rune(0x1F5E1)); // 🗡
@@ -96,31 +110,34 @@ namespace Content.Client.Administration.UI.Bwoink
             bool IsNewPlayer(PlayerInfo info)
             {
                 // Don't show every disconnected player as new, don't show 0-minute players as new if threshold is
-                if (newPlayerThreshold <= 0 || info.OverallPlaytime is null && !info.Connected)
+                if (_newPlayerThreshold <= 0 || info.OverallPlaytime is null && !info.Connected)
                     return false;
 
                 return (info.OverallPlaytime is null
-                        || info.OverallPlaytime < TimeSpan.FromMinutes(newPlayerThreshold));
+                        || info.OverallPlaytime < TimeSpan.FromMinutes(_newPlayerThreshold));
             }
 
             ChannelSelector.Comparison = (a, b) =>
             {
-                var ach = AHelpHelper.EnsurePanel(a.SessionId);
-                var bch = AHelpHelper.EnsurePanel(b.SessionId);
+                // Pirate: sorting must not construct a conversation for every connected player.
+                AHelpHelper.TryGetChannel(a.SessionId, out var ach);
+                AHelpHelper.TryGetChannel(b.SessionId, out var bch);
 
                 // Pinned players first
                 if (a.IsPinned != b.IsPinned)
                     return a.IsPinned ? -1 : 1;
 
                 // Then, any chat with unread messages.
-                var aUnread = ach.Unread > 0;
-                var bUnread = bch.Unread > 0;
+                var aUnread = ach is { Unread: > 0 };
+                var bUnread = bch is { Unread: > 0 };
                 if (aUnread != bUnread)
                     return aUnread ? -1 : 1;
 
                 // Then, any chat with recent messages from the current round
-                var aRecent = a.ActiveThisRound && ach.LastMessage != DateTime.MinValue;
-                var bRecent = b.ActiveThisRound && bch.LastMessage != DateTime.MinValue;
+                var aTime = ach?.LastMessage ?? DateTime.MinValue;
+                var bTime = bch?.LastMessage ?? DateTime.MinValue;
+                var aRecent = a.ActiveThisRound && aTime != DateTime.MinValue;
+                var bRecent = b.ActiveThisRound && bTime != DateTime.MinValue;
                 if (aRecent != bRecent)
                     return aRecent ? -1 : 1;
 
@@ -155,9 +172,21 @@ namespace Content.Client.Administration.UI.Bwoink
                 }
 
                 // Finally, sort by the most recent message.
-                return bch.LastMessage.CompareTo(ach.LastMessage);
+                return bTime.CompareTo(aTime);
             };
 
+
+            // Pirate: work with a stable user ID even when the player is disconnected.
+            PlayerLogs.OnPressed += _ =>
+            {
+                if (_currentPlayer is { } player)
+                    _console.ExecuteCommand($"adminlogs {player.SessionId}");
+            };
+            PlayerPanel.OnPressed += _ =>
+            {
+                if (_currentPlayer is { } player)
+                    _console.ExecuteCommand($"playerpanel {player.SessionId}");
+            };
 
             Bans.OnPressed += _ =>
             {
@@ -202,6 +231,17 @@ namespace Content.Client.Administration.UI.Bwoink
             };
         }
 
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && AHelpHelper != null)
+            {
+                _cfg.UnsubValueChanged(CCVars.NewPlayerThreshold, UpdateThreshold);
+                _adminManager.AdminStatusUpdated -= UpdateButtons;
+            }
+
+            base.Dispose(disposing);
+        }
+
         public void OnBwoink(NetUserId channel)
         {
             ChannelSelector.PopulateList();
@@ -230,6 +270,18 @@ namespace Content.Client.Administration.UI.Bwoink
         {
             var disabled = _currentPlayer == null;
 
+            // Pirate
+            PlayerLogs.Visible = _adminManager.HasFlag(AdminFlags.Logs);
+            PlayerPanel.Visible = _adminManager.CanCommand("playerpanel");
+            PlayerHeader.Visible = !disabled;
+            if (_currentPlayer is { } player)
+            {
+                PlayerName.Text = PlayerName.ToolTip = $"{player.CharacterName} / {player.Username}";
+                PlayerDetails.Text = PlayerDetails.ToolTip = string.IsNullOrWhiteSpace(player.StartingJob)
+                    ? player.PlaytimeString
+                    : $"{player.StartingJob} · {player.PlaytimeString}";
+            }
+
             Bans.Visible = _adminManager.HasFlag(AdminFlags.Ban);
             Bans.Disabled = !Bans.Visible || disabled;
 
@@ -246,7 +298,7 @@ namespace Content.Client.Administration.UI.Bwoink
             Respawn.Disabled = !Respawn.Visible || disabled;
 
             Follow.Visible = _adminManager.CanCommand("follow");
-            Follow.Disabled = !Follow.Visible || disabled;
+            Follow.Disabled = !Follow.Visible || _currentPlayer?.NetEntity == null;
         }
 
         private string FormatTabTitle(ItemList.Item li, PlayerInfo? pl = default)
@@ -280,6 +332,18 @@ namespace Content.Client.Administration.UI.Bwoink
             return sb.ToString();
         }
 
+        // Pirate: setting Pressed programmatically does not raise OnToggled.
+        internal (bool PlaySound, bool AdminOnly) MessageOptions
+        {
+            get => (PlaySound.Pressed, AdminOnly.Pressed);
+            set
+            {
+                PlaySound.Pressed = value.PlaySound;
+                AdminOnly.Pressed = value.AdminOnly;
+                PlaySound.Disabled = value.AdminOnly;
+            }
+        }
+
         private void SwitchToChannel(NetUserId? ch)
         {
             UpdateButtons();
@@ -288,6 +352,8 @@ namespace Content.Client.Administration.UI.Bwoink
             if (ch != null)
             {
                 var panel = AHelpHelper.EnsurePanel(ch.Value);
+                if (panel.DraftOptions is { } options)
+                    MessageOptions = options; // Pirate
                 panel.Visible = true;
             }
         }

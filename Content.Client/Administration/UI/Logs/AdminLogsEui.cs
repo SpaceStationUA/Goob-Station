@@ -68,6 +68,7 @@ public sealed class AdminLogsEui : BaseEui
 
     private void RequestLogs()
     {
+        LogsControl.NextButton.Disabled = true; // Pirate: no next page until the new first page arrives.
         var request = new LogsRequest(
             LogsControl.SelectedRoundId,
             LogsControl.Search,
@@ -75,8 +76,9 @@ public sealed class AdminLogsEui : BaseEui
             null,
             null,
             null,
-            LogsControl.SelectedPlayers.Count != 0,
-            LogsControl.SelectedPlayers.ToArray(),
+            // Pirate: resolve "all" against the requested round, not the previous player list.
+            LogsControl.AllPlayersSelected || LogsControl.SelectedPlayers.Count != 0,
+            LogsControl.AllPlayersSelected ? null : LogsControl.SelectedPlayers.ToArray(),
             null,
             LogsControl.IncludeNonPlayerLogs,
             DateOrder.Descending);
@@ -198,7 +200,7 @@ public sealed class AdminLogsEui : BaseEui
         }
 
         LogsControl.SetCurrentRound(s.RoundId);
-        LogsControl.SetPlayers(s.Players);
+        LogsControl.SetPlayers(s.Players, FirstState ? s.InitialPlayer : null); // Pirate
         LogsControl.UpdateCount(round: s.RoundLogs);
 
         if (!FirstState)
@@ -220,11 +222,11 @@ public sealed class AdminLogsEui : BaseEui
             case NewLogs newLogs:
                 if (newLogs.Replace)
                 {
-                    LogsControl.SetLogs(newLogs.Logs);
+                    LogsControl.SetLogs(newLogs.Logs, newLogs.CurrentRound); // Pirate
                 }
                 else
                 {
-                    LogsControl.AddLogs(newLogs.Logs);
+                    LogsControl.AddLogs(newLogs.Logs, newLogs.CurrentRound); // Pirate
                 }
 
                 LogsControl.NextButton.Disabled = !newLogs.HasNext;

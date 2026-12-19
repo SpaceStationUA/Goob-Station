@@ -6,6 +6,17 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared.Administration
 {
+    // Pirate: the category is metadata. Never parse player-supplied chat markup for it.
+    [Serializable, NetSerializable]
+    public enum AHelpCategory : byte
+    {
+        Other,
+        Report,
+        Raid,
+        Event,
+        Question,
+    }
+
     public abstract class SharedBwoinkSystem : EntitySystem
     {
         // System users
@@ -43,6 +54,7 @@ namespace Content.Shared.Administration
             public bool PlaySound { get; }
 
             public readonly bool AdminOnly;
+            public AHelpCategory? Category { get; init; } // Pirate: null for staff and system messages.
 
             public BwoinkTextMessage(NetUserId userId, NetUserId trueSender, string text, DateTime? sentAt = default, bool playSound = true, bool adminOnly = false)
             {

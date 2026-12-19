@@ -310,6 +310,7 @@ namespace Content.Server.Administration.Managers
             }
 
             _toolshed.ActivePermissionController = this;
+            _consoleHost.AnyCommandExecuted += OnCommandExecuted; // Pirate: audit privileged commands.
 
             InitializeMetrics();
         }

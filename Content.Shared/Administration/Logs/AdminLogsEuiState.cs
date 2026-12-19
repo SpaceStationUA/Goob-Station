@@ -16,6 +16,7 @@ public sealed class AdminLogsEuiState : EuiStateBase
         RoundLogs = roundLogs;
     }
 
+    public Guid? InitialPlayer { get; init; } // Pirate: apply together with the first loaded player list.
     public bool IsLoading { get; set; }
 
     public int RoundId { get; }
@@ -55,6 +56,7 @@ public static class AdminLogsEuiMsg
         public List<SharedAdminLog> Logs { get; set; }
         public bool Replace { get; set; }
         public bool HasNext { get; set; }
+        public bool CurrentRound { get; set; } // Pirate: only allow actions on live entries.
     }
 
     [Serializable, NetSerializable]

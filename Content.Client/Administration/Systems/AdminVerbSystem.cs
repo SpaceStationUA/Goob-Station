@@ -45,7 +45,10 @@ namespace Content.Client.Administration.Systems
                 return;
 
             if (_admin.HasAdminFlag(args.User, AdminFlags.Admin))
+            {
                 args.ExtraCategories.Add(VerbCategory.Admin);
+                args.ExtraCategories.Add(VerbCategory.Mark); // Pirate: Starlight #6726
+            }
 
             if (_admin.HasAdminFlag(args.User, AdminFlags.Fun) && HasComp<MindContainerComponent>(args.Target))
                 args.ExtraCategories.Add(VerbCategory.Antag);

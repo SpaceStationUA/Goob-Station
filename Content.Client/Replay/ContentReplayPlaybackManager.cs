@@ -35,7 +35,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.Replay;
 
-public sealed class ContentReplayPlaybackManager
+public sealed partial class ContentReplayPlaybackManager // Pirate: replay round time
 {
     [Dependency] private readonly IStateManager _stateMan = default!;
     [Dependency] private readonly IClientGameTiming _timing = default!;
@@ -82,6 +82,7 @@ public sealed class ContentReplayPlaybackManager
 
     private void LoadOverride(IReplayFileReader fileReader)
     {
+        ReadFinalRoundStart(fileReader); // Pirate: recordings started in the lobby
         var screen = _stateMan.RequestStateChange<LoadingScreen<bool>>();
         screen.Job = new ContentLoadReplayJob(1 / 60f, fileReader, _loadMan, screen);
         screen.OnJobFinished += (_, e) => OnFinishedLoading(e);

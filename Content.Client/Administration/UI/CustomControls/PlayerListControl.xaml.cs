@@ -52,6 +52,15 @@ public sealed partial class PlayerListControl : BoxContainer
     public IReadOnlyList<PlayerInfo> PlayerInfo => _playerList;
 
     public event Action<PlayerInfo?>? OnSelectionChanged;
+    public event Action<PlayerInfo>? OnSelectionUpdated; // Pirate: same account, new player data.
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _adminSystem.PlayerListChanged -= PopulateList; // Pirate: detached AHelp windows are recreated.
+
+        base.Dispose(disposing);
+    }
 
     private void PlayerListNoItemSelected()
     {
@@ -136,8 +145,14 @@ public sealed partial class PlayerListControl : BoxContainer
             }
         }
 
-        if (_selectedPlayer != null && !_playerList.Contains(_selectedPlayer))
-            _selectedPlayer = null;
+        // Pirate: PlayerInfo equality only compares the account ID.
+        if (_selectedPlayer != null)
+        {
+            var index = _playerList.IndexOf(_selectedPlayer);
+            _selectedPlayer = index >= 0 ? _playerList[index] : null;
+            if (_selectedPlayer != null)
+                OnSelectionUpdated?.Invoke(_selectedPlayer);
+        }
 
         FilterList();
     }

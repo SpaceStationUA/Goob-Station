@@ -82,6 +82,7 @@ namespace Content.Server.RoundEnd
 
         private void Reset()
         {
+            CancelEvacuationVote(); // Pirate: no stale vote callback in the next round.
             if (_countdownTokenSource != null)
             {
                 _countdownTokenSource.Cancel();

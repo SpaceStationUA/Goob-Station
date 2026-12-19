@@ -23,6 +23,7 @@ public sealed partial class AdminNotesControl : Control
     public event Action<int, NoteType, string, NoteSeverity?, bool, DateTime?>? NoteChanged;
     public event Action<NoteType, string, NoteSeverity?, bool, DateTime?>? NewNoteEntered;
     public event Action<int, NoteType>? NoteDeleted;
+    public event Action<NoteEdit>? EditorOpened; // Pirate: keep the session alive while editing
 
     private AdminNotesLinePopup? _popup;
     private readonly SpriteSystem _sprites;
@@ -57,9 +58,16 @@ public sealed partial class AdminNotesControl : Control
 
     private void OnNewNoteButtonPressed(BaseButton.ButtonEventArgs obj)
     {
-        var noteEdit = new NoteEdit(null, PlayerName, CanCreate, CanEdit);
-        noteEdit.SubmitPressed += OnNoteSubmitted;
-        noteEdit.OpenCentered();
+        OpenEditor(null);
+    }
+
+    // Pirate: track both new and existing notes.
+    private void OpenEditor(SharedAdminNote? note)
+    {
+        var editor = new NoteEdit(note, PlayerName, CanCreate, CanEdit);
+        editor.SubmitPressed += OnNoteSubmitted;
+        EditorOpened?.Invoke(editor);
+        editor.OpenCentered();
     }
 
     private void OnNoteSubmitted(int id, NoteType type, string message, NoteSeverity? severity, bool secret, DateTime? expiryTime)
@@ -83,9 +91,7 @@ public sealed partial class AdminNotesControl : Control
                 return;
             }
 
-            var noteEdit = new NoteEdit(input.Note, PlayerName, CanCreate, CanEdit);
-            noteEdit.SubmitPressed += OnNoteSubmitted;
-            noteEdit.OpenCentered();
+            OpenEditor(input.Note); // Pirate
         };
 
         _popup.OnDeletePressed += (noteId, noteType) => NoteDeleted?.Invoke(noteId, noteType);

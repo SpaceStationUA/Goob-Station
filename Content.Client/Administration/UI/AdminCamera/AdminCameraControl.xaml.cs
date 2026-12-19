@@ -43,6 +43,18 @@ public sealed partial class AdminCameraControl : Control
         FollowButton.OnPressed += _ => OnFollow?.Invoke();
         PopControl.OnPressed += _ => OnPopoutControl?.Invoke();
         CameraView.OnResized += OnResized;
+
+        // Pirate: Omu #2229. The camera has its own eye, independent of the admin's main viewport.
+        DrawFovButton.OnToggled += args =>
+        {
+            if (CameraView.Eye is { } eye)
+                eye.DrawFov = args.Pressed;
+        };
+        DrawLightButton.OnToggled += args =>
+        {
+            if (CameraView.Eye is { } eye)
+                eye.DrawLight = args.Pressed;
+        };
     }
 
     private new void OnResized()
@@ -96,7 +108,15 @@ public sealed partial class AdminCameraControl : Control
         }
 
         if (_entManager.TryGetComponent<EyeComponent>(CurrentCamera, out var eye))
+        {
+            // Pirate: reflect this camera's defaults when the eye becomes available.
+            if (CameraView.Eye != eye.Eye && eye.Eye != null)
+            {
+                DrawFovButton.Pressed = eye.Eye.DrawFov;
+                DrawLightButton.Pressed = eye.Eye.DrawLight;
+            }
             CameraView.Eye = eye.Eye ?? _defaultEye;
+        }
 
         UpdateCustomView(); // Goob
     }
