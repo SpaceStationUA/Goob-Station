@@ -89,7 +89,7 @@ namespace Content.Server.Cargo.Systems
                 return;
 
             var orderId = GenerateOrderId(orderDatabase);
-            var data = new CargoOrderData(orderId, product.Product, product.Name, product.Cost, slip.OrderQuantity, slip.Requester, slip.Reason, slip.Account, product.Cooldown) { Market = product.Group }; // Pirate
+            var data = new CargoOrderData(orderId, product.Product, product.Name, GetCargoUnitPrice(stationUid.Value, product), slip.OrderQuantity, slip.Requester, slip.Reason, slip.Account, product.Cooldown) { Market = product.Group }; // Pirate
 
             if (!TryAddOrder(stationUid.Value, ent.Comp.Account, data, orderDatabase))
             {
@@ -389,7 +389,7 @@ namespace Content.Server.Cargo.Systems
             RemoveOrder(station.Value, component.Account, args.OrderId, orderDatabase);
         }
 
-        private void OnAddOrderMessageSlipPrinter(EntityUid uid, CargoOrderConsoleComponent component, CargoConsoleAddOrderMessage args, CargoProductPrototype product)
+        private void OnAddOrderMessageSlipPrinter(EntityUid uid, CargoOrderConsoleComponent component, CargoConsoleAddOrderMessage args, CargoProductPrototype product, int price) // Pirate
         {
             if (!_protoMan.Resolve(component.Account, out var account))
                 return;
@@ -407,9 +407,9 @@ namespace Content.Server.Cargo.Systems
             msg.AddMarkupPermissive(Loc.GetString("cargo-acquisition-slip-body",
                 ("product", product.Name),
                 ("description", product.Description),
-                ("unit", product.Cost),
+                ("unit", price),
                 ("amount", args.Amount),
-                ("cost", product.Cost * args.Amount),
+                ("cost", (long) price * args.Amount),
                 ("orderer", args.Requester),
                 ("reason", args.Reason)));
             _paperSystem.SetContent((label, paper), msg.ToMarkup());
@@ -447,15 +447,17 @@ namespace Content.Server.Cargo.Systems
             if (!GetAvailableProducts((uid, component)).Contains(args.CargoProductId))
                 return;
 
+            // Pirate: freeze the quoted price when the request enters the order queue.
+            var price = GetCargoUnitPrice(stationUid.Value, product);
             if (component.Mode == CargoOrderConsoleMode.PrintSlip)
             {
-                OnAddOrderMessageSlipPrinter(uid, component, args, product);
+                OnAddOrderMessageSlipPrinter(uid, component, args, product, price);
                 return;
             }
 
             var targetAccount = component.Mode == CargoOrderConsoleMode.SendToPrimary ? bank.PrimaryAccount : component.Account;
 
-            var data = GetOrderData(args, product, GenerateOrderId(orderDatabase), component.Account);
+            var data = GetOrderData(args, product, GenerateOrderId(orderDatabase), component.Account, price);
 
             if (!TryAddOrder(stationUid.Value, targetAccount, data, orderDatabase))
             {
@@ -499,6 +501,7 @@ namespace Content.Server.Cargo.Systems
                     _ransom.GetRansoms(), // Pirate
                     GetAvailableProducts((consoleUid, console)))
                     {
+                        Surge = CompOrNull<StationCategorySurgeComponent>(station.Value)?.Surge, // Pirate
                         Destinations = GetDestinations(consoleUid, station.Value), // Pirate
                     });
             }
@@ -536,10 +539,14 @@ namespace Content.Server.Cargo.Systems
             }
         }
 
-        private static CargoOrderData GetOrderData(CargoConsoleAddOrderMessage args, CargoProductPrototype cargoProduct, int id, ProtoId<CargoAccountPrototype> account)
+        // Pirate: all order entry points use the same station-specific catalogue.
+        private int GetCargoUnitPrice(EntityUid station, CargoProductPrototype product)
+            => CompOrNull<StationCategorySurgeComponent>(station)?.Surge?.UnitPrice(product) ?? product.Cost;
+
+        private static CargoOrderData GetOrderData(CargoConsoleAddOrderMessage args, CargoProductPrototype cargoProduct, int id, ProtoId<CargoAccountPrototype> account, int price)
         {
             // GoobStation - cooldown on Cargo Orders (specifically gamba)
-            return new CargoOrderData(id, cargoProduct.Product, cargoProduct.Name, cargoProduct.Cost, args.Amount, args.Requester, args.Reason, account, cargoProduct.Cooldown) { Market = cargoProduct.Group }; // Pirate
+            return new CargoOrderData(id, cargoProduct.Product, cargoProduct.Name, price, args.Amount, args.Requester, args.Reason, account, cargoProduct.Cooldown) { Market = cargoProduct.Group }; // Pirate
         }
 
         public int GetOutstandingOrderCount(Entity<StationCargoOrderDatabaseComponent> station, ProtoId<CargoAccountPrototype> account)

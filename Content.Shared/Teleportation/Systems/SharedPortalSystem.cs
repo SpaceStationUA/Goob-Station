@@ -145,8 +145,9 @@ public abstract class SharedPortalSystem : EntitySystem
             return;
 
         // no linked entity--teleport randomly
-        if (ent.Comp.RandomTeleport)
-            TeleportRandomly(ent, subject);
+        // Pirate: special portals may decline a jump when no safe exit exists.
+        if (ent.Comp.RandomTeleport && GetRandomDestination(ent) is { } destination)
+            TeleportEntity(ent, subject, destination);
     }
 
     private void OnEndCollide(Entity<PortalComponent> ent, ref EndCollideEvent args)
@@ -267,8 +268,7 @@ public abstract class SharedPortalSystem : EntitySystem
     /// Attempts to not put the subject inside a static entity (e.g. wall).
     /// </summary>
     /// <param name="ent"> The portal being collided with. </param>
-    /// <param name="subject"> The entity getting teleported. </param>
-    private void TeleportRandomly(Entity<PortalComponent> ent, EntityUid subject)
+    protected virtual EntityCoordinates? GetRandomDestination(Entity<PortalComponent> ent) // Pirate
     {
         var xform = Transform(ent);
         var coords = xform.Coordinates;
@@ -285,7 +285,7 @@ public abstract class SharedPortalSystem : EntitySystem
             // after "MaxRandomTeleportAttempts" attempts, end up in the walls
         }
 
-        TeleportEntity(ent, subject, newCoords);
+        return newCoords; // Pirate
     }
 
     protected virtual void LogTeleport(EntityUid portal, EntityUid subject, EntityCoordinates source,
