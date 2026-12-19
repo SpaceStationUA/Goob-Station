@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using System.Threading;
-using System.Threading.Tasks;
 using Content.Server.Administration.Managers;
 using Content.Server.DoAfter;
 using Content.Server.NPC.Components;
@@ -98,6 +97,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
     public static readonly Vector2[] Directions = new Vector2[InterestDirections];
 
     private readonly HashSet<ICommonSession> _subscribedSessions = new();
+    private readonly List<Entity<NPCSteeringComponent, InputMoverComponent, TransformComponent>> _steeringBuffer = new(); // Pirate
 
     private object _obstacles = new();
 
@@ -241,42 +241,37 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         if (!_enabled)
             return;
 
-        // Not every mob has the modifier component so do it as a separate query.
-        var npcs = new (EntityUid, NPCSteeringComponent, InputMoverComponent, TransformComponent)[Count<ActiveNPCComponent>()];
-
-        var query = EntityQueryEnumerator<ActiveNPCComponent, NPCSteeringComponent, InputMoverComponent, TransformComponent>();
-        var index = 0;
-
-        while (query.MoveNext(out var uid, out _, out var steering, out var mover, out var xform))
+        // Pirate: steering events can remove components. Keep the snapshot through the debug pass.
+        var npcs = _steeringBuffer;
+        try
         {
-            npcs[index] = (uid, steering, mover, xform);
-            index++;
-        }
-
-        // Dependency issues across threads.
-        var options = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = 1,
-        };
-        var curTime = Timing.CurTime;
-
-        _activeSteeringCount = 0;
-
-        Parallel.For(0, index, options, i =>
-        {
-            var (uid, steering, mover, xform) = npcs[i];
-            Steer(uid, steering, mover, xform, frameTime, curTime);
-        });
-
-        ActiveSteeringGauge.Set(_activeSteeringCount);
-
-        if (_subscribedSessions.Count > 0)
-        {
-            var data = new List<NPCSteeringDebugData>(index);
-
-            for (var i = 0; i < index; i++)
+            var query = EntityQueryEnumerator<ActiveNPCComponent, NPCSteeringComponent, InputMoverComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out _, out var steering, out var mover, out var xform))
             {
-                var (uid, steering, mover, _) = npcs[i];
+                npcs.Add((uid, steering, mover, xform));
+            }
+
+            var curTime = Timing.CurTime;
+            _activeSteeringCount = 0;
+
+            for (var i = 0; i < npcs.Count; i++)
+            {
+                var (uid, steering, mover, xform) = npcs[i];
+                if (steering.Deleted || mover.Deleted || xform.Deleted)
+                    continue;
+
+                Steer(uid, steering, mover, xform, frameTime, curTime);
+            }
+
+            ActiveSteeringGauge.Set(_activeSteeringCount);
+            if (_subscribedSessions.Count == 0)
+                return;
+
+            var data = new List<NPCSteeringDebugData>(npcs.Count);
+            foreach (var (uid, steering, mover, _) in npcs)
+            {
+                if (steering.Deleted || mover.Deleted)
+                    continue;
 
                 data.Add(new NPCSteeringDebugData(
                     GetNetEntity(uid),
@@ -290,6 +285,10 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
             filter.AddPlayers(_subscribedSessions);
 
             RaiseNetworkEvent(new NPCSteeringDebugEvent(data), filter);
+        }
+        finally
+        {
+            npcs.Clear();
         }
     }
 
@@ -343,7 +342,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
             return;
         }
 
-        Interlocked.Increment(ref _activeSteeringCount);
+        _activeSteeringCount++; // Pirate: steering runs on the simulation thread.
 
         var agentRadius = steering.Radius;
         var worldPos = _transform.GetWorldPosition(xform);

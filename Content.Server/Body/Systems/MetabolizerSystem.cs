@@ -22,7 +22,6 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Heretic;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
-using Robust.Shared.Collections;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -44,6 +43,7 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
     private EntityQuery<SolutionContainerManagerComponent> _solutionQuery;
     private static readonly ProtoId<MetabolismGroupPrototype> Gas = "Gas";
     private readonly List<ReagentQuantity> _metabolizeList = new(); // Goob
+    private readonly List<Entity<MetabolizerComponent>> _dueMetabolizers = new(); // Pirate
 
     public override void Initialize()
     {
@@ -92,22 +92,29 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
     {
         base.Update(frameTime);
 
-        var metabolizers = new ValueList<(EntityUid Uid, MetabolizerComponent Component)>(Count<MetabolizerComponent>());
-        var query = EntityQueryEnumerator<MetabolizerComponent>();
-
-        while (query.MoveNext(out var uid, out var comp))
+        // Pirate: reagent effects can remove other organs. Snapshot only the due metabolizers.
+        var now = _gameTiming.CurTime;
+        try
         {
-            metabolizers.Add((uid, comp));
+            var query = EntityQueryEnumerator<MetabolizerComponent>();
+            while (query.MoveNext(out var uid, out var comp))
+            {
+                if (now >= comp.NextUpdate)
+                    _dueMetabolizers.Add((uid, comp));
+            }
+
+            foreach (var (uid, metab) in _dueMetabolizers)
+            {
+                if (metab.Deleted || now < metab.NextUpdate)
+                    continue;
+
+                metab.NextUpdate += metab.AdjustedUpdateInterval;
+                TryMetabolize((uid, metab));
+            }
         }
-
-        foreach (var (uid, metab) in metabolizers)
+        finally
         {
-            // Only update as frequently as it should
-            if (_gameTiming.CurTime < metab.NextUpdate)
-                continue;
-
-            metab.NextUpdate += metab.AdjustedUpdateInterval;
-            TryMetabolize((uid, metab));
+            _dueMetabolizers.Clear();
         }
     }
 

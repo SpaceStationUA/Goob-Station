@@ -220,7 +220,7 @@ public abstract partial class SharedMoverController : VirtualController
         // If we're not the target of a relay then handle lerp data.
         if (relaySource == null)
         {
-            if (TileMovementQuery.HasComponent(uid) || mover.LerpTarget < Timing.CurTime)
+            if (mover.LerpTarget < Timing.CurTime || TileMovementQuery.HasComponent(uid)) // Pirate: skip the lookup after the delay.
                 TryUpdateRelative(uid, mover, xform);
 
             LerpRotation(uid, mover, frameTime);
@@ -470,6 +470,10 @@ public abstract partial class SharedMoverController : VirtualController
 
     public void LerpRotation(EntityUid uid, InputMoverComponent mover, float frameTime)
     {
+        // Pirate: most movers already face their target rotation.
+        if (mover.RelativeRotation == mover.TargetRelativeRotation)
+            return;
+
         var angleDiff = Angle.ShortestDistance(mover.RelativeRotation, mover.TargetRelativeRotation);
 
         // if we've just traversed then lerp to our target rotation.
