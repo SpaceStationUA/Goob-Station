@@ -10,4 +10,3 @@ namespace Content.Pirate.Shared.DeepFryer.Components;
 /// </summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class ActiveDeepFryerComponent : Component;
-// TODO: timespans for updating not frametime slop

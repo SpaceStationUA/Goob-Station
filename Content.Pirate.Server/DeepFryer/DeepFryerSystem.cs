@@ -200,9 +200,6 @@ public sealed partial class DeepFryerSystem : SharedDeepFryerSystem
         EntityManager.AddComponents(item, comp.ComponentsToAddObjects, false);
         EntityManager.RemoveComponents(item, comp.ComponentsToRemoveObjects);
 
-        var oldName = Name(item);
-        var ev = new EntityRenamedEvent(item, oldName, Loc.GetString("deep-fried-item", ("name", oldName)));
-        RaiseLocalEvent(item, ref ev, true);
         _names.RefreshNameModifiers(item);
 
         var oil = _solution.SplitSolution(bath, comp.SolutionSpentPerFry);

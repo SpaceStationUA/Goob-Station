@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Trauma Station 855662c6
 
-using Robust.Shared.Prototypes;
+using Content.Shared.NameModifier.EntitySystems;
 
 using Content.Shared.Examine;
 using Content.Shared.Nutrition.EntitySystems;
@@ -18,7 +18,13 @@ public sealed partial class DeepFriedSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<DeepFriedComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<DeepFriedComponent, RefreshNameModifiersEvent>(OnRefreshName);
         SubscribeLocalEvent<DeepFriedComponent, FlavorProfileModificationEvent>(OnFlavorMod);
+    }
+
+    private void OnRefreshName(Entity<DeepFriedComponent> ent, ref RefreshNameModifiersEvent args)
+    {
+        args.AddModifier("deep-fried-item");
     }
 
     private void OnExamined(Entity<DeepFriedComponent> ent, ref ExaminedEvent args)

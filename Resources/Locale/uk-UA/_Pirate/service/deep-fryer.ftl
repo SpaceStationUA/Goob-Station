@@ -6,5 +6,5 @@ deep-fried-examine = [color=#bf8a2e]Засмажено у фритюрі до з
 deep-fryer-not-enough-liquid = У фритюрниці має бути понад 100 одиниць рідини!
 deep-fryer-no-power = Фритюрниця потребує живлення!
 deep-fryer-item-cooked = Фритюрниця зашипіла. Час діставати страву!
-deep-fried-item = { $name } у фритюрі
+deep-fried-item = { $baseName } у фритюрі
 flavor-base-deep-fried = наче з фритюру

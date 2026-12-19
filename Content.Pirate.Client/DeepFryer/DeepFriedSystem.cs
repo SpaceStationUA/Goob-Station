@@ -87,7 +87,6 @@ public sealed partial class DeepFriedSystem : EntitySystem
         if (!TryComp(args.Equipee, out SpriteComponent? sprite))
             return;
 
-        // TODO: is this really needed
         foreach (var key in args.RevealedLayers)
         {
             if (!_sprite.LayerMapTryGet((args.Equipee, sprite), key, out var index, true) || sprite[index] is not SpriteComponent.Layer)

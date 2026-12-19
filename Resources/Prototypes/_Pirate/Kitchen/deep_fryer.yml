@@ -20,7 +20,6 @@
   - type: DeepFryer
     componentsToAdd:
     - type: DeepFried
-    - type: NameModifier
     componentsToAddObjects:
     - type: Edible
     - type: FlavorProfile
@@ -168,7 +167,7 @@
   id: FoodMealFries
   result: FoodMealFries
   items:
-    Potato: 1 # TODO: cut it into raw chips first
+    Potato: 1
   reagents:
   - allowed: [Cornoil, Oil, OilOlive]
     quantity: 5 # 5u of any oil gets used
