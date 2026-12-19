@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ported from Trauma-Station/Trauma-Station@855662c67c7839aea11034ed3354e6712130604d.
 
+using Content.Goobstation.Common.Chat;
 using Content.Pirate.Shared.Phones;
 using Content.Pirate.Shared.Phones.Components;
 using Content.Pirate.Shared.Phones.Systems;
 using Content.Server.Chat.Managers;
+using Content.Shared._EinsteinEngines.Language.Systems;
 using Content.Shared.Chat;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Physics;
@@ -31,6 +33,7 @@ public sealed partial class RotaryPhoneSystem : SharedRotaryPhoneSystem
     private readonly Dictionary<int, EntityUid> _numbers = new();
 
     [Dependency] private readonly SharedChatSystem _chat = default!;
+    [Dependency] private readonly SharedLanguageSystem _language = default!;
     [Dependency] private readonly IChatManager _chatManager = default!;
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedJointSystem _joint = default!;
@@ -238,11 +241,17 @@ public sealed partial class RotaryPhoneSystem : SharedRotaryPhoneSystem
             || !remote.Connected || remote.ConnectedPhone != ent.Owner)
             return;
 
-        var name = MetaData(args.Source).EntityName;
+        var language = args.Language ?? _language.GetLanguage(args.Source);
+        if (!language.SpeechOverride.RequireSpeech)
+            return;
+
+        // Never identify an unknown voice by the underlying entity's name.
+        var name = args.VoiceName ?? Loc.GetString("phone-number-unknown");
         if (remote.SpeakerPhone)
         {
             _chat.TrySendInGameICMessage(receiver, args.Message, InGameICChatType.Speak,
-                hideChat: true, hideLog: true, checkRadioPrefix: false, nameOverride: name);
+                ChatTransmitRange.HideChat, hideLog: true, checkRadioPrefix: false,
+                nameOverride: name, languageOverride: language);
             return;
         }
 
@@ -250,10 +259,18 @@ public sealed partial class RotaryPhoneSystem : SharedRotaryPhoneSystem
             || !Hands.IsHolding(user, receiver))
             return;
 
+        var access = new ChatMessageOverrideInRange(language.SpeechOverride.RequireSpeech, language.SpeechOverride.RequireSight);
+        RaiseLocalEvent(user, ref access);
+        if (access.Cancelled)
+            return;
+
+        var heard = _language.CanUnderstand(user, language.ID)
+            ? args.Message
+            : _language.ObfuscateSpeech(args.Message, language);
         var sound = _audio.GetAudioPath(_audio.ResolveSound(ent.Comp.SpeakSound));
         var message = Loc.GetString("phone-speak", ("name", FormattedMessage.EscapeText(name)),
-            ("message", FormattedMessage.EscapeText(args.Message)));
-        _chatManager.ChatMessageToOne(ChatChannel.Local, args.Message, message, receiver, false,
+            ("message", FormattedMessage.EscapeText(heard)));
+        _chatManager.ChatMessageToOne(ChatChannel.Local, heard, message, receiver, false,
             actor.PlayerSession.Channel, Color.FromHex("#9956D3"), true, sound, -12);
     }
 }
