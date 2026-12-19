@@ -96,8 +96,6 @@ public sealed partial class CargoSystem
             // Uhh listen teleporting takes time and I just want the 1 float.
             if (comp.Accumulator > 0f)
             {
-                if (comp.CurrentState != CargoTelepadState.Idle) // Pirate
-                    QueueDestinationRefresh(uid);
                 comp.CurrentState = CargoTelepadState.Idle;
                 _appearance.SetData(uid, CargoTelepadVisuals.State, CargoTelepadState.Idle, appearance);
                 continue;
