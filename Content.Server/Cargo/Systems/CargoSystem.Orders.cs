@@ -7,6 +7,7 @@ using System.Linq;
 using Content.Server.Cargo.Components;
 using Content.Server.Station.Components;
 using Content.Shared._Pirate.Cargo; // Pirate
+using Content.Server._Pirate.Cargo; // Pirate
 using Content.Shared._Pirate.Traitor; // Pirate
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.BUI;
@@ -346,7 +347,7 @@ namespace Content.Server.Cargo.Systems
                     {
                         var coordinates = new EntityCoordinates(trade, pad.Transform.LocalPosition);
 
-                        if (FulfillOrder(order, account, coordinates, orderDatabase.PrinterOutput))
+                        if (FulfillOrder(order, account, coordinates, orderDatabase.PrinterOutput, selectedTrade != null ? stationData.Owner : null, true)) // Pirate
                         {
                             tradeDestination = trade;
                             order.NumDispatched++;
@@ -688,13 +689,20 @@ namespace Content.Server.Cargo.Systems
         /// <summary>
         /// Fulfills the specified cargo order and spawns paper attached to it.
         /// </summary>
-        private bool FulfillOrder(CargoOrderData order, ProtoId<CargoAccountPrototype> account, EntityCoordinates spawn, string? paperProto)
+        private bool FulfillOrder(CargoOrderData order, ProtoId<CargoAccountPrototype> account, EntityCoordinates spawn, string? paperProto, EntityUid? paidBy = null, bool courier = false) // Pirate
         {
             // Create the item itself
             var item = Spawn(order.ProductId, spawn);
 
             // Ensure the item doesn't start anchored
             _transformSystem.Unanchor(item, Transform(item));
+
+            // Pirate: only normal paid orders qualify, never gifts, vouchers or personal orders.
+            if (paidBy is { } station)
+            {
+                var delivery = new CargoDeliveryEvent(station, order, courier);
+                RaiseLocalEvent(item, ref delivery);
+            }
 
             // Create a sheet of paper to write the order details on
             var printed = Spawn(paperProto, spawn);
