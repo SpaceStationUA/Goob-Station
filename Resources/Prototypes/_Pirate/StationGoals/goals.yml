@@ -69,3 +69,22 @@
   - !type:CounterGoalObjective
     key: CentralCommandRequest
     description: station-goal-command-objective
+
+- type: stationGoal
+  id: MeteorShield
+  name: station-goal-meteor-shield-name
+  description: station-goal-meteor-shield-description
+  instructions: station-goal-meteor-shield-instructions
+  icon:
+    sprite: _Pirate/Structures/Machines/meteor_shield_satellite.rsi
+    state: active
+  departments: [ Engineering, Cargo ]
+  departmentReward: 12500
+  personalReward: 750
+  timeLimit: 120m
+  cargoMarkets: [ StationGoalMeteorShield ]
+  objectives:
+  - !type:RecordGoalObjective
+    description: station-goal-meteor-shield-objective
+    key: MeteorShieldCoverage
+    target: 70

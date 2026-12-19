@@ -1,0 +1,44 @@
+ent-MeteorShieldSatellite = супутник протиметеоритного щита
+    .desc = Знищує метеори в полі зору. Витягніть за борт і ввімкніть у відкритому космосі.
+ent-MeteorShieldBeam = промінь протиметеоритного щита
+ent-ComputerMeteorShield = консоль протиметеоритного щита
+    .desc = Керує супутниками й показує незахищені напрямки підльоту.
+ent-MeteorShieldComputerCircuitboard = плата консолі протиметеоритного щита
+    .desc = Друкована плата для збирання консолі керування супутниками.
+ent-CrateMeteorShieldSatellites = ящик із супутниками протиметеоритного щита
+    .desc = Три супутники. Розставте їх у відкритому космосі навколо станції та ввімкніть.
+ent-CrateMeteorShieldConsole = ящик із платою консолі протиметеоритного щита
+    .desc = Містить плату для консолі керування супутниками.
+
+station-goal-meteor-shield-name = Протиметеоритний щит
+station-goal-meteor-shield-description = Інженери й карго мають захистити щонайменше 70% напрямків підльоту до найбільшої палуби станції.
+station-goal-meteor-shield-instructions = Замовте в карго три супутники за 3000 кредитів та плату консолі за 1000. Зберіть консоль. Витягніть супутники за корпус найбільшої палуби й увімкніть їх у відкритому космосі. Стежте за незахищеними напрямками на консолі. За потреби замовте додаткові супутники.
+station-goal-meteor-shield-objective = Покрийте щитом щонайменше 70% напрямків підльоту
+meteor-shield-satellite-examine = Супутник [color=white]{$designation}[/color] { $active ->
+    [true] [color=green]активний[/color]
+   *[false] [color=gray]очікує ввімкнення[/color]
+    }.
+meteor-shield-satellite-not-in-space = Супутник працює тільки у відкритому космосі.
+meteor-shield-console-title = Керування протиметеоритним щитом
+meteor-shield-console-coverage = Покриття найбільшої палуби
+meteor-shield-console-percent = {$percent}%
+meteor-shield-console-goal = Мета зміни — покрити {$percent}%
+meteor-shield-console-destroyed = Знищено метеорів — {$count}
+meteor-shield-console-satellites = Супутники
+meteor-shield-console-no-satellites = Супутників не знайдено.
+meteor-shield-console-status-active = Активний
+meteor-shield-console-status-standby = Очікує
+meteor-shield-console-status-not-in-space = Поза відкритим космосом
+meteor-shield-console-distance = {$distance} м
+meteor-shield-console-activate = Увімкнути
+meteor-shield-console-deactivate = Вимкнути
+meteor-shield-console-help = Супутники збивають видимі метеори в радіусі 14 клітинок. Розташуйте їх навколо найбільшої палуби. Якщо в секторі є хоча б один незахищений напрямок, консоль позначає його в переліку.
+meteor-shield-exposed = Прогалини — {$sectors}
+meteor-shield-sector-0 = Сх
+meteor-shield-sector-1 = ПнСх
+meteor-shield-sector-2 = Пн
+meteor-shield-sector-3 = ПнЗх
+meteor-shield-sector-4 = Зх
+meteor-shield-sector-5 = ПдЗх
+meteor-shield-sector-6 = Пд
+meteor-shield-sector-7 = ПдСх

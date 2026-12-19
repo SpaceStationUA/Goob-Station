@@ -3,7 +3,9 @@
 
 using System.Linq;
 using Content.Server.Administration.Logs;
+using Content.Server.Cargo.Components;
 using Content.Server.Cargo.Systems;
+using Content.Shared.Cargo.Prototypes;
 using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Server.Mind;
@@ -307,6 +309,7 @@ public sealed partial class StationGoalSystem : EntitySystem
         var deadline = goal.TimeLimit is { } limit ? _timing.CurTime + limit : (TimeSpan?) null;
         comp.Active.Add(new ActiveStationGoal(goalId, deadline, goal.Objectives.Count));
         comp.Finished.Remove(goalId);
+        UpdateMarkets(ent);
 
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"Station goal {goalId} activated on {ToPrettyString(ent):station}");
 
@@ -422,6 +425,7 @@ public sealed partial class StationGoalSystem : EntitySystem
             return;
 
         ent.Comp.Finished.Add(active.Goal);
+        UpdateMarkets(ent);
 
         PayDepartments(ent, goal);
         var paid = PayCrew(ent, goal);
@@ -450,6 +454,7 @@ public sealed partial class StationGoalSystem : EntitySystem
             return;
 
         ent.Comp.Finished.Add(active.Goal);
+        UpdateMarkets(ent);
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"Station goal {active.Goal} failed on {ToPrettyString(ent):station}");
 
         if (announce && _proto.Resolve(active.Goal, out var goal))
@@ -515,6 +520,37 @@ public sealed partial class StationGoalSystem : EntitySystem
     }
 
     #endregion
+
+    private void UpdateMarkets(Entity<StationGoalsComponent> ent)
+    {
+        if (!TryComp<StationCargoOrderDatabaseComponent>(ent, out var db))
+            return;
+
+        var wanted = new HashSet<ProtoId<CargoMarketPrototype>>();
+        foreach (var active in ent.Comp.Active)
+        {
+            if (_proto.Resolve(active.Goal, out var goal))
+                wanted.UnionWith(goal.CargoMarkets);
+        }
+
+        foreach (var goal in _proto.EnumeratePrototypes<StationGoalPrototype>())
+        {
+            foreach (var market in goal.CargoMarkets)
+            {
+                if (wanted.Contains(market))
+                {
+                    if (!db.Markets.Contains(market))
+                        db.Markets.Add(market);
+                }
+                else
+                {
+                    db.Markets.Remove(market);
+                }
+            }
+        }
+
+        _cargo.UpdateOrders(ent);
+    }
 
     private void Announce(EntityUid station, string message)
         => _chat.DispatchStationAnnouncement(station, message, Loc.GetString("station-goal-announcement-sender"), colorOverride: _announcementColor);
