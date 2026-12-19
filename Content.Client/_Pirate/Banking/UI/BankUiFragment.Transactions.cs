@@ -83,6 +83,7 @@ public sealed partial class BankUiFragment
         BankTransactionType.Deposit => "bank-transaction-deposit",
         BankTransactionType.Withdrawal => "bank-transaction-withdrawal",
         BankTransactionType.Purchase => "bank-transaction-purchase",
+        BankTransactionType.Refund => "bank-transaction-refund",
         BankTransactionType.Transfer => "bank-transaction-transfer",
         BankTransactionType.Fine => "bank-transaction-fine",
         _ => "bank-transaction-adjustment",

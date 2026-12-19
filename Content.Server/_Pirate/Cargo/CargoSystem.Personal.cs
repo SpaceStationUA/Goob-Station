@@ -86,7 +86,7 @@ public sealed partial class CargoSystem
         var destination = TryFulfillOrder((station, data), order.Account, order, database);
         if (destination == null)
         {
-            _personalBank.TryChangeBalance(account.AccountId, cost, BankTransactionType.Adjustment,
+            _personalBank.TryChangeBalance(account.AccountId, cost, BankTransactionType.Refund,
                 Loc.GetString("pirate-cargo-personal-refund", ("item", product.Name)));
             Deny("cargo-console-unfulfilled");
             return;

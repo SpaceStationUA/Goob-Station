@@ -6,6 +6,7 @@ using Content.Server.PDA.Ringer;
 using Content.Server.Traitor.Uplink;
 using Content.Shared.FixedPoint;
 using Content.Shared._Pirate.Reputation; // Pirate
+using Content.Shared.Dataset; // Pirate
 using Content.Shared.Mind;
 using Content.Shared.NPC.Systems;
 using Content.Shared.PDA;
@@ -111,9 +112,15 @@ public sealed partial class TraitorRuleSystem : GameRuleSystem<TraitorRuleCompon
             codewords = factionCodewords;
         }
 
+        // Pirate: one optional, unscored RP prompt shared by the greeting and character screen.
+        var sideJob = component.GiveUplink && component.GiveBriefing
+            ? "\n" + Loc.GetString("pirate-traitor-prompt",
+                ("idea", _random.Pick(_prototypeManager.Index<LocalizedDatasetPrototype>("PirateTraitorPrompts"))))
+            : string.Empty;
+
         if (component.GiveBriefing)
         {
-            _antag.SendBriefing(traitor, GenerateBriefing(codewords, uplinkBriefing, issuer), Color.Crimson, component.GreetSoundNotification); // Goob
+            _antag.SendBriefing(traitor, GenerateBriefing(codewords, uplinkBriefing, issuer) + sideJob, Color.Crimson, component.GreetSoundNotification); // Goob
             Log.Debug($"MakeTraitor {ToPrettyString(traitor)} - Sent the Briefing");
         }
 
@@ -133,7 +140,7 @@ public sealed partial class TraitorRuleSystem : GameRuleSystem<TraitorRuleCompon
             Log.Debug($"MakeTraitor {ToPrettyString(traitor)} - Add traitor briefing components");
             EnsureComp<RoleBriefingComponent>(traitorRole.Value.Owner, out var briefingComp);
             // Goobstation Change - If you remove this, we lose ringtones and flavor in char menu. Upstream's version sucks.
-            briefingComp.Briefing = GenerateBriefingCharacter(codewords, uplinkBriefingShort, issuer);
+            briefingComp.Briefing = GenerateBriefingCharacter(codewords, uplinkBriefingShort, issuer) + sideJob; // Pirate
         }
         else
         {
