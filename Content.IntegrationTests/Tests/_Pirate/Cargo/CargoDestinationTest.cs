@@ -66,6 +66,20 @@ public sealed class CargoDestinationTest
             cargo.Update(6f);
             Assert.That(order.NumDispatched, Is.EqualTo(1));
             Assert.That(cargo.GetOutstandingOrderCount((station, database), "Engineering"), Is.EqualTo(1));
+            var pad = em.GetComponent<CargoTelepadComponent>(second);
+            Assert.That(pad.CurrentState, Is.EqualTo(CargoTelepadState.Teleporting));
+            Assert.That(ui.TryGetUiState<CargoConsoleInterfaceState>(console, CargoConsoleUiKey.Orders, out var dispatching), Is.True);
+            Assert.That(dispatching!.Destinations.Keys, Is.EquivalentTo(destinations.Keys));
+
+            // Another request during the animation must not restart the in-flight batch's timer.
+            var remainingTime = pad.Accumulator;
+            var other = new CargoOrderData(2, "Paper", "Paper", 40, 1, "User", "", "Engineering", 0);
+            var next = new FulfillCargoOrderEvent((station, data), other, dispatch.OrderConsole) { Destination = second };
+            em.EventBus.RaiseEvent(EventSource.Local, ref next);
+            Assert.That(next.Handled, Is.True);
+            Assert.That(pad.Accumulator, Is.EqualTo(remainingTime));
+            cargo.UpdateBankAccount((station, bank), -40, "Engineering");
+
             links.ToggleLink(null, console, second, "OrderSender", "OrderReceiver");
             Assert.That(cargo.CanDeliverTo(console, station, second), Is.False);
             var remaining = cargo.GetDestinations(console, station);
@@ -75,7 +89,6 @@ public sealed class CargoDestinationTest
             Assert.That(order.NumDispatched, Is.EqualTo(1));
             Assert.That(cargo.GetOutstandingOrderCount((station, database), "Engineering"), Is.Zero);
             Assert.That(cargo.GetBalanceFromAccount((station, bank), "Engineering"), Is.EqualTo(before - 40));
-            var pad = em.GetComponent<CargoTelepadComponent>(second);
             Assert.That(pad.CurrentOrders, Is.Empty);
             Assert.That(ui.TryGetUiState<CargoConsoleInterfaceState>(console, CargoConsoleUiKey.Orders, out var unlinked), Is.True);
             Assert.That(unlinked!.Destinations.Keys, Is.EquivalentTo(remaining.Keys));

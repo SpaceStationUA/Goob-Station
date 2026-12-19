@@ -180,10 +180,18 @@ public sealed partial class StationRadioLiveSystem : EntitySystem
 
         // Never pass arbitrary controller messages or client-selected absolute ticks into the radio synth.
         _expires = _timing.RealTime + TimeSpan.FromSeconds(8);
-        foreach (var note in msg.MidiEvent)
+        RelayNotes(_renderer!, msg.MidiEvent, muted);
+    }
+
+    internal static void RelayNotes(IMidiRenderer renderer, RobustMidiEvent[] notes, ushort muted)
+    {
+        foreach (var note in notes)
         {
-            if (IsRelayNote(note, muted))
-                _renderer!.SendMidiEvent(note, false);
+            // Seeking sends SystemReset. Release held keys without resetting the listener's volume.
+            if (note is { Status: 0xFF, Data1: 0, Data2: 0 })
+                renderer.StopAllNotes();
+            else if (IsRelayNote(note, muted))
+                renderer.SendMidiEvent(note, false);
         }
     }
 
