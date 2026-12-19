@@ -161,6 +161,11 @@ public sealed partial class CrewFeatureTest
             Assert.That(hitDamage.DamageDict["Blunt"].Float(), Is.EqualTo(5f));
             Assert.That(animation.HitCooldown, Is.EqualTo(TimeSpan.FromSeconds(2)));
 
+            Assert.That(ticker.StartGameRule("GlimmerRandomAnimation", out var secondRule), Is.True);
+            var other = em.GetComponent<RandomAnimationRuleComponent>(secondRule);
+            Assert.That(other.Animated.Select(a => a.Item), Does.Not.Contain(toy));
+            ticker.EndGameRule(secondRule);
+
             // Check the wall before physics can push the two entities apart.
             server.System<RandomAnimationRule>().Update(0.15f);
             Assert.That(animation.NextMove, Is.GreaterThan(server.Timing.CurTime));

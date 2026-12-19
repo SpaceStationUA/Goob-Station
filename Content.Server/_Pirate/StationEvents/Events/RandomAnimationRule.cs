@@ -28,7 +28,6 @@ using Content.Shared.Trigger.Components.Triggers;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Audio;
-using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
@@ -72,7 +71,6 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
     [Dependency] private readonly DamageableSystem _damage = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedMeleeWeaponSystem _melee = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
 
     private const float HitRange = 1.5f;
     private static readonly SoundSpecifier HitSound = new SoundCollectionSpecifier("Punch");
@@ -85,11 +83,21 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
         if (!TryGetRandomStation(out var station))
             return;
 
+        // Overlapping admin starts must not give one item two independent attack timers.
+        var alreadyAnimated = new HashSet<EntityUid>();
+        var active = QueryActiveRules();
+        while (active.MoveNext(out _, out _, out var animation, out _))
+        {
+            foreach (var animated in animation.Animated)
+                alreadyAnimated.Add(animated.Item);
+        }
+
         var candidates = new List<(EntityUid Item, EntityUid Grid)>();
         var query = EntityQueryEnumerator<AnimateableComponent, ItemComponent, TransformComponent, PhysicsComponent>();
         while (query.MoveNext(out var item, out _, out _, out var xform, out var body))
         {
-            if (xform.GridUid is not { } grid || !CanMove(item, grid, xform, body, component) ||
+            if (xform.GridUid is not { } grid || alreadyAnimated.Contains(item) ||
+                !CanMove(item, grid, xform, body, component) ||
                 CompOrNull<StationMemberComponent>(grid)?.Station != station)
                 continue;
 
@@ -221,7 +229,7 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
             : Vector2.Normalize(delta);
         if (!cuffs && nearest < HitRange * HitRange)
         {
-            if (Timing.CurTime >= animated.NextHit &&
+            if (Timing.CurTime >= animated.NextHit && _mobState.IsAlive(target) &&
                 _interaction.InRangeUnobstructed(item, target, HitRange, overlapCheck: false))
             {
                 animated.NextHit = Timing.CurTime + component.HitCooldown;
@@ -230,7 +238,7 @@ public sealed class RandomAnimationRule : StationEventSystem<RandomAnimationRule
                     _melee.DoLunge(item, item, Angle.Zero, offset, null, Angle.Zero, false, predicted: false);
 
                 if (_damage.TryChangeDamage(target, component.HitDamage, origin: item, canMiss: false))
-                    _audio.PlayPvs(HitSound, item);
+                    Audio.PlayPvs(HitSound, item);
             }
 
             direction = new Vector2(-direction.Y, direction.X);
