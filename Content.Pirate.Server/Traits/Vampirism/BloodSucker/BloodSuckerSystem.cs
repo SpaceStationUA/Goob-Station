@@ -417,8 +417,9 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
             var parts = new List<(EntityUid Part, FixedPoint2 Damage)>();
             foreach (var (part, _) in _body.GetBodyChildren(uid, body))
             {
-                if (!HasComp<WoundableComponent>(part)
-                    || !TryComp<DamageableComponent>(part, out var damageable))
+                if (!TryComp<WoundableComponent>(part, out var woundable)
+                    || !TryComp<DamageableComponent>(part, out var damageable)
+                    || (damageable.TotalDamage <= FixedPoint2.Zero && woundable.Wounds is not { Count: > 0 }))
                     continue;
 
                 parts.Add((part, damageable.TotalDamage));
@@ -481,7 +482,7 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
 
         private FixedPoint2 GetWoundSeverity(EntityUid part, string type)
         {
-            if (!TryComp<WoundableComponent>(part, out var woundable))
+            if (!TryComp<WoundableComponent>(part, out var woundable) || woundable.Wounds is not { Count: > 0 })
                 return FixedPoint2.Zero;
 
             var severity = FixedPoint2.Zero;

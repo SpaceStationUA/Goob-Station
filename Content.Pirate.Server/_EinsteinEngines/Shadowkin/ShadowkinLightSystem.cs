@@ -49,6 +49,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
     private static readonly TimeSpan UpdateCooldown = TimeSpan.FromSeconds(1);
     private const float LightLookupRange = 20f;
+    private readonly HashSet<Entity<PointLightComponent>> _nearbyLights = [];
 
     public override void Initialize()
     {
@@ -208,8 +209,12 @@ public sealed class ShadowkinLightSystem : EntitySystem
             exposure += brightness * cap;
         }
 
-        var lights = _lookup.GetEntitiesInRange<PointLightComponent>(xform.Coordinates, LightLookupRange);
-        foreach (var light in lights)
+        if (exposure >= cap)
+            return cap;
+
+        var origin = new MapCoordinates(worldPos, xform.MapID);
+        _lookup.GetEntitiesInRange(origin, LightLookupRange, _nearbyLights);
+        foreach (var light in _nearbyLights)
         {
             var lightComp = light.Comp;
 
@@ -220,31 +225,30 @@ public sealed class ShadowkinLightSystem : EntitySystem
                 continue;
 
             var (lightPos, lightRot) = _transform.GetWorldPositionRotation(light.Owner);
-            lightPos += lightRot.RotateVec(lightComp.Offset);
+            if (lightComp.Offset != default)
+                lightPos += lightRot.RotateVec(lightComp.Offset);
 
-            var distance = (lightPos - worldPos).Length();
-            if (distance > lightComp.Radius)
+            var distanceSquared = (lightPos - worldPos).LengthSquared();
+            var radiusSquared = lightComp.Radius * lightComp.Radius;
+            if (distanceSquared >= radiusSquared)
                 continue;
 
             if (!_examine.InRangeUnOccluded(
                     new MapCoordinates(lightPos, xform.MapID),
-                    new MapCoordinates(worldPos, xform.MapID),
+                    origin,
                     lightComp.Radius,
                     null))
                 continue;
 
-            var denom = distance / lightComp.Radius;
-            var attenuation = 1f - denom * denom;
-            if (attenuation <= 0f)
-                continue;
-
+            var attenuation = 1f - distanceSquared / radiusSquared;
             exposure += lightComp.Energy * attenuation * attenuation;
 
             if (exposure >= cap)
-                return cap;
+                break;
         }
 
-        return exposure;
+        _nearbyLights.Clear();
+        return MathF.Min(exposure, cap);
     }
 
     private Color GetAmbientColor(EntityUid mapUid, MapLightComponent mapLight)

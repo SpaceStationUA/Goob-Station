@@ -13,6 +13,7 @@ public sealed class DisturbanceDetectorSystem : EntitySystem
 {
     [Dependency] private readonly SharedTransformSystem _xform = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     public override void Initialize()
     {
@@ -22,7 +23,7 @@ public sealed class DisturbanceDetectorSystem : EntitySystem
 
     private void OnToggled(Entity<DisturbanceDetectorComponent> ent, ref ItemToggledEvent args)
     {
-        if (args.Activated)
+        if (args.Activated || ent.Comp.Reading == 0f)
             return;
 
         ent.Comp.Reading = 0f;
@@ -43,7 +44,11 @@ public sealed class DisturbanceDetectorSystem : EntitySystem
 
             detector.NextScan = curTime + detector.Interval;
 
-            detector.Reading = GetLevel(xform.Coordinates, detector.Range, detector.Attenuation);
+            var reading = GetLevel(xform.Coordinates, detector.Range, detector.Attenuation);
+            if (reading == detector.Reading)
+                continue;
+
+            detector.Reading = reading;
             Dirty(uid, detector);
         }
     }
@@ -58,6 +63,7 @@ public sealed class DisturbanceDetectorSystem : EntitySystem
             return 0f;
 
         var origin = _xform.ToMapCoordinates(from);
+        var rangeSquared = range * range;
         var total = 0f;
 
         var query = EntityQueryEnumerator<GlimmerDisturbanceComponent, TransformComponent>();
@@ -66,11 +72,12 @@ public sealed class DisturbanceDetectorSystem : EntitySystem
             if (xform.MapID != origin.MapId)
                 continue;
 
-            var distance = (_xform.GetWorldPosition(xform) - origin.Position).Length();
-            if (distance > range)
+            var distanceSquared = (_xform.GetWorldPosition(xform) - origin.Position).LengthSquared();
+            if (distanceSquared > rangeSquared)
                 continue;
 
-            total += (float) disturbance.Amount / MathF.Pow(1f + attenuation * distance, 2f);
+            var scale = 1f + attenuation * MathF.Sqrt(distanceSquared);
+            total += (float) _disturbance.GetCurrentAmount(disturbance) / (scale * scale);
         }
 
         return total;

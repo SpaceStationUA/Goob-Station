@@ -143,6 +143,10 @@ public sealed partial class DamageableSystem
 
     private bool HasWoundsHealedBy(EntityUid uid, WoundableComponent woundable, DamageSpecifier damage)
     {
+        // Pirate: avoid creating a wound iterator for every healthy limb during passive healing.
+        if (woundable.Wounds is not { Count: > 0 })
+            return false;
+
         foreach (var wound in _wounds.GetWoundableWounds(uid, woundable))
         {
             if (wound.Comp.WoundSeverityPoint > 0

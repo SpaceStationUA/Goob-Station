@@ -3,7 +3,6 @@ using Content.Shared._Shitmed.Body.Part; // Pirate
 using Content.Shared._Shitmed.Damage; // Pirate
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Body.Components; // Pirate
-using Content.Shared.Body.Part; // Pirate
 using Content.Shared.Body.Systems; // Pirate
 using Content.Shared.Damage.Components;
 using Content.Shared._Pirate.StarlightSpecies.Neocyte; // Pirate
@@ -114,8 +113,8 @@ public sealed class PassiveDamageSystem : EntitySystem
             or SplitDamageBehavior.SplitEnsureAllOrganic
             or SplitDamageBehavior.SplitEnsureAllDamagedAndOrganic;
 
-        var parts = new List<EntityUid>();
-        foreach (var (part, _) in _body.GetBodyChildren(ent))
+        var parts = new List<Entity<DamageableComponent>>(12);
+        foreach (var (part, bodyPart) in _body.GetBodyChildren(ent, body))
         {
             if (!TryComp<DamageableComponent>(part, out var partDamageable))
                 continue;
@@ -123,12 +122,10 @@ public sealed class PassiveDamageSystem : EntitySystem
             if (damagedOnly && partDamageable.TotalDamage <= FixedPoint2.Zero)
                 continue;
 
-            if (organicOnly
-                && (!TryComp<BodyPartComponent>(part, out var bodyPart)
-                    || bodyPart.PartComposition != BodyPartComposition.Organic))
+            if (organicOnly && bodyPart.PartComposition != BodyPartComposition.Organic)
                 continue;
 
-            parts.Add(part);
+            parts.Add((part, partDamageable));
         }
 
         if (parts.Count == 0)
@@ -140,13 +137,8 @@ public sealed class PassiveDamageSystem : EntitySystem
         if (before.Cancelled)
             return true;
 
-        FixedPoint2 GetTotalDamage(EntityUid part) =>
-            TryComp<DamageableComponent>(part, out var damageable)
-                ? damageable.TotalDamage
-                : FixedPoint2.Zero;
-
         // Least damaged parts first, so surplus healing moves to more damaged parts.
-        parts.Sort((a, b) => GetTotalDamage(a).CompareTo(GetTotalDamage(b)));
+        parts.Sort(static (a, b) => a.Comp.TotalDamage.CompareTo(b.Comp.TotalDamage));
 
         var speciesHealModifier = TryComp<UniversalHealModifierComponent>(ent, out var healModifier)
             ? healModifier.Modifier
@@ -155,22 +147,24 @@ public sealed class PassiveDamageSystem : EntitySystem
         if (healMultiplier <= 0f)
             return true;
 
-        var bodyDamageStarted = _damageable.BeginApplyingBodyDamage(ent.Owner);
+        var damagedParts = ensureAll ? new List<Entity<DamageableComponent>>(parts.Count) : null;
+        var partHeal = new DamageSpecifier();
+        var bodyDamageStarted = false;
         try
         {
             foreach (var (type, value) in comp.Damage.DamageDict)
             {
                 var typeParts = parts;
-                if (ensureAll)
+                if (damagedParts != null)
                 {
-                    typeParts = new List<EntityUid>();
+                    damagedParts.Clear();
                     foreach (var part in parts)
                     {
-                        if (TryComp<DamageableComponent>(part, out var partDamageable)
-                            && partDamageable.Damage.DamageDict.GetValueOrDefault(type) > FixedPoint2.Zero)
-                            typeParts.Add(part);
+                        if (part.Comp.Damage.DamageDict.GetValueOrDefault(type) > FixedPoint2.Zero)
+                            damagedParts.Add(part);
                     }
 
+                    typeParts = damagedParts;
                     if (typeParts.Count == 0)
                         continue;
                 }
@@ -193,15 +187,25 @@ public sealed class PassiveDamageSystem : EntitySystem
                 comp.HealingRemainder[type] = total - basePerPart * typeParts.Count;
 
                 var surplus = FixedPoint2.Zero;
+                partHeal.DamageDict.Clear();
                 foreach (var part in typeParts)
                 {
                     var requested = heal + surplus;
                     if (requested >= FixedPoint2.Zero)
                         break;
 
-                    var partHeal = new DamageSpecifier();
                     partHeal.DamageDict[type] = requested;
-                    var result = _damageable.ChangeDamage(part, partHeal, ignoreResistances: true, interruptsDoAfters: false, canMiss: false, ignoreGlobalModifiers: true);
+                    // Keep the split and carry unused healing forward without running damage on healthy parts.
+                    if (_damageable.IsNoOpHeal(part, partHeal))
+                    {
+                        surplus = requested;
+                        continue;
+                    }
+
+                    if (!bodyDamageStarted)
+                        bodyDamageStarted = _damageable.BeginApplyingBodyDamage(ent.Owner);
+
+                    var result = _damageable.ChangeDamage(part.Owner, partHeal, ignoreResistances: true, interruptsDoAfters: false, canMiss: false, ignoreGlobalModifiers: true);
                     var applied = result.DamageDict.GetValueOrDefault(type);
                     if (applied > FixedPoint2.Zero)
                         applied = FixedPoint2.Zero;

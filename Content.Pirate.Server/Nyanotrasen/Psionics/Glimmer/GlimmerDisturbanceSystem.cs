@@ -29,6 +29,7 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
     private const double DecayBias = DecayConstant / DecayRate;
 
     [Dependency] private readonly IGameTiming _timing = default!;
+    private TimeSpan _nextCleanup;
 
     public override void Initialize()
     {
@@ -58,11 +59,10 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
 
     private void OnAnomalyCoreSpawned(ref AnomalyCoreSpawnedEvent ev)
     {
-        if (!TryComp<GlimmerDisturbanceComponent>(ev.Anomaly, out var anomaly) || anomaly.Amount == 0)
+        if (!TryComp<GlimmerDisturbanceComponent>(ev.Anomaly, out var anomaly))
             return;
 
-        var core = EnsureComp<GlimmerDisturbanceComponent>(ev.Core);
-        core.Amount += anomaly.Amount;
+        AddDisturbance(ev.Core, GetCurrentAmount(anomaly));
         anomaly.Amount = 0;
     }
 
@@ -76,33 +76,42 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
         if (HasComp<GameRuleComponent>(source))
             return;
 
+        AddDisturbance(source, ev.Delta);
+    }
+
+    private void AddDisturbance(EntityUid source, double amount)
+    {
+        if (amount == 0)
+            return;
+
         var disturbance = EnsureComp<GlimmerDisturbanceComponent>(source);
-        disturbance.Amount += ev.Delta;
+        disturbance.Amount = GetCurrentAmount(disturbance) + amount;
+    }
+
+    // Decay has a closed form. Advance only on reads, writes and periodic cleanup.
+    internal double GetCurrentAmount(GlimmerDisturbanceComponent disturbance)
+    {
+        var now = _timing.CurTime;
+        if (disturbance.LastUpdate == now)
+            return disturbance.Amount;
+
+        disturbance.Amount = Decay(disturbance.Amount, (now - disturbance.LastUpdate).TotalSeconds);
+        disturbance.LastUpdate = now;
+        return disturbance.Amount;
     }
 
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
-        var curTime = _timing.CurTime;
-        var query = EntityQueryEnumerator<GlimmerDisturbanceComponent>();
+        if (_timing.CurTime < _nextCleanup)
+            return;
 
+        _nextCleanup = _timing.CurTime + TimeSpan.FromSeconds(2);
+        var query = EntityQueryEnumerator<GlimmerDisturbanceComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
-            if (comp.LastUpdate == TimeSpan.Zero)
-            {
-                comp.LastUpdate = curTime;
-                continue;
-            }
-
-            var seconds = (curTime - comp.LastUpdate).TotalSeconds;
-            if (seconds <= 0)
-                continue;
-
-            comp.LastUpdate = curTime;
-            comp.Amount = Decay(comp.Amount, seconds);
-
-            if (comp.Amount == 0)
+            if (GetCurrentAmount(comp) == 0)
                 RemCompDeferred<GlimmerDisturbanceComponent>(uid);
         }
     }
@@ -145,8 +154,7 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
             var share = affected.PendingAmount / (1 + remainingSpawners);
             affected.PendingAmount = remainingSpawners == 0 ? 0 : affected.PendingAmount - share;
 
-            var disturbance = EnsureComp<GlimmerDisturbanceComponent>(entity);
-            disturbance.Amount += share;
+            AddDisturbance(entity, share);
             return;
         }
 
@@ -180,10 +188,7 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
 
         var share = total / totalSlots;
         foreach (var ent in valid)
-        {
-            var disturbance = EnsureComp<GlimmerDisturbanceComponent>(ent);
-            disturbance.Amount += share;
-        }
+            AddDisturbance(ent, share);
 
         affected.PendingAmount = pendingSpawners == 0 ? 0 : share * pendingSpawners;
     }
@@ -207,8 +212,8 @@ public sealed class GlimmerDisturbanceSystem : EntitySystem
     {
         if (TryComp<GlimmerDisturbanceComponent>(uid, out var disturbance))
         {
-            amount = disturbance.Amount;
-            return true;
+            amount = GetCurrentAmount(disturbance);
+            return amount != 0;
         }
 
         amount = 0;
