@@ -72,6 +72,7 @@ public sealed class LubedSystem : EntitySystem
 
     private void OnRefreshNameModifiers(Entity<LubedComponent> entity, ref RefreshNameModifiersEvent args)
     {
-        args.AddModifier("lubed-name-prefix");
+        if (entity.Comp.ApplyNamePrefix) // Pirate: counterfeit cash
+            args.AddModifier("lubed-name-prefix");
     }
 }

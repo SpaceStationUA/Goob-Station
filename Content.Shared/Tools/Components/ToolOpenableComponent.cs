@@ -25,6 +25,9 @@ namespace Content.Shared.Tools.Components
         [DataField]
         public float OpenTime = 1f;
 
+        [DataField] // Pirate: concealed compartments can omit the open/closed examine hint.
+        public bool ShowExamine = true;
+
         /// <summary>
         ///     If a tool is needed to close the entity, this time will be used.
         /// </summary>

@@ -4,9 +4,11 @@ using Content.Shared.FixedPoint;
 using Content.Goobstation.Server.Store.Conditions;
 using Content.Goobstation.Shared.ManifestListings;
 using Content.Goobstation.Shared.Store;
+using Content.Server.Store.Systems; // Pirate
 using Content.Shared.Actions.Components;
 using Content.Shared.Mind;
 using Content.Shared.Store;
+using Content.Shared.Store.Components; // Pirate
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -16,11 +18,14 @@ public sealed partial class ManifestListingsSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
 
+    [Dependency] private StoreSystem _stores = default!; // Pirate
+
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<MindComponent, ListingPurchasedEvent>(OnPurchase);
+        SubscribeLocalEvent<StoreComponent, ListingPurchasedEvent>(RecordPerBuyerPurchase); // Pirate
 
         SubscribeLocalEvent<MindListingsComponent, PrependObjectivesSummaryTextEvent>(OnPrepend);
     }
@@ -38,13 +43,19 @@ public sealed partial class ManifestListingsSystem : EntitySystem
         var data = args.Data;
         list.RemoveAll(x => x.ID == data.ID);
         list.Add(data);
-
-        RecordPerBuyerPurchase(ent, data);
     }
 
-    private void RecordPerBuyerPurchase(EntityUid mind, ListingData data)
+    // Pirate: the manifest credits the actor, but stock belongs to the account
+    // checked by StoreSystem, even when a borrowed uplink is used by someone else.
+    private void RecordPerBuyerPurchase(Entity<StoreComponent> store, ref ListingPurchasedEvent args)
     {
-        if (data.Conditions == null || !data.Conditions.Any(c => c is ListingLimitedStockPerBuyerCondition))
+        var data = args.Data;
+        if (store.Owner != args.Store || data.Conditions == null ||
+            !data.Conditions.Any(c => c is ListingLimitedStockPerBuyerCondition))
+            return;
+
+        var mind = _stores.GetBuyerMind(store.Comp.AccountOwner ?? args.User);
+        if (!HasComp<MindComponent>(mind))
             return;
 
         var record = EnsureComp<StorePurchaseRecordComponent>(mind);

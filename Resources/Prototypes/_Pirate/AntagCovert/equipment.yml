@@ -1,0 +1,209 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Pirate: Trauma's second compartment uses the local secret stash destruction handler.
+- type: entity
+  parent: [ BriefcaseBrown, BaseStash ]
+  id: BriefcaseBrownFake
+  suffix: False bottom
+  components:
+  - type: SecretStash
+    maxItemSize: Normal
+    secretStashName: secret-stash-briefcase
+  - type: ToolOpenable
+    openToolQualityNeeded: Screwing
+    closeToolQualityNeeded: Screwing
+    showExamine: false
+    name: secret-stash-briefcase
+  - type: Storage
+    clickInsert: false # Don't intercept the screwdriver or stash interactions.
+  - type: HideContrabandContent
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container {}
+      stash: !type:ContainerSlot {}
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 50
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ Destruction ]
+
+# Pirate: ADT damage on the local covered tray, including its more restrictive whitelist.
+- type: entity
+  parent: [ FoodTray, BaseSyndicateContraband ]
+  id: ADTAntagIronTray
+  suffix: Sharpened
+  description: A serving tray with a lid. Its thin metal rim is suspiciously sharp.
+  components:
+  - type: MeleeWeapon
+    damage:
+      types:
+        Slash: 8
+  - type: DamageOtherOnHit
+    damage:
+      types:
+        Slash: 20
+
+- type: entity
+  parent: [ BaseItem, BaseSyndicateContraband ]
+  id: ADTGameAntagCard
+  name: Syndicate calling card
+  description: A metal playing card with a sharpened edge and an engraved S.
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/agent_game_visit_card.rsi
+    state: icon
+  - type: Item
+    size: Tiny
+  - type: MeleeWeapon
+    damage:
+      types:
+        Slash: 5
+  - type: DamageOtherOnHit
+    damage:
+      types:
+        Slash: 10
+  - type: StaminaDamageOnCollide
+    damage: 35
+
+# Pirate: ADT cane with Pirate's shotgun class and species restrictions.
+- type: entity
+  parent: [ BaseItem, BaseSyndicateContraband ]
+  id: ADTWhiteCaneShotgun
+  name: white cane
+  suffix: Shotgun
+  description: A white cane. A small muzzle peeks out from under the tip.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Melee/white_cane.rsi
+    state: icon
+  - type: Item
+    sprite: Objects/Weapons/Melee/white_cane.rsi
+    size: Normal
+  - type: WeaponClass
+    class: Shotgun
+  - type: AmmoCounter
+  - type: Gun
+    fireRate: 2
+    selectedMode: SemiAuto
+    availableModes: [ SemiAuto ]
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
+    soundEmpty:
+      path: /Audio/Weapons/Guns/Empty/empty.ogg
+  - type: BallisticAmmoProvider
+    whitelist:
+      tags: [ ShellShotgun ]
+    capacity: 3
+    proto: ShellShotgun
+    soundInsert:
+      path: /Audio/Weapons/Guns/MagIn/shotgun_insert.ogg
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container {}
+  - type: RestrictGunshotsByUserTag
+    doesntContain: [ Oni ]
+    messages:
+    - oni-cannot-shoot-guns-1
+    - oni-cannot-shoot-guns-2
+    - oni-cannot-shoot-guns-3
+  - type: CanTakeAim
+
+# Pirate: Starlight's hidden trigger. Keep the configurator UI on the context menu.
+- type: entity
+  parent: NetworkConfigurator
+  id: NetworkConfiguratorWithTrigger
+  suffix: Signaller
+  description: A tool for linking devices together. There's a recessed button next to the screen.
+  components:
+  - type: ActivatableUI
+    verbOnly: true
+  - type: Signaller
+  - type: UseDelay
+  - type: DeviceLinkSource
+    ports: [ Pressed ]
+  - type: Tag
+    tags: [ Payload, DoorElectronicsConfigurator ]
+  - type: DeviceNetwork
+    deviceNetId: Wireless
+    receiveFrequencyId: BasicDevice
+  - type: WirelessNetworkConnection
+    range: 50
+    enforceLinkRange: true # Pirate: also limit signals to non-wireless devices.
+
+# Pirate: Trauma's independent disguises use the existing EVA protection and cosmetic UI.
+- type: entity
+  parent: [ ClothingHeadHelmetEVA, BaseChameleon ]
+  id: ClothingHeadHelmetEVAChameleon
+  suffix: Chameleon
+  components:
+  - type: ChameleonClothing
+    slot: [ HEAD ]
+    default: ClothingHeadHelmetEVA
+
+- type: entity
+  parent: [ ClothingOuterHardsuitEVA, BaseChameleon ]
+  id: ClothingOuterHardsuitEVAChameleon
+  suffix: Chameleon
+  components:
+  - type: ChameleonClothing
+    slot: [ outerClothing ]
+    default: ClothingOuterHardsuitEVA
+
+- type: entity
+  parent: ClothingBackpackDuffelSyndicateBundle
+  id: ClothingBackpackDuffelSyndicateChameleonEVABundle
+  name: chameleon EVA kit
+  description: A spacesuit, a helmet and respiratory equipment for a discreet spacewalk.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingHeadHelmetEVAChameleon
+        - id: ClothingOuterHardsuitEVAChameleon
+        - id: ClothingMaskGas
+        - id: DoubleEmergencyOxygenTankFilled
+        - id: DoubleEmergencyNitrogenTankFilled
+        - id: DoubleEmergencyPlasmaTankFilled
+
+# Pirate: Impstation's gag, limited to 20 attempts. Intentionally no cash or stack components.
+- type: entity
+  parent: BaseItem
+  id: SlipperySpesos
+  name: spesos
+  suffix: Counterfeit
+  description: A suspiciously glossy pile of banknotes. One million spesos!
+  components:
+  - type: Sprite
+    sprite: Objects/Economy/cash.rsi
+    state: cash_1000000
+  - type: Item
+    size: Small
+  - type: StaticPrice
+    price: 0
+  - type: Lubed
+    slipStrength: 10
+    slipsLeft: 20
+    applyNamePrefix: false
+
+# Pirate: the store auto-picks up purchases. Let the agent carry the bait
+# and trigger the first slip by opening an ordinary sealed envelope.
+- type: entity
+  parent: Envelope
+  id: SlipperySpesosEnvelope
+  suffix: Counterfeit money
+  components:
+  - type: Envelope
+    state: Sealed
+  - type: ItemSlots
+    slots:
+      letter_slot:
+        name: envelope-letter-slot
+        startingItem: SlipperySpesos
+        ejectSound: /Audio/Effects/packetrip.ogg
+        whitelist:
+          components: [ Lubed ]
