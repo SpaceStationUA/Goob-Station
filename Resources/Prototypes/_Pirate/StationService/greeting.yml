@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Frontier #3896. Access is by removable key, and coverage follows the station's Common relay.
+- type: radioChannel
+  id: PirateGreeting
+  name: pirate-radio-greeting
+  keycode: 'п'
+  frequency: 1447
+  color: "#70dac0"
+
+- type: entity
+  parent: EncryptionKey
+  id: PirateGreetingKey
+  name: welcome channel encryption key
+  components:
+  - type: EncryptionKey
+    channels: [PirateGreeting]
+  - type: Sprite
+    layers:
+    - state: crypt_gray
+      color: "#70dac0"
+    - state: common_label
+
+- type: loadout
+  id: PirateGreetingKey
+  storage:
+    back:
+    - PirateGreetingKey
