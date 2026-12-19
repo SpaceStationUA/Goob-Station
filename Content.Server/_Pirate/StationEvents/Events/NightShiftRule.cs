@@ -32,7 +32,8 @@ public sealed class NightShiftRule : StationEventSystem<NightShiftRuleComponent>
     {
         base.Initialize();
         SubscribeLocalEvent<AlertLevelChangedEvent>(OnAlertChanged);
-        SubscribeLocalEvent<ApcComponent, GetVerbsEvent<Verb>>(OnVerbs);
+        // Malf AI already handles the generic Verb event for APCs.
+        SubscribeLocalEvent<ApcComponent, GetVerbsEvent<InteractionVerb>>(OnVerbs);
     }
 
     protected override void Started(EntityUid uid, NightShiftRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
@@ -89,7 +90,7 @@ public sealed class NightShiftRule : StationEventSystem<NightShiftRuleComponent>
             ChatSystem.DispatchStationAnnouncement(station, Loc.GetString(message), Loc.GetString("pirate-nightshift-sender"));
     }
 
-    private void OnVerbs(Entity<ApcComponent> apc, ref GetVerbsEvent<Verb> args)
+    private void OnVerbs(Entity<ApcComponent> apc, ref GetVerbsEvent<InteractionVerb> args)
     {
         if (!args.CanAccess || !args.CanInteract || !_access.IsAllowed(args.User, apc.Owner))
             return;
@@ -103,8 +104,9 @@ public sealed class NightShiftRule : StationEventSystem<NightShiftRuleComponent>
                 continue;
 
             var current = shift;
-            args.Verbs.Add(new Verb
+            args.Verbs.Add(new InteractionVerb
             {
+                DoContactInteraction = false,
                 Text = Loc.GetString(shift.DayOverrides.Contains(apc.Comp) ? "pirate-nightshift-auto" : "pirate-nightshift-day"),
                 Act = () =>
                 {

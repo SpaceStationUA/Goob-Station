@@ -1,8 +1,8 @@
 pirate-centcom-directive-title = ЦК • Додаток №{ $number } до корпоративного статуту
 pirate-centcom-directive-message = { $text } Участь добровільна. За відмову покарань немає.
 pirate-centcom-directive-paper =
-    [head=2]{ $title }[/head]
-    [italic]{ $date }[/italic]
+    {"[head=2]"}{ $title }[/head]
+    {"[italic]"}{ $date }[/italic]
 
     { $body }
 
