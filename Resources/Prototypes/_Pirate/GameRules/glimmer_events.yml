@@ -13,6 +13,7 @@
     - id: GlimmerMiteSpawn
     - id: GlimmerGnomeSpawn
     - id: GlimmerRandomSentience
+    - id: GlimmerRandomAnimation
     #- id: LockProbers
     - id: PsionicNosebleedEvent
     - id: MinorMassMindSwap

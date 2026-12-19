@@ -1,0 +1,93 @@
+# Forky Station #164. Warn before the spill, then allow the rule to expire.
+- type: entity
+  parent: BaseGameRule
+  id: UtilityLineRupture
+  components:
+  - type: UtilityLineRuptureRule
+  - type: StationEvent
+    earliestStart: 15
+    weight: 6.5
+    duration: 15
+    maxOccurrences: 1
+    occursDuringRoundEnd: false
+
+# Starlight #7213
+- type: entity
+  parent: BaseGameRule
+  id: WireCutVendingMachine
+  components:
+  - type: StationEvent
+    earliestStart: 15
+    minimumPlayers: 10
+    weight: 2
+    startAnnouncement: pirate-station-event-wire-cut
+  - type: WireCutRule
+
+# Moffstation #1655
+- type: entity
+  parent: BaseGameRule
+  id: LawBreakerVirus
+  components:
+  - type: StationEvent
+    weight: 2
+    reoccurrenceDelay: 20
+    startAnnouncement: pirate-station-event-lawbreaker
+  - type: LawBreakerVirusRule
+    directives:
+    - pirate-lawbreaker-directive-coffee
+    - pirate-lawbreaker-directive-tour
+    - pirate-lawbreaker-directive-safety
+    - pirate-lawbreaker-directive-parrot
+    - pirate-lawbreaker-directive-award
+    - pirate-lawbreaker-directive-birthday
+
+- type: entity
+  id: LuggageMigration
+  parent: BaseStationEventShortDelay
+  components:
+  - type: StationEvent
+    weight: 1.5
+  - type: RandomEntityStorageSpawnRule
+    prototype: MobDiscworldLuggage
+
+- type: entity
+  parent: BaseGameRule
+  id: InvisibleSpawn
+  components:
+  - type: StationEvent
+    weight: 6
+    earliestStart: 10
+  - type: RandomSpawnRule
+    prototype: InvisibleSpawner
+
+# Starlight #7036. Only the station event schedules night lighting on Pirate.
+- type: entity
+  parent: BaseGameRule
+  id: NightShift
+  components:
+  - type: StationEvent
+    occursDuringRoundEnd: false
+    weight: 20
+    duration: 1200
+    maxDuration: 1800
+    maxOccurrences: 1
+  - type: NightShiftRule
+
+# Shared by BasicCalmEventsTable and BlueshiftCalmEventsTable.
+- type: entityTable
+  id: PirateStationEventsTable
+  table: !type:AllSelector
+    children:
+    - id: CargoCategorySurgeEvent
+    - id: CentComRandomEvent
+    - id: CrewletOmen
+    - id: InvisibleSpawn
+    - id: LawBreakerVirus
+    - id: LightOverloadRuleBlinking
+    - id: NightShift
+    - id: Polybius
+    - id: SecurityDrill
+    - id: UtilityLineRupture
+    - id: VendorMalfunction
+    - id: WireCutVendingMachine
+    - id: WormholesSpawn

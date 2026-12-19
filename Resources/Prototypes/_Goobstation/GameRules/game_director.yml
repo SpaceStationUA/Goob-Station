@@ -130,6 +130,7 @@
       - id: UnknownShuttleMeatZone
       - id: UnknownShuttleMicroshuttle
       - id: UnknownShuttleSpacebus
+      - id: UnknownShuttleSkeletonMafia # Pirate
       - id: UnknownShuttleFrontierProspector
       - id: UnknownShuttleAlienTourist
       - id: TouristSmallShuttle # Pirate

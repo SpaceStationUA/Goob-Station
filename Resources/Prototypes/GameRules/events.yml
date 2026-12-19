@@ -20,6 +20,8 @@
     - id: KudzuGrowth
     - id: MassHallucinations
     - id: BiomagneticPolarization # Pirate
+    - !type:NestedSelector # Pirate
+      tableId: PirateStationEventsTable
     - id: MimicVendorRule
     - id: MouseMigration
     - id: RandomVirus # Pirate
@@ -46,6 +48,7 @@
   table: !type:AllSelector # we need to pass a list of rules, since rules have further restrictions to consider via StationEventComp
     children:
     - id: ClosetSkeleton
+    - id: ButlerSpawn # Pirate
     - id: KingRatMigration
     - id: Fugitive # Pirate
     - id: BorerSpawn # Pirate
