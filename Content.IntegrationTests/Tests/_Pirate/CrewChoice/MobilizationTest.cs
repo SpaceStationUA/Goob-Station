@@ -73,7 +73,7 @@ public sealed class MobilizationTest
             Assert.That(team.CountSurvivors(other.GridCoords.EntityId), Is.EqualTo((0, 0)));
             Assert.That(team.Stayed(station, mind.Comp));
             Assert.That(team.Stayed(other.GridCoords.EntityId, mind.Comp), Is.False);
-            em.EventBus.RaiseLocalEvent(new NukeExplodedEvent { OwningStation = station });
+            em.EventBus.RaiseEvent(EventSource.Local, new NukeExplodedEvent { OwningStation = station });
             Assert.That(team.Stayed(station, mind.Comp), Is.False);
         });
         await pair.CleanReturnAsync();
