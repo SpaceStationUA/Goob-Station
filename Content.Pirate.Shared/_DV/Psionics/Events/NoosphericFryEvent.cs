@@ -14,6 +14,7 @@ public struct NoosphericFryEvent(DamageSpecifier damage, int fireStacks) : IInve
     public readonly DamageSpecifier Damage = damage;
     public readonly int FireStacks = fireStacks;
     public EntityUid Target = EntityUid.Invalid;
+    public bool Affected;
 
     SlotFlags IInventoryRelayEvent.TargetSlots => SlotFlags.WITHOUT_POCKET;
 };

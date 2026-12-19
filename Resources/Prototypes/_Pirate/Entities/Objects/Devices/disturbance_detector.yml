@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: [ BaseItem, PowerCellSlotSmallItem ]
+  id: DisturbanceDetector
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Research/anomalylocator.rsi
+    layers:
+      - state: icon
+      - state: screen
+        shader: unshaded
+        visible: false
+        map: ["enum.ToggleableVisuals.Layer"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        enum.ToggleableVisuals.Layer:
+          True: { visible: true }
+          False: { visible: false }
+  - type: ItemToggle
+  - type: PowerCellDraw
+    drawRate: 1
+    useCharge: 0
+  - type: ToggleCellDraw
+  - type: DisturbanceDetector
+    range: 250
+    attenuation: 0.04
+    interval: 2
+  - type: Tag
+    tags:
+    - MantisBeltStorable
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 100
+      Glass: 25

@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Server._DV.StationEvents.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Nyanotrasen.Research.SophicScribe;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.Research.Oracle;
 using Content.Server.StationEvents.Events;
 using Content.Shared.GameTicking.Components;
@@ -16,6 +17,7 @@ public sealed class GlimmerFoxfireSpawnRule : StationEventSystem<GlimmerFoxfireS
     [Dependency] private readonly SharedPointLightSystem _light = default!;
     [Dependency] private readonly AtmosphereSystem _atmosphere = default!;
     [Dependency] private readonly SharedMapSystem _map = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Started(EntityUid uid,
         GlimmerFoxfireSpawnRuleComponent comp,
@@ -43,7 +45,7 @@ public sealed class GlimmerFoxfireSpawnRule : StationEventSystem<GlimmerFoxfireS
 
         var selectedLocation = RobustRandom.Pick(locations);
 
-        var amountToSpawn = RobustRandom.Next(comp.MinimumSpawned, comp.MaximumSpawned);
+        var amountToSpawn = RobustRandom.Next(comp.MinimumSpawned, comp.MaximumSpawned + 1);
         for (var i = 0; i < amountToSpawn; i++)
         {
             var spawnLocation = TryGetValidSpawnLocation(selectedLocation, comp.SpawnRange, comp.MaxPlacementAttempts);
@@ -56,6 +58,7 @@ public sealed class GlimmerFoxfireSpawnRule : StationEventSystem<GlimmerFoxfireS
 
             var fireEnt = Spawn(comp.FoxfirePrototype, spawnLocation.Value);
             _light.SetColor(fireEnt, color);
+            _disturbance.RegisterAffected(uid, fireEnt);
         }
     }
 

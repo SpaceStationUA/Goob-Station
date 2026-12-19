@@ -14,12 +14,18 @@ using Content.Server.Popups;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
+using Content.Shared._Shitmed.Body;
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
+using Content.Shared._Pirate.StarlightSpecies.Neocyte;
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.Drunk;
 using Content.Shared.HealthExaminable;
@@ -66,6 +72,8 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
         [Dependency] private RottingSystem _rotting = default!;
         [Dependency] private StatusEffectsSystem _statusEffects = default!;
         [Dependency] private DrunkSystem _drunk = default!;
+        [Dependency] private SharedBodySystem _body = default!;
+        [Dependency] private WoundSystem _wounds = default!;
 
         public override void Initialize()
         {
@@ -134,7 +142,6 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
             if (!TryDrain(uid, victim, component, stream, firstSip ? taste : args.Result))
                 return;
 
-            // The blood is only described once the first sip actually happened.
             if (firstSip)
             {
                 args.Tasted = true;
@@ -273,6 +280,7 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
 
             if (HasComp<VampireComponent>(victim) || HasComp<VampirismComponent>(victim))
             {
+                result.GrantsBuffs = false;
                 result.GrantsPower = false;
                 modifiers.Add(Loc.GetString("bloodsucker-taste-vampire"));
             }
@@ -345,8 +353,11 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
             if (victimBlood.BloodSolution is not { } victimSolution)
                 return false;
 
-            var units = comp.UnitsToSucc;
-            var drawn = _solutionSystem.SplitSolution(victimSolution, units);
+            var drawn = _solutionSystem.SplitSolution(victimSolution, comp.UnitsToSucc);
+            var units = drawn.Volume.Float();
+            if (units <= 0f)
+                return false;
+
             _bloodstreamSystem.TryAddToBloodstream((bloodsucker, suckerBlood), drawn);
 
             // Copy the victim's drunkenness instead of pouring ethanol into the already drawn
@@ -379,7 +390,6 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
         {
             _bloodstreamSystem.TryModifyBloodLevel((bloodsucker, suckerBlood), comp.BloodRestorePerUnit * units);
             _bloodstreamSystem.TryModifyBleedAmount((bloodsucker, suckerBlood), -comp.BleedReductionPerUnit * units);
-            // Vampires use blood fullness instead of HungerComponent.
             if (TryComp<HungerComponent>(bloodsucker, out var hunger))
                 _hunger.ModifyHunger(bloodsucker, comp.HungerPerUnit * units, hunger);
 
@@ -388,7 +398,101 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
 
             var healing = BuildHealing(comp, units);
             if (!healing.Empty)
-                _damageableSystem.TryChangeDamage(bloodsucker, healing, true);
+                HealBody(bloodsucker, healing);
+        }
+
+        /// <summary>
+        /// Heals stored limb damage and wound severity with one shared budget per damage type.
+        /// Parts are healed one at a time and the real heal is measured after every call, so an
+        /// amount that a wound already used is never handed to the next part again.
+        /// </summary>
+        private void HealBody(EntityUid uid, DamageSpecifier healing)
+        {
+            if (!TryComp<BodyComponent>(uid, out var body) || body.BodyType != BodyType.Complex)
+            {
+                _damageableSystem.TryChangeDamage(uid, healing, true);
+                return;
+            }
+
+            var parts = new List<(EntityUid Part, FixedPoint2 Damage)>();
+            foreach (var (part, _) in _body.GetBodyChildren(uid, body))
+            {
+                if (!TryComp<WoundableComponent>(part, out var woundable)
+                    || !TryComp<DamageableComponent>(part, out var damageable)
+                    || (damageable.TotalDamage <= FixedPoint2.Zero && woundable.Wounds is not { Count: > 0 }))
+                    continue;
+
+                parts.Add((part, damageable.TotalDamage));
+            }
+
+            if (parts.Count == 0)
+                return;
+
+            // Heal the least damaged parts first so the heal spreads over the whole body.
+            parts.Sort((a, b) => a.Damage.CompareTo(b.Damage));
+
+            var speciesHealModifier = TryComp<UniversalHealModifierComponent>(uid, out var healModifier)
+                ? healModifier.Modifier
+                : 1f;
+            var healMultiplier = _damageableSystem.UniversalAllHealModifier * speciesHealModifier;
+            var bodyDamageStarted = _damageableSystem.BeginApplyingBodyDamage(uid);
+            try
+            {
+                foreach (var (type, amount) in healing.DamageDict)
+                {
+                    if (amount >= FixedPoint2.Zero)
+                        continue;
+
+                    var budget = -amount * healMultiplier;
+
+                    foreach (var (part, _) in parts)
+                    {
+                        if (budget <= FixedPoint2.Zero)
+                            break;
+
+                        var stored = GetStoredDamage(part, type);
+                        var wounded = GetWoundSeverity(part, type);
+                        if (stored <= FixedPoint2.Zero && wounded <= FixedPoint2.Zero)
+                            continue;
+
+                        var partHeal = new DamageSpecifier();
+                        partHeal.DamageDict[type] = -budget;
+                        _damageableSystem.ChangeDamage(part, partHeal, ignoreResistances: true, canMiss: false, ignoreGlobalModifiers: true);
+
+                        var storedHealed = stored - GetStoredDamage(part, type);
+                        var woundHealed = wounded - GetWoundSeverity(part, type);
+                        budget -= FixedPoint2.Max(storedHealed, woundHealed);
+                    }
+                }
+            }
+            finally
+            {
+                if (bodyDamageStarted)
+                    _damageableSystem.EndApplyingBodyDamage(uid);
+            }
+        }
+
+        private FixedPoint2 GetStoredDamage(EntityUid part, string type)
+        {
+            if (!TryComp<DamageableComponent>(part, out var damageable))
+                return FixedPoint2.Zero;
+
+            return damageable.Damage.DamageDict.GetValueOrDefault(type);
+        }
+
+        private FixedPoint2 GetWoundSeverity(EntityUid part, string type)
+        {
+            if (!TryComp<WoundableComponent>(part, out var woundable) || woundable.Wounds is not { Count: > 0 })
+                return FixedPoint2.Zero;
+
+            var severity = FixedPoint2.Zero;
+            foreach (var wound in _wounds.GetWoundableWounds(part, woundable))
+            {
+                if (wound.Comp.DamageType == type)
+                    severity += wound.Comp.WoundSeverityPoint;
+            }
+
+            return severity;
         }
 
         private DamageSpecifier BuildHealing(BloodSuckerComponent comp, float units)
@@ -415,7 +519,6 @@ namespace Content.Pirate.Server.Traits.Vampirism.Systems
             if (units <= 0f || !grantsPower)
                 return;
 
-            // Only so much power can be wrung out of a single victim.
             var drunkFromTarget = comp.BloodDrunkFromTargets.GetValueOrDefault(target, 0);
             if (drunkFromTarget >= comp.MaxBloodPerTarget)
             {

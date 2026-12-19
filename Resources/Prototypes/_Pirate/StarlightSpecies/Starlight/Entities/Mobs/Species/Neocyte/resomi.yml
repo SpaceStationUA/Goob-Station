@@ -230,6 +230,8 @@
   id: BaseMobNeoResomi
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-resomi
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

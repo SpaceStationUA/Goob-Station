@@ -4,7 +4,7 @@
   id: EarsFaeFox
   bodyPart: HeadTop
   markingCategory: HeadTop
-  speciesRestriction: [Shadowkin, Vulpkanin]
+  speciesRestriction: [Vulpkanin] # [ Shadowkin ] # Pirate
   sprites:
   - sprite: _Goobstation/Mobs/Customization/Ported/Wolfgate/_Floof/Mobs/Customization/skyratears.rsi
     state: m_ears_faefox_primary
@@ -153,7 +153,7 @@
   id: WFMeridianEarsCatBigColorableInner
   bodyPart: HeadTop
   markingCategory: HeadTop
-  speciesRestriction: [Felinid, Human, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Human, Tajaran] # [ Shadowkin ] # Pirate
   coloring:
     layers:
       cat_big_colorable_inner_secondary:
@@ -178,7 +178,7 @@
   id: WFMeridianEarsCatFoldColorableInner
   bodyPart: HeadTop
   markingCategory: HeadTop
-  speciesRestriction: [Felinid, Human, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Human, Tajaran] # [ Shadowkin ] # Pirate
   coloring:
     layers:
       cat_fold_colorable_inner_secondary:
@@ -203,7 +203,7 @@
   id: WFMeridianEarsCatLynxColorableInner
   bodyPart: HeadTop
   markingCategory: HeadTop
-  speciesRestriction: [Felinid, Human, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Human, Tajaran] # [ Shadowkin ] # Pirate
   coloring:
     layers:
       cat_lynx_colorable_inner_secondary:
@@ -228,7 +228,7 @@
   id: WFMeridianEarsCatMiqoteColorableInner
   bodyPart: HeadTop
   markingCategory: HeadTop
-  speciesRestriction: [Felinid, Human, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Human, Tajaran] # [ Shadowkin ] # Pirate
   coloring:
     layers:
       cat_miqo_te_colorable_inner_secondary:
@@ -253,7 +253,7 @@
   id: WFMeridianEarsCatRoundColorableInner
   bodyPart: HeadTop
   markingCategory: HeadTop
-  speciesRestriction: [Felinid, Human, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Human, Tajaran] # [ Shadowkin ] # Pirate
   coloring:
     layers:
       cat_round_colorable_inner_secondary:

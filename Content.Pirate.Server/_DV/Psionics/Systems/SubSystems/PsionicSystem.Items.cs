@@ -38,6 +38,7 @@ public sealed partial class PsionicSystem
         if (target == EntityUid.Invalid)
             return;
 
+        args.Args.Affected = true;
         _damageable.TryChangeDamage(target, args.Args.Damage);
 
         if (!TryComp<FlammableComponent>(target, out var flammable))

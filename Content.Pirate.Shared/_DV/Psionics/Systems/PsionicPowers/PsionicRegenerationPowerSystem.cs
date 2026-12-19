@@ -5,6 +5,8 @@ using Content.Shared.Chemistry.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Jittering;
 using Content.Shared.FixedPoint;
+using Content.Shared.Nutrition.Components;
+using Content.Shared.Nutrition.EntitySystems;
 using Content.Pirate.Shared.Psionics;
 using Content.Shared.Popups;
 using Content.Shared.Psionics.Events;
@@ -18,6 +20,7 @@ public sealed class PsionicRegenerationPowerSystem : BasePsionicPowerSystem<Psio
     [Dependency] private readonly SharedAudioSystem _audioSystem = default!;
     [Dependency] private readonly PiratePsionicBloodstreamSystem _bloodstreamSystem = default!;
     [Dependency] private readonly SharedJitteringSystem _jittering = default!;
+    [Dependency] private readonly HungerSystem _hunger = default!;
 
     public override void Initialize()
     {
@@ -30,6 +33,18 @@ public sealed class PsionicRegenerationPowerSystem : BasePsionicPowerSystem<Psio
     {
         var ev = new PsionicRegenerationDoAfterEvent(Timing.CurTime);
         var performer = args.Performer;
+
+        if (TryComp<HungerComponent>(performer, out var hunger))
+        {
+            var requiredHunger = Math.Min(psionic.Comp.MinHunger, hunger.Thresholds[HungerThreshold.Overfed]);
+            if (_hunger.GetHunger(hunger) < requiredHunger)
+            {
+                Popup.PopupClient(Loc.GetString("psionic-regeneration-not-enough-food"), performer, performer, PopupType.SmallCaution);
+                args.Handled = false;
+                return;
+            }
+        }
+
         var doAfterArgs = new DoAfterArgs(EntityManager, performer, psionic.Comp.UseDelay, ev, psionic);
 
         if (!DoAfter.TryStartDoAfter(doAfterArgs, out var doAfterId))

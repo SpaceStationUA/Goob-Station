@@ -1,5 +1,6 @@
 using Content.Server._DV.StationEvents.Components;
 using Content.Server.Body.Systems;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.StationEvents.Events;
 using Content.Shared._DV.Psionics.Components;
 using Content.Shared._DV.Psionics.Events;
@@ -17,6 +18,7 @@ public sealed class PsionicNosebleedRule : StationEventSystem<PsionicNosebleedRu
     [Dependency] private readonly MobStateSystem _mob = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedPsionicSystem _psionic = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Started(EntityUid uid, PsionicNosebleedRuleComponent comp, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
@@ -31,8 +33,11 @@ public sealed class PsionicNosebleedRule : StationEventSystem<PsionicNosebleedRu
             if (!_psionic.CanBeTargeted(psion))
                 continue;
 
+            if (!_bloodstream.TryModifyBleedAmount(psion, comp.BleedAmount))
+                continue;
+
             _popup.PopupEntity(Loc.GetString("psionic-nosebleed-message"), psion, psion, PopupType.MediumCaution);
-            _bloodstream.TryModifyBleedAmount(psion, comp.BleedAmount);
+            _disturbance.RegisterAffected(uid, psion);
         }
     }
 }

@@ -46,6 +46,13 @@ public sealed partial class PassiveDamageComponent : Component
     public TimeSpan NextDamage = TimeSpan.Zero;
 
     /// <summary>
+    /// Pirate: healing left over from the split over the body parts, kept per damage type for the next tick.
+    /// Only used when every value in <see cref="Damage"/> is healing.
+    /// </summary>
+    [ViewVariables]
+    public Dictionary<string, float> HealingRemainder = new();
+
+    /// <summary>
     /// Goobstation - How passive damage split damage between parts
     /// Split for damage and SplitEnsureAllDamagedAndOrganic for passive regen
     /// MOCHO, I DON'T CARE -> COME AND FIX YOUR MED!!

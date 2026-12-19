@@ -13,19 +13,16 @@ using Content.Server.Ghost.Roles.Components;
 using Content.Server.Mind;
 using Content.Server.Resist;
 using Content.Server.Spawners.Components;
-using Content.Shared._DV.Psionics.Components;
 using Content.Shared._DV.Psionics.Components.PsionicPowers;
 using Content.Shared._Pirate.Spy;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Reagent;
-using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
-using Content.Shared.Eye;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants.Components;
 using Content.Shared.Interaction;
@@ -280,7 +277,7 @@ public sealed class SpyAndVisitorTest
         {
             var gnome = em.SpawnAttachedTo("MobGnome", map.GridCoords);
             Assert.That(em.HasComponent<GhostRoleComponent>(gnome), Is.True);
-            Assert.That(em.GetComponent<PsionicInvisibilityPowerComponent>(gnome).ActionEntity, Is.Not.Null);
+            Assert.That(em.HasComponent<PsionicInvisibilityPowerComponent>(gnome), Is.False);
             Assert.That(em.GetComponent<PsionicRegenerationPowerComponent>(gnome).ActionEntity, Is.Not.Null);
             var thief = em.GetComponent<ThievingComponent>(gnome);
             Assert.That(thief.Stealthy || thief.AllowStealthToggle, Is.False);
@@ -290,18 +287,6 @@ public sealed class SpyAndVisitorTest
             Assert.That(implant.Permanent, Is.True);
             Assert.That(implant.Action, Is.Not.Null);
             Assert.That(em.HasComponent<StorageComponent>(stash), Is.True);
-
-            var cat = em.SpawnAttachedTo("MobCat", map.GridCoords);
-            var mask = (int) VisibilityFlags.PsionicInvisibility;
-            Assert.That(em.GetComponent<EyeComponent>(cat).VisibilityMask & mask, Is.EqualTo(mask));
-            Assert.That(em.GetComponent<EyeComponent>(gnome).VisibilityMask & mask, Is.Zero);
-            var guard = em.EnsureComponent<PacifiedComponent>(gnome);
-            em.AddComponent<PsionicInvisibilityUsedComponent>(gnome);
-            Assert.That(em.HasComponent<PsionicallyInvisibleComponent>(gnome), Is.True);
-            em.RemoveComponent<PsionicInvisibilityUsedComponent>(gnome);
-            Assert.That(em.HasComponent<PsionicallyInvisibleComponent>(gnome), Is.False);
-            Assert.That(em.GetComponent<PacifiedComponent>(gnome), Is.SameAs(guard));
-            Assert.That(em.GetComponent<EyeComponent>(gnome).VisibilityMask & mask, Is.Zero);
         });
         await pair.CleanReturnAsync();
     }

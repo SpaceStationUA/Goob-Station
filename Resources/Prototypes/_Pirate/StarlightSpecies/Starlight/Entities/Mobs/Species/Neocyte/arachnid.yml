@@ -109,6 +109,8 @@
   id: BaseMobNeoArachnid
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-arachnid
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

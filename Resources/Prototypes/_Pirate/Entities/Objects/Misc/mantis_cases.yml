@@ -137,6 +137,7 @@
     contents:
     - id: LanternMantis
     - id: HandLabelerMantis
+    - id: DisturbanceDetector
   - type: Tag
     tags:
     - MantisBeltStorable

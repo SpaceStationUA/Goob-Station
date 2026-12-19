@@ -6,6 +6,9 @@
   name: Urist McTentacles
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-xelthia
+    givesBenefits: false
   - type: Hunger
   - type: Icon # It will not have an icon in the adminspawn menu without this. Body parts seem fine for whatever reason.
     sprite: _Pirate/Xelthia/Mobs/Species/Xelthia/parts.rsi

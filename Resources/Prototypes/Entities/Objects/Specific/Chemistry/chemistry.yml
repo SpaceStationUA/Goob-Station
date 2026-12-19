@@ -220,6 +220,21 @@
           Quantity: 50
 
 - type: entity
+  suffix: cryptobiolin
+  parent: Beaker
+  id: BeakerSmallCryptobiolin
+  components:
+  - type: Label
+    currentLabel: reagent-name-cryptobiolin
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+        - ReagentId: Cryptobiolin
+          Quantity: 50
+
+- type: entity
   parent: Beaker
   id: BeakerSmallArith
   suffix: arithrazine

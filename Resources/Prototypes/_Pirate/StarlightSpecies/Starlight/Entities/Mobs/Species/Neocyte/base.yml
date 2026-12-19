@@ -27,6 +27,8 @@
   name: Urist McToaster
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-neocyte
   - type: Neocyte
     frameLoadoutGroup: NeocyteCybernetics
     frameSlot: outerClothing2

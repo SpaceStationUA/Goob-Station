@@ -60,7 +60,7 @@
   id: FelinidTiger
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Felinid, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Tajaran] # [ Shadowkin ] # Pirate
   sprites:
   - sprite: _Goobstation/Mobs/Customization/Ported/Floofstation/_Floof/Mobs/Customization/Felinid/tiger_tail.rsi
     state: m_tail_tiger_primary
@@ -317,7 +317,7 @@
   wagging: TailCatBigWag
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Felinid, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Tajaran] # [ Shadowkin ] # Pirate
   layering:
     m_tail_catbig_BEHIND: TailBehind
     m_tail_catbig_FRONT: TailOversuit
@@ -333,7 +333,7 @@
   id: TailCatBigWag
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Felinid, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Tajaran] # [ Shadowkin ] # Pirate
   layering:
     m_waggingtail_catbig_BEHIND: TailBehind
     m_waggingtail_catbig_FRONT: TailOversuit
@@ -1120,7 +1120,7 @@
   id: TailSkunk
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Rodentia, Shadowkin, Vulpkanin]
+  speciesRestriction: [Rodentia, Vulpkanin] # [ Shadowkin ] # Pirate
   layering:
     m_tail_skunk_BEHIND_primary: TailBehind
     m_tail_skunk_BEHIND_secondary: TailBehind
@@ -1298,7 +1298,7 @@
   id: TailStripe
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Rodentia, Shadowkin, Vulpkanin]
+  speciesRestriction: [Rodentia, Vulpkanin] # [ Shadowkin ] # Pirate
   layering:
     m_tail_stripe_BEHIND_primary: TailBehind
     m_tail_stripe_BEHIND_secondary: TailBehind
@@ -1340,7 +1340,7 @@
   wagging: TailThreeCatWag
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Felinid, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Tajaran] # [ Shadowkin ] # Pirate
   layering:
     m_tail_threecat_BEHIND_primary: TailBehind
     m_tail_threecat_FRONT_primary: Tail
@@ -1356,7 +1356,7 @@
   id: TailThreeCatWag
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Felinid, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Tajaran] # [ Shadowkin ] # Pirate
   layering:
     m_waggingtail_threecat_BEHIND_primary: TailBehind
     m_waggingtail_threecat_FRONT_primary: Tail
@@ -1373,7 +1373,7 @@
   wagging: TailTwoCatWag
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Felinid, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Tajaran] # [ Shadowkin ] # Pirate
   layering:
     m_tail_twocat_BEHIND_primary: TailBehind
     m_tail_twocat_FRONT_primary: Tail
@@ -1389,7 +1389,7 @@
   id: TailTwoCatWag
   bodyPart: Tail
   markingCategory: Tail
-  speciesRestriction: [Felinid, Shadowkin, Tajaran]
+  speciesRestriction: [Felinid, Tajaran] # [ Shadowkin ] # Pirate
   layering:
     m_waggingtail_twocat_BEHIND_primary: TailBehind
     m_waggingtail_twocat_FRONT_primary: Tail

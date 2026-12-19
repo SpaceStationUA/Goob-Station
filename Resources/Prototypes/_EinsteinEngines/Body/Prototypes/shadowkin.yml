@@ -20,7 +20,7 @@
       - head # Shitmed
       organs:
         heart: OrganShadowkinHeart
-        lungs: OrganShadowkinCore
+        lungs: OrganShadowkinCoreUndamaged # Pirate
     groin:
       part: GroinShadowkin
       connections:

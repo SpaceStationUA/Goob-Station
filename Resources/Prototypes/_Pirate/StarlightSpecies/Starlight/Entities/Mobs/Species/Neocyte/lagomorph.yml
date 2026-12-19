@@ -117,6 +117,8 @@
   name: Urist McLagomorphster
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-lagomorph
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
