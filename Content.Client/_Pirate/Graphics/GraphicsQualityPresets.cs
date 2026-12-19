@@ -16,12 +16,12 @@ public static class GraphicsQualityPresets
     /// </summary>
     public interface IEntry
     {
-        void Apply(IConfigurationManager cfg, GraphicsQualityLevel level);
+        void Apply(IConfigurationManager cfg, GraphicsQualityLevel level, bool saveCustom, bool reset);
         bool Matches(IConfigurationManager cfg, GraphicsQualityLevel level);
         void Subscribe(IConfigurationManager cfg, Action onChanged);
     }
 
-    private sealed class Entry<T>(CVarDef<T> cvar, T low, T medium, T high, T ultra) : IEntry
+    private sealed class Entry<T>(CVarDef<T> cvar, CVarDef<T> custom, T low, T medium, T high, T ultra) : IEntry
         where T : notnull
     {
         private T Get(GraphicsQualityLevel level) => level switch
@@ -32,8 +32,14 @@ public static class GraphicsQualityPresets
             _ => ultra,
         };
 
-        public void Apply(IConfigurationManager cfg, GraphicsQualityLevel level)
-            => cfg.SetCVar(cvar, Get(level));
+        public void Apply(IConfigurationManager cfg, GraphicsQualityLevel level, bool saveCustom, bool reset)
+        {
+            if (saveCustom)
+                cfg.SetCVar(custom, cfg.GetCVar(cvar));
+
+            var value = level == GraphicsQualityLevel.Custom ? cfg.GetCVar(custom) : Get(level);
+            cfg.SetCVar(cvar, reset ? cvar.DefaultValue : value);
+        }
 
         public bool Matches(IConfigurationManager cfg, GraphicsQualityLevel level)
             => AreEqual(cfg.GetCVar(cvar), Get(level));
@@ -50,34 +56,37 @@ public static class GraphicsQualityPresets
         }
     }
 
-    private static Entry<T> E<T>(CVarDef<T> cvar, T low, T medium, T high, T ultra) where T : notnull
-        => new(cvar, low, medium, high, ultra);
+    private static Entry<T> E<T>(CVarDef<T> cvar, CVarDef<T> custom, T low, T medium, T high, T ultra) where T : notnull
+        => new(cvar, custom, low, medium, high, ultra);
 
     public static readonly IReadOnlyList<IEntry> Entries =
     [
-        E(CVars.LightResolutionScale, 0.5f, 0.5f, 0.5f, 1f),
-        E(CVars.LightSoftShadows, false, true, true, true),
-        E(CVars.LightBlur, true, true, true, true),
+        E(CVars.LightResolutionScale, PirateVars.CustomLightResolution, 0.5f, 0.5f, 0.5f, 1f),
+        E(CVars.LightSoftShadows, PirateVars.CustomSoftShadows, false, true, true, true),
+        E(CVars.LightBlur, PirateVars.CustomLightBlur, true, true, true, true),
 
         // Use the graphics effects available in Pirate.
-        E(CCVars.PirateSpriteAmbientOcclusion, false, true, true, true),
-        E(CCVars.ParallaxLowQuality, true, false, false, false),
-        E(GoobCVars.ParticleQuality, 1, 2, 3, 3),
-        E(CCVars.PirateBloom, false, true, true, true),
-        E(PirateVars.HeatHaze, false, true, true, true),
-        E(CCVars.PirateLampGlow, false, false, true, true),
-        E(CCVars.PirateLampGlowCone, false, false, true, true),
+        E(CCVars.PirateSpriteAmbientOcclusion, PirateVars.CustomAmbientOcclusion, false, true, true, true),
+        E(CCVars.ParallaxLowQuality, PirateVars.CustomParallax, true, false, false, false),
+        E(GoobCVars.ParticleQuality, PirateVars.CustomParticles, 1, 2, 3, 3),
+        E(CCVars.PirateBloom, PirateVars.CustomBloom, false, true, true, true),
+        E(PirateVars.HeatHaze, PirateVars.CustomHeatHaze, false, true, true, true),
+        E(CCVars.PirateLampGlow, PirateVars.CustomLampGlow, false, false, true, true),
+        E(CCVars.PirateLampGlowCone, PirateVars.CustomLampGlowCone, false, false, true, true),
     ];
 
-    public static void Apply(IConfigurationManager cfg, GraphicsQualityLevel level)
+    public static void Apply(IConfigurationManager cfg, GraphicsQualityLevel level, bool reset = false)
     {
-        if (level == GraphicsQualityLevel.Custom)
+        // Capture only when leaving Custom. Automatic step-downs must never overwrite the backup.
+        var current = (GraphicsQualityLevel) cfg.GetCVar(PirateVars.GraphicsQuality);
+        var wasCustom = current == GraphicsQualityLevel.Custom || !Enum.IsDefined(current);
+        if (wasCustom && level == GraphicsQualityLevel.Custom && !reset)
             return;
 
         foreach (var entry in Entries)
-        {
-            entry.Apply(cfg, level);
-        }
+            entry.Apply(cfg, level, wasCustom && !reset, reset);
+
+        cfg.SetCVar(PirateVars.GraphicsQuality, (int) level);
     }
 
     public static bool Matches(IConfigurationManager cfg, GraphicsQualityLevel level)

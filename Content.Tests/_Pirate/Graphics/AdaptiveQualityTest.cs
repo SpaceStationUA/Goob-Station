@@ -2,13 +2,49 @@
 
 using Content.Client._Pirate.Graphics;
 using Content.Shared._Pirate.CCVars;
+using Content.Goobstation.Common.CCVar;
+using Content.Shared.CCVar;
+using Moq;
 using NUnit.Framework;
+using Robust.Shared;
+using Robust.Shared.Log;
+using Robust.Shared.Timing;
+using Robust.UnitTesting;
 
 namespace Content.Tests._Pirate.Graphics;
 
 [TestFixture]
 public sealed class AdaptiveQualityTest
 {
+    [Test]
+    public void SwitchingPresetsRestoresTheLastManualProfile()
+    {
+        var cfg = MockInterfaces.MakeConfigurationManager(new Mock<IGameTiming>().Object, new LogManager(),
+            isServer: false, loadCvarsFromTypes: [typeof(CVars), typeof(CCVars), typeof(GoobCVars), typeof(PirateVars)]);
+        cfg.SetCVar(CVars.LightResolutionScale, 0.75f);
+        cfg.SetCVar(CVars.LightBlur, false);
+        cfg.SetCVar(GoobCVars.ParticleQuality, 2);
+
+        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Ultra);
+        Assert.That(GraphicsQualityPresets.Matches(cfg, GraphicsQualityLevel.Ultra), Is.True);
+        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Low);
+        Assert.That(GraphicsQualityPresets.Matches(cfg, GraphicsQualityLevel.Low), Is.True);
+        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Custom);
+
+        Assert.That(cfg.GetCVar(CVars.LightResolutionScale), Is.EqualTo(0.75f));
+        Assert.That(cfg.GetCVar(CVars.LightBlur), Is.False);
+        Assert.That(cfg.GetCVar(GoobCVars.ParticleQuality), Is.EqualTo(2));
+
+        cfg.SetCVar(CVars.LightBlur, true);
+        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Medium);
+        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Custom);
+        Assert.That(cfg.GetCVar(CVars.LightBlur), Is.True);
+
+        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.High);
+        GraphicsQualityPresets.Apply(cfg, GraphicsQualityLevel.Custom, reset: true);
+        Assert.That(cfg.GetCVar(CVars.LightResolutionScale), Is.EqualTo(CVars.LightResolutionScale.DefaultValue));
+    }
+
     [TestCase(32f, GraphicsQualityLevel.High, true)]
     [TestCase(33f, GraphicsQualityLevel.Medium, false)]
     [TestCase(60f, GraphicsQualityLevel.Medium, false)]

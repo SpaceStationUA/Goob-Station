@@ -72,10 +72,10 @@ public sealed partial class GraphicsQualityManager
     /// <summary>
     /// Sets a fixed preset and turns the automatic adjustment off.
     /// </summary>
-    public void SetLevel(GraphicsQualityLevel level)
+    public void SetLevel(GraphicsQualityLevel level, bool reset = false)
     {
         _cfg.SetCVar(PirateVars.GraphicsQualityAuto, false);
-        ApplyLevel(level);
+        ApplyLevel(level, reset);
     }
 
     /// <summary>
@@ -113,13 +113,12 @@ public sealed partial class GraphicsQualityManager
         return level;
     }
 
-    private void ApplyLevel(GraphicsQualityLevel level)
+    private void ApplyLevel(GraphicsQualityLevel level, bool reset = false)
     {
         _applying = true;
         try
         {
-            GraphicsQualityPresets.Apply(_cfg, level);
-            _cfg.SetCVar(PirateVars.GraphicsQuality, (int) level);
+            GraphicsQualityPresets.Apply(_cfg, level, reset);
         }
         finally
         {
