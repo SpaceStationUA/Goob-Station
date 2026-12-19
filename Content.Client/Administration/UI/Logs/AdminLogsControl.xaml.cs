@@ -28,7 +28,7 @@ public sealed partial class AdminLogsControl : Control
             return result != 0 ? result : a.Id.CompareTo(b.Id); // Pirate: historical names need not be unique.
         });
 
-    private bool _allPlayers = true; // Pirate: distinguish select-all from an explicit UUID filter.
+    internal bool AllPlayersSelected { get; private set; } = true; // Pirate: distinct from explicit UUIDs.
 
     public AdminLogsControl()
     {
@@ -158,7 +158,7 @@ public sealed partial class AdminLogsControl : Control
 
     private void SelectAllPlayers(ButtonEventArgs args)
     {
-        _allPlayers = true; // Pirate
+        AllPlayersSelected = true; // Pirate
         SelectedPlayers.Clear();
 
         foreach (var control in PlayersContainer.Children)
@@ -177,7 +177,7 @@ public sealed partial class AdminLogsControl : Control
 
     private void SelectNoPlayers(ButtonEventArgs args)
     {
-        _allPlayers = false; // Pirate
+        AllPlayersSelected = false; // Pirate
         SelectedPlayers.Clear();
 
         foreach (var control in PlayersContainer.Children)
@@ -324,7 +324,7 @@ public sealed partial class AdminLogsControl : Control
 
     private void PlayerButtonPressed(ButtonEventArgs args)
     {
-        _allPlayers = false; // Pirate
+        AllPlayersSelected = false; // Pirate
         var button = (AdminLogPlayerButton) args.Button;
         if (button.Pressed)
         {
@@ -432,12 +432,12 @@ public sealed partial class AdminLogsControl : Control
     {
         if (initialPlayer is { } target)
         {
-            _allPlayers = false;
+            AllPlayersSelected = false;
             SelectedPlayers.Clear();
             SelectedPlayers.Add(target);
         }
 
-        if (_allPlayers)
+        if (AllPlayersSelected)
         {
             SelectedPlayers.Clear();
             SelectedPlayers.UnionWith(players.Keys);

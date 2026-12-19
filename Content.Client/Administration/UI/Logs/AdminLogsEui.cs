@@ -75,8 +75,9 @@ public sealed class AdminLogsEui : BaseEui
             null,
             null,
             null,
-            LogsControl.SelectedPlayers.Count != 0,
-            LogsControl.SelectedPlayers.ToArray(),
+            // Pirate: resolve "all" against the requested round, not the previous player list.
+            LogsControl.AllPlayersSelected || LogsControl.SelectedPlayers.Count != 0,
+            LogsControl.AllPlayersSelected ? null : LogsControl.SelectedPlayers.ToArray(),
             null,
             LogsControl.IncludeNonPlayerLogs,
             DateOrder.Descending);

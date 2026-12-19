@@ -139,8 +139,21 @@ public sealed class AdminLogsEui : BaseEui
                 var roundId = filter.Round ??= CurrentRoundId;
                 await LoadFromDb(roundId, filter.CancellationToken);
 
-                if (!filter.CancellationToken.IsCancellationRequested)
-                    SendLogs(true, filter);
+                if (filter.CancellationToken.IsCancellationRequested)
+                    return;
+
+                // Pirate: unrestricted queries already include non-player logs. Without that
+                // option, use this round's participants, or only non-player logs in an empty round.
+                if (filter.IncludePlayers && filter.AnyPlayers == null && filter.AllPlayers == null &&
+                    !filter.IncludeNonPlayers)
+                {
+                    if (_players.Count == 0)
+                        filter.IncludePlayers = false;
+                    else
+                        filter.AnyPlayers = _players.Keys.ToArray();
+                }
+
+                SendLogs(true, filter);
                 break;
             }
             case NextLogsRequest when !_isLoading && _filter.Round != null:

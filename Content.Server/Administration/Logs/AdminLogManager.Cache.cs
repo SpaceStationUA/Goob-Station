@@ -105,16 +105,8 @@ public sealed partial class AdminLogManager
             cache = cached.ToArray();
         }
 
-        // TODO ADMIN LOGS a better heuristic than linq spaghetti
-        var query = cache.AsEnumerable();
-
-        query = filter.DateOrder switch
-        {
-            DateOrder.Ascending => query,
-            DateOrder.Descending => query.Reverse(),
-            _ => throw new ArgumentOutOfRangeException(nameof(filter),
-                $"Unknown {nameof(DateOrder)} value {filter.DateOrder}")
-        };
+        // Pirate: read the snapshot directly. Reverse() would buffer a second copy of the round.
+        var query = ReadSnapshot(cache, filter);
 
         if (filter.Search != null)
         {
@@ -145,9 +137,12 @@ public sealed partial class AdminLogManager
         {
             if (filter.AnyPlayers != null)
             {
-                query = query.Where(log =>
-                    filter.AnyPlayers.Any(filterPlayer => log.Players.Contains(filterPlayer)) ||
-                    log.Players.Length == 0 && filter.IncludeNonPlayers);
+                // Pirate: check the few players on each entry against one lookup per request.
+                var selected = filter.AnyPlayers.ToHashSet();
+                Func<Guid, bool> matches = selected.Contains;
+                query = query.Where(log => log.Players.Length == 0
+                    ? filter.IncludeNonPlayers
+                    : log.Players.Any(matches));
             }
 
             if (filter.AllPlayers != null)
@@ -175,5 +170,22 @@ public sealed partial class AdminLogManager
         // TODO ADMIN LOGS array pool
         results = query.ToList();
         return true;
+    }
+
+    // Pirate: allow a new search or closing the log window to stop a long cache scan.
+    private static IEnumerable<SharedAdminLog> ReadSnapshot(SharedAdminLog[] cache, LogFilter filter)
+    {
+        var descending = filter.DateOrder switch
+        {
+            DateOrder.Ascending => false,
+            DateOrder.Descending => true,
+            _ => throw new ArgumentOutOfRangeException(nameof(filter), $"Unknown {nameof(DateOrder)} value {filter.DateOrder}"),
+        };
+
+        for (var i = 0; i < cache.Length; i++)
+        {
+            filter.CancellationToken.ThrowIfCancellationRequested();
+            yield return cache[descending ? cache.Length - 1 - i : i];
+        }
     }
 }
