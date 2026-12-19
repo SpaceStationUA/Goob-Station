@@ -489,8 +489,6 @@ public sealed partial class ChatUIController : UIController
         var bubble =
             SpeechBubble.CreateSpeechBubble(speechData.Type, speechData.Message, entity);
 
-        bubble.OnDied += SpeechBubbleDied;
-
         if (_activeSpeechBubbles.TryGetValue(entity, out var existing))
         {
             // Push up existing bubbles above the mob's head.
@@ -515,11 +513,6 @@ public sealed partial class ChatUIController : UIController
             var last = existing[^(SpeechBubbleCap + 1)];
             last.FadeNow();
         }
-    }
-
-    private void SpeechBubbleDied(EntityUid entity, SpeechBubble bubble)
-    {
-        RemoveSpeechBubble(entity, bubble);
     }
 
     private void EnqueueSpeechBubble(EntityUid entity, ChatMessage message, SpeechBubble.SpeechType speechType)
@@ -653,7 +646,25 @@ public sealed partial class ChatUIController : UIController
 
     public override void FrameUpdate(FrameEventArgs delta)
     {
+        if (_activeSpeechBubbles.Count > 0)
+            ExpireSpeechBubbles(_timing.RealTime);
+
         UpdateQueuedSpeechBubbles(delta);
+    }
+
+    // Pirate: hidden bubbles don't receive FrameUpdate. Expire them even when chat is quiet.
+    internal void ExpireSpeechBubbles(TimeSpan now)
+    {
+        foreach (var (entity, bubbles) in _activeSpeechBubbles)
+        {
+            var deleted = EntityManager.Deleted(entity);
+            for (var i = bubbles.Count - 1; i >= 0; i--)
+            {
+                var bubble = bubbles[i];
+                if (deleted || bubble.HasExpired(now))
+                    RemoveSpeechBubble(entity, bubble);
+            }
+        }
     }
 
     private void UpdateQueuedSpeechBubbles(FrameEventArgs delta)
@@ -664,7 +675,8 @@ public sealed partial class ChatUIController : UIController
             return;
         }
 
-        foreach (var (entity, queueData) in _queuedSpeechBubbles.ShallowClone())
+        // Pirate: Dictionary.Remove preserves its enumerator. New bubbles go into the active dictionary.
+        foreach (var (entity, queueData) in _queuedSpeechBubbles)
         {
             if (!EntityManager.EntityExists(entity))
             {
@@ -705,12 +717,6 @@ public sealed partial class ChatUIController : UIController
 
         foreach (var (ent, bubs) in _activeSpeechBubbles)
         {
-            if (EntityManager.Deleted(ent))
-            {
-                SetBubbles(bubs, false);
-                continue;
-            }
-
             if (ent == player)
             {
                 SetBubbles(bubs, true);

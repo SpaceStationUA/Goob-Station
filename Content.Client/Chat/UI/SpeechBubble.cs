@@ -77,8 +77,8 @@ namespace Content.Client.Chat.UI
 
         public Vector2 ContentSize { get; private set; }
 
-        // man down
-        public event Action<EntityUid, SpeechBubble>? OnDied;
+        // Pirate: ChatUIController also expires hidden bubbles, which don't get FrameUpdate.
+        internal bool HasExpired(TimeSpan now) => now >= _deathTime;
 
         public static SpeechBubble CreateSpeechBubble(SpeechType type, ChatMessage message, EntityUid senderEntity)
         {
@@ -132,12 +132,8 @@ namespace Content.Client.Chat.UI
             base.FrameUpdate(args);
 
             var timeLeft = (float)(_deathTime - _timing.RealTime).TotalSeconds;
-            if (_entityManager.Deleted(_senderEntity) || timeLeft <= 0)
-            {
-                // Timer spawn to prevent concurrent modification exception.
-                Timer.Spawn(0, Die);
+            if (timeLeft <= 0)
                 return;
-            }
 
             // Lerp to our new vertical offset if it's been modified.
             if (MathHelper.CloseToPercent(_verticalOffsetAchieved - VerticalOffset, 0, 0.1))
@@ -182,16 +178,6 @@ namespace Content.Client.Chat.UI
 
             var height = MathF.Ceiling(MathHelper.Clamp(lowerCenter.Y - screenPos.Y, 0, ContentSize.Y));
             SetHeight = height;
-        }
-
-        private void Die()
-        {
-            if (Disposed)
-            {
-                return;
-            }
-
-            OnDied?.Invoke(_senderEntity, this);
         }
 
         /// <summary>
