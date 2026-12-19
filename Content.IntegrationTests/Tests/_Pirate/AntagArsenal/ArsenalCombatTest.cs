@@ -19,7 +19,7 @@ using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Projectiles;
 using Content.Shared.StatusEffectNew;
-using Content.Shared.Stunnable;
+using Content.Shared.Standing;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Events;
@@ -169,7 +169,7 @@ public sealed class ArsenalCombatTest
             var inventory = server.System<InventorySystem>();
             var status = server.System<StatusEffectsSystem>();
             var pulling = server.System<PullingSystem>();
-            var stun = server.System<SharedStunSystem>();
+            var standing = server.System<StandingStateSystem>();
             var target = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var pulled = entities.GetComponent<PullableComponent>(target);
 
@@ -178,7 +178,7 @@ public sealed class ArsenalCombatTest
                 var user = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
                 var belt = entities.SpawnAttachedTo("ClothingBeltIntercontinentalChampion", map.GridCoords);
                 Assert.That(inventory.TryEquip(user, belt, "belt", force: true), Is.True);
-                Assert.That(stun.TryKnockdown(target, TimeSpan.FromSeconds(2), force: true), Is.True);
+                Assert.That(standing.Down(target, force: true), Is.True);
                 Assert.That(pulling.TryStartPull(user, target, force: true), Is.True);
                 for (var i = 0; i < 2; i++)
                     entities.EventBus.RaiseLocalEvent(user, new ComboAttackPerformedEvent(user, target, user, ComboAttackType.Grab));

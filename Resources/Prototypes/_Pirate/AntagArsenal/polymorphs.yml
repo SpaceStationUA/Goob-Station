@@ -10,6 +10,7 @@
     inventory: None
     duration: 5
     cooldown: 15 # Pirate: immunity begins on reverting.
+    attachToGridOrMap: true # Pirate: do not insert a restored body into the toy's container.
     revertOnDelete: true
     revertOnEat: true
     allowMovement: false
