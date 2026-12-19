@@ -42,7 +42,6 @@ using Content.Shared.Chemistry.Reagent;
 using Content.Shared.EntityEffects.Effects;
 using Content.Shared.Body.Systems;
 using Content.Server.Body.Components;
-using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ; // Goobstation
 using Content.Shared.Chemistry.Components;
 using Content.Shared.EntityEffects.Effects.Body;
@@ -130,6 +129,8 @@ public sealed class NPCUtilitySystem : EntitySystem
 
         var results = new Dictionary<EntityUid, float>();
         var highestScore = 0f;
+        // Pirate: all candidates in this query have the same consumer.
+        List<Entity<MetabolizerComponent, OrganComponent>>? metabolizers = null;
 
         foreach (var ent in ents)
         {
@@ -140,7 +141,7 @@ public sealed class NPCUtilitySystem : EntitySystem
 
             foreach (var con in weh.Considerations)
             {
-                var conScore = GetScore(blackboard, ent, con);
+                var conScore = GetScore(blackboard, ent, con, ref metabolizers);
                 var curve = con.Curve;
                 var curveScore = GetScore(curve, conScore);
 
@@ -189,7 +190,11 @@ public sealed class NPCUtilitySystem : EntitySystem
         }
     }
 
-    private float GetScore(NPCBlackboard blackboard, EntityUid targetUid, UtilityConsideration consideration)
+    private float GetScore(
+        NPCBlackboard blackboard,
+        EntityUid targetUid,
+        UtilityConsideration consideration,
+        ref List<Entity<MetabolizerComponent, OrganComponent>>? metabolizers)
     {
         var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
         switch (consideration)
@@ -211,7 +216,7 @@ public sealed class NPCUtilitySystem : EntitySystem
                 if (avoidBadFood && HasComp<BadFoodComponent>(targetUid)) // Goobstation edit
                     return 0f;
 
-                var foodUtility = TotalFoodUtilityConditioned(targetUid, owner); // Goobstation edit
+                var foodUtility = TotalFoodUtilityConditioned(targetUid, owner, ref metabolizers); // Pirate
                 if (avoidBadFood && foodUtility.IsToxic) // Goobstation edit
                     return 0f;
 
@@ -236,7 +241,7 @@ public sealed class NPCUtilitySystem : EntitySystem
                 if (HasComp<BadDrinkComponent>(targetUid)) // Goobstation edit
                     return 0f;
 
-                var drinkUtility = TotalFoodUtilityConditioned(targetUid, owner); // Goobstation edit
+                var drinkUtility = TotalFoodUtilityConditioned(targetUid, owner, ref metabolizers); // Pirate
                 if (drinkUtility.IsToxic) // Goobstation edit
                     return 0f;
 
@@ -650,8 +655,12 @@ public sealed class NPCUtilitySystem : EntitySystem
     /// </summary>
     /// <param name="consumer">The consumer entity</param>
     /// <param name="ingestable">The consumed entity</param>
+    /// <param name="metabolizers">The consumer's organs, resolved once per utility query.</param>
     /// <returns>The amount of nutrition the consumable is worth</returns>
-    private FoodUtilityParams TotalFoodUtilityConditioned(Entity<EdibleComponent?> ingestable, EntityUid consumer)
+    private FoodUtilityParams TotalFoodUtilityConditioned(
+        Entity<EdibleComponent?> ingestable,
+        EntityUid consumer,
+        ref List<Entity<MetabolizerComponent, OrganComponent>>? metabolizers)
     {
         var utilityParams = new FoodUtilityParams(0f, 0f, false);
         if (!Resolve(ingestable, ref ingestable.Comp))
@@ -662,10 +671,6 @@ public sealed class NPCUtilitySystem : EntitySystem
 
         Queue<ReagentQuantity> queue = [];
         HashSet<ReagentPrototype> alreadychecked = [];
-
-        List<Entity<MetabolizerComponent, OrganComponent>>? metabolizers = null;
-        if (HasComp<BodyComponent>(consumer))
-            _body.TryGetBodyOrganEntityComps(consumer, out metabolizers);
 
         foreach (var quantity in solution.Contents)
             queue.Enqueue(quantity);
@@ -684,19 +689,16 @@ public sealed class NPCUtilitySystem : EntitySystem
             foreach (var (metabolism, entry) in reagent.Metabolisms)
             {
                 #region Pirate: performance
+                metabolizers ??= _body.GetBodyOrganEntityComps<MetabolizerComponent>(consumer);
                 // The metabolizing organ depends only on the metabolism group, so find it once for all effects.
                 Entity<MetabolizerComponent>? metabolizingOrgan = null;
-                if (metabolizers != null)
+                foreach (var met in metabolizers)
                 {
-                    // Goob - Fix (no matching organ throws)
-                    foreach (var met in metabolizers)
-                    {
-                        if (!HasMetabolismGroup(met.Comp1, metabolism))
-                            continue;
+                    if (!HasMetabolismGroup(met.Comp1, metabolism))
+                        continue;
 
-                        metabolizingOrgan = met;
-                        break;
-                    }
+                    metabolizingOrgan = met;
+                    break;
                 }
                 #endregion
 

@@ -42,16 +42,17 @@ internal sealed class RandomWalkController : VirtualController
         base.UpdateBeforeSolve(prediction, frameTime);
 
         var query = EntityQueryEnumerator<RandomWalkComponent, PhysicsComponent>();
+        var curTime = _timing.CurTime;
         while (query.MoveNext(out var uid, out var randomWalk, out var physics))
         {
-            if (HasComp<ActorComponent>(uid)
-            || HasComp<ThrownItemComponent>(uid)
-            || HasComp<FollowerComponent>(uid))
+            // Pirate: only check movement restrictions when the next step is due.
+            if (randomWalk.NextStepTime > curTime
+                || HasComp<ActorComponent>(uid)
+                || HasComp<ThrownItemComponent>(uid)
+                || HasComp<FollowerComponent>(uid))
                 continue;
 
-            var curTime = _timing.CurTime;
-            if (randomWalk.NextStepTime <= curTime)
-                Update(uid, randomWalk, physics);
+            Update(uid, randomWalk, physics);
         }
     }
 
