@@ -10,6 +10,9 @@ namespace Content.Shared._Pirate.GPS;
 public readonly record struct GpsWaypoint(int Id, string Name, MapCoordinates Coordinates);
 
 [Serializable, NetSerializable]
+public sealed class GpsRequestWaypointsMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
 public sealed class GpsWaypointsMessage(GpsWaypoint[] points) : BoundUserInterfaceMessage
 {
     public const int MaxPoints = 3;

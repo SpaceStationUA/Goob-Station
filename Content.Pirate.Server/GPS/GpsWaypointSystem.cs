@@ -32,13 +32,13 @@ public sealed class GpsWaypointSystem : EntitySystem
         base.Initialize();
         Subs.BuiEvents<GPSComponent>(GpsUiKey.Key, subs =>
         {
-            subs.Event<BoundUIOpenedEvent>(OnOpened);
+            subs.Event<GpsRequestWaypointsMessage>(OnRequest);
             subs.Event<GpsAddWaypointMessage>(OnAdd);
             subs.Event<GpsRemoveWaypointMessage>(OnRemove);
         });
     }
 
-    private void OnOpened(Entity<GPSComponent> ent, ref BoundUIOpenedEvent args)
+    private void OnRequest(Entity<GPSComponent> ent, ref GpsRequestWaypointsMessage args)
     {
         if (TryComp<GpsWaypointsComponent>(ent.Owner, out var waypoints))
             UpdateState(ent.Owner, args.Actor, waypoints);
