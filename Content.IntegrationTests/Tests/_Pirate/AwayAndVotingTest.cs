@@ -3,9 +3,11 @@
 using System;
 using System.Globalization;
 using Content.Server._Pirate.Away;
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.GameTicking.Presets;
 using Content.Server.Voting;
 using Content.Shared._Pirate.Away;
+using Content.Shared.Atmos;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -49,6 +51,15 @@ public sealed class AwayAndVotingTest
         await pair.CleanReturnAsync();
     }
 
+    // The test map defaults to vacuum. Barotrauma would correctly interrupt the ten-second action.
+    private static void FillWithAir(AtmosphereSystem atmos, EntityUid map)
+    {
+        var moles = new float[Atmospherics.AdjustedNumberOfGases];
+        moles[(int) Gas.Oxygen] = 21.824779f;
+        moles[(int) Gas.Nitrogen] = 82.10312f;
+        atmos.SetMapAtmosphere(map, false, new GasMixture(moles, Atmospherics.T20C));
+    }
+
     [Test]
     public async Task LeavingDuringTheCountdownDoesNotPutAnUnoccupiedBodyToSleep()
     {
@@ -58,6 +69,7 @@ public sealed class AwayAndVotingTest
         EntityUid original = default;
         await server.WaitAssertion(() =>
         {
+            FillWithAir(server.System<AtmosphereSystem>(), map.MapUid);
             original = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.EntMan.EnsureComponent<NOSSDSleepComponent>(original); // Isolate voluntary sleep from the normal disconnect timer.
             server.PlayerMan.SetAttachedEntity(pair.Player!, original);
@@ -85,6 +97,7 @@ public sealed class AwayAndVotingTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
+            FillWithAir(server.System<AtmosphereSystem>(), map.MapUid);
             var away = server.System<AwaySystem>();
             user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             Assert.That(away.TryStart(user, minutes), Is.False);

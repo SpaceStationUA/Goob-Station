@@ -305,7 +305,8 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
     {
         rule.Players.Remove(GetNetEntity(ent));
 
-        if (playSound && _transform.TryGetMapOrGridCoordinates(ent, out var deathCoords))
+        // Pirate: the private lane disappears on exit. Never send a popup referencing its deleted grid.
+        if (playSound && ent.Comp.PracticeMap == null && _transform.TryGetMapOrGridCoordinates(ent, out var deathCoords))
         {
             var name = Identity.Entity(ent, EntityManager);
             _popup.PopupCoordinates(Loc.GetString("thunderdome-leave-01", ("user", name)),

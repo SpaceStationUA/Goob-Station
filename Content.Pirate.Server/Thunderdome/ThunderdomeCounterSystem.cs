@@ -140,6 +140,9 @@ public sealed partial class ThunderdomeCounterSystem : EntitySystem
         // Consume before the nested attack so two counters cannot recurse.
         state.WindowEnds = state.ReadyAt = _timing.CurTime;
         args.Cancel();
+        // Drawing triggers OnMeleeSelected. Only waive that delay, since Ready checked the previous cooldown.
+        weapon.NextAttack = _timing.CurTime;
+        DirtyField(state.Blade, weapon, nameof(MeleeWeaponComponent.NextAttack));
         var riposte = EnsureComp<ThunderdomeRiposteComponent>(state.Blade);
         riposte.Fighter = ent.Owner;
         riposte.Opponent = args.User;
