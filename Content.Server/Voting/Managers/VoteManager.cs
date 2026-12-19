@@ -295,12 +295,12 @@ namespace Content.Server.Voting.Managers
             }
 
             // Pirate - map vote previews
-            msg.Options = new (ushort votes, string name, string? icon, EntProtoId? preview)[v.Entries.Length];
+            msg.Options = new (ushort votes, string name, string? icon, EntProtoId? preview, string? hint)[v.Entries.Length];
             msg.PirateSubtractions = new ushort[v.Entries.Length]; // Pirate: voting penalties and runoffs
             for (var i = 0; i < msg.Options.Length; i++)
             {
                 ref var entry = ref v.Entries[i];
-                msg.Options[i] = (msg.DisplayVotes ? (ushort) GetPirateEffectiveVotes(entry) : (ushort) 0, entry.Text, entry.Icon, entry.Preview); // Pirate: voting penalties and runoffs
+                msg.Options[i] = (msg.DisplayVotes ? (ushort) GetPirateEffectiveVotes(entry) : (ushort) 0, entry.Text, entry.Icon, entry.Preview, entry.Hint); // Pirate: voting penalties and runoffs
                 msg.PirateSubtractions[i] = msg.DisplayVotes ? (ushort) (entry.Votes - GetPirateEffectiveVotes(entry)) : (ushort) 0; // Pirate: voting penalties and runoffs
             }
 
@@ -556,6 +556,7 @@ namespace Content.Server.Voting.Managers
             // Pirate - map vote previews
             public string? Icon;
             public EntProtoId? Preview;
+            public string? Hint; // Pirate
             public int Votes;
             public float PiratePenalty; // Pirate: voting penalties and runoffs
 
@@ -565,6 +566,7 @@ namespace Content.Server.Voting.Managers
                 Text = text;
                 Icon = visual.Icon;
                 Preview = visual.Preview;
+                Hint = visual.Hint; // Pirate
                 Votes = 0;
             }
         }
