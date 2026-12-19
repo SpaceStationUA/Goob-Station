@@ -13,6 +13,9 @@ public sealed partial class PirateVars
     public static readonly CVarDef<float> StationRadioReceiverVolume =
         CVarDef.Create("pirate.station_radio_receiver_volume", 0.5f, CVar.ARCHIVE | CVar.CLIENTONLY);
 
+    public static readonly CVarDef<float> StationRadioInstrumentVolume =
+        CVarDef.Create("pirate.station_radio_instrument_volume", 0.75f, CVar.ARCHIVE | CVar.CLIENTONLY);
+
     /// <summary>
     /// Server: merge unfiltered internet-radio stations discovered through
     /// radio-browser.info into the PDA radio picker. Off by default — the

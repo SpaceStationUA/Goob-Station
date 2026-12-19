@@ -41,6 +41,9 @@ public sealed partial class StationRadioMixerSystem : EntitySystem
 
                 serverComp.SourceGains[source] = gain;
                 break;
+            case StationRadioMixerFader.Live:
+                serverComp.LiveGain = gain;
+                break;
             case StationRadioMixerFader.Master:
                 serverComp.MasterGain = gain;
                 break;
@@ -187,6 +190,8 @@ public sealed partial class StationRadioMixerSystem : EntitySystem
         _ui.SetUiState(ent.Owner, StationRadioMixerUiKey.Key,
             new StationRadioMixerState(channels, serverComp.MasterGain, serverComp.VoiceGain, true,
                 serverComp.Listeners, serverComp.Interference,
-                CompOrNull<StationRadioReceiverComponent>(ent)?.Volume));
+                CompOrNull<StationRadioReceiverComponent>(ent)?.Volume,
+                serverComp.Live is { } track && TryGetEntity(track.Instrument, out var instrument)
+                    ? Name(instrument.Value) : null, serverComp.LiveGain));
     }
 }

@@ -415,6 +415,10 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         if (send || !instrument.RespectMidiLimits)
         {
+            // Pirate: annotate the existing broadcast instead of duplicating the MIDI stream.
+            var relay = new InstrumentRadioBatch(attached, msg.MidiEvent.Length);
+            RaiseLocalEvent(uid, ref relay);
+            msg.OnAir = send && relay.Accepted;
             RaiseNetworkEvent(msg);
         }
     }

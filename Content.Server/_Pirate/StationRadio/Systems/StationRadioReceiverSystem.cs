@@ -34,6 +34,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
             return;
 
         ent.Comp.Tracks = serverComp.MusicMuted ? new Dictionary<NetEntity, StationRadioTrack>() : GetNetTracks(serverComp);
+        ent.Comp.Live = GetLiveTrack(serverComp);
         ent.Comp.Interference = serverComp.Interference;
         Dirty(ent);
         _nextProjectionScan = 0f;
@@ -120,6 +121,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
         var tracks = broadcasting && !server.Comp.MusicMuted
             ? GetNetTracks(server.Comp)
             : new Dictionary<NetEntity, StationRadioTrack>();
+        var live = broadcasting ? GetLiveTrack(server.Comp) : null;
         var interference = broadcasting ? server.Comp.Interference : 0f;
 
         var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
@@ -128,7 +130,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
             if (IsProjection(receiver) || !_zLevels.IsInCoverage(coverage, receiver, receiverXform))
                 continue;
 
-            SetTracks((receiver, receiverComp), tracks, interference);
+            SetTracks((receiver, receiverComp), tracks, interference, live);
         }
 
         var ev = new StationRadioTracksChangedEvent();
@@ -149,9 +151,18 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
         }
     }
 
-    private void SetTracks(Entity<StationRadioReceiverComponent> receiver, Dictionary<NetEntity, StationRadioTrack> tracks, float interference)
+    private static StationRadioLiveTrack? GetLiveTrack(StationRadioServerComponent server)
     {
-        if (receiver.Comp.Tracks.Count == tracks.Count
+        if (server.MusicMuted || server.Live is not { } live)
+            return null;
+
+        return live with { Gain = server.LiveGain * server.MasterGain };
+    }
+
+    private void SetTracks(Entity<StationRadioReceiverComponent> receiver, Dictionary<NetEntity, StationRadioTrack> tracks,
+        float interference, StationRadioLiveTrack? live = null)
+    {
+        if (receiver.Comp.Live == live && receiver.Comp.Tracks.Count == tracks.Count
             && !tracks.Except(receiver.Comp.Tracks).Any()
             && MathHelper.CloseTo(receiver.Comp.Interference, interference))
             return;
@@ -159,6 +170,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
         if (receiver.Comp.Tracks.Count == 0 && receiver.Comp.Interference <= 0f)
             _nextProjectionScan = 0f;
 
+        receiver.Comp.Live = live;
         receiver.Comp.Interference = interference;
         receiver.Comp.Tracks = new Dictionary<NetEntity, StationRadioTrack>(tracks);
         Dirty(receiver);
