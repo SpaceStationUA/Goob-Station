@@ -64,6 +64,7 @@
      - CrewManifestCartridge
      - NotekeeperCartridge
      - NewsReaderCartridge
+     - BountyContractsCartridge # Pirate
      - GlimmerMonitorCartridge
      - NanoChatCartridge
      - WalletCartridge # Pirate banking

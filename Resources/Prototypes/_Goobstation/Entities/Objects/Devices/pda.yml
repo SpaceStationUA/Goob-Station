@@ -181,11 +181,12 @@
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
     notificationsEnabled: false
-    diskSpace: 10 # DeltaV
+    diskSpace: 11 # DeltaV + Pirate public job board
     preinstalled:
     - CrewManifestCartridge
     - NotekeeperCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - LogProbeCartridge
     - WantedListCartridge
     - MedTekCartridge
@@ -349,6 +350,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - NanoChatCartridge
       - WalletCartridge
       - RadioCartridge

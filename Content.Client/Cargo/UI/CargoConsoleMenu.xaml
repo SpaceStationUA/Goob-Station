@@ -124,6 +124,9 @@ SPDX-License-Identifier: MIT
                           </PanelContainer.PanelOverride>
 
                           <BoxContainer Orientation="Vertical">
+                              <!-- Pirate: per-operator order destination -->
+                              <OptionButton Name="DestinationOptions" HorizontalExpand="True" Margin="8 4"
+                                            ToolTip="{Loc 'pirate-cargo-destination'}"/>
                               <ScrollContainer VerticalExpand="True">
                                   <BoxContainer Name="Requests"
                                       Orientation="Vertical"

@@ -30,6 +30,7 @@
     - Supply
   - type: IgnoreUIRange
   - type: StationAiHeld
+  - type: StationAiShop # Pirate: only available in a core.
   - type: StationAiOverlay
   - type: ShowElectrocutionHUD
   - type: ActionGrant
@@ -57,7 +58,7 @@
         type: RemoteDevicesBoundUserInterface
       enum.CamWarpUiKey.Key: # Goobstation-Ai-Camera-Jumping
         type: AiCameraWarpBoundUserInterface
-      enum.StoreUiKey.Key: # Pirate: Malf AI upgrades.
+      enum.StoreUiKey.Key: # Pirate: standard AI programs or Malf AI upgrades.
         type: StoreBoundUserInterface
       enum.MalfAiBorgsUiKey.Key: # Pirate: subverted cyborgs.
         type: MalfAiBorgsBoundUserInterface
@@ -447,6 +448,13 @@
   - type: ActionGrant
     actions:
     - ActionViewLaws
+  # Pirate: memory persists across transfers between cores.
+  - type: Store
+    name: pirate-ai-programs
+    categories: [ AiAbilities ]
+    currencyWhitelist: [ AiMemory ]
+    balance:
+      AiMemory: 3
   - type: UserInterface
     interfaces:
       enum.SiliconLawsUiKey.Key:

@@ -18,6 +18,8 @@ public sealed class CargoConsoleInterfaceState : BoundUserInterfaceState
     public List<RansomData> Ransoms; // Pirate
     public List<ProtoId<CargoProductPrototype>> Products;
 
+    public Dictionary<NetEntity, string> Destinations = new(); // Pirate
+
     // Pirate: ransom entries are shown in the cargo console.
     public CargoConsoleInterfaceState(string name, int count, int capacity, NetEntity station, List<CargoOrderData> orders, List<RansomData> ransoms, List<ProtoId<CargoProductPrototype>> products)
     {

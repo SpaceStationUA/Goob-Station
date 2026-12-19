@@ -40,6 +40,7 @@ public sealed class MalfAiRuleSystem : GameRuleSystem<MalfAiRuleComponent>
     [Dependency] private readonly ObjectivesSystem _objectives = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
+    [Dependency] private readonly Content.Server._Pirate.StationAi.StationAiShopSystem _aiShop = default!;
     [Dependency] private readonly SharedStationAiSystem _stationAi = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
     private readonly ISawmill _sawmill = Logger.GetSawmill("malfai");
@@ -90,6 +91,12 @@ public sealed class MalfAiRuleSystem : GameRuleSystem<MalfAiRuleComponent>
         EnsureComp<Content.Shared._Pirate.MalfAI.MalfAiMarkerComponent>(aiEnt);
 
         var store = EnsureComp<Content.Shared.Store.Components.StoreComponent>(aiEnt);
+        // Standard AI programs cannot be bought with CPU or carried into a malfunction.
+        _aiShop.RemovePrograms(aiEnt);
+        store.Categories.Remove("AiAbilities");
+        store.CurrencyWhitelist.Remove("AiMemory");
+        store.Balance.Remove("AiMemory");
+
         // Configure store minimal settings
         store.Name = "store-preset-name-malfai";
 

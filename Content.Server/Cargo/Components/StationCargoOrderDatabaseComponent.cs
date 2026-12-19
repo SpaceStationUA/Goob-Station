@@ -73,6 +73,7 @@ public record struct FulfillCargoOrderEvent(Entity<StationDataComponent> Station
     public Entity<StationDataComponent> Station = Station;
     public CargoOrderData Order = Order;
 
+    public EntityUid Destination; // Pirate
     public EntityUid? FulfillmentEntity;
     public bool Handled = false;
 }

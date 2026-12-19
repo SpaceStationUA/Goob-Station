@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Frontier-Station-14 b846abd5, public contracts only.
+- type: entity
+  parent: BasePDACartridge
+  id: BountyContractsCartridge
+  name: public job board cartridge
+  description: A program for posting and reading job offers.
+  components:
+  - type: Sprite
+    state: cart-s
+  - type: Icon
+    sprite: Objects/Devices/cartridge.rsi
+    state: cart-s
+  - type: UIFragment
+    ui: !type:PublicJobsUi
+  - type: Cartridge
+    programName: pirate-jobs-name
+    icon: Interface/Actions/shop.png
+  - type: BountyContractsCartridge
