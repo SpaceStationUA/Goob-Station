@@ -50,6 +50,7 @@ public sealed partial class InjectorSystem : EntitySystem
 
     public override void Initialize()
     {
+        InitializeVialHypospray(); // Pirate: Trauma Station vial-fed injector
         SubscribeLocalEvent<InjectorComponent, UseInHandEvent>(OnInjectorUse);
         SubscribeLocalEvent<InjectorComponent, AfterInteractEvent>(OnInjectorAfterInteract);
         SubscribeLocalEvent<InjectorComponent, InjectorDoAfterEvent>(OnInjectDoAfter);

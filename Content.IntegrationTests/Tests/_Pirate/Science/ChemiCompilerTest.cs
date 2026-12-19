@@ -6,6 +6,8 @@ using Content.Pirate.Shared.ChemiCompiler;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Materials;
 using Content.Shared.Power;
 using Robust.Shared.GameObjects;
@@ -102,6 +104,55 @@ public sealed class ChemiCompilerTest : InteractionTest
             Assert.That(solutions.GetTotalPrototypeQuantity(source, "Water").Float(), Is.Zero);
             foreach (var material in materials)
                 Assert.That(storage.GetMaterialAmount(machine, material), Is.EqualTo(50));
+        });
+    }
+
+    [Test]
+    public async Task VialHyposprayUsesM7OutputAndChangesSourceWhenSwapped()
+    {
+        var (machine, _, _) = await SetupCompiler();
+        var solutions = Server.System<SharedSolutionContainerSystem>();
+        var slots = Server.System<ItemSlotsSystem>();
+        await Server.WaitAssertion(() =>
+            Assert.That(Server.System<SharedMaterialStorageSystem>().TryChangeMaterialAmount(machine, "Glass", 100), Is.True));
+
+        // Reservoir one to target twelve, dose twelve.
+        await SendBui(Key, new ChemiCompilerSaveMessage(0, 0, "+}+++++++++++)'@"));
+        await SendBui(Key, new ChemiCompilerRunMessage(0, 1));
+        await RunSeconds(3);
+        var outputs = await DoEntityLookup();
+
+        EntityUid printed = default;
+        EntityUid injector = default;
+        void Inject() => SEntMan.EventBus.RaiseLocalEvent(injector,
+            new AfterInteractEvent(SPlayer, injector, SPlayer, SEntMan.GetCoordinates(PlayerCoords), true));
+
+        await Server.WaitAssertion(() =>
+        {
+            printed = outputs.Single(uid => SEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "ChemistryEmptyVial");
+            Assert.That(solutions.GetTotalPrototypeQuantity(printed, "Water").Float(), Is.EqualTo(12f));
+            injector = SEntMan.SpawnAtPosition("MedicalHyposprayEmpty", SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(Server.System<SharedHandsSystem>().TryPickupAnyHand(SPlayer, injector), Is.True);
+            Assert.That(slots.TryInsert(injector, "vial", printed, null), Is.True);
+            Inject();
+            Assert.That(solutions.GetTotalPrototypeQuantity(printed, "Water").Float(), Is.EqualTo(7f));
+            Assert.That(slots.TryEject(injector, "vial", null, out var old), Is.True);
+            Assert.That(old, Is.EqualTo(printed));
+        });
+
+        await RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            Inject(); // no residual dose in the empty body
+            var beaker = SEntMan.SpawnAtPosition("LargeBeaker", SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(slots.TryInsert(injector, "vial", beaker, null), Is.False);
+            var fresh = SEntMan.SpawnAtPosition("ChemistryEmptyVial", SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(solutions.TryGetFitsInDispenser(fresh, out var solution, out _), Is.True);
+            Assert.That(solutions.TryAddSolution(solution!.Value, new Solution("Water", 3)), Is.True);
+            Assert.That(slots.TryInsert(injector, "vial", fresh, null), Is.True);
+            Inject();
+            Assert.That(solutions.GetTotalPrototypeQuantity(fresh, "Water").Float(), Is.Zero);
+            Assert.That(solutions.GetTotalPrototypeQuantity(printed, "Water").Float(), Is.EqualTo(7f));
         });
     }
 
