@@ -3,11 +3,7 @@
 using Content.Shared._Pirate.Shuttles.Warp;
 using Content.Shared._NF.Shuttles;
 using Content.Shared.Shuttles.Systems;
-using NUnit.Framework;
-using Robust.Server;
-using Robust.Shared.Log;
 using Robust.Shared.GameObjects;
-using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests._Pirate.Shuttles.Warp;
 
@@ -17,7 +13,7 @@ namespace Content.IntegrationTests.Tests._Pirate.Shuttles.Warp;
 [TestFixture]
 [TestOf(typeof(WarpDriveGridComponent))]
 [TestOf(typeof(SharedShuttleSystem))]
-public sealed class WarpDriveRangeTest : RobustIntegrationTest
+public sealed class WarpDriveRangeTest
 {
     /// <summary>
     ///     The bluespace radius a hull gets from its drives, matching ftldrive.yml.
@@ -51,81 +47,32 @@ public sealed class WarpDriveRangeTest : RobustIntegrationTest
     ///     shuttle in the game.
     /// </summary>
     [Test]
-    public async Task GridWithoutWarpDriveIsUnaffected()
-    {
-        using var server = StartServer(CreateOptions());
-        await server.WaitIdleAsync();
+    public Task GridWithoutWarpDriveIsUnaffected() => RunRangeTest();
 
+    private static async Task RunRangeTest(params (bool Active, float Expected)[] steps)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
         await server.WaitAssertion(() =>
         {
-            var entMan = server.ResolveDependency<IEntityManager>();
-            var shuttle = entMan.System<SharedShuttleSystem>();
-
-            var grid = SpawnGridWithBluespaceDrive(entMan);
-
+            var grid = map.Grid.Owner;
+            var shuttle = server.System<SharedShuttleSystem>();
+            var ftl = server.EntMan.GetComponent<FTLDriveComponent>(grid);
+            ftl.Data = new FTLDriveData(BluespaceRange, true);
             Assert.That(shuttle.GetFTLRange(grid), Is.EqualTo(BluespaceRange));
-        });
-    }
 
-    /// <summary>
-    ///     Runs each step in order: sets the drive's state and checks the range it grants.
-    /// </summary>
-    private async Task RunRangeTest(params (bool Active, float Expected)[] steps)
-    {
-        using var server = StartServer(CreateOptions());
-        await server.WaitIdleAsync();
+            if (steps.Length == 0)
+                return;
 
-        await server.WaitAssertion(() =>
-        {
-            var entMan = server.ResolveDependency<IEntityManager>();
-            var shuttle = entMan.System<SharedShuttleSystem>();
-
-            var grid = SpawnGridWithBluespaceDrive(entMan);
-            var warp = entMan.AddComponent<WarpDriveGridComponent>(grid);
-
+            var warp = server.EntMan.AddComponent<WarpDriveGridComponent>(grid);
             foreach (var (active, expected) in steps)
             {
                 warp.Active = active;
                 warp.Range = active ? WarpRange : 0f;
-
                 Assert.That(shuttle.GetFTLRange(grid), Is.EqualTo(expected));
             }
         });
-    }
-
-    private static ServerIntegrationOptions CreateOptions()
-    {
-        var options = new ServerIntegrationOptions
-        {
-            ContentStart = true,
-            ContentAssemblies = PoolManager.GetAssemblies(client: false, includePoolAssembly: false),
-            Pool = false,
-            FailureLogLevel = LogLevel.Fatal,
-            Options = new ServerOptions
-            {
-                LoadConfigAndUserData = false,
-                LoadContentResources = true,
-            },
-        };
-
-        foreach (var (cvar, value) in PoolManager.TestCvars)
-            options.CVarOverrides[cvar] = value;
-
-        return options;
-    }
-
-    private static EntityUid SpawnGridWithBluespaceDrive(IEntityManager entMan)
-    {
-        var mapSystem = entMan.System<SharedMapSystem>();
-        mapSystem.CreateMap(out var mapId);
-
-        // CreateGridEntity parents the grid to the map, which is all GetFTLRange needs.
-        var grid = mapSystem.CreateGridEntity(mapId);
-
-        // CreateGridEntity already adds an FTLDriveComponent, so this sets that one up instead of adding another.
-        var ftl = entMan.GetComponent<FTLDriveComponent>(grid.Owner);
-        ftl.Data = new FTLDriveData(BluespaceRange, true);
-
-        return grid.Owner;
+        await pair.CleanReturnAsync();
     }
 }
