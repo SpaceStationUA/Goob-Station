@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 04/27/2026 05:14:46
-  entityCount: 31862
+  entityCount: 31866
 maps:
 - 1
 grids:
@@ -170412,6 +170412,29 @@ entities:
     components:
     - type: Transform
       pos: 45.5,20.5
+      parent: 2
+# Pirate: arrivals hall for late joins without the arrivals shuttle.
+- proto: SpawnPointLatejoin
+  entities:
+  - uid: 31864
+    components:
+    - type: Transform
+      pos: 17.5,66.5
+      parent: 2
+  - uid: 31865
+    components:
+    - type: Transform
+      pos: 19.5,66.5
+      parent: 2
+  - uid: 31866
+    components:
+    - type: Transform
+      pos: 17.5,67.5
+      parent: 2
+  - uid: 31867
+    components:
+    - type: Transform
+      pos: 19.5,67.5
       parent: 2
 - proto: SpawnPointLawyer
   entities:
