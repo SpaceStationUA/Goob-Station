@@ -9,6 +9,7 @@ namespace Content.Pirate.Client.Phones.UI;
 public sealed partial class PhoneBoundUserInterface : BoundUserInterface
 {
     private PhoneMenu? _menu;
+    private int? _selectedListing;
 
     public PhoneBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
@@ -27,6 +28,7 @@ public sealed partial class PhoneBoundUserInterface : BoundUserInterface
             if (current.Length >= 5)
                 return;
 
+            _selectedListing = null;
             _menu.DialNumber.Text = current + i;
 
             SendPredictedMessage(new PhoneKeypadMessage(i));
@@ -34,12 +36,14 @@ public sealed partial class PhoneBoundUserInterface : BoundUserInterface
         _menu.OnEnterButtonPressed += () => SendPredictedMessage(new PhoneDialedMessage());
         _menu.OnClearButtonPressed += () =>
         {
+            _selectedListing = null;
             SendPredictedMessage(new PhoneKeypadClearMessage());
             _menu.DialNumber.Text = string.Empty;
         };
 
         _menu.OnPhoneBookButtonPressed += i =>
         {
+            _selectedListing = i;
             SendPredictedMessage(new PhoneBookPressedMessage(i));
             _menu.DialNumber.Text = i.ToString();
         };
@@ -57,6 +61,12 @@ public sealed partial class PhoneBoundUserInterface : BoundUserInterface
     {
         if (_menu == null)
             return;
+
+        if (_selectedListing is { } number && !state.Phones.Exists(p => p.Number == number))
+        {
+            _selectedListing = null;
+            _menu.DialNumber.Text = string.Empty;
+        }
 
         _menu.ClearPhoneBook();
 
