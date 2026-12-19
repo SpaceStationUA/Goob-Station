@@ -132,12 +132,17 @@ public sealed partial class CrewFeatureTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var map = await pair.CreateTestMap();
         var server = pair.Server;
+        EntityUid toy = default, rule = default;
+        DamageableComponent damage = default!;
+        RandomAnimationRuleComponent.AnimatedItem item = default!;
+        var nearPlayer = map.GridCoords.Offset(new Vector2(1.5f, 0.5f));
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
             var maps = server.System<SharedMapSystem>();
-            for (var x = 1; x <= 2; x++)
-                maps.SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+            for (var x = -1; x <= 5; x++)
+            for (var y = -3; y <= 3; y++)
+                maps.SetTile(map.Grid, new Vector2i(x, y), map.Tile.Tile);
 
             var station = em.SpawnAttachedTo(null, map.GridCoords);
             em.EnsureComponent<StationDataComponent>(station);
@@ -145,38 +150,49 @@ public sealed partial class CrewFeatureTest
             server.System<StationSystem>().AddGridToStation(station, map.Grid.Owner);
             var target = em.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(2.2f, 0.5f)));
             server.System<MindSystem>().ControlMob(pair.Player!.UserId, target);
-            var damage = em.GetComponent<DamageableComponent>(target);
-            var wall = em.SpawnAttachedTo("WallSolid", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
-            var toy = em.SpawnAttachedTo("PlushieMoth", map.GridCoords.Offset(new Vector2(0.8f, 0.5f)));
+            damage = em.GetComponent<DamageableComponent>(target);
+            var wall = em.SpawnAttachedTo("WallSolid", nearPlayer);
+            toy = em.SpawnAttachedTo("PlushieMoth", map.GridCoords.Offset(new Vector2(0.8f, 0.5f)));
             var ticker = server.System<GameTicker>();
-            Assert.That(ticker.StartGameRule("GlimmerRandomAnimation", out var rule), Is.True);
+            Assert.That(ticker.StartGameRule("GlimmerRandomAnimation", out rule), Is.True);
             var animation = em.GetComponent<RandomAnimationRuleComponent>(rule);
-            var item = animation.Animated.Single(a => a.Item == toy);
-            var system = server.System<RandomAnimationRule>();
+            item = animation.Animated.Single(a => a.Item == toy);
+            var hitDamage = animation.HitDamage;
+            Assert.That(hitDamage.DamageDict["Blunt"].Float(), Is.EqualTo(5f));
+            Assert.That(animation.HitCooldown, Is.EqualTo(TimeSpan.FromSeconds(2)));
 
-            // Keep both positions fixed while exercising the rule's real movement and hit checks.
-            void Step()
-            {
-                animation.NextMove = TimeSpan.Zero;
-                system.Update(0.15f);
-            }
-
-            Step();
+            // Check the wall before physics can push the two entities apart.
+            server.System<RandomAnimationRule>().Update(0.15f);
+            Assert.That(animation.NextMove, Is.GreaterThan(server.Timing.CurTime));
             Assert.That(damage.TotalDamage.Float(), Is.Zero);
             Assert.That(item.NextHit, Is.EqualTo(TimeSpan.Zero));
             em.DeleteEntity(wall);
-            Step();
-            var firstHit = damage.TotalDamage.Float();
-            Assert.That(firstHit, Is.Positive);
-            Assert.That(animation.HitDamage.DamageDict["Blunt"].Float(), Is.EqualTo(5f));
-            Assert.That(item.NextHit, Is.EqualTo(server.Timing.CurTime + TimeSpan.FromSeconds(2)));
+            server.System<SharedTransformSystem>().SetCoordinates(toy, nearPlayer);
+        });
 
-            Step();
-            Assert.That(damage.TotalDamage.Float(), Is.EqualTo(firstHit));
-            item.NextHit = server.Timing.CurTime;
-            Step();
+        TimeSpan nextHit = default;
+        var firstHit = 0f;
+        await pair.RunSeconds(0.25f);
+        await server.WaitAssertion(() =>
+        {
+            firstHit = damage.TotalDamage.Float();
+            Assert.That(firstHit, Is.Positive);
+            nextHit = item.NextHit;
+            Assert.That(nextHit, Is.GreaterThan(server.Timing.CurTime));
+        });
+
+        await pair.RunSeconds(1.75f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(item.NextHit, Is.EqualTo(nextHit));
+            server.System<SharedTransformSystem>().SetCoordinates(toy, nearPlayer);
+        });
+        await pair.RunSeconds(0.5f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(item.NextHit, Is.GreaterThan(nextHit));
             Assert.That(damage.TotalDamage.Float(), Is.GreaterThan(firstHit));
-            ticker.EndGameRule(rule);
+            server.System<GameTicker>().EndGameRule(rule);
         });
         await pair.CleanReturnAsync();
     }
