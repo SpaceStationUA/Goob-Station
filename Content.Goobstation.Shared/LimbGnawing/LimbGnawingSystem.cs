@@ -6,6 +6,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
+using Content.Shared._Pirate.Medical.LimbFixation; // Pirate
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
 using Robust.Shared.Analyzers;
@@ -113,6 +114,10 @@ public sealed partial class LimbGnawingSystem : EntitySystem
 
     private EntityUid? PickPart(EntityUid body, LimbGnawerComponent gnawer)
     {
+        // Pirate: gnawing skips traumatic amputation checks. Check both the verb and the completed action.
+        if (HasComp<LimbFixationComponent>(body))
+            return null;
+
         var candidates = new List<EntityUid>();
         foreach (var type in gnawer.PartTypes)
         {

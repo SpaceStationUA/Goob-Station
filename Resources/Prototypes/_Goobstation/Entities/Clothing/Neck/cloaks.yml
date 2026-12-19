@@ -45,7 +45,7 @@
     sprite: _Goobstation/Clothing/Neck/Cloaks/carpcloakalt.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase # Pirate: keep backpacks visible
   id: ClothingNeckCloakSanabi
   name: brigadier general cloak
   description: A tattered, yet imposing cloak, worn by elite warriors.

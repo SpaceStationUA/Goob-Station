@@ -35,20 +35,26 @@ public sealed class SharedMagbootsSystem : EntitySystem
 
     private void OnAddComponent(Entity<MagbootsComponent> ent, ref ComponentAdd args)
     {
-        if (_container.TryGetContainingContainer((ent.Owner, null, null), out var container))
-            UpdateMagbootEffects(container.Owner, ent, true);
+        UpdateWornMagboots(ent, true);
     }
 
     private void OnRemoveComponent(Entity<MagbootsComponent> ent, ref ComponentRemove args)
     {
-        if (_container.TryGetContainingContainer((ent.Owner, null, null), out var container))
-            UpdateMagbootEffects(container.Owner, ent, false);
+        UpdateWornMagboots(ent, false);
     }
 
     private void OnToggled(Entity<MagbootsComponent> ent, ref ItemToggledEvent args)
     {
-        if (_container.TryGetContainingContainer((ent.Owner, null, null), out var container))
-            UpdateMagbootEffects(container.Owner, ent, args.Activated);
+        UpdateWornMagboots(ent, args.Activated);
+    }
+
+    // Pirate: boots in a hand or bag have a container owner too, but no wearer.
+    private void UpdateWornMagboots(Entity<MagbootsComponent> ent, bool state)
+    {
+        if (_container.TryGetContainingContainer((ent.Owner, null, null), out var container)
+            && container.ID == ent.Comp.Slot
+            && HasComp<InventoryComponent>(container.Owner))
+            UpdateMagbootEffects(container.Owner, ent, state);
     }
 
     private void OnGotUnequipped(Entity<MagbootsComponent> ent, ref ClothingGotUnequippedEvent args)

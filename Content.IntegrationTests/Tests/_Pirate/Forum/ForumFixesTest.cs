@@ -6,9 +6,14 @@ using Content.Client.Lobby;
 using Content.Goobstation.Shared.Clothing.Components;
 using Content.Server._Pirate.Cargo.Components;
 using Content.Server.Cargo.Systems;
+using Content.Server.Medical;
+using Content.Server.Medical.Components;
+using Content.Server.Power.Components;
 using Content.Server.Store.Systems;
 using Content.Shared._Funkystation.Clothing.Components;
+using Content.Shared._Pirate.Medical.LimbFixation;
 using Content.Shared._Starlight.VentCrawling;
+using Content.Shared.Alert;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.Cargo.Components;
@@ -16,20 +21,24 @@ using Content.Shared.Cargo.Events;
 using Content.Shared.Damage.Components;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Flash.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Stacks;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Store.Components;
+using Content.Shared.Verbs;
 using Robust.Client.GameStates;
 using Robust.Client.Timing;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.GameStates;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
@@ -38,6 +47,84 @@ namespace Content.IntegrationTests.Tests._Pirate.Forum;
 [TestFixture]
 public sealed class ForumFixesTest
 {
+    [Test]
+    public async Task BodyScannerWaitsForPowerBeforeAnnouncingPatient()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var scanner = em.SpawnAttachedTo("computerBodyScanner", map.GridCoords);
+            var patient = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var power = em.GetComponent<ApcPowerReceiverComponent>(scanner);
+            var analyzer = em.GetComponent<HealthAnalyzerComponent>(scanner);
+            var system = server.System<HealthAnalyzerSystem>();
+            power.Powered = false;
+            system.BeginAnalyzingEntity((scanner, analyzer), patient);
+            Assert.That(analyzer.SpeakerNextMessage, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(analyzer.IsAnalyzerActive, Is.False);
+            Assert.That(analyzer.ScannedEntity, Is.EqualTo(patient));
+
+            power.Powered = true;
+            system.UpdateScannedUser(scanner, patient, true, analyzer.CurrentMode);
+            Assert.That(analyzer.SpeakerNextMessage, Is.GreaterThan(server.Timing.CurTime));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task HandheldMagbootsDoNotProtectTheirHolder()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var user = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var boots = server.EntMan.SpawnAttachedTo("ClothingShoesBootsMag", map.GridCoords);
+            var pressure = server.EntMan.GetComponent<MovedByPressureComponent>(user);
+            var hands = server.System<SharedHandsSystem>();
+            var alerts = server.System<AlertsSystem>();
+            var inventory = server.System<InventorySystem>();
+            Assert.That(hands.TryPickupAnyHand(user, boots), Is.True);
+            Assert.That(server.System<ItemToggleSystem>().TryActivate(boots, user), Is.True);
+            Assert.That(pressure.Enabled, Is.True);
+            Assert.That(alerts.IsShowingAlert(user, "Magboots"), Is.False);
+            Assert.That(hands.TryDrop(user, boots), Is.True);
+            Assert.That(inventory.TryEquip(user, boots, "shoes"), Is.True);
+            Assert.That(pressure.Enabled, Is.False);
+            Assert.That(alerts.IsShowingAlert(user, "Magboots"), Is.True);
+            Assert.That(inventory.TryUnequip(user, "shoes"), Is.True);
+            Assert.That(pressure.Enabled, Is.True);
+            Assert.That(alerts.IsShowingAlert(user, "Magboots"), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task MouseCannotGnawFixedLimbs()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var mouse = server.EntMan.SpawnAttachedTo("MobMouse", map.GridCoords);
+            var corpse = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.System<MobStateSystem>().ChangeMobState(corpse, MobState.Dead);
+            var verbs = server.System<SharedVerbSystem>();
+            bool CanGnaw() => verbs.GetLocalVerbs(corpse, mouse, typeof(AlternativeVerb), force: true)
+                .Any(verb => verb.Text == Loc.GetString("limb-gnaw-verb"));
+
+            Assert.That(CanGnaw(), Is.True);
+            server.EntMan.EnsureComponent<LimbFixationComponent>(corpse);
+            Assert.That(CanGnaw(), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task ReplicatingTotalDamageBeforeBodyPartsKeepsPatientAlive()
     {

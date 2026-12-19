@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server.Medical.Components;
+using Content.Server.Power.EntitySystems; // Pirate
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage.Components;
@@ -49,6 +50,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 {
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly PowerCellSystem _cell = default!;
+    [Dependency] private readonly PowerReceiverSystem _power = default!; // Pirate
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfterSystem = default!;
     [Dependency] private readonly SharedBodySystem _bodySystem = default!; // Shitmed Change
@@ -301,6 +303,13 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             || !TryComp(healthAnalyzer, out HealthAnalyzerComponent? analyzerComp))
             return;
 
+        // Pirate: the table keeps the patient linked so scanning can resume when power returns.
+        if (!_power.IsPowered(healthAnalyzer))
+        {
+            analyzerComp.IsAnalyzerActive = false;
+            return;
+        }
+
         SendTriageUpdate(healthAnalyzer, target, scanMode); // Pirate
 
         var bodyTemperature = float.NaN;
@@ -319,7 +328,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         }
 
         // Goobstation - health analyzer speaker
-        if (analyzerComp.HasSpeaker
+        if (scanMode && analyzerComp.HasSpeaker // Pirate: no announcements for paused or finished scans
             && analyzerComp.SpeakerNextMessage < _timing.CurTime
             && TryComp(target, out DamageableComponent? damageableComp))
         {

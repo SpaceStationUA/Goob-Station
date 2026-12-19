@@ -1,5 +1,5 @@
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase # Pirate: keep backpacks visible
   id: ClothingNeckCloakRedHood
   name: red cloak # starcup - removed caps
   description: A cloak made for travel and comfort. Slightly smells of cherry pie?

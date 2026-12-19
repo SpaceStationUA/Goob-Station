@@ -180,7 +180,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Head/Hats/simpletiara.rsi
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
+  parent: [PirateClothingNeckCloakBase, BaseCommandContraband]
   id: ClothingNeckCloakHd
   name: hospitality director's cloak
   description: A lime-green cloak, showing your capacity for service. Sometimes, even with a smile!
@@ -191,7 +191,7 @@
     stealGroup: HeadCloak
 
 - type: entity
-  parent: [ClothingNeckBase, BaseCommandContraband]
+  parent: [PirateClothingNeckCloakBase, BaseCommandContraband]
   id: ClothingNeckCloakCaptainAdmiral
   name: admiral's cloak
   description: "A favourite for many a naval officer"
@@ -202,7 +202,7 @@
     stealGroup: HeadCloak
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: ClothingNeckCloakMagicianCape
   name: magician's cape
   description: "A collared cape with red lining, a staple accessory for any magician or vampire."
@@ -1174,7 +1174,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Shoes/Misc/impishshoes.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: ClothingNeckCloakMystagogue
   name: mystagogue's cloak
   description: A comfy white and purple cloak, perfect for those sleepless nights when you're haunted by the yet unsolved mysteries of the universe.
@@ -1187,7 +1187,7 @@
     stealGroup: HeadCloak
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: ClothingNeckCloakBoat
   name: NanoTrasen boat cloak
   description: A regal blue durathread boat cloak with a red felt lining and gold trim. Somehow, it's even more expensive than it looks.
@@ -1209,7 +1209,7 @@
     sprite: _Pirate/Clothing/PlayerCosmetics/Neck/Cloaks/salvage.rsi
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: ClothingNeckCloakWitchCloak
   name: Witch's cloak
   description: a comfortable and encompassing brown cloak that comes up over your face.
@@ -1259,7 +1259,7 @@
     stealGroup: HeadCloak
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: ClothingNeckCentcommCloakBoat
   name: central command boat cloak
   description: A emerald greeen durathread boat cloak with a red felt lining and gold trim. Somehow, it's even more expensive than it looks.
@@ -1273,7 +1273,7 @@
     - WhitelistChameleon
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: ClothingNeckHeadOfSecurityCloakBoat
   name: head of security boat cloak
   description: A rish gray durathread boat cloak with a red felt lining and gold trim. Somehow, it's even more expensive than it looks.
@@ -1287,7 +1287,7 @@
     - WhitelistChameleon
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: PirateClothingNeckCloakBase
   id: ClothingNeckMimeCloak
   name: mime's cloak
   description: A striped cloak for mimes.
