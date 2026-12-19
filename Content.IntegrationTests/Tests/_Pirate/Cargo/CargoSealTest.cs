@@ -3,7 +3,12 @@
 using Content.Server._Pirate.Cargo;
 using Content.Server._Pirate.Cargo.TamperSeal;
 using Content.Server.Cargo.Systems;
+using Content.Shared._Pirate.Cargo.TamperSeal;
 using Content.Shared._Pirate.Cargo.TamperSeal.Components;
+using Content.Shared._Pirate.CCVars;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Cargo;
@@ -77,6 +82,45 @@ public sealed class CargoSealTest
             em.EventBus.RaiseLocalEvent(crate, ref reopen);
             Assert.That(reopen.Cancelled, Is.False);
             Assert.That(cargo.GetBalanceFromAccount(station, "Cargo"), Is.EqualTo(balance + 10));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(false, 100, 100, 0)]
+    [TestCase(true, 100, 40, 50)]
+    [TestCase(true, 55, 45, 0)]
+    [TestCase(true, 5, 5, 0)]
+    public async Task BrokenSealNeverPaysTwiceOrOverdrawsCargo(bool penalties, int initial, int remaining, int refunded)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var station = em.SpawnAttachedTo(null, map.GridCoords);
+            var bank = em.EnsureComponent<StationBankAccountComponent>(station);
+            var cargo = server.System<CargoSystem>();
+            Assert.That(cargo.TrySetBankAccount((station, bank), "Cargo", initial), Is.True);
+            var medical = cargo.GetBalanceFromAccount((station, bank), "Medical");
+            if (penalties)
+            {
+                server.CfgMan.SetCVar(PirateVars.TamperSealPenaltyMultiplier, 0.1f);
+                server.CfgMan.SetCVar(PirateVars.TamperSealRefundMultiplier, 0.5f);
+            }
+
+            var crate = em.SpawnAttachedTo("CrateGenericSteel", map.GridCoords);
+            var order = new CargoOrderData(1, "CrateGenericSteel", "crate", 100, 1, "User", "", "Medical", 0);
+            var delivery = new CargoDeliveryEvent(station, order, true);
+            em.EventBus.RaiseLocalEvent(crate, ref delivery);
+            var seal = em.GetComponent<TamperSealComponent>(crate);
+            server.System<DamageableSystem>().ChangeDamage(crate,
+                new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 100), ignoreResistances: true);
+            Assert.That(seal.Destroyed, Is.True);
+            var duplicate = new TamperSealDestroyedEvent(seal, null, true, true);
+            em.EventBus.RaiseLocalEvent(crate, ref duplicate);
+            Assert.That(cargo.GetBalanceFromAccount((station, bank), "Cargo"), Is.EqualTo(remaining));
+            Assert.That(cargo.GetBalanceFromAccount((station, bank), "Medical"), Is.EqualTo(medical + refunded));
         });
         await pair.CleanReturnAsync();
     }
