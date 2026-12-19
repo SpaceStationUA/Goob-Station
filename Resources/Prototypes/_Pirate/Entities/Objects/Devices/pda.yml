@@ -37,6 +37,7 @@
       - CrewManifestCartridge
       - NotekeeperCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - NanoChatCartridge
       - WalletCartridge # Pirate banking
       - RadioCartridge # Pirate internet radio
@@ -69,6 +70,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - MedTekCartridge
     - NanoChatCartridge # DeltaV
@@ -103,6 +105,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - MedTekCartridge
     - NanoChatCartridge # DeltaV
@@ -137,6 +140,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge # DeltaV
     - WalletCartridge # Pirate banking
     - RadioCartridge # Pirate internet radio

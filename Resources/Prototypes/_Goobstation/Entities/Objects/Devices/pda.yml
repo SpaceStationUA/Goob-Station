@@ -186,6 +186,7 @@
     - CrewManifestCartridge
     - NotekeeperCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - LogProbeCartridge
     - WantedListCartridge
     - MedTekCartridge
@@ -349,6 +350,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - NanoChatCartridge
       - WalletCartridge
       - RadioCartridge

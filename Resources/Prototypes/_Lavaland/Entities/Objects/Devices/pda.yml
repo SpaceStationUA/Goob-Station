@@ -26,6 +26,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
       - RadioCartridge # Pirate internet radio
