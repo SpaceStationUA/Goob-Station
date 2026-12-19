@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from ProjectOmu/OmuStation @ b0959f79882b42509fb0ea5241d6e200c91b463c
+
+- type: selectableAmmo
+  id: ProjectileSparkHobbyist
+  desc: Іскра підпалює ціль.
+  icon:
+    sprite: Objects/Magic/magicactions.rsi
+    state: fireball
+  color: darkorange
+  soundGunshot:
+    path: /Audio/Magic/fireball.ogg
+  fireRate: 1
+  fireCost: 250
+  flags: All
+  protoId: ProjectileSparkHobbyist
+
+- type: selectableAmmo
+  id: ProjectileWehBoltHobbyist
+  desc: На п’ять секунд обертає ціль на плюшеву ящірку. Потребує повного заряду.
+  icon:
+    sprite: Objects/Fun/Plushies/lizard.rsi
+    state: icon
+  color: green
+  soundGunshot:
+    path: /Audio/Items/Toys/weh.ogg
+  fireRate: 1
+  fireCost: 1000
+  flags: All
+  protoId: ProjectileWehBoltHobbyist
+
+- type: selectableAmmo
+  id: ProjectileBananaPeelHobbyist
+  desc: Вистрілює слизькою банановою шкіркою.
+  icon:
+    sprite: _Goobstation/Wizard/Projectiles/banana.rsi
+    state: icon
+  color: yellow
+  soundGunshot:
+    collection: BikeHorn
+  fireRate: 0.5
+  fireCost: 500
+  flags: All
+  protoId: ProjectileBananaPeelHobbyist
+
+- type: selectableAmmo
+  id: ProjectileMagicMissileHobbyist
+  desc: Випускає швидку малу магічну ракету.
+  icon:
+    sprite: _Goobstation/Wizard/Icons/ammo_selector.rsi
+    state: magicm
+  color: purple
+  soundGunshot:
+    path: /Audio/_Goobstation/Wizard/magic_missile.ogg
+  fireRate: 2
+  fireCost: 166
+  flags: All
+  protoId: ProjectileMagicMissileHobbyist
+
+- type: selectableAmmo
+  id: ProjectileHealingHobbyist
+  desc: Лікує поранення, опіки й задуху.
+  icon:
+    sprite: _Goobstation/Wizard/Objects/Weapons/Staves/healing.rsi
+    state: healing
+  color: green
+  soundGunshot:
+    path: /Audio/_Goobstation/Wizard/magic_missile.ogg
+  fireRate: 1.5
+  fireCost: 333
+  flags: All
+  protoId: ProjectileHealingHobbyist

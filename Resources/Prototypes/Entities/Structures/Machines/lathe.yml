@@ -376,6 +376,18 @@
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
   - type: Machine
     board: ExosuitFabricatorMachineCircuitboard
+  # Pirate: specialized robotics blueprints.
+  - type: BlueprintReceiver
+    whitelist:
+      tags: [BlueprintExosuitFabricator]
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      blueprint: !type:Container
+  - type: EmptyOnMachineDeconstruct
+    containers: [blueprint]
+  # End Pirate
   - type: Lathe
     idleState: fab-idle
     runningState: fab-active

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Moffstation c76ab7b2f2f4e2e4305f748e169e2c879fb54fcc, local ItemActionGrant requires slot and actions.
+
+- type: entity
+  parent: [ ClothingShoesBase , BaseSyndicateContraband ]
+  id: ClothingShoesSkatesSyndicate
+  name: syndicate rocket skates
+  description: Blood-red, stylish, and fast. Just avoid hitting any walls.
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagArsenal/skatessyndicate.rsi
+  - type: Clothing
+    sprite: _Pirate/AntagArsenal/skatessyndicate.rsi
+    clothingVisuals:
+      shoes:
+      - state: equipped-FEET
+        offset: "0, -0.04"
+  - type: Item
+    sprite: _Pirate/AntagArsenal/skatessyndicate.rsi
+  - type: ClothingSpeedModifier
+    walkModifier: 1.2
+    sprintModifier: 1.2
+  - type: Skates
+    stunSeconds: 0.75
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepSkates
+      params:
+        variation: 0.08
+  - type: JumpAbility
+    jumpDistance: 2
+    jumpSound: /Audio/Effects/stealthoff.ogg
+  - type: ActionGrant
+    actions:
+    - ActionGravityJump
+  - type: ItemActionGrant
+    actions: [ActionGravityJump]
+    activeIfWorn: true
+    restrictedSlots: [FEET]
+  - type: Tag
+    tags: []
