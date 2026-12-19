@@ -7,10 +7,6 @@ using Content.Shared.Inventory;
 using Content.Shared.Storage;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Power.EntitySystems;
-using System.Linq;
-using Robust.Shared.Prototypes;
-using Content.Shared.Roles;
-using Content.Shared.Access.Systems;
 
 namespace Content.Goobstation.Shared.Contraband;
 
@@ -19,10 +15,8 @@ public abstract partial class SharedContrabandDetectorSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearanceSystem = default!;
     [Dependency] private InventorySystem _inventorySystem = default!;
     [Dependency] private ContrabandSystem _contrabandSystem = default!;
-    [Dependency] private SharedIdCardSystem _idCardSystem = default!;
     [Dependency] private SharedHandsSystem _handsSystem = default!;
     [Dependency] private SharedPowerReceiverSystem _powerReceiverSystem = default!;
-    [Dependency] private IPrototypeManager _prototypeMan = default!;
     [Dependency] private IGameTiming _timing = default!;
 
     public override void Initialize()
@@ -196,28 +190,6 @@ public abstract partial class SharedContrabandDetectorSystem : EntitySystem
         if (!Resolve(contraband, ref component))
             return true;
 
-        var jobs = component.AllowedJobs.Select(p => _prototypeMan.Index(p).LocalizedName).ToArray();
-
-        var job = "";
-        List<ProtoId<DepartmentPrototype>> departments = new();
-        if (_idCardSystem.TryFindIdCard(user, out var id))
-        {
-            departments = id.Comp.JobDepartments;
-            if (id.Comp.LocalizedJobTitle is not null)
-            {
-                job = id.Comp.LocalizedJobTitle;
-                // Pirate START - Fix alt jobs screwing allowed jobs check
-                if (id.Comp.JobPrototype is not null)
-                {
-                    job = _prototypeMan.Index<JobPrototype>(id.Comp.JobPrototype).LocalizedName;
-                }
-                // Pirate END - Fix alt jobs screwing allowed jobs check
-            }
-        }
-
-        if (departments.Intersect(component.AllowedDepartments).Any() || jobs.Contains(job))
-            return true;
-
-        return false;
+        return _contrabandSystem.HasPermission(user, component); // Pirate: shared with examine.
     }
 }

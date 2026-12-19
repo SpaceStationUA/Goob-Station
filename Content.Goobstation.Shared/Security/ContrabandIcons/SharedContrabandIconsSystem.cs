@@ -1,7 +1,14 @@
 using Content.Goobstation.Common.CCVar;
 using Content.Goobstation.Shared.Contraband;
 using Content.Goobstation.Shared.Security.ContrabandIcons.Components;
-using Content.Goobstation.Shared.Security.ContrabandIcons.Prototypes;
+using Content.Shared._Pirate.Contraband;
+using Content.Shared.Access.Components;
+using Content.Shared.Clothing.Components;
+using Content.Shared.PDA;
+using Robust.Shared.Containers;
+using Content.Shared.Contraband;
+using Content.Shared.Polymorph.Components;
+using Robust.Shared.Network;
 using Content.Shared.Hands;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
@@ -17,58 +24,93 @@ public abstract partial class SharedContrabandIconsSystem : EntitySystem
 {
     [Dependency] private SharedContrabandDetectorSystem _detectorSystem = default!;
     [Dependency] private IConfigurationManager _configuration = default!;
-    private bool _isEnabled = true;
+    // Pirate: coalesce inventory changes and scan only outward-facing slots and hands.
+    [Dependency] private readonly INetManager _net = default!;
+    private readonly HashSet<EntityUid> _pending = new();
+    private const SlotFlags VisibleSlots = SlotFlags.HEAD | SlotFlags.MASK | SlotFlags.OUTERCLOTHING
+        | SlotFlags.BACK | SlotFlags.BELT | SlotFlags.SUITSTORAGE | SlotFlags.FEET | SlotFlags.GLOVES | SlotFlags.NECK;
+    private bool _isEnabled;
 
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<VisibleContrabandComponent, DidEquipEvent>(OnEquip);
-        SubscribeLocalEvent<VisibleContrabandComponent, DidUnequipEvent>(OnUnequip);
+        // Pirate
+        Subs.SubscribeWithRelay<ShowContrabandIconsComponent, GetContrabandDetailsEvent>(OnDetails);
+        Subs.CVar(_configuration, GoobCVars.ContrabandIconsEnabled, SetEnabled, true);
+        if (_net.IsClient)
+            return;
 
-        SubscribeLocalEvent<VisibleContrabandComponent, DidEquipHandEvent>(OnEquipHands);
-        SubscribeLocalEvent<VisibleContrabandComponent, DidUnequipHandEvent>(OnUnequipHands);
-        
-        Subs.CVar(_configuration, GoobCVars.ContrabandIconsEnabled, value => _isEnabled = value);
+        SubscribeLocalEvent<VisibleContrabandComponent, DidEquipEvent>((uid, _, _) => _pending.Add(uid));
+        SubscribeLocalEvent<VisibleContrabandComponent, DidUnequipEvent>((uid, _, _) => _pending.Add(uid));
+        SubscribeLocalEvent<VisibleContrabandComponent, DidEquipHandEvent>((uid, _, _) => _pending.Add(uid));
+        SubscribeLocalEvent<VisibleContrabandComponent, DidUnequipHandEvent>((uid, _, _) => _pending.Add(uid));
+        SubscribeLocalEvent<IdCardComponent, HandSelectedEvent>((_, _, ev) => QueueScan(ev.User));
+        SubscribeLocalEvent<IdCardComponent, HandDeselectedEvent>((_, _, ev) => QueueScan(ev.User));
+        SubscribeLocalEvent<PdaComponent, HandSelectedEvent>((_, _, ev) => QueueScan(ev.User));
+        SubscribeLocalEvent<PdaComponent, HandDeselectedEvent>((_, _, ev) => QueueScan(ev.User));
+        SubscribeLocalEvent<PdaComponent, EntInsertedIntoContainerMessage>((uid, _, _) => QueueScan(Transform(uid).ParentUid));
+        SubscribeLocalEvent<PdaComponent, EntRemovedFromContainerMessage>((uid, _, _) => QueueScan(Transform(uid).ParentUid));
+        SubscribeLocalEvent<ChameleonDisguisedComponent, ComponentStartup>((uid, _, _) => QueueScan(uid));
+        SubscribeLocalEvent<ChameleonDisguisedComponent, ComponentShutdown>((uid, _, _) => QueueScan(uid));
     }
 
-    protected void ContrabandDetect(EntityUid inventory, VisibleContrabandComponent component, SlotFlags slotFlags = SlotFlags.WITHOUT_POCKET)
+    private void OnDetails(Entity<ShowContrabandIconsComponent> ent, ref GetContrabandDetailsEvent args)
     {
-        if (!_isEnabled)
-            return;
-        if (HasComp<ThievingComponent>(inventory))
-            return;
-        var list = _detectorSystem.FindContraband(inventory, false, slotFlags);
-        var isDetected = list.Count > 0;
-        component.StatusIcon = StatusToIcon(isDetected ? ContrabandStatus.Contraband : ContrabandStatus.None);
-        Dirty(inventory, component);
+        if (_isEnabled)
+            args.CanShowContraband = args.Detector = true;
     }
-    
-    private string StatusToIcon(ContrabandStatus status)
+
+    private void SetEnabled(bool enabled)
     {
-        return status switch
+        _isEnabled = enabled;
+        if (_net.IsClient)
+            return;
+
+        var query = EntityQueryEnumerator<VisibleContrabandComponent>();
+        while (query.MoveNext(out var uid, out _))
+            _pending.Add(uid);
+    }
+
+    protected void QueueScan(EntityUid uid) => _pending.Add(uid);
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        foreach (var uid in _pending)
         {
-            ContrabandStatus.None => "ContrabandIconNone",
-            ContrabandStatus.Contraband => "ContrabandIconContraband",
-            _ => "ContrabandIconNone"
-        };
+            if (!TryComp<VisibleContrabandComponent>(uid, out var visible))
+                continue;
+
+            var icon = GetGrade(uid) switch
+            {
+                DetectorGrade.Minor => "ContrabandIconMinor",
+                DetectorGrade.Restricted => "ContrabandIconContraband",
+                DetectorGrade.Dangerous => "ContrabandIconDangerous",
+                _ => "ContrabandIconNone",
+            };
+            if (visible.StatusIcon.Id == icon)
+                continue;
+
+            visible.StatusIcon = icon;
+            Dirty(uid, visible);
+        }
+        _pending.Clear();
     }
 
-    private void OnEquip(EntityUid uid, VisibleContrabandComponent component, DidEquipEvent args)
+    public DetectorGrade GetGrade(EntityUid wearer)
     {
-        ContrabandDetect(uid, component, args.SlotFlags);
-    }
+        if (!_isEnabled || HasComp<ThievingComponent>(wearer) || HasComp<ChameleonDisguisedComponent>(wearer))
+            return DetectorGrade.None;
 
-    private void OnUnequip(EntityUid uid, VisibleContrabandComponent component, DidUnequipEvent args)
-    {
-        ContrabandDetect(uid, component, args.SlotFlags);
-    }
-
-    private void OnUnequipHands(EntityUid uid, VisibleContrabandComponent component, DidUnequipHandEvent args)
-    {
-        ContrabandDetect(uid, component, SlotFlags.NONE);
-    }
-    private void OnEquipHands(EntityUid uid, VisibleContrabandComponent component, DidEquipHandEvent args)
-    {
-        ContrabandDetect(uid, component, SlotFlags.NONE);
+        var grade = DetectorGrade.None;
+        foreach (var item in _detectorSystem.FindContraband(wearer, false, VisibleSlots))
+        {
+            if (item == wearer || HasComp<ChameleonClothingComponent>(item) || HasComp<ChameleonDisguiseComponent>(item))
+                continue;
+            var next = DetectorGrades.Grade(Comp<ContrabandComponent>(item).Severity);
+            if (next > grade)
+                grade = next;
+        }
+        return grade;
     }
 }
