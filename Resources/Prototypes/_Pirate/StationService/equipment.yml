@@ -32,7 +32,7 @@
           False: { visible: false }
   - type: PhysicalComposition
     materialComposition:
-      Wood: 25
+      Wood: 12 # Recover at most half the base cost on an upgraded lathe.
 
 - type: latheRecipe
   id: PirateDeskSign

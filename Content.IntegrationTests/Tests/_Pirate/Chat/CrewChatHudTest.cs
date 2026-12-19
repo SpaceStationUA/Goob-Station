@@ -33,10 +33,10 @@ public sealed class CrewChatHudTest
 
         await server.WaitAssertion(() =>
         {
-            player = entities.SpawnEntity("MobHuman", map.GridCoords);
+            player = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var minds = server.System<SharedMindSystem>();
             minds.TransferTo(minds.CreateMind(pair.Player!.UserId), player);
-            target = entities.SpawnEntity("MobHuman", map.GridCoords);
+            target = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             netTarget = entities.GetNetEntity(target);
         });
         await pair.RunTicksSync(10);
@@ -44,7 +44,7 @@ public sealed class CrewChatHudTest
         await server.WaitAssertion(() =>
         {
             var menu = server.System<EmotesMenuSystem>();
-            var far = entities.SpawnEntity("Pen", new EntityCoordinates(map.Grid.Owner, 100f, 0f));
+            var far = entities.SpawnAttachedTo("Pen", new EntityCoordinates(map.Grid.Owner, 100f, 0f));
             Assert.That(menu.CanTarget(player, far), Is.False);
             Assert.That(menu.CanTarget(player, target), Is.True);
 

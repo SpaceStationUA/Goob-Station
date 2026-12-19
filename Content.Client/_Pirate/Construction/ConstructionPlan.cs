@@ -27,7 +27,7 @@ internal sealed class ConstructionPlan
             parts.Add(new YamlMappingNode
             {
                 { "recipe", entry.Recipe },
-                { "offset", FormattableString.Invariant($"{entry.Offset.X:0.###},{entry.Offset.Y:0.###}") },
+                { "offset", string.Format(CultureInfo.InvariantCulture, "{0:0.###},{1:0.###}", entry.Offset.X, entry.Offset.Y) },
                 { "direction", entry.Direction.ToString() },
             });
         }
@@ -48,13 +48,12 @@ internal sealed class ConstructionPlan
         if (yaml.Documents.Count != 1 ||
             yaml.Documents[0].RootNode is not YamlMappingNode root ||
             Field(root, "version") != "1" ||
-            !root.Children.TryGetValue("entries", out var node) ||
-            node is not YamlSequenceNode parts || parts.Children.Count is 0 or > MaxEntries)
+            Find(root, "entries") is not YamlSequenceNode parts || parts.Children.Count is 0 or > MaxEntries)
             throw new InvalidDataException();
 
         var plan = new ConstructionPlan();
-        if (root.Children.ContainsKey("note"))
-            plan.Note = Field(root, "note");
+        if (Find(root, "note") is { } note)
+            plan.Note = Scalar(note);
         if (plan.Note.Length > MaxNote || plan.Note.Contains('\n') || plan.Note.Contains('\r'))
             throw new InvalidDataException();
 
@@ -77,10 +76,21 @@ internal sealed class ConstructionPlan
         return plan;
     }
 
-    private static string Field(YamlMappingNode map, string key) =>
-        map.Children.TryGetValue(key, out var raw) && raw is YamlScalarNode { Value: { } text }
-            ? text
-            : throw new InvalidDataException();
+    // The client supports the enumerable mapping interface. Each record has just three fields.
+    private static YamlNode? Find(IEnumerable<KeyValuePair<YamlNode, YamlNode>> map, string key)
+    {
+        foreach (var pair in map)
+        {
+            if (pair.Key is YamlScalarNode field && field.Value == key)
+                return pair.Value;
+        }
+        return null;
+    }
+
+    private static string Field(YamlMappingNode map, string key) => Scalar(Find(map, key));
+
+    private static string Scalar(YamlNode? node) =>
+        node is YamlScalarNode { Value: { } text } ? text : throw new InvalidDataException();
 
     private static bool ParseAxis(string value, out float axis) =>
         float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out axis) &&
