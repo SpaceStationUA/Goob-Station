@@ -42,7 +42,7 @@ public sealed partial class RotaryPhoneSystem : SharedRotaryPhoneSystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<RotaryPhoneComponent, ComponentInit>(OnInit);
+        SubscribeLocalEvent<RotaryPhoneComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<RotaryPhoneComponent, EntityTerminatingEvent>(OnTerminating);
         SubscribeLocalEvent<RotaryPhoneHolderComponent, EntityTerminatingEvent>(OnStandTerminating);
         SubscribeLocalEvent<RotaryPhoneComponent, EntGotRemovedFromContainerMessage>(OnPickup);
@@ -58,9 +58,9 @@ public sealed partial class RotaryPhoneSystem : SharedRotaryPhoneSystem
         SubscribeLocalEvent<RotaryPhoneComponent, BoundUIClosedEvent>(OnClose);
     }
 
-    private void OnInit(Entity<RotaryPhoneComponent> ent, ref ComponentInit args)
+    private void OnMapInit(Entity<RotaryPhoneComponent> ent, ref MapInitEvent args)
     {
-        // Reserve before ContainerFill inserts the receiver into its stand, including the fixed 911 number.
+        // A phone in a saved, not-yet-initialized map must retain its prototype defaults.
         if (ent.Comp.PhoneNumber is { } preset && _numbers.TryAdd(preset, ent.Owner))
             return;
 
@@ -70,6 +70,11 @@ public sealed partial class RotaryPhoneSystem : SharedRotaryPhoneSystem
             if (_numbers.TryAdd(number, ent.Owner))
             {
                 ent.Comp.PhoneNumber = number;
+                if (ent.Comp.ConnectedPhoneStand is { } stand && TryComp<RotaryPhoneHolderComponent>(stand, out var holder))
+                {
+                    holder.PhoneNumber = number;
+                    Dirty(stand, holder);
+                }
                 Dirty(ent);
                 return;
             }
@@ -83,7 +88,7 @@ public sealed partial class RotaryPhoneSystem : SharedRotaryPhoneSystem
 
     private void OnTerminating(Entity<RotaryPhoneComponent> ent, ref EntityTerminatingEvent args)
     {
-        if (ent.Comp.PhoneNumber is { } number)
+        if (ent.Comp.PhoneNumber is { } number && _numbers.GetValueOrDefault(number) == ent.Owner)
             _numbers.Remove(number);
 
         Disconnect(ent);
