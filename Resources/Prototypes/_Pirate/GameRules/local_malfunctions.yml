@@ -48,7 +48,9 @@
     earliestStart: 10
     weight: 6
     duration: 30
-    eventType: Neutral
+    eventType: Maintenance
+    chaos:
+      Power: 10
   - type: LightOverloadRule
 
 # Moffstation's ESEffectSparks with Pirate's despawn system. Keep sparks visual only in flammable gas.

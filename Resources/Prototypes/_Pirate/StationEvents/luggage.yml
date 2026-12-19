@@ -130,6 +130,7 @@
   - type: Rotatable
     rotateWhileAnchored: false
   - type: MobMover
+  - type: LivingLuggage
   - type: EntityStorage
     # Pirate: carry items only. A moving chest must not trap a passenger.
     whitelist:

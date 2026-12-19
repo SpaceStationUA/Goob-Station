@@ -11,6 +11,7 @@
   components:
   - type: StationEvent
     weight: 5
+    earliestStart: 45 # Pirate: the director can bypass the traffic scheduler.
     maxOccurrences: 2
   - type: LoadMapRule
     gridPath: /Maps/_Pirate/Shuttles/Event/skeletonMafia.yml

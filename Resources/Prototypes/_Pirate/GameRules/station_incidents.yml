@@ -7,6 +7,10 @@
   - type: StationEvent
     earliestStart: 15
     weight: 6.5
+    eventType: Maintenance
+    chaos:
+      Fire: 15
+      Mess: 5
     duration: 15
     maxOccurrences: 1
     occursDuringRoundEnd: false
@@ -19,6 +23,7 @@
   - type: StationEvent
     earliestStart: 15
     minimumPlayers: 10
+    eventType: Maintenance
     weight: 2
     startAnnouncement: pirate-station-event-wire-cut
   - type: WireCutRule
@@ -31,6 +36,7 @@
   - type: StationEvent
     weight: 2
     reoccurrenceDelay: 20
+    eventType: Interference
     startAnnouncement: pirate-station-event-lawbreaker
   - type: LawBreakerVirusRule
     directives:

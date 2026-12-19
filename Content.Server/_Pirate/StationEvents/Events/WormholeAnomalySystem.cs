@@ -103,7 +103,14 @@ public sealed class WormholeAnomalySystem : EntitySystem
             return false;
 
         var air = _atmosphere.GetTileMixture(grid.Owner, map, tile);
-        if (air == null || !_atmosphere.IsMixtureProbablySafe(air) || air.GetMoles(Gas.Oxygen) < 0.15f * air.TotalMoles)
+        if (air == null || !_atmosphere.IsMixtureProbablySafe(air))
+            return false;
+
+        // IsMixtureProbablySafe checks only temperature and total pressure. Require breathable
+        // oxygen (18 kPa) and less than 0.2% combined contaminants.
+        var oxygen = air.GetMoles(Gas.Oxygen);
+        var total = air.TotalMoles;
+        if (oxygen * air.Pressure < 18f * total || oxygen + air.GetMoles(Gas.Nitrogen) <= 0.998f * total)
             return false;
 
         foreach (var anchored in _map.GetAnchoredEntities(grid.Owner, grid.Comp, tile))

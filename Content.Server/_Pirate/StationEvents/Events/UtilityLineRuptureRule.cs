@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Adapted from funky-station/forky-station #164.
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.Fluids.EntitySystems;
 using Content.Server.Pinpointer;
 using Content.Server.StationEvents.Events;
-using Content.Shared.Atmos;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.GameTicking.Components;
 using Robust.Shared.Map;
@@ -28,6 +28,7 @@ public sealed partial class UtilityLineRuptureRuleComponent : Component
 
 public sealed class UtilityLineRuptureRule : StationEventSystem<UtilityLineRuptureRuleComponent>
 {
+    [Dependency] private readonly FlammableSystem _flammable = default!;
     [Dependency] private readonly NavMapSystem _navMap = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly PuddleSystem _puddles = default!;
@@ -61,10 +62,12 @@ public sealed class UtilityLineRuptureRule : StationEventSystem<UtilityLineRuptu
 
         var solution = new Solution();
         solution.AddReagent(RobustRandom.Pick(component.PossibleReagents), component.SpillVolume);
-        if (_puddles.TrySpillAt(coords, solution, out var puddle))
-        {
-            var fire = new TileFireEvent(1000f, 100f);
-            RaiseLocalEvent(puddle, ref fire);
-        }
+        if (!_puddles.TrySpillAt(coords, solution, out _))
+            return;
+
+        // Pirate puddles have no TileFireEvent handler. A single short-lived flame can
+        // be put out with water and does not turn the surrounding atmosphere into fuel.
+        var flame = Spawn("UtilityLineFlame", coords);
+        _flammable.SetFireStacks(flame, 2f, ignite: true);
     }
 }

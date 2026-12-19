@@ -29,3 +29,5 @@ pirate-nightshift-emergency = Через підвищення рівня заг�
 pirate-nightshift-resume = Небезпека минула. Відновлено нічне освітлення.
 pirate-nightshift-auto = Відновити нічне освітлення в зоні
 pirate-nightshift-day = Увімкнути повне освітлення в зоні
+
+ent-UtilityLineFlame = палаюче пальне
