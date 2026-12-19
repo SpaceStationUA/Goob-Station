@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate adaptation of Moffstation's paired enrolment (c76ab7b2f2f4e2e4305f748e169e2c879fb54fcc).
+- type: entity
+  parent: BaseGameRule
+  id: SyndicateListeningOutpostSpawn
+  name: Syndicate listening outpost
+  components:
+  - type: StationEvent
+    weight: 6
+    duration: null
+    earliestStart: 45
+    minimumPlayers: 25
+    maxOccurrences: 1
+    eventType: HostilesSpawn
+  - type: GameRule
+    chaosScore: 100
+  - type: DynamicRuleCost
+    cost: 100
+  - type: OutpostEnrollment
+  - type: AntagLoadProfileRule
+  - type: AntagObjectives
+    objectives: [ ListeningOutpostObjective ]
+  - type: AntagSelection
+    # Enrollment owns the draw. Never let the generic selector reassign live crew.
+    assignmentComplete: true
+    agentName: outpost-spies
+    definitions:
+    - prefRoles: [ SyndicateSpy ]
+      allowNonHumans: true # The attached entity is a ghost until AntagLoadProfileRule creates a body.
+      pickPlayer: false
+      min: 2
+      max: 2
+      startingGear: SyndicateSpyGear
+      roleLoadout: [ RoleSurvivalSyndicate ]
+      mindRoles: [ MindRoleSyndicateSpy ]
+      briefing:
+        text: roles-antag-syndicate-spy-objective
+        color: red
+        sound: /Audio/Ambience/Antag/traitor_start.ogg
+      components:
+      - type: RandomMetadata
+        nameSegments: [ NamesSyndicateNormal ]
+        nameFormat: outpost-spy-format
+      - type: NpcFactionMember
+        factions: [ Syndicate ]
+
+- type: antag
+  id: SyndicateSpy
+  name: roles-antag-syndicate-spy
+  antagonist: true
+  setPreference: false # Ghost opt-in replaces a persistent preference.
+  objective: roles-antag-syndicate-spy-objective
+  requirements:
+  - !type:OverallPlaytimeRequirement
+    time: 5h
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleSyndicateSpy
+  name: Syndicate spy role
+  components:
+  - type: MindRole
+    roleType: TeamAntagonist
+    exclusiveAntag: true
+    antagPrototype: SyndicateSpy
+    subtype: roles-antag-syndicate-spy
+
+- type: startingGear
+  id: SyndicateSpyGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitOperative
+    outerClothing: ClothingOuterWinterSyndie
+    shoes: ClothingShoesBootsLaceup
+    gloves: ClothingHandsGlovesCombat
+    back: ClothingBackpackSyndicate
+    belt: ClothingBeltSyndicateUtility
+    ears: ClothingHeadsetAltSyndicateListening
+    id: SyndiListeningPostPDA
+    pocket2: WeaponPistolViper
+
+- type: entity
+  parent: MarkerBase
+  id: SpawnPointSyndicateSpy
+  name: listening post agent
+  components:
+  - type: OutpostSeat
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: _Pirate/Clothing/Ears/Headsets/syndicate_listening.rsi
+      state: icon_alt
+
+- type: entity
+  parent: BaseObjective
+  id: ListeningOutpostObjective
+  name: intercept a station transmission and return alive to the outpost
+  components:
+  - type: Objective
+    difficulty: 1
+    issuer: roles-antag-syndicate-spy
+    icon:
+      sprite: _Pirate/Clothing/Ears/Headsets/syndicate_listening.rsi
+      state: icon_alt
+  - type: OutpostCondition
