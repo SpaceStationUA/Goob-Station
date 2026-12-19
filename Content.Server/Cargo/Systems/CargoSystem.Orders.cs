@@ -88,8 +88,18 @@ namespace Content.Server.Cargo.Systems
             if (!GetAvailableProducts(ent).Contains(product.ID))
                 return;
 
+            // Pirate: a printed quote must still match the station's current unit price.
+            var price = GetCargoUnitPrice(stationUid.Value, product);
+            if (slip.QuotedPrice is { } quoted && quoted != price)
+            {
+                ConsolePopup(args.User, Loc.GetString("pirate-cargo-slip-price-changed", ("quoted", quoted), ("price", price)));
+                PlayDenySound(ent, ent.Comp);
+                args.Handled = true;
+                return;
+            }
+
             var orderId = GenerateOrderId(orderDatabase);
-            var data = new CargoOrderData(orderId, product.Product, product.Name, GetCargoUnitPrice(stationUid.Value, product), slip.OrderQuantity, slip.Requester, slip.Reason, slip.Account, product.Cooldown) { Market = product.Group }; // Pirate
+            var data = new CargoOrderData(orderId, product.Product, product.Name, price, slip.OrderQuantity, slip.Requester, slip.Reason, slip.Account, product.Cooldown) { Market = product.Group }; // Pirate
 
             if (!TryAddOrder(stationUid.Value, ent.Comp.Account, data, orderDatabase))
             {
@@ -419,6 +429,7 @@ namespace Content.Server.Cargo.Systems
             slip.Requester = args.Requester;
             slip.Reason = args.Reason;
             slip.OrderQuantity = args.Amount;
+            slip.QuotedPrice = price; // Pirate
             slip.Account = component.Account;
         }
 

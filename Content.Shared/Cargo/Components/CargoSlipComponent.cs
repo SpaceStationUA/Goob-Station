@@ -33,6 +33,10 @@ public sealed partial class CargoSlipComponent : Component
     [DataField]
     public int OrderQuantity;
 
+    // Pirate: legacy slips without a quote use the current catalogue price.
+    [DataField]
+    public int? QuotedPrice;
+
     /// <summary>
     /// How many of the product to order
     /// </summary>

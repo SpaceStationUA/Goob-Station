@@ -99,18 +99,6 @@ public abstract class SharedPortalSystem : EntitySystem
         if (Transform(subject).Anchored)
             return;
 
-        // break pulls before portal enter so we don't break shit
-        if (TryComp<PullableComponent>(subject, out var pullable) && pullable.BeingPulled)
-        {
-            _pulling.TryStopPull(subject, pullable, ignoreGrab: true); // Goobstation edit
-        }
-
-        if (TryComp<PullerComponent>(subject, out var pullerComp)
-            && TryComp<PullableComponent>(pullerComp.Pulling, out var subjectPulling))
-        {
-            _pulling.TryStopPull(pullerComp.Pulling.Value, subjectPulling, ignoreGrab: true); // Goobstation edit
-        }
-
         // if they came from another portal, just return and wait for them to exit the portal
         if (HasComp<PortalTimeoutComponent>(subject))
         {
@@ -243,6 +231,17 @@ public abstract class SharedPortalSystem : EntitySystem
             return;
         // Goobstation end
 
+        // Pirate: release pulls only after finding a valid exit and accepting the teleport.
+        if (TryComp<PullableComponent>(subject, out var pullable) && pullable.BeingPulled)
+        {
+            _pulling.TryStopPull(subject, pullable, ignoreGrab: true); // Goobstation edit
+        }
+
+        if (TryComp<PullerComponent>(subject, out var pullerComp)
+            && TryComp<PullableComponent>(pullerComp.Pulling, out var subjectPulling))
+        {
+            _pulling.TryStopPull(pullerComp.Pulling.Value, subjectPulling, ignoreGrab: true); // Goobstation edit
+        }
 
         // Some special cased stuff: projectiles should stop ignoring shooter when they enter a portal, to avoid
         // stacking 500 bullets in between 2 portals and instakilling people--you'll just hit yourself instead
