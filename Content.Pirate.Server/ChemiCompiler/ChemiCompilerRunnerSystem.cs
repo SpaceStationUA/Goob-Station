@@ -446,8 +446,11 @@ public sealed partial class ChemiCompilerRunnerSystem : EntitySystem
         if (index < 0 || index >= solution.Contents.Count)
             return Step.Failed; // no such reagent in there
 
-        var reagent = solution.Contents[index].Reagent.Prototype;
-        var split = solution.SplitSolutionWithOnly(FixedPoint2.New(active.Amount), reagent);
+        // Repeated # instructions address the same entry until it runs out.
+        var reagent = solution.Contents[index].Reagent;
+        var split = new Solution { Temperature = solution.Temperature };
+        var removed = solution.RemoveReagent(reagent, FixedPoint2.New(active.Amount), preserveOrder: true);
+        split.AddReagent(reagent, removed);
         _solution.UpdateChemicals(soln.Value);
 
         if (split.Volume <= FixedPoint2.Zero)

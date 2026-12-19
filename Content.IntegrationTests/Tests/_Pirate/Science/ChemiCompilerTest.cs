@@ -70,6 +70,30 @@ public sealed class ChemiCompilerTest : InteractionTest
     }
 
     [Test]
+    public async Task RepeatedIsolationKeepsTheSelectedReagent()
+    {
+        var (_, source, target) = await SetupCompiler();
+        var solutions = Server.System<SharedSolutionContainerSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(solutions.TryGetFitsInDispenser(source, out var solution, out _), Is.True);
+            Assert.That(solutions.TryAddSolution(solution!.Value, new Solution("Sugar", 10)), Is.True);
+        });
+
+        // From reservoir 1 to 2, take 2 units of the second reagent twice.
+        await SendBui(Key, new ChemiCompilerSaveMessage(0, 0, "+}+)'##"));
+        await SendBui(Key, new ChemiCompilerRunMessage(0, 1));
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(solutions.GetTotalPrototypeQuantity(target, "Sugar").Float(), Is.EqualTo(4f));
+            Assert.That(solutions.GetTotalPrototypeQuantity(target, "Water").Float(), Is.Zero);
+            Assert.That(solutions.GetTotalPrototypeQuantity(source, "Sugar").Float(), Is.EqualTo(6f));
+            Assert.That(solutions.GetTotalPrototypeQuantity(source, "Water").Float(), Is.EqualTo(15f));
+        });
+    }
+
+    [Test]
     public async Task PrintsVialPatchAndPillsWithOverflowReturnedToSource()
     {
         var (machine, source, _) = await SetupCompiler(80);
