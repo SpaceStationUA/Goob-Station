@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from ProjectOmu/OmuStation #2289 and #2301.
 
-using Content.Server.Popups;
-using Content.Server.Power.EntitySystems;
-using Content.Shared.Dataset;
-using Content.Shared.Random.Helpers;
-using Content.Shared.Verbs;
-using Robust.Shared.Player;
-using Content.Shared._Pirate.Arcade;
-using Content.Shared.Chat;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Content.Server.Popups;
+using Content.Server.Power.EntitySystems;
+using Content.Shared.Chat;
+using Content.Shared.Dataset;
+using Content.Shared.Random.Helpers;
 using Content.Shared.StatusEffectNew;
+using Content.Shared.Verbs;
+using Content.Shared._Pirate.Arcade;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -22,8 +23,9 @@ public sealed class PolybiusSystem : EntitySystem
     private static readonly Regex GameName =
         new(@"(polybius|полібіус|полібіос)('s)?(\.*)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
     private static readonly ProtoId<LocalizedDatasetPrototype> Whispers = "PolybiusWhispers";
+
+    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
     [Dependency] private readonly PowerReceiverSystem _power = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly IPrototypeManager _prototype = default!;

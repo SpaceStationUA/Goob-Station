@@ -7,21 +7,26 @@ using Content.Server.Instruments;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Systems;
 using Content.Server.Popups;
+using Content.Shared._DV.Storage.Components;
 using Content.Shared.Bed.Cryostorage;
 using Content.Shared.Chat;
+using Content.Shared.Cuffs;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Hands;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Instruments;
 using Content.Shared.Interaction;
-using Content.Shared.Interaction.Components;
+using Content.Shared.Inventory;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.NameModifier.EntitySystems;
+using Content.Shared.NPC.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Sprite;
 using Content.Shared.SSDIndicator;
+using Content.Shared.Storage;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Systems;
@@ -38,12 +43,14 @@ public sealed partial class CrewletSystem : EntitySystem
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly IPrototypeManager _prototype = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly InventorySystem _inventory = default!;
     [Dependency] private readonly MetaDataSystem _metaData = default!;
     [Dependency] private readonly NameModifierSystem _names = default!;
     [Dependency] private readonly NPCSteeringSystem _steering = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly RotateToFaceSystem _rotate = default!;
     [Dependency] private readonly SharedContainerSystem _containers = default!;
+    [Dependency] private readonly SharedCuffableSystem _cuffs = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedPhysicsSystem _physics = default!;
@@ -65,7 +72,9 @@ public sealed partial class CrewletSystem : EntitySystem
 
     public void Bind(EntityUid host, EntityUid uid)
     {
-        EntityManager.AddComponents(uid, _prototype.Index(Kit));
+        // Entity prototypes also contain Transform and MetaData. Only replace the faction.
+        RemComp<NpcFactionMemberComponent>(uid);
+        EntityManager.AddComponents(uid, _prototype.Index(Kit), removeExisting: false);
         RemComp<MindExaminableComponent>(uid);
         RemComp<PassiveDamageComponent>(uid);
         RemComp<SSDIndicatorComponent>(uid);
@@ -107,8 +116,9 @@ public sealed partial class CrewletSystem : EntitySystem
         var query = EntityQueryEnumerator<CrewletComponent, MobStateComponent>();
         while (query.MoveNext(out var uid, out var companion, out var mob))
         {
-            if (HasComp<ActorComponent>(uid))
+            if (IsPossessed(uid))
             {
+                companion.MeltAt = null;
                 _steering.Unregister(uid);
                 continue;
             }
@@ -116,10 +126,11 @@ public sealed partial class CrewletSystem : EntitySystem
             if (mob.CurrentState == MobState.Dead || TerminatingOrDeleted(companion.Host))
             {
                 _steering.Unregister(uid);
+                DropBall(uid, companion);
                 companion.MeltAt ??= now + TimeSpan.FromSeconds(10);
                 if (now >= companion.MeltAt)
                 {
-                    DropBall(uid, companion);
+                    ReturnItems(uid);
                     Spawn("CrewletFlicker", _transform.GetMapCoordinates(uid));
                     QueueDel(uid);
                 }
@@ -139,6 +150,36 @@ public sealed partial class CrewletSystem : EntitySystem
 
             Think(uid, companion, now);
         }
+    }
+
+    private bool IsPossessed(EntityUid uid)
+    {
+        return HasComp<ActorComponent>(uid)
+               || TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind;
+    }
+
+    private void ReturnItems(EntityUid uid)
+    {
+        // Leave anything players gave the crewlet behind. Its organs and innate actions stay
+        // attached to the dissolving body and should never be dumped onto the floor.
+        if (TryComp<CuffableComponent>(uid, out var cuffable)
+            && _cuffs.TryGetAllCuffs((uid, cuffable), out var cuffs))
+        {
+            foreach (var cuff in new List<EntityUid>(cuffs))
+                _cuffs.Uncuff(uid, null, cuff);
+        }
+
+        foreach (var held in new List<EntityUid>(_hands.EnumerateHeld(uid)))
+            _hands.TryDrop(uid, held, checkActionBlocker: false);
+
+        var slots = _inventory.GetSlotEnumerator(uid);
+        while (slots.NextItem(out _, out var slot))
+            _inventory.TryUnequip(uid, slot.Name, silent: true, force: true);
+
+        if (_containers.TryGetContainer(uid, StorageComponent.ContainerId, out var storage))
+            _containers.EmptyContainer(storage, force: true);
+        if (_containers.TryGetContainer(uid, MouthStorageComponent.MouthContainerId, out var mouth))
+            _containers.EmptyContainer(mouth, force: true);
     }
 
     private void Think(EntityUid uid, CrewletComponent companion, TimeSpan now)
@@ -161,7 +202,7 @@ public sealed partial class CrewletSystem : EntitySystem
                     companion.Fetch = null;
                 else if (!_interaction.InRangeUnobstructed(uid, ball, 1.2f))
                 {
-                    Approach(uid, ball, 0.8f);
+                    Approach(uid, companion, ball, 0.8f);
                     return;
                 }
                 else if (!_hands.TryPickupAnyHand(uid, ball))
@@ -172,7 +213,7 @@ public sealed partial class CrewletSystem : EntitySystem
         var range = companion.Hug || companion.Fetch != null ? 1.3f : 2f;
         if (!_interaction.InRangeUnobstructed(uid, owner, range))
         {
-            Approach(uid, owner, range - 0.3f);
+            Approach(uid, companion, owner, range - 0.3f);
             return;
         }
 
@@ -200,12 +241,18 @@ public sealed partial class CrewletSystem : EntitySystem
         }
     }
 
-    private void Approach(EntityUid uid, EntityUid target, float range)
+    private void Approach(EntityUid uid, CrewletComponent companion, EntityUid target, float range)
     {
+        if (_timing.CurTime < companion.RetryPathAt)
+            return;
+
         var steering = _steering.Register(uid, new EntityCoordinates(target, Vector2.Zero));
         steering.Range = range;
         if (steering.Status == SteeringStatus.NoPath)
+        {
             _steering.Unregister(uid, steering);
+            companion.RetryPathAt = _timing.CurTime + TimeSpan.FromSeconds(3);
+        }
     }
 
     private void DropBall(EntityUid uid, CrewletComponent companion)
@@ -213,8 +260,8 @@ public sealed partial class CrewletSystem : EntitySystem
         if (companion.Fetch is not { } ball)
             return;
 
-        if (_hands.IsHolding(uid, ball))
-            _hands.TryDrop(uid, ball);
+        if (!TerminatingOrDeleted(ball) && _hands.IsHolding(uid, ball))
+            _hands.TryDrop(uid, ball, checkActionBlocker: false);
         companion.Fetch = null;
     }
 

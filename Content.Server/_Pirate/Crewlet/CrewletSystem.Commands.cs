@@ -7,7 +7,6 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
-using Robust.Shared.Player;
 using Robust.Shared.Random;
 
 namespace Content.Server._Pirate.Crewlet;
@@ -16,7 +15,7 @@ public sealed partial class CrewletSystem
 {
     private bool CanRespond(EntityUid uid, EntityUid owner)
     {
-        return !HasComp<ActorComponent>(uid)
+        return !IsPossessed(uid)
                && TryComp<MobStateComponent>(uid, out var state) && state.CurrentState == MobState.Alive
                && !_containers.IsEntityInContainer(uid)
                && _interaction.InRangeUnobstructed(uid, owner, 8f);
@@ -116,7 +115,7 @@ public sealed partial class CrewletSystem
     private void OnEmote(Entity<CrewletOwnerComponent> ent, ref EmoteEvent args)
     {
         var uid = ent.Comp.Companion;
-        if (args.Emote.ID is not ("Jump" or "Laugh" or "Clap" or "Wave" or "Yawn" or "Salute")
+        if (args.Emote.ID is not ("Jump" or "Laugh" or "Clap" or "Yawn" or "Salute")
             || !TryComp<CrewletComponent>(uid, out var companion)
             || _timing.CurTime < companion.NextReaction || !CanRespond(uid, ent.Owner))
             return;

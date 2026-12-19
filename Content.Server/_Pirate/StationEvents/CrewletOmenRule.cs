@@ -5,7 +5,6 @@ using System.Numerics;
 using Content.Goobstation.Common.Cloning;
 using Content.Goobstation.Shared.CloneProjector.Clone;
 using Content.Server._Pirate.Crewlet;
-using Content.Server.Cloning;
 using Content.Server.Mind;
 using Content.Server.Popups;
 using Content.Server.Roles;
@@ -18,7 +17,6 @@ using Content.Shared.Humanoid;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
-using Content.Shared.Radio.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -39,7 +37,7 @@ public sealed partial class CrewletOmenRuleComponent : Component
 public sealed class CrewletOmenRule : StationEventSystem<CrewletOmenRuleComponent>
 {
     [Dependency] private readonly CrewletSystem _crewlet = default!;
-    [Dependency] private readonly CloningSystem _cloning = default!;
+    [Dependency] private readonly SharedHumanoidAppearanceSystem _appearance = default!;
     [Dependency] private readonly MindSystem _mind = default!;
     [Dependency] private readonly RoleSystem _role = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
@@ -80,10 +78,8 @@ public sealed class CrewletOmenRule : StationEventSystem<CrewletOmenRuleComponen
 
     private bool IsEligible(EntityUid target, EntityUid station)
     {
-        // Pirate cloning also copies innate radio keys independently of the equipment settings.
         return !HasComp<UncloneableComponent>(target)
                && !HasComp<HolographicCloneComponent>(target)
-               && !HasComp<EncryptionKeyHolderComponent>(target)
                && !HasComp<CrewletComponent>(target)
                && !HasComp<CrewletOwnerComponent>(target)
                && !_containers.IsEntityInContainer(target)
@@ -122,11 +118,21 @@ public sealed class CrewletOmenRule : StationEventSystem<CrewletOmenRuleComponen
         }
 
         component.Host = null;
-        if (!_cloning.TryCloning(host, _transform.GetMapCoordinates(host), Settings, out var clone))
+        if (!TryComp<HumanoidAppearanceComponent>(host, out var appearance)
+            || !PrototypeManager.Resolve(appearance.Species, out var species))
             return;
 
+        // Respect cloning blockers but copy appearance only. Pirate's full CloningEvent also
+        // grants achievements, transfers some roles and can duplicate innate radio keys.
+        var attempt = new CloningAttemptEvent(PrototypeManager.Index(Settings));
+        RaiseLocalEvent(host, ref attempt);
+        if (attempt.Cancelled)
+            return;
+
+        var clone = Spawn(species.Prototype, _transform.GetMapCoordinates(host));
+        _appearance.CloneAppearance(host, clone, appearance);
+        _crewlet.Bind(host, clone);
         SpawnAttachedTo("CrewletFlare", new EntityCoordinates(host, Vector2.Zero));
-        _crewlet.Bind(host, clone.Value);
         var hint = Loc.GetString("crewlet-commands");
         ChatManager.ChatMessageToOne(ChatChannel.Local, hint, hint, default, false, actor.PlayerSession.Channel);
     }

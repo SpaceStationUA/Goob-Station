@@ -18,6 +18,7 @@ public sealed partial class CrewletComponent : Component
     public EntityUid? Fetch;
     public TimeSpan FetchExpires;
     public TimeSpan StayUntil;
+    public TimeSpan RetryPathAt;
     public TimeSpan NextCommand;
     public TimeSpan NextReaction;
     public TimeSpan NextMusicCheck;

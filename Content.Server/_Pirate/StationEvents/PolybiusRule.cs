@@ -11,6 +11,7 @@ using Content.Shared.Cargo.Components;
 using Content.Shared.Doors.Components;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Maps;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Station.Components;
@@ -63,21 +64,22 @@ public sealed class PolybiusRule : StationEventSystem<PolybiusRuleComponent>
             || _cargo.GetOutstandingOrderCount((station, orders), comp.Account) >= orders.Capacity)
             return false;
 
-        if (!_cargo.AddAndApproveOrder(station,
-                comp.Prototype,
-                product,
-                0,
-                1,
-                requester,
-                reason,
-                approver,
-                orders,
-                comp.Account,
-                (station, stationData)))
-        {
-            _cargo.RemoveOrder(station, comp.Account, orders.NumOrdersCreated, orders);
+        var delivered = _cargo.AddAndApproveOrder(station,
+            comp.Prototype,
+            product,
+            0,
+            1,
+            requester,
+            reason,
+            approver,
+            orders,
+            comp.Account,
+            (station, stationData));
+
+        // Dispatch spawns the gift but leaves its entry in the console's approval queue.
+        _cargo.RemoveOrder(station, comp.Account, orders.NumOrdersCreated, orders);
+        if (!delivered)
             return false;
-        }
 
         AnnounceApproval(station, comp, product, approver);
         return true;
@@ -160,6 +162,6 @@ public sealed class PolybiusRule : StationEventSystem<PolybiusRuleComponent>
                && !_turf.GetContentTileDefinition(tile.Value).IsSubFloor
                && !_turf.IsTileBlocked(tile.Value, CollisionGroup.MobMask)
                && !_turf.GetEntitiesInTile(coords, LookupFlags.Uncontained).Any(e =>
-                   HasComp<DoorComponent>(e) || HasComp<Content.Shared.Mobs.Components.MobStateComponent>(e));
+                   HasComp<DoorComponent>(e) || HasComp<MobStateComponent>(e));
     }
 }

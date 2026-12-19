@@ -19,7 +19,7 @@
   - type: Crewlet
   - type: ActiveNPC
   - type: Uncloneable
-  - type: TargetObjectiveImmune
+  # Pirate omits TargetObjectiveImmune. Here that marker would pass permanently to any visiting mind.
   - type: NpcFactionMember
     factions:
     - Passive
