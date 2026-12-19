@@ -73,13 +73,37 @@ public sealed class CombustionTurbineTest
             inlet.SetMoles(Gas.Nitrogen, 100);
             inlet.Temperature = 2000f;
             var initial = inlet.TotalMoles + outlet.TotalMoles;
-            comp.Enabled = true;
-            comp.RotorEnergy = 100000f;
-            var tick = new AtmosDeviceUpdateEvent(0.25f,
+            var user = em.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(1, 0)));
+            var consolePower = em.GetComponent<ApcPowerReceiverComponent>(console);
+            var toggle = new CombustionTurbineToggleMessage(true)
+            {
+                Actor = user,
+                UiKey = CombustionTurbineConsoleUiKey.Key,
+            };
+            consolePower.Powered = false;
+            em.EventBus.RaiseLocalEvent(console, toggle);
+            Assert.That(comp.Enabled, Is.False);
+
+            consolePower.Powered = true;
+            em.GetComponent<ApcPowerReceiverComponent>(rotor).Powered = true;
+            em.EventBus.RaiseLocalEvent(console, toggle);
+            Assert.That(comp.Enabled, Is.True);
+            Assert.That(comp.RotorEnergy, Is.Zero);
+
+            const float dt = 0.25f;
+            var tick = new AtmosDeviceUpdateEvent(dt,
                 (grid, em.GetComponent<GridAtmosphereComponent>(grid), em.GetComponent<GasTileOverlayComponent>(grid)),
                 null);
             em.EventBus.RaiseLocalEvent(rotor, ref tick);
+            var starterEnergy = comp.StarterLoad * dt;
+            Assert.That(comp.Rpm, Is.Positive);
+            Assert.That(comp.MolesPerSecond, Is.Zero, "Only the starter turns the stationary rotor.");
+
+            em.EventBus.RaiseLocalEvent(rotor, ref tick);
+            starterEnergy += comp.StarterLoad * dt;
+            Assert.That(comp.RotorEnergy, Is.GreaterThan(starterEnergy), "Expansion must add useful work.");
             Assert.That(comp.LastGeneration, Is.Positive);
+            Assert.That(em.GetComponent<PowerSupplierComponent>(rotor).MaxSupply, Is.Positive);
             Assert.That(comp.MolesPerSecond, Is.Positive);
             Assert.That(comp.ExhaustTemperature, Is.LessThan(inlet.Temperature));
             Assert.That(inlet.TotalMoles + outlet.TotalMoles, Is.EqualTo(initial).Within(0.01f));
