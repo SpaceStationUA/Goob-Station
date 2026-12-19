@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Content.Shared._Pirate.Audio.Jukebox; // Pirate
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Serialization; // Pirate
 
@@ -12,8 +13,9 @@ public abstract class SharedJukeboxSystem : EntitySystem
 
 // Pirate: Shuffle & Repeat
 [Serializable, NetSerializable]
-public sealed class JukeboxInterfaceState(JukeboxPlaybackMode playbackMode) : BoundUserInterfaceState
+public sealed class JukeboxInterfaceState(JukeboxPlaybackMode playbackMode, JukeboxTrack[] queue) : BoundUserInterfaceState
 {
+    public JukeboxTrack[] Queue { get; } = queue;
     public JukeboxPlaybackMode PlaybackMode { get; set; } = playbackMode;
 }
 // End Pirate: Shuffle & Repeat

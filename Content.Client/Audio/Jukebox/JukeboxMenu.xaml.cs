@@ -44,9 +44,15 @@ public sealed partial class JukeboxMenu : FancyWindow
         IoCManager.InjectDependencies(this);
         _audioSystem = _entManager.System<AudioSystem>();
 
+        TrackSearch.OnTextChanged += _ => FilterTracks(); // Pirate
         MusicList.OnItemSelected += args =>
         {
             var entry = MusicList[args.ItemIndex];
+            if (QueueMode.Pressed && entry.Metadata is { } key) // Pirate
+            {
+                Enqueue(key);
+                return;
+            }
 
             // Pirate: jukebox records - record entries carry the record's NetEntity instead of a prototype id.
             if (entry.Metadata is NetEntity record)
@@ -118,19 +124,16 @@ public sealed partial class JukeboxMenu : FancyWindow
     public void Populate(IEnumerable<JukeboxPrototype> jukeboxProtos,
         IEnumerable<(NetEntity Record, string Name)>? records = null) // Pirate: jukebox records
     {
-        MusicList.Clear();
-
+        // Pirate: cache display names once, including any artist embedded in the title.
+        _tracks.Clear();
         foreach (var entry in jukeboxProtos)
-        {
-            MusicList.AddItem(entry.Name, metadata: entry.ID);
-        }
+            _tracks[entry.ID] = entry.Name;
 
-        // Pirate: jukebox records - tracks from inserted records go in the same list, marked.
         foreach (var (record, name) in records ?? [])
-        {
-            MusicList.AddItem(Loc.GetString("jukebox-menu-record-entry", ("track", name)), metadata: record);
-        }
-        // End Pirate: jukebox records
+            _tracks[record] = Loc.GetString("jukebox-menu-record-entry", ("track", name));
+
+        FilterTracks();
+        RefreshQueue();
     }
 
     // Pirate: jukebox records
@@ -217,6 +220,8 @@ public sealed partial class JukeboxMenu : FancyWindow
             return;
 
         UpdateJukeboxButtons(convState);
+        _queue = convState.Queue; // Pirate
+        RefreshQueue();
     }
 
     private void UpdateJukeboxButtons(JukeboxInterfaceState state)

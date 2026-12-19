@@ -16,7 +16,7 @@ using Content.Shared._Pirate.Audio.Jukebox; // Pirate: jukebox records
 namespace Content.Server.Audio.Jukebox;
 
 
-public sealed class JukeboxSystem : SharedJukeboxSystem
+public sealed partial class JukeboxSystem : SharedJukeboxSystem
 {
     [Dependency] private readonly IPrototypeManager _protoManager = default!;
     [Dependency] private readonly AppearanceSystem _appearanceSystem = default!;
@@ -28,6 +28,10 @@ public sealed class JukeboxSystem : SharedJukeboxSystem
     public override void Initialize()
     {
         base.Initialize();
+        // Pirate: queue requests and discard ejected records.
+        SubscribeLocalEvent<JukeboxComponent, JukeboxEnqueueMessage>(OnEnqueue);
+        SubscribeLocalEvent<JukeboxComponent, JukeboxEditQueueMessage>(OnEditQueue);
+        SubscribeLocalEvent<JukeboxComponent, Robust.Shared.Containers.EntRemovedFromContainerMessage>(OnQueuedRecordRemoved);
         SubscribeLocalEvent<JukeboxComponent, JukeboxSelectedMessage>(OnJukeboxSelected);
         SubscribeLocalEvent<JukeboxComponent, JukeboxPlayingMessage>(OnJukeboxPlay);
         SubscribeLocalEvent<JukeboxComponent, JukeboxPauseMessage>(OnJukeboxPause);
@@ -57,7 +61,7 @@ public sealed class JukeboxSystem : SharedJukeboxSystem
 
     private void UpdateUI(Entity<JukeboxComponent> ent)
     {
-        var state = new JukeboxInterfaceState(ent.Comp.PlaybackMode);
+        var state = new JukeboxInterfaceState(ent.Comp.PlaybackMode, ent.Comp.Queue.Snapshot());
         _userInterface.SetUiState(ent.Owner, JukeboxUiKey.Key, state);
     }
     // End Pirate: Shuffle & Repeat
@@ -71,6 +75,10 @@ public sealed class JukeboxSystem : SharedJukeboxSystem
         else
         {
             component.AudioStream = Audio.Stop(component.AudioStream);
+
+            // Pirate: resume the queue if the selected record has been removed.
+            if (component.SelectedSongId == null && component.SelectedRecord == null && PlayNext((uid, component)))
+                return;
 
             // Pirate: Shuffling feature.
             if (component.PlaybackMode == JukeboxPlaybackMode.Shuffle
@@ -226,8 +234,10 @@ public sealed class JukeboxSystem : SharedJukeboxSystem
                 Dirty(uid, comp);
             }
 
-            if (comp.PlaybackMode != JukeboxPlaybackMode.Single &&
-                (finished || GetAudioState(stream) == AudioState.Stopped))
+            // Pirate: queued songs take precedence over shuffle and repeat.
+            if ((comp.Queue.Count > 0 || comp.PlaybackMode != JukeboxPlaybackMode.Single) &&
+                (finished || GetAudioState(stream) == AudioState.Stopped) &&
+                !PlayNext((uid, comp)) && comp.PlaybackMode != JukeboxPlaybackMode.Single)
             {
                 var msg = new JukeboxPlayingMessage();
                 OnJukeboxPlay(uid, comp, ref msg);

@@ -46,6 +46,7 @@ public sealed class JukeboxBoundUserInterface : BoundUserInterface
         };
 
         _menu.OnSongSelected += SelectSong;
+        _menu.OnQueueMessage += SendMessage; // Pirate
 
         // Pirate: jukebox records
         _menu.OnRecordSelected += record =>
