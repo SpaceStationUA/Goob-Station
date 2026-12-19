@@ -67,6 +67,8 @@
                     </ScrollContainer>
                     <BoxContainer Orientation="Horizontal">
                         <Button Name="DistressButton" Text="⚠" StyleClasses="ButtonCaution" ToolTip="{Loc 'gps-window-alarm-tooltip'}"/>
+                        <!-- Pirate: private SOS for a mutually tracked GPS pair -->
+                        <Button Name="PartnerSosButton" Text="SOS" ToolTip="{Loc 'gps-partner-tooltip'}"/>
                         <Button Name="EnabledButton" StyleClasses="ButtonCaution" ToolTip="{Loc 'gps-window-visibility-tooltip'}"/>
                         <Control HorizontalExpand="true" />
                         <Button Name="ClearButton" Text="{Loc 'gps-window-clear-tracking-button'}" ToolTip="{Loc 'gps-window-clear-tooltip'}"/>
