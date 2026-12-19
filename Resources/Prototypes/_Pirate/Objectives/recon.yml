@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  abstract: true
+  parent: BaseTraitorObjective
+  id: BaseTraitorReconContract
+  components:
+  - type: Objective
+    difficulty: 2
+    icon:
+      sprite: _Pirate/Objects/Syndicate/syndicate_bug.rsi
+      state: icon
+  - type: ContractObjective
+    reputation: 10
+    payment: 5
+  - type: CodeCondition
+
+- type: entity
+  parent: BaseTraitorReconContract
+  id: TraitorContractScanHypospray
+  name: Scan the chief medical officer's hypospray
+  components:
+  - type: Objective
+    icon:
+      sprite: _Pirate/Objects/Syndicate/syndicate_scanalyzer.rsi
+      state: icon
+  - type: NotJobRequirement
+    jobs: [ ChiefMedicalOfficer ]
+  - type: ReconContract
+    scanTarget: Hypospray
+
+- type: entity
+  parent: BaseTraitorReconContract
+  id: TraitorContractScanHandTeleporter
+  name: Scan a hand teleporter
+  components:
+  - type: Objective
+    icon:
+      sprite: _Pirate/Objects/Syndicate/syndicate_scanalyzer.rsi
+      state: icon
+  - type: NotJobRequirement
+    jobs: [ ResearchDirector ]
+  - type: ReconContract
+    scanTarget: HandTeleporter
+
+- type: entity
+  parent: BaseTraitorReconContract
+  id: TraitorContractBugCMO
+  name: Bug the chief medical officer's office
+  components:
+  - type: NotJobRequirement
+    jobs: [ ChiefMedicalOfficer ]
+  - type: ReconContract
+    officeBeacon: DefaultStationBeaconCMORoom
+
+- type: entity
+  parent: BaseTraitorReconContract
+  id: TraitorContractBugRD
+  name: Bug the research director's office
+  components:
+  - type: NotJobRequirement
+    jobs: [ ResearchDirector ]
+  - type: ReconContract
+    officeBeacon: DefaultStationBeaconRDRoom
+
+- type: entity
+  parent: BaseTraitorReconContract
+  id: TraitorContractBugCaptain
+  name: Bug the captain's quarters
+  components:
+  - type: NotJobRequirement
+    jobs: [ Captain ]
+  - type: ContractObjective
+    reputation: 20
+    payment: 10
+  - type: ReconContract
+    officeBeacon: DefaultStationBeaconCaptainsQuarters

@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+using System;
+using Content.Server._Pirate.Objectives.Components;
+using Content.Server.Objectives.Systems;
+using Content.Shared._Pirate.Reputation;
+using Content.Shared.Construction.Components;
+using Content.Shared.Construction.EntitySystems;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Mind;
+using Content.Shared.Roles;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+
+namespace Content.IntegrationTests.Tests._Pirate.Objectives;
+
+[TestFixture]
+public sealed class ReconContractTest
+{
+    [Test]
+    public async Task ScanRequiresAgentAndMatchingItemAndPaysOnlyOnce()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var reputation = server.System<ReputationSystem>();
+        Entity<ContractsComponent> contracts = default;
+        EntityUid hypo = default;
+        EntityUid scanner = default;
+
+        await server.WaitAssertion(() =>
+        {
+            var agent = SpawnAgent(entities, map.GridCoords);
+            contracts = agent.Contracts;
+            var contract = entities.SpawnEntity("TraitorContractScanHypospray", MapCoordinates.Nullspace);
+            Assert.That(reputation.TryTakeContract(contracts, contract), Is.False, "The target does not exist.");
+
+            hypo = entities.SpawnEntity("Hypospray", map.GridCoords);
+            Assert.That(reputation.TryTakeContract(contracts, contract), Is.True);
+            scanner = entities.GetComponent<ReconContractComponent>(contract).Tool!.Value;
+            entities.GetComponent<ReconToolComponent>(scanner).ScanDuration = TimeSpan.FromSeconds(0.1);
+            Assert.That(server.System<SharedHandsSystem>().GetActiveItem(agent.Body), Is.EqualTo(scanner));
+
+            bool Scan(EntityUid user, EntityUid target)
+            {
+                var interaction = new InteractUsingEvent(user, scanner, target, map.GridCoords);
+                entities.EventBus.RaiseLocalEvent(target, interaction);
+                return interaction.Handled;
+            }
+
+            Assert.That(Scan(SpawnAgent(entities, map.GridCoords).Body, hypo), Is.False);
+            Assert.That(Scan(agent.Body, entities.SpawnEntity("HandTeleporter", map.GridCoords)), Is.False);
+            Assert.That(Scan(agent.Body, hypo), Is.True);
+            Assert.That(reputation.TryCompleteContract(contracts, 0), Is.False, "Scanning takes time.");
+        });
+        await server.WaitRunTicks(15);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.EntityExists(hypo), Is.True);
+            Assert.That(entities.EntityExists(scanner), Is.False);
+            Assert.That(reputation.TryCompleteContract(contracts, 0), Is.True);
+            Assert.That(reputation.TryCompleteContract(contracts, 0), Is.False);
+            Assert.That(reputation.GetMindReputation(contracts.Owner), Is.EqualTo(10));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task OfficeRequiresOriginalBeaconAndPersonalInstallation()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        await server.WaitAssertion(() =>
+        {
+            var (body, contracts) = SpawnAgent(entities, map.GridCoords);
+            var other = SpawnAgent(entities, map.GridCoords);
+            var reputation = server.System<ReputationSystem>();
+            var contract = entities.SpawnEntity("TraitorContractBugCMO", MapCoordinates.Nullspace);
+            entities.SpawnEntity("DefaultStationBeaconRDRoom", map.GridCoords);
+            Assert.That(reputation.TryTakeContract(contracts, contract), Is.False);
+            entities.SpawnEntity("DefaultStationBeaconCMORoom", map.GridCoords);
+            Assert.That(reputation.TryTakeContract(contracts, contract), Is.True);
+
+            var bug = entities.GetComponent<ReconContractComponent>(contract).Tool!.Value;
+            Assert.That(server.System<SharedHandsSystem>().TryDrop(body, bug), Is.True);
+            var wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            var anchor = entities.GetComponent<AnchorableComponent>(bug);
+            server.System<AnchorableSystem>().AnchorEntity((bug, anchor), other.Body, wrench);
+            Assert.That(entities.GetComponent<TransformComponent>(bug).Anchored, Is.True);
+            Assert.That(server.System<CodeConditionSystem>().IsCompleted(contract), Is.False);
+            entities.EventBus.RaiseLocalEvent(bug, new UserAnchoredEvent(body, wrench));
+            Assert.That(reputation.TryCompleteContract(contracts, 0), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    private static (EntityUid Body, Entity<ContractsComponent> Contracts) SpawnAgent(
+        IEntityManager entities, EntityCoordinates coords)
+    {
+        var body = entities.SpawnEntity("MobHuman", coords);
+        var minds = entities.System<SharedMindSystem>();
+        var mind = minds.CreateMind(null);
+        minds.TransferTo(mind.Owner, body, mind: mind.Comp);
+        var roles = entities.System<SharedRoleSystem>();
+        roles.MindAddJobRole(mind.Owner, silent: true, jobPrototype: "Passenger");
+        roles.MindAddRole(mind.Owner, "MindRoleTraitor", silent: true);
+        return (body, (mind.Owner, entities.EnsureComponent<ContractsComponent>(mind.Owner)));
+    }
+}

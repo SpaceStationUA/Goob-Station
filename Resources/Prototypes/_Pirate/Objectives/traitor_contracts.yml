@@ -5,6 +5,7 @@
     PirateTraitorContractGroupSteal: 1
     PirateTraitorContractGroupMurder: 1
     PirateTraitorContractGroupAssist: 0.5
+    PirateTraitorContractGroupRecon: 0.5
     PirateTraitorContractGroupSabotage: 1
     PirateTraitorContractGroupSpecial: 0.2
     PirateTraitorContractGroupRansom: 1

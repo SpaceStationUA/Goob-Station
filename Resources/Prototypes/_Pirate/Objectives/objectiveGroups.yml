@@ -84,3 +84,12 @@
     TraitorContractRansomBlueshieldObjective: 0.15
     TraitorContractRansomHeadOfSecurityObjective: 0.15
     TraitorContractRansomCaptainObjective: 0.1
+
+- type: weightedRandom
+  id: PirateTraitorContractGroupRecon
+  weights:
+    TraitorContractScanHypospray: 1
+    TraitorContractScanHandTeleporter: 1
+    TraitorContractBugCMO: 1
+    TraitorContractBugRD: 1
+    TraitorContractBugCaptain: 0.5
