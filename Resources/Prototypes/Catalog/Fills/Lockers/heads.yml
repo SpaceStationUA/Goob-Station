@@ -7,6 +7,7 @@
     - id: HoverbikeMailcarrierFlatpack # Pirate
     # Pirate: skill chips
     - id: BoxSkillChipsCargo
+    - id: PirateCargoBell # Pirate
     - id: BoxEncryptionKeyCargo
     - id: BoxFolderQmClipboard
     - id: BoxQMCircuitboards
@@ -254,6 +255,7 @@
     children:
     # Pirate: skill chips
     - id: BoxSkillChipsMed
+    - id: PirateMedicalBell # Pirate
     - id: BoxEncryptionKeyMedical
     # - id: ClothingBackpackDuffelSurgeryFilled # Goobstation - tools in webbing
     - id: ClothingEyesHudMedical
