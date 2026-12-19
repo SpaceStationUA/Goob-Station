@@ -47,13 +47,13 @@ public sealed class ContrabandDetectorTest
             Equip("ClothingBackpack", "back");
             Equip("WeaponPistolViper", "pocket1");
         });
-        await pair.RunTicks(2);
+        await pair.RunSeconds(0.2f);
         await server.WaitAssertion(() =>
         {
             Assert.That(em.GetComponent<VisibleContrabandComponent>(wearer).StatusIcon.Id, Is.EqualTo("ContrabandIconContraband"));
             Equip("SecurityIDCard", "id");
         });
-        await pair.RunTicks(2);
+        await pair.RunSeconds(0.2f);
         await server.WaitAssertion(() =>
         {
             var detector = server.System<ContrabandIconsSystem>();
