@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2024-2026 Starlight contributors (Rinary1, #7425)
+// SPDX-License-Identifier: MIT
 
 using Content.Shared.Item;
 using Content.Shared.Item.ItemToggle.Components;

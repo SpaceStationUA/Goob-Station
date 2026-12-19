@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: Trauma Station contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server.Light.EntitySystems;

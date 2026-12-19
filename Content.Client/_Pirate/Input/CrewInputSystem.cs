@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2023-2026 RMC-14
+// SPDX-License-Identifier: MIT
 
 using Content.Client._EinsteinEngines.Language.Systems;
 using Content.Client.Hands.Systems;

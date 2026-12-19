@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Delta-V contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 using System.IO;
 using System.Linq;
 using System.Numerics;

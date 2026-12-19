@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: Adventure Time SS14 contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
 using Robust.Shared.Map;
