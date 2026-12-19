@@ -36,16 +36,19 @@
   - type: Flatpack
     entity: Interactor
 
+# Cover the board and the flatpacker's frame and parts. Dismantling returns them.
 - type: latheRecipe
   id: RoboticArmFlatPack
   result: RoboticArmFlatPack
   categories:
   - Engineering
   completetime: 5
+  applyMaterialDiscount: false
   materials:
-    Steel: 500
-    Glass: 500
-    Gold: 50
+    Steel: 2075
+    Glass: 700
+    Plastic: 50
+    Gold: 100
 
 - type: latheRecipe
   id: ConstructorFlatPack
@@ -53,9 +56,11 @@
   categories:
   - Engineering
   completetime: 5
+  applyMaterialDiscount: false
   materials:
-    Steel: 500
-    Glass: 500
+    Steel: 3000
+    Glass: 900
+    Plastic: 75
 
 - type: latheRecipe
   id: InteractorFlatPack
@@ -63,9 +68,11 @@
   categories:
   - Engineering
   completetime: 5
+  applyMaterialDiscount: false
   materials:
-    Steel: 500
-    Glass: 500
+    Steel: 1225
+    Glass: 600
+    Plastic: 450
 
 - type: latheRecipePack
   id: RoboticsFactoryMachinesStatic
