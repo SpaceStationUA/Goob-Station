@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate's agent stores use StoreContracts and reputation, including tier zero.
+- type: listing
+  id: ADTUplinkSyndieSyndiHoloprojectorField
+  name: pirate-uplink-red-field-name
+  description: pirate-uplink-red-field-desc
+  productEntity: ADTSyndiHoloprojectorField
+  cost:
+    Telecrystal: 25
+  reputation: 40
+  categories: [UplinkDeception]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+
+- type: listing
+  id: UplinkTravelCamera
+  name: pirate-uplink-camera-name
+  description: pirate-uplink-camera-desc
+  productEntity: TravelCamera
+  cost:
+    Telecrystal: 12
+  reputation: 20
+  categories: [UplinkDeception]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+
+- type: listing
+  id: UplinkSyndicateDisruptor
+  name: pirate-uplink-disruptor-name
+  description: pirate-uplink-disruptor-desc
+  productEntity: SyndicateDisruptor
+  cost:
+    Telecrystal: 35
+  reputation: 60
+  categories: [UplinkDisruption]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: UplinkGorillaGrenade
+  name: pirate-uplink-ape-name
+  description: pirate-uplink-ape-desc
+  productEntity: ApeGrenade
+  cost:
+    Telecrystal: 25
+  reputation: 40
+  categories: [UplinkDisruption]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+
+- type: listing
+  id: UplinkCodespeakManual
+  name: pirate-uplink-codespeak-name
+  description: pirate-uplink-codespeak-desc
+  productEntity: DeluxeCodespeakManual
+  cost:
+    Telecrystal: 15
+  reputation: 0
+  categories: [UplinkDeception]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+
+- type: listing
+  id: UplinkAnimalFriendsKit
+  name: pirate-uplink-animal-name
+  description: pirate-uplink-animal-desc
+  productEntity: AnimalFriendsKit
+  cost:
+    Telecrystal: 25
+  reputation: 20
+  categories: [UplinkAllies]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: UplinkPirateCounterfeitSeal
+  name: pirate-uplink-counterfeit-seal-name
+  description: pirate-uplink-counterfeit-seal-desc
+  productEntity: PirateCounterfeitSeal
+  cost:
+    Telecrystal: 12
+  reputation: 20
+  categories: [UplinkJob]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+  - !type:BuyerDepartmentCondition
+    whitelist: [Cargo]

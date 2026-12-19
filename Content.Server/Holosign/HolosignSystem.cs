@@ -107,6 +107,8 @@ public sealed class HolosignSystem : EntitySystem
         if (!xform.Anchored)
             _transform.AnchorEntity(holoUid, xform); // anchor to prevent any tempering with (don't know what could even interact with it)
 
+        var placed = new Content.Server._Pirate.AntagTricks.HolosignPlacedEvent(holoUid); // Pirate
+        RaiseLocalEvent(uid, ref placed);
         args.Handled = true;
     }
 }

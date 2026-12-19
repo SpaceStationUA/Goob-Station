@@ -33,6 +33,6 @@ public sealed partial class TamperSealVisualizerSystem : VisualizerSystem<Tamper
             State = state,
         });
         _sprite.LayerSetColor(sprite, layer, seal.Color);
-        _sprite.LayerSetVisible(sprite, layer, !seal.Opened);
+        _sprite.LayerSetVisible(sprite, layer, seal.AppearsSealed);
     }
 }

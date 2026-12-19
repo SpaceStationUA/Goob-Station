@@ -152,9 +152,11 @@ public sealed class RotaryPhoneTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase(InGameICChatType.Speak)]
-    [TestCase(InGameICChatType.Whisper)]
-    public async Task PrivateCallPreservesVoiceAndLanguageOnlyWhileConnected(InGameICChatType mode)
+    [TestCase(InGameICChatType.Speak, "Draconic")]
+    [TestCase(InGameICChatType.Whisper, "Draconic")]
+    [TestCase(InGameICChatType.Speak, "Codespeak")]
+    [TestCase(InGameICChatType.Whisper, "Codespeak")]
+    public async Task PrivateCallPreservesVoiceAndLanguageOnlyWhileConnected(InGameICChatType mode, string languageId)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -207,10 +209,10 @@ public sealed class RotaryPhoneTest
                 chat.TrySendInGameICMessage(caller, "Connected", mode, ChatTransmitRange.Normal,
                     checkRadioPrefix: false, languageOverride: SharedLanguageSystem.Universal);
 
-                var draconic = server.ProtoMan.Index<LanguagePrototype>("Draconic");
-                Assert.That(server.System<SharedLanguageSystem>().CanUnderstand(user, draconic.ID), Is.False);
+                var language = server.ProtoMan.Index<LanguagePrototype>(languageId);
+                Assert.That(server.System<SharedLanguageSystem>().CanUnderstand(user, language.ID), Is.False);
                 chat.TrySendInGameICMessage(caller, "Confidential", mode, ChatTransmitRange.Normal,
-                    nameOverride: "Override Alias", checkRadioPrefix: false, languageOverride: draconic);
+                    nameOverride: "Override Alias", checkRadioPrefix: false, languageOverride: language);
             }
             finally
             {
