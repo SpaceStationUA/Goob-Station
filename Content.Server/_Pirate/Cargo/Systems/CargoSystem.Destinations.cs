@@ -2,6 +2,7 @@
 // Trauma Station 855662c6, adapted to Pirate's linked receivers and multiple decks.
 using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Server.Power.EntitySystems;
+using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Station.Components;
@@ -42,7 +43,7 @@ public sealed partial class CargoSystem
             return false;
 
         if (_tradeQuery.HasComponent(destination))
-            return TryComp<StationDataComponent>(station, out var data) && data.Grids.Contains(destination);
+            return _station.GetOwningStation(destination) == station;
 
         return TryComp<CargoTelepadComponent>(destination, out var pad)
             && (pad.CurrentOrders.Count == 0 || pad.DispatchConsole == console && pad.DispatchStation == station)
@@ -58,7 +59,8 @@ public sealed partial class CargoSystem
 
     private bool HasDeliveryLink(EntityUid console, EntityUid station, EntityUid pad)
         => Transform(pad).Anchored && _station.GetOwningStation(pad) == station
-            && TryComp<DeviceLinkSinkComponent>(pad, out var sink) && sink.LinkedSources.Contains(console);
+            && TryComp<DeviceLinkSourceComponent>(console, out var source) && HasComp<DeviceLinkSinkComponent>(pad)
+            && _linker.GetLinks(console, pad, source).Contains(("OrderSender", "OrderReceiver"));
 
     private void RefundPending(CargoTelepadComponent pad)
     {
