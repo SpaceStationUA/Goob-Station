@@ -4,6 +4,8 @@ using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
+using Content.Shared.Cargo.Prototypes;
+using Robust.Shared.Prototypes;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Examine;
 using Content.Shared.Station.Components;
@@ -66,6 +68,25 @@ public sealed partial class CargoSystem
             && TryComp<DeviceLinkSourceComponent>(console, out var source) && HasComp<DeviceLinkSinkComponent>(pad)
             && _linker.GetLinks(console, pad, source).Contains(("OrderSender", "OrderReceiver"));
 
+    private int PendingTelepadOrders(EntityUid station, ProtoId<CargoAccountPrototype> account)
+    {
+        var count = 0;
+        var pads = AllEntityQuery<CargoTelepadComponent>();
+        while (pads.MoveNext(out _, out var pad))
+        {
+            if (pad.DispatchStation != station)
+                continue;
+
+            foreach (var order in pad.CurrentOrders)
+            {
+                if (order.Account == account)
+                    count += order.OrderQuantity - order.NumDispatched;
+            }
+        }
+
+        return count;
+    }
+
     private void RefundPending(CargoTelepadComponent pad)
     {
         if (pad.DispatchStation is not { } station || TerminatingOrDeleted(station)
@@ -82,5 +103,6 @@ public sealed partial class CargoSystem
         pad.CurrentOrders.Clear();
         pad.DispatchStation = null;
         pad.DispatchConsole = null;
+        UpdateOrders(station);
     }
 }

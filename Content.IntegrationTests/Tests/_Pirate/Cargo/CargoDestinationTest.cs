@@ -26,6 +26,9 @@ public sealed class CargoDestinationTest
             var station = em.SpawnAttachedTo(null, map.GridCoords);
             var data = em.EnsureComponent<StationDataComponent>(station);
             var bank = em.EnsureComponent<StationBankAccountComponent>(station);
+            var database = em.EnsureComponent<StationCargoOrderDatabaseComponent>(station);
+            database.Orders["Cargo"] = [];
+            database.Orders["Engineering"] = [];
             em.EnsureComponent<StationMemberComponent>(map.Grid.Owner).Station = station;
             var console = em.SpawnAttachedTo("ComputerCargoOrders", map.GridCoords);
             var first = em.SpawnAttachedTo("CargoTelepad", map.GridCoords);
@@ -52,9 +55,12 @@ public sealed class CargoDestinationTest
             Assert.That(dispatch.FulfillmentEntity, Is.EqualTo(second));
             Assert.That(em.GetComponent<CargoTelepadComponent>(first).CurrentOrders, Is.Empty);
             Assert.That(em.GetComponent<CargoTelepadComponent>(second).CurrentOrders, Has.Count.EqualTo(1));
+            Assert.That(cargo.GetOutstandingOrderCount((station, database), "Engineering"), Is.EqualTo(2));
+            Assert.That(cargo.GetOutstandingOrderCount((station, database), "Cargo"), Is.Zero);
             cargo.UpdateBankAccount((station, bank), -80, "Engineering");
             cargo.Update(6f);
             Assert.That(order.NumDispatched, Is.EqualTo(1));
+            Assert.That(cargo.GetOutstandingOrderCount((station, database), "Engineering"), Is.EqualTo(1));
             links.ToggleLink(null, console, second, "OrderSender", "OrderReceiver");
             Assert.That(cargo.CanDeliverTo(console, station, second), Is.False);
             var remaining = cargo.GetDestinations(console, station);
@@ -62,6 +68,7 @@ public sealed class CargoDestinationTest
             cargo.Update(6f);
             cargo.Update(6f);
             Assert.That(order.NumDispatched, Is.EqualTo(1));
+            Assert.That(cargo.GetOutstandingOrderCount((station, database), "Engineering"), Is.Zero);
             Assert.That(cargo.GetBalanceFromAccount((station, bank), "Engineering"), Is.EqualTo(before - 40));
             Assert.That(em.GetComponent<CargoTelepadComponent>(second).CurrentOrders, Is.Empty);
         });

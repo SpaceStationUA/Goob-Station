@@ -549,6 +549,8 @@ namespace Content.Server.Cargo.Systems
             if (!TryComp<StationBankAccountComponent>(station, out var bank))
                 return amount;
 
+            // Pirate: approved telepad orders leave the database before the last crate arrives.
+            amount += PendingTelepadOrders(station.Owner, account);
             foreach (var order in station.Comp.Orders[account])
             {
                 if (!order.Approved)

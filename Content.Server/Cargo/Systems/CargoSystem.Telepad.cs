@@ -38,8 +38,9 @@ public sealed partial class CargoSystem
 
         tele.DispatchStation = args.Station.Owner;
         tele.DispatchConsole = args.OrderConsole.Owner;
+        if (tele.CurrentOrders.Count == 0)
+            tele.Accumulator = tele.Delay;
         tele.CurrentOrders.Add(args.Order);
-        tele.Accumulator = tele.Delay;
         args.Handled = true;
         args.FulfillmentEntity = args.Destination;
     }
@@ -88,11 +89,11 @@ public sealed partial class CargoSystem
             {
                 _audio.PlayPvs(_audio.ResolveSound(comp.TeleportSound), uid, AudioParams.Default.WithVolume(-8f));
 
-                if (_station.GetOwningStation(uid) is { } station)
-                    UpdateOrders(station);
-
                 if (++currentOrder.NumDispatched >= currentOrder.OrderQuantity) // Pirate
                     comp.CurrentOrders.RemoveAt(0);
+
+                if (_station.GetOwningStation(uid) is { } station)
+                    UpdateOrders(station);
                 comp.CurrentState = CargoTelepadState.Teleporting;
                 _appearance.SetData(uid, CargoTelepadVisuals.State, CargoTelepadState.Teleporting, appearance);
             }
