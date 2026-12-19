@@ -15,8 +15,10 @@ public sealed partial class AwayComponent : Component
 }
 
 [Serializable, NetSerializable]
-public sealed partial class GoAwayDoAfterEvent : SimpleDoAfterEvent
+public sealed partial class GoAwayDoAfterEvent : DoAfterEvent
 {
     public int Minutes;
-    public NetUserId Player;
+    [NonSerialized] public NetUserId Player;
+
+    public override DoAfterEvent Clone() => new GoAwayDoAfterEvent { Minutes = Minutes, Player = Player };
 }
