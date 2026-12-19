@@ -11,7 +11,14 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Ghost;
 using Content.Shared.Hands.Components;
+using Content.Shared.Interaction.Events;
+using Content.Shared.Mind;
+using Content.Shared.Roles;
+using Content.Shared.Storage;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
@@ -50,6 +57,29 @@ public sealed class ThunderdomeLoadoutTest
                 spawning.EquipStartingGear(mob, rule.Gear);
                 spawning.EquipStartingGear(mob, entry.Gear);
                 Assert.That(inventory.TryGetSlotEntity(mob, "suitstorage", out var item), Is.True, id);
+                if (server.ProtoMan.Index<StartingGearPrototype>(entry.Gear).Storage.TryGetValue("back", out var expected))
+                {
+                    Assert.That(inventory.TryGetSlotEntity(mob, "back", out var pack), Is.True);
+                    var contents = em.GetComponent<StorageComponent>(pack!.Value).Container.ContainedEntities;
+                    string Prototype(EntityUid uid) => em.GetComponent<MetaDataComponent>(uid).EntityPrototype!.ID;
+                    foreach (var group in expected.GroupBy(proto => proto.Id))
+                        Assert.That(contents.Count(uid => Prototype(uid) == group.Key), Is.EqualTo(group.Count()), id);
+
+                    if (id == "Deckard")
+                    {
+                        var guns = server.System<SharedGunSystem>();
+                        var gun = item!.Value;
+                        var cylinder = em.GetComponent<RevolverAmmoProviderComponent>(gun);
+                        var loader = contents.First(uid => Prototype(uid) == "SpeedLoaderMagnum");
+                        Assert.That(guns.GetAmmoCount(gun), Is.EqualTo(5));
+                        Assert.That(guns.GetAmmoCount(loader), Is.EqualTo(6));
+                        guns.EmptyRevolver((gun, cylinder), mob);
+                        Assert.That(guns.TryRevolverInsert((gun, cylinder), loader, mob), Is.True);
+                        Assert.That(guns.GetAmmoCount(gun), Is.EqualTo(5));
+                        Assert.That(guns.GetAmmoCount(loader), Is.EqualTo(1));
+                    }
+                }
+
                 var stored = em.GetComponent<MetaDataComponent>(item!.Value).EntityPrototype!.ID;
                 if (id is "LaserCarbine" or "LaserPistols" or "AdvancedLaser")
                 {
@@ -132,6 +162,56 @@ public sealed class ThunderdomeLoadoutTest
         });
         await server.WaitRunTicks(2);
         await server.WaitAssertion(() => Assert.That(server.EntMan.EntityExists(lane.Map!.Value), Is.False));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task GhostLeavesPrivateLaneWithOriginalMindAndNoCombatStats()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var session = pair.Player!;
+        EntityUid lane = default;
+        EntityUid original = default;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var minds = server.System<SharedMindSystem>();
+            var ruleId = em.SpawnAttachedTo("ThunderdomeRule", map.GridCoords);
+            var rule = em.GetComponent<ThunderdomeRuleComponent>(ruleId);
+            rule.Active = true;
+            rule.ArenaMap = em.GetComponent<TransformComponent>(ruleId).MapID;
+            var ghost = em.SpawnAttachedTo("MobObserver", map.GridCoords);
+            var mind = minds.CreateMind(session.UserId, session.Name);
+            original = mind.Owner;
+            minds.TransferTo(mind, ghost, ghostCheckOverride: true);
+            var dome = server.System<ThunderdomeRuleSystem>();
+            dome.SpawnPlayer(session, ruleId, -1, practice: true);
+            Assert.That(session.AttachedEntity, Is.EqualTo(ghost));
+            dome.SpawnPlayer(session, ruleId, 0, practice: true);
+            var fighter = session.AttachedEntity!.Value;
+            var player = em.GetComponent<ThunderdomePlayerComponent>(fighter);
+            lane = player.PracticeMap!.Value;
+            Assert.That(rule.Players, Is.Empty);
+            var exit = new SuicideGhostEvent(fighter);
+            em.EventBus.RaiseLocalEvent(fighter, exit);
+            Assert.That(exit.Handled, Is.True);
+            Assert.That(rule.Deaths, Is.Empty);
+            Assert.That(rule.Kills, Is.Empty);
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            Assert.That(em.EntityExists(lane), Is.False);
+            var observer = session.AttachedEntity!.Value;
+            Assert.That(em.HasComponent<GhostComponent>(observer), Is.True);
+            Assert.That(em.GetComponent<TransformComponent>(observer).MapID,
+                Is.EqualTo(em.GetComponent<TransformComponent>(map.GridCoords.EntityId).MapID));
+            Assert.That(server.System<SharedMindSystem>().TryGetMind(observer, out var restored, out _), Is.True);
+            Assert.That(restored, Is.EqualTo(original));
+        });
         await pair.CleanReturnAsync();
     }
 

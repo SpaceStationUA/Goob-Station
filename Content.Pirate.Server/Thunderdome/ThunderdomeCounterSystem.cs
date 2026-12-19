@@ -63,7 +63,7 @@ public sealed class ThunderdomeCounterSystem : EntitySystem
     private void OnVerbs(Entity<ThunderdomePlayerComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
         var user = args.User;
-        if (!args.CanAccess || !args.CanInteract || !CanPrepare(user, ent.Owner))
+        if (!args.CanAccess || !args.CanInteract || Preparation(user, ent.Owner) == null)
             return;
 
         args.Verbs.Add(new AlternativeVerb
@@ -74,12 +74,13 @@ public sealed class ThunderdomeCounterSystem : EntitySystem
         });
     }
 
-    private bool CanPrepare(EntityUid user, EntityUid target)
+    private (EntityUid Sheath, EntityUid Blade, string Hand)? Preparation(EntityUid user, EntityUid target)
     {
         return user != target && HasComp<ThunderdomePlayerComponent>(user) &&
                HasComp<ThunderdomePlayerComponent>(target) &&
-               (!TryComp<ThunderdomeCounterComponent>(user, out var state) || _timing.CurTime >= state.ReadyAt) &&
-               Ready(user, target) != null;
+               (!TryComp<ThunderdomeCounterComponent>(user, out var state) || _timing.CurTime >= state.ReadyAt)
+            ? Ready(user, target)
+            : null;
     }
 
     private (EntityUid Sheath, EntityUid Blade, string Hand)? Ready(EntityUid user, EntityUid target)
@@ -98,7 +99,7 @@ public sealed class ThunderdomeCounterSystem : EntitySystem
 
     public bool TryPrepare(EntityUid user, EntityUid target)
     {
-        if (!CanPrepare(user, target) || Ready(user, target) is not { } ready)
+        if (Preparation(user, target) is not { } ready)
             return false;
 
         var state = EnsureComp<ThunderdomeCounterComponent>(user);

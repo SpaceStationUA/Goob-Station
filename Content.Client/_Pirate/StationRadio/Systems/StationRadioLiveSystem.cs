@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Numerics;
+using Content.Client.Instruments;
 using Content.Shared._Pirate.CCVars;
 using Content.Shared._Pirate.StationRadio;
 using Content.Shared._Pirate.StationRadio.Components;
@@ -40,7 +41,6 @@ public sealed class StationRadioLiveSystem : EntitySystem
         UpdatesOutsidePrediction = true;
         SubscribeNetworkEvent<InstrumentMidiEventEvent>(OnNotes);
         SubscribeNetworkEvent<InstrumentStopMidiEvent>(OnStop);
-        SubscribeLocalEvent<StationRadioReceiverComponent, ComponentShutdown>(OnShutdown);
     }
 
     public override void Shutdown()
@@ -49,9 +49,9 @@ public sealed class StationRadioLiveSystem : EntitySystem
         base.Shutdown();
     }
 
-    private void OnShutdown(Entity<StationRadioReceiverComponent> ent, ref ComponentShutdown args)
+    public void ReceiverRemoved(EntityUid receiver)
     {
-        if (_receiver == ent.Owner)
+        if (_receiver == receiver)
             Stop();
     }
 
@@ -95,6 +95,12 @@ public sealed class StationRadioLiveSystem : EntitySystem
             return false;
 
         var listener = _audio.GetListenerCoordinates();
+        // A performer and nearby listeners already hear the physical instrument in the studio.
+        if (TryGetEntity(instrument, out var source) &&
+            TryComp<InstrumentComponent>(source, out var local) && local.IsRendererAlive &&
+            (local.IsInputOpen || local.IsMidiOpen || listener.InRange(_transform.GetMapCoordinates(source.Value), 3f)))
+            return false;
+
         var best = float.MaxValue;
         var gain = 0f;
         EntityUid? nearest = null;
