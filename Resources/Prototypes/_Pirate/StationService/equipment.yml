@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Six condition levels inspired by Delta-V #6132. Reuse the station's damage thresholds.
+- type: localizedDataset
+  id: PirateMachineCondition
+  values:
+    prefix: pirate-machine-condition-
+    count: 6
+
+# Funky Station's SmallPinboard (Gosera), adapted to our paper labels and clipboard layers.
+- type: entity
+  id: PirateDeskSign
+  parent: [BaseItem, BasePaperLabelable]
+  name: desk sign
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/clipboard.rsi
+    noRot: true
+    layers:
+    - state: clipboard
+      color: "#d3ae86"
+    - state: clipboard_paper
+      map: ["enum.PaperLabelVisuals.Layer"]
+      visible: false
+    - state: clipboard_over
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PaperLabelVisuals.HasLabel:
+        enum.PaperLabelVisuals.Layer:
+          True: { visible: true }
+          False: { visible: false }
+  - type: PhysicalComposition
+    materialComposition:
+      Wood: 25
+
+- type: latheRecipe
+  id: PirateDeskSign
+  result: PirateDeskSign
+  completetime: 1
+  materials:
+    Wood: 25

@@ -5,6 +5,7 @@ using Content.Server.Damage.Components;
 using Content.Server.Destructible;
 using Content.Shared.Damage.Components;
 using Content.Shared.Examine;
+using Content.Shared.FixedPoint; // Pirate
 using Content.Shared.Rounding;
 using Robust.Shared.Prototypes;
 
@@ -26,7 +27,10 @@ public sealed class ExaminableDamageSystem : EntitySystem
         if (!_prototype.Resolve(ent.Comp.Messages, out var proto) || proto.Values.Count == 0)
             return;
 
-        var percent = GetDamagePercent(ent);
+        // Pirate: avoid reporting an indestructible machine as intact.
+        if (GetDamagePercent(ent) is not { } percent)
+            return;
+
         var level = ContentHelpers.RoundToNearestLevels(percent, 1, proto.Values.Count - 1);
         var msg = Loc.GetString(proto.Values[level]);
         args.PushMarkup(msg, -99);
@@ -37,16 +41,16 @@ public sealed class ExaminableDamageSystem : EntitySystem
     /// where 0 is undamaged and 1 is fully damaged.
     /// </summary>
     /// <returns>How damaged the entity is from 0 to 1</returns>
-    private float GetDamagePercent(Entity<ExaminableDamageComponent> ent)
+    private float? GetDamagePercent(Entity<ExaminableDamageComponent> ent)
     {
         if (!TryComp<DamageableComponent>(ent, out var damageable))
-            return 0;
+            return ent.Comp.RequireThreshold ? null : 0; // Pirate
 
         var damage = damageable.TotalDamage;
         var damageThreshold = _destructible.DestroyedAt(ent);
 
-        if (damageThreshold == 0)
-            return 0;
+        if (damageThreshold == 0 || damageThreshold == FixedPoint2.MaxValue) // Pirate
+            return ent.Comp.RequireThreshold ? null : 0; // Pirate
 
         return (damage / damageThreshold).Float();
     }
