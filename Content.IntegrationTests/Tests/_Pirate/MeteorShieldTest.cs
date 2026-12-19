@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Numerics;
+using Content.Server._Pirate.Cargo;
 using Content.Server._Pirate.MeteorShield;
 using Content.Server._Pirate.StationGoals;
 using Content.Server.Cargo.Components;
@@ -8,6 +9,8 @@ using Content.Server.Cargo.Systems;
 using Content.Server.Station.Systems;
 using Content.Shared._Pirate.MeteorShield;
 using Content.Shared.Station.Components;
+using Content.Shared.Cargo;
+using Content.Shared.Storage.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -17,6 +20,28 @@ namespace Content.IntegrationTests.Tests._Pirate;
 [TestFixture]
 public sealed class MeteorShieldTest
 {
+    [Test]
+    public async Task AllThreePurchasedSatellitesBelongToTheOrderingStation()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var station = em.SpawnAttachedTo(null, map.GridCoords);
+            var crate = em.SpawnAttachedTo("CrateMeteorShieldSatellites", map.GridCoords);
+            var order = new CargoOrderData(1, "CrateMeteorShieldSatellites", "shield", 3000, 1, "User", "", "Engineering", 0);
+            var delivery = new CargoDeliveryEvent(station, order, true);
+            em.EventBus.RaiseLocalEvent(crate, ref delivery);
+            var contents = em.GetComponent<EntityStorageComponent>(crate).Contents.ContainedEntities;
+            Assert.That(contents.Count, Is.EqualTo(3));
+            foreach (var item in contents)
+                Assert.That(em.GetComponent<MeteorShieldSatelliteComponent>(item).PurchasedBy, Is.EqualTo(station));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task SatellitesNeedSpaceLineOfSightAndRange()
     {

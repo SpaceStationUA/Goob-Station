@@ -18,6 +18,27 @@ namespace Content.IntegrationTests.Tests._Pirate;
 public sealed class PublicJobsTest
 {
     [Test]
+    public async Task JobBoardNeverDisplacesOtherPreinstalledPrograms()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var loader = server.System<CartridgeLoaderSystem>();
+            foreach (var id in new[] { "HoSPDA", "DetectivePDA", "BrigmedicPDA", "CentcomPDA", "AdminPDA", "NavyCaptainPDA", "ERTLeaderPDA" })
+            {
+                var pda = server.EntMan.SpawnAttachedTo(id, map.GridCoords);
+                var programs = server.EntMan.GetComponent<CartridgeLoaderComponent>(pda);
+                Assert.That(programs.DiskSpace, Is.GreaterThanOrEqualTo(programs.PreinstalledPrograms.Count), id);
+                Assert.That(loader.GetInstalled(pda).Count, Is.EqualTo(programs.PreinstalledPrograms.Count), id);
+                Assert.That(loader.TryGetProgram<BountyContractsCartridgeComponent>(pda, out _), Is.True, id);
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task PublicBoardUsesActivePdaAndValidatesPostsAndDeletion()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });

@@ -102,7 +102,7 @@ public sealed class CargoSealSettlementSystem : EntitySystem
         payment.Settled = true;
         var reward = Amount(payment.Value, _cfg.GetCVar(PirateVars.TamperSealRewardMultiplier), false);
         if (reward == 0 || _station.GetOwningStation(ent.Owner) != payment.Station
-            || HasComp<TradeStationComponent>(Transform(ent).GridUid)
+            || HasComp<TradeStationComponent>(Transform(ent).GridUid) || HasComp<CargoShuttleComponent>(Transform(ent).GridUid)
             || _cargo.GetBalanceFromAccount(payment.Station, args.Seal.Deliverer) > int.MaxValue - reward
             || !_cargo.TryAdjustBankAccount(payment.Station, args.Seal.Deliverer, reward))
             return;

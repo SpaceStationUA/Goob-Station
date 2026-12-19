@@ -5,12 +5,15 @@ using Content.Server.Beam;
 using Content.Server.Mining;
 using Content.Server.Station.Systems;
 using Content.Server._Pirate.StationGoals;
+using Content.Server._Pirate.Cargo;
 using Content.Shared._Pirate.MeteorShield;
 using Content.Shared.GameTicking;
 using Content.Shared.Interaction;
 using Content.Shared.Physics;
 using Content.Shared.Station.Components;
+using Content.Shared.Storage.Components;
 using Robust.Server.GameObjects;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
@@ -47,6 +50,7 @@ public sealed partial class MeteorShieldSystem : SharedMeteorShieldSystem
         base.Initialize();
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<ContainerManagerComponent, CargoDeliveryEvent>(OnDelivery);
         SubscribeLocalEvent<MeteorShieldSatelliteComponent, MapInitEvent>(OnSatelliteMapInit);
         Subs.BuiEvents<MeteorShieldConsoleComponent>(MeteorShieldConsoleUiKey.Key, subs =>
         {
@@ -61,6 +65,19 @@ public sealed partial class MeteorShieldSystem : SharedMeteorShieldSystem
         _nextCoverage = TimeSpan.Zero;
         _coverage.Clear();
         _destroyed.Clear();
+    }
+
+    // Pirate: two stations may share a map, but their remote controls are independent.
+    private void OnDelivery(Entity<ContainerManagerComponent> crate, ref CargoDeliveryEvent args)
+    {
+        if (!TryComp<EntityStorageComponent>(crate, out var storage))
+            return;
+
+        foreach (var item in storage.Contents.ContainedEntities)
+        {
+            if (TryComp<MeteorShieldSatelliteComponent>(item, out var satellite))
+                satellite.PurchasedBy = args.Station;
+        }
     }
 
     private void OnSatelliteMapInit(Entity<MeteorShieldSatelliteComponent> ent, ref MapInitEvent _)
@@ -210,6 +227,7 @@ public sealed partial class MeteorShieldSystem : SharedMeteorShieldSystem
         if (!_ui.IsUiOpen(ent.Owner, MeteorShieldConsoleUiKey.Key, args.Actor)
             || !TryGetEntity(args.Satellite, out var uid)
             || !TryComp<MeteorShieldSatelliteComponent>(uid, out var satellite)
+            || satellite.PurchasedBy != _station.GetOwningStation(ent)
             || Transform(uid.Value).MapID != PerimeterMap(ent))
             return;
 
@@ -229,7 +247,8 @@ public sealed partial class MeteorShieldSystem : SharedMeteorShieldSystem
         };
 
         var center = _transform.GetWorldPosition(ent);
-        if (_station.GetOwningStation(ent) is { } station)
+        var owner = _station.GetOwningStation(ent);
+        if (owner is { } station)
         {
             (state.Coverage, state.Exposed) = _coverage.GetValueOrDefault(station);
             if (_goals.TryGetActiveTarget(station, CoverageKey, out var target))
@@ -242,7 +261,7 @@ public sealed partial class MeteorShieldSystem : SharedMeteorShieldSystem
         var query = EntityQueryEnumerator<MeteorShieldSatelliteComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var satellite, out var xform))
         {
-            if (xform.MapID != consoleMap)
+            if (xform.MapID != consoleMap || satellite.PurchasedBy != owner)
                 continue;
 
             state.Satellites.Add(new MeteorShieldSatelliteState

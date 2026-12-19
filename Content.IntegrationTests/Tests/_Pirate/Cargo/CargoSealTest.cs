@@ -24,8 +24,9 @@ namespace Content.IntegrationTests.Tests._Pirate.Cargo;
 [TestFixture]
 public sealed class CargoSealTest
 {
-    [Test]
-    public async Task OnlyAnAuthorizedCourierDeliveryPaysAndOnlyOnce()
+    [TestCase(false, 10)]
+    [TestCase(true, 0)]
+    public async Task OnlyAnAuthorizedCourierDeliveryPaysAndOnlyOnce(bool onShuttle, int expected)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var map = await pair.CreateTestMap();
@@ -55,6 +56,8 @@ public sealed class CargoSealTest
             station = em.SpawnAttachedTo(null, map.GridCoords);
             em.EnsureComponent<StationDataComponent>(station);
             server.System<StationSystem>().AddGridToStation(station, map.Grid.Owner);
+            if (onShuttle)
+                em.EnsureComponent<CargoShuttleComponent>(map.Grid.Owner);
             var bank = em.EnsureComponent<StationBankAccountComponent>(station);
             balance = cargo.GetBalanceFromAccount((station, bank), "Cargo");
             user = em.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(3.5f, 0.5f)));
@@ -93,7 +96,7 @@ public sealed class CargoSealTest
             var reopen = new StorageOpenAttemptEvent(user, false);
             em.EventBus.RaiseLocalEvent(crate, ref reopen);
             Assert.That(reopen.Cancelled, Is.False);
-            Assert.That(cargo.GetBalanceFromAccount(station, "Cargo"), Is.EqualTo(balance + 10));
+            Assert.That(cargo.GetBalanceFromAccount(station, "Cargo"), Is.EqualTo(balance + expected));
         });
         await pair.CleanReturnAsync();
     }

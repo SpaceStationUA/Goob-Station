@@ -91,6 +91,7 @@
     range: 500
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
+    diskSpace: 11 # Pirate: public job board
     preinstalled:
       - CrewManifestCartridge
       - NotekeeperCartridge
@@ -1052,7 +1053,7 @@
     state: pda-centcom
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
-    diskSpace: 12 # DeltaV
+    diskSpace: 13 # DeltaV + Pirate public job board
     preinstalled:
       - CrewManifestCartridge
       - NotekeeperCartridge
@@ -1085,7 +1086,7 @@
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
     notificationsEnabled: false
-    diskSpace: 12 # DeltaV
+    diskSpace: 13 # DeltaV + Pirate public job board
     preinstalled:
       - CrewManifestCartridge
       - NotekeeperCartridge
@@ -1323,7 +1324,7 @@
     state: pda-ert
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
-    diskSpace: 12 # Pirate - banking
+    diskSpace: 13 # Pirate: banking and public job board
     preinstalled:
       - CrewManifestCartridge
       - NotekeeperCartridge

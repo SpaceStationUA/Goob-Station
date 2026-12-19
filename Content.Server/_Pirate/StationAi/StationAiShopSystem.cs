@@ -66,15 +66,18 @@ public sealed class StationAiShopSystem : EntitySystem
             return;
 
         _actions.RemoveAction(ent.Owner, ent.Comp.ShopAction);
-        if (!HasComp<MalfAiMarkerComponent>(ent))
-            return;
+    }
 
-        foreach (var action in _actions.GetActions(ent).ToArray())
+    // Forced conversion may occur after the AI has left its core and lost its shop.
+    public void RemovePrograms(EntityUid ai)
+    {
+        RemComp<StationAiShopComponent>(ai);
+        foreach (var action in _actions.GetActions(ai).ToArray())
         {
             if (MetaData(action).EntityPrototype?.ID is "ActionStationAiRgbLighting" or "ActionStationAiHoloPointer"
                 or "ActionStationAiLightSynthesizer" or "ActionStationAiBikeHorn"
                 or "ActionStationAiRepairNanites" or "ActionStationAiEmergencySealant")
-                _actions.RemoveAction(ent.Owner, action.Owner);
+                _actions.RemoveAction(ai, action.Owner);
         }
     }
 

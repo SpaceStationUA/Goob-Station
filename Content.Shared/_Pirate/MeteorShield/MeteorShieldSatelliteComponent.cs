@@ -38,4 +38,8 @@ public sealed partial class MeteorShieldSatelliteComponent : Component
     /// </summary>
     [ViewVariables]
     public TimeSpan NextCheck;
+
+    // Pirate: retain the purchasing station while floating in open space.
+    [ViewVariables]
+    public EntityUid? PurchasedBy;
 }
