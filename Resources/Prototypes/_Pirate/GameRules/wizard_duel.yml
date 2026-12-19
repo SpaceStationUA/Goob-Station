@@ -1,0 +1,182 @@
+# Wizard Duel, Moff Station / ss14Starlight/space-station-14 #5601.
+# Pirate: standalone preset. The regular WizardRule sends a conflicting "cause chaos" briefing.
+- type: gamePreset
+  id: WizardDuel
+  alias: [ MagicFistFight, ThreeStooges ]
+  name: wizard-duel-title
+  description: wizard-duel-description
+  minPlayers: 25
+  showInVote: false
+  roundCooldown: 2
+  rules:
+  - WizardDuel
+  - BasicStationEventScheduler
+  - SpaceTrafficControlEventScheduler
+  - BasicRoundstartVariation
+  - GlimmerEventScheduler
+
+- type: entity
+  parent: BaseGameRule
+  id: WizardDuel
+  components:
+  - type: GameRule
+    minPlayers: 25
+  - type: Tag
+    tags: [ RoundstartAntag ]
+  - type: LoadMapRule
+    mapPath: /Maps/_Pirate/Nonstations/wizards-court.yml
+  - type: RuleGrids
+  - type: AntagLoadProfileRule
+    speciesOverride: Human
+    speciesOverrideBlacklist: [ Yowie, Plasmaman, Synth ]
+  - type: AntagPlayerEffects
+    packages: [ WizardSkills ]
+  - type: AntagObjectives
+    objectives:
+    - WizardDuelistMeetObjective
+    - WizardDuelistMedallionObjective
+    - WizardDuelistDemonstrateObjective
+  - type: DynamicRuleCost
+    cost: 250
+  - type: AntagSelection
+    agentName: wizard-roundend-name
+    selectionTime: PrePlayerSpawn
+    definitions:
+    - spawnerPrototype: SpawnPointGhostWizardDuelistRed
+      prefRoles: [ WizardDuelist ]
+      useTotalPlayerCount: true
+      playerRatio: 1
+      min: 1
+      max: 1
+      mindRoles: [ MindRoleWizardDuelistRed ]
+      startingGear: WizardDuelistRedGear
+      unequipOldGear: true
+      roleLoadout: [ RoleSurvivalEVA ]
+      briefing:
+        text: wizard-duelist-red-role-greeting
+        color: Turquoise
+      components:
+      - type: Wizard
+      - type: CanEnchant
+      - type: UniversalLanguageSpeaker
+      - type: TowerOfBabel
+      - type: RandomMetadata
+        nameSegments: [ WizardFirst, WizardLast ]
+        nameFormat: name-format-standard
+      - type: NpcFactionMember
+        factions: [ Wizard ]
+    - spawnerPrototype: SpawnPointGhostWizardDuelistBlue
+      prefRoles: [ WizardDuelist ]
+      useTotalPlayerCount: true
+      playerRatio: 1
+      min: 1
+      max: 1
+      mindRoles: [ MindRoleWizardDuelistBlue ]
+      startingGear: WizardDuelistBlueGear
+      unequipOldGear: true
+      roleLoadout: [ RoleSurvivalEVA ]
+      briefing:
+        text: wizard-duelist-blue-role-greeting
+        color: Turquoise
+      components:
+      - type: Wizard
+      - type: CanEnchant
+      - type: UniversalLanguageSpeaker
+      - type: TowerOfBabel
+      - type: RandomMetadata
+        nameSegments: [ WizardFirst, WizardLast ]
+        nameFormat: name-format-standard
+      - type: NpcFactionMember
+        factions: [ Wizard ]
+    - spawnerPrototype: SpawnPointGhostWizardDuelistYellow
+      prefRoles: [ WizardDuelist ]
+      useTotalPlayerCount: true
+      playerRatio: 1
+      min: 1
+      max: 1
+      mindRoles: [ MindRoleWizardDuelistYellow ]
+      startingGear: WizardDuelistYellowGear
+      unequipOldGear: true
+      roleLoadout: [ RoleSurvivalEVA ]
+      briefing:
+        text: wizard-duelist-yellow-role-greeting
+        color: Turquoise
+      components:
+      - type: Wizard
+      - type: CanEnchant
+      - type: UniversalLanguageSpeaker
+      - type: TowerOfBabel
+      - type: RandomMetadata
+        nameSegments: [ WizardFirst, WizardLast ]
+        nameFormat: name-format-standard
+      - type: NpcFactionMember
+        factions: [ Wizard ]
+    - spawnerPrototype: SpawnPointGhostWizardDuelistGreen
+      prefRoles: [ WizardDuelist ]
+      useTotalPlayerCount: true
+      playerRatio: 70
+      min: 0
+      max: 1
+      mindRoles: [ MindRoleWizardDuelistGreen ]
+      startingGear: WizardDuelistGreenGear
+      unequipOldGear: true
+      roleLoadout: [ RoleSurvivalEVA ]
+      briefing:
+        text: wizard-duelist-green-role-greeting
+        color: Turquoise
+      components:
+      - type: Wizard
+      - type: CanEnchant
+      - type: UniversalLanguageSpeaker
+      - type: TowerOfBabel
+      - type: RandomMetadata
+        nameSegments: [ WizardFirst, WizardLast ]
+        nameFormat: name-format-standard
+      - type: NpcFactionMember
+        factions: [ Wizard ]
+    - spawnerPrototype: SpawnPointGhostWizardDuelistPurple
+      prefRoles: [ WizardDuelist ]
+      useTotalPlayerCount: true
+      playerRatio: 90
+      min: 0
+      max: 1
+      mindRoles: [ MindRoleWizardDuelistPurple ]
+      startingGear: WizardDuelistPurpleGear
+      unequipOldGear: true
+      roleLoadout: [ RoleSurvivalEVA ]
+      briefing:
+        text: wizard-duelist-purple-role-greeting
+        color: Turquoise
+      components:
+      - type: Wizard
+      - type: CanEnchant
+      - type: UniversalLanguageSpeaker
+      - type: TowerOfBabel
+      - type: RandomMetadata
+        nameSegments: [ WizardFirst, WizardLast ]
+        nameFormat: name-format-standard
+      - type: NpcFactionMember
+        factions: [ Wizard ]
+    - spawnerPrototype: SpawnPointGhostWizardDuelistOrange
+      prefRoles: [ WizardDuelist ]
+      useTotalPlayerCount: true
+      playerRatio: 110
+      min: 0
+      max: 1
+      mindRoles: [ MindRoleWizardDuelistOrange ]
+      startingGear: WizardDuelistOrangeGear
+      unequipOldGear: true
+      roleLoadout: [ RoleSurvivalEVA ]
+      briefing:
+        text: wizard-duelist-orange-role-greeting
+        color: Turquoise
+      components:
+      - type: Wizard
+      - type: CanEnchant
+      - type: UniversalLanguageSpeaker
+      - type: TowerOfBabel
+      - type: RandomMetadata
+        nameSegments: [ WizardFirst, WizardLast ]
+        nameFormat: name-format-standard
+      - type: NpcFactionMember
+        factions: [ Wizard ]
