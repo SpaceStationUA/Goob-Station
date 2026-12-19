@@ -9,6 +9,7 @@ bank-transaction-salary = Зарплата
 bank-transaction-deposit = Внесення готівки
 bank-transaction-withdrawal = Зняття готівки
 bank-transaction-purchase = Покупка
+bank-transaction-refund = Повернення коштів
 bank-transaction-transfer = Переказ
 bank-transaction-fine = Штраф
 bank-program-ui-arrested = АРЕШТОВАНО

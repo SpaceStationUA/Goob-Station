@@ -62,6 +62,7 @@
   weights:
     ThiefObjectiveGroupCollection: 1
     ThiefObjectiveGroupItem: 1
+    PirateThiefFortuneGroup: 0.25 # Pirate
 
 - type: weightedRandom
   id: ThiefBigObjectiveGroups
