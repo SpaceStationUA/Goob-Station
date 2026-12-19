@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Impstation 69675da37c89f5ae7754e04dd0e556d5d36cbdb0. Pirate: three charges and local sound.
+
+- type: entity
+  name: ACME brand "Bulletcatcher™"
+  parent: [BaseItem, Tier1Contraband]
+  id: BulletCatcher
+  description: You can do anything if you try hard and believe in yourself.
+  components:
+    - type: Sprite
+      sprite: _Pirate/AntagArsenal/bulletcatcher.rsi
+      state: bulletcatcher
+    - type: Item
+      size: Large
+      sprite: _Pirate/AntagArsenal/bulletcatcher.rsi
+    - type: Appearance
+    - type: Reflect
+      reflectProb: 1
+      reflects:
+        - NonEnergy
+      spread: 1
+      soundOnReflect: /Audio/Effects/clang.ogg
+      consumeCharge: true
+      slotFlags: NONE
+    - type: LimitedCharges
+      maxCharges: 3
+      lastCharges: 3
+
+- type: entity
+  id: BulletCatcherBox
+  parent: [BaseItem, Tier1Contraband]
+  name: factory-sealed ACME brand "Bulletcatcher™"
+  description: Wow! An ACME brand "Bulletcatcher™"! It's what I always wanted!
+  components:
+  - type: Item
+    size: Huge
+  - type: Sprite
+    sprite: _Pirate/AntagArsenal/bulletcatcher.rsi
+    state: box
+  - type: SpawnItemsOnUse
+    items:
+      - id: ACMEBoxOpen
+      - id: BulletCatcher
+    sound:
+      path: /Audio/Effects/unwrap.ogg
+
+- type: entity
+  id: ACMEBoxOpen
+  parent: [BaseItem, Tier1Contraband]
+  name: discarded ACME brand box
+  description: I hope whoever opened this gets the day that they deserve.
+  components:
+  - type: Item
+    size: Large
+  - type: Sprite
+    sprite: _Pirate/AntagArsenal/bulletcatcher.rsi
+    state: boxopen
+  - type: Tag
+    tags:
+      - Trash

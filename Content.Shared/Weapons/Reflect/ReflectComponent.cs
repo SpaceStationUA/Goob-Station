@@ -63,6 +63,10 @@ public sealed partial class ReflectComponent : Component
     [DataField, AutoNetworkedField]
     public bool Examinable = true;
 
+    // Pirate: finite-use handheld reflectors only spend a charge on success.
+    [DataField]
+    public bool ConsumeCharge;
+
     // WD START
     [DataField, AutoNetworkedField]
     public float DamageOnReflectModifier;

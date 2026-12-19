@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ProjectOmu/OmuStation @ b0959f79882b42509fb0ea5241d6e200c91b463c
+# Pirate: one print, stock module and normal chassis/law checks.
+
+- type: Tag
+  id: BlueprintExosuitFabricator
+
+- type: entity
+  parent: [BaseItem, BaseSyndicateContraband]
+  id: BlueprintExosuitFabricatorSyndieModuleBasic
+  name: basic syndicate modules blueprint
+  description: A single-use schematic for an exosuit fabricator. Consumed when the module is queued.
+  components:
+  - type: Sprite
+    sprite: Objects/Tools/blueprint.rsi
+    state: icon
+  - type: Item
+    size: Normal
+    shape:
+    - 0,0,2,0
+    storedSprite:
+      sprite: Objects/Tools/blueprint.rsi
+      state: storage
+  - type: StaticPrice
+    price: 1000
+  - type: Tag
+    tags: [BlueprintExosuitFabricator]
+  - type: Blueprint
+    singleUse: true
+    providedRecipes:
+    - BorgModuleSyndicateWeapon
+
+- type: latheRecipe
+  parent: BaseBorgModuleRecipe
+  id: BorgModuleSyndicateWeapon
+  result: BorgModuleSyndicateWeapon
+  materials:
+    Steel: 500
+    Glass: 500
+    Plastic: 250
+    Gold: 100

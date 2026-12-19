@@ -13,6 +13,8 @@ using Content.Shared.Audio;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Hands;
+using Content.Shared.Charges.Systems; // Pirate
+using Content.Shared.Hands.EntitySystems; // Pirate
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Item.ItemToggle;
@@ -47,6 +49,16 @@ public sealed class ReflectSystem : EntitySystem
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly InventorySystem _inventorySystem = default!;
     [Dependency] private readonly DamageableSystem _damageable = default!; // WD EDIT
+
+    [Dependency] private readonly SharedChargesSystem _charges = default!; // Pirate
+    [Dependency] private readonly SharedHandsSystem _hands = default!; // Pirate
+
+    // Pirate: also check direct hits on the item, which bypass the equipment relay.
+    private bool TryPayReflectionCost(Entity<ReflectComponent> reflector)
+    {
+        return !reflector.Comp.ConsumeCharge ||
+               _hands.IsHolding(Transform(reflector).ParentUid, reflector.Owner) && _charges.TryUseCharge(reflector.Owner);
+    }
 
     public override void Initialize()
     {
@@ -119,7 +131,8 @@ public sealed class ReflectSystem : EntitySystem
             (reflector.Comp.Reflects & reflective.Reflective) == 0x0 ||
             !_toggle.IsActivated(reflector.Owner) ||
             !rand.Prob(reflector.Comp.ReflectProb) || // Trauma - use predicted random
-            !TryComp<PhysicsComponent>(projectile, out var physics))
+            !TryComp<PhysicsComponent>(projectile, out var physics) ||
+            !TryPayReflectionCost(reflector)) // Pirate
         {
             return false;
         }
@@ -181,8 +194,9 @@ public sealed class ReflectSystem : EntitySystem
         if ((reflector.Comp.Reflects & hitscanReflectType) == 0x0 ||
             !_toggle.IsActivated(reflector.Owner) ||
             // Goob edit start
-            !((reflector.Comp.Reflects & hitscanReflectType) != 0x0 && rand.Prob(reflector.Comp.ReflectProb))) // Trauma - use predicted random
+            !((reflector.Comp.Reflects & hitscanReflectType) != 0x0 && rand.Prob(reflector.Comp.ReflectProb)) || // Trauma - use predicted random
             // Goob edit end
+            !TryPayReflectionCost(reflector)) // Pirate
         {
             newDirection = null;
             return false;
@@ -240,6 +254,9 @@ public sealed class ReflectSystem : EntitySystem
     private void OnExamine(Entity<ReflectComponent> ent, ref ExaminedEvent args)
     {
         if (!ent.Comp.Examinable) return; // Goobstation
+        if (ent.Comp.ConsumeCharge && _charges.IsEmpty(ent.Owner)) // Pirate
+            return;
+
         // This isn't examine verb or something just because it looks too much bad.
         // Trust me, universal verb for the potential weapons, armor and walls looks awful.
         var value = MathF.Round(ent.Comp.ReflectProb * 100, 1);
