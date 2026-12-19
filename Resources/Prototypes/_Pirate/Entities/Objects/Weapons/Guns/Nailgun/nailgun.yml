@@ -1,0 +1,48 @@
+- type: entity
+  name: experimental nail gun
+  parent: [ BaseItem, BaseEngineeringContraband ]
+  id: WeaponNailgunRecharging
+  description: A modified Nanotrasen nail gun with a built-in fabricator. It slowly produces armor-piercing nails, so it never needs a magazine.
+  components:
+  - type: WeaponClass
+    class: Tool
+  - type: Sprite
+    sprite: _Pirate/Objects/Weapons/Guns/Nailgun/nailgun.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+  - type: Item
+    size: Normal
+  - type: Clothing
+    sprite: _Pirate/Objects/Weapons/Guns/Nailgun/nailgun.rsi
+    quickEquip: false
+    slots:
+    - Belt
+    - suitStorage
+  - type: AmmoCounter
+  - type: Gun
+    projectileSpeed: 30
+    fireRate: 6
+    selectedMode: FullAuto
+    availableModes:
+    - FullAuto
+    soundGunshot:
+      path: /Audio/_Goobstation/Weapons/Guns/Gunshots/nailgun.ogg
+    soundEmpty:
+      path: /Audio/Weapons/Guns/Empty/lmg_empty.ogg
+  - type: BasicEntityAmmoProvider
+    proto: NailArmorPiercing
+    capacity: 40
+    count: 40
+  - type: RechargeBasicEntityAmmo
+    rechargeCooldown: 5
+    rechargeSound:
+      path: /Audio/Weapons/Guns/MagIn/bullet_insert.ogg
+      params:
+        volume: -5
+  - type: Tag
+    tags:
+    - Nailgun
+  - type: Appearance
+  - type: StaticPrice
+    price: 250

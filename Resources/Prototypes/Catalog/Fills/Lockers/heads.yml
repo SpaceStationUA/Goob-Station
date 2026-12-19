@@ -204,6 +204,7 @@
     - id: WeaponLauncherSingularityBuster
     - id: MachinePowerTransmissionLaserFlatpack
     - id: RCDRechargingCE
+    - id: WeaponNailgunRecharging # Pirate: self-recharging nailgun
     - id: PrinterDocFlatpack  # Pirate document printer
     - id: PhotoAlbumDepartmentEngineering
     - id: MaterialSiloFlatpack # Goob

@@ -3,3 +3,15 @@
   id: ChiefEngineerHeadBunnyears
   equipment:
     head: ClothingHeadHatBunnyearsCE
+
+- type: loadout
+  id: ChiefEngineerTeslaToy
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobChiefEngineer
+      time: 72000 # 20hr
+  storage:
+    back:
+    - TeslaToy

@@ -1088,6 +1088,7 @@
   minLimit: 0
   loadouts:
   - LizardPlushieChiefEngineer
+  - ChiefEngineerTeslaToy # Pirate: 20h Chief Engineer plush tesla
 
 - type: loadoutGroup
   id: TechnicalAssistantJumpsuit
