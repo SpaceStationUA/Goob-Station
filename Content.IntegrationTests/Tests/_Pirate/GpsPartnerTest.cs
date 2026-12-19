@@ -70,6 +70,8 @@ public sealed class GpsPartnerTest
 
 public sealed class GpsPartnerInterfaceTest : InteractionTest
 {
+    protected override string PlayerPrototype => "MobHuman";
+
     [Test]
     public async Task ManualButtonHonorsCooldownAndNeverTurnsOnPublicDistress()
     {
