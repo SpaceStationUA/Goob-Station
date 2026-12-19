@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Goobstation.Shared.ManifestListings;
 using Content.Server.Store.Systems;
 using Content.Shared._Pirate.Reputation;
 using Content.Shared.Containers.ItemSlots;
@@ -47,6 +48,7 @@ public sealed class CovertUplinkTest
             {
                 var uid = em.SpawnAttachedTo("UplinkImplant", map.GridCoords);
                 var store = em.GetComponent<StoreComponent>(uid);
+                store.AccountOwner = mind;
                 store.Balance["Telecrystal"] = 200;
                 stores.RefreshAllListings(store);
                 if (mind != null)
@@ -102,8 +104,18 @@ public sealed class CovertUplinkTest
             reputation.GiveMindReputation(mind, 19);
             Purchase(mime, implant, cane, 0);
             reputation.GiveMindReputation(mind, 1);
-            Purchase(mime, implant, cane, 35);
+            // Another agent borrows the mime's uplink. The manifest records who
+            // bought the cane, but only the mime's per-round stock is consumed.
+            var (passenger, passengerMind) = Agent("Passenger");
+            Purchase(passenger, implant, cane, 35);
             Purchase(mime, other, cane, 0);
+            Assert.That(em.GetComponent<MindListingsComponent>(passengerMind)
+                .Listings[implant.Id].Any(l => l.ID == cane), Is.True);
+            Assert.That(em.GetComponent<MindListingsComponent>(mind)
+                .Listings[implant.Id].Any(l => l.ID == cane), Is.False);
+            reputation.GiveMindReputation(passengerMind, 40);
+            Purchase(passenger, Uplink(passengerMind), cane, 35);
+            Purchase(passenger, Uplink(passengerMind), cane, 0);
 
             var (engineer, engineerMind) = Agent("StationEngineer");
             var engineering = Uplink(engineerMind);
