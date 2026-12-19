@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Adapted from DeltaV-Station/Delta-v #4105, de592653.
+- type: entity
+  parent: BaseGlimmerSignaturesEvent
+  id: GlimmerRandomAnimation
+  components:
+  - type: StationEvent
+    duration: 30
+    eventType: Neutral
+  - type: GlimmerEvent
+    minimumGlimmer: 500
+  - type: RandomAnimationRule
+    # Exact IDs only. Never include tools, weapons, grenades or their children.
+    items:
+    - Handcuffs
+    - Cablecuffs
+    - Pen
+    - Paper
+    - PaperOffice
+    - BookRandom
+    - CrayonWhite
+    - CrayonBlack
+    - CrayonRed
+    - CrayonOrange
+    - CrayonYellow
+    - CrayonGreen
+    - CrayonBlue
+    - CrayonPurple
+    - BikeHorn
+    - ToyRubberDuck
+    - PlushieMoth
+    - ToyMouse
+    - ToyIan
+    - FoodSnackRaisins
+    - FoodSnackChocolate
+    - FoodSnackCnDs
+    - FoodSnackPistachios
