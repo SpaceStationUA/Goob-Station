@@ -483,6 +483,8 @@
     - RadiatorInlineManifold
     - RadiatorInlineFourway
     - RadiatorInlineJunction
+    - InlineRadiator
+    - InlineRadiatorBend
     #endregion
     - Deconstruct
   - type: LimitedCharges

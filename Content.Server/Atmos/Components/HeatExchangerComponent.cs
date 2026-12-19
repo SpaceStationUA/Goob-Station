@@ -13,6 +13,10 @@ public sealed partial class HeatExchangerComponent : Component
     [DataField("outlet")]
     public string OutletName { get; set; } = "outlet";
 
+    // Pirate: Starlight radiators only cool their share of a normal pipe network.
+    [DataField]
+    public bool ScaleByPipeVolume;
+
     /// <summary>
     /// Pipe conductivity (mols/kPa/sec).
     /// </summary>

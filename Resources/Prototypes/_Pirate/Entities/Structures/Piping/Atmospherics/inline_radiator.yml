@@ -1,0 +1,84 @@
+# Starlight #7382
+
+- type: entity
+  parent: GasUnaryBase
+  id: BaseInlineHeatExchanger
+  abstract: true
+  name: inline radiator
+  description: Transfers heat between the pipe and its surroundings.
+  placement:
+    mode: SnapgridCenter
+  components:
+    - type: Tag
+      tags:
+        - Unstackable
+    - type: Rotatable
+    - type: Transform
+      noRot: false
+    - type: Sprite
+      sprite: _Pirate/Structures/Piping/Atmospherics/inline_radiator.rsi
+      layers:
+        - sprite: Structures/Piping/Atmospherics/pipe.rsi
+          state: pipeStraight
+          map: ["enum.PipeVisualLayers.Pipe"]
+        - state: iheStraight
+          map: ["enum.SubfloorLayers.FirstLayer"]
+    - type: AtmosPipeLayers
+      spriteRsiPaths: {}
+      numberOfPipeLayers: 1
+    - type: SubFloorHide
+      visibleLayers:
+        - enum.SubfloorLayers.FirstLayer
+    - type: Appearance
+    - type: PipeColorVisuals
+    - type: AtmosDevice
+    - type: HeatExchanger
+      inlet: pipe
+      outlet: pipe
+      scaleByPipeVolume: true
+    - type: NodeContainer
+      nodes:
+        pipe: !type:PipeNode
+          nodeGroupID: Pipe
+          pipeDirection: Longitudinal
+    - type: Construction
+      graph: PirateInlineRadiator
+      node: inlineradiator
+    - type: AtmosMonitoringConsoleDevice
+      navMapBlip: Thermoregulator
+    - type: VentCrawlerTube
+      containerId: VentCrawlerTube
+    - type: GuideHelp
+      guides:
+        - Radiators
+
+- type: entity
+  parent: BaseInlineHeatExchanger
+  id: InlineHeatExchanger
+  components:
+    - type: VentCrawlerTransit
+
+- type: entity
+  parent: BaseInlineHeatExchanger
+  id: InlineHeatExchangerBend
+  suffix: Bend
+  components:
+    - type: SubFloorHide
+      visibleLayers:
+        - enum.SubfloorLayers.FirstLayer
+    - type: Sprite
+      layers:
+        - sprite: Structures/Piping/Atmospherics/pipe.rsi
+          state: pipeBend
+          map: ["enum.PipeVisualLayers.Pipe"]
+        - state: iheBend
+          map: ["enum.SubfloorLayers.FirstLayer"]
+    - type: NodeContainer
+      nodes:
+        pipe: !type:PipeNode
+          nodeGroupID: Pipe
+          pipeDirection: SWBend
+    - type: Construction
+      graph: PirateInlineRadiator
+      node: inlinebendradiator
+    - type: VentCrawlerBend

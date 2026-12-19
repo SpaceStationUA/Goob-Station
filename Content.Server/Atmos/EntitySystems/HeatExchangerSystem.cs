@@ -97,6 +97,16 @@ public sealed class HeatExchangerSystem : EntitySystem
         if (CXfer < Atmospherics.MinimumHeatCapacity)
             return;
 
+        // Pirate: a homogeneous network's capacity fraction equals its volume fraction.
+        var scale = 1f;
+        if (isInline && comp.ScaleByPipeVolume)
+        {
+            if (xfer.Volume <= 0f)
+                return;
+
+            scale = Math.Clamp(inlet.Volume / xfer.Volume, 0f, 1f);
+        }
+
         var radTemp = Atmospherics.TCMB;
 
         var environment = _atmosphereSystem.GetContainingMixture(uid, true, true);
@@ -124,7 +134,7 @@ public sealed class HeatExchangerSystem : EntitySystem
         float kR = comp.alpha * a0 * TdivQ;
         // Based on the fact that ((3t)^(-1/3))' = -(3t)^(-4/3) = -((3t)^(-1/3))^4, and ΔT' = -kΔT^4.
         float dT2R = dTR * MathF.Pow((1f + 3f * kR * dt * dTRA * dTRA * dTRA), -1f/3f);
-        float dER = (dTR - dT2R) / TdivQ;
+        float dER = (dTR - dT2R) / TdivQ * scale; // Pirate
         _atmosphereSystem.AddHeat(xfer, -dER);
         if (hasEnv && environment != null)
         {
@@ -137,7 +147,7 @@ public sealed class HeatExchangerSystem : EntitySystem
             // ΔT' = -kΔT, k = -ΔT' / ΔT
             float k = comp.K * TdivQ;
             float dT2 = dT * MathF.Exp(-k * dt);
-            float dE = (dT - dT2) / TdivQ;
+            float dE = (dT - dT2) / TdivQ * scale; // Pirate
             _atmosphereSystem.AddHeat(xfer, -dE);
             _atmosphereSystem.AddHeat(environment, dE);
         }
