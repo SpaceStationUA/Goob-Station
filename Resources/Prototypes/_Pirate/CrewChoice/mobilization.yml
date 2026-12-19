@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Admin-only. Keep this out of every scheduler and director table.
+- type: entity
+  parent: BaseGameRule
+  id: CrewMobilization
+  name: crew mobilization
+  components:
+  - type: MobilizationRule
+
+- type: entity
+  parent: BaseObjective
+  id: RRCardWar
+  name: evacuate more than 90% of surviving crew
+  components:
+  - type: Objective
+    difficulty: 0
+    issuer: mobilization-title
+    icon:
+      sprite: Structures/Furniture/chairs.rsi
+      state: shuttle
+  - type: MobilizationCondition
+
+- type: entity
+  parent: RRCardWar
+  id: RRCardWarDeserter
+  name: survive on your own station
+  components:
+  - type: MobilizationCondition
+    stay: true
