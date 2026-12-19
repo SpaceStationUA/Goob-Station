@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Impstation's optional gimmicks and Omu's Big List, kept outside scored objectives.
+- type: localizedDataset
+  id: PirateTraitorPrompts
+  values:
+    prefix: pirate-traitor-idea-
+    count: 26
+
+- type: weightedRandom
+  id: PirateTraitorContractGroupOperations
+  weights:
+    TraitorContractRadioTakeover: 1
+    TraitorContractTradeTakeover: 1
+    TraitorContractFortune: 1
+
+- type: weightedRandom
+  id: PirateThiefFortuneGroup
+  weights:
+    ThiefFortuneObjective: 1
+
+- type: entity
+  parent: BaseTraitorObjective
+  id: TraitorContractFortune
+  name: Build a private fortune
+  components:
+  - type: Objective
+    difficulty: 2.5
+    icon: { sprite: Objects/Economy/cash.rsi, state: cash_1000 }
+  - type: ContractObjective
+    reputation: 20
+    payment: 15
+  - type: FortuneCondition
+    target: 3000
+
+- type: entity
+  parent: BaseThiefObjective
+  id: ThiefFortuneObjective
+  name: Save a thief's nest egg
+  components:
+  - type: Objective
+    difficulty: 2
+    icon: { sprite: Objects/Economy/cash.rsi, state: cash_1000 }
+  - type: FortuneCondition
+    target: 1500
+
+- type: entity
+  parent: BaseTraitorObjective
+  id: TraitorContractRadioTakeover
+  name: Syndicate airtime
+  components:
+  - type: Objective
+    difficulty: 2
+    icon: { sprite: _Goobstation/Objects/Misc/RadioStation/cds.rsi, state: synd-cd }
+  - type: ContractObjective
+    reputation: 15
+    payment: 10
+  - type: CodeCondition
+  - type: FieldOperation
+    equipment: PirateContractSyndicateDisc
+
+- type: entity
+  parent: JVNECdDiskSyndicate
+  id: PirateContractSyndicateDisc
+  name: promotional disc (102.9 Syndicate)
+  components:
+  - type: RadioAdvert
+    rewardPerListener: 0
+    maxReward: 0
+  - type: OperationEquipment
+  - type: ContractAdvert
+
+- type: entity
+  parent: BaseTraitorObjective
+  id: TraitorContractTradeTakeover
+  name: Occupy the trade station
+  components:
+  - type: Objective
+    difficulty: 3
+    icon: { sprite: Objects/Devices/singularity_beacon.rsi, state: icon }
+  - type: ContractObjective
+    reputation: 30
+    payment: 25
+  - type: ReputationCondition
+    reputation: 20
+  - type: CodeCondition
+  - type: FieldOperation
+    equipment: PirateTradeBeacon
+    trade: true
+  - type: ObjectiveLimit
+    limit: 1
+
+- type: entity
+  parent: [BaseItem, BaseSyndicateContraband]
+  id: PirateTradeBeacon
+  name: trade station hijack beacon
+  components:
+  - type: Item
+    size: Large
+  - type: Sprite
+    sprite: Objects/Devices/singularity_beacon.rsi
+    state: icon
+    color: "#ff9085"
+  - type: OperationEquipment
+  - type: TradeTakeoverBeacon
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 80
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ Destruction ]

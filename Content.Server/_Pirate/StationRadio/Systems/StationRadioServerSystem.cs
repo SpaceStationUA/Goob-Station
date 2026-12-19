@@ -1,6 +1,7 @@
 // Ported from ss14Starlight/space-station-14 (StationRadio, 4529f6e).
 using Content.Shared._Pirate.ZLevels.Core.EntitySystems;
 using System.Linq;
+using Content.Server._Pirate.Objectives.Operations;
 using Content.Server.Radio;
 using Content.Server.Station.Systems;
 using Content.Shared._Pirate.StationRadio.Components;
@@ -325,8 +326,11 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             || !TryComp<StationBankAccountComponent>(station, out var bank))
             return;
 
+        // Contract discs use their own interval and never consume commercial airtime or pay service.
+        var campaign = HasComp<ContractAdvertComponent>(ent);
+        var advert = MetaData(ent).EntityPrototype?.ID ?? Name(ent);
         var payouts = EnsureComp<StationRadioPayoutsComponent>(station);
-        if (payouts.LastAdvertPaid is { } lastPaid && now - lastPaid < server.AdGlobalCooldown)
+        if (!campaign && payouts.LastAdvertPaid is { } lastPaid && now - lastPaid < server.AdGlobalCooldown)
         {
             var left = server.AdGlobalCooldown - (now - lastPaid);
             _popup.PopupEntity(Loc.GetString("radio-advert-popup-too-soon", ("minutes", (int) Math.Ceiling(left.TotalMinutes))),
@@ -335,8 +339,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return;
         }
 
-        var advert = MetaData(ent).EntityPrototype?.ID ?? Name(ent);
-        if (payouts.AdsPaid.TryGetValue(advert, out var paidAt) && now - paidAt < server.AdCooldown)
+        if (!campaign && payouts.AdsPaid.TryGetValue(advert, out var paidAt) && now - paidAt < server.AdCooldown)
         {
             _popup.PopupEntity(Loc.GetString("radio-advert-popup-repeat"), args.Player, PopupType.Small);
             return;
@@ -353,6 +356,13 @@ public sealed partial class StationRadioServerSystem : EntitySystem
         if (server.Listeners == 0)
         {
             _popup.PopupEntity(Loc.GetString("radio-advert-popup-no-listeners"), args.Player, PopupType.Small);
+            return;
+        }
+
+        if (campaign)
+        {
+            var broadcast = new ContractBroadcastEvent(station, args.Player);
+            RaiseLocalEvent(ent.Owner, ref broadcast);
             return;
         }
 
