@@ -51,7 +51,7 @@ public sealed class AwayAndVotingTest
         await pair.CleanReturnAsync();
     }
 
-    // The test map defaults to vacuum. Barotrauma would correctly interrupt the ten-second action.
+    // The test map defaults to vacuum. Pressure damage could wake the test subject before the assertion.
     private static void FillWithAir(AtmosphereSystem atmos, EntityUid map)
     {
         var moles = new float[Atmospherics.AdjustedNumberOfGases];
@@ -76,7 +76,7 @@ public sealed class AwayAndVotingTest
             Assert.That(server.System<AwaySystem>().TryStart(original, 5), Is.True);
             server.PlayerMan.SetAttachedEntity(pair.Player!, server.EntMan.SpawnAttachedTo("MobObserver", map.GridCoords));
         });
-        await pair.RunTicksSync(server.Timing.TickRate * 11);
+        await pair.RunSeconds(11);
         await server.WaitAssertion(() =>
         {
             Assert.That(server.EntMan.HasComponent<AwayComponent>(original), Is.False);
@@ -85,15 +85,17 @@ public sealed class AwayAndVotingTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase(2, false)]
-    [TestCase(5, true)]
-    [TestCase(10, false)]
-    public async Task VoluntaryAbsenceIsTimedSleepWithoutDisconnection(int minutes, bool wakeEarly)
+    [TestCase(2, "timeout")]
+    [TestCase(5, "wake")]
+    [TestCase(10, "move")]
+    [TestCase(5, "delete")]
+    public async Task VoluntaryAbsenceIsTimedSleepWithoutDisconnection(int minutes, string finish)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
         EntityUid user = default;
+        TimeSpan start = default;
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
@@ -103,10 +105,11 @@ public sealed class AwayAndVotingTest
             Assert.That(away.TryStart(user, minutes), Is.False);
             server.PlayerMan.SetAttachedEntity(pair.Player!, user);
             Assert.That(away.TryStart(user, 3), Is.False);
+            start = server.ResolveDependency<IGameTiming>().CurTime;
             Assert.That(away.TryStart(user, minutes), Is.True);
             Assert.That(em.HasComponent<AwayComponent>(user), Is.False);
         });
-        await pair.RunTicksSync(server.Timing.TickRate * 11);
+        await pair.RunSeconds(11);
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
@@ -114,10 +117,13 @@ public sealed class AwayAndVotingTest
             Assert.That(em.GetComponent<SSDIndicatorComponent>(user).IsSSD, Is.False);
             var state = em.GetComponent<AwayComponent>(user);
             var now = server.ResolveDependency<IGameTiming>().CurTime;
-            Assert.That((state.Until - now).TotalSeconds, Is.EqualTo(minutes * 60).Within(2));
-            if (wakeEarly)
+            // Measure from the start of the server action, not from the later client sync.
+            Assert.That((state.Until - start).TotalSeconds, Is.EqualTo(10 + minutes * 60).Within(0.25));
+            if (finish == "delete")
+                em.DeleteEntity(user);
+            else if (finish == "wake")
                 Assert.That(server.System<SleepingSystem>().TryWaking(user), Is.True);
-            else if (minutes == 10)
+            else if (finish == "move")
             {
                 var mover = em.GetComponent<InputMoverComponent>(user);
                 server.System<SharedMoverController>().SetVelocityDirection((user, mover), Direction.North, 0, true);
@@ -129,6 +135,12 @@ public sealed class AwayAndVotingTest
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
+            if (finish == "delete")
+            {
+                Assert.That(em.EntityExists(user), Is.False);
+                return;
+            }
+
             Assert.That(em.HasComponent<AwayComponent>(user), Is.False);
             Assert.That(em.HasComponent<SleepingComponent>(user), Is.False);
             Assert.That(em.GetComponent<SSDIndicatorComponent>(user).IsSSD, Is.False);
