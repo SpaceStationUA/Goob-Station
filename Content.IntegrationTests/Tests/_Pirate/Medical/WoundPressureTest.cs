@@ -3,6 +3,7 @@
 using Content.Server._Pirate.Medical.WoundPressure;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
+using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
 using Content.Shared.Body.Systems;
 using Content.Shared.Hands.EntitySystems;
@@ -108,9 +109,16 @@ public sealed class WoundPressureTest
             var rescuer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             var lungs = em.GetComponent<RespiratorComponent>(patient);
             var normal = respiration.GetBreathVolume((patient, lungs));
+            var internals = server.System<InternalsSystem>();
+            var connection = em.GetComponent<InternalsComponent>(patient);
+            internals.ConnectBreathTool((patient, connection), em.SpawnAttachedTo("ClothingMaskBreath", map.GridCoords));
+            Assert.That(internals.TryConnectTank((patient, connection), em.SpawnAttachedTo("OxygenTankFilled", map.GridCoords)), Is.True);
 
             state.ChangeMobState(patient, MobState.SoftCritical);
             Assert.That(respiration.GetBreathVolume((patient, lungs)), Is.EqualTo(normal * 0.3f));
+            var breath = new InhaleLocationEvent(null, lungs);
+            em.EventBus.RaiseLocalEvent(patient, ref breath);
+            Assert.That(breath.Gas?.Volume, Is.EqualTo(normal * 0.3f));
             var resist = new AttemptStopPullingEvent(patient);
             em.EventBus.RaiseLocalEvent(patient, ref resist);
             Assert.That(resist.Cancelled, Is.True);
@@ -119,6 +127,9 @@ public sealed class WoundPressureTest
             Assert.That(release.Cancelled, Is.False);
             respiration.AssistBreathing(patient);
             Assert.That(respiration.GetBreathVolume((patient, lungs)), Is.EqualTo(normal));
+            breath = new InhaleLocationEvent(null, lungs);
+            em.EventBus.RaiseLocalEvent(patient, ref breath);
+            Assert.That(breath.Gas?.Volume, Is.EqualTo(normal));
             Assert.That(state.IsSoftCritical(patient), Is.True);
         });
         await pair.CleanReturnAsync();
