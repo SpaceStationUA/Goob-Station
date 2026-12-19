@@ -13,6 +13,7 @@ using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.StationEvents.Components;
 using Content.Shared._Pirate.CrewChoice;
+using Content.Shared.Decals;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
@@ -77,6 +78,9 @@ public sealed class OutpostEnrollmentTest
             Assert.That(system.LoadOutpost(enrollment, center));
             var grid = enrollment.Grid!.Value;
             var position = transform.GetMapCoordinates(grid);
+            var decals = em.System<SharedDecalSystem>().GetDecalsInRange(grid, Vector2.Zero, 32f);
+            Assert.That(decals.Any(d => d.Decal.Id == "syndlogo1"));
+            Assert.That(decals.Any(d => d.Decal.Id == "Delivery"));
             Assert.That(position.MapId, Is.EqualTo(center.MapId));
             Assert.That(Vector2.Distance(position.Position, center.Position), Is.InRange(996f, 2004f));
             Assert.That(em.EntityQuery<LongRangeCrewMonitoringServerComponent, TransformComponent>()

@@ -28,17 +28,13 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 09/16/2026 22:51:57
-  entityCount: 1064
+  entityCount: 1060
 maps: []
 grids:
 - 1
 orphans:
 - 1
-nullspace:
-- 233
-- 330
-- 343
-- 1063
+nullspace: []
 tilemap:
   3: Space
   2: FloorAsteroidSand
@@ -254,12 +250,233 @@ entities:
     - type: RadiationGridResistance
     - type: IFF
       flags: HideLabel
-    - type: ChunkContainer
-      chunkEntities:
-      - 233
-      - 330
-      - 343
-      - 1063
+    # Pirate stores the four decal chunks on the grid itself.
+    - type: DecalGrid
+      chunkCollection:
+        version: 2
+        nodes:
+        - node:
+            id: Bot
+            color: '#FFFFFFFF'
+          decals:
+            26: -14,2
+            28: -10,1
+            29: -10,2
+            53: -10,0
+        - node:
+            id: syndlogo1
+            color: '#FFFFFFFF'
+          decals:
+            39: -14,1
+        - node:
+            id: syndlogo2
+            color: '#FFFFFFFF'
+          decals:
+            37: -13,1
+        - node:
+            id: syndlogo3
+            color: '#FFFFFFFF'
+          decals:
+            34: -12,1
+        - node:
+            id: syndlogo4
+            color: '#FFFFFFFF'
+          decals:
+            36: -11,1
+        - node:
+            id: syndlogo5
+            color: '#FFFFFFFF'
+          decals:
+            38: -14,0
+        - node:
+            id: syndlogo6
+            color: '#FFFFFFFF'
+          decals:
+            35: -13,0
+        - node:
+            id: syndlogo7
+            color: '#FFFFFFFF'
+          decals:
+            32: -12,0
+        - node:
+            id: syndlogo8
+            color: '#FFFFFFFF'
+          decals:
+            33: -11,0
+        - node:
+            id: BotGreyscale
+            color: '#B02E2693'
+          decals:
+            121: 1,-2
+            127: 5,-1
+            128: 5,-2
+            129: 3,-2
+            130: 6,-6
+            131: 6,-7
+            132: 6,-8
+            133: 6,-4
+        - node:
+            id: BrickTileSteelEndN
+            color: '#FFFFFFFF'
+          decals:
+            17: 2,-1
+            18: 4,-1
+        - node:
+            id: BrickTileSteelEndS
+            color: '#FFFFFFFF'
+          decals:
+            0: 2,-2
+            1: 4,-2
+        - node:
+            id: CheckerNESW
+            color: '#B02E2693'
+          decals:
+            75: 0,-8
+            76: 1,-8
+            77: 2,-8
+            78: 3,-8
+            79: 4,-8
+            80: 5,-8
+            81: 5,-7
+            82: 5,-6
+            83: 4,-6
+            84: 4,-7
+            85: 3,-7
+            86: 3,-6
+            87: 2,-6
+            88: 2,-7
+            89: 1,-7
+            90: 1,-6
+            91: 0,-6
+            92: 0,-7
+            93: 2,-9
+            94: 3,-9
+            95: 4,-9
+            96: 4,-10
+            97: 3,-10
+            98: 2,-10
+            112: 1,-4
+            113: 2,-4
+            114: 3,-4
+            115: 4,-4
+            116: 5,-4
+        - node:
+            id: BotGreyscale
+            color: '#B02E2693'
+          decals:
+            123: 1,0
+            124: 1,1
+            125: 5,1
+            126: 5,0
+        - node:
+            id: BrickTileSteelEndE
+            color: '#FFFFFFFF'
+          decals:
+            20: 4,1
+        - node:
+            id: BrickTileSteelEndW
+            color: '#FFFFFFFF'
+          decals:
+            19: 2,1
+        - node:
+            id: BrickTileSteelLineN
+            color: '#FFFFFFFF'
+          decals:
+            21: 3,1
+        - node:
+            id: BrickTileSteelLineS
+            color: '#FFFFFFFF'
+          decals:
+            22: 3,1
+        - node:
+            id: Delivery
+            color: '#FFFFFFFF'
+          decals:
+            55: -10,-1
+            56: -15,-2
+            57: -15,-1
+            58: -11,-3
+            59: -12,-3
+            136: -13,-3
+        - node:
+            id: WarnCornerSmallGreyscaleSW
+            color: '#FFFFFFFF'
+          decals:
+            74: -14,-8
+        - node:
+            id: WarnCornerSmallSE
+            color: '#FFFFFFFF'
+          decals:
+            64: -14,-2
+        - node:
+            id: WarnLineGreyscaleN
+            color: '#FFFFFFFF'
+          decals:
+            73: -15,-7
+        - node:
+            id: WarnLineGreyscaleS
+            color: '#FFFFFFFF'
+          decals:
+            70: -13,-10
+            71: -11,-10
+            72: -15,-8
+        - node:
+            id: WarnLineN
+            color: '#FFFFFFFF'
+          decals:
+            61: -11,-2
+            62: -12,-2
+            63: -13,-2
+        - node:
+            id: syndlogo10
+            color: '#FFFFFFFF'
+          decals:
+            40: -13,-1
+        - node:
+            id: syndlogo11
+            color: '#FFFFFFFF'
+          decals:
+            42: -12,-1
+        - node:
+            id: syndlogo12
+            color: '#FFFFFFFF'
+          decals:
+            43: -11,-1
+        - node:
+            id: syndlogo13
+            color: '#FFFFFFFF'
+          decals:
+            52: -14,-2
+        - node:
+            id: syndlogo14
+            color: '#FFFFFFFF'
+          decals:
+            48: -12,-2
+        - node:
+            id: syndlogo15
+            color: '#FFFFFFFF'
+          decals:
+            46: -11,-2
+        - node:
+            id: syndlogo17
+            color: '#FFFFFFFF'
+          decals:
+            135: -13,-3
+        - node:
+            id: syndlogo18
+            color: '#FFFFFFFF'
+          decals:
+            50: -12,-3
+        - node:
+            id: syndlogo19
+            color: '#FFFFFFFF'
+          decals:
+            49: -11,-3
+        - node:
+            id: syndlogo9
+            color: '#FFFFFFFF'
+          decals:
+            47: -14,-1
     - type: TileHistory
       chunkHistory: {}
     - type: ExplosionAirtightGrid
@@ -2943,269 +3160,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 3.3218498,0.5725354
-- proto: ChunkEntity
-  entities:
-  - uid: 233
-    components:
-    - type: ChunkEntity
-      root: 1
-      chunk: -1,0
-    - type: DecalChunk
-      maxDecalId: 53
-      decals:
-        version: 1
-        nodes:
-        - node:
-            id: Bot
-            color: '#FFFFFFFF'
-          decals:
-            26: -14,2
-            28: -10,1
-            29: -10,2
-            53: -10,0
-        - node:
-            id: syndlogo1
-            color: '#FFFFFFFF'
-          decals:
-            39: -14,1
-        - node:
-            id: syndlogo2
-            color: '#FFFFFFFF'
-          decals:
-            37: -13,1
-        - node:
-            id: syndlogo3
-            color: '#FFFFFFFF'
-          decals:
-            34: -12,1
-        - node:
-            id: syndlogo4
-            color: '#FFFFFFFF'
-          decals:
-            36: -11,1
-        - node:
-            id: syndlogo5
-            color: '#FFFFFFFF'
-          decals:
-            38: -14,0
-        - node:
-            id: syndlogo6
-            color: '#FFFFFFFF'
-          decals:
-            35: -13,0
-        - node:
-            id: syndlogo7
-            color: '#FFFFFFFF'
-          decals:
-            32: -12,0
-        - node:
-            id: syndlogo8
-            color: '#FFFFFFFF'
-          decals:
-            33: -11,0
-  - uid: 330
-    components:
-    - type: ChunkEntity
-      root: 1
-      chunk: 0,-1
-    - type: DecalChunk
-      maxDecalId: 133
-      decals:
-        version: 1
-        nodes:
-        - node:
-            id: BotGreyscale
-            color: '#B02E2693'
-          decals:
-            121: 1,-2
-            127: 5,-1
-            128: 5,-2
-            129: 3,-2
-            130: 6,-6
-            131: 6,-7
-            132: 6,-8
-            133: 6,-4
-        - node:
-            id: BrickTileSteelEndN
-            color: '#FFFFFFFF'
-          decals:
-            17: 2,-1
-            18: 4,-1
-        - node:
-            id: BrickTileSteelEndS
-            color: '#FFFFFFFF'
-          decals:
-            0: 2,-2
-            1: 4,-2
-        - node:
-            id: CheckerNESW
-            color: '#B02E2693'
-          decals:
-            75: 0,-8
-            76: 1,-8
-            77: 2,-8
-            78: 3,-8
-            79: 4,-8
-            80: 5,-8
-            81: 5,-7
-            82: 5,-6
-            83: 4,-6
-            84: 4,-7
-            85: 3,-7
-            86: 3,-6
-            87: 2,-6
-            88: 2,-7
-            89: 1,-7
-            90: 1,-6
-            91: 0,-6
-            92: 0,-7
-            93: 2,-9
-            94: 3,-9
-            95: 4,-9
-            96: 4,-10
-            97: 3,-10
-            98: 2,-10
-            112: 1,-4
-            113: 2,-4
-            114: 3,-4
-            115: 4,-4
-            116: 5,-4
-  - uid: 343
-    components:
-    - type: ChunkEntity
-      root: 1
-    - type: DecalChunk
-      maxDecalId: 126
-      decals:
-        version: 1
-        nodes:
-        - node:
-            id: BotGreyscale
-            color: '#B02E2693'
-          decals:
-            123: 1,0
-            124: 1,1
-            125: 5,1
-            126: 5,0
-        - node:
-            id: BrickTileSteelEndE
-            color: '#FFFFFFFF'
-          decals:
-            20: 4,1
-        - node:
-            id: BrickTileSteelEndW
-            color: '#FFFFFFFF'
-          decals:
-            19: 2,1
-        - node:
-            id: BrickTileSteelLineN
-            color: '#FFFFFFFF'
-          decals:
-            21: 3,1
-        - node:
-            id: BrickTileSteelLineS
-            color: '#FFFFFFFF'
-          decals:
-            22: 3,1
-  - uid: 1063
-    components:
-    - type: ChunkEntity
-      root: 1
-      chunk: -1,-1
-    - type: DecalChunk
-      maxDecalId: 136
-      decals:
-        version: 1
-        nodes:
-        - node:
-            id: Delivery
-            color: '#FFFFFFFF'
-          decals:
-            55: -10,-1
-            56: -15,-2
-            57: -15,-1
-            58: -11,-3
-            59: -12,-3
-            136: -13,-3
-        - node:
-            id: WarnCornerSmallGreyscaleSW
-            color: '#FFFFFFFF'
-          decals:
-            74: -14,-8
-        - node:
-            id: WarnCornerSmallSE
-            color: '#FFFFFFFF'
-          decals:
-            64: -14,-2
-        - node:
-            id: WarnLineGreyscaleN
-            color: '#FFFFFFFF'
-          decals:
-            73: -15,-7
-        - node:
-            id: WarnLineGreyscaleS
-            color: '#FFFFFFFF'
-          decals:
-            70: -13,-10
-            71: -11,-10
-            72: -15,-8
-        - node:
-            id: WarnLineN
-            color: '#FFFFFFFF'
-          decals:
-            61: -11,-2
-            62: -12,-2
-            63: -13,-2
-        - node:
-            id: syndlogo10
-            color: '#FFFFFFFF'
-          decals:
-            40: -13,-1
-        - node:
-            id: syndlogo11
-            color: '#FFFFFFFF'
-          decals:
-            42: -12,-1
-        - node:
-            id: syndlogo12
-            color: '#FFFFFFFF'
-          decals:
-            43: -11,-1
-        - node:
-            id: syndlogo13
-            color: '#FFFFFFFF'
-          decals:
-            52: -14,-2
-        - node:
-            id: syndlogo14
-            color: '#FFFFFFFF'
-          decals:
-            48: -12,-2
-        - node:
-            id: syndlogo15
-            color: '#FFFFFFFF'
-          decals:
-            46: -11,-2
-        - node:
-            id: syndlogo17
-            color: '#FFFFFFFF'
-          decals:
-            135: -13,-3
-        - node:
-            id: syndlogo18
-            color: '#FFFFFFFF'
-          decals:
-            50: -12,-3
-        - node:
-            id: syndlogo19
-            color: '#FFFFFFFF'
-          decals:
-            49: -11,-3
-        - node:
-            id: syndlogo9
-            color: '#FFFFFFFF'
-          decals:
-            47: -14,-1
 - proto: CigPackSyndicate
   entities:
   - uid: 333
