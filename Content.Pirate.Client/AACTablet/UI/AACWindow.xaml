@@ -63,7 +63,8 @@
                     <BoxContainer Orientation="Vertical" Name="Search" VerticalExpand="True">
                         <!-- Search Bar -->
                         <PanelContainer StyleClasses="AacSearchBar" Margin="4 4 4 8">
-                            <LineEdit Name="SearchBar"
+                            <HistoryLineEdit Name="SearchBar"
+                                      ToolTip="{Loc 'pirate-aac-search-hint'}"
                                       PlaceHolder="{Loc 'aac-tablet-search-placeholder'}"
                                       HorizontalExpand="True"
                                       StyleClasses="AacSearchInput"

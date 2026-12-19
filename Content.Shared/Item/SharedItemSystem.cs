@@ -222,7 +222,12 @@ public abstract partial class SharedItemSystem : EntitySystem // Pirate: downstr
 
     public void GetAdjustedItemShape(List<Box2i> adjustedShapes, Entity<ItemComponent?> entity, Angle rotation, Vector2i position)
     {
-        var shapes = GetItemShape(entity);
+        GetAdjustedItemShape(adjustedShapes, GetItemShape(entity), rotation, position);
+    }
+
+    // Pirate: preview a toggled shape without mutating the item.
+    internal static void GetAdjustedItemShape(List<Box2i> adjustedShapes, IReadOnlyList<Box2i> shapes, Angle rotation, Vector2i position)
+    {
         var boundingShape = shapes.GetBoundingBox();
         var boundingCenter = ((Box2) boundingShape).Center;
         var matty = Matrix3Helpers.CreateTransform(boundingCenter, rotation);
@@ -302,7 +307,8 @@ public abstract partial class SharedItemSystem : EntitySystem // Pirate: downstr
                 }
             }
 
-            if (!wasInPocket && TryComp(container.Owner,
+            // Pirate: the grid resize handler already placed the item without dropping it.
+            if (!wasInPocket && container.ID != StorageComponent.ContainerId && TryComp(container.Owner,
                 out StorageComponent? storage)) // Goobstation - reinsert item in storage because size changed
             {
                 _transform.AttachToGridOrMap(uid);

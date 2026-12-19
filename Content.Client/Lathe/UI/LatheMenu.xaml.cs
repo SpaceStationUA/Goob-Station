@@ -220,6 +220,10 @@ public sealed partial class LatheMenu : DefaultWindow
             sb.AppendLine(tooltipText);
         }
 
+        // Pirate: evaluate only when the tooltip is requested.
+        var seconds = prototype.CompleteTime.TotalSeconds * _nextPrintMultiplier;
+        sb.AppendLine(Loc.GetString("pirate-lathe-print-time", ("time", seconds.ToString("0.##"))));
+
         var desc = _lathe.GetRecipeDescription(prototype);
         if (!string.IsNullOrWhiteSpace(desc))
             sb.AppendLine(Loc.GetString("lathe-menu-description-display", ("description", desc)));

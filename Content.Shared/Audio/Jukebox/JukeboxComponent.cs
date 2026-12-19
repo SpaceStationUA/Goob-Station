@@ -20,6 +20,10 @@ public sealed partial class JukeboxComponent : Component
     public EntityUid? SelectedRecord;
     // End Pirate: jukebox records
 
+    // Pirate: server-owned queue. Only send snapshots to open interfaces.
+    [ViewVariables]
+    public readonly JukeboxQueue Queue = new();
+
     // Pirate: Shuffle & Repeat
     /// <summary>
     /// Whether or not the currently selected song is the first being played.

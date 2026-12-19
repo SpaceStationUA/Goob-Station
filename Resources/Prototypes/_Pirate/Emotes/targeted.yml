@@ -1,0 +1,21 @@
+# Impstation #4460. Pirate uses existing icons and keeps these gestures radial-only.
+- type: emote
+  id: WaveTargeted
+  name: pirate-emote-wave
+  category: Targeted
+  icon: Interface/Emotes/salute.png
+  chatMessages: [pirate-emote-msg-wave]
+
+- type: emote
+  id: LookTargeted
+  name: pirate-emote-look
+  category: Targeted
+  icon: Interface/Actions/eyeopen.png
+  chatMessages: [pirate-emote-msg-look]
+
+- type: emote
+  id: WinkTargeted
+  name: pirate-emote-wink
+  category: Targeted
+  icon: Interface/Emotes/blink.png
+  chatMessages: [pirate-emote-msg-wink]

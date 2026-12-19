@@ -40,6 +40,7 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
         _sawmill = Logger.GetSawmill("Guidebook");
 
         Tree.OnSelectedItemChanged += OnSelectionChanged;
+        InitializeGuideSearch(); // Pirate
 
         SearchBar.OnTextChanged += _ =>
         {
@@ -55,7 +56,10 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
         if (Tree.TryGetIndexFromMetadata(entry, out var index))
         {
             Tree.ExpandParentEntries(index.Value);
-            Tree.SetSelectedIndex(index);
+            if (Tree.SelectedIndex == index && _currentGuide != entry) // Pirate: returning from a nested link
+                ShowGuide(entry);
+            else
+                Tree.SetSelectedIndex(index);
         }
         else
             ShowGuide(entry);
@@ -100,7 +104,7 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
 
             var isRulesEntry = entry.RuleEntry;
             ReturnContainer.Visible = isRulesEntry;
-            HomeButton.OnPressed += _ => ShowGuide(entry);
+            _homeGuide = isRulesEntry ? entry : null; // Pirate: keep just one Home handler
         }
         else
             ClearSelectedGuide();
@@ -108,6 +112,7 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
 
     public void ClearSelectedGuide()
     {
+        UpdateBookmarkButton(null); // Pirate
         Placeholder.Visible = true;
         EntryContainer.Visible = false;
         SearchContainer.Visible = false;
@@ -133,6 +138,7 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
         }
 
         LastEntry = entry.Id;
+        UpdateBookmarkButton(entry); // Pirate
 
         var (linkableControls, linkControls) = GetLinkableControlsAndLinks(EntryContainer);
 
@@ -160,6 +166,7 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
     {
         _entries = entries;
         RepopulateTree(rootEntries, forceRoot);
+        ResetGuideSearch(); // Pirate
         ClearSelectedGuide();
 
         Split.State = SplitContainer.SplitState.Auto;

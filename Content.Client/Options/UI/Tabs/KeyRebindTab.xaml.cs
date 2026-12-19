@@ -204,6 +204,7 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.SwapHands);
             AddButton(ContentKeyFunctions.ResistGrab);
             AddButton(ContentKeyFunctions.SwapHandsReverse);
+            AddButton(CrewKeyFunctions.InteractWithOtherHand); // Pirate
             AddButton(ContentKeyFunctions.MoveStoredItem);
             AddButton(ContentKeyFunctions.RotateStoredItem);
             AddButton(ContentKeyFunctions.SaveItemLocation);
@@ -248,6 +249,11 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.OpenGuidebook);
             AddButton(ContentKeyFunctions.OpenInventoryMenu);
             AddButton(ContentKeyFunctions.OpenLanguageMenu); // Einstein Engines - Language
+            AddButton(CrewKeyFunctions.CycleLanguage); // Pirate
+            AddButton(CrewKeyFunctions.NanoChatNavigateUp); // Pirate
+            AddButton(CrewKeyFunctions.NanoChatNavigateDown); // Pirate
+            AddButton(CrewKeyFunctions.NanoChatNavigateUpUnread); // Pirate
+            AddButton(CrewKeyFunctions.NanoChatNavigateDownUnread); // Pirate
             AddButton(ContentKeyFunctions.OpenAHelp);
             AddButton(ContentKeyFunctions.OpenActionsMenu);
             AddButton(ContentKeyFunctions.OpenEmotesMenu);

@@ -277,6 +277,11 @@ public sealed class StorageUIController : UIController, IOnSystemChanged<Storage
                 EntityManager.GetNetEntity(storage)));
             args.Handle();
         }
+        else if (args.Function == ContentKeyFunctions.OpenEmotesMenu) // Pirate: target an item in open storage.
+        {
+            UIManager.GetUIController<Emotes.EmotesUIController>().ToggleEmotesMenu(false, control.Entity);
+            args.Handle();
+        }
         else if (args.Function == ContentKeyFunctions.ExamineEntity)
         {
             EntityManager.System<ExamineSystem>().DoExamine(control.Entity);

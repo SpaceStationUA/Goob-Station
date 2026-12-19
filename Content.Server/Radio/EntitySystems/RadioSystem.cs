@@ -448,6 +448,10 @@ public sealed partial class RadioSystem : EntitySystem
     /// <inheritdoc cref="TelecomServerComponent"/>
     private bool HasActiveServer(CEZGridCoverage coverage, string channelId, bool mapWide) // Pirate: map-wide radio - extends Pirate: multiz
     {
+        // Pirate: the welcome channel shares Common's relay, not its audience.
+        if (channelId == "PirateGreeting")
+            channelId = SharedChatSystem.CommonChannel;
+
         var servers = EntityQueryEnumerator<TelecomServerComponent, EncryptionKeyHolderComponent, ApcPowerReceiverComponent, TransformComponent>(); // Pirate: multiz
         while (servers.MoveNext(out var server, out _, out var keys, out var power, out var transform)) // Pirate: multiz
         {

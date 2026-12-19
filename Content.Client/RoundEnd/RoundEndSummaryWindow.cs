@@ -141,6 +141,7 @@ namespace Content.Client.RoundEnd
             //Put observers at the bottom of the list. Put antags on top.
             var sortedPlayersInfo = playersInfo.OrderBy(p => p.Observer).ThenBy(p => !p.Antag);
 
+            var rows = new List<ManifestRow>(playersInfo.Length); // Pirate: filter existing panels
             //Create labels for each player info.
             foreach (var playerInfo in sortedPlayersInfo)
             {
@@ -150,6 +151,8 @@ namespace Content.Client.RoundEnd
                     Margin = new Thickness(0, 0, 0, 6)
                 };
 
+                var manifestRow = new ManifestRow(panel, playerInfo); // Pirate: use the same role for display and search
+                rows.Add(manifestRow);
                 var hBox = new BoxContainer
                 {
                     Orientation = LayoutOrientation.Horizontal,
@@ -198,7 +201,7 @@ namespace Content.Client.RoundEnd
                     };
                     playerTitleBox.AddChild(playerNameText);
 
-                    var role = Loc.GetString(playerInfo.Role);
+                    var role = manifestRow.Role; // Pirate
                     var playerRoleText = new Label
                     {
                         VerticalAlignment = VAlignment.Bottom,
@@ -342,6 +345,7 @@ namespace Content.Client.RoundEnd
             }
 
             playerInfoContainerScrollbox.AddChild(playerInfoContainer);
+            playerManifestTab.AddChild(ManifestControls(rows, playerInfoContainerScrollbox)); // Pirate
             playerManifestTab.AddChild(playerInfoContainerScrollbox);
 
             return playerManifestTab;

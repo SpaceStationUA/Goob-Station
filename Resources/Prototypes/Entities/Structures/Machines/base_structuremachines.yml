@@ -24,6 +24,9 @@
         - MachineMask
         layer:
         - MachineLayer
+  - type: ExaminableDamage # Pirate: condition of destructible machines
+    messages: PirateMachineCondition
+    requireThreshold: true
   - type: Damageable
     damageContainer: StructuralInorganic
     damageModifierSet: StructuralMetallic

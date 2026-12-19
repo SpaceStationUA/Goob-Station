@@ -95,9 +95,13 @@ public abstract partial class SharedChatSystem
         bool hideLog = false,
         string? nameOverride = null,
         bool ignoreActionBlocker = false,
-        bool forceEmote = false
+        bool forceEmote = false,
+        string? targetName = null // Pirate: use only the apparent name resolved on the server.
     )
     {
+        if ((emote.Category == EmoteCategory.Targeted) != (targetName != null)) // Pirate
+            return false;
+
         if (!forceEmote && !AllowedToUseEmote(source, emote))
             return false;
 
@@ -107,7 +111,11 @@ public abstract partial class SharedChatSystem
         if (didEmote && emote.ChatMessages.Count != 0)
         {
             // not all emotes are loc'd, but for the ones that are we pass in entity
-            var action = Loc.GetString(_random.Pick(emote.ChatMessages), ("entity", source));
+            // Pirate: targeted gestures still run the usual emote checks, events and audience handling.
+            var message = _random.Pick(emote.ChatMessages);
+            var action = targetName == null
+                ? Loc.GetString(message, ("entity", source))
+                : Loc.GetString(message, ("entity", source), ("target", targetName));
             var language = _language.GetLanguage(source); // Einstein Engines - Language
             SendEntityEmote(source,
                 action,

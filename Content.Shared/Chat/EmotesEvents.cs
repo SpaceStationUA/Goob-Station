@@ -49,7 +49,8 @@ public record struct EmoteEvent(EmotePrototype Emote)
 /// Sent by the client when requesting the server to play a specific emote selected from the emote radial menu.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class PlayEmoteMessage(ProtoId<EmotePrototype> protoId) : EntityEventArgs
+public sealed class PlayEmoteMessage(ProtoId<EmotePrototype> protoId, NetEntity? target = null) : EntityEventArgs
 {
     public readonly ProtoId<EmotePrototype> ProtoId = protoId;
+    public readonly NetEntity? Target = target; // Pirate: Impstation targeted gestures
 }

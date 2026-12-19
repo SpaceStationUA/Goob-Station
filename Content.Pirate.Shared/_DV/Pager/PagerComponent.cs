@@ -9,7 +9,9 @@ namespace Content.Shared._DV.Pager;
 [RegisterComponent]
 public sealed partial class PagerComponent : Component
 {
-    // Pirate: data-only compatibility; the full DeltaV pager device-network UI is not ported.
+    // Pirate: rate limit notifications across all station bells.
+    public TimeSpan NextPage;
+
     [DataField]
     public Dictionary<string, string> Devices = new();
 

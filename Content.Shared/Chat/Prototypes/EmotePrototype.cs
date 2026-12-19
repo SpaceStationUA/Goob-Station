@@ -88,5 +88,6 @@ public enum EmoteCategory : byte
     Vocal = 1 << 0,
     Hands = 1 << 1,
     Farts = 1 << 2, // Goobstation - Fart Emotes
+    Targeted = 1 << 3, // Pirate: Impstation targeted gestures
     General = byte.MaxValue
 }

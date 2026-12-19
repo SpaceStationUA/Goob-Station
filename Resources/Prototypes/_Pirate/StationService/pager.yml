@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Ready-to-place bells for the two most frequent reception desks (Delta-V #5799).
+- type: entity
+  parent: DeskBell
+  id: PirateCargoBell
+  name: cargo desk bell
+  components:
+  - type: PagerBell
+    department: Cargo
+  - type: Sprite
+    color: "#edbf83"
+
+- type: entity
+  parent: DeskBell
+  id: PirateMedicalBell
+  name: medical desk bell
+  components:
+  - type: PagerBell
+    department: Medical
+  - type: Sprite
+    color: "#8ddbf7"
+
+- type: latheRecipe
+  id: PirateDeskBell
+  result: DeskBell
+  completetime: 2
+  materials:
+    Steel: 100
+    Plastic: 25

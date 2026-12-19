@@ -24,7 +24,7 @@ namespace Content.Client.Construction
     /// The client-side implementation of the construction system, which is used for constructing entities in game.
     /// </summary>
     [UsedImplicitly]
-    public sealed class ConstructionSystem : SharedConstructionSystem
+    public sealed partial class ConstructionSystem : SharedConstructionSystem // Pirate: material shortcuts and plans
     {
         [Dependency] private readonly IPlayerManager _playerManager = default!;
         [Dependency] private readonly ExamineSystemShared _examineSystem = default!;
@@ -45,6 +45,7 @@ namespace Content.Client.Construction
             base.Initialize();
 
             WarmupRecipesCache();
+            InitializeShortcuts(); // Pirate
 
             UpdatesOutsidePrediction = true;
             SubscribeLocalEvent<LocalPlayerAttachedEvent>(HandlePlayerAttached);
@@ -148,6 +149,7 @@ namespace Content.Client.Construction
         {
             base.Shutdown();
 
+            _materialMenu?.Close(); // Pirate
             CommandBinds.Unregister<ConstructionSystem>();
         }
 
@@ -264,6 +266,11 @@ namespace Content.Client.Construction
             EntityCoordinates loc,
             Direction dir,
             [NotNullWhen(true)] out EntityUid? ghost)
+            => TrySpawnGhost(prototype, loc, dir, out ghost, null);
+
+        // Pirate: use a single location lookup and a shared summary for a whole construction plan.
+        private bool TrySpawnGhost(ConstructionPrototype prototype, EntityCoordinates loc, Direction dir,
+            [NotNullWhen(true)] out EntityUid? ghost, HashSet<EntityCoordinates>? occupied)
         {
             ghost = null;
             if (_playerManager.LocalEntity is not { } user ||
@@ -275,14 +282,14 @@ namespace Content.Client.Construction
             if (!TryGetRecipePrototype(prototype.ID, out var targetProtoId) || !PrototypeManager.TryIndex(targetProtoId, out EntityPrototype? targetProto))
                 return false;
 
-            if (GhostPresent(loc))
+            if (occupied?.Contains(loc) ?? GhostPresent(loc))
                 return false;
 
             var predicate = GetPredicate(prototype.CanBuildInImpassable, _transformSystem.ToMapCoordinates(loc));
             if (!_examineSystem.InRangeUnOccluded(user, loc, 20f, predicate: predicate))
                 return false;
 
-            if (!CheckConstructionConditions(prototype, loc, dir, user, showPopup: true))
+            if (!CheckConstructionConditions(prototype, loc, dir, user, showPopup: occupied == null))
                 return false;
 
             ghost = Spawn("constructionghost", loc);

@@ -1,4 +1,5 @@
 <tabs:CustomizationTab xmlns="https://spacestation14.io"
+                       xmlns:pirate="clr-namespace:Content.Client._Pirate.Chat"
                        xmlns:tabs="clr-namespace:Content.Client.Options.UI.Tabs"
                        xmlns:ui="clr-namespace:Content.Client.Options.UI">
     <BoxContainer Orientation="Vertical">
@@ -19,6 +20,25 @@
                 <Label Text="{Loc 'ui-options-customization-header-chat'}"
                        StyleClasses="LabelKeyText"
                        Margin="0 10 0 0"/>
+                <!-- Pirate: optional chat overlays -->
+                <CheckBox Name="ChatDraft" Text="{Loc 'pirate-chat-draft'}"/>
+                <CheckBox Name="AnnouncementHud" Text="{Loc 'pirate-chat-announcement-hud'}"/>
+                <Collapsible Margin="0 5">
+                    <CollapsibleHeading Title="{Loc 'pirate-chat-announcement-settings'}" DefaultCursorShape="Hand"/>
+                    <CollapsibleBody Margin="10 0 0 0">
+                        <BoxContainer Orientation="Vertical" SeparationOverride="4">
+                            <Label Text="{Loc 'pirate-chat-announcement-drag'}" />
+                            <PanelContainer StyleClasses="BorderedWindowPanel">
+                                <pirate:ChatHudPanel Name="AnnouncementPreview" MinHeight="150" MouseFilter="Stop"/>
+                            </PanelContainer>
+                            <ui:OptionSlider Name="AnnouncementX" Title="{Loc 'pirate-chat-announcement-x'}"/>
+                            <ui:OptionSlider Name="AnnouncementY" Title="{Loc 'pirate-chat-announcement-y'}"/>
+                            <ui:OptionSlider Name="AnnouncementSize" Title="{Loc 'pirate-chat-announcement-size'}"/>
+                            <ui:OptionColorSlider Name="AnnouncementColor" Title="{Loc 'pirate-chat-announcement-color'}"
+                                                  Example="{Loc 'pirate-chat-announcement-example'}"/>
+                        </BoxContainer>
+                    </CollapsibleBody>
+                </Collapsible>
                 <ui:OptionColorSlider Name="HighlightsColorSlider"
                                       Title="{Loc 'ui-options-highlights-color'}"
                                       Example="{Loc 'ui-options-highlights-color-example'}"/>

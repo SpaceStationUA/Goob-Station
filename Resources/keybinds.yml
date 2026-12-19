@@ -210,6 +210,34 @@ binds:
 - function: OpenEmotesMenu
   type: State
   key: Y
+# Pirate: crew shortcuts (C is used by ToggleKnockdown)
+- function: InteractWithOtherHand
+  type: State
+  key: X
+  mod1: Alt
+- function: CycleLanguage
+  type: State
+  key: L
+  mod1: Shift
+- function: NanoChatNavigateUp
+  type: State
+  key: Up
+  mod1: Alt
+- function: NanoChatNavigateDown
+  type: State
+  key: Down
+  mod1: Alt
+- function: NanoChatNavigateUpUnread
+  type: State
+  key: Up
+  mod1: Alt
+  mod2: Shift
+- function: NanoChatNavigateDownUnread
+  type: State
+  key: Down
+  mod1: Alt
+  mod2: Shift
+# End Pirate
 - function: OpenLanguageMenu # Einstein Engines - Language
   type: State
   key: L
