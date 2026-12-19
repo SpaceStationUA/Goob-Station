@@ -34,19 +34,34 @@
   id: HoPJumpsuit
   equipment:
     jumpsuit: ClothingUniformJumpsuitHoP
+  groupBy: "jumpsuit"
 
 
 - type: loadout
-  id: HoPJumpskirt
+  id: HeadofSecurityFormalSuit
   equipment:
-    jumpsuit: ClothingUniformJumpskirtHoP
+    jumpsuit: ClothingUniformJumpsuitHosFormal
+  groupBy: "jumpsuit"
 
 
 - type: loadout # goob
   id: HoPJumpsuitMilitary
   equipment:
     jumpsuit: ClothingUniformJumpsuitMilitaryHoP
+  groupBy: "jumpsuit"
 
+#jumpskirt
+- type: loadout
+  id: HeadofSecurityFormalSkirt
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtHosFormal
+  groupBy: "jumpskirt"
+
+- type: loadout
+  id: HoPJumpskirt
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtHoP
+  groupBy: "jumpskirt"
 
 # Head
 - type: loadout
