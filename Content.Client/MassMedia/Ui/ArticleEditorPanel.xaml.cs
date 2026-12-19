@@ -114,6 +114,11 @@ public sealed partial class ArticleEditorPanel : Control
     private void OnPublish(BaseButton.ButtonEventArgs eventArgs)
     {
         PublishButtonPressed?.Invoke();
+    }
+
+    // Pirate: wait for confirmation before clearing the draft.
+    public void Published()
+    {
         Reset();
         Visible = false;
     }

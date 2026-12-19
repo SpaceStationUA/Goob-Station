@@ -15,13 +15,15 @@ public enum NewsWriterUiKey : byte
 public sealed class NewsWriterBoundUserInterfaceState : BoundUserInterfaceState
 {
     public readonly NewsArticle[] Articles;
+    public readonly NetEntity? Photo; // Pirate
     public readonly bool PublishEnabled;
     public readonly TimeSpan NextPublish;
     public readonly string DraftTitle;
     public readonly string DraftContent;
 
-    public NewsWriterBoundUserInterfaceState(NewsArticle[] articles, bool publishEnabled, TimeSpan nextPublish, string draftTitle, string draftContent)
+    public NewsWriterBoundUserInterfaceState(NewsArticle[] articles, bool publishEnabled, TimeSpan nextPublish, string draftTitle, string draftContent, NetEntity? photo)
     {
+        Photo = photo; // Pirate
         Articles = articles;
         PublishEnabled = publishEnabled;
         NextPublish = nextPublish;
@@ -35,10 +37,11 @@ public sealed class NewsWriterPublishMessage : BoundUserInterfaceMessage
 {
     public readonly string Title;
     public readonly string Content;
+    public readonly NetEntity? Photo; // Pirate: reject stale attachments.
 
-
-    public NewsWriterPublishMessage(string title, string content)
+    public NewsWriterPublishMessage(string title, string content, NetEntity? photo)
     {
+        Photo = photo;
         Title = title;
         Content = content;
     }
@@ -49,8 +52,11 @@ public sealed class NewsWriterDeleteMessage : BoundUserInterfaceMessage
 {
     public readonly int ArticleNum;
 
-    public NewsWriterDeleteMessage(int num)
+    public readonly Guid ArticleId; // Pirate: reject stale deletions.
+
+    public NewsWriterDeleteMessage(int num, Guid articleId)
     {
+        ArticleId = articleId;
         ArticleNum = num;
     }
 }
@@ -77,3 +83,7 @@ public sealed class NewsWriterSaveDraftMessage : BoundUserInterfaceMessage
 public sealed class NewsWriterRequestDraftMessage : BoundUserInterfaceMessage
 {
 }
+
+// Pirate: keep the draft open when the attached card no longer matches.
+[Serializable, NetSerializable]
+public sealed class NewsWriterPublishedMessage : BoundUserInterfaceMessage;

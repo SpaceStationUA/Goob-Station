@@ -61,6 +61,10 @@ public sealed partial class NewsWriterMenu : FancyWindow
         ButtonCreate.Disabled = !publishEnabled;
         _nextPublish = nextPublish;
 
+        // Pirate: an incoming slot change must not overwrite an open draft or reset the cursor.
+        if (ArticleEditorPanel.Visible)
+            return;
+
         ArticleEditorPanel.TitleField.Text = draftTitle;
         ArticleEditorPanel.ContentField.TextRope = new Rope.Leaf(draftContent);
     }

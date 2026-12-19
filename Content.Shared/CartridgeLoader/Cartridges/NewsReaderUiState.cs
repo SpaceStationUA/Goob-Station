@@ -9,6 +9,11 @@ namespace Content.Shared.CartridgeLoader.Cartridges;
 public sealed class NewsReaderBoundUserInterfaceState : BoundUserInterfaceState
 {
     public NewsArticle Article;
+    // Pirate: metadata only. Photos are requested separately.
+    public bool HasPhoto;
+    public bool HasReacted;
+    public int Likes;
+    public int Dislikes;
     public int TargetNum;
     public int TotalNum;
     public bool NotificationOn;

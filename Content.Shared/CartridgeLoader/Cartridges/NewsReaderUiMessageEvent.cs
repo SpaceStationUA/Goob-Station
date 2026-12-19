@@ -9,8 +9,11 @@ public sealed class NewsReaderUiMessageEvent : CartridgeMessageEvent
 {
     public readonly NewsReaderUiAction Action;
 
-    public NewsReaderUiMessageEvent(NewsReaderUiAction action)
+    public readonly Guid ArticleId; // Pirate
+
+    public NewsReaderUiMessageEvent(NewsReaderUiAction action, Guid articleId)
     {
+        ArticleId = articleId;
         Action = action;
     }
 }
@@ -20,5 +23,9 @@ public enum NewsReaderUiAction
 {
     Next,
     Prev,
-    NotificationSwitch
+    NotificationSwitch,
+    // Pirate
+    Like,
+    Dislike,
+    ViewPhoto,
 }
