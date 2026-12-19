@@ -11,9 +11,9 @@ using Content.Server._Pirate.ListeningPost.Components;
 using Content.Server._Pirate.ListeningPost.Systems;
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
+using Content.Server.Decals;
 using Content.Server.StationEvents.Components;
 using Content.Shared._Pirate.CrewChoice;
-using Content.Shared.Decals;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
@@ -22,6 +22,7 @@ using Content.Shared.Roles;
 using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate.CrewChoice;
 
@@ -78,7 +79,8 @@ public sealed class OutpostEnrollmentTest
             Assert.That(system.LoadOutpost(enrollment, center));
             var grid = enrollment.Grid!.Value;
             var position = transform.GetMapCoordinates(grid);
-            var decals = em.System<SharedDecalSystem>().GetDecalsInRange(grid, Vector2.Zero, 32f);
+            // GetDecalsInRange only searches the origin chunk. Both markings are in negative X chunks.
+            var decals = em.System<DecalSystem>().GetDecalsIntersecting(grid, new Box2(-32, -32, 32, 32));
             Assert.That(decals.Any(d => d.Decal.Id == "syndlogo1"));
             Assert.That(decals.Any(d => d.Decal.Id == "Delivery"));
             Assert.That(position.MapId, Is.EqualTo(center.MapId));
