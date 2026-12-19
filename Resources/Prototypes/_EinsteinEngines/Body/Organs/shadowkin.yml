@@ -56,6 +56,7 @@
 - type: entity
   id: OrganShadowkinCore
   parent: OrganHumanLungs
+  name: shadowkin core # Pirate
   description: "What is this thing?"
   components:
   - type: Sprite
