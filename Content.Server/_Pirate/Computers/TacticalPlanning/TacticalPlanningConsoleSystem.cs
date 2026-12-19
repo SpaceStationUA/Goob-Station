@@ -149,16 +149,8 @@ public sealed partial class TacticalPlanningConsoleSystem : EntitySystem
             return;
 
         // Reject requests for any grid outside the console's target Z-network.
-        var grid = root;
-        if (args.Grid is { } requested)
-        {
-            grid = GetEntity(requested);
-            if (grid != root && (!TryComp<CEZLinkedGridComponent>(root, out var linked)
-                || !linked.PeerGrids.ContainsValue(grid)))
-                return;
-        }
-
-        if (!HasComp<MapGridComponent>(grid))
+        var grid = args.Grid is { } requested ? GetEntity(requested) : root;
+        if (!IsCurrentDeck(root, grid))
             return;
 
         var now = _timing.CurTime;
@@ -167,7 +159,7 @@ public sealed partial class TacticalPlanningConsoleSystem : EntitySystem
         component.LastSnapshot[actor] = now;
 
         if (!component.Decks.TryGetValue(grid, out var deck))
-            component.Decks[grid] = deck = new TacticalPlanDeck();
+            component.Decks[grid] = deck = new TacticalPlanDeck(grid);
         component.Watching[actor] = deck;
         var color = component.PlayerColors[actor];
 
@@ -198,13 +190,33 @@ public sealed partial class TacticalPlanningConsoleSystem : EntitySystem
                 IsFull(component, deck), HasComp<NukeopsStationMapComponent>(uid), IconsUnlocked(uid)), actor);
     }
 
+    private bool IsCurrentDeck(EntityUid root, EntityUid grid)
+        => HasComp<MapGridComponent>(grid) && (grid == root
+            || TryComp<CEZLinkedGridComponent>(root, out var linked) && linked.PeerGrids.ContainsValue(grid));
+
+    private TacticalPlanDeck? GetWatchedDeck(EntityUid uid, TacticalPlanningConsoleComponent component,
+        EntityUid actor, string token)
+    {
+        if (!component.Watching.TryGetValue(actor, out var deck) || deck.CacheToken != token)
+            return null;
+
+        // Consoles can move or lose a linked deck between the snapshot and an edit.
+        UpdateTarget((uid, component));
+        if (TryComp<StationMapComponent>(uid, out var map) && map.TargetGrid is { } root
+            && IsCurrentDeck(root, deck.Grid))
+            return deck;
+
+        component.Watching.Remove(actor);
+        return null;
+    }
+
     /// <summary>
     /// Only server-accepted ink becomes persistent or visible to other viewers; reject invalid and over-budget drawings first.
     /// </summary>
     private void OnAddAnnotation(EntityUid uid, TacticalPlanningConsoleComponent component, TacticalPlanAddAnnotationMessage args)
     {
         if (args.Actor is not { Valid: true } actor || !TryRegisterViewer(uid, component, actor)
-            || !component.Watching.TryGetValue(actor, out var deck) || deck.CacheToken != args.Token)
+            || GetWatchedDeck(uid, component, actor, args.Token) is not { } deck)
             return;
 
         // Picker movement stays client-side; validate and save its color only with an accepted drawing.
@@ -244,7 +256,7 @@ public sealed partial class TacticalPlanningConsoleSystem : EntitySystem
     private void OnEraseAnnotation(EntityUid uid, TacticalPlanningConsoleComponent component, TacticalPlanEraseAnnotationMessage args)
     {
         if (args.Actor is not { Valid: true } actor || !TryRegisterViewer(uid, component, actor)
-            || !component.Watching.TryGetValue(actor, out var deck) || deck.CacheToken != args.Token)
+            || GetWatchedDeck(uid, component, actor, args.Token) is not { } deck)
             return;
 
         var index = deck.Annotations.FindIndex(annotation => annotation.Id == args.Id);
@@ -263,7 +275,7 @@ public sealed partial class TacticalPlanningConsoleSystem : EntitySystem
     private void OnReset(EntityUid uid, TacticalPlanningConsoleComponent component, TacticalPlanResetMessage args)
     {
         if (args.Actor is not { Valid: true } actor || !TryRegisterViewer(uid, component, actor)
-            || !component.Watching.TryGetValue(actor, out var deck) || deck.CacheToken != args.Token
+            || GetWatchedDeck(uid, component, actor, args.Token) is not { } deck
             || !IsFull(component, deck))
             return;
 

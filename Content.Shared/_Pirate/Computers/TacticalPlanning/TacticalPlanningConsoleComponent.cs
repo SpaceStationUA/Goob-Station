@@ -32,8 +32,9 @@ public sealed partial class TacticalPlanningConsoleComponent : Component
     public TimeSpan LastBudgetUpdate;
 }
 
-public sealed class TacticalPlanDeck
+public sealed class TacticalPlanDeck(EntityUid grid)
 {
+    public readonly EntityUid Grid = grid;
     public readonly List<TacticalPlanAnnotation> Annotations = new();
     // A new token invalidates client caches after a round/server change, even if an entity
     // receives the same network ID. Limits and bookkeeping are per console, not global.

@@ -4,6 +4,7 @@
 using System.Numerics;
 using CancellationTokenSource = System.Threading.CancellationTokenSource;
 using Content.Shared._Pirate.Computers.TacticalPlanning;
+using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Shared.Pinpointer;
 using Robust.Client.UserInterface;
 using Robust.Shared.Map;
@@ -172,7 +173,17 @@ public sealed class TacticalPlanningConsoleBoundUserInterface : BoundUserInterfa
             gridUid = map.TargetGrid;
 
         if (_mapInitialized && gridUid == _displayedGrid)
-            return;
+        {
+            if (_selectedGrid is not { } selected || gridUid is not { } root)
+                return;
+
+            var grid = EntMan.GetEntity(selected);
+            if (grid == root || EntMan.TryGetComponent<CEZLinkedGridComponent>(root, out var linked)
+                && linked.PeerGrids.ContainsValue(grid))
+                return;
+
+            // A detached deck cannot be selected any longer. Go back to the console's current grid.
+        }
 
         _mapInitialized = true;
         _displayedGrid = gridUid;

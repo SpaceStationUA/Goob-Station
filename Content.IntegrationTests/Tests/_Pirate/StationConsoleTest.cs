@@ -7,6 +7,7 @@ using Content.Shared.Access.Components;
 using Robust.Shared.Maths;
 using Content.Shared._Pirate.Computers.TacticalPlanning;
 using Content.Shared._Pirate.Service;
+using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Shared.Pinpointer;
 using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
@@ -21,6 +22,7 @@ public sealed class StationConsoleTest
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var map = await pair.CreateTestMap();
+        var peer = await pair.CreateTestMap();
         var server = pair.Server;
         await server.WaitAssertion(() =>
         {
@@ -50,15 +52,25 @@ public sealed class StationConsoleTest
             // A client cannot select a foreign grid, nor can a stale request move a drawing to another deck.
             Request(em.GetNetEntity(station));
             Assert.That(regularPlans.Decks, Is.Empty);
-            Request(null);
-            Assert.That(regularPlans.Decks, Contains.Key(map.Grid.Owner));
-            var deck = regularPlans.Decks[map.Grid.Owner];
             void Dot(string token) => em.EventBus.RaiseLocalEvent(regular,
                 new TacticalPlanAddAnnotationMessage(token, TacticalPlanAnnotationKind.Dot, [Vector2.One], Color.Red)
                 {
                     Actor = user,
                     UiKey = key,
                 });
+            var links = em.EnsureComponent<CEZLinkedGridComponent>(map.Grid.Owner);
+            links.PeerGrids[1] = peer.Grid.Owner;
+            Request(em.GetNetEntity(peer.Grid.Owner));
+            var otherDeck = regularPlans.Decks[peer.Grid.Owner];
+            links.PeerGrids.Clear();
+            Dot(otherDeck.CacheToken);
+            Assert.That(otherDeck.Annotations, Is.Empty, "An unlinked grid must stop accepting edits immediately");
+            Assert.That(regularPlans.Watching.ContainsKey(user), Is.False);
+            ui.CloseUi(regular, key, user);
+            ui.OpenUi(regular, key, user);
+            Request(null);
+            Assert.That(regularPlans.Decks, Contains.Key(map.Grid.Owner));
+            var deck = regularPlans.Decks[map.Grid.Owner];
             Dot("stale-deck-token");
             Assert.That(deck.Annotations, Is.Empty);
             Dot(deck.CacheToken);
