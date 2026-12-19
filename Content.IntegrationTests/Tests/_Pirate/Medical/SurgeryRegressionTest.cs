@@ -17,6 +17,7 @@ using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage.Components;
+using Content.Shared.Movement.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -25,6 +26,41 @@ namespace Content.IntegrationTests.Tests._Pirate.Medical;
 [TestFixture]
 public sealed class SurgeryRegressionTest
 {
+    [TestCase(BodyPartType.Leg)]
+    [TestCase(BodyPartType.Foot)]
+    public async Task MovementReflectsBoneDamageAndHealingImmediately(BodyPartType partType)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var human = entities.SpawnEntity("MobHuman", MapCoordinates.Nullspace);
+            var body = server.System<SharedBodySystem>();
+            var trauma = server.System<TraumaSystem>();
+            var part = body.GetBodyChildrenOfType(human, partType, symmetry: BodyPartSymmetry.Left).Single().Id;
+            var bone = entities.GetComponent<WoundableComponent>(part).Bone.ContainedEntities.Single();
+            var integrity = entities.GetComponent<BoneComponent>(bone).IntegrityCap;
+            var movement = entities.GetComponent<MovementSpeedModifierComponent>(human);
+            var walk = movement.BaseWalkSpeed;
+            var sprint = movement.BaseSprintSpeed;
+
+            Assert.That(trauma.ApplyDamageToBone(bone, integrity), Is.True);
+            Assert.That(movement.BaseWalkSpeed, Is.LessThan(walk));
+            Assert.That(movement.BaseSprintSpeed, Is.LessThan(sprint));
+            Assert.That(trauma.ApplyDamageToBone(bone, -integrity), Is.True);
+            Assert.That(movement.BaseWalkSpeed, Is.EqualTo(walk).Within(0.001f));
+            Assert.That(movement.BaseSprintSpeed, Is.EqualTo(sprint).Within(0.001f));
+
+            Assert.That(trauma.SetBoneIntegrity(bone, FixedPoint2.Zero), Is.True);
+            Assert.That(movement.BaseWalkSpeed, Is.LessThan(walk));
+            Assert.That(trauma.SetBoneIntegrity(bone, integrity), Is.True);
+            Assert.That(movement.BaseWalkSpeed, Is.EqualTo(walk).Within(0.001f));
+            entities.DeleteEntity(human);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task OpenIncisionRemainsCompleteWithoutTemporaryPain()
     {
