@@ -106,7 +106,7 @@ public sealed partial class AdminLogLabel
         }
 
         _choices = new Popup();
-        var scroll = new ScrollContainer { MaxHeight = 360, MaxWidth = 540 };
+        var scroll = new ScrollContainer { MaxHeight = 360, MaxWidth = 540, ReturnMeasure = true };
         scroll.AddChild(list);
         _choices.AddChild(scroll);
         _choices.OpenAtMouse();

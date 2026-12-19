@@ -403,9 +403,10 @@ namespace Content.Client.Paper.UI
         {
             #region Pirate: paper drawings
             // Paper and paint states can arrive separately. Paint deltas modify the image in place.
-            if (_paperEntity != null && _timing.CurTime >= _nextDrawingProbe)
+            // Use the UI clock so seeking backwards cannot stall a pending drawing update.
+            if (_paperEntity != null && _timing.RealTime >= _nextDrawingProbe)
             {
-                _nextDrawingProbe = _timing.CurTime + TimeSpan.FromMilliseconds(250);
+                _nextDrawingProbe = _timing.RealTime + TimeSpan.FromMilliseconds(250);
                 UpdateDrawingPreview();
             }
             #endregion

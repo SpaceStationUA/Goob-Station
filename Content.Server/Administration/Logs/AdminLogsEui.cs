@@ -35,6 +35,7 @@ public sealed class AdminLogsEui : BaseEui
     private int _roundLogs;
     private CancellationTokenSource _logSendCancellation = new();
     private LogFilter _filter;
+    private LogFilter? _readingPage; // Pirate: prevent concurrent requests for the same page.
 
     private readonly DefaultObjectPool<List<SharedAdminLog>> _adminLogListPool =
         new(new ListPolicy<SharedAdminLog>());
@@ -156,7 +157,7 @@ public sealed class AdminLogsEui : BaseEui
                 SendLogs(true, filter);
                 break;
             }
-            case NextLogsRequest when !_isLoading && _filter.Round != null:
+            case NextLogsRequest when !_isLoading && _filter.Round != null && _readingPage != _filter:
             {
                 _sawmill.Info($"Admin log next batch request from admin with id {Player.UserId.UserId} and name {Player.Name}");
 
@@ -183,14 +184,21 @@ public sealed class AdminLogsEui : BaseEui
 
         // Pirate: changing filters or closing the EUI cancels the pending database read.
         List<SharedAdminLog> logs;
+        _readingPage = filter;
         try
         {
-            logs = await Task.Run(async () => await _adminLogs.All(filter, _adminLogListPool.Get),
+            logs = await Task.Run(() => _adminLogs.All(filter, _adminLogListPool.Get),
                 filter.CancellationToken);
         }
         catch (OperationCanceledException) when (filter.CancellationToken.IsCancellationRequested)
         {
             return;
+        }
+        finally
+        {
+            // A cancelled search may finish after its replacement has already started.
+            if (_readingPage == filter)
+                _readingPage = null;
         }
 
         if (filter.CancellationToken.IsCancellationRequested)
@@ -249,15 +257,10 @@ public sealed class AdminLogsEui : BaseEui
         if (cancellationToken.IsCancellationRequested)
             return;
 
-        var players = (await round).Players
-            .ToDictionary(player => player.UserId, player => player.LastSeenUserName);
-
+        // Pirate: populate the existing lookup directly on each refresh.
         _players.Clear();
-
-        foreach (var (id, name) in players)
-        {
-            _players.Add(id, name);
-        }
+        foreach (var player in (await round).Players)
+            _players.Add(player.UserId, player.LastSeenUserName);
 
         _roundLogs = await count;
 

@@ -68,6 +68,7 @@ public sealed class AdminLogsEui : BaseEui
 
     private void RequestLogs()
     {
+        LogsControl.NextButton.Disabled = true; // Pirate: no next page until the new first page arrives.
         var request = new LogsRequest(
             LogsControl.SelectedRoundId,
             LogsControl.Search,
