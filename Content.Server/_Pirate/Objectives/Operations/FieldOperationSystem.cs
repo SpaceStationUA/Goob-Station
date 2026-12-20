@@ -65,6 +65,7 @@ public sealed partial class FieldOperationSystem : EntitySystem
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly ContractObjectiveSystem _contracts = default!;
+    [Dependency] private readonly ReputationSystem _reputation = default!;
 
     public override void Initialize()
     {
@@ -196,9 +197,14 @@ public sealed partial class FieldOperationSystem : EntitySystem
 
         ent.Comp.NextCredit = _timing.CurTime + TimeSpan.FromMinutes(1);
         ent.Comp.Broadcasts++;
-        _popup.PopupEntity(Loc.GetString("pirate-contract-disc-progress", ("count", ent.Comp.Broadcasts)), args.Player);
         if (ent.Comp.Broadcasts == 3)
+        {
             _code.SetCompleted(job.Owner);
+            // The presenter may be someone else. Settle the original agent's exact contract.
+            _reputation.TryCompleteContractForObjective(job.Comp.Agent, job.Owner);
+        }
+
+        _popup.PopupEntity(Loc.GetString("pirate-contract-disc-progress", ("count", ent.Comp.Broadcasts)), args.Player);
     }
 
     private void OnExamineDisc(Entity<ContractAdvertComponent> ent, ref ExaminedEvent args)
