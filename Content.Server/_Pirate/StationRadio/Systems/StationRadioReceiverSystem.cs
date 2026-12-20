@@ -35,6 +35,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
 
         ent.Comp.Tracks = serverComp.MusicMuted ? new Dictionary<NetEntity, StationRadioTrack>() : GetNetTracks(serverComp);
         ent.Comp.Live = GetLiveTrack(serverComp);
+        ent.Comp.StudioStream = serverComp.StudioStream;
         ent.Comp.Interference = serverComp.Interference;
         Dirty(ent);
         _nextProjectionScan = 0f;
@@ -130,7 +131,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
             if (IsProjection(receiver) || !_zLevels.IsInCoverage(coverage, receiver, receiverXform))
                 continue;
 
-            SetTracks((receiver, receiverComp), tracks, interference, live);
+            SetTracks((receiver, receiverComp), tracks, interference, live, broadcasting ? server.Comp.StudioStream : 0);
         }
 
         var ev = new StationRadioTracksChangedEvent();
@@ -160,9 +161,9 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
     }
 
     private void SetTracks(Entity<StationRadioReceiverComponent> receiver, Dictionary<NetEntity, StationRadioTrack> tracks,
-        float interference, StationRadioLiveTrack? live = null)
+        float interference, StationRadioLiveTrack? live = null, uint studioStream = 0)
     {
-        if (receiver.Comp.Live == live && receiver.Comp.Tracks.Count == tracks.Count
+        if (receiver.Comp.StudioStream == studioStream && receiver.Comp.Live == live && receiver.Comp.Tracks.Count == tracks.Count
             && !tracks.Except(receiver.Comp.Tracks).Any()
             && MathHelper.CloseTo(receiver.Comp.Interference, interference))
             return;
@@ -171,6 +172,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
             _nextProjectionScan = 0f;
 
         receiver.Comp.Live = live;
+        receiver.Comp.StudioStream = studioStream;
         receiver.Comp.Interference = interference;
         receiver.Comp.Tracks = new Dictionary<NetEntity, StationRadioTrack>(tracks);
         Dirty(receiver);

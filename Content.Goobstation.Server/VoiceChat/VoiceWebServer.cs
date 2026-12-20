@@ -26,6 +26,7 @@ public sealed record VoiceWebEffectSelected(NetUserId User, VoiceEffect Effect) 
 
 public sealed class VoiceWebServer : IDisposable
 {
+    internal Func<string, RadioStudioFeed?>? ClaimStudio { get; init; } // Pirate
     public const WebSocketCloseStatus CloseInvalidToken = (WebSocketCloseStatus) 4001;
     public const WebSocketCloseStatus CloseReplaced = (WebSocketCloseStatus) 4002;
     public const WebSocketCloseStatus CloseShutdown = (WebSocketCloseStatus) 4003;
@@ -252,10 +253,33 @@ public sealed class VoiceWebServer : IDisposable
         }
 
         NetUserId? user;
+        RadioStudioFeed? studio;
         using (var authCts = CancellationTokenSource.CreateLinkedTokenSource(connection.Token))
         {
             authCts.CancelAfter(HandshakeTimeout);
-            user = await AuthenticateAsync(socket, buffer, authCts.Token);
+            (user, studio) = await AuthenticateAsync(socket, buffer, authCts.Token);
+        }
+
+        // Pirate: a studio connection never joins the voice session or voice event queue.
+        if (studio != null)
+        {
+            try
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(connection.Token, studio.Stopped);
+                await socket.SendAsync("{\"t\":\"ready\"}"u8.ToArray().AsMemory(), WebSocketMessageType.Text, true, linked.Token);
+                while (socket.State == WebSocketState.Open)
+                {
+                    var (type, count) = await ReceiveMessageAsync(socket, buffer, linked.Token);
+                    if (type != WebSocketMessageType.Binary || !studio.Push(buffer.AsSpan(0, count)))
+                        break;
+                }
+                await CloseQuietlyAsync(socket, WebSocketCloseStatus.NormalClosure, "Studio ended.");
+            }
+            finally
+            {
+                studio.Close();
+            }
+            return;
         }
 
         if (user == null)
@@ -296,28 +320,33 @@ public sealed class VoiceWebServer : IDisposable
         }
     }
 
-    private async Task<NetUserId?> AuthenticateAsync(WebSocket socket, byte[] buffer, CancellationToken ct)
+    private async Task<(NetUserId?, RadioStudioFeed?)> AuthenticateAsync(WebSocket socket, byte[] buffer, CancellationToken ct)
     {
         var (type, count) = await ReceiveMessageAsync(socket, buffer, ct);
         if (type != WebSocketMessageType.Text)
-            return null;
+            return default;
 
         try
         {
             using var doc = JsonDocument.Parse(buffer.AsMemory(0, count));
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
-                !root.TryGetProperty("t", out var kind) || kind.GetString() != "auth" ||
-                !root.TryGetProperty("token", out var token) || token.GetString() is not { } tokenString)
+                !root.TryGetProperty("t", out var kind) || kind.ValueKind != JsonValueKind.String ||
+                !root.TryGetProperty("token", out var token) || token.ValueKind != JsonValueKind.String)
             {
-                return null;
+                return default;
             }
 
-            return _validateToken(tokenString);
+            return kind.GetString() switch
+            {
+                "auth" => (_validateToken(token.GetString()!), null),
+                "studio" => (null, ClaimStudio?.Invoke(token.GetString()!)), // Pirate
+                _ => default,
+            };
         }
         catch (JsonException)
         {
-            return null;
+            return default;
         }
     }
 

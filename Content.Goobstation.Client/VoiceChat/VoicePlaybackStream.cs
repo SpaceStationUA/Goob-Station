@@ -17,17 +17,18 @@ public readonly record struct VoicePlaybackParams(
 
 public sealed class VoicePlaybackStream : IDisposable
 {
-    private const int SampleRate = VoiceCodec.SampleRate;
-    private const int FrameSamples = VoiceCodec.FrameSamples;
-    private const int RampSamples = SampleRate * 5 / 1000;
-    private const int HoldSamples = SampleRate * 45 / 1000;
-    private const int OverlapSamples = HoldSamples + RampSamples;
-    private const int LinkableSamples = OverlapSamples + RampSamples;
+    // Pirate: the radio studio uses the same 20 ms playback queue at twice the voice sample rate.
+    private int SampleRate { get; }
+    private int FrameSamples => SampleRate / 50;
+    private int RampSamples => SampleRate * 5 / 1000;
+    private int HoldSamples => SampleRate * 45 / 1000;
+    private int OverlapSamples => HoldSamples + RampSamples;
+    private int LinkableSamples => OverlapSamples + RampSamples;
     private const int GapFadeSamples = 64;
-    private const int StartSamples = SampleRate * 80 / 1000;
-    private const int TargetSamples = SampleRate * 120 / 1000;
-    private const int MaxLatencySamples = SampleRate * 250 / 1000;
-    private const int MaxBufferedSamples = SampleRate * 5;
+    private int StartSamples => SampleRate * 80 / 1000;
+    private int TargetSamples => SampleRate * 120 / 1000;
+    private int MaxLatencySamples => SampleRate * 250 / 1000;
+    private int MaxBufferedSamples => SampleRate * 5;
     private const int ConcealAfterFrames = 3;
     private const int MaxSequenceJump = 50;
 
@@ -49,8 +50,8 @@ public sealed class VoicePlaybackStream : IDisposable
     private readonly Dictionary<ushort, VoiceContributorState> _contributors = new();
     private readonly List<ushort> _expiredContributors = new();
 
-    private short[] _pcm = new short[SampleRate];
-    private short[] _chunkBuffer = new short[SampleRate];
+    private short[] _pcm;
+    private short[] _chunkBuffer;
     private long _pcmStart;
     private int _pcmLength;
     private long _scheduledUntil;
@@ -82,9 +83,12 @@ public sealed class VoicePlaybackStream : IDisposable
 
     public bool IsMix => _contributors.Count > 0;
 
-    public VoicePlaybackStream(IAudioManager audioManager)
+    public VoicePlaybackStream(IAudioManager audioManager, int sampleRate = VoiceCodec.SampleRate)
     {
         _audioManager = audioManager;
+        SampleRate = sampleRate;
+        _pcm = new short[sampleRate];
+        _chunkBuffer = new short[sampleRate];
     }
 
     private long PcmEnd => _pcmStart + _pcmLength;
@@ -219,7 +223,7 @@ public sealed class VoicePlaybackStream : IDisposable
         var position = _current.Start + (long) MathF.Round(_current.Source.PlaybackPosition * SampleRate);
         var contentStart = _current.End - OverlapSamples;
         var offset = position - contentStart;
-        if (offset is < 0 or >= HoldSamples)
+        if (offset < 0 || offset >= HoldSamples)
             return;
 
         var ahead = PcmEnd - position;
@@ -296,7 +300,7 @@ public sealed class VoicePlaybackStream : IDisposable
         return new Chunk(stream, source, start, end, length >= LinkableSamples);
     }
 
-    private static float HeadGain(int index, bool hold)
+    private float HeadGain(int index, bool hold)
     {
         if (hold)
         {
@@ -309,7 +313,7 @@ public sealed class VoicePlaybackStream : IDisposable
         return index < RampSamples ? (index + 0.5f) / RampSamples : 1f;
     }
 
-    private static float TailGain(int index, int length)
+    private float TailGain(int index, int length)
     {
         var fromEnd = index - (length - RampSamples);
         return fromEnd < 0 ? 1f : 1f - (fromEnd + 0.5f) / RampSamples;
@@ -388,7 +392,8 @@ public sealed class VoicePlaybackStream : IDisposable
             _fadeInNext = false;
         }
 
-        _meter.Analyze(_pcm, _pcmLength, FrameSamples, PcmEnd);
+        if (SampleRate == VoiceCodec.SampleRate) // Pirate: no speech meter for station music.
+            _meter.Analyze(_pcm, _pcmLength, FrameSamples, PcmEnd);
         _pcmLength += FrameSamples;
         _lastFrame = frame;
     }

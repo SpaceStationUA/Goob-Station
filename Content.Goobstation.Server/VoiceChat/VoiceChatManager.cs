@@ -13,6 +13,7 @@ using Content.Server.Players.JobWhitelist;
 using Content.Shared.Roles;
 using Content.Goobstation.Common.CCVar;
 using Content.Goobstation.Shared.VoiceChat;
+using Content.Shared._Pirate.StationRadio; // Pirate
 using Robust.Shared.Prototypes;
 using Robust.Server.Player;
 using Robust.Shared.Asynchronous;
@@ -70,6 +71,7 @@ public sealed partial class VoiceChatManager
         _sawmill = _logManager.GetSawmill("voice");
 
         _net.RegisterNetMessage<MsgVoiceFrame>();
+        _net.RegisterNetMessage<MsgRadioStudioFrame>(accept: NetMessageAccept.Client); // Pirate
         _net.RegisterNetMessage<MsgVoiceLink>();
         _net.RegisterNetMessage<MsgVoiceLinkRequest>(OnLinkRequest);
         _net.RegisterNetMessage<MsgVoiceSettings>(OnSettings);
@@ -85,6 +87,7 @@ public sealed partial class VoiceChatManager
         _admins.OnPermsChanged += OnAdminPermsChanged;
 
         LoadWebFiles();
+        LoadStudioFiles(); // Pirate
         _statusHost.AddHandler(HandleHttpRequestAsync);
 
         _cfg.OnValueChanged(GoobCVars.VoiceChatWebSocketUrl, url => _webSocketUrl = url.Trim(), true);
@@ -244,7 +247,7 @@ public sealed partial class VoiceChatManager
     private void OnEnabledChanged(bool enabled)
     {
         _enabled = enabled;
-        if (enabled)
+        if (enabled || !_studios.IsEmpty) // Pirate: keep the shared endpoint alive during a studio broadcast.
             StartServer();
         else
             StopServer();
@@ -254,7 +257,7 @@ public sealed partial class VoiceChatManager
 
     private void RestartServer()
     {
-        if (!_enabled)
+        if (!_enabled && _studios.IsEmpty) // Pirate
             return;
 
         StopServer();
@@ -275,7 +278,7 @@ public sealed partial class VoiceChatManager
 
         try
         {
-            var server = new VoiceWebServer(endpoint, ValidateToken, _sawmill);
+            var server = new VoiceWebServer(endpoint, ValidateToken, _sawmill) { ClaimStudio = ClaimStudio }; // Pirate
             server.Start();
             _server = server;
             ApplyLimits();
@@ -309,6 +312,9 @@ public sealed partial class VoiceChatManager
 
     private void StopServer()
     {
+        foreach (var studio in _studios.Values) // Pirate
+            studio.Close();
+        _studios.Clear();
         _server?.Dispose();
         _server = null;
     }
@@ -526,6 +532,10 @@ public sealed partial class VoiceChatManager
             await context.RespondErrorAsync(HttpStatusCode.MethodNotAllowed);
             return true;
         }
+
+        // Pirate: the station studio has its own authorization and needs no voice account.
+        if (path.StartsWith(StudioPath, StringComparison.Ordinal))
+            return await ServeStudioAsync(context, path[StudioPath.Length..]);
 
         if (!_enabled)
         {

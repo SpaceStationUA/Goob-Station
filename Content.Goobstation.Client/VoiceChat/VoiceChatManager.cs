@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Content.Goobstation.Common.CCVar;
 using Content.Goobstation.Shared.VoiceChat;
+using Content.Shared._Pirate.StationRadio; // Pirate
 using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
 using Robust.Shared.Network;
@@ -38,6 +39,7 @@ public sealed partial class VoiceChatManager
     public bool Deafened { get; private set; }
 
     public string? PageUrl { get; private set; }
+    public event Action<MsgRadioStudioFrame>? StudioFrame; // Pirate: independent of voice access.
 
     public string? LinkCode { get; private set; }
 
@@ -57,6 +59,7 @@ public sealed partial class VoiceChatManager
         _net.RegisterNetMessage<MsgVoiceSelf>(message => SelfReceived?.Invoke(message));
         _net.RegisterNetMessage<MsgVoicePushToTalk>();
         _net.RegisterNetMessage<MsgVoiceMicMute>();
+        _net.RegisterNetMessage<MsgRadioStudioFrame>(frame => StudioFrame?.Invoke(frame), NetMessageAccept.Client); // Pirate
 
         _net.Connected += OnConnected;
         _cfg.OnValueChanged(GoobCVars.VoiceChatHearSelf, OnHearSelfChanged);
