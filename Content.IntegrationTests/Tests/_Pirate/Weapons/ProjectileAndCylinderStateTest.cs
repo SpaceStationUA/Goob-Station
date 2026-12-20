@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
 using Content.Shared._Trauma.Projectiles;
+using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
@@ -48,6 +55,60 @@ public sealed class ProjectileAndCylinderStateTest
             Assert.That(ReadShooter().Shooter, Is.EqualTo(NetEntity.Invalid));
             Assert.That(ReadProjectile().IgnoredEntities, Does.Contain(sourceNet));
             em.DeleteEntity(bullet);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task HitAfterShooterDeletionStillDamagesTheTarget()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var target = em.SpawnEntity("MobHuman", map.GridCoords);
+            var chest = server.System<SharedBodySystem>().GetBodyChildrenOfType(target, BodyPartType.Chest).Single().Id;
+            var damage = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Slash"), 5);
+            var shooter = em.Spawn(null, MapCoordinates.Nullspace);
+            em.DeleteEntity(shooter);
+
+            server.System<DamageableSystem>().ChangeDamage(chest, damage, ignoreResistances: true, origin: shooter, canMiss: false);
+            Assert.That(em.GetComponent<DamageableComponent>(target).TotalDamage.Float(), Is.Positive);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PiercingHookOnlyRemainsEmbeddedInItsLastTarget()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var hook = em.SpawnEntity("ChainSickle", map.GridCoords);
+            var first = em.SpawnEntity(null, map.GridCoords);
+            var second = em.SpawnEntity(null, map.GridCoords);
+            void Hit(EntityUid target)
+            {
+                var hit = new ProjectileHitEvent(new DamageSpecifier(), target);
+                em.EventBus.RaiseLocalEvent(hook, ref hit);
+            }
+
+            Hit(first);
+            var oldContainer = em.GetComponent<EmbeddedContainerComponent>(first);
+            Assert.That(oldContainer.EmbeddedObjects, Does.Contain(hook));
+            Hit(second);
+            Hit(second);
+            var current = em.GetComponent<EmbeddedContainerComponent>(second);
+            Assert.That(oldContainer.EmbeddedObjects, Is.Empty);
+            Assert.That(current.EmbeddedObjects, Is.EquivalentTo(new[] { hook }));
+            Assert.That(em.GetComponent<EmbeddableProjectileComponent>(hook).EmbeddedIntoUid, Is.EqualTo(second));
+            em.DeleteEntity(hook);
+            Assert.That(current.EmbeddedObjects, Is.Empty);
         });
         await pair.CleanReturnAsync();
     }
