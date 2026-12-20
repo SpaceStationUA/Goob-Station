@@ -392,7 +392,7 @@ public abstract partial class SharedDoorSystem : EntitySystem
 
         SetCollidable(uid, false, door);
         door.Partial = true;
-        door.NextStateChange = GameTiming.CurTime + door.CloseTimeTwo;
+        door.NextStateChange = GameTiming.CurTime + door.OpenTimeTwo; // Pirate: opening and closing can have different durations.
         _activeDoors.Add((uid, door));
         Dirty(uid, door);
 
