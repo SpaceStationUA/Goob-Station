@@ -18,18 +18,13 @@ public sealed partial class ObraDinnBodySystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<ObraDinnBodyComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ObraDinnBodyComponent, MobStateChangedEvent>(OnDeath);
-    }
-
-    private void OnStartup(Entity<ObraDinnBodyComponent> ent, ref ComponentStartup args)
-    {
-        ent.Comp.Location = Transform(ent.Owner).Coordinates;
     }
 
     private void OnDeath(Entity<ObraDinnBodyComponent> ent, ref MobStateChangedEvent args)
     {
         ent.Comp.Witnesses.Clear();
+        ent.Comp.Location = null; // Pirate: only a death scene has a location.
         ent.Comp.Map = null;
 
         Dirty(ent);
@@ -37,10 +32,11 @@ public sealed partial class ObraDinnBodySystem : EntitySystem
         if (args.NewMobState != MobState.Dead || TerminatingOrDeleted(ent))
             return;
 
-        ent.Comp.Location = Transform(ent.Owner).Coordinates;
-        ent.Comp.Map = Transform(ent.Owner).MapID;
+        var xform = Transform(ent.Owner);
+        ent.Comp.Location = GetNetCoordinates(xform.Coordinates);
+        ent.Comp.Map = xform.MapID;
 
-        var list = _lookup.GetEntitiesInRange(ent.Comp.Location.Value, ent.Comp.WitnessRange);
+        var list = _lookup.GetEntitiesInRange(xform.Coordinates, ent.Comp.WitnessRange);
 
         foreach (var possibleWitness in list)
         {

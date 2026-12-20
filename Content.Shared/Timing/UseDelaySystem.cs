@@ -17,10 +17,28 @@ public sealed class UseDelaySystem : EntitySystem
     {
         base.Initialize();
 
+        SubscribeLocalEvent<UseDelayComponent, ComponentInit>(OnInit); // Pirate
         SubscribeLocalEvent<UseDelayComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<UseDelayComponent, EntityUnpausedEvent>(OnUnpaused);
         SubscribeLocalEvent<UseDelayComponent, ComponentGetState>(OnDelayGetState);
         SubscribeLocalEvent<UseDelayComponent, ComponentHandleState>(OnDelayHandleState);
+    }
+
+    // Pirate: old grids saved absolute times, sometimes hours ahead of the loading round.
+    private void OnInit(Entity<UseDelayComponent> ent, ref ComponentInit args)
+    {
+        if (_gameTiming.ApplyingState)
+            return;
+
+        var now = _gameTiming.CurTime;
+        foreach (var delay in ent.Comp.Delays.Values)
+        {
+            if (delay.StartTime <= now && (delay.EndTime <= now || delay.EndTime - now <= delay.Length))
+                continue;
+
+            delay.StartTime = TimeSpan.Zero;
+            delay.EndTime = TimeSpan.Zero;
+        }
     }
 
     private void OnDelayHandleState(Entity<UseDelayComponent> ent, ref ComponentHandleState args)

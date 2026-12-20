@@ -31,8 +31,9 @@ public sealed partial class ObraDinnClockComponent : Component
     /// </summary>
     [DataField]
     public List<ObraDinnWitness> Witnesses = new List<ObraDinnWitness>();
-    [DataField,AutoNetworkedField]
-    public EntityCoordinates? Location = null;
-    [DataField,AutoNetworkedField]
+    // Pirate: the scene can outlive its grid. Keep the network ID for this round only.
+    [AutoNetworkedField]
+    public NetCoordinates? Location = null;
+    [AutoNetworkedField]
     public MapId? Map = null;
 }

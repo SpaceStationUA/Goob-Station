@@ -2,6 +2,7 @@
 
 using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom; // Pirate
 
 namespace Content.Shared.Timing;
 
@@ -41,9 +42,10 @@ public sealed partial class UseDelayInfo
 {
     [DataField]
     public TimeSpan Length { get; set; }
-    [DataField]
+    // Pirate: saved items must keep the remaining delay relative to the new round.
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     public TimeSpan StartTime { get; set; }
-    [DataField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     public TimeSpan EndTime { get; set; }
 
     public UseDelayInfo(TimeSpan length, TimeSpan startTime = default, TimeSpan endTime = default)
