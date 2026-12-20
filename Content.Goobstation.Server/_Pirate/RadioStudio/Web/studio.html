@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Радіостудія · Pirate FM</title>
+  <link rel="stylesheet" href="studio.css">
+  <script type="application/json" id="config">/*STUDIO_CONFIG*/</script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 16v8m8-14v20m8-26v32m8-26v20m8-14v8"/>
+        </svg>
+        Pirate <b>FM</b>
+      </div>
+      <span id="status" role="status">Підключення…</span>
+      <button id="end" disabled>Завершити ефір</button>
+    </header>
+    <div class="notice" id="notice" role="alert" hidden></div>
+    <div class="desk">
+      <section class="deck">
+        <div class="title"><h1>Радіостудія</h1><span id="air">Поза ефіром</span></div>
+        <div class="display">
+          <span class="kicker" id="position">Програвач</span>
+          <h2 id="track" dir="auto">Додайте музику до черги</h2>
+          <div class="seek"><time id="elapsed">0:00</time>
+            <input type="range" id="seek" min="0" step="0.1" max="1" value="0" disabled aria-label="Позиція у треку">
+            <time id="duration">0:00</time></div>
+        </div>
+        <div class="transport">
+          <button id="prev" aria-label="Попередній трек" title="Попередній трек" disabled>
+            <svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4 8 12l12 8z"/></svg>
+          </button>
+          <button id="play" class="primary" disabled>
+            <svg viewBox="0 0 24 24"><path id="playIcon" d="M6 3v18l15-9z"/></svg>
+            <span id="playLabel">В ефір</span>
+          </button>
+          <button id="next" aria-label="Наступний трек" title="Наступний трек" disabled>
+            <svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4l12 8-12 8z"/></svg>
+          </button>
+        </div>
+        <div class="strip music">
+          <label for="music">Музика</label><output id="musicLevel">75%</output>
+          <div class="meter"><i id="musicMeter"></i></div>
+          <input id="music" type="range" min="0" max="100" value="75">
+          <label class="check"><input type="checkbox" id="monitor" checked> Чути музику в навушниках</label>
+        </div>
+        <div class="strip mic">
+          <label for="mic">Мікрофон</label><output id="micLevel">90%</output>
+          <div class="meter"><i id="micMeter"></i></div>
+          <input id="mic" type="range" min="0" max="100" value="90">
+          <button id="talk" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+            <span id="micLabel">Увімкнути мікрофон</span>
+          </button>
+          <p>Коли ви говорите, музика стихає. Мікрофон працює і під час паузи.</p>
+        </div>
+      </section>
+      <section class="queue" id="queue">
+        <div class="title"><h2>Черга ефіру</h2><span id="count">0</span></div>
+        <input type="file" accept=".mp3,.ogg,.wav,audio/mpeg,audio/ogg,audio/wav" multiple hidden id="files">
+        <button id="add" disabled>＋ Додати треки</button>
+        <p>Перетягніть сюди файли MP3, OGG або WAV.</p>
+        <ol id="list"></ol>
+        <div class="empty" id="empty">
+          <svg viewBox="0 0 112 112" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="56" cy="56" r="51"/><circle cx="56" cy="56" r="21"/><circle cx="56" cy="56" r="5"/>
+            <path d="M13 54a43 43 0 0 1 41-41M21 54a35 35 0 0 1 33-33m45 37a43 43 0 0 1-41 41m33-41a35 35 0 0 1-33 33"/>
+          </svg>
+          <strong>Черга порожня</strong>
+          <p>Можна почати ефір із розмови.</p>
+        </div>
+      </section>
+    </div>
+    <footer>Залишайтеся біля мікшера. Закриття вкладки завершує ефір. Файли залишаються на вашому пристрої.</footer>
+  </main>
+</body>
+</html>

@@ -38,6 +38,8 @@ public sealed class StationRadioMixerWindow : FancyWindow
     private readonly Label _interference;
     private readonly ChannelStrip _live;
     private readonly Button _connect = new();
+    private readonly Button _studio = new();
+    public event Action? OnOpenStudio;
     private readonly ChannelStrip _voice;
     public event Action<bool>? OnConnect;
 
@@ -90,6 +92,9 @@ public sealed class StationRadioMixerWindow : FancyWindow
         _live.Fader.OnReleased += f => OnFaderChanged?.Invoke(StationRadioMixerFader.Live, null, f.Value, true);
         _connect.ToolTip = Loc.GetString("pirate-radio-live-help");
         _connect.OnPressed += _ => OnConnect?.Invoke(!_live.Visible);
+        _studio.Text = Loc.GetString("radio-studio-open");
+        _studio.ToolTip = Loc.GetString("radio-studio-help");
+        _studio.OnPressed += _ => OnOpenStudio?.Invoke();
 
         _voice = new ChannelStrip(Loc.GetString("station-radio-mixer-voice"), _stripColor, false);
         _voice.Fader.OnValueChanged += f => OnFaderChanged?.Invoke(StationRadioMixerFader.Voice, null, f.Value, false);
@@ -162,6 +167,8 @@ public sealed class StationRadioMixerWindow : FancyWindow
 
         root.AddChild(_status);
         root.AddChild(info);
+        _studio.Margin = new Thickness(8, 4, 8, 0);
+        root.AddChild(_studio);
         root.AddChild(body);
         XamlChildren.Add(root);
     }
@@ -172,6 +179,7 @@ public sealed class StationRadioMixerWindow : FancyWindow
         _listeners.Text = state.Connected ? Loc.GetString("station-radio-mixer-listeners", ("count", state.Listeners)) : string.Empty;
         _interference.Visible = state.Connected && state.Interference > 0f;
         _connect.Disabled = !state.Connected;
+        _studio.Disabled = !state.Connected;
         _live.Visible = state.Instrument != null;
         _connect.Text = state.Instrument == null
             ? Loc.GetString("pirate-radio-live-connect")

@@ -6,6 +6,7 @@ public sealed partial class StationRadioServerComponent : Component
 {
     public StationRadioLiveTrack? Live;
     public float LiveGain = 1f;
+    public uint StudioStream;
 
     /// <summary>
     /// The tracks currently being broadcasted, keyed by the source playing them.

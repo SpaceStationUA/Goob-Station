@@ -23,6 +23,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
   <ItemGroup>
     <EmbeddedResource Include="VoiceChat\Web\**" LogicalName="VoiceChat.Web.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="_Pirate\RadioStudio\Web\**" LogicalName="RadioStudio.Web.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
