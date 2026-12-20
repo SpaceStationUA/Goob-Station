@@ -191,8 +191,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
         var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var receiver, out var xform))
         {
-            if (_stationRadio.IsProjection(uid)
-                || !_zLevels.IsInCoverage(coverage, uid, xform)
+            if (!_stationRadio.ReceivesFrom(uid, xform, server.Owner, coverage)
                 || !receiver.Active
                 || receiver.Volume <= 0f
                 || !_power.IsPowered(uid))

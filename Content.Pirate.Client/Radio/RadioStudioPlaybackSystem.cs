@@ -16,16 +16,16 @@ using Robust.Shared.Timing;
 namespace Content.Pirate.Client.Radio;
 
 /// <summary>Listen to one radio at a time, including its copies audible through deck openings.</summary>
-public sealed class RadioStudioPlaybackSystem : EntitySystem
+public sealed partial class RadioStudioPlaybackSystem : EntitySystem
 {
-    [Dependency] private readonly VoiceChatManager _transport = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly IAudioManager _manager = default!;
-    [Dependency] private readonly AudioSystem _audio = default!;
-    [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private VoiceChatManager _transport = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IAudioManager _manager = default!;
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private SharedPowerReceiverSystem _power = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private VoicePlaybackStream? _playback;
     private uint _streamId;

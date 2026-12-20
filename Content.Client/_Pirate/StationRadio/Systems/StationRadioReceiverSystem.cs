@@ -1,12 +1,16 @@
 // Ported from ss14Starlight/space-station-14 (StationRadio, 4529f6e).
 using System.Linq;
+using Content.Shared._Pirate.CCVars;
 using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared._Pirate.StationRadio.Systems;
 using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Robust.Client.Audio;
 using Robust.Client.Player;
+using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
+using Robust.Shared.Configuration;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.StationRadio.Systems;
@@ -17,6 +21,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
 
     private const float MaxWaver = 0.7f;
 
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private StationRadioLiveSystem _live = default!;
     [Dependency] private SharedPowerReceiverSystem _power = default!;
@@ -77,13 +82,18 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
             comp.Streams.Remove(source);
         }
 
+        EntityUid? Play(SoundSpecifier sound, AudioParams parameters) =>
+            comp.PersonalListener != null
+                ? _audio.PlayGlobal(sound, Filter.Local(), false, parameters)?.Entity
+                : _audio.PlayEntity(sound, playerSession, ent, parameters)?.Entity;
+
         var muteParam = (comp.BoostVolume ? comp.BoostedParams : comp.DefaultParams).WithVolume(0f);
         foreach (var (source, track) in comp.Tracks)
         {
             if (comp.Streams.ContainsKey(source))
                 continue;
 
-            if (_audio.PlayEntity(track.Sound, playerSession, ent, muteParam)?.Entity is not { } stream)
+            if (Play(track.Sound, muteParam) is not { } stream)
                 continue;
 
             if (TryComp<AudioComponent>(stream, out var audio))
@@ -96,7 +106,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
             comp.StaticStream = EndStream(comp.StaticStream);
 
         if (comp.Interference > 0f && comp.StaticStream == null)
-            comp.StaticStream = _audio.PlayEntity(comp.StaticSound, playerSession, ent, muteParam.WithLoop(true))?.Entity;
+            comp.StaticStream = Play(comp.StaticSound, muteParam.WithLoop(true));
 
         UpdateGain(ent);
     }
@@ -108,7 +118,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
         var query = EntityQueryEnumerator<StationRadioReceiverComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
-            if (comp.Interference > 0f)
+            if (comp.Interference > 0f || comp.PersonalListener != null)
                 UpdateGain((uid, comp));
         }
     }
@@ -116,7 +126,11 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
     private void UpdateGain(Entity<StationRadioReceiverComponent> ent)
     {
         var comp = ent.Comp;
-        var gain = GetGain(comp, _power.IsPowered(ent.Owner)); // Pirate adds the personal volume setting in StationRadioReceiverVolumeSystem.
+        var gain = GetGain(comp, _power.IsPowered(ent.Owner));
+        // Global PDA audio has no positional parent for StationRadioReceiverVolumeSystem.
+        if (comp.PersonalListener != null)
+            gain *= comp == PersonalReceiver ? _cfg.GetCVar(PirateVars.StationRadioReceiverVolume) : 0f;
+
         var music = gain * InterferenceWaver(ent, comp.Interference);
 
         foreach (var (source, (stream, _)) in comp.Streams)

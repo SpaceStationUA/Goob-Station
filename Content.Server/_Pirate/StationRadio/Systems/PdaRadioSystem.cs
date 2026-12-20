@@ -18,14 +18,15 @@ public sealed partial class PdaRadioCartridgeComponent : Component
 }
 
 /// <summary>Only a cartridge currently being listened to acts as a receiver.</summary>
-public sealed class PdaRadioSystem : EntitySystem
+public sealed partial class PdaRadioSystem : EntitySystem
 {
-    [Dependency] private readonly StationRadioReceiverSystem _radio = default!;
-    [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly MobStateSystem _mobs = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private StationRadioReceiverSystem _radio = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
+    private readonly Dictionary<EntityUid, EntityUid?> _gridServers = [];
     private TimeSpan _nextCheck;
 
     public override void Initialize()
@@ -96,6 +97,7 @@ public sealed class PdaRadioSystem : EntitySystem
             return;
 
         _nextCheck = _timing.CurTime + TimeSpan.FromSeconds(0.2);
+        _gridServers.Clear();
         var query = EntityQueryEnumerator<StationRadioReceiverComponent, PdaRadioCartridgeComponent>();
         while (query.MoveNext(out var uid, out var receiver, out var cartridge))
         {
@@ -112,9 +114,14 @@ public sealed class PdaRadioSystem : EntitySystem
     private void Tune(Entity<PdaRadioCartridgeComponent> ent, StationRadioReceiverComponent radio, bool initial = false)
     {
         // A mobile radio can change coverage without a mixer or transmitter event.
-        var server = Transform(ent.Owner).GridUid != null && _radio.TryGetPoweredGridServer(ent.Owner, out var uid)
-            ? uid
-            : null;
+        // All listeners on a deck share one coverage lookup per scan.
+        EntityUid? server = null;
+        if (Transform(ent.Owner).GridUid is { } grid && (initial || !_gridServers.TryGetValue(grid, out server)))
+        {
+            server = _radio.TryGetPoweredGridServer(ent.Owner, out var powered) ? powered : null;
+            _gridServers[grid] = server;
+        }
+
         if (!initial && ent.Comp.Server == server)
             return;
 

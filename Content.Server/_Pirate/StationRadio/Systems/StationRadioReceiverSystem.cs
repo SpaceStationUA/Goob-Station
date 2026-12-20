@@ -27,6 +27,10 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedRadioDeviceSystem _radioDevice = default!;
 
+    internal bool ReceivesFrom(EntityUid receiver, TransformComponent xform, EntityUid server, CEZGridCoverage coverage) =>
+        !IsProjection(receiver) && _zLevels.IsInCoverage(coverage, receiver, xform) &&
+        (!TryComp<PdaRadioCartridgeComponent>(receiver, out var cartridge) || cartridge.Server == server);
+
     protected override void OnReceiverMapInit(Entity<StationRadioReceiverComponent> ent, ref MapInitEvent args)
     {
         if (ent.Comp.PersonalListener != null || IsProjection(ent.Owner) || !TryGetPoweredGridServer(ent.Owner, out var server)
@@ -133,7 +137,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
         var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (query.MoveNext(out var receiver, out var receiverComp, out var receiverXform))
         {
-            if (IsProjection(receiver) || !_zLevels.IsInCoverage(coverage, receiver, receiverXform))
+            if (!ReceivesFrom(receiver, receiverXform, server.Owner, coverage))
                 continue;
 
             SetTracks((receiver, receiverComp), tracks, interference, live, broadcasting ? server.Comp.StudioStream : 0);
@@ -150,7 +154,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
         var stopQuery = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (stopQuery.MoveNext(out var receiver, out var receiverComp, out var receiverXform))
         {
-            if (IsProjection(receiver) || !_zLevels.IsInCoverage(coverage, receiver, receiverXform))
+            if (!ReceivesFrom(receiver, receiverXform, uid, coverage))
                 continue;
 
             SetTracks((receiver, receiverComp), new Dictionary<NetEntity, StationRadioTrack>(), 0f);

@@ -37,7 +37,7 @@ public sealed partial class RadioUi : UIFragment
     private sealed class ReceiverPanel : BoxContainer
     {
         private readonly IEntityManager _entities = IoCManager.Resolve<IEntityManager>();
-        private readonly SharedTransformSystem _transform = EntitySystem.Get<SharedTransformSystem>();
+        private readonly SharedTransformSystem _transform;
         private readonly IPlayerManager _players = IoCManager.Resolve<IPlayerManager>();
         private readonly IConfigurationManager _cfg = IoCManager.Resolve<IConfigurationManager>();
         private readonly IGameTiming _timing = IoCManager.Resolve<IGameTiming>();
@@ -54,6 +54,7 @@ public sealed partial class RadioUi : UIFragment
 
         public ReceiverPanel(BoundUserInterface ui, EntityUid program, RadioUi app)
         {
+            _transform = _entities.System<SharedTransformSystem>();
             _ui = ui;
             _program = program;
             Orientation = LayoutOrientation.Vertical;

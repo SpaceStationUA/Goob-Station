@@ -15,12 +15,12 @@ namespace Content.Pirate.Client._Pirate.Audio;
 /// <summary>
 /// Applies a client-side volume setting only to station radio receiver audio.
 /// </summary>
-public sealed class StationRadioReceiverVolumeSystem : EntitySystem
+public sealed partial class StationRadioReceiverVolumeSystem : EntitySystem
 {
-    [Dependency] private readonly StationRadioReceiverSystem _receivers = default!;
-    [Dependency] private readonly AudioSystem _audio = default!;
-    [Dependency] private readonly IConfigurationManager _configuration = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private StationRadioReceiverSystem _receivers = default!;
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private IConfigurationManager _configuration = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private float _volumeOffsetDb;
 
@@ -46,18 +46,16 @@ public sealed class StationRadioReceiverVolumeSystem : EntitySystem
         var query = EntityQueryEnumerator<AudioComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var audio, out var xform))
         {
-            if (TryComp<StationRadioReceiverComponent>(xform.ParentUid, out var receiver))
-            {
-                // Keep other stations audible, but never double a song already playing on this PDA.
-                if (receiver != personal && (receiver.PersonalListener != null ||
-                    personal is { Volume: > 0f } && IsDuplicate(uid, receiver, personal)))
-                {
-                    audio.Gain = 0f;
-                    continue;
-                }
-            }
-            else if (!HasComp<StationRadioReceiverAudioComponent>(uid))
+            if (!TryComp<StationRadioReceiverComponent>(xform.ParentUid, out var speaker) &&
+                !HasComp<StationRadioReceiverAudioComponent>(uid))
                 continue;
+
+            // Keep other stations audible, but never double a song already playing on this PDA.
+            if (speaker != null && personal is { Volume: > 0f } && IsDuplicate(uid, speaker, personal))
+            {
+                audio.Gain = 0f;
+                continue;
+            }
 
             // A cross-deck view can include both the real radio and its projected copy.
             // Preserve the audio system's map and distance cutoff when applying personal volume.

@@ -108,10 +108,11 @@ public sealed partial class StationRadioLiveSystem : EntitySystem
             return false;
 
         gain *= personal;
-        if (_renderer == null || _renderer.Disposed || _current?.Instrument != instrument)
+        var positional = Comp<StationRadioReceiverComponent>(nearest).PersonalListener == null;
+        if (_renderer == null || _renderer.Disposed || _current?.Instrument != instrument || _renderer.Mono != positional)
         {
             Stop();
-            if (_midi.GetNewRenderer() is not { } synth)
+            if (_midi.GetNewRenderer(mono: positional) is not { } synth)
                 return false;
             _renderer = synth;
             synth.DisablePercussionChannel = !track.AllowPercussion;

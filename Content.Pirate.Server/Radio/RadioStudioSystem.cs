@@ -17,20 +17,20 @@ using Robust.Shared.Timing;
 
 namespace Content.Pirate.Server.Radio;
 
-public sealed class RadioStudioSystem : EntitySystem
+public sealed partial class RadioStudioSystem : EntitySystem
 {
-    [Dependency] private readonly VoiceChatManager _web = default!;
-    [Dependency] private readonly StationRadioReceiverSystem _radio = default!;
-    [Dependency] private readonly StationRadioServerSystem _transmitter = default!;
-    [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
-    [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
-    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly MobStateSystem _mobs = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IServerNetManager _net = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private VoiceChatManager _web = default!;
+    [Dependency] private StationRadioReceiverSystem _radio = default!;
+    [Dependency] private StationRadioServerSystem _transmitter = default!;
+    [Dependency] private SharedPowerReceiverSystem _power = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private IServerNetManager _net = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private sealed class Studio(EntityUid mixer, EntityUid actor, ICommonSession host, RadioStudioFeed feed, TimeSpan created)
     {
@@ -40,6 +40,7 @@ public sealed class RadioStudioSystem : EntitySystem
         public readonly RadioStudioFeed Feed = feed;
         public readonly TimeSpan Created = created;
         public readonly RadioStudioMixer Mix = new();
+        public readonly HashSet<INetChannel> Nearby = [];
         public readonly List<INetChannel> Audience = [];
         public TimeSpan NextScan;
         public TimeSpan LastFrame;
@@ -48,7 +49,6 @@ public sealed class RadioStudioSystem : EntitySystem
 
     private readonly Dictionary<EntityUid, Studio> _studios = new();
     private readonly List<(MapCoordinates Position, float Range)> _speakers = [];
-    private readonly HashSet<EntityUid> _personalListeners = [];
     private uint _streamId;
 
     public override void Initialize()
@@ -167,13 +167,9 @@ public sealed class RadioStudioSystem : EntitySystem
                 }
 
                 studio.LastFrame = now;
-                if (now >= studio.NextScan)
-                {
-                    FindAudience(studio, server.StudioStream);
-                    studio.NextScan = now + TimeSpan.FromSeconds(0.2);
-                }
+                if (i == 0 || now >= studio.NextScan)
+                    FindAudience(studio, id, server.StudioStream, now);
 
-                studio.Audience.RemoveAll(static channel => !channel.IsConnected);
                 if (studio.Audience.Count == 0)
                     continue;
 
@@ -187,23 +183,45 @@ public sealed class RadioStudioSystem : EntitySystem
         }
     }
 
-    private void FindAudience(Studio studio, uint stream)
+    private void FindAudience(Studio studio, EntityUid server, uint stream, TimeSpan now)
     {
+        if (now >= studio.NextScan)
+        {
+            FindNearbyListeners(studio, stream);
+            studio.NextScan = now + TimeSpan.FromSeconds(0.2);
+        }
+
         studio.Audience.Clear();
+        foreach (var channel in studio.Nearby)
+        {
+            if (channel.IsConnected)
+                studio.Audience.Add(channel);
+        }
+
+        // Recheck personal receivers for each batch, even between speaker range scans.
+        var query = EntityQueryEnumerator<StationRadioReceiverComponent, PdaRadioCartridgeComponent>();
+        while (query.MoveNext(out var uid, out var receiver, out var cartridge))
+        {
+            if (cartridge.Server != server || receiver.StudioStream != stream || !receiver.Active || receiver.Volume <= 0 ||
+                receiver.PersonalListener is not { } owner || !_transform.ContainsEntity(owner, uid) ||
+                !_players.TryGetSessionByEntity(owner, out var session) || session == studio.Host ||
+                session.Status != SessionStatus.InGame || studio.Nearby.Contains(session.Channel))
+                continue;
+
+            studio.Audience.Add(session.Channel);
+        }
+    }
+
+    private void FindNearbyListeners(Studio studio, uint stream)
+    {
+        studio.Nearby.Clear();
         _speakers.Clear();
-        _personalListeners.Clear();
         var radios = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (radios.MoveNext(out var uid, out var receiver, out var xform))
         {
-            if (receiver.StudioStream != stream || !receiver.Active || receiver.Volume <= 0 || !_power.IsPowered(uid))
+            if (receiver.PersonalListener != null || receiver.StudioStream != stream ||
+                !receiver.Active || receiver.Volume <= 0 || !_power.IsPowered(uid))
                 continue;
-
-            if (receiver.PersonalListener is { } owner)
-            {
-                if (_transform.ContainsEntity(owner, uid))
-                    _personalListeners.Add(owner);
-                continue;
-            }
 
             var range = receiver.BoostVolume ? receiver.BoostedParams.MaxDistance : receiver.DefaultParams.MaxDistance;
             _speakers.Add((_transform.GetMapCoordinates(xform), range));
@@ -213,21 +231,15 @@ public sealed class RadioStudioSystem : EntitySystem
         {
             // The host can monitor music in the studio without hearing their own delayed microphone.
             if (session == studio.Host || session.Status != SessionStatus.InGame ||
-                session.AttachedEntity is not { } uid || !TryComp<TransformComponent>(uid, out var xform))
+                session.AttachedEntity is not { } uid || !Exists(uid))
                 continue;
 
-            if (_personalListeners.Contains(uid))
-            {
-                studio.Audience.Add(session.Channel);
-                continue;
-            }
-
-            var listener = _transform.GetMapCoordinates(xform);
+            var listener = _transform.GetMapCoordinates(uid);
             foreach (var speaker in _speakers)
             {
                 if (!listener.InRange(speaker.Position, speaker.Range))
                     continue;
-                studio.Audience.Add(session.Channel);
+                studio.Nearby.Add(session.Channel);
                 break;
             }
         }
