@@ -24,6 +24,7 @@ using Content.Shared.Roles;
 using Content.Shared.Roles.Components;
 using Content.Shared.Stacks;
 using Content.Shared.Station.Components;
+using Content.Shared.Store.Components;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -139,8 +140,16 @@ public sealed class OperationContractTest
         {
             var station = em.SpawnAttachedTo(null, map.GridCoords);
             em.EnsureComponent<StationMemberComponent>(map.Grid.Owner).Station = station;
-            var (_, contracts) = SpawnAgent(em, map.GridCoords);
+            var (agent, contracts) = SpawnAgent(em, map.GridCoords);
             var reputation = server.System<ReputationSystem>();
+            var pda = em.SpawnAttachedTo("PassengerPDA", map.GridCoords);
+            var store = em.GetComponent<StoreComponent>(pda);
+            store.AccountOwner = contracts.Owner;
+            reputation.AddContracts(agent, pda);
+            var balance = store.Balance["Telecrystal"];
+            // Put the radio contract in the second slot and keep the first one active.
+            var other = em.Spawn("TraitorContractFortune", MapCoordinates.Nullspace);
+            Assert.That(reputation.TryTakeContract(contracts, other), Is.True);
             var contract = em.Spawn("TraitorContractRadioTakeover", MapCoordinates.Nullspace);
             Assert.That(reputation.TryTakeContract(contracts, contract), Is.False);
 
@@ -187,12 +196,26 @@ public sealed class OperationContractTest
             Assert.That(advert.Broadcasts, Is.EqualTo(1), "Replaying immediately must not count.");
             advert.NextCredit = TimeSpan.Zero;
             Finish();
-            Assert.That(reputation.TryCompleteContract(contracts, 0), Is.False);
+            void ClaimFromPda() => em.EventBus.RaiseLocalEvent(pda,
+                new ContractsCompleteMessage(1) { Actor = agent, UiKey = ContractsUiKey.Key });
+            ClaimFromPda();
+            Assert.That(store.Balance["Telecrystal"], Is.EqualTo(balance));
+            Assert.That(reputation.GetMindReputation(contracts.Owner), Is.Zero);
             advert.NextCredit = TimeSpan.Zero;
             Finish();
             Assert.That(advert.Broadcasts, Is.EqualTo(3));
-            Assert.That(reputation.TryCompleteContract(contracts, 0), Is.True);
-            Assert.That(reputation.TryCompleteContract(contracts, 0), Is.False);
+            Assert.That(store.Balance["Telecrystal"], Is.EqualTo(balance + 10));
+            Assert.That(reputation.GetMindReputation(contracts.Owner), Is.EqualTo(15));
+            var ui = server.System<SharedUserInterfaceSystem>();
+            Assert.That(ui.TryGetUiState<ContractsState>(pda, ContractsUiKey.Key, out var state), Is.True);
+            Assert.That(state!.ContractSlots[0].ObjectiveTitle, Is.Not.Null);
+            Assert.That(state.ContractSlots[1].ObjectiveTitle, Is.Null);
+            Assert.That(state.ContractSlots[1].NextUnlock, Is.Not.Null);
+            ClaimFromPda();
+            advert.NextCredit = TimeSpan.Zero;
+            Finish();
+            Assert.That(advert.Broadcasts, Is.EqualTo(3));
+            Assert.That(store.Balance["Telecrystal"], Is.EqualTo(balance + 10));
             Assert.That(reputation.GetMindReputation(contracts.Owner), Is.EqualTo(15));
             var payouts = em.GetComponent<StationRadioPayoutsComponent>(station);
             Assert.That(payouts.LastAdvertPaid, Is.Null);

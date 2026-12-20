@@ -11,6 +11,7 @@ using Content.Server.Mind;
 using Content.Server.Roles;
 using Content.Server.RoundEnd;
 using Content.Server.Shuttles.Components;
+using Content.Shared._Pirate.StarlightSpecies.Neocyte; // Pirate
 using Content.Shared.CCVar;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
@@ -235,10 +236,13 @@ public sealed class NukeOpsTest
         var totalTicks = (int) Math.Ceiling(totalSeconds / server.Timing.TickPeriod.TotalSeconds);
         var increment = 5;
         var damage = entMan.GetComponent<DamageableComponent>(player);
+        // Pirate: NeoKin and some other neocyte variants spawn without a respiratory system.
+        var breathlessNeocyte = entMan.HasComponent<NeocyteComponent>(player) &&
+                                !entMan.HasComponent<RespiratorComponent>(player);
         for (var tick = 0; tick < totalTicks; tick += increment)
         {
             await pair.RunTicksSync(increment);
-            if (!entMan.HasComponent<SiliconComponent>(player)) // Goobstation - IPC
+            if (!breathlessNeocyte && !entMan.HasComponent<SiliconComponent>(player)) // Goobstation - IPC
             {
                 var resp = entMan.GetComponent<RespiratorComponent>(player);
                 Assert.That(resp.SuffocationCycles, Is.LessThanOrEqualTo(resp.SuffocationCycleThreshold));

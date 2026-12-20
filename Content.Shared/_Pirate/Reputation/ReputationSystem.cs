@@ -156,16 +156,14 @@ public sealed class ReputationSystem : EntitySystem
     #region Public API
 
     /// <summary>
-    /// Add contracts to a traitor's mind and PDA.
-    /// Throws if you call this multiple times on the same mind or pda.
+    /// Bind the uplink to the mind, preserving its contracts if an uplink is reissued.
     /// </summary>
     public void AddContracts(EntityUid mob, EntityUid? pda)
     {
         if (_mind.GetMind(mob) is not {} mindId)
             return;
 
-        // AddComp so it will throw if you are trying to bulldoze a used mind or pda
-        var contracts = AddComp<ContractsComponent>(mindId);
+        var contracts = EnsureComp<ContractsComponent>(mindId);
         PickOfferings((mindId, contracts));
 
         if (pda is {} uid)
@@ -309,6 +307,14 @@ public sealed class ReputationSystem : EntitySystem
         return true;
     }
 
+
+    /// <summary>Claim a specific active objective without relying on a client slot index.</summary>
+    public bool TryCompleteContractForObjective(EntityUid? mind, EntityUid objective)
+    {
+        return GetContracts(mind) is { } contracts &&
+               FindContract(contracts, objective) is { } index &&
+               TryCompleteContract(contracts, index);
+    }
 
     /// <summary>
     /// If a contract's objective is complete, pays out etc and removes it.
