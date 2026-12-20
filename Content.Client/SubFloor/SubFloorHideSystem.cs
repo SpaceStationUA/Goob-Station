@@ -51,6 +51,7 @@ public sealed partial class SubFloorHideSystem : SharedSubFloorHideSystem // Pir
         base.Initialize();
 
         SubscribeLocalEvent<SubFloorHideComponent, AppearanceChangeEvent>(OnAppearanceChanged);
+        SubscribeLocalEvent<SubFloorHideComponent, ComponentRemove>(OnSubFloorRemoved); // Pirate: removable underfloor devices
         SubscribeNetworkEvent<ShowSubfloorRequestEvent>(OnRequestReceived);
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(OnPlayerDetached);
     }

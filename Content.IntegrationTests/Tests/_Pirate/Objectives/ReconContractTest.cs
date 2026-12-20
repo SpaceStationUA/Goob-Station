@@ -14,6 +14,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mind;
 using Content.Shared.Roles;
 using Content.Shared.SubFloor;
+using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -145,6 +146,37 @@ public sealed class ReconContractTest
             anchoring.AnchorEntity((bug, anchor), body, wrench);
             Assert.That(entities.GetComponent<TransformComponent>(bug).Anchored, Is.True);
             AssertCovered(false);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RemovingCoverComponentRestoresBugSprite(bool scannerRevealed)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        await client.WaitAssertion(() =>
+        {
+            var entities = client.EntMan;
+            var bug = entities.SpawnEntity("SyndicateBug", MapCoordinates.Nullspace);
+            var sprite = entities.GetComponent<SpriteComponent>(bug);
+            var depth = sprite.DrawDepth;
+            var appearance = client.System<AppearanceSystem>();
+            entities.EnsureComponent<SubFloorHideComponent>(bug);
+            appearance.SetData(bug, SubFloorVisuals.Covered, true);
+            appearance.SetData(bug, SubFloorVisuals.ScannerRevealed, scannerRevealed);
+            appearance.OnChangeData(bug, sprite);
+            Assert.That(sprite.Visible, Is.EqualTo(scannerRevealed));
+            Assert.That(sprite[0].Visible, Is.EqualTo(scannerRevealed));
+            Assert.That(sprite.DrawDepth != depth, Is.EqualTo(scannerRevealed));
+
+            // A forced unanchor can remove SubFloorHide before the next appearance update.
+            entities.RemoveComponent<SubFloorHideComponent>(bug);
+            Assert.That(sprite.Visible, Is.True);
+            Assert.That(sprite[0].Visible, Is.True);
+            Assert.That(sprite.DrawDepth, Is.EqualTo(depth));
+            entities.DeleteEntity(bug);
         });
         await pair.CleanReturnAsync();
     }

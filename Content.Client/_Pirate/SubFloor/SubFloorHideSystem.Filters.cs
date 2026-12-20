@@ -3,6 +3,8 @@
 using Content.Client.Power.Visualizers;
 using Content.Shared._Pirate.SubFloor;
 using Content.Shared.Atmos.Components;
+using Content.Shared.SubFloor;
+using Robust.Client.GameObjects;
 
 namespace Content.Client.SubFloor;
 
@@ -52,6 +54,24 @@ public sealed partial class SubFloorHideSystem
     {
         ShowWires = false;
         ShowPipes = false;
+    }
+
+    private void OnSubFloorRemoved(Entity<SubFloorHideComponent> ent, ref ComponentRemove args)
+    {
+        // The final appearance update is queued until after this component has been removed.
+        if (TerminatingOrDeleted(ent.Owner) || !TryComp<SpriteComponent>(ent.Owner, out var sprite))
+            return;
+
+        if (!sprite.Visible)
+        {
+            foreach (var layer in sprite.AllLayers)
+                layer.Visible = true;
+
+            _sprite.SetVisible((ent.Owner, sprite), true);
+        }
+
+        if (ent.Comp.OriginalDrawDepth is { } depth)
+            _sprite.SetDrawDepth((ent.Owner, sprite), depth);
     }
 
     private bool IsFilterRevealed(EntityUid uid)
