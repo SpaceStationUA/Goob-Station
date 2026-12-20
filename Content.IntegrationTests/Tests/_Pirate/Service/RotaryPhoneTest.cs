@@ -25,8 +25,9 @@ namespace Content.IntegrationTests.Tests._Pirate.Service;
 [TestFixture]
 public sealed class RotaryPhoneTest
 {
-    [Test]
-    public async Task CallControlsLightAndHangsUpAtBothEnds()
+    [TestCase("RotaryPhoneStandSecurity911")]
+    [TestCase("RotaryPhoneStandWallSecurity911")]
+    public async Task CallControlsLightAndHangsUpAtBothEnds(string brigPhone)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -52,7 +53,7 @@ public sealed class RotaryPhoneTest
             Assert.That(packs.All(p => em.GetComponent<MetaDataComponent>(p).EntityPrototype?.ID == "RotaryPhoneFlatPack"), Is.True);
 
             var origin = Spawn("RotaryPhoneStandNoRot");
-            var target = Spawn("RotaryPhoneStandSecurity911");
+            var target = Spawn(brigPhone);
             var alice = Spawn("MobHuman");
             var bob = Spawn("MobHuman");
             var first = PickUp(origin, alice);
@@ -61,6 +62,8 @@ public sealed class RotaryPhoneTest
             Assert.That(destination.PhoneNumber, Is.EqualTo(911));
             var second = destination.ConnectedPhone!.Value;
             var receiver = em.GetComponent<RotaryPhoneComponent>(second);
+            Assert.That(receiver.Name, Is.EqualTo("Бріг"));
+            Assert.That(receiver.Category?.Id, Is.EqualTo("Security"));
             Assert.That(caller.PhoneNumber, Is.InRange(11111, 99999));
 
             var lamp = Spawn("Poweredlight");

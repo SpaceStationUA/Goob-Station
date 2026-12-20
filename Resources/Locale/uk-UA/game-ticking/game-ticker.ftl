@@ -25,6 +25,7 @@ game-ticker-get-info-preround-text = Привіт і вітаємо на [color=
                             >[color=yellow]{$desc}[/color]
 game-ticker-no-map-selected = [color=yellow]Мапа не обрана![/color]
 game-ticker-player-no-jobs-available-when-joining = При підборі роботи, нічого обрано не було.
+game-ticker-player-no-spawn-point = На обраній станції немає доступного місця для появи. Повідомте адміністрацію через AHelp.
 
 # Displayed in chat to admins when a player joins
 player-join-message = Гравець {$name} приєднався!

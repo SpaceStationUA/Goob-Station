@@ -169,6 +169,7 @@
   - type: RotaryPhone
     category: Security
     phoneNumber: 911
+    name: Бріг
 
 - type: entity
   parent: RotaryPhone
@@ -337,6 +338,16 @@
     containers:
       phone:
       - RotaryPhoneSecurity
+
+- type: entity
+  parent: RMCRotaryPhoneWallmount
+  suffix: Security (911)
+  id: RotaryPhoneStandWallSecurity911
+  components:
+  - type: ContainerFill
+    containers:
+      phone:
+      - RotaryPhoneSecurity911
 
 - type: entity
   parent: RMCRotaryPhoneWallmount

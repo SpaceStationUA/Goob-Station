@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/03/2026 12:22:27
-  entityCount: 13016
+  entityCount: 13017
 maps:
 - 1
 grids:
@@ -66637,6 +66637,15 @@ entities:
     - type: Transform
       parent: 2
       pos: -4.5524483,48.349712
+# Pirate: brig phone, 911.
+- proto: RotaryPhoneStandWallSecurity911
+  entities:
+  - uid: 128646
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 34.5,24.5
+      parent: 2
 - proto: RubberStampApproved
   entities:
   - uid: 9941

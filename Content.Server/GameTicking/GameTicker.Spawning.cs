@@ -273,8 +273,9 @@ namespace Content.Server.GameTicking
                 character.JobPriorities,
                 true,
                 restrictedRoles);
-            // If no job available, stay in lobby, or if no lobby spawn as observer
-            if (jobId is null)
+            // Pirate: only leave the lobby and create a mind once the station can spawn the character.
+            if (jobId is null ||
+                _stationSpawning.SpawnPlayerCharacterOnStation(station, jobId, character, ckey: player.Name) is not { } mob)
             {
                 if (!LobbyEnabled)
                 {
@@ -285,11 +286,13 @@ namespace Content.Server.GameTicking
                 RaiseLocalEvent(evNoJobs);
 
                 _chatManager.DispatchServerMessage(player,
-                    Loc.GetString("game-ticker-player-no-jobs-available-when-joining"));
+                    Loc.GetString(jobId is null
+                        ? "game-ticker-player-no-jobs-available-when-joining"
+                        : "game-ticker-player-no-spawn-point"));
                 return;
             }
 
-            DoSpawn(player, character, station, jobId, silent, out var mob, out var jobPrototype, out var jobName);
+            FinishSpawn(player, character, mob, jobId, silent, out var jobPrototype, out var jobName);
 
             if (lateJoin && !silent)
             {
@@ -363,15 +366,14 @@ namespace Content.Server.GameTicking
         }
 
         /// <summary>
-        /// Creates a mob on the specified station, creates the new mind, equips job-specific starting gear and loadout
+        /// Creates the mind and assigns the job to the spawned character.
         /// </summary>
-        public void DoSpawn(
+        private void FinishSpawn(
             ICommonSession player,
             HumanoidCharacterProfile character,
-            EntityUid station,
+            EntityUid mob,
             string jobId,
             bool silent,
-            out EntityUid mob,
             out JobPrototype jobPrototype,
             out string jobName)
         {
@@ -387,10 +389,6 @@ namespace Content.Server.GameTicking
             jobPrototype = _prototypeManager.Index<JobPrototype>(jobId);
 
             _playTimeTrackings.PlayerRolesChanged(player);
-
-            var mobMaybe = _stationSpawning.SpawnPlayerCharacterOnStation(station, jobId, character, ckey: player.Name); // Pirate ckey for restricted players
-            DebugTools.AssertNotNull(mobMaybe);
-            mob = mobMaybe!.Value;
 
             _mind.TransferTo(newMind, mob);
 
