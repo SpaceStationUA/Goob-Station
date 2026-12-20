@@ -122,7 +122,7 @@ public sealed partial class StationRadioServerComponent : Component
     #region Listeners
 
     /// <summary>
-    /// Players near a working station radio of this server at the last count.
+    /// Players listening via a PDA or a working station radio at the last count.
     /// </summary>
     [ViewVariables]
     public int Listeners;

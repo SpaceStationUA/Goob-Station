@@ -59,7 +59,7 @@ export default function App() {
     void postAction("dbg", "theme-state n=" + s.allowed.length + " cur=" + s.current);
   }
 
-  // Page is up: engine re-pull state (mirrors the radio page's handshake).
+  // Page is up: engine re-pull state.
 
   postAction("ready", {});
 
@@ -67,7 +67,7 @@ export default function App() {
     <ThemeProvider>
       <GameWindow>
         <div class="picker">
-          <p class="hint">Applies to this PDA's windows (radio and future apps).</p>
+          <p class="hint">Applies to this PDA's web apps.</p>
           <div class="list">
             <For each={state()?.allowed ?? []}>{(t) =>
               <button

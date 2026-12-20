@@ -193,7 +193,7 @@
     - AstroNavCartridge
     - NanoChatCartridge # DeltaV
     - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: NavyCaptainPDA
@@ -269,7 +269,7 @@
     - NanoTaskCartridge
     - NanoChatCartridge # DeltaV
     - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: BaseMedicalPDA
@@ -353,7 +353,7 @@
       - BountyContractsCartridge # Pirate
       - NanoChatCartridge
       - WalletCartridge
-      - RadioCartridge
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: CentcomPDA

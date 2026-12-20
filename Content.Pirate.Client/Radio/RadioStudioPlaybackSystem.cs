@@ -8,6 +8,7 @@ using Content.Shared._Pirate.StationRadio;
 using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared.Power.EntitySystems;
 using Robust.Client.Audio;
+using Robust.Client.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
@@ -18,6 +19,7 @@ namespace Content.Pirate.Client.Radio;
 public sealed class RadioStudioPlaybackSystem : EntitySystem
 {
     [Dependency] private readonly VoiceChatManager _transport = default!;
+    [Dependency] private readonly IPlayerManager _players = default!;
     [Dependency] private readonly IAudioManager _manager = default!;
     [Dependency] private readonly AudioSystem _audio = default!;
     [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
@@ -112,16 +114,26 @@ public sealed class RadioStudioPlaybackSystem : EntitySystem
             if (radio.StudioStream == 0 || !radio.Active || radio.Volume <= 0 || !_power.IsPowered(uid))
                 continue;
 
+            var gain = volume * radio.Volume * (1f - radio.Interference * 0.7f);
+            if (!float.IsFinite(gain) || gain <= 0f)
+                continue;
+
+            if (radio.PersonalListener is { } owner)
+            {
+                if (owner != _players.LocalEntity || !_transform.ContainsEntity(owner, (uid, transform)))
+                    continue;
+
+                // One non-positional stream takes precedence over nearby speakers.
+                parameters = new VoicePlaybackParams(Vector2.Zero, Math.Min(gain, 1f), 0f, 1f, 1f, 1f, true, 1f);
+                return radio.StudioStream;
+            }
+
             var pos = _transform.GetMapCoordinates(transform);
             var range = radio.BoostVolume ? radio.BoostedParams.MaxDistance : radio.DefaultParams.MaxDistance;
             if (!listener.InRange(pos, range))
                 continue;
             var distance = Vector2.DistanceSquared(listener.Position, pos.Position);
             if (distance >= best)
-                continue;
-
-            var gain = volume * radio.Volume * (1f - radio.Interference * 0.7f);
-            if (!float.IsFinite(gain) || gain <= 0f)
                 continue;
 
             best = distance;

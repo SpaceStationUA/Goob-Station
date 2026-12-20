@@ -48,6 +48,7 @@ public sealed class RadioStudioSystem : EntitySystem
 
     private readonly Dictionary<EntityUid, Studio> _studios = new();
     private readonly List<(MapCoordinates Position, float Range)> _speakers = [];
+    private readonly HashSet<EntityUid> _personalListeners = [];
     private uint _streamId;
 
     public override void Initialize()
@@ -190,11 +191,20 @@ public sealed class RadioStudioSystem : EntitySystem
     {
         studio.Audience.Clear();
         _speakers.Clear();
+        _personalListeners.Clear();
         var radios = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (radios.MoveNext(out var uid, out var receiver, out var xform))
         {
             if (receiver.StudioStream != stream || !receiver.Active || receiver.Volume <= 0 || !_power.IsPowered(uid))
                 continue;
+
+            if (receiver.PersonalListener is { } owner)
+            {
+                if (_transform.ContainsEntity(owner, uid))
+                    _personalListeners.Add(owner);
+                continue;
+            }
+
             var range = receiver.BoostVolume ? receiver.BoostedParams.MaxDistance : receiver.DefaultParams.MaxDistance;
             _speakers.Add((_transform.GetMapCoordinates(xform), range));
         }
@@ -205,6 +215,12 @@ public sealed class RadioStudioSystem : EntitySystem
             if (session == studio.Host || session.Status != SessionStatus.InGame ||
                 session.AttachedEntity is not { } uid || !TryComp<TransformComponent>(uid, out var xform))
                 continue;
+
+            if (_personalListeners.Contains(uid))
+            {
+                studio.Audience.Add(session.Channel);
+                continue;
+            }
 
             var listener = _transform.GetMapCoordinates(xform);
             foreach (var speaker in _speakers)

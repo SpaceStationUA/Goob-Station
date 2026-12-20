@@ -68,7 +68,8 @@ public sealed partial class StationRadioReceiverSystem
     }
 
     private bool CanProject(EntityUid uid, StationRadioReceiverComponent receiver) =>
-        (receiver.StudioStream != 0 || receiver.Live != null || receiver.Tracks.Count > 0 || receiver.Interference > 0f)
+        receiver.PersonalListener == null
+        && (receiver.StudioStream != 0 || receiver.Live != null || receiver.Tracks.Count > 0 || receiver.Interference > 0f)
         && receiver.Active && receiver.Volume > 0f && _power.IsPowered(uid);
 
     private void RefreshProjectionTargets()

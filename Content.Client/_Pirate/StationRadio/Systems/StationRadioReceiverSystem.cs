@@ -21,7 +21,15 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
     [Dependency] private StationRadioLiveSystem _live = default!;
     [Dependency] private SharedPowerReceiverSystem _power = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private IPlayerManager _playerManager = default!;
+
+    private EntityUid? _personal;
+
+    public StationRadioReceiverComponent? PersonalReceiver =>
+        _personal is { } uid && TryComp<StationRadioReceiverComponent>(uid, out var radio) &&
+        radio.PersonalListener is { } owner && owner == _playerManager.LocalEntity &&
+        _transform.ContainsEntity(owner, uid) ? radio : null;
 
     protected override void OnReceiverMapInit(Entity<StationRadioReceiverComponent> ent, ref MapInitEvent args) =>
         UpdateGain(ent);
@@ -29,6 +37,9 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
     [SubscribeLocalEvent]
     private void OnComponentShutdown(Entity<StationRadioReceiverComponent> ent, ref ComponentShutdown args)
     {
+        if (_personal == ent.Owner)
+            _personal = null;
+
         _live.ReceiverRemoved(ent.Owner);
         foreach (var (stream, _) in ent.Comp.Streams.Values)
             EndStream(stream);
@@ -45,6 +56,14 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
             return;
 
         var comp = ent.Comp;
+
+        if (comp.PersonalListener is { } listener)
+        {
+            if (listener != playerSession.AttachedEntity)
+                return;
+
+            _personal = ent.Owner;
+        }
 
         var restart = comp.BoostVolume != comp.BoostVolumePrev;
         comp.BoostVolumePrev = comp.BoostVolume;

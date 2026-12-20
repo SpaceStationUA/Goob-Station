@@ -74,7 +74,7 @@ public sealed class StationRadioMixerState(
     public readonly float? MonitorGain = monitorGain;
 
     /// <summary>
-    /// Players near a working station radio at the server's last count.
+    /// Players listening via a PDA or a working station radio at the server's last count.
     /// </summary>
     public readonly int Listeners = listeners;
 

@@ -29,16 +29,21 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
 
     protected override void OnReceiverMapInit(Entity<StationRadioReceiverComponent> ent, ref MapInitEvent args)
     {
-        if (IsProjection(ent.Owner) || !TryGetPoweredGridServer(ent.Owner, out var server)
+        if (ent.Comp.PersonalListener != null || IsProjection(ent.Owner) || !TryGetPoweredGridServer(ent.Owner, out var server)
             || !TryComp<StationRadioServerComponent>(server, out var serverComp))
             return;
 
-        ent.Comp.Tracks = serverComp.MusicMuted ? new Dictionary<NetEntity, StationRadioTrack>() : GetNetTracks(serverComp);
-        ent.Comp.Live = GetLiveTrack(serverComp);
-        ent.Comp.StudioStream = serverComp.StudioStream;
-        ent.Comp.Interference = serverComp.Interference;
-        Dirty(ent);
+        TuneReceiver(ent, serverComp);
         _nextProjectionScan = 0f;
+    }
+
+    internal void TuneReceiver(Entity<StationRadioReceiverComponent> receiver, StationRadioServerComponent? server)
+    {
+        SetTracks(receiver,
+            server == null || server.MusicMuted ? new() : GetNetTracks(server),
+            server?.Interference ?? 0f,
+            server == null ? null : GetLiveTrack(server),
+            server?.StudioStream ?? 0);
     }
 
     protected override void OnServerPowerChanged(Entity<StationRadioServerComponent> ent, ref PowerChangedEvent args)
