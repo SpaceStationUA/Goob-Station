@@ -8,10 +8,12 @@ using Content.Shared._Pirate.Reputation;
 using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Shared.Construction.Components;
 using Content.Shared.Construction.EntitySystems;
+using Content.Shared.Eye;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
 using Content.Shared.Roles;
+using Content.Shared.SubFloor;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -113,7 +115,36 @@ public sealed class ReconContractTest
             Assert.That(server.System<CodeConditionSystem>().IsCompleted(contract), Is.False);
             anchoring.UnanchorEntity((bug, anchor), body, wrench);
             anchoring.AnchorEntity((bug, anchor), body, wrench);
+
+            var maps = server.System<SharedMapSystem>();
+            var floor = new Tile(server.ResolveDependency<ITileDefinitionManager>()["FloorSteel"].TileId);
+            var appearance = server.System<SharedAppearanceSystem>();
+            void AssertCovered(bool expected)
+            {
+                Assert.That(appearance.TryGetData<bool>(bug, SubFloorVisuals.Covered, out var covered), Is.True);
+                Assert.That(covered, Is.EqualTo(expected));
+                var mask = entities.GetComponent<MetaDataComponent>(bug).VisibilityMask;
+                Assert.That((mask & (int) VisibilityFlags.Subfloor) != 0, Is.EqualTo(expected));
+                var attempt = new UnanchorAttemptEvent(body, wrench);
+                entities.EventBus.RaiseLocalEvent(bug, attempt);
+                Assert.That(attempt.Cancelled, Is.EqualTo(expected));
+            }
+
+            AssertCovered(false);
+            maps.SetTile(office.Grid, office.Tile.GridIndices, floor);
+            AssertCovered(true);
             Assert.That(reputation.TryCompleteContract(contracts, 0), Is.True);
+            maps.SetTile(office.Grid, office.Tile.GridIndices, office.Tile.Tile);
+            AssertCovered(false);
+
+            anchoring.UnanchorEntity((bug, anchor), body, wrench);
+            maps.SetTile(office.Grid, office.Tile.GridIndices, floor);
+            var mount = new AnchorAttemptEvent(body, wrench);
+            entities.EventBus.RaiseLocalEvent(bug, mount);
+            Assert.That(mount.Cancelled, Is.False, "A bug can still be installed in plain sight.");
+            anchoring.AnchorEntity((bug, anchor), body, wrench);
+            Assert.That(entities.GetComponent<TransformComponent>(bug).Anchored, Is.True);
+            AssertCovered(false);
         });
         await pair.CleanReturnAsync();
     }
