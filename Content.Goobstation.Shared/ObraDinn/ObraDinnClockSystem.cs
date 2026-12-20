@@ -44,7 +44,9 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
             _popup.PopupPredicted(Loc.GetString("obradinn-activate-fail-map"),args.User,args.User);
             return;
         }
-        if (ent.Comp.Location == null  || !Transform(args.User).Coordinates.TryDistance(EntityManager, ent.Comp.Location.Value, out var distance))
+        // Pirate: resolve the scene when needed. A removed grid has no valid distance.
+        if (ent.Comp.Location is not { } location ||
+            !Transform(args.User).Coordinates.TryDistance(EntityManager, GetCoordinates(location), out var distance))
         {
             _popup.PopupPredicted(Loc.GetString("obradinn-activate-fail-no-distance"),args.User,args.User);
             return;
@@ -97,7 +99,7 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
     {
         foreach (var witness in ent.Comp.Witnesses)
         {
-            if (TerminatingOrDeleted(witness.Uid))
+            if (TerminatingOrDeleted(witness.Uid) || !witness.Loc.IsValid(EntityManager)) // Pirate
                 continue;
 
             var proto = MetaData(witness.Uid).EntityPrototype;

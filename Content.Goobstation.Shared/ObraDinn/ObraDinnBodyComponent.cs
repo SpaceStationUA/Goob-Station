@@ -24,13 +24,14 @@ public sealed partial class ObraDinnBodyComponent : Component
     /// <summary>
     /// Where it happened
     /// </summary>
-    [DataField,AutoNetworkedField]
-    public EntityCoordinates? Location;
+    // Pirate: the scene can outlive its grid. Keep the network ID for this round only.
+    [AutoNetworkedField]
+    public NetCoordinates? Location;
 
     /// <summary>
     /// Map where it happened
     /// </summary>
-    [DataField,AutoNetworkedField]
+    [AutoNetworkedField]
     public MapId? Map;
 }
 
