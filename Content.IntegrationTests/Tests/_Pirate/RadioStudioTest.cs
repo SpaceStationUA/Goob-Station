@@ -130,7 +130,7 @@ public sealed class RadioStudioTest
     }
 
     [Test]
-    public async Task OnlyHostAtLinkedMixerCanOpenTheStudio()
+    public async Task PassengerCanBroadcastWhileNearLinkedMixer()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -159,13 +159,15 @@ public sealed class RadioStudioTest
             var mind = minds.CreateMind(null);
             minds.TransferTo(mind.Owner, actor, mind: mind.Comp);
             server.PlayerMan.SetAttachedEntity(pair.Player!, actor);
+            server.System<SharedRoleSystem>().MindAddJobRole(mind.Owner, silent: true, jobPrototype: "Passenger");
             var studio = server.System<RadioStudioSystem>();
-            Assert.That(studio.OpenStudio(desk, actor), Is.Null);
-            server.System<SharedRoleSystem>().MindAddJobRole(mind.Owner, silent: true, jobPrototype: "RadioHost");
+            var web = server.ResolveDependency<VoiceChatManager>();
             Assert.That(studio.OpenStudio(desk, actor), Is.Not.Null);
+            studio.Update(0);
+            Assert.That(web.StudioPort, Is.Positive);
             transform.SetCoordinates(actor, map.GridCoords.Offset(new Vector2(20, 0)));
             studio.Update(0);
-            Assert.That(server.ResolveDependency<VoiceChatManager>().StudioPort, Is.Zero);
+            Assert.That(web.StudioPort, Is.Zero);
             Assert.That(studio.OpenStudio(desk, actor), Is.Null);
         });
         await pair.CleanReturnAsync();

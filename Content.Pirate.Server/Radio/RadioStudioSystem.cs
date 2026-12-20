@@ -5,11 +5,9 @@ using Content.Server._Pirate.StationRadio.Systems;
 using Content.Shared._Pirate.StationRadio;
 using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared.Interaction;
-using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Power.EntitySystems;
-using Content.Shared.Roles.Jobs;
 using Robust.Server.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
@@ -28,8 +26,6 @@ public sealed class RadioStudioSystem : EntitySystem
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedJobSystem _jobs = default!;
-    [Dependency] private readonly SharedMindSystem _mind = default!;
     [Dependency] private readonly MobStateSystem _mobs = default!;
     [Dependency] private readonly IPlayerManager _players = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
@@ -60,11 +56,9 @@ public sealed class RadioStudioSystem : EntitySystem
         SubscribeLocalEvent<StationRadioMixerComponent, RadioStudioRequest>(OnOpen);
     }
 
-    private bool IsHost(EntityUid actor, ICommonSession session) =>
+    private bool IsActivePlayer(EntityUid actor, ICommonSession session) =>
         session.Status == SessionStatus.InGame && session.AttachedEntity == actor &&
-        !TerminatingOrDeleted(actor) && _mobs.IsAlive(actor) &&
-        _mind.TryGetMind(actor, out var mind, out _) &&
-        _jobs.MindTryGetJobId(mind, out var job) && job?.Id == "RadioHost";
+        !TerminatingOrDeleted(actor) && _mobs.IsAlive(actor);
 
     private bool TryGetTransmitter(EntityUid mixer, EntityUid actor, out EntityUid server)
     {
@@ -83,9 +77,9 @@ public sealed class RadioStudioSystem : EntitySystem
 
     public RadioStudioLink? OpenStudio(EntityUid mixer, EntityUid actor)
     {
-        if (!_players.TryGetSessionByEntity(actor, out var session) || !IsHost(actor, session))
+        if (!_players.TryGetSessionByEntity(actor, out var session) || !IsActivePlayer(actor, session))
         {
-            _popup.PopupEntity(Loc.GetString("radio-studio-host-only"), mixer, actor);
+            _popup.PopupEntity(Loc.GetString("radio-studio-unavailable"), mixer, actor);
             return null;
         }
 
@@ -144,7 +138,7 @@ public sealed class RadioStudioSystem : EntitySystem
         var now = _timing.RealTime;
         foreach (var (id, studio) in _studios)
         {
-            if (studio.Feed.Ended || !IsHost(studio.Actor, studio.Host) ||
+            if (studio.Feed.Ended || !IsActivePlayer(studio.Actor, studio.Host) ||
                 !TryGetTransmitter(studio.Mixer, studio.Actor, out var linked) || linked != id ||
                 !TryComp<StationRadioServerComponent>(id, out var server))
             {
