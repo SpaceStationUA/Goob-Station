@@ -1,98 +1,160 @@
 // SPDX-FileCopyrightText: 2026 Pirate Development Team
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Client._Pirate.StationRadio.UI;
+using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Fragments;
-using Content.Pirate.Client.Radio;
+using Content.Shared._Pirate.CCVars;
+using Content.Shared._Pirate.StationRadio;
+using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared.CartridgeLoader;
+using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.GameObjects;
-using Robust.Shared.IoC;
+using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
 
 namespace Content.Pirate.Client.CartridgeLoader.Cartridges;
 
-/// <summary>
-///     PID internet-radio program. The actual CEF playback control is owned
-///     by <see cref="PirateRadioClientSystem"/> and survives program close;
-///     this fragment merely hosts it while open.
-/// </summary>
 public sealed partial class RadioUi : UIFragment
 {
-    private PirateRadioClientSystem? _system;
-    private RadioHostPanel? _root;
-    private NetEntity _marker = NetEntity.Invalid;
+    private Control _root = default!;
+    private float _volume = 0.75f;
 
-    public override Control GetUIFragmentRoot() => _root!;
+    public override Control GetUIFragmentRoot() => _root;
 
     public override void Setup(BoundUserInterface userInterface, EntityUid? fragmentOwner)
     {
-        // The loader BUI re-runs Setup on state pushes; a live root means we
-        // are already set up (the BUI's attach guard skips those anyway).
-        if (_root is { Disposed: false })
-            return;
-
-        _marker = fragmentOwner is { } owner && owner.IsValid()
-            ? IoCManager.Resolve<IEntityManager>().GetNetEntity(owner)
-            : NetEntity.Invalid;
-
-        _system = EntitySystem.Get<PirateRadioClientSystem>();
-        var view = _system.EnsurePlayback(_marker);
-        // Pushes done while the fragment was elsewhere (theme picker) may
-        // not have reached the detached page; re-sync fully.
-        _system.OnFragmentAttached(_marker);
-
-        _root = new RadioHostPanel
-        {
-            HorizontalExpand = true,
-            VerticalExpand = true,
-            KeepAlive = view,
-        };
-        if (view != null)
-        {
-            _root.AddChild(view);
-            // Attached now: the browser above started with the real root
-            // UIScale; flag keep-alive AFTER attach (see EnsurePlayback).
-            view.AlwaysActive = true;
-            // Scale changes rebuild the webview; the fragment object survives
-            // (KeepAlive swaps must land in the panel the radio system owns).
-            _system.RegisterHostPanel(_marker, _root, view);
-        }
-        else
-            _root.AddChild(new Label { Text = "Radio unavailable (headless)." });
+        _root = new ReceiverPanel(userInterface, fragmentOwner ?? EntityUid.Invalid, this);
     }
 
     public override void UpdateState(BoundUserInterfaceState state)
     {
-        // State arrives via raw network events, not the BUI; nothing to do.
+        // The receiver stays on the cartridge when the user closes this program.
     }
 
-    /// <summary>
-    ///     Host panel that detaches the persistent webview when disposed, so
-    ///     closing the program does not destroy the CEF browser (the audio
-    ///     would stop; the control could also never be re-hosted).
-    /// </summary>
-    /// <summary>What the radio system sees of the hosting panel (scale
-    /// rebuilds re-attach a fresh webview under a fresh KeepAlive).</summary>
-    public interface IRadioWebviewHost
+    private sealed class ReceiverPanel : BoxContainer
     {
-        Control? KeepAlive { get; set; }
-    }
+        private readonly IEntityManager _entities = IoCManager.Resolve<IEntityManager>();
+        private readonly SharedTransformSystem _transform;
+        private readonly IPlayerManager _players = IoCManager.Resolve<IPlayerManager>();
+        private readonly IConfigurationManager _cfg = IoCManager.Resolve<IConfigurationManager>();
+        private readonly IGameTiming _timing = IoCManager.Resolve<IGameTiming>();
+        private readonly EntityUid _program;
+        private readonly BoundUserInterface _ui;
+        private readonly PixelKnob _knob = new();
+        private readonly PixelVolumeScale _scale = new();
+        private readonly Label _status = new() { HorizontalAlignment = HAlignment.Center, StyleClasses = { StyleClass.FontLarge } };
+        private readonly Label _level = new() { HorizontalAlignment = HAlignment.Center };
+        private readonly Button _power = new() { MinWidth = 180, HorizontalAlignment = HAlignment.Center };
+        private TimeSpan _nextSend;
+        private string? _statusKey;
+        private bool _enabled;
 
-    private sealed class RadioHostPanel : PanelContainer, IRadioWebviewHost
-    {
-        Control? IRadioWebviewHost.KeepAlive
+        public ReceiverPanel(BoundUserInterface ui, EntityUid program, RadioUi app)
         {
-            get => KeepAlive;
-            set => KeepAlive = value;
+            _transform = _entities.System<SharedTransformSystem>();
+            _ui = ui;
+            _program = program;
+            Orientation = LayoutOrientation.Vertical;
+            VerticalAlignment = VAlignment.Center;
+            HorizontalAlignment = HAlignment.Center;
+            SeparationOverride = 14;
+            AddChild(_status);
+
+            var dial = new BoxContainer { Orientation = LayoutOrientation.Vertical, VerticalAlignment = VAlignment.Center };
+            dial.AddChild(_scale);
+            dial.AddChild(_level);
+            var row = new BoxContainer { Margin = new Thickness(12), SeparationOverride = 16 };
+            row.AddChild(dial);
+            row.AddChild(_knob);
+            var panel = new PanelContainer
+            {
+                PanelOverride = new StyleBoxFlat
+                {
+                    BackgroundColor = Color.FromHex("#2d313a"),
+                    BorderColor = Color.FromHex("#16181d"),
+                    BorderThickness = new Thickness(2),
+                },
+            };
+            panel.AddChild(row);
+            AddChild(panel);
+            AddChild(_power);
+            AddChild(new Label
+            {
+                Text = Loc.GetString("pda-radio-hint"),
+                HorizontalAlignment = HAlignment.Center,
+                StyleClasses = { StyleClass.FontSmall },
+            });
+
+            _knob.Value = app._volume;
+            _knob.ToolTip = Loc.GetString("station-radio-receiver-knob");
+            _knob.OnValueChanged += knob =>
+            {
+                app._volume = knob.Value;
+                UpdateLevel();
+                if (_enabled && _timing.RealTime >= _nextSend)
+                    Send(true);
+            };
+            _knob.OnReleased += _ =>
+            {
+                if (_enabled)
+                    Send(true);
+            };
+            _power.OnPressed += _ => Send(!_enabled);
+            UpdateLevel();
+            Refresh();
         }
 
-        public Control? KeepAlive;
-
-        protected override void Dispose(bool disposing)
+        private void Send(bool enabled)
         {
-            if (KeepAlive != null && KeepAlive.Parent == this)
-                RemoveChild(KeepAlive);
-            base.Dispose(disposing);
+            _nextSend = _timing.RealTime + TimeSpan.FromMilliseconds(100);
+            _ui.SendMessage(new CartridgeUiMessage(new PdaRadioMessage(enabled, _knob.Value)));
+        }
+
+        private void UpdateLevel()
+        {
+            _scale.Value = _knob.Value;
+            _level.Text = Loc.GetString("pda-radio-volume", ("level", (int) MathF.Round(_knob.Value * 100)));
+        }
+
+        protected override void FrameUpdate(FrameEventArgs args)
+        {
+            base.FrameUpdate(args);
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            var carried = _players.LocalEntity is { } actor && _entities.EntityExists(_program) &&
+                _transform.ContainsEntity(actor, _program);
+            _power.Disabled = !carried;
+            var radio = _entities.GetComponentOrNull<StationRadioReceiverComponent>(_program);
+            var enabled = carried && radio?.PersonalListener is { } owner && owner == _players.LocalEntity;
+            if (_enabled != enabled || _statusKey == null)
+            {
+                _enabled = enabled;
+                _power.Text = Loc.GetString(enabled ? "pda-radio-stop" : "pda-radio-start");
+                _scale.Lit = enabled;
+                if (enabled)
+                {
+                    _knob.Value = radio!.Volume;
+                    UpdateLevel();
+                }
+            }
+
+            var key = !carried ? "pda-radio-carry"
+                : !enabled ? "pda-radio-off"
+                : _cfg.GetCVar(PirateVars.StationRadioReceiverVolume) <= 0f ? "pda-radio-muted"
+                : radio!.StudioStream != 0 || radio.Live != null || radio.Tracks.Count > 0 ? "pda-radio-live"
+                : "pda-radio-waiting";
+            if (key == _statusKey)
+                return;
+
+            _statusKey = key;
+            _status.Text = Loc.GetString(key);
+            _status.FontColorOverride = Color.FromHex(key == "pda-radio-live" ? "#76db94" : enabled ? "#e3b762" : "#bbc2ce");
         }
     }
 }

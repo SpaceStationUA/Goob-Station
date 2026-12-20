@@ -15,11 +15,12 @@ namespace Content.Pirate.Client._Pirate.Audio;
 /// <summary>
 /// Applies a client-side volume setting only to station radio receiver audio.
 /// </summary>
-public sealed class StationRadioReceiverVolumeSystem : EntitySystem
+public sealed partial class StationRadioReceiverVolumeSystem : EntitySystem
 {
-    [Dependency] private readonly AudioSystem _audio = default!;
-    [Dependency] private readonly IConfigurationManager _configuration = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private StationRadioReceiverSystem _receivers = default!;
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private IConfigurationManager _configuration = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private float _volumeOffsetDb;
 
@@ -41,12 +42,18 @@ public sealed class StationRadioReceiverVolumeSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         var listener = _audio.GetListenerCoordinates();
+        var personal = _receivers.PersonalReceiver;
         var query = EntityQueryEnumerator<AudioComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var audio, out var xform))
         {
-            if (!HasComp<StationRadioReceiverAudioComponent>(uid) &&
-                !HasComp<StationRadioReceiverComponent>(xform.ParentUid))
+            if (!TryComp<StationRadioReceiverComponent>(xform.ParentUid, out var speaker) &&
+                !HasComp<StationRadioReceiverAudioComponent>(uid))
+                continue;
+
+            // Keep other stations audible, but never double a song already playing on this PDA.
+            if (speaker != null && personal is { Volume: > 0f } && IsDuplicate(uid, speaker, personal))
             {
+                audio.Gain = 0f;
                 continue;
             }
 
@@ -60,5 +67,15 @@ public sealed class StationRadioReceiverVolumeSystem : EntitySystem
 
             audio.Volume = audio.Params.Volume + _volumeOffsetDb;
         }
+    }
+
+    private static bool IsDuplicate(EntityUid audio, StationRadioReceiverComponent speaker, StationRadioReceiverComponent personal)
+    {
+        foreach (var (source, stream) in speaker.Streams)
+        {
+            if (stream.Stream == audio)
+                return personal.Streams.ContainsKey(source);
+        }
+        return false;
     }
 }

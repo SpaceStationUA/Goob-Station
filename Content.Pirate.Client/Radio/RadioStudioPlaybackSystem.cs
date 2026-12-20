@@ -8,6 +8,7 @@ using Content.Shared._Pirate.StationRadio;
 using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared.Power.EntitySystems;
 using Robust.Client.Audio;
+using Robust.Client.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
@@ -15,15 +16,16 @@ using Robust.Shared.Timing;
 namespace Content.Pirate.Client.Radio;
 
 /// <summary>Listen to one radio at a time, including its copies audible through deck openings.</summary>
-public sealed class RadioStudioPlaybackSystem : EntitySystem
+public sealed partial class RadioStudioPlaybackSystem : EntitySystem
 {
-    [Dependency] private readonly VoiceChatManager _transport = default!;
-    [Dependency] private readonly IAudioManager _manager = default!;
-    [Dependency] private readonly AudioSystem _audio = default!;
-    [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private VoiceChatManager _transport = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IAudioManager _manager = default!;
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private SharedPowerReceiverSystem _power = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private VoicePlaybackStream? _playback;
     private uint _streamId;
@@ -112,16 +114,26 @@ public sealed class RadioStudioPlaybackSystem : EntitySystem
             if (radio.StudioStream == 0 || !radio.Active || radio.Volume <= 0 || !_power.IsPowered(uid))
                 continue;
 
+            var gain = volume * radio.Volume * (1f - radio.Interference * 0.7f);
+            if (!float.IsFinite(gain) || gain <= 0f)
+                continue;
+
+            if (radio.PersonalListener is { } owner)
+            {
+                if (owner != _players.LocalEntity || !_transform.ContainsEntity(owner, (uid, transform)))
+                    continue;
+
+                // One non-positional stream takes precedence over nearby speakers.
+                parameters = new VoicePlaybackParams(Vector2.Zero, Math.Min(gain, 1f), 0f, 1f, 1f, 1f, true, 1f);
+                return radio.StudioStream;
+            }
+
             var pos = _transform.GetMapCoordinates(transform);
             var range = radio.BoostVolume ? radio.BoostedParams.MaxDistance : radio.DefaultParams.MaxDistance;
             if (!listener.InRange(pos, range))
                 continue;
             var distance = Vector2.DistanceSquared(listener.Position, pos.Position);
             if (distance >= best)
-                continue;
-
-            var gain = volume * radio.Volume * (1f - radio.Interference * 0.7f);
-            if (!float.IsFinite(gain) || gain <= 0f)
                 continue;
 
             best = distance;

@@ -178,7 +178,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
     #region Listeners
 
     /// <summary>
-    /// Players within earshot of a working station radio of this server.
+    /// Count each listener once, even when a PDA and a speaker play the same broadcast.
     /// </summary>
     public int CountListeners(Entity<StationRadioServerComponent> server)
     {
@@ -187,21 +187,28 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return 0;
 
         var radios = new List<(MapCoordinates Coords, float Range)>();
+        var personal = new HashSet<EntityUid>();
         var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var receiver, out var xform))
         {
-            if (_stationRadio.IsProjection(uid)
-                || !_zLevels.IsInCoverage(coverage, uid, xform)
+            if (!_stationRadio.ReceivesFrom(uid, xform, server.Owner, coverage)
                 || !receiver.Active
                 || receiver.Volume <= 0f
                 || !_power.IsPowered(uid))
                 continue;
 
+            if (receiver.PersonalListener is { } owner)
+            {
+                if (_transform.ContainsEntity(owner, uid))
+                    personal.Add(owner);
+                continue;
+            }
+
             var param = receiver.BoostVolume ? receiver.BoostedParams : receiver.DefaultParams;
             radios.Add((_transform.GetMapCoordinates(uid, xform), param.MaxDistance));
         }
 
-        if (radios.Count == 0)
+        if (radios.Count == 0 && personal.Count == 0)
             return 0;
 
         var count = 0;
@@ -212,6 +219,12 @@ public sealed partial class StationRadioServerSystem : EntitySystem
                 || HasComp<GhostComponent>(listener)
                 || _mobState.IsDead(listener))
                 continue;
+
+            if (personal.Contains(listener))
+            {
+                count++;
+                continue;
+            }
 
             var coords = _transform.GetMapCoordinates(listener);
             foreach (var (radio, range) in radios)

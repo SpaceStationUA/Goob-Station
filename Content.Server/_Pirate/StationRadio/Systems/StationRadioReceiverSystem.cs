@@ -27,18 +27,27 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedRadioDeviceSystem _radioDevice = default!;
 
+    internal bool ReceivesFrom(EntityUid receiver, TransformComponent xform, EntityUid server, CEZGridCoverage coverage) =>
+        !IsProjection(receiver) && _zLevels.IsInCoverage(coverage, receiver, xform) &&
+        (!TryComp<PdaRadioCartridgeComponent>(receiver, out var cartridge) || cartridge.Server == server);
+
     protected override void OnReceiverMapInit(Entity<StationRadioReceiverComponent> ent, ref MapInitEvent args)
     {
-        if (IsProjection(ent.Owner) || !TryGetPoweredGridServer(ent.Owner, out var server)
+        if (ent.Comp.PersonalListener != null || IsProjection(ent.Owner) || !TryGetPoweredGridServer(ent.Owner, out var server)
             || !TryComp<StationRadioServerComponent>(server, out var serverComp))
             return;
 
-        ent.Comp.Tracks = serverComp.MusicMuted ? new Dictionary<NetEntity, StationRadioTrack>() : GetNetTracks(serverComp);
-        ent.Comp.Live = GetLiveTrack(serverComp);
-        ent.Comp.StudioStream = serverComp.StudioStream;
-        ent.Comp.Interference = serverComp.Interference;
-        Dirty(ent);
+        TuneReceiver(ent, serverComp);
         _nextProjectionScan = 0f;
+    }
+
+    internal void TuneReceiver(Entity<StationRadioReceiverComponent> receiver, StationRadioServerComponent? server)
+    {
+        SetTracks(receiver,
+            server == null || server.MusicMuted ? new() : GetNetTracks(server),
+            server?.Interference ?? 0f,
+            server == null ? null : GetLiveTrack(server),
+            server?.StudioStream ?? 0);
     }
 
     protected override void OnServerPowerChanged(Entity<StationRadioServerComponent> ent, ref PowerChangedEvent args)
@@ -128,7 +137,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
         var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (query.MoveNext(out var receiver, out var receiverComp, out var receiverXform))
         {
-            if (IsProjection(receiver) || !_zLevels.IsInCoverage(coverage, receiver, receiverXform))
+            if (!ReceivesFrom(receiver, receiverXform, server.Owner, coverage))
                 continue;
 
             SetTracks((receiver, receiverComp), tracks, interference, live, broadcasting ? server.Comp.StudioStream : 0);
@@ -145,7 +154,7 @@ public sealed partial class StationRadioReceiverSystem : SharedStationRadioRecei
         var stopQuery = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (stopQuery.MoveNext(out var receiver, out var receiverComp, out var receiverXform))
         {
-            if (IsProjection(receiver) || !_zLevels.IsInCoverage(coverage, receiver, receiverXform))
+            if (!ReceivesFrom(receiver, receiverXform, uid, coverage))
                 continue;
 
             SetTracks((receiver, receiverComp), new Dictionary<NetEntity, StationRadioTrack>(), 0f);

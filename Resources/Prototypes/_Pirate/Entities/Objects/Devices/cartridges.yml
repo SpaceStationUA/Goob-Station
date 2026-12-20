@@ -86,8 +86,8 @@
 - type: entity
   parent: BaseItem
   id: RadioCartridge
-  name: картридж интернет-радио
-  description: Картридж для прослушивания интернет-радиостанций.
+  name: картридж станційного радіо
+  description: Приймає ефір радіостудії станції на КПК.
   components:
   - type: Sprite
     sprite: Objects/Devices/cartridge.rsi
@@ -97,11 +97,12 @@
     state: cart-m
   - type: UIFragment
     ui: !type:RadioUi
+  - type: PdaRadioCartridge
   - type: Cartridge
-    programName: radio-program-name
+    programName: station-radio-receiver-title
     icon:
-      sprite: Objects/Devices/cartridge.rsi
-      state: cart-m
+      sprite: _Pirate/Structures/Machines/StationRadio/stationradio.rsi
+      state: icon
 
 - type: entity
   parent: BasePDACartridge

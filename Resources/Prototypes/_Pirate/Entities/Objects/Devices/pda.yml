@@ -40,7 +40,7 @@
       - BountyContractsCartridge # Pirate
       - NanoChatCartridge
       - WalletCartridge # Pirate banking
-      - RadioCartridge # Pirate internet radio
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: [ BaseMedicalPDA, BaseInterdyneContraband ]
@@ -75,7 +75,7 @@
     - MedTekCartridge
     - NanoChatCartridge # DeltaV
     - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - RadioCartridge # Pirate
     
 - type: entity
   parent: [ BaseMedicalPDA, BaseInterdyneContraband ]
@@ -110,7 +110,7 @@
     - MedTekCartridge
     - NanoChatCartridge # DeltaV
     - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - RadioCartridge # Pirate
     
 - type: entity
   parent: [ BaseMedicalPDA, BaseInterdyneContraband ]
@@ -143,7 +143,7 @@
     - BountyContractsCartridge # Pirate
     - NanoChatCartridge # DeltaV
     - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: BaseSecurityPDA

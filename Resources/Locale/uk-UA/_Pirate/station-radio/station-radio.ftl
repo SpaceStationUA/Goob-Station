@@ -37,7 +37,7 @@ station-radio-mixer-next = Наступний трек
 station-radio-mixer-eject = Вийняти
 station-radio-mixer-tracks = Треки — { $name }
 station-radio-mixer-track = { $number }. { $disc }
-station-radio-mixer-listeners = Слухачів у радіусі дії — { $count }
+station-radio-mixer-listeners = Слухачів — { $count }
 station-radio-mixer-interference = В ефірі перешкоди!
 
 broadcast-recorder-title = Ефірний магнітофон

@@ -1,6 +1,6 @@
 /* Theme picker page - theme tokens only (it re-skins itself live). */
 
-/* Same reset contract as the radio page (html/body/#root box chain). */
+/* Reset the html/body/#root box chain. */
 * { box-sizing: border-box; }
 html, body {
   margin: 0; padding: 0; height: 100%;

@@ -9,6 +9,7 @@ using Content.Shared.Instruments;
 using Content.Shared.Power.EntitySystems;
 using Robust.Client.Audio;
 using Robust.Client.Audio.Midi;
+using Robust.Client.Player;
 using Robust.Shared.Audio.Midi;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
@@ -22,6 +23,7 @@ namespace Content.Client._Pirate.StationRadio.Systems;
 /// </summary>
 public sealed partial class StationRadioLiveSystem : EntitySystem
 {
+    [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IMidiManager _midi = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private SharedPowerReceiverSystem _power = default!;
@@ -106,10 +108,11 @@ public sealed partial class StationRadioLiveSystem : EntitySystem
             return false;
 
         gain *= personal;
-        if (_renderer == null || _renderer.Disposed || _current?.Instrument != instrument)
+        var positional = Comp<StationRadioReceiverComponent>(nearest).PersonalListener == null;
+        if (_renderer == null || _renderer.Disposed || _current?.Instrument != instrument || _renderer.Mono != positional)
         {
             Stop();
-            if (_midi.GetNewRenderer() is not { } synth)
+            if (_midi.GetNewRenderer(mono: positional) is not { } synth)
                 return false;
             _renderer = synth;
             synth.DisablePercussionChannel = !track.AllowPercussion;
@@ -147,6 +150,17 @@ public sealed partial class StationRadioLiveSystem : EntitySystem
             if (receiver.Live is not { } live ||
                 !receiver.Active || receiver.Volume <= 0f || live.Gain <= 0f || !_power.IsPowered(uid))
                 continue;
+
+            if (receiver.PersonalListener is { } owner)
+            {
+                if (owner != _players.LocalEntity || !_transform.ContainsEntity(owner, (uid, xform)))
+                    continue;
+
+                nearest = uid;
+                track = live;
+                gain = live.Gain * receiver.Volume * (1f - receiver.Interference * 0.7f);
+                break;
+            }
 
             var pos = _transform.GetMapCoordinates(xform);
             var range = receiver.BoostVolume ? receiver.BoostedParams.MaxDistance : receiver.DefaultParams.MaxDistance;

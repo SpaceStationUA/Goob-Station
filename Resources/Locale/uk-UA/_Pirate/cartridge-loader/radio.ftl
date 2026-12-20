@@ -1,2 +1,9 @@
-radio-program-name = Піратське радіо
-radio-program-description = Слухайте інтернет-радіостанції. Лише потоки з відкритими кодеками.
+pda-radio-start = Увімкнути радіо
+pda-radio-stop = Вимкнути радіо
+pda-radio-off = Приймач вимкнено
+pda-radio-carry = Візьміть КПК із собою
+pda-radio-live = У прямому ефірі
+pda-radio-waiting = Очікування ефіру
+pda-radio-muted = Звук радіо вимкнено в налаштуваннях
+pda-radio-volume = Гучність — { $level }%
+pda-radio-hint = Ефір чуєте лише ви. Можна закрити вікно й носити КПК із собою.
