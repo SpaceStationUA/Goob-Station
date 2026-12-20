@@ -39,6 +39,13 @@ public sealed class RadioStudioTest
         packet[0] = 1;
         Assert.That(feed.TryRead(out var copy), Is.True);
         Assert.That(copy![0], Is.Zero);
+        for (byte i = 0; i < 15; i++)
+        {
+            packet[0] = i;
+            Assert.That(feed.Push(packet), Is.True);
+        }
+        Assert.That(feed.TryRead(out var first), Is.True);
+        Assert.That(first![0], Is.EqualTo(5));
         feed.Close();
         Assert.That(feed.Push(packet), Is.False);
     }

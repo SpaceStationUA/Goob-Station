@@ -57,8 +57,15 @@ public sealed partial class StationRadioMixerBoundUserInterface(EntityUid owner,
             url = $"http://{host}:{link.StatusPort}/voice/";
         }
 
-        if (Uri.TryCreate(url, UriKind.Absolute, out var page) && page.Scheme is "https" or "http")
-            _opener.OpenUri(new Uri(page, "studio/#" + link.Ticket).AbsoluteUri);
+        try
+        {
+            // IUriOpener validates absolute HTTP(S) URLs inside the engine.
+            _opener.OpenUri(url + "studio/#" + link.Ticket);
+        }
+        catch (ArgumentException)
+        {
+            Logger.Warning("Invalid radio studio URL.");
+        }
     }
 
     private void OnFaderChanged(StationRadioMixerFader fader, NetEntity? source, float value, bool released)

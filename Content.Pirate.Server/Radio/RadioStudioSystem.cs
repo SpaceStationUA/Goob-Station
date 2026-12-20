@@ -178,6 +178,7 @@ public sealed class RadioStudioSystem : EntitySystem
                     studio.NextScan = now + TimeSpan.FromSeconds(0.2);
                 }
 
+                studio.Audience.RemoveAll(static channel => !channel.IsConnected);
                 if (studio.Audience.Count == 0)
                     continue;
 

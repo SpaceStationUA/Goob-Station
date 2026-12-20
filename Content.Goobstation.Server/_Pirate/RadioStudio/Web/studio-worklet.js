@@ -36,7 +36,7 @@ class RadioStudio extends AudioWorkletProcessor {
                     this.write(size + this.at, v + (this.lastMic - v) * t);
                 if (++this.at === size) {
                     const buffer = this.packet.buffer;
-                    this.port.postMessage(buffer, [buffer]);
+                    this.port.postMessage({ buffer, at: currentTime }, [buffer]);
                     this.packet = new DataView(new ArrayBuffer(size * (this.mic ? 4 : 2)));
                     this.at = 0;
                 }

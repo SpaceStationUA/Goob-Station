@@ -12,6 +12,8 @@ namespace Content.Goobstation.Server.VoiceChat;
 public sealed class RadioStudioFeed(string ticket)
 {
     public const int LaneBytes = MsgRadioStudioFrame.Samples * sizeof(short);
+    // TCP can deliver several hundred ms at once. Keep the connection, but only queue the latest 200 ms.
+    private const int BurstFrames = 32;
     private readonly Channel<byte[]> _audio = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(10)
     {
         SingleWriter = true,
@@ -22,7 +24,7 @@ public sealed class RadioStudioFeed(string ticket)
     private readonly long _issued = Stopwatch.GetTimestamp();
     private int _claimed;
     private long _last;
-    private double _budget = 12;
+    private double _budget = BurstFrames;
 
     internal string Ticket { get; } = ticket;
     internal CancellationToken Stopped => _closed.Token;
@@ -38,7 +40,7 @@ public sealed class RadioStudioFeed(string ticket)
             return false;
 
         var now = Stopwatch.GetTimestamp();
-        _budget = Math.Min(12, _budget + Stopwatch.GetElapsedTime(_last, now).TotalSeconds * 52);
+        _budget = Math.Min(BurstFrames, _budget + Stopwatch.GetElapsedTime(_last, now).TotalSeconds * 52);
         _last = now;
         if (_budget < 1)
             return false;

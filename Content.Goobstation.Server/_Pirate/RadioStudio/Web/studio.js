@@ -56,6 +56,7 @@ function stopMic() {
     input = null;
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
+    $("micMeter").style.clipPath = "inset(0 100% 0 0)";
     updateInputs();
 }
 
@@ -115,15 +116,17 @@ async function buildGraph() {
     worklet.connect(context.destination);
     updateGains();
 
-    worklet.port.onmessage = ({ data }) => {
-        if (!ready || socket.readyState !== WebSocket.OPEN || (data.byteLength === 2560 && !stream))
+    worklet.port.onmessage = ({ data: { buffer, at } }) => {
+        // Do not replay stale audio in a burst after the tab or its main thread was suspended.
+        if (!ready || socket.readyState !== WebSocket.OPEN || context.currentTime - at > 0.18 ||
+            (!stream && (buffer.byteLength === 2560 || !playing)))
             return;
-        if (socket.bufferedAmount < 25600)
-            socket.send(data);
-        const samples = new DataView(data);
+        if (socket.bufferedAmount < 12800)
+            socket.send(buffer);
+        const samples = new DataView(buffer);
         for (const [id, offset] of [["musicMeter", 0], ["micMeter", 1280]]) {
             let peak = 0;
-            if (offset < data.byteLength)
+            if (offset < buffer.byteLength)
                 for (let i = offset; i < offset + 1280; i += 4)
                     peak = Math.max(peak, Math.abs(samples.getInt16(i, true)) / 32768);
             $(id).style.clipPath = "inset(0 " + (100 - 100 * Math.sqrt(peak)) + "% 0 0)";
@@ -211,6 +214,9 @@ function renderQueue() {
 
 function select(index, start) {
     player.pause();
+    playing = false;
+    updateInputs();
+    $("musicMeter").style.clipPath = "inset(0 100% 0 0)";
     if (sourceUrl)
         URL.revokeObjectURL(sourceUrl);
     current = index;
@@ -271,6 +277,8 @@ player.onpause = player.onwaiting = () => {
     updateInputs();
 };
 player.onended = () => {
+    playing = false;
+    updateInputs();
     if (ready && current + 1 < queue.length)
         select(current + 1, true);
 };
