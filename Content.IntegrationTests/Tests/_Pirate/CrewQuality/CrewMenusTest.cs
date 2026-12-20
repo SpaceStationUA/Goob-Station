@@ -20,6 +20,47 @@ namespace Content.IntegrationTests.Tests._Pirate.CrewQuality;
 public sealed class CrewMenusTest
 {
     [Test]
+    public async Task ConstructionButtonsFitAfterResizingTheMenu()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await pair.Client.WaitAssertion(() =>
+        {
+            using var menu = new ConstructionMenu();
+            menu.SetRecipeInfo("supplybot", "Доставляє вантаж!", null, false, true);
+            var split = menu.FindControl<SplitContainer>("RecipeSplit");
+            var save = menu.FindControl<Button>("SavePlan");
+            var favorite = menu.FindControl<Button>("FavoriteButton");
+            var clear = menu.FindControl<Button>("ClearButton");
+
+            // Headless fonts lack glyph metrics. Reserve space for the Ukrainian button captions.
+            menu.FindControl<Button>("LoadPlan").MinWidth = 146;
+            save.MinWidth = 150;
+            menu.FindControl<Button>("MenuGridViewButton").MinWidth = 122;
+            favorite.MinWidth = 184;
+            menu.FindControl<Button>("EraseButton").MinWidth = 180;
+            clear.MinWidth = 110;
+
+            void CheckLayout(Vector2 size)
+            {
+                menu.SetSize = size;
+                menu.Measure(size);
+                menu.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+                var right = menu.Contents.GlobalPosition.X + menu.Contents.Width;
+                Assert.That(save.GlobalPosition.X + save.Width, Is.LessThanOrEqualTo(menu.RecipeStepList.GlobalPosition.X));
+                Assert.That(favorite.GlobalPosition.X + favorite.Width, Is.LessThanOrEqualTo(right));
+                Assert.That(clear.GlobalPosition.X + clear.Width, Is.LessThanOrEqualTo(right));
+            }
+
+            CheckLayout(menu.SetSize);
+            CheckLayout(new Vector2(960, 450));
+            split.SplitCenter = 540;
+            CheckLayout(menu.SetSize);
+            CheckLayout(menu.MinSize);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task ShortcutsHaveReachableRecipesAndMenuControls()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
