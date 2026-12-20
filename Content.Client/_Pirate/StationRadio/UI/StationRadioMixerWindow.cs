@@ -254,18 +254,22 @@ public sealed class StationRadioMixerWindow : FancyWindow
             SeparationOverride = 2,
         };
 
-        var header = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
+        var header = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            SeparationOverride = 2,
+        };
         header.AddChild(new Label
         {
             Text = Loc.GetString("station-radio-mixer-tracks", ("name", channel.Name)),
+            ClipText = true,
             HorizontalExpand = true,
+            MouseFilter = MouseFilterMode.Pass,
+            ToolTip = channel.Name,
         });
-        var next = new Button
-        {
-            Text = Loc.GetString("station-radio-mixer-next"),
-            StyleClasses = { StyleClass.ButtonOpenBoth },
-            Disabled = channel.Slots.Count(d => d != null) < 2,
-        };
+        var (next, _) = ChannelStrip.IconButton(NextIcon);
+        next.ToolTip = Loc.GetString("station-radio-mixer-next");
+        next.Disabled = channel.Slots.Count(d => d != null) < 2;
         next.OnPressed += _ => OnTransport?.Invoke(source, StationRadioMixerAction.Next, 0);
         header.AddChild(next);
         list.AddChild(header);
