@@ -74,6 +74,67 @@ public sealed class SpyAndVisitorTest
         await pair.CleanReturnAsync();
     }
 
+    [Test]
+    public async Task SpyBoardOffersAgentGearAndRedeemsOnlyTheEarnedListing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var em = server.EntMan;
+        EntityUid rule = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<GameTicker>().StartGameRule("SpyRuleRoundstart", out rule), Is.True);
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            const string guitar = "UplinkShredder";
+            const string belt = "UplinkIntercontinentalChampionBelt";
+            var board = em.GetComponent<SpyRuleComponent>(rule);
+            Assert.That(board.LootPool[SpyBountyDifficulty.Easy].Keys, Is.SupersetOf(new[]
+            {
+                "ADTUplinkGameAntagCard", "UplinkPirateCounterfeitSeal", "UplinkClothingShoesColorWhiteSilent",
+                "UplinkCryptobiolinPill", "UplinkCryptobiolinBeaker", "SpyAmmunition",
+            }));
+            Assert.That(board.LootPool[SpyBountyDifficulty.Medium].Keys, Is.SupersetOf(new[]
+            {
+                guitar, belt, "ADTuplinkCaneShotgun", "UplinkGorillaGrenade", "uplinkBriefcaseGun",
+            }));
+
+            var rewards = board.LootPool.Values.SelectMany(pool => pool.Keys).ToArray();
+            Assert.That(board.AdditionalListings.Select(id => id.Id), Is.SubsetOf(rewards));
+            Assert.That(rewards, Does.Not.Contain("uplinkGatfruitSeeds").And.Not.Contain("UplinkSnackBox"));
+            var ammo = server.ProtoMan.Index<SpyRewardPrototype>("SpyAmmunition").RewardSelection;
+            Assert.That(ammo.Select(id => id.Id), Is.SupersetOf(new[]
+            {
+                "UplinkSpyBoxSpeedLoaderMagnumAP", "UplinkMagazineM7S", "UplinkCaselessRifleMag",
+            }));
+            Assert.That(rewards, Does.Not.Contain("UplinkMagazineM7S"));
+
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var pda = em.SpawnAttachedTo("PassengerPDA", map.GridCoords);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, pda), Is.True);
+            var uplink = em.AddComponent<SpyUplinkComponent>(pda);
+            uplink.Rule = rule;
+            uplink.Unlocked = true;
+            uplink.AvailableRewards.Add(guitar);
+            const SpyUplinkUiKey key = SpyUplinkUiKey.Key;
+            server.System<SharedUserInterfaceSystem>().OpenUi(pda, key, user);
+            void Collect(string id) => em.EventBus.RaiseLocalEvent(pda,
+                new SpyRewardSelectedMessage(guitar, id) { Actor = user, UiKey = key });
+
+            Collect(belt);
+            Assert.That(uplink.AvailableRewards, Does.Contain(guitar));
+            Collect(guitar);
+            Assert.That(uplink.AvailableRewards, Is.Empty);
+            Assert.That(server.System<SharedHandsSystem>().EnumerateHeld(user)
+                .Select(item => em.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID), Does.Contain("WeaponShredder"));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [TestCase("ClothingHandsGlovesColorYellow", "ClothingHandsGlovesColorYellow")]
     [TestCase("ClothingHandsGlovesSecurity", "ClothingHandsGlovesSecurityBlue")]
     [TestCase("ClothingBeltSecurity", "ClothingBeltSecurityFilled")]

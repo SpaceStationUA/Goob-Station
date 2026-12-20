@@ -30,7 +30,7 @@ spy-uplink-new = Встановити шпигунський аплінк
 pda-bound-user-interface-show-spy-uplink-title = Шпигунський аплінк
 pda-bound-user-interface-show-spy-uplink-description = Переглянути замовлення та забрати нагороди.
 spy-uplink-ammo-name = Боєприпаси
-spy-uplink-ammo-desc = Одна коробка боєприпасів на вибір.
+spy-uplink-ammo-desc = Виберіть один варіант зі списку боєприпасів.
 
 spy-role-claimed-bounties = Виконано замовлень — [color=red]{ $amount }[/color].
 spy-role-greeting =

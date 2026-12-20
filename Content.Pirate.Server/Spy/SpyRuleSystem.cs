@@ -20,6 +20,7 @@ using Content.Shared.NPC.Prototypes;
 using Content.Shared.Random;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Roles;
+using Content.Shared.Store;
 using Content.Shared.Store.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -109,7 +110,9 @@ public sealed partial class SpyRuleSystem : GameRuleSystem<SpyRuleComponent>
 
         if (TryComp<StoreComponent>(uid, out var store))
         {
-            foreach (var listing in _store.GetAvailableListings(uid, uid, store))
+            var available = _store.GetAvailableListings(uid, uid, store);
+            var additional = rule.AdditionalListings.Select(id => ProtoMan.Index(id));
+            foreach (var listing in available.Concat<ListingData>(additional))
             {
                 if (listing.ProductEntity == null ||
                     !listing.OriginalCost.TryGetValue(UplinkSystem.TelecrystalCurrencyPrototype, out var cost) ||
