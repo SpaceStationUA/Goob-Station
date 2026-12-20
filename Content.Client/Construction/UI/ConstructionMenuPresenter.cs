@@ -495,7 +495,7 @@ namespace Content.Client.Construction.UI
                     HorizontalExpand = true,
                     Modulate = skill?.Color ?? Color.White,
                 });
-                text.AddChild(new Label
+                text.AddChild(new RichTextLabel // Pirate: wrap long knowledge requirements.
                 {
                     Text = Loc.GetString(
                         theory
