@@ -64,7 +64,7 @@ public sealed partial class DefaultGameScreen : InGameScreen
     public override void SetChatSize(Vector2 size)
     {
         SetMarginBottom(Chat, size.X);
-        SetMarginLeft(Chat, size.Y);
+        Chat.SetLeftMargin(size.Y); // Pirate: remeasure wrapped input at the saved width
         SetMarginTop(Alerts, size.X);
     }
 }

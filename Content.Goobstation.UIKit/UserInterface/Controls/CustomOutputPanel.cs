@@ -222,16 +222,20 @@ public sealed partial class CustomOutputPanel : Control
         _totalContentHeight = 0;
         var font = _getFont();
         var sizeX = _getContentBox().Width;
+        var separation = font.GetLineSeparation(UIScale);
         foreach (ref var entry in _entries)
         {
             entry.Update(_tagManager, font, sizeX, UIScale);
-            _totalContentHeight += entry.Height + font.GetLineSeparation(UIScale);
+            _totalContentHeight += entry.Height + separation;
         }
 
+        // Pirate: match AddMessage and keep the last line in place while the chat reflows.
+        if (_entries.Count > 0)
+            _totalContentHeight -= separation;
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
         if (_isAtBottom && ScrollFollowing)
         {
-            _scrollBar.MoveToEnd();
+            _scrollBar.Value = _scrollBar.MaxValue;
         }
     }
 
