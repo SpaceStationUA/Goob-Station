@@ -111,6 +111,8 @@ public partial class ChatBox : UIWidget
             _lastLine = (msg.WrappedMessage, color);
             AddLine(msg.WrappedMessage, color, _lastLineRepeatCount);
         } // WD EDIT END
+
+        _messageLines[msg] = Contents.EntryCount - 1; // Pirate: search jumps to the displayed line.
     }
 
     private void OnHighlightsUpdated(string highlights)

@@ -2,21 +2,91 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using System.Numerics;
 using Content.Client.UserInterface.Systems.Chat;
+using Content.Client.UserInterface.Systems.Chat.Controls;
+using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Server.Chat.Systems;
 using Content.Server.Speech;
 using Content.Shared.Chat;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mind;
+using Moq;
+using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate.Chat;
 
 [TestFixture]
 public sealed class CrewChatHudTest
 {
+    [Test]
+    public async Task SearchJumpUsesScrolledLinesAndLeavesRepliesVisible()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            // Headless fonts have zero height. Give the panel measurable rows and gaps.
+            var font = new Mock<Font>();
+            font.Setup(f => f.GetHeight(It.IsAny<float>())).Returns(18);
+            font.Setup(f => f.GetLineHeight(It.IsAny<float>())).Returns(20);
+            using var panel = new CustomOutputPanel
+            {
+                Stylesheet = new Stylesheet([StylesheetHelpers.Element<CustomOutputPanel>().Prop("font", font.Object)]),
+            };
+            panel.DoStyleUpdate();
+            panel.Measure(new Vector2(400, 100));
+            panel.Arrange(UIBox2.FromDimensions(0, 0, 400, 100));
+            for (var i = 0; i < 20; i++)
+                panel.AddText(i is 2 or 12 ? "Войд" : "відповідь");
+
+            panel.ScrollToEntry(12);
+            var y = panel.PixelHeight * 0.2f;
+            Assert.That(panel.EntryAtPixel(new Vector2(10, y + 5)), Is.EqualTo(12));
+            Assert.That(panel.EntryAtPixel(new Vector2(10, y + 19)), Is.Null);
+            Assert.That(panel.EntryAtPixel(new Vector2(10, y + 25)), Is.EqualTo(13));
+            Assert.That(panel.EntryAtPixel(new Vector2(500, y)), Is.Null);
+            panel.RemoveEntry(0);
+            panel.ScrollToEntry(0);
+            Assert.That(panel.EntryAtPixel(new Vector2(10, 5)), Is.EqualTo(0));
+            panel.Clear();
+            Assert.That(panel.EntryAtPixel(new Vector2(10, 5)), Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ChatInputStaysUsableWithLongChannelNames()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            using var chat = new ChatInputBox();
+            // Reserve the space taken by localized channel names even with headless fonts.
+            foreach (var control in chat.ChannelSelector.Parent!.Children)
+                control.Visible = true;
+            chat.ChannelSelector.MinSize = new Vector2(140, 30);
+            chat.VoiceRadio.MinSize = new Vector2(130, 30);
+            chat.FilterButton.MinSize = new Vector2(32, 30);
+
+            foreach (var width in new[] { 780, 461, 780 })
+            {
+                chat.Measure(new Vector2(width, float.PositiveInfinity));
+                chat.Arrange(UIBox2.FromDimensions(0, 0, width, chat.DesiredSize.Y));
+                var input = chat.Input;
+                Assert.That(input.Width, Is.GreaterThanOrEqualTo(150));
+                Assert.That(input.GlobalPosition.Y >= chat.ChannelSelector.GlobalPosition.Y + chat.ChannelSelector.Height,
+                    Is.EqualTo(width == 461));
+                Assert.That(input.GlobalPosition.X + input.Width, Is.LessThanOrEqualTo(chat.SearchButton.GlobalPosition.X));
+                Assert.That(chat.FilterButton.GlobalPosition.X + chat.FilterButton.Width, Is.LessThanOrEqualTo(width));
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task TargetedGesturesUseApparentIdentityAndAnnouncementsKeepChatDelivery()
     {

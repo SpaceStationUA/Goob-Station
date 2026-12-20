@@ -65,6 +65,7 @@ public sealed partial class CustomOutputPanel : Control
 
     public void Clear()
     {
+        _highlightedEntry = -1; // Pirate: search navigation
         _firstLine = true;
         foreach (var entry in _entries)
         {
@@ -153,8 +154,10 @@ public sealed partial class CustomOutputPanel : Control
         // So when a new color tag gets hit this stack gets the previous color pushed on.
         var context = new MarkupDrawingContext(this, 2);
 
+        var index = -1; // Pirate: briefly highlight the selected search result.
         foreach (ref var entry in _entries)
         {
+            index++;
             if (entryOffset + entry.Height < 0)
             {
                 // Controls within the entry are the children of this control, which means they are drawn separately
@@ -172,6 +175,13 @@ public sealed partial class CustomOutputPanel : Control
             {
                 entry.HideControls();
                 continue;
+            }
+
+            // Pirate: keep the highlight behind the text and inline controls.
+            if (index == _highlightedEntry && _timing.RealTime < _highlightUntil)
+            {
+                var rect = UIBox2.FromDimensions(contentBox.Left, contentBox.Top + entryOffset, contentBox.Width, entry.Height);
+                handle.DrawRect(rect, Color.Gold.WithAlpha(0.22f));
             }
 
             entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale);

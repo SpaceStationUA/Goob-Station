@@ -2,3 +2,8 @@
   id: UnathiTailArts
   name: guide-entry-unathi-tail
   text: "/ServerInfo/_Pirate/Guidebook/MartialArts/UnathiTail.xml"
+
+- type: guideEntry
+  id: Wrestling
+  name: guide-entry-wrestling
+  text: "/ServerInfo/_Pirate/Guidebook/MartialArts/Wrestling.xml"
