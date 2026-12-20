@@ -14,7 +14,21 @@ public sealed class ResizableChatBox : ChatBox
         public ResizableChatBox()
         {
             IoCManager.InjectDependencies(this);
+            // Pirate: measure the input rows at the selected chat width, even for long radio channels.
+            LayoutContainer.SetGrowHorizontal(this, LayoutContainer.GrowDirection.Constrain);
         }
+
+        // Pirate: LayoutContainer only invalidates arrangement when its margins change.
+        internal void SetLeftMargin(float margin)
+        {
+            margin = Math.Min(margin, GetValue<float>(LayoutContainer.MarginRightProperty) - MinWidth);
+            if (GetValue<float>(LayoutContainer.MarginLeftProperty) == margin)
+                return;
+
+            LayoutContainer.SetMarginLeft(this, margin);
+            Parent?.InvalidateMeasure();
+        }
+
 // TODO: Revisit the resizing stuff after https://github.com/space-wizards/RobustToolbox/issues/1392 is done,
         // Probably not "supposed" to inject IClyde, but I give up.
         // I can't find any other way to allow this control to properly resize when the
@@ -228,7 +242,7 @@ public sealed class ResizableChatBox : ChatBox
                 left = Math.Clamp(left, MinLeft, maxLeft);
             }
 
-            LayoutContainer.SetMarginLeft(this, -((right + 10) - left));
+            SetLeftMargin(-((right + 10) - left)); // Pirate: remeasure wrapped input
             LayoutContainer.SetMarginBottom(this, bottom);
         }
 

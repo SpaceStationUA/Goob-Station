@@ -4,7 +4,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client.UserInterface.Systems.Chat;
-using Content.Client.UserInterface.Systems.Chat.Controls;
+using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Server.Chat.Systems;
 using Content.Server.Speech;
@@ -14,6 +14,7 @@ using Content.Shared.Mind;
 using Moq;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -49,6 +50,15 @@ public sealed class CrewChatHudTest
             Assert.That(panel.EntryAtPixel(new Vector2(10, y + 19)), Is.Null);
             Assert.That(panel.EntryAtPixel(new Vector2(10, y + 25)), Is.EqualTo(13));
             Assert.That(panel.EntryAtPixel(new Vector2(500, y)), Is.Null);
+            // Wrapping the input changes the space left for history. Keep a search result in view.
+            panel.Measure(new Vector2(400, 60));
+            panel.Arrange(UIBox2.FromDimensions(0, 0, 400, 60));
+            Assert.That(panel.EntryAtPixel(new Vector2(10, y + 5)), Is.EqualTo(12));
+            panel.ScrollToEntry(19);
+            panel.Measure(new Vector2(400, 40));
+            panel.Arrange(UIBox2.FromDimensions(0, 0, 400, 40));
+            Assert.That(panel.EntryAtPixel(new Vector2(10, 39)), Is.EqualTo(19),
+                "A reader following the tail must see the last line immediately after reflow.");
             panel.RemoveEntry(0);
             panel.ScrollToEntry(0);
             Assert.That(panel.EntryAtPixel(new Vector2(10, 5)), Is.EqualTo(0));
@@ -64,7 +74,11 @@ public sealed class CrewChatHudTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         await pair.Client.WaitAssertion(() =>
         {
-            using var chat = new ChatInputBox();
+            using var screen = new LayoutContainer();
+            using var box = new ResizableChatBox();
+            screen.AddChild(box);
+            LayoutContainer.SetAnchorAndMarginPreset(box, LayoutContainer.LayoutPreset.TopRight, margin: 10);
+            var chat = box.ChatInput;
             // Reserve the space taken by localized channel names even with headless fonts.
             foreach (var control in chat.ChannelSelector.Parent!.Children)
                 control.Visible = true;
@@ -72,16 +86,19 @@ public sealed class CrewChatHudTest
             chat.VoiceRadio.MinSize = new Vector2(130, 30);
             chat.FilterButton.MinSize = new Vector2(32, 30);
 
-            foreach (var width in new[] { 780, 461, 780 })
+            foreach (var width in new[] { 780, 465, 780 })
             {
-                chat.Measure(new Vector2(width, float.PositiveInfinity));
-                chat.Arrange(UIBox2.FromDimensions(0, 0, width, chat.DesiredSize.Y));
+                box.SetLeftMargin(-width - 10);
+                screen.Measure(new Vector2(1280, 720));
+                screen.Arrange(UIBox2.FromDimensions(0, 0, 1280, 720));
+                Assert.That(box.Width, Is.EqualTo(width));
+                Assert.That(box.Rect.Right, Is.EqualTo(1270));
                 var input = chat.Input;
                 Assert.That(input.Width, Is.GreaterThanOrEqualTo(150));
                 Assert.That(input.GlobalPosition.Y >= chat.ChannelSelector.GlobalPosition.Y + chat.ChannelSelector.Height,
-                    Is.EqualTo(width == 461));
+                    Is.EqualTo(width == 465));
                 Assert.That(input.GlobalPosition.X + input.Width, Is.LessThanOrEqualTo(chat.SearchButton.GlobalPosition.X));
-                Assert.That(chat.FilterButton.GlobalPosition.X + chat.FilterButton.Width, Is.LessThanOrEqualTo(width));
+                Assert.That(chat.FilterButton.GlobalPosition.X + chat.FilterButton.Width, Is.LessThanOrEqualTo(box.Rect.Right));
             }
         });
         await pair.CleanReturnAsync();
