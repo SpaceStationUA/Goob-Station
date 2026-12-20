@@ -75,7 +75,9 @@ public sealed partial class MantisBladeVisualsSystem : EntitySystem
         if (ent.Comp.IsExtended)
             foreach (var blade in ent.Comp.Blades)
             {
-                if (!TryComp<BodyPartComponent>(Transform(blade).ParentUid, out var part))
+                // Pirate: a blade can still be unresolved when its owner's network state arrives.
+                if (!TryComp<TransformComponent>(blade, out var xform)
+                    || !TryComp<BodyPartComponent>(xform.ParentUid, out var part))
                     continue;
 
                 if (part.Symmetry == BodyPartSymmetry.Left)
