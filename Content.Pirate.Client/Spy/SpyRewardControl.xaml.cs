@@ -76,6 +76,7 @@ public sealed partial class SpyRewardControl : Control
         var proto = _proto.Index(protoId);
 
         RewardName.Text = ListingLocalisationHelpers.GetLocalisedNameOrEntityName(proto, _proto);
+        RewardName.ToolTip = RewardName.Text;
         RewardDescription.Text = ListingLocalisationHelpers.GetLocalisedDescriptionOrEntityDescription(proto, _proto);
 
         Texture? texture = null;

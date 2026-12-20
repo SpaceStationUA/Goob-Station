@@ -1,7 +1,7 @@
 uplink-appraisal-tool-gun-name = Оціночний пістолет
 uplink-appraisal-tool-gun-desc = Модифікована «Гадюка», замаскована під оціночний інструмент.
 uplink-medipen-mute-name = Автоінжектор токсину мовчання
-uplink-medipen-mute-desc = Автоінжектор, замаскований під аварійний медипен і наповнений 15 одиницями токсину мовчання.
+uplink-medipen-mute-desc = Автоінжектор із 7,5 одиниці токсину мовчання, замаскований під аварійний медипен.
 uplink-silent-shoes-name = Безшумне взуття
 uplink-silent-shoes-desc = Безшумна загроза. У цій спеціальній парі взуття ніхто не почує, як ви наближаєтеся.
 uplink-utility-knife-name = Хімічний універсальний ніж

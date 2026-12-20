@@ -47,6 +47,9 @@ public sealed partial class SpyBountyControl : Control
                 rewardProto?.RewardNameOverride is { } overrideName
                     ? Loc.GetString(overrideName)
                     : ListingLocalisationHelpers.GetLocalisedNameOrEntityName(listing, _proto)));
+        BountyReward.Label.HorizontalExpand = true;
+        BountyReward.Label.ClipText = true;
+        BountyReward.ToolTip = BountyReward.Title;
         BountyRewardDescription.Text = Loc.GetString("spy-uplink-description-label",
             ("desc",
                 rewardProto?.RewardDescriptionOverride is { } overrideDesc

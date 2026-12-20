@@ -8,6 +8,42 @@
     packages:
     - TraitorSkills
   - type: SpyRule
+    # The shared board has no agent contract or job. Use the original listings for pricing and delivery.
+    additionalListings:
+    - UplinkShredder
+    - UplinkBloodredHeadphones
+    - UplinkHobbyistSpellBook
+    - UplinkIntercontinentalChampionBelt
+    - UplinkBlueprintExosuitFabricatorSyndieModuleBasic
+    - UplinkWehHewChair
+    - UplinkBulletcatcher
+    - UplinkClothingShoesSkatesSyndicate
+    - UplinkMurderSceneBundle
+    - UplinkSyndicateBoxStampsFake
+    - UplinkStorageBriefCase
+    - UplinkADTAntagIronTray
+    - UplinkDeadMansSignaller
+    - UplinkClothingHeadsetSyndicateInfiltrator
+    - ADTuplinkCaneShotgun
+    - ADTUplinkGameAntagCard
+    - UplinkNetworkConfiguratorWithTrigger
+    - UplinkChameleonEVABundle
+    - UplinkSlipperySpesos
+    - ADTUplinkSyndieSyndiHoloprojectorField
+    - UplinkTravelCamera
+    - UplinkSyndicateDisruptor
+    - UplinkGorillaGrenade
+    - UplinkCodespeakManual
+    - UplinkAnimalFriendsKit
+    - UplinkPirateCounterfeitSeal
+    # Disguised equipment and stealth gear from job-specific offers.
+    - UplinkClothingShoesColorWhiteSilent
+    - UplinkEmergencyMedipenMute
+    - UplinkUtilityKnifeReagent
+    - UplinkViperAppraisal
+    - UplinkAppraisalToolRadioJammer
+    - UplinkCaneBlade
+    - uplinkBriefcaseGun
   - type: Store
     categories:
     - UplinkWeaponry
