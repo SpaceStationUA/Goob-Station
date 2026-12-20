@@ -9,10 +9,12 @@ using Content.Shared.Construction.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Maps;
 using Content.Shared.Mind;
 using Content.Shared.Objectives.Components;
 using Content.Shared.Pinpointer;
 using Content.Shared.Popups;
+using Content.Shared.SubFloor;
 
 namespace Content.Server._Pirate.Objectives.Systems;
 
@@ -29,6 +31,7 @@ public sealed class ReconContractSystem : EntitySystem
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly CodeConditionSystem _code = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private readonly TurfSystem _turf = default!;
 
     public override void Initialize()
     {
@@ -38,6 +41,7 @@ public sealed class ReconContractSystem : EntitySystem
         SubscribeLocalEvent<ReconContractComponent, ContractFailedEvent>(OnFailed);
         SubscribeLocalEvent<StealTargetComponent, InteractUsingEvent>(OnInteract);
         SubscribeLocalEvent<ReconToolComponent, ReconScanDoAfterEvent>(OnScan);
+        SubscribeLocalEvent<ReconToolComponent, AnchorStateChangedEvent>(OnAnchorStateChanged);
         SubscribeLocalEvent<ReconToolComponent, UserAnchoredEvent>(OnAnchor);
     }
 
@@ -142,6 +146,23 @@ public sealed class ReconContractSystem : EntitySystem
         _code.SetCompleted(job.Owner);
         _popup.PopupEntity(Loc.GetString("pirate-recon-scanned"), args.User, args.User);
         QueueDel(tool.Owner);
+    }
+
+    private void OnAnchorStateChanged(Entity<ReconToolComponent> tool, ref AnchorStateChangedEvent args)
+    {
+        if (args.Detaching || !HasComp<AnchorableComponent>(tool))
+            return;
+
+        // A permanent SubFloorHide would also prevent mounting the bug on top of a finished floor.
+        if (!args.Anchored)
+        {
+            RemComp<SubFloorHideComponent>(tool);
+            return;
+        }
+
+        if (_turf.GetTileRef(args.Transform.Coordinates) is { } tile &&
+            _turf.GetContentTileDefinition(tile).IsSubFloor)
+            EnsureComp<SubFloorHideComponent>(tool);
     }
 
     private void OnAnchor(Entity<ReconToolComponent> tool, ref UserAnchoredEvent args)

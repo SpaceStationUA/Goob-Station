@@ -12,6 +12,7 @@
     sprite: _Pirate/Objects/Syndicate/syndicate_bug.rsi
     layers:
     - state: icon
+  - type: Appearance
   - type: Anchorable
     delay: 5
   - type: ReconTool
