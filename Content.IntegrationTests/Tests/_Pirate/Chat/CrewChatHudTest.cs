@@ -3,6 +3,7 @@
 
 using System.Linq;
 using System.Numerics;
+using Content.Client._Pirate.Chat;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.Goobstation.UIKit.UserInterface.Controls;
@@ -102,6 +103,43 @@ public sealed class CrewChatHudTest
             }
         });
         await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task SeparatedHudCanShrinkChatAtDoubleScale()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            // 3840 physical pixels at 200%. Both splits need the same units for their two children.
+            using var screen = new ChatSplitContainer { SplitWidth = 0, StretchDirection = SplitContainer.SplitStretchDirection.TopLeft };
+            var sidebar = new DoubleScalePanel();
+            var rows = new ChatSplitContainer { Orientation = SplitContainer.SplitOrientation.Vertical };
+            var chat = new DoubleScalePanel { MinSize = new Vector2(446, 225), VerticalExpand = true };
+            screen.AddChild(new Control { HorizontalExpand = true });
+            screen.AddChild(sidebar);
+            sidebar.AddChild(rows);
+            rows.AddChild(new Control { MinSize = new Vector2(300, 190) });
+            rows.AddChild(chat);
+
+            var bounds = UIBox2.FromDimensions(0, 0, 1920, 1000);
+            screen.Measure(bounds.Size);
+            screen.Arrange(bounds);
+            Assert.That(screen.DesiredSize, Is.EqualTo(new Vector2(446, 190 + rows.SplitWidth + 225)));
+            foreach (var width in new[] { 920, 628 })
+            {
+                screen.SplitCenter = bounds.Width - width;
+                screen.Measure(bounds.Size);
+                screen.Arrange(bounds);
+                Assert.That(chat.Width, Is.EqualTo(width));
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    private sealed class DoubleScalePanel : Control
+    {
+        public override float UIScale => 2f;
     }
 
     [Test]
