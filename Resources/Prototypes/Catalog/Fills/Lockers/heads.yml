@@ -189,7 +189,6 @@
     - id: BoxCECircuitboards
     # - id: RCD # Goobstation
     - id: RCDAmmo
-    - id: RPD
     - id: RCDAmmo
     - id: RubberStampCE
     - id: MetalFoamGrenade
