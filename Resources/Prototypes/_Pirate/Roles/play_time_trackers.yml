@@ -48,3 +48,6 @@
 
 - type: playTimeTracker
   id: JobForensicMantis
+
+- type: playTimeTracker
+  id: JobBitrunner

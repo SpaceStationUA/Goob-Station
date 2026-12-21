@@ -111,6 +111,7 @@ JobBartender = Bartender
 JobBorg = Borg
 JobBotanist = Botanist
 JobCaptain = Captain
+JobBitrunner = Bitrunner
 JobCargoTechnician = Cargo Technician
 JobCentralCommandOfficial = Central Command Official
 JobChaplain = Chaplain

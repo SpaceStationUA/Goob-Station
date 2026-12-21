@@ -17,6 +17,7 @@
     state: CargoTechnician
   jobName: job-name-cargotech
 
+
 - type: jobIcon
   parent: JobIcon
   id: JobIconShaftMiner

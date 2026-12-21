@@ -10,3 +10,4 @@ job-description-interdyne-service = Подавайте їжу своїм кол�
 job-description-interdyne-shaft-miners = Здобувайте ресурси, скористайтесь шаттлом на лаваленд, пропадіть майже на всю зміну поки весь персонал буде шукати вас весь цикл
 job-description-security-instructor = Н/Д
 job-description-mantis = Виявляйте псіонічні здібності екіпажу та ведіть облік псіоніків.
+job-description-bitrunner = Досліджуйте віртуальні світи та виконуйте місії, щоб здобути ресурси або гроші.

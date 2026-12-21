@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: job
+  id: Bitrunner
+  name: job-name-bitrunner
+  description: job-description-bitrunner
+  playTimeTracker: JobBitrunner
+  requirements:
+    - !type:RoleTimeRequirement
+      role: JobCargoTechnician
+      time: 5h
+    - !type:CharacterEmployerRequirement
+      employers:
+      - NanoTrasen
+      - Hephaest
+      - Orion
+  startingGear: BitrunnerGear
+  icon: "JobIconBitrunner"
+  supervisors: job-supervisors-qm
+  guides: # goobstation
+  - Cargo
+  goobcoins: 20 #Goob content
+  access:
+  - Cargo
+  - Salvage
+  - Maintenance
+  extendedAccess:
+  - External # goobstation
+  special:
+  - !type:OrganChipsSpecial
+    chips:
+    - SkillChipEducationPilot # Pirate: piloting skill
+  - !type:GiveItemOnHolidaySpecial
+    holiday: BoxingDay
+    prototype: BoxCardboard
+
+- type: startingGear
+  id: BitrunnerGear
+  equipment:
+    id: PirateBitrunnerPDA
+    ears: ClothingHeadsetCargo
+    pocket1: AppraisalTool
+
+- type: chameleonOutfit
+  id: BitrunnerChameleonOutfit
+  job: Bitrunner
+  equipment:
+    jumpsuit: PirateClothingUniformJumpsuitBitrunner
+    head: ClothingHeadHatCargosoft
+    eyes: ClothingEyesGlassesCheapSunglasses
+    mask: ClothingMaskBreath
+    outerClothing: ClothingOuterWinterCargo
+    neck: ClothingNeckScarfStripedBrown
+    gloves: ClothingHandsGlovesFingerless

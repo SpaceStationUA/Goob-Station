@@ -260,3 +260,21 @@
   - Armbands
 
 # Other
+
+- type: roleLoadout
+  id: JobBitrunner
+  groups:
+  - GroupTankHarness
+  - CargoTechnicianHead
+  - CargoTechnicianJumpsuit
+  - CargoTechnicianBackpack
+  - CargoTechnicianOuterClothing
+  - CargoTechnicianShoes
+  - CargoTechnicianID
+  - Glasses
+  - Survival
+  - Rings # Pirate: rings
+  - Armbands # Pirate: armbands
+  - Trinkets
+  - Animals # Goobstation
+  - GroupSpeciesBreathTool

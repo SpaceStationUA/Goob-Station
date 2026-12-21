@@ -122,3 +122,11 @@
     state: SyndicatePrisoner
   jobName: job-name-syndicate-prisoner
   allowSelection: false
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconBitrunner
+  icon:
+    sprite: /Textures/Interface/Misc/job_icons.rsi
+    state: CargoTechnician
+  jobName: job-name-bitrunner

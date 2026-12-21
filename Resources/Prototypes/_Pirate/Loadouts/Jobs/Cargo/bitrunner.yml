@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Jumpsuit
+- type: loadout
+  id: BitrunnerJumpsuit
+  equipment:
+    jumpsuit: PirateClothingUniformJumpsuitBitrunner
+
+- type: loadout
+  id: BitrunnerJumpskirt
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtCargo
+
+# ID
+- type: loadout
+  id: BitrunnerPDA
+  equipment:
+    id: PirateBitrunnerPDA
