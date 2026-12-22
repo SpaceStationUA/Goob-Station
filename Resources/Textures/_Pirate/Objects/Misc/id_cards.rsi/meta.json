@@ -27,6 +27,9 @@
     },
     {
       "name": "stripe_top"
+    },
+    {
+      "name": "idbitrunner"
     }
   ]
 }

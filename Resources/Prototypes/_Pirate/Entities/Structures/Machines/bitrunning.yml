@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseMachinePowered
+  id: PirateNetpod
+  name: netpod
+  description: A pod that lets a bitrunner enter the virtual domain. Basic version without virtual worlds.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    state: netpod
+
+- type: entity
+  parent: BaseMachinePowered
+  id: PirateByteforge
+  name: byteforge
+  description: Quantum code converges here, materializing decrypted assets from the virtual abyss.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    state: byteforge
+
+- type: entity
+  parent: BaseMachinePowered
+  id: PirateBitrunnerVendor
+  name: bitrunning supplies order console
+  description: NexaCache(tm)! Dubiously authentic gear for the digital daredevil.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    state: vendor
+
+- type: entity
+  parent: BaseComputer
+  id: PirateQuantumConsole
+  name: quantum console
+  description: Even in the distant year, Nanotrasen is still using REST APIs. How grim.
+  components:
+  - type: Sprite
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerScreen"]
+      state: generic
+    - map: ["computerLayerKeys"]
+      state: generic_keys
+    - map: ["enum.WiresVisualLayers.MaintenancePanel"]
+      state: generic_panel_open
+  - type: PirateQuantumConsole
+  - type: AccessReader
+    access: [[Cargo]]
+  - type: ActivatableUIRequiresAccess
+  - type: ActivatableUI
+    key: enum.PirateQuantumConsoleUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.PirateQuantumConsoleUiKey.Key:
+        type: PirateQuantumConsoleBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+
+- type: entity
+  parent: BaseComputer
+  id: PirateHostMonitor
+  name: host monitor
+  description: Monitors the status of the virtual domain host.
+  components:
+  - type: Sprite
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerScreen"]
+      state: generic
+    - map: ["computerLayerKeys"]
+      state: generic_keys
+    - map: ["enum.WiresVisualLayers.MaintenancePanel"]
+      state: generic_panel_open

@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: PirateBaseBitrunnerDisk
+  name: bitrunning program disk
+  description: A disk containing source code. Carry it on your person into a netpod to use it.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/floppy_disks.rsi
+    state: datadisk0
+  - type: Item
+    size: Small
+  - type: PirateBitrunnerDisk
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerProgramBasic
+  name: "bitrunning program: basic"
+  components:
+  - type: Sprite
+    state: datadisk1
+  - type: PirateBitrunnerDisk
+    choices:
+    - cheese conjure
+    - basic heal
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerProgramComplex
+  name: "bitrunning program: complex"
+  components:
+  - type: Sprite
+    state: datadisk2
+  - type: PirateBitrunnerDisk
+    choices:
+    - fireball
+    - lightning bolt
+    - force wall
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerProgramElite
+  name: "bitrunning program: elite"
+  components:
+  - type: Sprite
+    state: datadisk3
+  - type: PirateBitrunnerDisk
+    choices:
+    - dragon shapeshift
+    - polar bear shapeshift
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerGearSimple
+  name: "bitrunning gear: simple"
+  components:
+  - type: Sprite
+    state: datadisk4
+  - type: PirateBitrunnerDisk
+    choices:
+    - infinite pizzabox
+    - medbeam gun
+    - C4
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerGearComplex
+  name: "bitrunning gear: complex"
+  components:
+  - type: Sprite
+    state: datadisk5
+  - type: PirateBitrunnerDisk
+    choices:
+    - luxury medipen
+    - pistol
+    - armor vest
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerGearAdvanced
+  name: "bitrunning gear: advanced"
+  components:
+  - type: Sprite
+    state: datadisk6
+  - type: PirateBitrunnerDisk
+    choices:
+    - nuclear e-gun
+    - green dualsaber
+    - syndicate minibomb
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerPkaMods
+  name: "bitrunning gear: proto-kinetic accelerator mods"
+  components:
+  - type: Sprite
+    state: datadisk7
+  - type: PirateBitrunnerDisk
+    choices:
+    - range mod
+    - damage mod
+    - cooldown mod
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerPkcMods
+  name: "bitrunning gear: proto-kinetic crusher mods"
+  components:
+  - type: PirateBitrunnerDisk
+    choices:
+    - watcher wing
+    - magma wing
+    - legion skull
+    - wolf ear

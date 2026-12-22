@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: CrateBaseSecure
+  id: PirateLootCrateEncrypted
+  name: encrypted cache
+  description: Needs to be decrypted at the safehouse to be opened.
+
+- type: entity
+  parent: CrateBaseWeldable
+  id: PirateLootCrateDecrypted
+  name: decrypted cache
+  description: Compiled from the virtual domain. The reward of a successful bitrunner.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
+    layers:
+    - state: bitrunning
+      map: ["enum.StorageVisualLayers.Base"]
+    - state: bitrunning
+      map: ["enum.StorageVisualLayers.Door"]
+    - state: welded
+      sprite: Structures/Storage/Crates/secure.rsi
+      visible: false
+      map: ["enum.WeldableLayers.BaseWelded"]
+  - type: Icon
+    sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
+    state: icon
+  - type: EntityStorageVisuals
+    stateDoorOpen: bitrunningopen
+    stateDoorClosed: bitrunning
+  - type: StaticPrice
+    price: 25000
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: SteelOre
+        - id: SpaceQuartz
+        - id: Coal
+        - id: GoldOre
+        - id: SilverOre
+        - id: PlasmaOre
+        - id: UraniumOre
+        - id: DiamondOre

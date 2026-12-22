@@ -1,0 +1,8 @@
+<controls:FancyWindow xmlns="https://spacestation14.io"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+    x:Class="Content.Client._Pirate.Computers.QuantumConsole.PirateQuantumConsoleWindow"
+    Title="Quantum Console"
+    MinSize="520 420"
+    SetSize="560 620">
+</controls:FancyWindow>

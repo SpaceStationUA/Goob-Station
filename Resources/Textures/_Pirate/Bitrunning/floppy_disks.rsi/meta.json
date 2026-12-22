@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from STNP-SS13 (https://github.com/AgentMaper/STNP-SS13) at commit e85b17a4fb151198d690fb10900af24c2c7fad7c",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "datadisk0"
+    },
+    {
+      "name": "datadisk1"
+    },
+    {
+      "name": "datadisk2"
+    },
+    {
+      "name": "datadisk3"
+    },
+    {
+      "name": "datadisk4"
+    },
+    {
+      "name": "datadisk5"
+    },
+    {
+      "name": "datadisk6"
+    },
+    {
+      "name": "datadisk7"
+    }
+  ]
+}

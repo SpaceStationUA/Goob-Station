@@ -252,6 +252,7 @@
   - type: Sprite
     layers:
     - state: default
-    - state: idcargotechnician
+    - sprite: _Pirate/Objects/Misc/id_cards.rsi
+      state: idbitrunner
   - type: PresetIdCard
     job: Bitrunner
