@@ -524,8 +524,7 @@
         components:
         - CommandStaff
       lateJoinAdditional: true
-      mindRoles:
-      - MindRoleChangeling
+      # MakeChangeling assigns the role together with the evolution store.
 
 - type: entity
   id: BlueshiftThief
