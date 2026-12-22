@@ -83,7 +83,15 @@ public sealed partial class ChangelingRuleSystem : GameRuleSystem<ChangelingRule
         _npcFaction.RemoveFaction(target, NanotrasenFactionId, false);
         _npcFaction.AddFaction(target, ChangelingFactionId);
 
-        // make them a changeling
+        GrantAbilities(target, rule);
+        rule.ChangelingMinds.Add(mindId);
+
+        return true;
+    }
+
+    // Pirate: the debug implant grants the same abilities without assigning a mind role.
+    public void GrantAbilities(EntityUid target, ChangelingRuleComponent rule)
+    {
         EnsureComp<ChangelingComponent>(target);
 
         // add store
@@ -93,10 +101,6 @@ public sealed partial class ChangelingRuleSystem : GameRuleSystem<ChangelingRule
         store.CurrencyWhitelist.Add(Currency);
         store.Balance.TryAdd(Currency, StartingCurrency); // Pirate: preserve an existing balance.
         store.Tree = rule.StoreTree;
-
-        rule.ChangelingMinds.Add(mindId);
-
-        return true;
     }
 
     private void OnTextPrepend(EntityUid uid, ChangelingRuleComponent comp, ref ObjectivesTextPrependEvent args)

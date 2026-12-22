@@ -9,8 +9,10 @@ using Content.Server.Antag;
 using Content.Shared.Actions;
 using Content.Shared.FixedPoint;
 using Content.Shared.Implants;
+using Content.Shared.Implants.Components;
 using Content.Shared.Mind;
 using Content.Shared.Roles;
+using Content.Shared.Roles.Components;
 using Content.Shared.Store.Components;
 using Robust.Shared.GameObjects;
 
@@ -27,14 +29,10 @@ public sealed class ChangelingSelectionTest : InteractionTest
     {
         await Server.WaitAssertion(() =>
         {
-            var minds = Server.System<SharedMindSystem>();
-            var mind = minds.CreateMind(ServerSession.UserId, ServerSession.Name);
-            minds.TransferTo(mind.Owner, SPlayer);
-            var roles = Server.System<SharedRoleSystem>();
-            roles.MindAddJobRole(mind.Owner, silent: true, jobPrototype: "Passenger");
-
+            var mind = CreatePassengerMind();
             Server.System<AntagSelectionSystem>().ForceMakeAntag<ChangelingRuleComponent>(ServerSession, rule);
-            Assert.That(roles.MindGetAllRoleInfo(mind.Owner).Where(r => r.Antagonist).Select(r => r.Prototype),
+            var roles = Server.System<SharedRoleSystem>().MindGetAllRoleInfo(mind);
+            Assert.That(roles.Where(r => r.Antagonist).Select(r => r.Prototype),
                 Is.EqualTo(new[] { "Changeling" }));
         });
 
@@ -49,13 +47,57 @@ public sealed class ChangelingSelectionTest : InteractionTest
         await OpenEvolutionTree();
     }
 
-    private async Task OpenEvolutionTree()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RemovingImplantPreservesRoleAndEvolutionBalance(bool implantFirst)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var mind = CreatePassengerMind();
+            var implants = Server.System<SharedSubdermalImplantSystem>();
+            void GrantRole() => Server.System<AntagSelectionSystem>()
+                .ForceMakeAntag<ChangelingRuleComponent>(ServerSession, "Changeling");
+            void SpendPoints() => SEntMan.GetComponent<StoreComponent>(SPlayer).Balance["EvolutionPoint"] = 7;
+
+            if (!implantFirst)
+            {
+                GrantRole();
+                SpendPoints();
+            }
+
+            var implant = implants.AddImplant(SPlayer, "AntagImplantChangeling")!.Value;
+            if (implantFirst)
+            {
+                SpendPoints();
+                GrantRole();
+            }
+
+            var component = SEntMan.GetComponent<SubdermalImplantComponent>(implant);
+            Assert.That(component.ImplantedEntity, Is.EqualTo(SPlayer));
+            implants.ForceRemove(SPlayer, implant);
+            Assert.That(component.ImplantedEntity, Is.Null);
+            Assert.That(Server.System<SharedRoleSystem>().MindHasRole<ChangelingRoleComponent>(mind), Is.True);
+        });
+        await RunTicks(1);
+        await OpenEvolutionTree(7);
+    }
+
+    private EntityUid CreatePassengerMind()
+    {
+        var minds = Server.System<SharedMindSystem>();
+        var mind = minds.CreateMind(ServerSession.UserId, ServerSession.Name);
+        minds.TransferTo(mind.Owner, SPlayer);
+        Server.System<SharedRoleSystem>().MindAddJobRole(mind.Owner, silent: true, jobPrototype: "Passenger");
+        return mind.Owner;
+    }
+
+    private async Task OpenEvolutionTree(int expectedBalance = 12)
     {
         await Server.WaitAssertion(() =>
         {
             var store = SEntMan.GetComponent<StoreComponent>(SPlayer);
             Assert.That(store.Tree?.Id, Is.EqualTo("ChangelingEvolution"));
-            Assert.That(store.Balance["EvolutionPoint"], Is.EqualTo(FixedPoint2.New(12)));
+            Assert.That(store.Balance["EvolutionPoint"], Is.EqualTo(FixedPoint2.New(expectedBalance)));
             var actions = Server.System<SharedActionsSystem>();
             var menu = actions.GetActions(SPlayer).Single(a =>
                 SEntMan.GetComponent<MetaDataComponent>(a.Owner).EntityPrototype?.ID == "ActionEvolutionMenu");

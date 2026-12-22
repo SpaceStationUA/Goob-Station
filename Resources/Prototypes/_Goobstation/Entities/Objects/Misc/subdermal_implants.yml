@@ -251,20 +251,11 @@
   description: This implant allows the user to shift their bodies like a changeling
   categories: [ HideSpawnMenu ]
   components:
-  - type: ComponentsImplant
-    added:
-    # Pirate: install the identity before Changeling grants its starting evolutions.
-    - type: ChangelingIdentity
-    - type: Changeling
-    - type: Store
-      tree: ChangelingEvolution
-      categories: [ ChangelingAbilityCombat, ChangelingAbilitySting, ChangelingAbilityUtility ]
-      currencyWhitelist: [ EvolutionPoint ]
-      balance:
-        EvolutionPoint: 12
-    removed:
-    - type: Hunger
-    - type: Thirst
+  # Pirate: keep existing stores and role-granted abilities intact.
+  - type: SubdermalImplant
+    blacklist:
+      components: [ Changeling, ChangelingIdentity, Store ]
+  - type: ChangelingImplant
 
 - type: entity
   parent: BaseSubdermalImplant
