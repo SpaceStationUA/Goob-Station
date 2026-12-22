@@ -48,8 +48,7 @@
         components:
         - CommandStaff
       lateJoinAdditional: true
-      mindRoles:
-      - MindRoleChangeling
+      # Pirate: MakeChangeling assigns the role together with the evolution store.
   - type: Tag
     tags:
       - RoundstartAntag
@@ -127,8 +126,7 @@
         components:
         - CommandStaff
       lateJoinAdditional: true
-      mindRoles:
-      - MindRoleTraitor
+      # Pirate: MakeChangeling assigns the role together with the evolution store.
   - type: Tag
     tags:
       - CalmAntag
