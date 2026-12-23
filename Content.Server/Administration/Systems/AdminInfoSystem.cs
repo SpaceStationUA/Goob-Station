@@ -20,13 +20,13 @@ public sealed class AdminInfoSystem : EntitySystem
 
     // Pirate: only a validated reply for the current connection reaches this system.
     // Neither the history query nor the optional auth lookup may block joining.
-    internal void Report(ICommonSession session, Guid firstAccountId, int? connectionId, CancellationToken cancel)
+    internal void Report(ICommonSession session, Guid firstAccountId, int? connectionId)
     {
         if (connectionId is { } id)
             _ = ReportChangesAsync(session.Name, id);
 
         if (firstAccountId != session.UserId.UserId)
-            _ = ReportMismatchAsync(session.Name, new NetUserId(firstAccountId), cancel);
+            _ = ReportMismatchAsync(session.Name, new NetUserId(firstAccountId));
     }
 
     private async Task ReportChangesAsync(string name, int connectionId)
@@ -48,21 +48,18 @@ public sealed class AdminInfoSystem : EntitySystem
         }
     }
 
-    private async Task ReportMismatchAsync(string name, NetUserId firstAccount, CancellationToken cancel)
+    private async Task ReportMismatchAsync(string name, NetUserId firstAccount)
     {
         try
         {
-            var main = await _locator.LookupIdAsync(firstAccount, cancel);
-            if (main == null || cancel.IsCancellationRequested)
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var main = await _locator.LookupIdAsync(firstAccount, timeout.Token);
+            if (main == null)
                 return;
 
             _adminLog.Add(LogType.AdminMessage, LogImpact.High,
                 $"{name} is attempting to connect with a userid from {main.Username}");
             _chatManager.SendAdminAlert($"{name} is attempting to connect with a userid from {main.Username}");
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        {
-            // The session ended during the lookup.
         }
         catch (Exception e)
         {

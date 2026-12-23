@@ -82,6 +82,12 @@ public sealed partial class ConnectionManager
 
         cancel.ThrowIfCancellationRequested();
         var result = await _db.CheckPirateInstallationAsync(check.ConnectionId, session.UserId, report, cancel);
+
+        // Once the accepted report is saved, a quick disconnect must not suppress the alert.
+        if (result.BanId == null && report.Status == FirstAccountStatus.Present)
+            _entities.System<AdminInfoSystem>().Report(session, report.FirstAccountId,
+                check.AccountOnly ? null : check.ConnectionId);
+
         cancel.ThrowIfCancellationRequested();
 
         if (result.BanId is { } id)
@@ -93,10 +99,5 @@ public sealed partial class ConnectionManager
 
         if (result.IssuedId is { } token)
             channel.SendMessage(new MsgPirateInstallation { Id = token });
-
-        // Account information is advisory. An auth-server lookup must never delay joining.
-        if (report.Status == FirstAccountStatus.Present)
-            _entities.System<AdminInfoSystem>().Report(session, report.FirstAccountId,
-                check.AccountOnly ? null : check.ConnectionId, cancel);
     }
 }
