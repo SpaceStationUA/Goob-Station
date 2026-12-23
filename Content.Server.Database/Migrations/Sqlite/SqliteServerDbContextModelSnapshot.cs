@@ -799,6 +799,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("denied");
 
+                    b.Property<byte[]>("PirateInstallationHash")
+                        .HasColumnType("BLOB")
+                        .HasColumnName("pirate_installation_hash");
+
                     b.Property<int>("ServerId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -824,6 +828,8 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.HasKey("Id")
                         .HasName("PK_connection_log");
+
+                    b.HasIndex("PirateInstallationHash");
 
                     b.HasIndex("ServerId")
                         .HasDatabaseName("IX_connection_log_server_id");

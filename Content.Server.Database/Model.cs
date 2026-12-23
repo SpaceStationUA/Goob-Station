@@ -914,6 +914,7 @@ namespace Content.Server.Database
     }
 
     [Table("connection_log")]
+    [Index(nameof(PirateInstallationHash))] // Pirate
     public class ConnectionLog
     {
         public int Id { get; set; }
@@ -926,6 +927,7 @@ namespace Content.Server.Database
         public IPAddress Address { get; set; } = null!;
         public TypedHwid? HWId { get; set; }
 
+        public byte[]? PirateInstallationHash { get; set; } // Pirate: SHA-256 of the server-issued ID.
         public ConnectionDenyReason? Denied { get; set; }
 
         /// <summary>

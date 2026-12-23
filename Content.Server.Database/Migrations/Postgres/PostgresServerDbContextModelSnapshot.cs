@@ -849,6 +849,10 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("smallint")
                         .HasColumnName("denied");
 
+                    b.Property<byte[]>("PirateInstallationHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("pirate_installation_hash");
+
                     b.Property<int>("ServerId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -874,6 +878,8 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.HasKey("Id")
                         .HasName("PK_connection_log");
+
+                    b.HasIndex("PirateInstallationHash");
 
                     b.HasIndex("ServerId")
                         .HasDatabaseName("IX_connection_log_server_id");
