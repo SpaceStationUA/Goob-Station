@@ -95,7 +95,10 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
 
     private void OnAfterAutoHandleState(Entity<SwitchableBasicEntityAmmoComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        TryInit(ent.Owner, ent.Comp);
+        if (!TryInit(ent.Owner, ent.Comp))
+            return;
+
+        ApplyGunMode(ent.Owner, ent.Comp);
         UpdateAppearance(ent.Owner, ent.Comp);
         _gun.UpdateAmmoCount(ent.Owner);
     }

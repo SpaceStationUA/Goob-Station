@@ -1,7 +1,10 @@
 using Content.Server._DV.Feroxi;
+using Content.Server.Body.Components;
+using Content.Server.Body.Systems;
 using Content.Shared._Pirate.Feroxi;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Organ;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
@@ -38,6 +41,7 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
     [Dependency] private readonly StomachSystem _stomach = default!;
     [Dependency] private readonly ReactiveSystem _reactive = default!;
     [Dependency] private readonly SharedBodySystem _body = default!;
+    [Dependency] private readonly MetabolizerSystem _metabolizer = default!;
     [Dependency] private readonly DamageableSystem _damageable = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedAudioSystem _audio = default!;
@@ -93,7 +97,16 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
 
             if (!TryComp<BodyComponent>(wearer, out var body) ||
                 !_body.TryGetBodyOrganEntityComps<StomachComponent>((wearer, body), out var stomachs))
+            {
                 continue;
+            }
+
+            if (!TryComp<BloodstreamComponent>(wearer, out var bloodstream) ||
+                !_solution.TryGetSolution(wearer, bloodstream.BloodSolutionName, out var bloodSolution) ||
+                !_body.TryGetBodyOrganEntityComps<MetabolizerComponent>((wearer, body), out var metabolizers))
+            {
+                continue;
+            }
 
             // Find a stomach with free space and remember how much thirst the liquid in it will give.
             StomachComponent? bestStomach = null;
@@ -114,7 +127,7 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
                     bestSpace = space;
                 }
 
-                pendingThirst += GetThirstRestore(stomachSol);
+                pendingThirst += GetThirstRestore(stomachSol, wearer, metabolizers, bloodSolution.Value, bloodstream.BloodSolutionName);
             }
 
             // The liquid already in the stomach will quench this thirst by itself.
@@ -138,7 +151,12 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
     /// <summary>
     /// How much thirst the reagents in a solution will restore when metabolized.
     /// </summary>
-    private float GetThirstRestore(Solution solution)
+    private float GetThirstRestore(
+        Solution solution,
+        EntityUid wearer,
+        List<Entity<MetabolizerComponent, OrganComponent>> metabolizers,
+        Entity<SolutionComponent> bloodSolution,
+        string bloodSolutionName)
     {
         var total = 0f;
         foreach (var reagent in solution.Contents)
@@ -146,12 +164,52 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
             if (!_prototypes.TryIndex(reagent.Reagent.Prototype, out ReagentPrototype? proto) || proto.Metabolisms == null)
                 continue;
 
-            foreach (var entry in proto.Metabolisms.Values)
+            foreach (var (group, entry) in proto.Metabolisms)
             {
+                // Find an organ of this wearer that will metabolize this group from the bloodstream.
+                Entity<MetabolizerComponent, OrganComponent>? metabolizingOrgan = null;
+                foreach (var organ in metabolizers)
+                {
+                    if (!organ.Comp1.SolutionOnBody ||
+                        organ.Comp1.SolutionName != bloodSolutionName ||
+                        organ.Comp1.MetabolismGroups == null)
+                    {
+                        continue;
+                    }
+
+                    foreach (var metabolismGroup in organ.Comp1.MetabolismGroups)
+                    {
+                        if (metabolismGroup.Id == group && metabolismGroup.MetabolismRateModifier > FixedPoint2.Zero)
+                        {
+                            metabolizingOrgan = organ;
+                            break;
+                        }
+                    }
+
+                    if (metabolizingOrgan != null)
+                        break;
+                }
+
+                if (metabolizingOrgan == null)
+                    continue;
+
                 foreach (var effect in entry.Effects)
                 {
-                    if (effect is SatiateThirst satiate)
-                        total += reagent.Quantity.Float() * satiate.Factor / entry.MetabolismRate.Float();
+                    if (effect is not SatiateThirst satiate)
+                        continue;
+
+                    // Only count effects that will actually apply to this wearer.
+                    if (satiate.Probability < 1f ||
+                        (satiate.Conditions != null &&
+                         !_metabolizer.CanMetabolizeEffect(wearer,
+                             metabolizingOrgan.Value.Owner,
+                             bloodSolution,
+                             satiate.Conditions)))
+                    {
+                        continue;
+                    }
+
+                    total += reagent.Quantity.Float() * satiate.Factor / entry.MetabolismRate.Float();
                 }
             }
         }

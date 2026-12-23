@@ -2,7 +2,7 @@
   parent: [ DrinkBaseMaterialStrongPlastic, DrinkBase, DrinkVisualsFill ]
   id: ClothingHeadFeroxiWaterBowl
   name: aquarium
-  description: A round glass aquarium that sits on a Feroxi's head. Fill it with any liquid and it will quietly keep them hydrated.
+  description: A round glass aquarium that sits on a Feroxi's head. It feeds the liquid into their stomach, and its effect depends on what it contains.
   components:
   - type: Edible
     utensil: Spoon
