@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+using Content.Client._Pirate.Chat;
 using Content.Client.Stylesheets;
 using Content.Shared.Chat;
 using Content.Shared.Input;
@@ -22,25 +23,16 @@ public class ChatInputBox : PanelContainer
     public readonly Button SearchButton; // Pirate: search the local chat history
     public readonly VoiceRadioButton VoiceRadio; // Goobstation - Voice chat
     protected readonly BoxContainer Container;
-    internal readonly WrapContainer Rows; // Pirate
+    internal readonly BoxContainer Rows; // Pirate
     protected ChatChannel ActiveChannel { get; private set; } = ChatChannel.Local;
 
     public ChatInputBox()
     {
-        // Pirate: wrap the input and its buttons together when the channel names get long.
-        Rows = new WrapContainer
-        {
-            LayoutAxis = Axis.Horizontal,
-            SeparationOverride = 2,
-            CrossSeparationOverride = 2
-        };
-        AddChild(Rows);
         Container = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
             SeparationOverride = 2
         };
-        Rows.AddChild(Container);
 
         ChannelSelector = new ChannelSelectorButton
         {
@@ -66,7 +58,9 @@ public class ChatInputBox : PanelContainer
             HorizontalExpand = true,
             SeparationOverride = 2
         };
-        Rows.AddChild(messageRow);
+        // Pirate: keep the number of rows stable when switching channels.
+        Rows = new ChatInputRows(Container, messageRow, ChannelSelector, VoiceRadio);
+        AddChild(Rows);
         Input = new HistoryLineEdit
         {
             Name = "Input",

@@ -164,6 +164,7 @@ public sealed class VoiceRadioPopup : Popup
     private bool _built;
 
     public event Action<ProtoId<RadioChannelPrototype>?>? TalkSelected;
+    internal event Action? TalkChannelsChanged; // Pirate: update the input layout when the headset changes.
 
     public VoiceRadioPopup()
     {
@@ -301,6 +302,20 @@ public sealed class VoiceRadioPopup : Popup
             if (_prototype.TryIndex(id, out var channel))
                 _talkButtons[id] = CreateTalkButton(channel.LocalizedName, id);
         }
+        TalkChannelsChanged?.Invoke(); // Pirate
+    }
+
+    // Pirate: the popup uses the same button style and labels as the active channel.
+    internal float MeasureTalkWidth()
+    {
+        var width = 0f;
+        foreach (var button in _talkItems.Children)
+        {
+            button.Measure(Vector2Helpers.Infinity);
+            width = MathF.Max(width, button.DesiredSize.X);
+        }
+
+        return width;
     }
 
     private Button CreateTalkButton(string text, ProtoId<RadioChannelPrototype>? channel)
