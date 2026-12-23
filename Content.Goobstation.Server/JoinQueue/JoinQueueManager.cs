@@ -139,7 +139,8 @@ public sealed partial class JoinQueueManager : IJoinQueueManager
                 QueueTimings.WithLabels("Unwaited").Observe((DateTime.UtcNow - e.Session.ConnectedTime).TotalSeconds);
             }
 
-            if (!wasInPatronQueue && !wasInQueue && e.OldStatus != SessionStatus.InGame)
+            // Pirate: a pending installation check also occupies a slot until disconnect.
+            if (!wasInPatronQueue && !wasInQueue && e.OldStatus != SessionStatus.InGame && PlayerInQueueCount == 0)
                 return;
 
             ProcessQueue(e.Session.ConnectedTime);
@@ -157,10 +158,13 @@ public sealed partial class JoinQueueManager : IJoinQueueManager
         }
 
         var isPrivileged = await _connection.HasPrivilegedJoin(session.UserId);
+        if (session.Status != SessionStatus.Connected || !session.Channel.IsConnected) // Pirate
+            return;
+
         var isPatron = _linkAccount.GetPatron(session)?.Tier != null;
         var currentOnline = _player.PlayerCount - 1;
         var haveFreeSlot = currentOnline < _configuration.GetCVar(CCVars.SoftMaxPlayers);
-        if (isPrivileged || haveFreeSlot)
+        if (!_isEnabled || isPrivileged || haveFreeSlot) // Pirate: the queue may have been disabled while loading.
         {
             SendToGame(session);
             _reservations.Remove(session.UserId);

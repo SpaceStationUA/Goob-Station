@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.Database;
@@ -17,7 +16,7 @@ public sealed partial class ConnectionManager
 
     // Connecting and the accepted channel share the same NetUserData instance. A second
     // connection can have the same UUID before the old channel has disconnected.
-    private readonly ConditionalWeakTable<NetUserData, InstallationCheck> _installationChecks = new();
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<NetUserData, InstallationCheck> _installationChecks = new();
 
     private sealed class InstallationCheck(int connectionId)
     {

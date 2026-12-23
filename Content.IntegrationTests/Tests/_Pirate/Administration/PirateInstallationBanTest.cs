@@ -109,6 +109,16 @@ public sealed class PirateInstallationBanTest
         await db.AddUnbanAsync(new UnbanDef(active.Id.Value, null, DateTimeOffset.UtcNow));
         await Ban(alternate, alternateHwid);
         await Accept(new NetUserId(Guid.NewGuid()), ModernHwid(5));
+
+        var hardwareOnly = await db.AddBanAsync(new BanDef(null, BanType.Server, [], [], [firstHwid],
+            DateTimeOffset.UtcNow, null, [], TimeSpan.Zero, "HWID only", NoteSeverity.High, null, null,
+            exemptFlags: ServerBanExemptFlags.Datacenter));
+        var exempt = new NetUserId(Guid.NewGuid());
+        await db.UpdateBanExemption(exempt, ServerBanExemptFlags.Datacenter);
+        await Accept(exempt, ModernHwid(6));
+        var fresh = new NetUserId(Guid.NewGuid());
+        var blockedByHardware = await db.CheckPirateInstallationAsync(await Connect(fresh, ModernHwid(7)), fresh, installation);
+        Assert.That(blockedByHardware.BanId, Is.EqualTo(hardwareOnly.Id));
         await pair.CleanReturnAsync();
     }
 }
