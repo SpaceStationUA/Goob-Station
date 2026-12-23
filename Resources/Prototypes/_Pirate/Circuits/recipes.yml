@@ -42,3 +42,8 @@
   recipes:
   - Circuit
   - CircuitEditorConsoleCircuitboard
+
+- type: latheRecipePack
+  id: PirateCircuitImprinterStatic
+  recipes:
+  - CircuitImprinterMachineCircuitboard

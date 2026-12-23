@@ -28,13 +28,14 @@ namespace Content.IntegrationTests.Tests._Pirate.Automation;
 public sealed class StationAutomationIntegrationTest
 {
     [Test]
-    public async Task DepartmentTechFabsCanQueueCircuitsWithoutResearch()
+    public async Task DepartmentTechFabsShareCircuitsButOnlySciencePrintsImprinterBoard()
     {
         await using var pair = await PoolManager.GetServerClient();
         var map = await pair.CreateTestMap();
         var server = pair.Server;
         var lathe = server.System<LatheSystem>();
         var storage = server.System<SharedMaterialStorageSystem>();
+        const string imprinterBoard = "CircuitImprinterMachineCircuitboard";
         string[] techFabs =
         [
             "EngineeringTechFab", "CargoTechFab", "ScienceTechFab",
@@ -46,7 +47,19 @@ public sealed class StationAutomationIntegrationTest
             foreach (var id in techFabs)
             {
                 var fab = server.EntMan.SpawnAttachedTo(id, map.GridCoords);
-                foreach (var recipeId in new[] { "Circuit", "CircuitEditorConsoleCircuitboard" })
+                QueueRecipe("Circuit");
+                QueueRecipe("CircuitEditorConsoleCircuitboard");
+                if (id == "ScienceTechFab")
+                    QueueRecipe(imprinterBoard);
+                else
+                {
+                    Assert.That(lathe.TryGetAvailableRecipes(fab, out var recipes, getUnavailable: true), Is.True, id);
+                    Assert.That(recipes!.Any(recipe => recipe.Id == imprinterBoard), Is.False, id);
+                }
+
+                server.EntMan.DeleteEntity(fab);
+
+                void QueueRecipe(string recipeId)
                 {
                     var recipe = server.ProtoMan.Index<LatheRecipePrototype>(recipeId);
                     foreach (var (material, amount) in recipe.Materials)
@@ -54,8 +67,6 @@ public sealed class StationAutomationIntegrationTest
 
                     Assert.That(lathe.TryAddToQueue(fab, recipe, 1), Is.True, $"{id}: {recipeId}");
                 }
-
-                server.EntMan.DeleteEntity(fab);
             }
         });
         await pair.CleanReturnAsync();

@@ -170,6 +170,7 @@
     runningState: icon
     staticPacks:
     - GeneticsStatic # Pirate: genetics console, disks and scanners
+    - PirateCircuitImprinterStatic # Pirate: only the science techfab can print the imprinter board
     #- SharedBoardsStatic Pirate removed
     - EngineeringBoardsStatic
     - CircuitFloorsStatic
