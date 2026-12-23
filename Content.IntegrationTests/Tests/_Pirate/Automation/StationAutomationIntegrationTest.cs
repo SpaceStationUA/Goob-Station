@@ -49,6 +49,8 @@ public sealed class StationAutomationIntegrationTest
                 var fab = server.EntMan.SpawnAttachedTo(id, map.GridCoords);
                 QueueRecipe("Circuit");
                 QueueRecipe("CircuitEditorConsoleCircuitboard");
+                QueueRecipe("CircuitHousing");
+                QueueRecipe("CircuitHousingPortable");
                 if (id == "ScienceTechFab")
                     QueueRecipe(imprinterBoard);
                 else
@@ -67,6 +69,16 @@ public sealed class StationAutomationIntegrationTest
 
                     Assert.That(lathe.TryAddToQueue(fab, recipe, 1), Is.True, $"{id}: {recipeId}");
                 }
+            }
+
+            foreach (var id in new[] { "Autolathe", "CircuitImprinter" })
+            {
+                var machine = server.EntMan.SpawnAttachedTo(id, map.GridCoords);
+                var isAutolathe = id == "Autolathe";
+                Assert.That(lathe.TryGetAvailableRecipes(machine, out var recipes, getUnavailable: !isAutolathe), Is.True, id);
+                Assert.That(recipes!.Any(r => r.Id == "CircuitHousing"), Is.EqualTo(isAutolathe), id);
+                Assert.That(recipes!.Any(r => r.Id == "CircuitHousingPortable"), Is.EqualTo(isAutolathe), id);
+                server.EntMan.DeleteEntity(machine);
             }
         });
         await pair.CleanReturnAsync();
