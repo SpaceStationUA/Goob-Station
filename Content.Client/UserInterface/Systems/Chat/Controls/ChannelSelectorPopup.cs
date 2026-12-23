@@ -32,6 +32,7 @@ public sealed class ChannelSelectorPopup : Popup
     private readonly ChatUIController _chatUIController;
 
     public event Action<ChatSelectChannel>? Selected;
+    internal event Action<ChatSelectChannel>? ChannelsChanged; // Pirate: size the input for all available channels.
 
     public ChannelSelectorPopup()
     {
@@ -71,6 +72,7 @@ public sealed class ChannelSelectorPopup : Popup
 
     public void SetChannels(ChatSelectChannel channels)
     {
+        ChannelsChanged?.Invoke(channels); // Pirate
         var wasPreferredAvailable = IsPreferredAvailable();
 
         _channelSelectorHBox.RemoveAllChildren();

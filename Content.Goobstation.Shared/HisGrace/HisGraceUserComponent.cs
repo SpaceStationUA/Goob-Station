@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-namespace Content.Goobstation.Server.HisGrace;
+using Robust.Shared.GameStates;
 
-[RegisterComponent]
+namespace Content.Goobstation.Shared.HisGrace;
+
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class HisGraceUserComponent : Component
 {
+    // Pirate: only the holder needs the multiplier to predict movement.
+    public override bool SendOnlyToOwner => true;
+
     /// <summary>
     ///  The current speed modifier of His Grace.
     /// </summary>
-    [DataField]
+    [DataField, AutoNetworkedField]
     public float SpeedMultiplier = 1.2f;
 
     /// <summary>

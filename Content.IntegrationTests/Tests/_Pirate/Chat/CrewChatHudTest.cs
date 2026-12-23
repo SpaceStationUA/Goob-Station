@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Pirate
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using System.Text;
 using Content.Client._Pirate.Chat;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
@@ -12,11 +14,13 @@ using Content.Server.Speech;
 using Content.Shared.Chat;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mind;
+using Content.Shared.Radio;
 using Moq;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
@@ -70,39 +74,72 @@ public sealed class CrewChatHudTest
     }
 
     [Test]
-    public async Task ChatInputStaysUsableWithLongChannelNames()
+    public async Task ChatInputKeepsHistoryStableWhenSwitchingRadioChannels()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         await pair.Client.WaitAssertion(() =>
+        {
+            var localization = pair.Client.ResolveDependency<ILocalizationManager>();
+            var culture = localization.DefaultCulture;
+            try
+            {
+                localization.SetCulture(CultureInfo.GetCultureInfo("uk-UA"));
+                CheckLayout(pair.Client.ProtoMan.Index<RadioChannelPrototype>("CorticalBorer"));
+            }
+            finally
+            {
+                localization.SetCulture(culture!);
+            }
+        });
+        await pair.CleanReturnAsync();
+
+        static void CheckLayout(RadioChannelPrototype longChannel)
         {
             using var screen = new LayoutContainer();
             using var box = new ResizableChatBox();
             screen.AddChild(box);
             LayoutContainer.SetAnchorAndMarginPreset(box, LayoutContainer.LayoutPreset.TopRight, margin: 10);
+            LayoutContainer.SetMarginBottom(box, 360);
             var chat = box.ChatInput;
-            // Reserve the space taken by localized channel names even with headless fonts.
+            var history = box.FindControl<CustomOutputPanel>("Contents");
+            // Headless fonts report zero width. Give both the short and the long label real advances.
+            var font = new Mock<Font>();
+            font.Setup(f => f.GetCharMetrics(It.IsAny<Rune>(), It.IsAny<float>(), true))
+                .Returns(new CharMetrics(0, 0, 8, 8, 18));
+            chat.Stylesheet = new Stylesheet([StylesheetHelpers.Element<Label>().Prop("font", font.Object)]);
+            chat.ChannelSelector.Popup.SetChannels(ChatSelectChannel.Local | ChatSelectChannel.Radio | ChatSelectChannel.OOC);
             foreach (var control in chat.ChannelSelector.Parent!.Children)
                 control.Visible = true;
-            chat.ChannelSelector.MinSize = new Vector2(140, 30);
-            chat.VoiceRadio.MinSize = new Vector2(130, 30);
+            chat.ChannelSelector.MinHeight = 30;
+            chat.VoiceRadio.MinHeight = 30;
             chat.FilterButton.MinSize = new Vector2(32, 30);
 
             foreach (var width in new[] { 780, 465, 780 })
             {
                 box.SetLeftMargin(-width - 10);
-                screen.Measure(new Vector2(1280, 720));
-                screen.Arrange(UIBox2.FromDimensions(0, 0, 1280, 720));
-                Assert.That(box.Width, Is.EqualTo(width));
-                Assert.That(box.Rect.Right, Is.EqualTo(1270));
-                var input = chat.Input;
-                Assert.That(input.Width, Is.GreaterThanOrEqualTo(150));
-                Assert.That(input.GlobalPosition.Y >= chat.ChannelSelector.GlobalPosition.Y + chat.ChannelSelector.Height,
-                    Is.EqualTo(width == 465));
-                Assert.That(input.GlobalPosition.X + input.Width, Is.LessThanOrEqualTo(chat.SearchButton.GlobalPosition.X));
-                Assert.That(chat.FilterButton.GlobalPosition.X + chat.FilterButton.Width, Is.LessThanOrEqualTo(box.Rect.Right));
+                float? historyHeight = null;
+                foreach (var channel in new[] { null, longChannel, null })
+                {
+                    chat.ChannelSelector.UpdateChannelSelectButton(ChatSelectChannel.Radio, channel);
+                    // This detached HUD has no frame loop to propagate the label's invalidation.
+                    for (Control? control = chat.ChannelSelector.Label; control != null; control = control.Parent)
+                        control.InvalidateMeasure();
+                    screen.Measure(new Vector2(1280, 720));
+                    screen.Arrange(UIBox2.FromDimensions(0, 0, 1280, 720));
+                    Assert.That(box.Width, Is.EqualTo(width));
+                    Assert.That(box.Rect.Right, Is.EqualTo(1270));
+                    historyHeight ??= history.Height;
+                    Assert.That(history.Height, Is.Positive.And.EqualTo(historyHeight.Value));
+                    Assert.That(chat.ChannelSelector.Width > 75, Is.EqualTo(channel != null));
+                    var input = chat.Input;
+                    Assert.That(input.Width, Is.GreaterThanOrEqualTo(150));
+                    Assert.That(input.GlobalPosition.Y >= chat.ChannelSelector.GlobalPosition.Y + chat.ChannelSelector.Height,
+                        Is.EqualTo(width == 465));
+                    Assert.That(input.GlobalPosition.X + input.Width, Is.LessThanOrEqualTo(chat.SearchButton.GlobalPosition.X));
+                    Assert.That(chat.FilterButton.GlobalPosition.X + chat.FilterButton.Width, Is.LessThanOrEqualTo(box.Rect.Right));
+                }
             }
-        });
-        await pair.CleanReturnAsync();
+        }
     }
 
     [Test]
