@@ -10,8 +10,55 @@
     anchored: true
   - type: Sprite
     sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
-    state: netpod
+    layers:
+    - state: netpod
+      map: ["base"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PirateNetpodVisuals.State:
+        base:
+          Open: { state: netpod_open_active }
+          Closing: { state: netpod_closing }
+          Closed: { state: netpod_closed }
+          ClosedActive: { state: netpod_closed_active }
+          Opening: { state: netpod_opening }
+          Off: { state: netpod }
+  - type: Strap
+    position: Stand
+    buckleOffset: "-0.0625,0"
+    setVisible: true
   - type: PirateNetpod
+
+- type: entity
+  id: PirateNetpodOverlay
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    drawdepth: OverMobs
+    noRot: true
+    layers:
+    - state: netpod_front
+      map: ["base"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PirateNetpodVisuals.State:
+        base:
+          Open: { visible: false }
+          Off: { visible: false }
+          Closing: { state: netpod_front_closing, visible: true }
+          Closed: { state: netpod_front, visible: true }
+          ClosedActive: { state: netpod_front_active, visible: true }
+          Opening: { state: netpod_front_opening, visible: true }
 
 - type: entity
   id: PirateBitrunningExitMarker
@@ -57,7 +104,27 @@
     anchored: true
   - type: Sprite
     sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
-    state: byteforge
+    layers:
+    - state: byteforge
+      map: ["base"]
+    - state: on_particles
+      map: ["particles"]
+      visible: false
+    - state: on_overlay
+      map: ["overlay"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        particles:
+          True: { visible: true }
+          False: { visible: false }
+      enum.PirateByteforgeVisuals.Flicker:
+        overlay:
+          True: { visible: true }
+          False: { visible: false }
+  - type: PirateByteforge
 
 - type: entity
   parent: BaseMachinePowered
@@ -85,7 +152,16 @@
     anchored: true
   - type: Sprite
     sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
-    state: qserver
+    layers:
+    - state: qserver
+      map: ["base"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        base:
+          True: { state: qserver_on }
+          False: { state: qserver }
   - type: PirateQuantumServer
 
 - type: entity
