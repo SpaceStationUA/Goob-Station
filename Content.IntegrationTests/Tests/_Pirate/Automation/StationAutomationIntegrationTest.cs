@@ -4,12 +4,15 @@ using System.IO;
 using System.Linq;
 using Content.Pirate.Shared.Circuits;
 using Content.Server._Pirate.Circuits;
+using Content.Server.Lathe;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Pirate.Xenoarchaeology;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DeviceLinking;
 using Content.Shared.DeviceLinking.Events;
 using Content.Shared.DeviceNetwork;
+using Content.Shared.Materials;
+using Content.Shared.Research.Prototypes;
 using Content.Shared.TextScreen;
 using Content.Shared.Xenoarchaeology.Artifact;
 using Content.Shared.Xenoarchaeology.Artifact.Components;
@@ -24,6 +27,51 @@ namespace Content.IntegrationTests.Tests._Pirate.Automation;
 [TestFixture]
 public sealed class StationAutomationIntegrationTest
 {
+    [Test]
+    public async Task DepartmentTechFabsShareCircuitsButOnlySciencePrintsImprinterBoard()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var lathe = server.System<LatheSystem>();
+        var storage = server.System<SharedMaterialStorageSystem>();
+        const string imprinterBoard = "CircuitImprinterMachineCircuitboard";
+        string[] techFabs =
+        [
+            "EngineeringTechFab", "CargoTechFab", "ScienceTechFab",
+            "ServiceTechFab", "SecurityTechFab", "MedicalTechFab",
+        ];
+
+        await server.WaitAssertion(() =>
+        {
+            foreach (var id in techFabs)
+            {
+                var fab = server.EntMan.SpawnAttachedTo(id, map.GridCoords);
+                QueueRecipe("Circuit");
+                QueueRecipe("CircuitEditorConsoleCircuitboard");
+                if (id == "ScienceTechFab")
+                    QueueRecipe(imprinterBoard);
+                else
+                {
+                    Assert.That(lathe.TryGetAvailableRecipes(fab, out var recipes, getUnavailable: true), Is.True, id);
+                    Assert.That(recipes!.Any(recipe => recipe.Id == imprinterBoard), Is.False, id);
+                }
+
+                server.EntMan.DeleteEntity(fab);
+
+                void QueueRecipe(string recipeId)
+                {
+                    var recipe = server.ProtoMan.Index<LatheRecipePrototype>(recipeId);
+                    foreach (var (material, amount) in recipe.Materials)
+                        Assert.That(storage.TryChangeMaterialAmount(fab, material, amount), Is.True, id);
+
+                    Assert.That(lathe.TryAddToQueue(fab, recipe, 1), Is.True, $"{id}: {recipeId}");
+                }
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task EditorRejectsEditsForRemovedGatesAndReplacedBoards()
     {

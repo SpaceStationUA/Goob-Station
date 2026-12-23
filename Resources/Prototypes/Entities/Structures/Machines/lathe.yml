@@ -525,6 +525,7 @@
     - SecurityBoardsStaticGoob
     - SecurityBoardsStaticGoob
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
     - ScienceExplosives
     - GrenadeTriggersStatic
     - SecurityWeaponsStaticGoob
@@ -657,6 +658,7 @@
     - MedicalBoardsStatic
     - MedicalBoardsStaticGoob
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
     - GrenadeTriggersStatic
     # Einstein Engines Packs
     - SyringeCase

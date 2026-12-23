@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: latheRecipe
-  parent: BaseGoldCircuitboardRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseGeneralComputerRecipeCategory ]
   id: CircuitEditorConsoleCircuitboard
   result: CircuitEditorConsoleCircuitboard
 
 - type: latheRecipe
+  parent: BaseCircuitryRecipeCategory
   id: Circuit
   result: Circuit
   materials:
@@ -41,3 +42,8 @@
   recipes:
   - Circuit
   - CircuitEditorConsoleCircuitboard
+
+- type: latheRecipePack
+  id: PirateCircuitImprinterStatic
+  recipes:
+  - CircuitImprinterMachineCircuitboard
