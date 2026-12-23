@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MIT
-
 using Content.Client.UserInterface;
 using Content.Shared._Pirate.Bitrunning;
 using Robust.Client.UserInterface;

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MIT
-
 using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using System.Linq;
@@ -69,8 +67,16 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
             Text = "quantum console",
             Act = () =>
             {
-                if (CheckAccess(ent, user))
-                    _ui.TryOpenUi(ent.Owner, PirateQuantumConsoleUiKey.Key, user);
+                if (!CheckAccess(ent, user))
+                    return;
+
+                if (FindServer(ent.Owner) is null)
+                {
+                    _popup.PopupEntity("Please install a quantum server in any tile next to this console.", ent.Owner, user, PopupType.SmallCaution);
+                    return;
+                }
+
+                _ui.TryOpenUi(ent.Owner, PirateQuantumConsoleUiKey.Key, user);
             },
         });
     }
@@ -95,6 +101,12 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
         if (!CheckAccess(ent, args.Actor))
             return;
 
+        if (FindServer(ent.Owner) is null)
+        {
+            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
+            return;
+        }
+
         var comp = ent.Comp;
         if (comp.ActiveDomain != null)
             return;
@@ -118,13 +130,15 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
         if (!CheckAccess(ent, args.Actor))
             return;
 
+        if (FindServer(ent.Owner) is null)
+        {
+            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
+            return;
+        }
+
         var comp = ent.Comp;
         if (comp.ActiveDomain == null)
             return;
-
-        var domain = Domains.FirstOrDefault(d => d.Id == comp.ActiveDomain);
-        if (domain != null)
-            comp.Stars += domain.Reward;
 
         comp.ActiveDomain = null;
         UpdateAllConsoles();
@@ -142,7 +156,7 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
         return false;
     }
 
-    private void UpdateAllConsoles()
+    public void UpdateAllConsoles()
     {
         var query = EntityQueryEnumerator<PirateQuantumConsoleComponent>();
         while (query.MoveNext(out var uid, out var comp))
@@ -156,6 +170,12 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
     {
         if (!_ui.IsUiOpen(ent.Owner, PirateQuantumConsoleUiKey.Key))
             return;
+
+        if (FindServer(ent.Owner) is null)
+        {
+            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
+            return;
+        }
 
         var state = new PirateQuantumConsoleState
         {
@@ -199,4 +219,29 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
         => difficulty >= 0 && difficulty < UnlockThresholds.Length
             ? UnlockThresholds[difficulty]
             : int.MaxValue;
+
+    private EntityUid? FindServer(EntityUid console)
+    {
+        if (!EntityManager.TryGetComponent<TransformComponent>(console, out var consoleXform))
+            return null;
+
+        foreach (var (uid, _) in EntityManager.EntityQueryEnumerator<PirateQuantumServerComponent>())
+        {
+            if (!EntityManager.TryGetComponent<TransformComponent>(uid, out var serverXform))
+                continue;
+
+            if (consoleXform.GridUid != serverXform.GridUid)
+                continue;
+
+            if (consoleXform.GridUid is null && consoleXform.MapID != serverXform.MapID)
+                continue;
+
+            if (!this.IsPowered(uid, EntityManager))
+                continue;
+
+            return uid;
+        }
+
+        return null;
+    }
 }

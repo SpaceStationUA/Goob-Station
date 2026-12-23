@@ -1,10 +1,8 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
-
 - type: entity
   parent: BaseMachinePowered
   id: PirateNetpod
   name: netpod
-  description: A pod that lets a bitrunner enter the virtual domain. Basic version without virtual worlds.
+  description: A pod that lets a bitrunner enter the virtual domain.
   placement:
     mode: SnapgridCenter
   components:
@@ -13,6 +11,39 @@
   - type: Sprite
     sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
     state: netpod
+  - type: PirateNetpod
+
+- type: entity
+  id: PirateBitrunningExitMarker
+  name: exit marker
+  description: Stand here to leave the virtual domain.
+  placement:
+    mode: SnapgridCenter
+  save: true
+  components:
+  - type: Transform
+    anchored: true
+  - type: Marker
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    state: perm_exit
+  - type: PirateBitrunningExitMarker
+
+- type: entity
+  id: PirateBitrunningDeliveryPoint
+  name: delivery point
+  description: Deliver the encrypted crate here.
+  placement:
+    mode: SnapgridCenter
+  save: true
+  components:
+  - type: Transform
+    anchored: true
+  - type: Marker
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    state: goal
+  - type: PirateBitrunningDeliveryPoint
 
 - type: entity
   parent: BaseMachinePowered
@@ -43,6 +74,21 @@
     state: vendor
 
 - type: entity
+  parent: BaseMachinePowered
+  id: PirateQuantumServer
+  name: quantum server
+  description: A hulking computational machine designed to fabricate virtual domains.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    state: qserver
+  - type: PirateQuantumServer
+
+- type: entity
   parent: BaseComputer
   id: PirateQuantumConsole
   name: quantum console
@@ -53,9 +99,9 @@
     - map: ["computerLayerBody"]
       state: computer
     - map: ["computerLayerKeyboard"]
-      state: generic_keyboard
+      state: mining_keyboard
     - map: ["computerLayerScreen"]
-      state: generic
+      state: bitrunning
     - map: ["computerLayerKeys"]
       state: generic_keys
     - map: ["enum.WiresVisualLayers.MaintenancePanel"]
@@ -91,3 +137,32 @@
       state: generic_keys
     - map: ["enum.WiresVisualLayers.MaintenancePanel"]
       state: generic_panel_open
+
+- type: entity
+  parent: MarkerBase
+  id: PirateGondolaSpawner
+  name: gondola spawner
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - state: ai
+  - type: ConditionalSpawner
+    prototypes:
+    - MobGondola
+
+- type: entity
+  id: PirateBitrunningSpawnMarker
+  name: spawn marker
+  description: Stand here to enter the virtual domain.
+  placement:
+    mode: SnapgridCenter
+  save: true
+  components:
+  - type: Transform
+    anchored: true
+  - type: Marker
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    state: safehouse
+  - type: PirateBitrunningSpawnMarker
