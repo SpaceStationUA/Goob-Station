@@ -51,7 +51,8 @@ public sealed class PirateInstallationBanTest
             NetUserId? player = null, bool old = false)
         {
             var target = player ?? user;
-            var hardware = new ImmutableTypedHwid(Enumerable.Repeat(hwid, 32).ToImmutableArray(), HwidType.Modern);
+            var bytes = hwid == 0 ? ImmutableArray<byte>.Empty : Enumerable.Repeat(hwid, 32).ToImmutableArray();
+            var hardware = new ImmutableTypedHwid(bytes, HwidType.Modern);
             var id = await db.AddConnectionLogAsync(target, "Test", IPAddress.Loopback, hardware, 0.5f, null, server.Id);
             var result = await db.CheckPirateInstallationAsync(id, target,
                 new PirateInstallationReport(installation, FirstAccountStatus.Present, account));
@@ -81,6 +82,7 @@ public sealed class PirateInstallationBanTest
         var fourthAccount = Guid.NewGuid();
         var fourthInstallation = await Observe(4, fourthAccount, alert: true);
         await Observe(4, fourthAccount, fourthInstallation);
+        await Observe(0, Guid.NewGuid()); // An empty HWID cannot count as another change.
 
         var disabled = await db.AddConnectionLogAsync(user, "Test", IPAddress.Loopback, null, 0.5f, null, server.Id);
         var result = await db.CheckPirateInstallationAsync(disabled, user,

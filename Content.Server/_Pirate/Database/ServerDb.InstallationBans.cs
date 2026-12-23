@@ -124,10 +124,12 @@ public abstract partial class ServerDbBase
     public async Task<bool> HasFrequentIdentityChangesAsync(int connectionId, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
+        // Compare binary values directly. EF rewrites Length > 0 to Any(), which SQLite cannot translate for a blob.
+        var emptyHwid = Array.Empty<byte>();
         var history = db.DbContext.ConnectionLog.AsNoTracking().Where(c =>
             c.Denied == null && c.PirateFirstAccountStatus == FirstAccountStatus.Present &&
             c.PirateFirstAccountHash != null && c.PirateInstallationHash != null &&
-            c.HWId != null && c.HWId.Type == HwidType.Modern && c.HWId.Hwid.Length > 0);
+            c.HWId != null && c.HWId.Type == HwidType.Modern && c.HWId.Hwid != emptyHwid);
         var current = await history.SingleOrDefaultAsync(c => c.Id == connectionId, cancel);
         if (current == null)
             return false;
