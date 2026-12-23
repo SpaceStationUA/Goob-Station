@@ -3,11 +3,15 @@
 using System.Collections.Immutable;
 using System.Linq;
 using System.Net;
+using Content.Client._Pirate.Administration;
+using Content.Server.Connection;
 using Content.Server.Database;
 using Content.Shared.Database;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Robust.Server.Player;
 using Robust.Shared.Configuration;
+using Robust.Shared.ContentPack;
 using Robust.Shared.Log;
 using Robust.Shared.Network;
 
@@ -16,6 +20,41 @@ namespace Content.IntegrationTests.Tests._Pirate.Administration;
 [TestFixture]
 public sealed class PirateInstallationBanTest
 {
+    [Test]
+    public async Task ClientReturnsTheIdIssuedOverTheNetwork()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var manager = server.ResolveDependency<ConnectionManager>();
+        var session = server.ResolveDependency<IPlayerManager>().Sessions.Single();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var serverId = (await server.ResolveDependency<ServerDbEntryManager>().ServerEntity).Id;
+        var data = pair.Client.ResolveDependency<IResourceManager>().UserData;
+
+        async Task<Guid> Exchange()
+        {
+            var id = await db.AddConnectionLogAsync(session.UserId, session.Name, IPAddress.Loopback, null, 0.5f, null, serverId);
+            Task check = null!;
+            await server.WaitPost(() =>
+            {
+                // Integration channels are always guests. Exercise the logged-in path on the same real channel.
+                var channel = session.Channel;
+                manager.PrepareInstallationCheck(new NetConnectingArgs(channel.UserData, channel.RemoteEndPoint, LoginType.LoggedIn), id);
+                check = manager.CheckInstallationAsync(session, default);
+                Assert.That(check.IsCompleted, Is.False);
+            });
+            await pair.RunTicksSync(10);
+            Assert.That(check.IsCompleted, Is.True);
+            await check;
+            return PirateInstallationManager.Read(data);
+        }
+
+        var issuedId = await Exchange();
+        Assert.That(issuedId, Is.Not.EqualTo(Guid.Empty));
+        Assert.That(await Exchange(), Is.EqualTo(issuedId));
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task OnlyAnAcceptedInstallationObservationCanLinkAnActiveServerBan()
     {
@@ -26,6 +65,7 @@ public sealed class PirateInstallationBanTest
         var db = new ServerDbSqlite(() => options, true, pair.Server.ResolveDependency<IConfigurationManager>(),
             true, pair.Server.ResolveDependency<ILogManager>().GetSawmill("db.ops"));
         await using var inspect = new SqliteServerDbContext(options);
+        var (testServer, _) = await db.AddOrGetServer("pirate");
 
         var original = new NetUserId(Guid.NewGuid());
         var other = new NetUserId(Guid.NewGuid());
@@ -38,7 +78,7 @@ public sealed class PirateInstallationBanTest
             new(Enumerable.Repeat(value, 32).ToImmutableArray(), HwidType.Modern);
 
         Task<int> Connect(NetUserId user, ImmutableTypedHwid hwid) =>
-            db.AddConnectionLogAsync(user, user.ToString(), IPAddress.Loopback, hwid, 0.5f, null, 0);
+            db.AddConnectionLogAsync(user, user.ToString(), IPAddress.Loopback, hwid, 0.5f, null, testServer.Id);
 
         async Task<Guid> Issue(int id, NetUserId user, Guid supplied)
         {

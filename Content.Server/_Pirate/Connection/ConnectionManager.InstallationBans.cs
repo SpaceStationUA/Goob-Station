@@ -30,7 +30,7 @@ public sealed partial class ConnectionManager
         _userDb.AddOnLoadPlayer(CheckInstallationAsync);
     }
 
-    private void PrepareInstallationCheck(NetConnectingArgs args, int connectionId)
+    internal void PrepareInstallationCheck(NetConnectingArgs args, int connectionId)
     {
         if (args.AuthType == LoginType.LoggedIn && _cfg.GetCVar(CCVars.BanHardwareIds) &&
             _cfg.GetCVar(CCVars.PirateInstallationBans))
@@ -43,7 +43,7 @@ public sealed partial class ConnectionManager
             check.Reply.TrySetResult(message.Id);
     }
 
-    private async Task CheckInstallationAsync(ICommonSession session, CancellationToken cancel)
+    internal async Task CheckInstallationAsync(ICommonSession session, CancellationToken cancel)
     {
         var channel = session.Channel;
         if (!_installationChecks.TryGetValue(channel.UserData, out var check))
