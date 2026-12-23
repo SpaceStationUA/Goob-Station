@@ -30,6 +30,7 @@ public sealed class PirateInstallationBanTest
         var db = server.ResolveDependency<IServerDbManager>();
         var serverId = (await server.ResolveDependency<ServerDbEntryManager>().ServerEntity).Id;
         var data = pair.Client.ResolveDependency<IResourceManager>().UserData;
+        var endpoint = pair.Client.ResolveDependency<IClientNetManager>().ServerChannel!.RemoteEndPoint;
 
         async Task<Guid> Exchange()
         {
@@ -46,7 +47,7 @@ public sealed class PirateInstallationBanTest
             await pair.RunTicksSync(10);
             Assert.That(check.IsCompleted, Is.True);
             await check;
-            return PirateInstallationManager.Read(data);
+            return PirateInstallationManager.Read(data, endpoint);
         }
 
         var issuedId = await Exchange();

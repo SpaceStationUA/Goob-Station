@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Net;
 using Content.Shared._Pirate.Administration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Network;
@@ -12,8 +13,15 @@ public sealed class PirateInstallationManager : IPostInjectInit
     [Dependency] private readonly IClientNetManager _net = default!;
     [Dependency] private readonly IResourceManager _resources = default!;
 
-    // Launcher userdata is shared across servers. Never use the account UUID from AdminInfoSystem.
-    private static readonly ResPath File = new("/pirate-installation-id");
+    // Launcher userdata is shared. Scope IDs to the actual peer, never a name supplied by the server.
+    internal static ResPath GetPath(IPEndPoint server)
+    {
+        var address = server.Address;
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+
+        return new ResPath($"/pirate-installation-id-{Convert.ToHexString(address.GetAddressBytes())}-{server.Port}");
+    }
 
     void IPostInjectInit.PostInject()
     {
@@ -22,23 +30,24 @@ public sealed class PirateInstallationManager : IPostInjectInit
 
     private void OnMessage(MsgPirateInstallation message)
     {
-        if (!_net.IsConnected)
+        if (!_net.IsConnected || message.MsgChannel != _net.ServerChannel)
             return;
 
+        var server = message.MsgChannel.RemoteEndPoint;
         if (message.Id == Guid.Empty)
         {
-            _net.ClientSendMessage(new MsgPirateInstallation { Id = Read(_resources.UserData) });
+            _net.ClientSendMessage(new MsgPirateInstallation { Id = Read(_resources.UserData, server) });
             return;
         }
 
-        Save(_resources.UserData, message.Id);
+        Save(_resources.UserData, server, message.Id);
     }
 
-    internal static void Save(IWritableDirProvider data, Guid id)
+    internal static void Save(IWritableDirProvider data, IPEndPoint server, Guid id)
     {
         try
         {
-            data.WriteAllBytes(File, id.ToByteArray());
+            data.WriteAllBytes(GetPath(server), id.ToByteArray());
         }
         catch (Exception)
         {
@@ -47,14 +56,15 @@ public sealed class PirateInstallationManager : IPostInjectInit
         }
     }
 
-    internal static Guid Read(IWritableDirProvider data)
+    internal static Guid Read(IWritableDirProvider data, IPEndPoint server)
     {
         try
         {
-            if (!data.Exists(File))
+            var path = GetPath(server);
+            if (!data.Exists(path))
                 return Guid.Empty;
 
-            using var stream = data.OpenRead(File);
+            using var stream = data.OpenRead(path);
             if (stream.Length != 16)
                 return Guid.Empty;
 
