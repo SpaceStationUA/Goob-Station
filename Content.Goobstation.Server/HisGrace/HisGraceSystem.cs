@@ -73,7 +73,7 @@ public sealed partial class HisGraceSystem : SharedHisGraceSystem
 
         SubscribeLocalEvent<HisGraceUserComponent, MapInitEvent>(OnUserInit);
         SubscribeLocalEvent<HisGraceUserComponent, ComponentRemove>(OnUserRemoved);
-        SubscribeLocalEvent<HisGraceUserComponent, RefreshMovementSpeedModifiersEvent>(OnModifierRefresh);
+        // Pirate: HisGraceMovementSystem applies the multiplier on both client and server.
     }
 
     private void OnInit(Entity<HisGraceComponent> hisGrace, ref MapInitEvent args)
@@ -102,8 +102,17 @@ public sealed partial class HisGraceSystem : SharedHisGraceSystem
 
     private void OnUserRemoved(Entity<HisGraceUserComponent> user, ref ComponentRemove args)
     {
+        // Pirate: the component can still receive events during removal.
+        if (TerminatingOrDeleted(user))
+            return;
+
+        user.Comp.SpeedMultiplier = 1f;
+        _speedModifier.RefreshMovementSpeedModifiers(user);
         if (TryComp<StaminaComponent>(user, out var stamina))
+        {
             stamina.CritThreshold = user.Comp.BaseStamCritThreshold;
+            Dirty(user, stamina);
+        }
     }
 
     private void OnEquipped(Entity<HisGraceComponent> hisGrace, ref GotEquippedHandEvent args)
@@ -124,16 +133,16 @@ public sealed partial class HisGraceSystem : SharedHisGraceSystem
             TryDevour(hisGrace, hitEntity);
     }
 
-    private void OnModifierRefresh(Entity<HisGraceUserComponent> hisGrace, ref RefreshMovementSpeedModifiersEvent args) =>
-        args.ModifySpeed(hisGrace.Comp.SpeedMultiplier);
-
     private void UpdateSpeedMultiplier(HisGraceComponent hisGrace, float bonus)
     {
         if (hisGrace.User is not { } user
-        || !TryComp<HisGraceUserComponent>(user, out var userComp))
+            || !TryComp<HisGraceUserComponent>(user, out var userComp))
             return;
 
+        // Pirate: update the bonus before caching the new speed and predicting it on the client.
         userComp.SpeedMultiplier = userComp.BaseSpeedMultiplier + bonus;
+        Dirty(user, userComp);
+        _speedModifier.RefreshMovementSpeedModifiers(user);
     }
 
 
@@ -184,8 +193,6 @@ public sealed partial class HisGraceSystem : SharedHisGraceSystem
     {
         if (hisGrace.Comp.User is not { } user)
             return;
-
-        _speedModifier.RefreshMovementSpeedModifiers(user);
 
         if (HandleAscendedState(hisGrace, args))
             return;
