@@ -241,8 +241,15 @@ public sealed class GameModeSimData
             ThreatTable = d.ThreatTable.Id,
             HelpCooldown = d.HelpCooldown.TotalSeconds,
             ThreatPerPlayer = d.ThreatPerPlayer,
+            StoryThreat = d.StoryThreat.ToDictionary(p => p.Key.Id, p => p.Value),
             RoundstartThreatScale = d.RoundstartThreatScale,
             MinRoundstartThreat = d.MinRoundstartThreat,
+            MinReadyShare = d.MinReadyShare,
+            MaxRoundstartAntagShare = d.MaxRoundstartAntagShare,
+            RoundstartFallback = d.RoundstartFallback.Id,
+            MidroundFallback = d.MidroundFallback.Id,
+            MidroundEarliestStart = d.MidroundEarliestStart.TotalSeconds,
+            MaxThreatPerPurchase = d.MaxThreatPerPurchase,
             BaseThreatCap = d.BaseThreatCap,
             ThreatCapPerSecurity = d.ThreatCapPerSecurity,
             MinThreatPurchase = d.MinThreatPurchase,
@@ -521,8 +528,15 @@ public sealed class SimDirector
     public string ThreatTable = "";
     public double HelpCooldown;
     public float ThreatPerPlayer;
+    public Dictionary<string, float> StoryThreat = new();
     public float RoundstartThreatScale;
     public float MinRoundstartThreat;
+    public float MinReadyShare;
+    public float MaxRoundstartAntagShare;
+    public string RoundstartFallback = "";
+    public string MidroundFallback = "";
+    public double MidroundEarliestStart;
+    public float MaxThreatPerPurchase;
     public float BaseThreatCap;
     public float ThreatCapPerSecurity;
     public float MinThreatPurchase;

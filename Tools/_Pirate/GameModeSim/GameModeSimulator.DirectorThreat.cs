@@ -11,7 +11,7 @@ namespace Content.Pirate.GameModeSim;
 public sealed partial class GameModeSimulator
 {
     private readonly record struct DirectorThreat(float Live, float Pending, float Target);
-    private readonly record struct DirectorAntagPick(string Id, int Count, float Threat, bool GhostRole, float Score);
+    private readonly record struct DirectorAntagPick(string Id, int Count, int MinCount, int MaxCount, float Threat, bool GhostRole, float Score);
     private readonly record struct DirectorAntagRange(int PreferredMin, int PreferredMax, int HardMin, int HardMax, bool GhostRole);
 
     private void PlanDirectorRoundstart(DirectorState state, StoryPrototype story, int players)
@@ -21,32 +21,74 @@ public sealed partial class GameModeSimulator
         if (scale <= 0 || story.Roundstart.Count == 0)
             return;
 
-        var budget = MathF.Max(d.ThreatPerPlayer * story.Threat * scale * players, d.MinRoundstartThreat);
+        var budget = MathF.Max(d.ThreatPerPlayer * d.StoryThreat.GetValueOrDefault(story.ID, story.Threat) * scale * players, d.MinRoundstartThreat);
         var remaining = budget;
-        var chosen = new List<string>();
+        var chosen = new List<DirectorAntagPick>();
         foreach (var slot in story.Roundstart)
         {
             if (_rand.NextDouble() >= slot.Prob)
                 continue;
 
             var slotBudget = slot.Share is { } share ? MathF.Min(budget * share, remaining) : remaining;
-            var picks = new List<DirectorAntagPick>();
-            foreach (var entry in _data.AntagPools[slot.Pool.Id].Rules)
-            {
-                var id = entry.Id.Id;
-                if (chosen.Contains(id) || !_data.Rules.TryGetValue(id, out var rule)
-                    || !DirectorCompatibleWith(id, chosen) || rule.MinPlayers > players)
-                    continue;
-                if (EvaluateDirectorAntag(d, rule, entry, slotBudget, int.MaxValue, false) is { } pick)
-                    picks.Add(pick);
-            }
+            var picks = RoundstartPicks(slot.Pool.Id, slotBudget);
             if (picks.Count == 0)
                 continue;
 
             var picked = DirectorPick(picks, p => p.Score);
-            StartDirectorPurchase(state, picked, true);
-            chosen.Add(picked.Id);
+            chosen.Add(picked);
             remaining -= picked.Count * picked.Threat;
+        }
+
+        // The simulator has one opt-in flag per player, shared by all antag roles.
+        var ready = _scenario.RoundstartPlayers + _cfg.PlayerCountBias;
+        var optedIn = _people.Any(p => p.Present && !p.InLobby && !p.Observer && p.AntagOptIn);
+        if (ready > 0)
+        {
+            foreach (var pick in chosen.ToArray())
+            {
+                if (CanFill(pick))
+                    continue;
+
+                chosen.Remove(pick);
+                var replacements = RoundstartPicks(d.RoundstartFallback, pick.Count * pick.Threat).Where(CanFill).ToList();
+                if (replacements.Count > 0)
+                    chosen.Add(DirectorPick(replacements, p => p.Score));
+            }
+        }
+
+        var total = chosen.Where(HasSelection).Sum(p => p.Count);
+        var cap = Math.Max(1, (int) MathF.Floor(ready * d.MaxRoundstartAntagShare));
+        foreach (var pick in chosen)
+        {
+            var count = ready > 0 && total > cap && HasSelection(pick)
+                ? Math.Clamp((int) MathF.Round(pick.Count * ((float) cap / total)), pick.MinCount, pick.MaxCount)
+                : pick.Count;
+            StartDirectorPurchase(state, pick with { Count = count }, true);
+        }
+
+        bool HasSelection(DirectorAntagPick pick) => _data.Rules[pick.Id].Antags?.Any(def => !def.Synthetic) == true;
+
+        bool CanFill(DirectorAntagPick pick)
+        {
+            var rule = _data.Rules[pick.Id];
+            return ready >= rule.MinPlayers * d.MinReadyShare &&
+                   (!HasSelection(pick) || optedIn || rule.Antags!.Any(def => !def.PickPlayer));
+        }
+
+        List<DirectorAntagPick> RoundstartPicks(string pool, float slotBudget)
+        {
+            var picks = new List<DirectorAntagPick>();
+            var ids = chosen.Select(p => p.Id).ToList();
+            foreach (var entry in _data.AntagPools[pool].Rules)
+            {
+                var id = entry.Id.Id;
+                if (ids.Contains(id) || !_data.Rules.TryGetValue(id, out var rule)
+                    || !DirectorCompatibleWith(id, ids) || rule.MinPlayers > players)
+                    continue;
+                if (EvaluateDirectorAntag(d, rule, entry, slotBudget, players, int.MaxValue, false) is { } pick)
+                    picks.Add(pick);
+            }
+            return picks;
         }
     }
 
@@ -85,7 +127,7 @@ public sealed partial class GameModeSimulator
         var target = 0f;
         if (beat.Threat > 0 && !beat.HelpOnly && state.CurrentStory is { } story)
         {
-            target = d.ThreatPerPlayer * _data.Stories[story].Threat * beat.Threat * count.Players;
+            target = d.ThreatPerPlayer * d.StoryThreat.GetValueOrDefault(story, _data.Stories[story].Threat) * beat.Threat * count.Players;
             target = MathF.Min(target, d.BaseThreatCap + d.ThreatCapPerSecurity * count.Staff("Security"));
         }
         return new DirectorThreat(live, pending, target);
@@ -106,21 +148,14 @@ public sealed partial class GameModeSimulator
     {
         var d = state.Scheduler;
         var gap = threat.Target - threat.Live - threat.Pending;
-        if (gap < d.MinThreatPurchase || state.CurrentStory is not { } id || _data.Stories[id].Midround.Count == 0)
+        if (gap < d.MinThreatPurchase || _now * _cfg.EventSpeedup < d.MidroundEarliestStart
+            || state.CurrentStory is not { } id || _data.Stories[id].Midround.Count == 0)
             return false;
 
         var ghosts = count.Ghosts - state.Purchases.Where(p => p.GhostRole).Sum(p => MissingDirectorAntags(state, p));
-        var seen = new HashSet<string>();
-        var picks = new List<DirectorAntagPick>();
-        foreach (var entry in _data.Stories[id].Midround.SelectMany(pool => _data.AntagPools[pool.Id].Rules))
-        {
-            if (!seen.Add(entry.Id.Id) || !_data.Rules.TryGetValue(entry.Id.Id, out var rule)
-                || rule.MinPlayers > count.InGame || rule.Event != null && !CanRun(rule, count.InGame, _now, 1f))
-                continue;
-
-            if (EvaluateDirectorAntag(d, rule, entry, gap, ghosts, true) is { } pick)
-                picks.Add(pick with { Score = pick.Score * RepeatMultiplier(state, pick.Id) });
-        }
+        var picks = MidroundPicks(_data.Stories[id].Midround.Select(pool => pool.Id));
+        if (picks.Count == 0)
+            picks = MidroundPicks(new[] { d.MidroundFallback });
         if (picks.Count == 0)
             return false;
 
@@ -131,18 +166,42 @@ public sealed partial class GameModeSimulator
         state.Fired.Add(new FiredDirectorEvent(instance, _now, new ChaosMetrics()));
         state.LastSpotlight["Security"] = _now;
         return true;
+
+        List<DirectorAntagPick> MidroundPicks(IEnumerable<string> pools)
+        {
+            var seen = new HashSet<string>();
+            var results = new List<DirectorAntagPick>();
+            foreach (var entry in pools.SelectMany(pool => _data.AntagPools[pool].Rules))
+            {
+                if (!seen.Add(entry.Id.Id) || !_data.Rules.TryGetValue(entry.Id.Id, out var rule) || rule.MinPlayers > count.InGame)
+                    continue;
+
+                if (rule.Event is { } ev)
+                {
+                    var time = LastRun(rule.Id) == 0 ? Math.Max(_now, ev.EarliestStart / _cfg.EventSpeedup * 60d) : _now;
+                    if (!CanRun(rule, count.InGame, time, 1f))
+                        continue;
+                }
+
+                if (EvaluateDirectorAntag(d, rule, entry, gap, count.InGame, ghosts, true) is { } pick)
+                    results.Add(pick with { Score = pick.Score * RepeatMultiplier(state, pick.Id) });
+            }
+            return results;
+        }
     }
 
     private DirectorAntagPick? EvaluateDirectorAntag(SimDirector d, SimRule rule, AntagPoolEntry entry,
-        float budget, int ghosts, bool midround)
+        float budget, int players, int ghosts, bool midround)
     {
         var table = _data.ThreatTables[d.ThreatTable];
         var threat = DirectorRuleThreat(table, rule.Id);
         if (threat <= 0 || budget <= 0)
             return null;
 
-        var range = DirectorCountRange(d, rule, entry, midround);
+        var range = DirectorCountRange(d, rule, entry, players, midround);
         var hardMax = range.GhostRole ? Math.Min(range.HardMax, ghosts) : range.HardMax;
+        if (midround)
+            hardMax = Math.Min(hardMax, (int) MathF.Floor(d.MaxThreatPerPurchase / threat));
         if (hardMax < range.HardMin)
             return null;
 
@@ -167,10 +226,10 @@ public sealed partial class GameModeSimulator
             return null;
 
         var weight = entry.Weight ?? rule.Event?.Weight ?? 1f;
-        return new DirectorAntagPick(rule.Id, best, threat, range.GhostRole, weight * bestScore);
+        return new DirectorAntagPick(rule.Id, best, range.HardMin, hardMax, threat, range.GhostRole, weight * bestScore);
     }
 
-    private static DirectorAntagRange DirectorCountRange(SimDirector d, SimRule rule, AntagPoolEntry entry, bool midround)
+    private static DirectorAntagRange DirectorCountRange(SimDirector d, SimRule rule, AntagPoolEntry entry, int players, bool midround)
     {
         var defs = rule.Antags;
         if (defs == null || defs.Count == 0 || defs.All(def => def.Synthetic))
@@ -186,8 +245,16 @@ public sealed partial class GameModeSimulator
             max += Math.Max(defMin, def.MaxRange?.Max ?? def.Max);
             ghostRole &= def.HasSpawner && (!def.PickPlayer || rule.SelectionPrePlayerSpawn);
         }
+        var stretch = d.CountStretch;
+        if (entry.ScaleWithPlayers)
+        {
+            var counts = defs.Select(def => new DefCount(def.Min, def.Max, def.PlayerRatio)).ToList();
+            var target = Enumerable.Range(0, counts.Count).Sum(i => TargetAntagCount(counts, players, i));
+            max = Math.Clamp(target, min, max);
+            stretch = 1f;
+        }
         var hardMin = Math.Max(1, entry.Min ?? min);
-        var hardMax = Math.Max(hardMin, entry.Max ?? (int) MathF.Ceiling(Math.Max(1, max) * d.CountStretch));
+        var hardMax = Math.Max(hardMin, entry.Max ?? (int) MathF.Ceiling(Math.Max(1, max) * stretch));
         var preferredMin = Math.Clamp(min, hardMin, hardMax);
         var preferredMax = Math.Clamp(max, preferredMin, hardMax);
         return new DirectorAntagRange(preferredMin, preferredMax, hardMin, hardMax, ghostRole);

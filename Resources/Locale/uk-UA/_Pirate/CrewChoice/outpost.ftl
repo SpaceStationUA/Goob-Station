@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 ent-SyndicateListeningOutpostSpawn = Запис на пост прослуховування Синдикату
 ent-MindRoleSyndicateSpy = Роль шпигуна Синдикату
+    .desc = { ent-BaseMindRole.desc }
 ent-SpawnPointSyndicateSpy = Місце появи шпигуна Синдикату
 ent-ListeningOutpostObjective = Перехопити передачу станції й повернутися на пост живцем
     .desc = Почуйте в гарнітурі повідомлення зі станції й зустріньте кінець зміни на своєму посту.
