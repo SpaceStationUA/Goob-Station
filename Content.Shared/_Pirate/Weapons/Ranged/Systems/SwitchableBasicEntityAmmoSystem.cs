@@ -100,7 +100,7 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
 
         ApplyGunMode(ent.Owner, ent.Comp);
         UpdateAppearance(ent.Owner, ent.Comp);
-        _gun.UpdateAmmoCount(ent.Owner);
+        _gun.UpdateAmmoCount(ent.Owner, prediction: false);
     }
 
     private bool TryInit(EntityUid uid, SwitchableBasicEntityAmmoComponent comp)
