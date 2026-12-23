@@ -38,6 +38,7 @@
     - LatheMiscStatic
     - PowerCellsStatic
     - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - ElectronicsStatic
     - MiscSignallersStatic
     - NailgunStatic
@@ -108,6 +109,7 @@
     - LatheMiscStatic
     - PowerCellsStatic
     - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - MiningToolsStatic
     - MiscSignallersStatic
     - CargoStatic
@@ -187,6 +189,7 @@
     - LightsStatic
     - PowerCellsStatic
     - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - ElectronicsStatic
     - SurgeryStatic
     - ScienceBoardsStatic
@@ -272,6 +275,7 @@
     - ServiceStatic
     - PowerCellsStatic
     - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - LatheMiscStatic
     - PartsStatic
     - ChemistryStatic

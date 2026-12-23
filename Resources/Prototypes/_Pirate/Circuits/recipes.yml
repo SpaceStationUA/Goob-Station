@@ -15,6 +15,7 @@
     Gold: 50
 
 - type: latheRecipe
+  parent: BaseCircuitryRecipeCategory
   id: CircuitHousing
   result: CircuitHousing
   materials:
@@ -23,6 +24,7 @@
     Glass: 200
 
 - type: latheRecipe
+  parent: BaseCircuitryRecipeCategory
   id: CircuitHousingPortable
   result: CircuitHousingPortable
   materials:
