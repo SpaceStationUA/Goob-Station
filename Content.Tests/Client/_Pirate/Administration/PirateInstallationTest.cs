@@ -3,14 +3,75 @@
 using System;
 using System.Net;
 using Content.Client._Pirate.Administration;
+using Content.Shared.Database;
 using NUnit.Framework;
 using Robust.Shared.ContentPack;
+using Robust.Shared.Utility;
 
 namespace Content.Tests.Client._Pirate.Administration;
 
 [TestFixture]
 public sealed class PirateInstallationTest
 {
+    private static readonly ResPath LegacyFile = new("/flYi");
+
+    [Test]
+    public void FirstVisitReportsMissingAndKeepsTheFirstAccountAcrossSwitches()
+    {
+        var data = new VirtualWritableDirProvider();
+        var first = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        Assert.That(PirateInstallationManager.ReadFirstAccount(data, first),
+            Is.EqualTo((FirstAccountStatus.Missing, Guid.Empty)));
+        Assert.That(data.ReadAllText(LegacyFile), Is.EqualTo(first.ToString()));
+        Assert.That(PirateInstallationManager.ReadFirstAccount(data, other),
+            Is.EqualTo((FirstAccountStatus.Present, first)));
+        Assert.That(PirateInstallationManager.ReadFirstAccount(data, first),
+            Is.EqualTo((FirstAccountStatus.Present, first)));
+        Assert.That(data.ReadAllText(LegacyFile), Is.EqualTo(first.ToString()));
+    }
+
+    [Test]
+    public void RecognizesExistingAdminInfoFileWithoutRewritingIt()
+    {
+        var data = new VirtualWritableDirProvider();
+        var first = Guid.NewGuid();
+        var contents = first.ToString("D").ToUpperInvariant();
+        data.WriteAllText(LegacyFile, contents);
+        Assert.That(PirateInstallationManager.ReadFirstAccount(data, Guid.NewGuid()),
+            Is.EqualTo((FirstAccountStatus.Present, first)));
+        Assert.That(data.ReadAllText(LegacyFile), Is.EqualTo(contents));
+    }
+
+    [Test]
+    public void InvalidFirstAccountIsReportedBeforeRepair()
+    {
+        var data = new VirtualWritableDirProvider();
+        var current = Guid.NewGuid();
+        foreach (var contents in new[] { "", "invalid", Guid.Empty.ToString(), Guid.NewGuid() + new string(' ', 4096) })
+        {
+            data.WriteAllText(LegacyFile, contents);
+            Assert.That(PirateInstallationManager.ReadFirstAccount(data, current),
+                Is.EqualTo((FirstAccountStatus.Invalid, Guid.Empty)));
+            Assert.That(PirateInstallationManager.ReadFirstAccount(data, Guid.NewGuid()),
+                Is.EqualTo((FirstAccountStatus.Present, current)));
+        }
+    }
+
+    [Test]
+    public void MissingAccountAndUnreadableFileDoNotInventAnIdentity()
+    {
+        var data = new VirtualWritableDirProvider();
+        Assert.That(PirateInstallationManager.ReadFirstAccount(data, Guid.Empty),
+            Is.EqualTo((FirstAccountStatus.Missing, Guid.Empty)));
+        Assert.That(data.Exists(LegacyFile), Is.False);
+
+        data.CreateDir(LegacyFile);
+        Assert.That(PirateInstallationManager.ReadFirstAccount(data, Guid.NewGuid()),
+            Is.EqualTo((FirstAccountStatus.ReadError, Guid.Empty)));
+        Assert.That(data.IsDir(LegacyFile), Is.True);
+    }
+
     [Test]
     public void KeepsServerAssignedIdAcrossConnectionsAndRejectsDamagedFiles()
     {
