@@ -849,6 +849,14 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("smallint")
                         .HasColumnName("denied");
 
+                    b.Property<byte[]>("PirateFirstAccountHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("pirate_first_account_hash");
+
+                    b.Property<short?>("PirateFirstAccountStatus")
+                        .HasColumnType("smallint")
+                        .HasColumnName("pirate_first_account_status");
+
                     b.Property<byte[]>("PirateInstallationHash")
                         .HasColumnType("bytea")
                         .HasColumnName("pirate_installation_hash");
@@ -887,6 +895,8 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.HasIndex("Time");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "Time");
 
                     b.ToTable("connection_log", null, t =>
                         {
