@@ -151,8 +151,8 @@
   - type: KnowledgeGrantOnWear
     skills:
       KnowledgeWeaponsTool: 28
-      ShootingKnowledge: 25
-      KnowledgeWeaponsHeavy: 25
+      ShootingKnowledge: 28
+      KnowledgeWeaponsHeavy: 28
 
 - type: entity
   parent: BaseSkillChipAPTR

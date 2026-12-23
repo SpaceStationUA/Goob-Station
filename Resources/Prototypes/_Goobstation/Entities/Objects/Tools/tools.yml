@@ -255,7 +255,7 @@
   parent: RCD
   id: RCDRechargingCE
   name: experimental UMI
-  description: UMI is a Universal Multitool that creates compressed matter on the fly using an internal fabricator. Switches between RCD and RPD modes.
+  description: Universal Multitool that creates compressed matter on the fly using an internal fabricator. Switches between RCD and RPD modes.
   suffix: AutoRecharge
   components:
   - type: Sprite
