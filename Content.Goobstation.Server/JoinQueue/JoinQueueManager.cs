@@ -119,7 +119,7 @@ public sealed partial class JoinQueueManager : IJoinQueueManager
         => _patreonIsEnabled = value;
 
 
-    private async void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
     {
         if (e.NewStatus == SessionStatus.Disconnected)
         {
@@ -144,18 +144,17 @@ public sealed partial class JoinQueueManager : IJoinQueueManager
 
             ProcessQueue(e.Session.ConnectedTime);
         }
-        else if (e.NewStatus == SessionStatus.Connected)
-        {
-            if (!_isEnabled)
-                SendToGame(e.Session);
-        }
     }
 
 
     private async void OnPlayerDataLoaded(ICommonSession session)
     {
+        // Pirate: wait for the installation check even when the queue is disabled.
         if (!_isEnabled)
+        {
+            SendToGame(session);
             return;
+        }
 
         var isPrivileged = await _connection.HasPrivilegedJoin(session.UserId);
         var isPatron = _linkAccount.GetPatron(session)?.Tier != null;
@@ -329,7 +328,11 @@ public sealed partial class JoinQueueManager : IJoinQueueManager
 
     private void SendToGame(ICommonSession session)
     {
-        Timer.Spawn(0, () => _player.JoinGame(session));
+        Timer.Spawn(0, () =>
+        {
+            if (session.Status == SessionStatus.Connected && session.Channel.IsConnected) // Pirate
+                _player.JoinGame(session);
+        });
     }
 
     private sealed record QueueReservation(DateTime DisconnectTime, bool WasPatron);
