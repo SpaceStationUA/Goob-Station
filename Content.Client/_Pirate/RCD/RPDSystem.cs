@@ -53,11 +53,11 @@ public sealed class RPDSystem : EntitySystem
 
             if (!_entManager.TryGetComponent<RCDComponent>(_uid, out var rcd) || (!rcd.IsRpd && !rcd.IsRPLD))
             {
-                Visible = false;
+                _label.Visible = false;
                 return;
             }
 
-            Visible = true;
+            _label.Visible = true;
 
             var currentMode = _rcdSystem.GetCurrentRpdMode(_uid);
             var modeKey = $"rcd-rpd-mode-{currentMode.ToString().ToLowerInvariant()}";

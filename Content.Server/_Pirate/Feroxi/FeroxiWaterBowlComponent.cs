@@ -56,5 +56,9 @@ public sealed partial class FeroxiWaterBowlComponent : Component
     [DataField]
     public bool Cracked;
 
+    public int CrackSerial;
+
+    public bool Repairing;
+
     public TimeSpan NextUpdate;
 }

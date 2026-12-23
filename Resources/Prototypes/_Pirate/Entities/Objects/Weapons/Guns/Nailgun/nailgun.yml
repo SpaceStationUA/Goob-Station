@@ -75,5 +75,7 @@
   components:
   - type: Projectile
     damage: {} # Stamina only, no health or structure damage
+  - type: GatheringProjectile
+    amount: 0 # Do not gather resources with the emitter mode
   - type: StaminaDamageOnCollide
     damage: 6.665 # half of BulletDisabler's 13.33

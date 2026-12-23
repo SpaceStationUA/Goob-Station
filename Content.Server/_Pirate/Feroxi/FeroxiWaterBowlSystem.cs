@@ -39,6 +39,7 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
     [Dependency] private readonly SharedToolSystem _tool = default!;
     [Dependency] private readonly SharedSolutionContainerSystem _solution = default!;
     [Dependency] private readonly StomachSystem _stomach = default!;
+    [Dependency] private readonly IngestionSystem _ingestion = default!;
     [Dependency] private readonly ReactiveSystem _reactive = default!;
     [Dependency] private readonly SharedBodySystem _body = default!;
     [Dependency] private readonly MetabolizerSystem _metabolizer = default!;
@@ -132,6 +133,10 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
 
             // The liquid already in the stomach will quench this thirst by itself.
             if (bestStomachUid == null || pendingThirst >= missingThirst)
+                continue;
+
+            // Apply the same chemical checks as normal drinking before removing any liquid.
+            if (!_ingestion.CanIngestChemicals(wearer, wearer, solution))
                 continue;
 
             // Any liquid works, not only water. Sip it slowly and put it into the stomach.
@@ -241,22 +246,32 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
 
     private void OnInteractUsing(Entity<FeroxiWaterBowlComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !ent.Comp.Cracked)
+        if (args.Handled || !ent.Comp.Cracked || ent.Comp.Repairing)
             return;
 
-        args.Handled = _tool.UseTool(
+        var started = _tool.UseTool(
             args.Used,
             args.User,
             ent.Owner,
-            ent.Comp.RepairDelay,
-            ent.Comp.RepairToolQuality,
-            new FeroxiWaterBowlRepairDoAfterEvent(),
+            TimeSpan.FromSeconds(ent.Comp.RepairDelay),
+            new[] { ent.Comp.RepairToolQuality },
+            new FeroxiWaterBowlRepairDoAfterEvent(ent.Comp.CrackSerial),
+            out var id,
             ent.Comp.RepairFuelCost);
+
+        if (!started)
+            return;
+
+        args.Handled = true;
+        if (id != null)
+            ent.Comp.Repairing = true;
     }
 
     private void OnRepairDoAfter(Entity<FeroxiWaterBowlComponent> ent, ref FeroxiWaterBowlRepairDoAfterEvent args)
     {
-        if (args.Cancelled || args.Handled || !ent.Comp.Cracked)
+        ent.Comp.Repairing = false;
+
+        if (args.Cancelled || args.Handled || !ent.Comp.Cracked || args.CrackSerial != ent.Comp.CrackSerial)
             return;
 
         ent.Comp.Cracked = false;
@@ -269,6 +284,7 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
     private void Crack(Entity<FeroxiWaterBowlComponent> ent, EntityUid wearer)
     {
         ent.Comp.Cracked = true;
+        ent.Comp.CrackSerial++;
 
         _audio.PlayPvs(ent.Comp.CrackSound, ent.Owner);
         _metaData.SetEntityName(ent.Owner, Loc.GetString("feroxi-water-bowl-cracked-name"));
