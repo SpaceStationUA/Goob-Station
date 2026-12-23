@@ -147,3 +147,5 @@ public enum PirateByteforgeVisuals : byte
 public sealed partial class PirateBitrunningSpawnMarkerComponent : Component
 {
 }
+
+public readonly record struct PirateQuantumConsoleUpdateEvent;

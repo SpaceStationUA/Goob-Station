@@ -58,3 +58,4 @@ pirate-quantum-console-client-oxy = Oxygen damage: {$value}
 pirate-quantum-console-client-health-tooltip = Avatar integrity. Green is good, red is critical.
 pirate-quantum-console-no-server = No server connection.
 pirate-quantum-console-domain-loaded = Domain loaded: {$name}
+pirate-quantum-console-domain-failed = Failed to load virtual domain.

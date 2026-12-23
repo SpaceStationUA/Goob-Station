@@ -48,7 +48,6 @@ public sealed class PirateBitrunningSystem : EntitySystem
 {
     [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
-    [Dependency] private readonly PirateQuantumConsoleSystem _console = default!;
     [Dependency] private readonly MindSystem _mind = default!;
     [Dependency] private readonly StationSpawningSystem _stationSpawning = default!;
     [Dependency] private readonly IPlayerManager _playerManager = default!;
@@ -599,7 +598,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
         return (null, null);
     }
 
-    private bool EnsureMap(string domainId)
+    public bool EnsureMap(string domainId)
     {
         if (_loadedMap != null && !Deleted(_loadedMap.Value) &&
             _loadedGrid != null && !Deleted(_loadedGrid.Value) &&
@@ -611,10 +610,12 @@ public sealed class PirateBitrunningSystem : EntitySystem
         if (_loadedMap != null && !Deleted(_loadedMap.Value))
             QueueDel(_loadedMap.Value);
 
+        _loadedMap = null;
         _loadedGrid = null;
+        _loadedDomainId = null;
 
         if (!_mapLoader.TryLoadGrid(
-                new ResPath("/Maps/_Pirate/VirtualDomains/gondola_asteroid.yml"),
+                new ResPath($"/Maps/_Pirate/VirtualDomains/{domainId}.yml"),
                 out var map,
                 out var grid,
                 options: new Robust.Shared.EntitySerialization.DeserializationOptions { InitializeMaps = true }))
@@ -637,11 +638,33 @@ public sealed class PirateBitrunningSystem : EntitySystem
         return true;
     }
 
+    public void UnloadDomain()
+    {
+        if (EntityQueryEnumerator<PirateBitrunningSessionComponent>().MoveNext(out _, out _))
+            return;
+
+        UnloadMap();
+    }
+
+    private void UnloadMap()
+    {
+        if (_loadedMap != null && !Deleted(_loadedMap.Value))
+            QueueDel(_loadedMap.Value);
+
+        _loadedMap = null;
+        _loadedGrid = null;
+        _loadedDomainId = null;
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
         var curTime = _timing.CurTime;
+
+        if (_loadedMap != null && GetActiveDomain().domainId == null &&
+            !EntityQueryEnumerator<PirateBitrunningSessionComponent>().MoveNext(out _, out _))
+            UnloadMap();
 
         var netpodQuery = EntityQueryEnumerator<PirateNetpodComponent>();
         while (netpodQuery.MoveNext(out var uid, out var netpod))
@@ -771,7 +794,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
             consoleComp.Stars += 1 + (consoleComp.Randomized ? 1 : 0);
             consoleComp.ActiveDomain = null;
             consoleComp.Randomized = false;
-            _console.UpdateAllConsoles();
+            RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
         }
 
         EntityUid? byteforge = null;

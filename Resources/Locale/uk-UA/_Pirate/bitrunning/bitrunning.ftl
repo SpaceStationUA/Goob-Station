@@ -58,3 +58,4 @@ pirate-quantum-console-client-oxy = Кисневе голодування: {$val
 pirate-quantum-console-client-health-tooltip = Цілісність аватара. Зелений — добре, червоний — критично.
 pirate-quantum-console-no-server = Немає зв'язку з сервером.
 pirate-quantum-console-domain-loaded = Домен завантажено: {$name}
+pirate-quantum-console-domain-failed = Не вдалося завантажити віртуальний домен.

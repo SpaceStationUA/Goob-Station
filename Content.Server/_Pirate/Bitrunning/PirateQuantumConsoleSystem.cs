@@ -21,6 +21,7 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
     [Dependency] private readonly AccessReaderSystem _access = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly PirateBitrunningSystem _bitrunning = default!;
 
     private static readonly int[] UnlockThresholds = { 0, 1, 5, 10 };
 
@@ -49,6 +50,7 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
         SubscribeLocalEvent<PirateQuantumServerComponent, PowerChangedEvent>(OnServerPowerChanged);
         SubscribeLocalEvent<RoleAddedEvent>(OnRoleAdded);
         SubscribeLocalEvent<RoleRemovedEvent>(OnRoleRemoved);
+        SubscribeLocalEvent<PirateQuantumConsoleUpdateEvent>(OnConsoleUpdateRequest);
         Subs.BuiEvents<PirateQuantumConsoleComponent>(PirateQuantumConsoleUiKey.Key, subs =>
         {
             subs.Event<BoundUIOpenedEvent>(OnOpened);
@@ -145,6 +147,8 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
             _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
     }
 
+    private void OnConsoleUpdateRequest(PirateQuantumConsoleUpdateEvent args) => UpdateAllConsoles();
+
     private void OnOpened(Entity<PirateQuantumConsoleComponent> ent, ref BoundUIOpenedEvent args)
         => UpdateConsole(ent);
 
@@ -179,7 +183,16 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
 
         comp.ActiveDomain = domain.Id;
         comp.Randomized = false;
-        _popup.PopupClient(Loc.GetString("pirate-quantum-console-domain-loaded", ("name", domain.Name)), ent.Owner, args.Actor, PopupType.Medium);
+
+        if (!_bitrunning.EnsureMap(domain.Id))
+        {
+            comp.ActiveDomain = null;
+            _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-failed"), ent.Owner, args.Actor, PopupType.MediumCaution);
+            UpdateAllConsoles();
+            return;
+        }
+
+        _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-loaded", ("name", domain.Name)), ent.Owner, PopupType.Medium);
         UpdateAllConsoles();
     }
 
@@ -205,9 +218,20 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
         if (pool.Count == 0)
             return;
 
-        comp.ActiveDomain = _random.Pick(pool).Id;
+        var picked = _random.Pick(pool);
+        comp.ActiveDomain = picked.Id;
         comp.Randomized = true;
-        _popup.PopupClient(Loc.GetString("pirate-quantum-console-domain-loaded", ("name", "???")), ent.Owner, args.Actor, PopupType.Medium);
+
+        if (!_bitrunning.EnsureMap(picked.Id))
+        {
+            comp.ActiveDomain = null;
+            comp.Randomized = false;
+            _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-failed"), ent.Owner, args.Actor, PopupType.MediumCaution);
+            UpdateAllConsoles();
+            return;
+        }
+
+        _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-loaded", ("name", "???")), ent.Owner, PopupType.Medium);
         UpdateAllConsoles();
     }
 
@@ -257,6 +281,7 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
 
         comp.ActiveDomain = null;
         comp.Randomized = false;
+        _bitrunning.UnloadDomain();
         UpdateAllConsoles();
     }
 
