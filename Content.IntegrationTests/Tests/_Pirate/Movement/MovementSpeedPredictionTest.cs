@@ -6,6 +6,7 @@ using Content.Goobstation.Shared.Sprinting;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Pirate.Movement;
@@ -33,6 +34,8 @@ public sealed class MovementSpeedPredictionTest : InteractionTest
     [Test]
     public async Task HisGraceKeepsCurrentHungerBonusWhileSprinting()
     {
+        // The vacuum on the test map can trigger a delayed cold slowdown between assertions.
+        await Server.WaitPost(() => SEntMan.RemoveComponent<TemperatureSpeedComponent>(SPlayer));
         await AddGravity();
         var toolbox = await SpawnTarget("HisGrace", PlayerCoords);
         await Pickup(toolbox);
