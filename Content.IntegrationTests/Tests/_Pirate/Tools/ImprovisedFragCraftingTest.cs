@@ -3,6 +3,7 @@
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
+using Content.Shared.Stacks;
 
 namespace Content.IntegrationTests.Tests._Pirate.Tools;
 
@@ -47,6 +48,39 @@ public sealed class ImprovisedFragCraftingTest : InteractionTest
 
         await InteractUsing(Pry);
         AssertPrototype("FragBombEmpty");
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task InterruptedInsertionKeepsMaterialsAndAllowsDisassembly(bool refill)
+    {
+        await CraftEmptyStage();
+        var stack = await PlaceInHands("MetalShrapnel1", 5);
+        await Interact(awaitDoAfters: false);
+        Assert.That(ActiveDoAfters, Is.Not.Empty);
+
+        if (refill)
+        {
+            await AddFuel(1);
+            await AwaitDoAfters();
+            await Server.WaitPost(() =>
+            {
+                var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+                Assert.That(solutions.TryGetSolution(SEntMan.GetEntity(Target!.Value), "drink", out var solution, out _));
+                Assert.That(solutions.RemoveReagent(solution!.Value, "WeldingFuel", 1), Is.EqualTo(FixedPoint2.New(1)));
+            });
+        }
+        else
+        {
+            await CancelDoAfters();
+        }
+
+        AssertPrototype("FragBombEmpty");
+        Assert.That(SEntMan.GetComponent<StackComponent>(ToServer(stack)).Count, Is.EqualTo(5));
+        await Drop();
+        await InteractUsing(Pry);
+        await FindEntity("DrinkColaCanEmpty");
+        await FindEntity("Igniter");
     }
 
     [Test]

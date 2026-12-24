@@ -370,18 +370,15 @@ namespace Content.Server.Construction
 
                     user = interactUsing.User;
 
-                    // If we're validating whether this event handles the step...
-                    if (validation)
+                    // Pirate: a cancelled concurrent action may have released the edge.
+                    // A completion must still match the tool for the step we are handling.
+                    if (validation || doAfterState == DoAfterState.Completed)
                     {
-                        // Then we only really need to check whether the tool entity has that quality or not.
-                        return _toolSystem.HasQuality(interactUsing.Used, toolInsertStep.Tool)
-                            ? HandleResult.Validated
-                            : HandleResult.False;
-                    }
+                        if (!_toolSystem.HasQuality(interactUsing.Used, toolInsertStep.Tool))
+                            return HandleResult.False;
 
-                    // If we're handling an event after its DoAfter finished...
-                    if (doAfterState == DoAfterState.Completed)
-                        return  HandleResult.True;
+                        return validation ? HandleResult.Validated : HandleResult.True;
+                    }
 
                     var result  = _toolSystem.UseTool(
                         interactUsing.Used,
@@ -582,13 +579,20 @@ namespace Content.Server.Construction
 
                 // Otherwise, let's check if this event could be handled by the construction's current state.
                 if (HandleEvent(uid, args, true, construction) != HandleResult.Validated)
-                    return; // Not validated, so we don't even enqueue this event.
+                {
+                    // Pirate: a cancelled or invalidated first step must not lock out other edges.
+                    // Preserve progress on later steps that may already have consumed materials.
+                    if (args is ConstructionInteractDoAfterEvent && construction.StepIndex == 0)
+                        construction.EdgeIndex = null;
+
+                    return;
+                }
 
                 handled.Handled = true;
             }
 
-            // Make sure the event passes validation before enqueuing it
-            if (HandleEvent(uid, args, true, construction) != HandleResult.Validated)
+            // Pirate: handled events already passed validation above.
+            else if (HandleEvent(uid, args, true, construction) != HandleResult.Validated)
                 return;
 
             // Enqueue this event so it'll be handled in the next tick.
