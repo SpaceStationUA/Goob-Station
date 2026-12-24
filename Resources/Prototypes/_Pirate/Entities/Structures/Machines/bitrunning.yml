@@ -70,10 +70,13 @@
   components:
   - type: Transform
     anchored: true
-  - type: Marker
+  - type: Clickable
   - type: Sprite
+    drawdepth: FloorObjects
     sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
-    state: perm_exit
+    layers:
+    - state: perm_exit
+      shader: unshaded
   - type: PirateBitrunningExitMarker
 
 - type: entity
@@ -86,10 +89,13 @@
   components:
   - type: Transform
     anchored: true
-  - type: Marker
+  - type: Clickable
   - type: Sprite
+    drawdepth: FloorObjects
     sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
-    state: goal
+    layers:
+    - state: goal
+      shader: unshaded
   - type: PirateBitrunningDeliveryPoint
 
 - type: entity
@@ -127,7 +133,7 @@
   - type: PirateByteforge
 
 - type: entity
-  parent: BaseMachinePowered
+  parent: VendingMachine
   id: PirateBitrunnerVendor
   name: bitrunning supplies order console
   description: NexaCache(tm)! Dubiously authentic gear for the digital daredevil.
@@ -138,7 +144,33 @@
     anchored: true
   - type: Sprite
     sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
-    state: vendor
+    layers:
+    - state: vendor_off
+      map: ["enum.VendingMachineVisualLayers.Base"]
+    - state: vendor
+      map: ["enum.VendingMachineVisualLayers.BaseUnshaded"]
+    - state: netpod_panel
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+  - type: VendingMachine
+    pack: PirateBitrunnerDisks
+    offState: vendor_off
+    normalState: vendor
+    brokenState: vendor_off
+  - type: AccessReader
+    access: [[Cargo]]
+
+- type: vendingMachineInventory
+  id: PirateBitrunnerDisks
+  startingInventory:
+    PirateBitrunnerProgramBasic: 3
+    PirateBitrunnerProgramComplex: 2
+    PirateBitrunnerGearSimple: 3
+    PirateBitrunnerGearComplex: 2
+    PirateBitrunnerPkaMods: 3
+    PirateBitrunnerPkcMods: 3
+  contrabandInventory:
+    PirateBitrunnerProgramElite: 1
+    PirateBitrunnerGearAdvanced: 1
 
 - type: entity
   parent: BaseMachinePowered
@@ -201,6 +233,16 @@
   name: host monitor
   description: Monitors the status of the virtual domain host.
   components:
+  - type: PirateQuantumConsole
+    monitor: true
+  - type: ActivatableUI
+    key: enum.PirateQuantumConsoleUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.PirateQuantumConsoleUiKey.Key:
+        type: PirateQuantumConsoleBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
   - type: Sprite
     layers:
     - map: ["computerLayerBody"]
@@ -237,8 +279,11 @@
   components:
   - type: Transform
     anchored: true
-  - type: Marker
+  - type: Clickable
   - type: Sprite
+    drawdepth: FloorObjects
     sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
-    state: safehouse
+    layers:
+    - state: safehouse
+      shader: unshaded
   - type: PirateBitrunningSpawnMarker

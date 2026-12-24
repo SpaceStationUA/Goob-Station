@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: startingGear
+  id: PirateBitrunnerAvatarGear
+  equipment:
+    jumpsuit: PirateClothingUniformJumpsuitBitrunner
+    shoes: ClothingShoesBootsSalvage
+    head: ClothingHeadHelmetBasic
+    back: ClothingBackpackSalvage
+    pocket1: FlashlightSeclite
+    pocket2: Gauze
+  inhand:
+    - WeaponCrusher
+  storage:
+    back:
+      - WeaponProtoKineticAccelerator
+      - MedkitFilled

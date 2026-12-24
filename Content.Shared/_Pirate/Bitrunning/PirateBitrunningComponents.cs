@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 using Content.Shared.DoAfter;
-using Robust.Shared.Map;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Pirate.Bitrunning;
@@ -85,7 +86,17 @@ public enum PirateNetpodState : byte
 public sealed partial class PirateNetpodEnterDoAfterEvent : SimpleDoAfterEvent;
 
 [Serializable, NetSerializable]
-public sealed partial class PirateNetpodPriedDoAfterEvent : SimpleDoAfterEvent;
+public sealed partial class PirateNetpodPriedDoAfterEvent : DoAfterEvent
+{
+    [DataField]
+    public NetEntity Occupant;
+
+    private PirateNetpodPriedDoAfterEvent() { }
+
+    public PirateNetpodPriedDoAfterEvent(NetEntity occupant) => Occupant = occupant;
+
+    public override DoAfterEvent Clone() => new PirateNetpodPriedDoAfterEvent(Occupant);
+}
 
 [Serializable, NetSerializable]
 public sealed partial class PirateBitrunnerExitDoAfterEvent : SimpleDoAfterEvent;
@@ -93,24 +104,24 @@ public sealed partial class PirateBitrunnerExitDoAfterEvent : SimpleDoAfterEvent
 [RegisterComponent]
 public sealed partial class PirateBitrunningSessionComponent : Component
 {
-    [DataField]
-    public EntityCoordinates ReturnCoordinates;
-
-    [DataField]
-    public string? DomainId;
-
-    [DataField]
-    public EntityUid? Console;
-
-    [DataField]
-    public EntityUid? Avatar;
-
-    [DataField]
-    public EntityUid? Netpod;
-
+    public EntityUid Console;
+    public EntityUid Avatar;
+    public EntityUid Netpod;
+    public EntityUid Mind;
+    public bool Ending;
     public DoAfterId? ExitDoAfterId;
     public TimeSpan NextExitAttempt;
 }
+
+[RegisterComponent]
+public sealed partial class PirateBitrunningAvatarComponent : Component
+{
+    public EntityUid OwnerBody;
+}
+
+// Pods only need updates during entry, a session or ejection.
+[RegisterComponent]
+public sealed partial class PirateActiveNetpodComponent : Component;
 
 [RegisterComponent]
 public sealed partial class PirateBitrunningExitMarkerComponent : Component

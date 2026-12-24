@@ -1,6 +1,7 @@
 {
   "version": 1,
-  "copyright": "Taken from Nova Sector",
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Adapted from Nova Sector (https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/effects/bitrunning_48.dmi).",
   "size": {
     "x": 48,
     "y": 48

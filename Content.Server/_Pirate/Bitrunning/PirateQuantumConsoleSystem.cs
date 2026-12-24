@@ -1,17 +1,17 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 using System.Linq;
 using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Access.Systems;
 using Content.Shared.Damage.Components;
-using Content.Shared.Roles;
 using Content.Shared.Popups;
 using Content.Shared.Power;
 using Content.Shared.UserInterface;
-using Content.Shared.Verbs;
 using Robust.Server.GameObjects;
 using Robust.Shared.Random;
-using Robust.Shared.Utility;
+using Robust.Shared.Timing;
 
 namespace Content.Server._Pirate.Bitrunning;
 
@@ -21,39 +21,32 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
     [Dependency] private readonly AccessReaderSystem _access = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly PirateBitrunningSystem _bitrunning = default!;
 
-    private static readonly int[] UnlockThresholds = { 0, 1, 5, 10 };
-
-    private static readonly List<PirateQuantumConsoleDomainState> Domains = new()
-    {
-        new()
-        {
-            Id = "gondola_asteroid",
-            Name = "Gondola Asteroid",
-            Desc = "An asteroid home to a bountiful forest of gondolas. Peaceful.",
-            Difficulty = 0,
-            Cost = 0,
-            Reward = 1,
-        },
-    };
+    private const PirateQuantumConsoleUiKey Key = PirateQuantumConsoleUiKey.Key;
+    private readonly HashSet<EntityUid> _poweredGrids = new();
+    private bool _healthChanged;
+    private TimeSpan _nextHealthUpdate;
 
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<PirateQuantumConsoleComponent, GetVerbsEvent<ActivationVerb>>(OnGetVerbs);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, MapInitEvent>(OnConsoleMapInit);
+        SubscribeLocalEvent<PirateQuantumConsoleComponent, ComponentShutdown>(OnConsoleShutdown);
+        SubscribeLocalEvent<PirateQuantumConsoleComponent, EntParentChangedMessage>(OnConsoleMoved);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, ActivatableUIOpenAttemptEvent>(OnUiOpenAttempt);
         SubscribeLocalEvent<PirateQuantumServerComponent, MapInitEvent>(OnServerMapInit);
         SubscribeLocalEvent<PirateQuantumServerComponent, ComponentShutdown>(OnServerShutdown);
         SubscribeLocalEvent<PirateQuantumServerComponent, PowerChangedEvent>(OnServerPowerChanged);
-        SubscribeLocalEvent<RoleAddedEvent>(OnRoleAdded);
-        SubscribeLocalEvent<RoleRemovedEvent>(OnRoleRemoved);
+        SubscribeLocalEvent<PirateQuantumServerComponent, EntParentChangedMessage>(OnServerMoved);
+        SubscribeLocalEvent<PirateQuantumAvatarHealthChangedEvent>(OnAvatarDamaged);
         SubscribeLocalEvent<PirateQuantumConsoleUpdateEvent>(OnConsoleUpdateRequest);
-        Subs.BuiEvents<PirateQuantumConsoleComponent>(PirateQuantumConsoleUiKey.Key, subs =>
+        Subs.BuiEvents<PirateQuantumConsoleComponent>(Key, subs =>
         {
             subs.Event<BoundUIOpenedEvent>(OnOpened);
+            subs.Event<BoundUIClosedEvent>(OnClosed);
             subs.Event<PirateQuantumConsoleSetDomainMessage>(OnSetDomain);
             subs.Event<PirateQuantumConsoleStopDomainMessage>(OnStopDomain);
             subs.Event<PirateQuantumConsoleRandomizeMessage>(OnRandomizeDomain);
@@ -62,34 +55,9 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
         });
     }
 
-    private void OnGetVerbs(Entity<PirateQuantumConsoleComponent> ent, ref GetVerbsEvent<ActivationVerb> args)
-    {
-        if (!args.CanAccess || !args.CanInteract || !this.IsPowered(ent.Owner, EntityManager))
-            return;
-
-        var user = args.User;
-        args.Verbs.Add(new ActivationVerb
-        {
-            Text = "quantum console",
-            Act = () =>
-            {
-                if (!CheckAccess(ent, user))
-                    return;
-
-                if (FindServer(ent.Owner) is null)
-                {
-                    _popup.PopupClient(Loc.GetString("pirate-quantum-console-no-server"), ent.Owner, user, PopupType.MediumCaution);
-                    return;
-                }
-
-                _ui.TryOpenUi(ent.Owner, PirateQuantumConsoleUiKey.Key, user);
-            },
-        });
-    }
-
     private void OnUiOpenAttempt(Entity<PirateQuantumConsoleComponent> ent, ref ActivatableUIOpenAttemptEvent args)
     {
-        if (args.Cancelled || FindServer(ent.Owner) is not null)
+        if (args.Cancelled || ent.Comp.Connected)
             return;
 
         args.Cancel();
@@ -100,327 +68,291 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
     private void OnPowerChanged(Entity<PirateQuantumConsoleComponent> ent, ref PowerChangedEvent args)
     {
         if (!args.Powered)
-            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
-
-        UpdateConnection(ent);
+        {
+            _ui.CloseUi(ent.Owner, Key);
+            StopDomain(ent);
+        }
+        else
+            UpdateConnection(ent);
     }
 
     private void OnConsoleMapInit(Entity<PirateQuantumConsoleComponent> ent, ref MapInitEvent args)
+        => UpdateConnection(ent);
+
+    private void OnConsoleShutdown(Entity<PirateQuantumConsoleComponent> ent, ref ComponentShutdown args)
+        => StopDomain(ent);
+
+    private void OnConsoleMoved(Entity<PirateQuantumConsoleComponent> ent, ref EntParentChangedMessage args)
     {
+        if (LifeStage(ent) != EntityLifeStage.MapInitialized)
+            return;
+
+        StopDomain(ent);
+        _ui.CloseUi(ent.Owner, Key);
         UpdateConnection(ent);
     }
 
     private void OnServerMapInit(Entity<PirateQuantumServerComponent> ent, ref MapInitEvent args)
-    {
-        UpdateAllConnections();
-    }
+        => UpdateAllConnections();
 
     private void OnServerShutdown(Entity<PirateQuantumServerComponent> ent, ref ComponentShutdown args)
-    {
-        UpdateAllConnections();
-    }
+        => UpdateAllConnections(ent.Owner);
 
     private void OnServerPowerChanged(Entity<PirateQuantumServerComponent> ent, ref PowerChangedEvent args)
+        => UpdateAllConnections();
+
+    private void OnServerMoved(Entity<PirateQuantumServerComponent> ent, ref EntParentChangedMessage args)
     {
-        UpdateAllConnections();
+        if (LifeStage(ent) == EntityLifeStage.MapInitialized)
+            UpdateAllConnections();
     }
 
-    private void UpdateAllConnections()
+    private void UpdateAllConnections(EntityUid? shuttingDown = null)
     {
-        var query = EntityQueryEnumerator<PirateQuantumConsoleComponent>();
+        // Several consoles and monitors may share a grid. Resolve its servers once per topology change.
+        _poweredGrids.Clear();
+        var servers = AllEntityQuery<PirateQuantumServerComponent, TransformComponent>();
+        while (servers.MoveNext(out var server, out _, out var xform))
+        {
+            if (server != shuttingDown && xform.GridUid is { } grid && !TerminatingOrDeleted(server)
+                && this.IsPowered(server, EntityManager))
+                _poweredGrids.Add(grid);
+        }
+
+        var query = AllEntityQuery<PirateQuantumConsoleComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
-            UpdateConnection((uid, comp));
+            if (!TerminatingOrDeleted(uid))
+                UpdateConnection((uid, comp));
         }
     }
 
     private void UpdateConnection(Entity<PirateQuantumConsoleComponent> ent)
     {
-        var connected = FindServer(ent.Owner) is not null;
+        var connected = Transform(ent).GridUid is { } grid && _poweredGrids.Contains(grid);
         if (ent.Comp.Connected == connected)
             return;
 
         ent.Comp.Connected = connected;
         Dirty(ent.Owner, ent.Comp);
 
-        if (!connected && _ui.IsUiOpen(ent.Owner, PirateQuantumConsoleUiKey.Key))
-            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
+        if (!connected)
+        {
+            _ui.CloseUi(ent.Owner, Key);
+            StopDomain(ent);
+        }
     }
-
-    private void OnConsoleUpdateRequest(PirateQuantumConsoleUpdateEvent args) => UpdateAllConsoles();
 
     private void OnOpened(Entity<PirateQuantumConsoleComponent> ent, ref BoundUIOpenedEvent args)
-        => UpdateConsole(ent);
-
-    private void OnRoleAdded(RoleAddedEvent args) => UpdateAllConsoles();
-
-    private void OnRoleRemoved(RoleRemovedEvent args) => UpdateAllConsoles();
-
-    private void OnSetDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleSetDomainMessage args)
     {
-        if (!CheckAccess(ent, args.Actor))
+        if (!CanUse(ent, args.Actor))
             return;
 
-        if (FindServer(ent.Owner) is null)
-        {
-            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
-            return;
-        }
-
-        var comp = ent.Comp;
-        if (comp.ActiveDomain != null)
-            return;
-
-        var requestedId = args.Id;
-        var domain = Domains.FirstOrDefault(d => d.Id == requestedId);
-        if (domain == null)
-            return;
-
-        if (comp.Stars < UnlockThreshold(domain.Difficulty))
-            return;
-        if (comp.Stars < domain.Cost)
-            return;
-
-        comp.ActiveDomain = domain.Id;
-        comp.Randomized = false;
-
-        if (!_bitrunning.EnsureMap(domain.Id))
-        {
-            comp.ActiveDomain = null;
-            _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-failed"), ent.Owner, args.Actor, PopupType.MediumCaution);
-            UpdateAllConsoles();
-            return;
-        }
-
-        _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-loaded", ("name", domain.Name)), ent.Owner, PopupType.Medium);
-        UpdateAllConsoles();
+        UpdateConsole(ent);
     }
 
-    private void OnRandomizeDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleRandomizeMessage args)
+    private void OnClosed(Entity<PirateQuantumConsoleComponent> ent, ref BoundUIClosedEvent args)
     {
-        if (!CheckAccess(ent, args.Actor))
-            return;
+        if (!TerminatingOrDeleted(ent.Owner) && !_ui.IsUiOpen(ent.Owner, Key))
+            _ui.SetUiState(ent.Owner, Key, null);
+    }
 
-        if (FindServer(ent.Owner) is null)
+    private bool CanUse(Entity<PirateQuantumConsoleComponent> ent, EntityUid user)
+    {
+        if (!ent.Comp.Connected || !this.IsPowered(ent.Owner, EntityManager) || !_ui.IsUiOpen(ent.Owner, Key, user))
         {
-            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
-            return;
+            _ui.CloseUi(ent.Owner, Key, user);
+            return false;
         }
 
+        if (ent.Comp.Monitor || _access.IsAllowed(user, ent.Owner))
+            return true;
+
+        _popup.PopupEntity(Loc.GetString("pirate-quantum-console-access-denied"), ent.Owner, user, PopupType.SmallCaution);
+        _ui.CloseUi(ent.Owner, Key, user);
+        return false;
+    }
+
+    private void OnSetDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleSetDomainMessage args)
+        => StartDomain(ent, args.Actor, args.Id, false);
+
+    private void OnRandomizeDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleRandomizeMessage args)
+        => StartDomain(ent, args.Actor, null, true);
+
+    private void StartDomain(Entity<PirateQuantumConsoleComponent> ent, EntityUid user, string? id, bool randomize)
+    {
         var comp = ent.Comp;
-        if (comp.ActiveDomain != null || comp.Stars < 1)
+        if (comp.Monitor || _bitrunning.ActiveConsole != null || !CanUse(ent, user))
             return;
 
-        var pool = Domains
-            .Where(d => comp.Stars >= UnlockThreshold(d.Difficulty) && comp.Stars >= d.Cost)
-            .ToList();
-
-        if (pool.Count == 0)
-            return;
-
-        var picked = _random.Pick(pool);
-        comp.ActiveDomain = picked.Id;
-        comp.Randomized = true;
-
-        if (!_bitrunning.EnsureMap(picked.Id))
+        PirateQuantumConsoleDomainState? domain;
+        if (randomize)
         {
-            comp.ActiveDomain = null;
-            comp.Randomized = false;
-            _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-failed"), ent.Owner, args.Actor, PopupType.MediumCaution);
-            UpdateAllConsoles();
+            if (comp.Stars < 1)
+                return;
+
+            var pool = PirateQuantumConsoleDomainState.Domains.Where(d => d.CanLoad(comp.Stars)).ToList();
+            if (pool.Count == 0)
+                return;
+
+            domain = _random.Pick(pool);
+        }
+        else
+        {
+            domain = PirateQuantumConsoleDomainState.Domains.FirstOrDefault(d => d.Id == id);
+            if (domain == null || !domain.CanLoad(comp.Stars))
+                return;
+        }
+
+        var remaining = _bitrunning.NextLoad - _timing.CurTime;
+        if (remaining > TimeSpan.Zero)
+        {
+            _popup.PopupEntity(Loc.GetString("pirate-quantum-console-cooldown", ("seconds", (int) Math.Ceiling(remaining.TotalSeconds))),
+                ent.Owner, user, PopupType.SmallCaution);
             return;
         }
 
-        _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-loaded", ("name", "???")), ent.Owner, PopupType.Medium);
+        if (!_bitrunning.EnsureMap(ent.Owner, domain))
+        {
+            _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-failed"), ent.Owner, user, PopupType.MediumCaution);
+            return;
+        }
+
+        comp.ActiveDomain = domain.Id;
+        comp.Randomized = randomize;
+        comp.Completed = false;
+        comp.Stars -= domain.Cost;
+        var name = randomize ? "???" : Loc.GetString(domain.Name);
+        _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-loaded", ("name", name)), ent.Owner, PopupType.Medium);
         UpdateAllConsoles();
     }
 
     private void OnToggleBroadcast(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleBroadcastMessage args)
     {
-        if (!CheckAccess(ent, args.Actor))
+        if (ent.Comp.Monitor || ent.Comp.Broadcast == args.Enabled || !CanUse(ent, args.Actor))
             return;
 
-        if (FindServer(ent.Owner) is null)
-        {
-            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
-            return;
-        }
-
-        ent.Comp.Broadcast = !ent.Comp.Broadcast;
-        UpdateAllConsoles();
+        ent.Comp.Broadcast = args.Enabled;
+        if (_bitrunning.ActiveConsole == ent.Owner)
+            UpdateAllConsoles();
+        else
+            UpdateConsole(ent);
     }
 
     private void OnRefresh(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleRefreshMessage args)
     {
-        if (!CheckAccess(ent, args.Actor))
+        if (_timing.CurTime < ent.Comp.NextRefresh || !CanUse(ent, args.Actor))
             return;
 
-        if (FindServer(ent.Owner) is null)
-        {
-            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
-            return;
-        }
-
+        ent.Comp.NextRefresh = _timing.CurTime + TimeSpan.FromSeconds(1);
         UpdateConsole(ent);
     }
 
     private void OnStopDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleStopDomainMessage args)
     {
-        if (!CheckAccess(ent, args.Actor))
-            return;
-
-        if (FindServer(ent.Owner) is null)
-        {
-            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
-            return;
-        }
-
-        var comp = ent.Comp;
-        if (comp.ActiveDomain == null)
-            return;
-
-        comp.ActiveDomain = null;
-        comp.Randomized = false;
-        _bitrunning.UnloadDomain();
-        UpdateAllConsoles();
+        if (!ent.Comp.Monitor && _bitrunning.ActiveConsole == ent.Owner && !_bitrunning.ShuttingDown && CanUse(ent, args.Actor))
+            _bitrunning.RequestShutdown();
     }
 
-    private bool CheckAccess(EntityUid console, EntityUid user)
+    private void StopDomain(Entity<PirateQuantumConsoleComponent> ent)
     {
-        if (!this.IsPowered(console, EntityManager))
-            return false;
-
-        if (_access.IsAllowed(user, console))
-            return true;
-
-        _popup.PopupEntity("Access denied.", console, user, PopupType.SmallCaution);
-        return false;
+        if (_bitrunning.ActiveConsole == ent.Owner)
+            _bitrunning.UnloadDomain();
     }
 
-    public void UpdateAllConsoles()
+    private void OnConsoleUpdateRequest(PirateQuantumConsoleUpdateEvent args) => UpdateAllConsoles();
+
+    private void OnAvatarDamaged(PirateQuantumAvatarHealthChangedEvent args)
+        => _healthChanged = true;
+
+    public override void Update(float frameTime)
     {
-        var query = EntityQueryEnumerator<PirateQuantumConsoleComponent>();
-        while (query.MoveNext(out var uid, out var comp))
+        if (!_healthChanged || _timing.CurTime < _nextHealthUpdate)
+            return;
+
+        _healthChanged = false;
+        _nextHealthUpdate = _timing.CurTime + TimeSpan.FromSeconds(1);
+        if (_bitrunning.ActiveConsole != null)
+            UpdateAllConsoles(healthOnly: true);
+    }
+
+    private void UpdateAllConsoles(bool healthOnly = false)
+    {
+        PirateQuantumConsoleState? broadcast = null;
+        var query = EntityQueryEnumerator<PirateQuantumConsoleComponent, ActiveUserInterfaceComponent>();
+        while (query.MoveNext(out var uid, out var comp, out _))
         {
-            if (_ui.IsUiOpen(uid, PirateQuantumConsoleUiKey.Key))
+            if (TerminatingOrDeleted(uid) || !_ui.IsUiOpen(uid, Key))
+                continue;
+
+            if (comp.Monitor && TryGetBroadcast(uid, out var source))
+            {
+                broadcast ??= BuildState(source, true);
+                _ui.SetUiState(uid, Key, broadcast);
+            }
+            else if (!healthOnly || _bitrunning.ActiveConsole == uid)
                 UpdateConsole((uid, comp));
         }
     }
 
+    private bool TryGetBroadcast(EntityUid monitor, out Entity<PirateQuantumConsoleComponent> source)
+    {
+        source = default;
+        if (_bitrunning.ActiveConsole is not { } uid || !TryComp<PirateQuantumConsoleComponent>(uid, out var comp)
+            || !comp.Broadcast || !comp.Connected || Transform(uid).GridUid != Transform(monitor).GridUid)
+            return false;
+
+        source = (uid, comp);
+        return true;
+    }
+
     private void UpdateConsole(Entity<PirateQuantumConsoleComponent> ent)
     {
-        if (!_ui.IsUiOpen(ent.Owner, PirateQuantumConsoleUiKey.Key))
-            return;
+        var source = ent.Comp.Monitor && TryGetBroadcast(ent.Owner, out var host) ? host : ent;
+        _ui.SetUiState(ent.Owner, Key, BuildState(source, ent.Comp.Monitor));
+    }
 
-        if (FindServer(ent.Owner) is null)
-        {
-            _ui.CloseUi(ent.Owner, PirateQuantumConsoleUiKey.Key);
-            return;
-        }
-
-        var clients = GetClients();
-
+    private PirateQuantumConsoleState BuildState(Entity<PirateQuantumConsoleComponent> source, bool monitor)
+    {
+        var active = _bitrunning.ActiveConsole == source.Owner;
+        var comp = source.Comp;
         var state = new PirateQuantumConsoleState
         {
-            Stars = ent.Comp.Stars,
-            ActiveDomain = ent.Comp.ActiveDomain,
-            Broadcast = ent.Comp.Broadcast,
-            Randomized = ent.Comp.Randomized,
-            Occupants = clients.Count,
-            Clients = clients,
-            Domains = Domains.Select(d => new PirateQuantumConsoleDomainState
-            {
-                Id = d.Id,
-                Name = d.Name,
-                Desc = d.Desc,
-                Difficulty = d.Difficulty,
-                Cost = d.Cost,
-                Reward = d.Reward,
-                Modular = d.Modular,
-                HasSecondaryObjectives = d.HasSecondaryObjectives,
-                AnnounceGhosts = d.AnnounceGhosts,
-            }).ToList(),
+            Monitor = monitor,
+            Stars = monitor ? 0 : comp.Stars,
+            Broadcast = comp.Broadcast,
+            Busy = !monitor && !active && _bitrunning.ActiveConsole != null,
         };
 
-        _ui.SetUiState(ent.Owner, PirateQuantumConsoleUiKey.Key, state);
-    }
+        if (!active)
+            return state;
 
-    private List<PirateQuantumConsoleClientState> GetClients()
-    {
-        var clients = new List<PirateQuantumConsoleClientState>();
-        if (GetActiveDomain() == null)
-            return clients;
+        state.ActiveDomain = comp.Randomized ? "???" : comp.ActiveDomain;
+        state.Randomized = comp.Randomized;
+        state.Completed = comp.Completed;
+        state.ShuttingDown = _bitrunning.ShuttingDown;
 
-        var query = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
-        while (query.MoveNext(out var owner, out var session))
+        var clients = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
+        while (clients.MoveNext(out var owner, out var session))
         {
-            if (session.Avatar is not { } avatar || Deleted(avatar))
+            var avatar = session.Avatar;
+            if (session.Ending || session.Console != source.Owner || TerminatingOrDeleted(avatar))
                 continue;
 
-            var client = new PirateQuantumConsoleClientState
-            {
-                Pilot = MetaData(owner).EntityName,
-                Avatar = MetaData(avatar).EntityName,
-                Health = 100f,
-            };
-
-            if (TryComp<DamageableComponent>(avatar, out var damageable))
-            {
-                client.Health = Math.Clamp(100f - damageable.TotalDamage.Float(), -100f, 100f);
-                client.Brute = GetGroupDamage(damageable, "Brute");
-                client.Burn = GetGroupDamage(damageable, "Burn");
-                client.Toxin = GetGroupDamage(damageable, "Toxin");
-                client.Oxy = GetGroupDamage(damageable, "Asphyxiation");
-            }
-
-            clients.Add(client);
+            TryComp<DamageableComponent>(avatar, out var damage);
+            state.Clients.Add(new PirateQuantumConsoleClientState(
+                monitor ? string.Empty : MetaData(owner).EntityName,
+                MetaData(avatar).EntityName,
+                Math.Clamp(100f - (damage?.TotalDamage.Float() ?? 0f), -100f, 100f),
+                GetGroupDamage(damage, "Brute"),
+                GetGroupDamage(damage, "Burn"),
+                GetGroupDamage(damage, "Toxin"),
+                GetGroupDamage(damage, "Airloss")));
         }
 
-        return clients;
+        return state;
     }
 
-    private PirateQuantumConsoleComponent? GetActiveDomain()
-    {
-        var query = EntityQueryEnumerator<PirateQuantumConsoleComponent>();
-        while (query.MoveNext(out _, out var comp))
-        {
-            if (comp.ActiveDomain != null)
-                return comp;
-        }
-
-        return null;
-    }
-
-    private static float GetGroupDamage(DamageableComponent damageable, string group)
-        => damageable.DamagePerGroup.TryGetValue(group, out var value) ? value.Float() : 0f;
-
-    private static int UnlockThreshold(int difficulty)
-        => difficulty >= 0 && difficulty < UnlockThresholds.Length
-            ? UnlockThresholds[difficulty]
-            : int.MaxValue;
-
-    private EntityUid? FindServer(EntityUid console)
-    {
-        if (!EntityManager.TryGetComponent<TransformComponent>(console, out var consoleXform))
-            return null;
-
-        foreach (var (uid, _) in EntityManager.EntityQueryEnumerator<PirateQuantumServerComponent>())
-        {
-            if (!EntityManager.TryGetComponent<TransformComponent>(uid, out var serverXform))
-                continue;
-
-            if (consoleXform.GridUid != serverXform.GridUid)
-                continue;
-
-            if (consoleXform.GridUid is null && consoleXform.MapID != serverXform.MapID)
-                continue;
-
-            if (!this.IsPowered(uid, EntityManager))
-                continue;
-
-            return uid;
-        }
-
-        return null;
-    }
+    private static float GetGroupDamage(DamageableComponent? damage, string group)
+        => damage != null && damage.DamagePerGroup.TryGetValue(group, out var value) ? value.Float() : 0f;
 }

@@ -1,6 +1,7 @@
 {
   "version": 1,
-  "copyright": "Nova Sector",
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Adapted from Nova Sector (https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/obj/devices/floppy_disks.dmi).",
   "size": {
     "x": 32,
     "y": 32

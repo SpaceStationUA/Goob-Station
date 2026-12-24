@@ -16,7 +16,7 @@ public sealed class PirateQuantumConsoleBoundUserInterface(EntityUid owner, Enum
         _window.OnStopDomain += () => SendMessage(new PirateQuantumConsoleStopDomainMessage());
         _window.OnRandomize += () => SendMessage(new PirateQuantumConsoleRandomizeMessage());
         _window.OnRefresh += () => SendMessage(new PirateQuantumConsoleRefreshMessage());
-        _window.OnToggleBroadcast += () => SendMessage(new PirateQuantumConsoleBroadcastMessage());
+        _window.OnToggleBroadcast += enabled => SendMessage(new PirateQuantumConsoleBroadcastMessage(enabled));
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

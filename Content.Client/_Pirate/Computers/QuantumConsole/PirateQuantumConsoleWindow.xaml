@@ -20,7 +20,7 @@
                     </BoxContainer>
                     <CheckBox Name="BroadcastCheck" Text="{Loc 'pirate-quantum-console-broadcast'}" VerticalAlignment="Center" />
                     <BoxContainer Name="RandomizeHolder" VerticalAlignment="Center" />
-                    <BoxContainer Orientation="Horizontal" SeparationOverride="4" MinWidth="64" VerticalAlignment="Center" ToolTip="{Loc 'pirate-quantum-console-points-tooltip'}">
+                    <BoxContainer Orientation="Horizontal" Name="PointsHolder" SeparationOverride="4" MinWidth="64" VerticalAlignment="Center" ToolTip="{Loc 'pirate-quantum-console-points-tooltip'}">
                         <TextureRect Name="PointsIcon" TexturePath="/Textures/_Pirate/Interface/QuantumConsole/star.png" SetSize="18 18" Stretch="KeepAspectCentered" ModulateSelfOverride="#E84A8F" VerticalAlignment="Center" />
                         <Label Name="PointsLabel" Text="0" VerticalAlignment="Center" />
                     </BoxContainer>
@@ -39,7 +39,9 @@
                         <Label Name="OccupantsLabel" Text="0" VerticalAlignment="Center" />
                         <BoxContainer Name="RefreshHolder" VerticalAlignment="Center" />
                     </BoxContainer>
-                    <BoxContainer Name="ClientsList" Orientation="Vertical" SeparationOverride="4" />
+                    <ScrollContainer Name="ClientsScroll" MaxHeight="180" HScrollEnabled="False" HorizontalExpand="True">
+                        <BoxContainer Name="ClientsList" Orientation="Vertical" SeparationOverride="4" HorizontalExpand="True" />
+                    </ScrollContainer>
                 </BoxContainer>
             </PanelContainer>
             <PanelContainer Name="StatusPanel">

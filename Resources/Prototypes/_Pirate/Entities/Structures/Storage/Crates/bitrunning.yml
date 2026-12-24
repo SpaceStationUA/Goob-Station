@@ -1,45 +1,51 @@
+# A virtual objective must be movable but cannot be opened, destroyed or deconstructed.
 - type: entity
-  parent: CrateBaseSecure
+  parent: BaseStructureDynamic
   id: PirateLootCrateEncrypted
   name: encrypted cache
-  description: Needs to be decrypted at the safehouse to be opened.
+  description: Deliver this cache to the drop-off point at the safehouse.
   components:
   - type: PirateBitrunningCrate
+  - type: Transform
+    noRot: true
+  - type: InteractionOutline
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.29"
+        density: 50
+        mask: [CrateMask]
+        layer: [MachineLayer]
   - type: Sprite
     sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
     layers:
     - state: bitrunning
-      map: ["enum.StorageVisualLayers.Base"]
-    - state: bitrunning
-      map: ["enum.StorageVisualLayers.Door"]
     - state: locked
       sprite: Structures/Storage/Crates/secure.rsi
-      map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded
   - type: Icon
     sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
     state: icon
-  - type: EntityStorageVisuals
-    stateDoorOpen: bitrunningopen
-    stateDoorClosed: bitrunning
 
 - type: entity
   parent: CrateBaseWeldable
   id: PirateLootCrateDecrypted
   name: decrypted cache
-  description: Compiled from the virtual domain. The reward of a successful bitrunner.
+  description: Sell it sealed or open it for ore.
   components:
   - type: Sprite
     sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
     layers:
-    - state: bitrunning
-      map: ["enum.StorageVisualLayers.Base"]
     - state: bitrunning
       map: ["enum.StorageVisualLayers.Door"]
     - state: welded
       sprite: Structures/Storage/Crates/secure.rsi
       visible: false
       map: ["enum.WeldableLayers.BaseWelded"]
+    - state: paper
+      sprite: Structures/Storage/Crates/labels.rsi
+      map: ["enum.PaperLabelVisuals.Layer"]
   - type: Icon
     sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
     state: icon
@@ -47,16 +53,25 @@
     stateDoorOpen: bitrunningopen
     stateDoorClosed: bitrunning
   - type: StaticPrice
-    price: 25000
-  - type: EntityTableContainerFill
-    containers:
-      entity_storage: !type:AllSelector
-        children:
-        - id: SteelOre
-        - id: SpaceQuartz
-        - id: Coal
-        - id: GoldOre
-        - id: SilverOre
-        - id: PlasmaOre
-        - id: UraniumOre
-        - id: DiamondOre
+    price: 1000
+  - type: PirateBitrunningReward
+    ore:
+      SteelOre: 6
+      SpaceQuartz: 4
+
+- type: entity
+  parent: PirateLootCrateDecrypted
+  id: PirateLootCrateDecryptedXeno
+  suffix: Xeno Infestation
+  components:
+  - type: StaticPrice
+    price: 3000
+  - type: PirateBitrunningReward
+    bonus: PlushieRouny
+    ore:
+      SteelOre: 12
+      SpaceQuartz: 8
+      SilverOre: 3
+      GoldOre: 3
+      PlasmaOre: 4
+      UraniumOre: 2

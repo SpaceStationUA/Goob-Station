@@ -1,4 +1,5 @@
 using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared._Pirate.Bitrunning;
 
@@ -6,8 +7,11 @@ namespace Content.Shared._Pirate.Bitrunning;
 public sealed partial class PirateBitrunnerDiskComponent : Component
 {
     [DataField]
-    public List<string> Choices = new();
+    public List<EntProtoId> Choices = new();
 
     [DataField]
-    public string? Selected;
+    public bool IsProgram;
+
+    [DataField]
+    public int Selected = -1;
 }

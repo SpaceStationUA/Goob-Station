@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+using System.Linq;
+using Content.Server._Pirate.Bitrunning;
+using Content.Server.Mind;
+using Content.Server.Power.Components;
+using Content.Shared._Pirate.Bitrunning;
+using Content.Shared.Buckle;
+using Content.Shared.Power;
+using Robust.Shared.GameObjects;
+
+namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
+
+[TestFixture]
+public sealed class BitrunningTest
+{
+    [TestCase("gondola_asteroid", false)]
+    [TestCase("xeno_nest", true)]
+    public async Task OneRewardAndReturnToBody(string domainId, bool deleteAvatar)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var player = pair.Player!;
+        var minds = server.System<MindSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        var running = server.System<PirateBitrunningSystem>();
+        var buckle = server.System<SharedBuckleSystem>();
+        var domain = PirateQuantumConsoleDomainState.Domains.Single(d => d.Id == domainId);
+        EntityUid user = default, avatar = default, console = default, mind = default, virtualMap = default;
+
+        EntityUid Machine(string id)
+        {
+            var uid = em.SpawnAttachedTo(id, map.GridCoords);
+            var power = em.GetComponent<ApcPowerReceiverComponent>(uid);
+            power.NeedsPower = false;
+            power.Powered = true;
+            return uid;
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var relay = Machine("PirateQuantumServer");
+            var online = new PowerChangedEvent(true, 1);
+            em.EventBus.RaiseLocalEvent(relay, ref online);
+            console = Machine("PirateQuantumConsole");
+            var pod = Machine("PirateNetpod");
+            var config = em.GetComponent<PirateNetpodComponent>(pod);
+            config.EnterDelay = config.ExitDelay = TimeSpan.Zero;
+            user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            mind = minds.CreateMind(player.UserId, player.Name).Owner;
+            minds.TransferTo(mind, user);
+            Assert.That(buckle.TryBuckle(user, user, pod, popup: false), Is.False);
+            Assert.That(running.EnsureMap(console, domain), Is.True);
+            em.GetComponent<PirateQuantumConsoleComponent>(console).ActiveDomain = domain.Id;
+            var receiver = em.GetComponent<ApcPowerReceiverComponent>(pod);
+            receiver.Powered = false;
+            Assert.That(buckle.TryBuckle(user, user, pod, popup: false), Is.False);
+            receiver.Powered = true;
+            Assert.That(buckle.TryBuckle(user, user, pod), Is.True);
+            avatar = em.GetComponent<PirateBitrunningSessionComponent>(user).Avatar;
+            Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+            virtualMap = em.GetComponent<TransformComponent>(avatar).MapUid!.Value;
+            Assert.That(virtualMap, Is.Not.EqualTo(map.MapUid));
+
+            var crate = em.EntityQuery<PirateBitrunningCrateComponent>().Single().Owner;
+            var goal = em.EntityQuery<PirateBitrunningDeliveryPointComponent>().First().Owner;
+            transform.SetCoordinates(crate, em.GetComponent<TransformComponent>(goal).Coordinates);
+        });
+        await pair.RunTicksSync(12);
+
+        await server.WaitAssertion(() =>
+        {
+            var state = em.GetComponent<PirateQuantumConsoleComponent>(console);
+            Assert.That(state.Completed, Is.True);
+            Assert.That(state.Stars, Is.EqualTo(domain.Reward));
+            var reward = em.EntityQuery<PirateBitrunningRewardComponent>().Single().Owner;
+            Assert.That(em.GetComponent<MetaDataComponent>(reward).EntityPrototype?.ID, Is.EqualTo(domain.RewardCrate.Id));
+            Assert.That(em.GetComponent<TransformComponent>(reward).MapUid, Is.EqualTo(map.MapUid));
+            Assert.That(running.EnsureMap(console, domain), Is.False);
+
+            if (deleteAvatar)
+                em.DeleteEntity(avatar);
+            else
+            {
+                var exit = em.EntityQuery<PirateBitrunningExitMarkerComponent>().First().Owner;
+                transform.SetCoordinates(avatar, em.GetComponent<TransformComponent>(exit).Coordinates);
+            }
+        });
+        await pair.RunTicksSync(15);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(minds.GetMind(player.UserId), Is.EqualTo(mind));
+            Assert.That(player.AttachedEntity, Is.EqualTo(user));
+            Assert.That(em.HasComponent<PirateBitrunningSessionComponent>(user), Is.False);
+            Assert.That(em.Deleted(avatar), Is.True);
+            Assert.That(em.Deleted(virtualMap), Is.True);
+            Assert.That(running.ActiveConsole, Is.Null);
+            Assert.That(em.EntityQuery<PirateBitrunningRewardComponent>().Count(), Is.EqualTo(1));
+        });
+        await pair.CleanReturnAsync();
+    }
+}

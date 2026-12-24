@@ -22,7 +22,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
     public event Action? OnStopDomain;
     public event Action? OnRandomize;
     public event Action? OnRefresh;
-    public event Action? OnToggleBroadcast;
+    public event Action<bool>? OnToggleBroadcast;
 
     private static readonly Color Bg = Color.FromHex("#15161A");
     private static readonly Color PanelBg = Color.FromHex("#1D1F24");
@@ -49,7 +49,6 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
     private static readonly Color LiveBlue = Color.FromHex("#57A5EA");
 
     private static readonly Color[] DifficultyColors = { Green, Yellow, Orange, Red };
-    private static readonly int[] UnlockThresholds = { 0, 1, 5, 10 };
     private static readonly string[] TabKeys =
     {
         "pirate-quantum-console-tab-peaceful",
@@ -90,10 +89,6 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         _smallFont = cache.NotoStack(size: 11);
         _activeFont = cache.NotoStack(variation: "BoldItalic", size: 15);
 
-        Title = Loc.GetString("pirate-quantum-console-title");
-        MinSize = new Vector2(740, 620);
-        SetSize = new Vector2(780, 700);
-
         RootPanel.PanelOverride = new StyleBoxFlat(Bg);
         HeaderPanel.PanelOverride = MakePanel(PanelBg, AccentBlue, new Thickness(0, 0, 0, 2), 10f, 7f);
         DomainListPanel.PanelOverride = MakePanel(Color.FromHex("#1B1D22"), Border, new Thickness(1), 8f, 8f);
@@ -112,9 +107,8 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         BroadcastCheck.ToolTip = Loc.GetString("pirate-quantum-console-broadcast-tooltip");
         BroadcastCheck.OnToggled += args =>
         {
-            if (_updating || _state == null || args.Pressed == _state.Broadcast)
-                return;
-            OnToggleBroadcast?.Invoke();
+            if (!_updating && _state is { Monitor: false })
+                OnToggleBroadcast?.Invoke(args.Pressed);
         };
 
         PointsLabel.FontOverride = _titleFont;
@@ -190,28 +184,43 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
 
     public void UpdateState(PirateQuantumConsoleState state)
     {
+        var previous = _state;
         _state = state;
-        _updating = true;
-        BroadcastCheck.Pressed = state.Broadcast;
-        _updating = false;
+        if (previous == null && state.Monitor)
+        {
+            Title = DomainsTitle.Text = Loc.GetString("pirate-quantum-console-monitor");
+            BroadcastCheck.Visible = RandomizeHolder.Visible = PointsHolder.Visible = false;
+            TabBar.Visible = DomainListPanel.Visible = StopHolder.Visible = false;
+            ClientsPanel.VerticalExpand = ClientsScroll.VerticalExpand = true;
+            ClientsScroll.MaxHeight = float.PositiveInfinity;
+            MinSize = new Vector2(620, 250);
+            SetSize = new Vector2(680, 380);
+        }
 
-        ResetStopConfirm();
-        PointsLabel.Text = state.Stars.ToString();
-        _randomizeButton.SetDisabled(!CanRandomize(state));
+        if (previous?.Broadcast != state.Broadcast)
+        {
+            _updating = true;
+            BroadcastCheck.Pressed = state.Broadcast;
+            _updating = false;
+        }
 
-        UpdateLiveBadge();
-        UpdateTabs();
-        RebuildDomains();
-        RebuildClients();
+        if (previous == null || previous.ActiveDomain != state.ActiveDomain || previous.ShuttingDown != state.ShuttingDown
+            || previous.Completed != state.Completed || previous.Busy != state.Busy || previous.Stars != state.Stars)
+        {
+            ResetStopConfirm();
+            UpdateLiveBadge();
+            if (!state.Monitor)
+            {
+                PointsLabel.Text = state.Stars.ToString();
+                _randomizeButton.SetDisabled(state.ActiveDomain != null || state.Busy || state.Stars < 1);
+                RebuildDomains();
+            }
+        }
+
+        if (previous == null || !previous.Clients.SequenceEqual(state.Clients))
+            RebuildClients();
+
         UpdateStatus();
-    }
-
-    private static bool CanRandomize(PirateQuantumConsoleState state)
-    {
-        if (state.ActiveDomain != null || state.Stars < 1)
-            return false;
-
-        return state.Domains.Any(d => state.Stars >= RequiredStars(d.Difficulty) && state.Stars >= d.Cost);
     }
 
     private void UpdateLiveBadge()
@@ -224,7 +233,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
     private void BuildTabs()
     {
         var cache = IoCManager.Resolve<IResourceCache>();
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < TabKeys.Length; i++)
         {
             var index = i;
             var color = DifficultyColors[i];
@@ -235,6 +244,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             var column = new BoxContainer
             {
                 Orientation = BoxContainer.LayoutOrientation.Vertical,
+                Visible = PirateQuantumConsoleDomainState.Domains.Any(domain => domain.Difficulty == index),
                 HorizontalExpand = true,
                 SeparationOverride = 0,
                 Margin = new Thickness(i == 0 ? 0 : 2, 0, i == 3 ? 0 : 2, 0),
@@ -309,36 +319,13 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         if (_state == null)
             return;
 
-        var domains = _state.Domains
+        var domains = PirateQuantumConsoleDomainState.Domains
             .Where(d => d.Difficulty == _selectedTab)
             .OrderBy(d => d.Cost)
             .ToList();
 
         if (domains.Count == 0)
-        {
-            var empty = new BoxContainer
-            {
-                Orientation = BoxContainer.LayoutOrientation.Vertical,
-                SeparationOverride = 4,
-                Margin = new Thickness(8, 24, 8, 8),
-                HorizontalAlignment = Control.HAlignment.Center,
-            };
-            empty.AddChild(new Label
-            {
-                Text = Loc.GetString("pirate-quantum-console-empty-tab"),
-                FontOverride = _boldFont,
-                FontColorOverride = TextPrimary,
-                HorizontalAlignment = Control.HAlignment.Center,
-            });
-            empty.AddChild(new Label
-            {
-                Text = Loc.GetString("pirate-quantum-console-empty-tab-hint"),
-                FontColorOverride = TextSecondary,
-                HorizontalAlignment = Control.HAlignment.Center,
-            });
-            DomainList.AddChild(empty);
             return;
-        }
 
         if (_expandedDomainId != null && domains.All(d => d.Id != _expandedDomainId))
             _expandedDomainId = null;
@@ -358,7 +345,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         var difficulty = Math.Clamp(domain.Difficulty, 0, DifficultyColors.Length - 1);
         var color = DifficultyColors[difficulty];
         var textColor = Color.White;
-        var unlocked = _state != null && _state.Stars >= RequiredStars(domain.Difficulty);
+        var unlocked = _state != null && _state.Stars >= domain.RequiredStars;
         var randomized = _state?.Randomized == true;
         var obscured = !unlocked || randomized;
         var current = _state?.ActiveDomain == domain.Id;
@@ -391,21 +378,11 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         headerContent.AddChild(MakeIcon(expanded ? "chevron_down" : "chevron_right", 14, textColor));
         headerContent.AddChild(new Label
         {
-            Text = obscured ? "???" : domain.Name,
+            Text = obscured ? "???" : Loc.GetString(domain.Name),
             FontOverride = _boldFont,
             FontColorOverride = textColor,
             VerticalAlignment = Control.VAlignment.Center,
         });
-
-        if (!obscured)
-        {
-            if (domain.Modular)
-                headerContent.AddChild(MakeIcon("cubes", 16, textColor, Loc.GetString("pirate-quantum-console-modular-tooltip")));
-            if (domain.HasSecondaryObjectives)
-                headerContent.AddChild(MakeIcon("gem", 16, textColor, Loc.GetString("pirate-quantum-console-secondary-tooltip")));
-            if (domain.AnnounceGhosts)
-                headerContent.AddChild(MakeIcon("ghost", 16, textColor, Loc.GetString("pirate-quantum-console-ghost-tooltip")));
-        }
 
         if (current)
             headerContent.AddChild(MakeIcon("check", 16, textColor, Loc.GetString("pirate-quantum-console-deployed-tooltip")));
@@ -428,9 +405,8 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
 
         var deployDisabled = _state == null
                              || _state.ActiveDomain != null
-                             || !unlocked
-                             || _state.Stars < domain.Cost
-                             || _state.Occupants > 0;
+                             || _state.Busy
+                             || !domain.CanLoad(_state.Stars);
 
         var deploy = new ConsoleButton(
             deployText,
@@ -452,12 +428,12 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         wrapper.AddChild(headerRow);
 
         if (expanded)
-            wrapper.AddChild(BuildDomainDetails(domain, color, unlocked, obscured));
+            wrapper.AddChild(BuildDomainDetails(domain, color, obscured));
 
         return wrapper;
     }
 
-    private Control BuildDomainDetails(PirateQuantumConsoleDomainState domain, Color accent, bool unlocked, bool obscured)
+    private Control BuildDomainDetails(PirateQuantumConsoleDomainState domain, Color accent, bool obscured)
     {
         var details = new PanelContainer
         {
@@ -471,17 +447,13 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             SeparationOverride = 10,
         };
 
-        var descText = obscured || !unlocked
-            ? Loc.GetString("pirate-quantum-console-limited-scanning")
-            : BuildDescription(domain);
-
-        row.AddChild(new Label
+        var description = new RichTextLabel
         {
-            Text = descText,
-            FontColorOverride = TextSecondary,
             HorizontalExpand = true,
             VerticalAlignment = Control.VAlignment.Top,
-        });
+        };
+        description.SetMessage(Loc.GetString(obscured ? "pirate-quantum-console-limited-scanning" : domain.Desc), TextSecondary);
+        row.AddChild(description);
 
         row.AddChild(new PanelContainer
         {
@@ -512,18 +484,6 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
 
         details.AddChild(row);
         return details;
-    }
-
-    private static string BuildDescription(PirateQuantumConsoleDomainState domain)
-    {
-        var desc = domain.Desc;
-        if (domain.Modular)
-            desc += " " + Loc.GetString("pirate-quantum-console-flag-modular");
-        if (domain.HasSecondaryObjectives)
-            desc += " " + Loc.GetString("pirate-quantum-console-flag-secondary");
-        if (domain.AnnounceGhosts)
-            desc += " " + Loc.GetString("pirate-quantum-console-flag-ghost");
-        return desc;
     }
 
     private Control BuildMetric(string caption, int amount, Color color, string iconName, string tooltip)
@@ -615,14 +575,21 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             HorizontalExpand = true,
             VerticalAlignment = Control.VAlignment.Center,
         };
-        names.AddChild(new Label
+        if (client.Pilot.Length > 0)
         {
-            Text = Loc.GetString("pirate-quantum-console-client-pilot", ("pilot", client.Pilot)),
-            FontColorOverride = TextSecondary,
-        });
+            names.AddChild(new Label
+            {
+                Text = Loc.GetString("pirate-quantum-console-client-pilot", ("pilot", client.Pilot)),
+                FontColorOverride = TextSecondary,
+                ClipText = true,
+                HorizontalExpand = true,
+            });
+        }
         names.AddChild(new Label
         {
             Text = $"\"{client.Avatar}\"",
+            ClipText = true,
+            HorizontalExpand = true,
             FontOverride = _boldFont,
             FontColorOverride = TextPrimary,
         });
@@ -635,8 +602,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             VerticalAlignment = Control.VAlignment.Center,
         };
 
-        var healthy = client.Brute <= 0 && client.Burn <= 0 && client.Toxin <= 0 && client.Oxy <= 0;
-        if (healthy)
+        if (client.Health >= 100f)
             icons.AddChild(MakeIcon("check", 15, LiveGreen, Loc.GetString("pirate-quantum-console-client-healthy")));
 
         icons.AddChild(MakeIcon("brute", 15, client.Brute > 50 ? Color.FromHex("#D9534F") : Color.FromHex("#5A6270"),
@@ -692,20 +658,24 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         }
 
         string status;
-        if (_state.ActiveDomain == null)
-        {
-            status = Loc.GetString("pirate-quantum-console-nothing-loaded");
-        }
+        if (_state.Busy)
+            status = Loc.GetString("pirate-quantum-console-busy");
+        else if (_state.Completed)
+            status = Loc.GetString("pirate-quantum-console-completed");
+        else if (_state.ShuttingDown)
+            status = Loc.GetString("pirate-quantum-console-shutdown");
+        else if (_state.ActiveDomain == null)
+            status = Loc.GetString(_state.Monitor ? "pirate-quantum-console-waiting" : "pirate-quantum-console-nothing-loaded");
         else
         {
-            var domain = _state.Domains.FirstOrDefault(d => d.Id == _state.ActiveDomain);
-            var display = _state.Randomized || domain == null ? "???" : domain.Name;
+            var domain = PirateQuantumConsoleDomainState.Domains.FirstOrDefault(d => d.Id == _state.ActiveDomain);
+            var display = _state.Randomized || domain == null ? "???" : Loc.GetString(domain.Name);
             status = Loc.GetString("pirate-quantum-console-loaded-domain", ("name", display));
         }
 
         ActiveLabel.Text = status;
         OccupantsLabel.Text = Loc.GetString("pirate-quantum-console-client-count", ("count", _state.Clients.Count));
-        _stopButton.SetDisabled(_state.ActiveDomain == null);
+        _stopButton.SetDisabled(_state.ActiveDomain == null || _state.ShuttingDown || _state.Completed);
     }
 
     private void OnStopPressed()
@@ -721,7 +691,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             return;
         }
 
-        _stopArmed = false;
+        ResetStopConfirm();
         OnStopDomain?.Invoke();
     }
 
@@ -734,11 +704,6 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         _stopButton.Text = Loc.GetString("pirate-quantum-console-stop-domain");
         _stopButton.SetColors(BtnNormal, BtnHover, BtnDisabled, Color.White, TextDisabled);
     }
-
-    private static int RequiredStars(int difficulty)
-        => difficulty >= 0 && difficulty < UnlockThresholds.Length
-            ? UnlockThresholds[difficulty]
-            : int.MaxValue;
 
     private static string FormatDamage(float value)
         => ((int) Math.Round(value)).ToString();

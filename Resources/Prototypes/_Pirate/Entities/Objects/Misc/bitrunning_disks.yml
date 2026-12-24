@@ -3,13 +3,15 @@
   parent: BaseItem
   id: PirateBaseBitrunnerDisk
   name: bitrunning program disk
-  description: A disk containing source code. Carry it on your person into a netpod to use it.
+  description: Use in hand to choose a program or item. Carry the disk into a netpod to load it onto your avatar.
   components:
   - type: Sprite
     sprite: _Pirate/Bitrunning/floppy_disks.rsi
     state: datadisk0
   - type: Item
     size: Small
+  - type: StaticPrice
+    price: 0
   - type: PirateBitrunnerDisk
 
 - type: entity
@@ -20,9 +22,10 @@
   - type: Sprite
     state: datadisk1
   - type: PirateBitrunnerDisk
+    isProgram: true
     choices:
-    - cheese conjure
-    - basic heal
+    - ActionPirateBitrunnerCheese
+    - ActionPirateBitrunnerHeal
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -32,10 +35,11 @@
   - type: Sprite
     state: datadisk2
   - type: PirateBitrunnerDisk
+    isProgram: true
     choices:
-    - fireball
-    - lightning bolt
-    - force wall
+    - ActionFireball
+    - ActionLightningBolt
+    - ActionForceWall
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -45,9 +49,11 @@
   - type: Sprite
     state: datadisk3
   - type: PirateBitrunnerDisk
+    isProgram: true
+    # Pirate: keep the avatar linked to its pod instead of replacing its body via polymorph.
     choices:
-    - dragon shapeshift
-    - polar bear shapeshift
+    - ActionDragonsBreath
+    - ActionRepulseNoRobes
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -58,8 +64,8 @@
     state: datadisk4
   - type: PirateBitrunnerDisk
     choices:
-    - infinite pizzabox
-    - medbeam gun
+    - FoodBoxPizzaFilled
+    - MedicalBeamGun
     - C4
 
 - type: entity
@@ -71,9 +77,9 @@
     state: datadisk5
   - type: PirateBitrunnerDisk
     choices:
-    - luxury medipen
-    - pistol
-    - armor vest
+    - LuxuryMedipen
+    - WeaponPistolMk58
+    - ClothingOuterArmorBasic
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -84,9 +90,9 @@
     state: datadisk6
   - type: PirateBitrunnerDisk
     choices:
-    - nuclear e-gun
-    - green dualsaber
-    - syndicate minibomb
+    - WeaponEnergyGun
+    - EnergySwordDouble
+    - SyndieMiniBomb
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -97,9 +103,9 @@
     state: datadisk7
   - type: PirateBitrunnerDisk
     choices:
-    - range mod
-    - damage mod
-    - cooldown mod
+    - PKAUpgradeRange
+    - PKAUpgradeDamage
+    - PKAUpgradeFireRate
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -108,7 +114,52 @@
   components:
   - type: PirateBitrunnerDisk
     choices:
-    - watcher wing
-    - magma wing
-    - legion skull
-    - wolf ear
+    - CrusherUpgradeBladeIceFrost
+    - CrusherUpgradeBladeLavaAspect
+    - CrusherUpgradeBladeSharpness
+    - CrusherUpgradeHandleLight
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerCheese
+  name: Summon cheese
+  description: Create a wheel of cheese at your feet.
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: Objects/Consumable/Food/ingredients.rsi
+      state: cheesewheel
+  - type: InstantAction
+    event: !type:InstantSpawnSpellEvent
+      prototype: FoodCheese
+      preventCollideWithCaster: false
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerHeal
+  name: Basic heal
+  description: Treat the physical wounds of an avatar.
+  components:
+  - type: Action
+    useDelay: 30
+    icon:
+      sprite: Objects/Magic/magicactions.rsi
+      state: heal
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    canTargetSelf: true
+    whitelist:
+      components:
+      - Body
+    event: !type:EffectTargetActionEvent
+  - type: EffectAction
+    onPerformed: false
+    effects:
+    - !type:HealthChange
+      damage:
+        types:
+          Blunt: -10
+          Slash: -10
+          Piercing: -10

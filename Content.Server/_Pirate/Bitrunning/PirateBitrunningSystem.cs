@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 using System.Numerics;
-using Content.Goobstation.Shared.MisandryBox.Mind;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Mind;
 using Content.Server.Popups;
@@ -22,7 +23,6 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Flash;
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
-using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Power;
@@ -34,17 +34,14 @@ using Robust.Server.Player;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.EntitySerialization.Systems;
-using Robust.Shared.GameObjects;
-using Robust.Shared.Localization;
 using Robust.Shared.Map;
-using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server._Pirate.Bitrunning;
 
-public sealed class PirateBitrunningSystem : EntitySystem
+public sealed partial class PirateBitrunningSystem : EntitySystem
 {
     [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
@@ -67,6 +64,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
     [Dependency] private readonly SharedFlashSystem _flash = default!;
     [Dependency] private readonly SharedBodySystem _body = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly PirateBitrunnerDiskSystem _disks = default!;
     [Dependency] private readonly IPrototypeManager _proto = default!;
 
     private static readonly ProtoId<ToolQualityPrototype> PryingQuality = "Prying";
@@ -86,15 +84,12 @@ public sealed class PirateBitrunningSystem : EntitySystem
     private static readonly AudioParams SplashParams = AudioParams.Default.WithVolume(-4f);
     private static readonly AudioParams AlertParams = AudioParams.Default.WithVolume(-6f);
 
-    private EntityUid? _loadedMap;
-    private EntityUid? _loadedGrid;
-    private string? _loadedDomainId;
-
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<PirateNetpodComponent, MapInitEvent>(OnNetpodMapInit);
         SubscribeLocalEvent<PirateNetpodComponent, ComponentShutdown>(OnNetpodShutdown);
+        SubscribeLocalEvent<PirateNetpodComponent, StrapAttemptEvent>(OnStrapAttempt);
         SubscribeLocalEvent<PirateNetpodComponent, StrappedEvent>(OnNetpodStrapped);
         SubscribeLocalEvent<PirateNetpodComponent, UnstrappedEvent>(OnNetpodUnstrapped);
         SubscribeLocalEvent<PirateNetpodComponent, UnstrapAttemptEvent>(OnNetpodUnstrapAttempt);
@@ -103,6 +98,10 @@ public sealed class PirateBitrunningSystem : EntitySystem
         SubscribeLocalEvent<PirateNetpodComponent, InteractUsingEvent>(OnNetpodInteractUsing);
         SubscribeLocalEvent<PirateNetpodComponent, PowerChangedEvent>(OnNetpodPowerChanged);
         SubscribeLocalEvent<PirateBitrunningExitMarkerComponent, PirateBitrunnerExitDoAfterEvent>(OnExitDoAfter);
+        SubscribeLocalEvent<PirateBitrunningSessionComponent, EntityTerminatingEvent>(OnBodyDeleted, before: [typeof(MindSystem)]);
+        SubscribeLocalEvent<PirateBitrunningAvatarComponent, EntityTerminatingEvent>(OnAvatarDeleted, before: [typeof(MindSystem)]);
+        SubscribeLocalEvent<PirateBitrunningAvatarComponent, DamageChangedEvent>(OnAvatarDamage);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
     private void OnNetpodMapInit(Entity<PirateNetpodComponent> ent, ref MapInitEvent args)
@@ -113,8 +112,11 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
     private void OnNetpodShutdown(Entity<PirateNetpodComponent> ent, ref ComponentShutdown args)
     {
-        if (ent.Comp.Overlay is { } overlay && Exists(overlay))
-            Del(overlay);
+        if (ent.Comp.Occupant is { } owner && TryComp<PirateBitrunningSessionComponent>(owner, out var session))
+            EndSession(owner, session, causeDamage: true);
+
+        if (ent.Comp.Overlay is { } overlay && !TerminatingOrDeleted(overlay))
+            QueueDel(overlay);
 
         ent.Comp.Overlay = null;
     }
@@ -132,30 +134,36 @@ public sealed class PirateBitrunningSystem : EntitySystem
         ent.Comp.Overlay = overlay;
     }
 
+    private void OnStrapAttempt(Entity<PirateNetpodComponent> ent, ref StrapAttemptEvent args)
+    {
+        if (args.Cancelled)
+            return;
+
+        var user = args.Buckle.Owner;
+        string? error = null;
+        if (!ent.Comp.IsOpen || ent.Comp.Occupant != null || args.User != user ||
+            !_mobState.IsAlive(user) || HasComp<PirateBitrunningSessionComponent>(user) ||
+            !_playerManager.TryGetSessionByEntity(user, out _) ||
+            !_mind.TryGetMind(user, out _, out var mind) || mind.IsVisitingEntity)
+            error = "pirate-bitrunner-netpod-invalid-occupant";
+        else if (!this.IsPowered(ent.Owner, EntityManager))
+            error = "pirate-bitrunner-netpod-no-power";
+        else if (!CanEnter(ent.Owner))
+            error = "pirate-bitrunner-netpod-nothing-loaded";
+
+        if (error == null)
+            return;
+
+        args.Cancelled = true;
+        if (args.Popup && args.User is { } actor)
+            _popup.PopupEntity(Loc.GetString(error), ent.Owner, actor, PopupType.SmallCaution);
+    }
+
     private void OnNetpodStrapped(Entity<PirateNetpodComponent> ent, ref StrappedEvent args)
     {
         var user = args.Buckle.Owner;
-        if (HasComp<PirateBitrunningSessionComponent>(user))
-            return;
-
-        if (ent.Comp.Occupant != null)
-            return;
-
-        if (!_playerManager.TryGetSessionByEntity(user, out _))
-            return;
-
-        if (_mobState.IsDead(user))
-        {
-            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-netpod-invalid-occupant"), user, user, PopupType.SmallCaution);
-            return;
-        }
-
-        if (GetActiveDomain().domainId == null)
-        {
-            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-netpod-nothing-loaded"), user, user, PopupType.SmallCaution);
-            return;
-        }
-
+        EnsureComp<PirateActiveNetpodComponent>(ent);
+        ent.Comp.OpeningEnd = null;
         ent.Comp.Occupant = user;
         ent.Comp.IsOpen = false;
         ent.Comp.ClosingEnd = _timing.CurTime + ent.Comp.ClosingTime;
@@ -175,21 +183,17 @@ public sealed class PirateBitrunningSystem : EntitySystem
             CancelDuplicate = true,
         };
 
-        if (_doAfter.TryStartDoAfter(doAfter, out var id))
-            ent.Comp.EnterDoAfterId = id;
-        else
-            OpenPod(ent);
+        if (!_doAfter.TryStartDoAfter(doAfter, out ent.Comp.EnterDoAfterId))
+        {
+            // Unbuckle only after SharedBuckleSystem has finished the strap event.
+            ent.Comp.EnterDoAfterId = null;
+            ent.Comp.AutoDisconnectEnd = _timing.CurTime;
+        }
     }
 
     private void OnNetpodUnstrapped(Entity<PirateNetpodComponent> ent, ref UnstrappedEvent args)
     {
         var user = args.Buckle.Owner;
-
-        if (ent.Comp.EnterDoAfterId is { } id)
-        {
-            _doAfter.Cancel(id);
-            ent.Comp.EnterDoAfterId = null;
-        }
 
         if (ent.Comp.Occupant != user)
             return;
@@ -212,83 +216,61 @@ public sealed class PirateBitrunningSystem : EntitySystem
         if (!ent.Comp.Connected || !HasComp<PirateBitrunningSessionComponent>(user))
             return;
 
+        // CanUnbuckle also runs when listing verbs. Only prying actually interrupts a session.
         args.Cancelled = true;
-        ForceDisconnect(ent, user);
     }
 
     private void OnEnterDoAfter(Entity<PirateNetpodComponent> ent, ref PirateNetpodEnterDoAfterEvent args)
     {
-        ent.Comp.EnterDoAfterId = null;
-
-        if (args.Cancelled || args.Handled)
-            return;
-
         var user = args.User;
-        if (ent.Comp.Occupant != user || HasComp<PirateBitrunningSessionComponent>(user) || _mobState.IsDead(user))
+        if (ent.Comp.Occupant != user || args.DoAfter.Id != ent.Comp.EnterDoAfterId)
             return;
 
-        if (!TryComp<BuckleComponent>(user, out var buckle) || buckle.BuckledTo != ent.Owner)
-            return;
-
-        if (!_playerManager.TryGetSessionByEntity(user, out var session))
-            return;
-
-        var (console, domainId) = GetActiveDomain();
-        if (console == null || domainId == null)
+        ent.Comp.EnterDoAfterId = null;
+        if (args.Cancelled || args.Handled || !_mobState.IsAlive(user) ||
+            !TryComp<BuckleComponent>(user, out var buckle) || buckle.BuckledTo != ent.Owner ||
+            !_playerManager.TryGetSessionByEntity(user, out var player) ||
+            !_mind.TryGetMind(user, out var mindId, out var mind) || mind.UserId != player.UserId ||
+            mind.OwnedEntity != user || mind.IsVisitingEntity ||
+            !this.IsPowered(ent.Owner, EntityManager) || !CanEnter(ent.Owner) ||
+            ActiveConsole is not { } console || !TryGetSpawn(out var spawn))
         {
-            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-netpod-nothing-loaded"), user, user, PopupType.SmallCaution);
             OpenPod(ent);
             return;
         }
 
-        if (!EnsureMap(domainId))
-        {
-            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-netpod-failed"), user, user, PopupType.SmallCaution);
-            OpenPod(ent);
-            return;
-        }
-
-        EnterDomain(ent, user, session, console.Value, domainId);
-    }
-
-    private void EnterDomain(Entity<PirateNetpodComponent> netpod, EntityUid user, ICommonSession session, EntityUid console, string domainId)
-    {
-        var spawnCoords = GetSpawnCoordinates();
-        var avatar = _stationSpawning.SpawnPlayerMob(spawnCoords, null, null, null);
-        _stationSpawning.EquipStartingGear(avatar, "ThunderdomeBaseGear");
+        args.Handled = true;
+        var avatar = _stationSpawning.SpawnPlayerMob(spawn, null, null, null);
+        _stationSpawning.EquipStartingGear(avatar, "PirateBitrunnerAvatarGear");
+        _disks.LoadAvatarGear(user, avatar);
 
         var bitSession = EnsureComp<PirateBitrunningSessionComponent>(user);
-        bitSession.ReturnCoordinates = Transform(user).Coordinates;
-        bitSession.DomainId = domainId;
         bitSession.Console = console;
         bitSession.Avatar = avatar;
-        bitSession.Netpod = netpod.Owner;
-        bitSession.ExitDoAfterId = null;
-        bitSession.NextExitAttempt = TimeSpan.Zero;
+        bitSession.Netpod = ent.Owner;
+        bitSession.Mind = mindId;
+        EnsureComp<PirateBitrunningAvatarComponent>(avatar).OwnerBody = user;
 
-        if (!TrySwapTempMind(session, user, avatar))
+        // Keep the real mind and its roles on the body. Visiting also supports reconnects.
+        PlayLocalSound(user, SubmergeSound, SubmergeParams);
+        _mind.Visit(mindId, avatar, mind);
+        if (mind.VisitingEntity != avatar)
         {
-            QueueDel(avatar);
-            RemComp<PirateBitrunningSessionComponent>(user);
+            EndSession(user, bitSession, causeDamage: false);
             _popup.PopupEntity(Loc.GetString("pirate-bitrunner-netpod-failed"), user, user, PopupType.SmallCaution);
-            OpenPod(netpod);
             return;
         }
 
         if (TryComp<FlammableComponent>(user, out var flammable))
             _flammable.Extinguish(user, flammable);
 
-        ApplyStaticVision(user, netpod.Comp.EnterStaticVisionTime);
-        PlayLocalSound(user, SubmergeSound, SubmergeParams);
-
-        ApplyStaticVision(avatar, netpod.Comp.EnterStaticVisionTime);
-        ApplyTemporaryBlindness(avatar, netpod.Comp.EnterBlindTime);
+        ApplyStaticVision(avatar, ent.Comp.EnterStaticVisionTime);
+        ApplyTemporaryBlindness(avatar, ent.Comp.EnterBlindTime);
         PlayLocalSound(avatar, BlinkSound, BlinkParams);
-
-        netpod.Comp.Occupant = user;
-        netpod.Comp.Connected = true;
-        netpod.Comp.NextHeal = _timing.CurTime + TimeSpan.FromSeconds(1);
-        RefreshNetpodVisual(netpod);
+        ent.Comp.Connected = true;
+        ent.Comp.NextHeal = _timing.CurTime + TimeSpan.FromSeconds(1);
+        RefreshNetpodVisual(ent);
+        RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
     }
 
     private void OnNetpodInteractUsing(Entity<PirateNetpodComponent> ent, ref InteractUsingEvent args)
@@ -301,14 +283,13 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
         args.Handled = true;
 
-        if (ent.Comp.Connected && HasComp<PirateBitrunningSessionComponent>(occupant))
+        if (ent.Comp.Connected && TryComp<PirateBitrunningSessionComponent>(occupant, out var session))
         {
-            PlayLocalSound(occupant, AlertSound, AlertParams);
-            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-netpod-pry-alert"), ent.Owner, occupant, PopupType.MediumCaution);
+            NotifyAvatar(session.Avatar, "pirate-bitrunner-netpod-pry-alert");
         }
 
         _audio.PlayPvs(PryingSound, ent.Owner);
-        _tool.UseTool(args.Used, args.User, ent.Owner, ent.Comp.PryTime, PryingQuality, new PirateNetpodPriedDoAfterEvent());
+        _tool.UseTool(args.Used, args.User, ent.Owner, ent.Comp.PryTime, PryingQuality, new PirateNetpodPriedDoAfterEvent(GetNetEntity(occupant)));
     }
 
     private void OnPriedDoAfter(Entity<PirateNetpodComponent> ent, ref PirateNetpodPriedDoAfterEvent args)
@@ -318,7 +299,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
         args.Handled = true;
 
-        if (ent.Comp.Occupant is not { } occupant || Deleted(occupant))
+        if (ent.Comp.Occupant is not { } occupant || Deleted(occupant) || args.Occupant != GetNetEntity(occupant))
             return;
 
         if (ent.Comp.Connected && HasComp<PirateBitrunningSessionComponent>(occupant))
@@ -329,14 +310,11 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
     private void OnNetpodPowerChanged(Entity<PirateNetpodComponent> ent, ref PowerChangedEvent args)
     {
-        if (args.Powered)
+        if (args.Powered || ent.Comp.IsOpen)
         {
             RefreshNetpodVisual(ent);
             return;
         }
-
-        if (ent.Comp.IsOpen)
-            return;
 
         if (ent.Comp.Occupant is { } occupant && !Deleted(occupant))
         {
@@ -357,24 +335,15 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
         args.Handled = true;
 
-        var avatar = args.User;
-        var query = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
-        while (query.MoveNext(out var owner, out var session))
-        {
-            if (session.Avatar != avatar)
-                continue;
-
-            session.ExitDoAfterId = null;
-
-            if (args.Cancelled)
-                return;
-
-            if ((Transform(avatar).WorldPosition - Transform(ent.Owner).WorldPosition).Length() > GetExitRadius(session))
-                return;
-
-            EndSession(owner, session, causeDamage: false);
+        if (!TryComp<PirateBitrunningAvatarComponent>(args.User, out var avatar) ||
+            !TryComp<PirateBitrunningSessionComponent>(avatar.OwnerBody, out var session) ||
+            session.Avatar != args.User || session.ExitDoAfterId != args.DoAfter.Id)
             return;
-        }
+
+        session.ExitDoAfterId = null;
+        if (!args.Cancelled && TryComp<PirateNetpodComponent>(session.Netpod, out var pod) &&
+            InDomainRange(args.User, ent.Owner, pod.ExitRadius))
+            EndSession(avatar.OwnerBody, session, causeDamage: false);
     }
 
     private void SetNetpodState(Entity<PirateNetpodComponent> netpod, PirateNetpodState state)
@@ -412,8 +381,8 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
         if (netpod.Comp.EnterDoAfterId is { } id)
         {
-            _doAfter.Cancel(id);
             netpod.Comp.EnterDoAfterId = null;
+            _doAfter.Cancel(id);
         }
 
         netpod.Comp.ClosingEnd = null;
@@ -425,11 +394,11 @@ public sealed class PirateBitrunningSystem : EntitySystem
         SetNetpodState(netpod, PirateNetpodState.Opening);
         _audio.PlayPvs(TramOpenSound, netpod.Owner, TramParams);
 
-        if (!ejectOccupant || occupant is not { } user || Deleted(user))
+        if (!ejectOccupant || occupant is not { } user || TerminatingOrDeleted(user))
             return;
 
         if (TryComp<BuckleComponent>(user, out var buckle) && buckle.BuckledTo == netpod.Owner)
-            _buckle.TryUnbuckle((user, buckle), user, popup: true);
+            _buckle.Unbuckle((user, buckle), null);
     }
 
     private void ForceDisconnect(Entity<PirateNetpodComponent> netpod, EntityUid occupant)
@@ -443,27 +412,61 @@ public sealed class PirateBitrunningSystem : EntitySystem
         OpenPod(netpod);
     }
 
+    private void OnAvatarDamage(Entity<PirateBitrunningAvatarComponent> ent, ref DamageChangedEvent args)
+    {
+        RaiseLocalEvent(new PirateQuantumAvatarHealthChangedEvent());
+        var body = ent.Comp.OwnerBody;
+        if (!args.DamageIncreased || args.DamageDelta == null || TerminatingOrDeleted(body) ||
+            !TryComp<PirateBitrunningSessionComponent>(body, out var session) || session.Ending ||
+            session.Avatar != ent.Owner)
+            return;
+
+        // /tg/ links actual injuries to the runner, excluding stamina and oxygen loss.
+        var injury = DamageSpecifier.GetPositive(args.DamageDelta);
+        injury.DamageDict.Remove("Asphyxiation");
+        injury.DamageDict.Remove("Bloodloss");
+        injury.DamageDict.Remove("Stamina");
+        if (!injury.Empty)
+            _damageable.TryChangeDamage(body, injury, ignoreResistances: true, ignoreGlobalModifiers: true);
+    }
+
+    private void OnBodyDeleted(Entity<PirateBitrunningSessionComponent> ent, ref EntityTerminatingEvent args)
+        => EndSession(ent.Owner, ent.Comp, causeDamage: false);
+
+    private void OnAvatarDeleted(Entity<PirateBitrunningAvatarComponent> ent, ref EntityTerminatingEvent args)
+    {
+        if (TryComp<PirateBitrunningSessionComponent>(ent.Comp.OwnerBody, out var session) && session.Avatar == ent.Owner)
+            EndSession(ent.Comp.OwnerBody, session, causeDamage: true);
+    }
+
     private void EndSession(EntityUid owner, PirateBitrunningSessionComponent session, bool causeDamage)
     {
-        var netpodUid = session.Netpod;
+        if (session.Ending)
+            return;
 
-        if (session.Avatar is { } avatar && !Deleted(avatar))
-        {
-            TryRestoreToOriginalBody(avatar);
-            QueueDel(avatar);
-        }
+        session.Ending = true;
+        if (TryComp<MindComponent>(session.Mind, out var mind) && mind.VisitingEntity == session.Avatar)
+            _mind.UnVisit(session.Mind, mind);
 
-        RemComp<PirateBitrunningSessionComponent>(owner);
+        if (!TerminatingOrDeleted(session.Avatar))
+            QueueDel(session.Avatar);
 
-        if (netpodUid is { } uid && !Deleted(uid) && TryComp<PirateNetpodComponent>(uid, out var netpod))
-            DisconnectOccupant(new Entity<PirateNetpodComponent>(uid, netpod), owner, causeDamage);
+        if (!TerminatingOrDeleted(owner))
+            RemComp<PirateBitrunningSessionComponent>(owner);
+
+        if (!TerminatingOrDeleted(session.Netpod) && TryComp<PirateNetpodComponent>(session.Netpod, out var pod) &&
+            pod.Occupant == owner)
+            DisconnectOccupant((session.Netpod, pod), owner, causeDamage);
+
+        if (ActiveConsole != null)
+            RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
     }
 
     private void DisconnectOccupant(Entity<PirateNetpodComponent> netpod, EntityUid occupant, bool causeDamage)
     {
         netpod.Comp.Connected = false;
 
-        if (Deleted(occupant) || _mobState.IsDead(occupant))
+        if (TerminatingOrDeleted(occupant) || _mobState.IsDead(occupant))
         {
             OpenPod(netpod);
             return;
@@ -474,7 +477,11 @@ public sealed class PirateBitrunningSystem : EntitySystem
         ApplyTemporaryBlindness(occupant, netpod.Comp.DisconnectBlindTime);
         _stun.TryUpdateParalyzeDuration(occupant, netpod.Comp.DisconnectStunTime);
 
-        if (!this.IsPowered(netpod.Owner, EntityManager))
+        if (causeDamage)
+            ApplyDisconnectDamage(occupant);
+
+        if (!this.IsPowered(netpod.Owner, EntityManager) || !TryComp<BuckleComponent>(occupant, out var buckle) ||
+            buckle.BuckledTo != netpod.Owner)
         {
             OpenPod(netpod);
             return;
@@ -486,10 +493,10 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
         netpod.Comp.AutoDisconnectEnd = _timing.CurTime + healTime;
         RefreshNetpodVisual(netpod);
+    }
 
-        if (!causeDamage)
-            return;
-
+    private void ApplyDisconnectDamage(EntityUid occupant)
+    {
         _flash.Flash(occupant, null, null, TimeSpan.FromSeconds(1), 1f, displayPopup: false);
 
         if (TryComp<BodyComponent>(occupant, out var body)
@@ -526,7 +533,8 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
     private void HealOccupant(EntityUid occupant, float perSecond, float bloodPerSecond)
     {
-        if (!TryComp<DamageableComponent>(occupant, out _))
+        _bloodstream.TryModifyBloodLevel(occupant, FixedPoint2.New(bloodPerSecond));
+        if (!TryComp<DamageableComponent>(occupant, out var damage) || damage.TotalDamage <= FixedPoint2.Zero)
             return;
 
         var heal = new DamageSpecifier();
@@ -539,7 +547,6 @@ public sealed class PirateBitrunningSystem : EntitySystem
         }
 
         _damageable.TryChangeDamage(occupant, heal, ignoreResistances: true, interruptsDoAfters: false);
-        _bloodstream.TryModifyBloodLevel(occupant, FixedPoint2.New(bloodPerSecond));
     }
 
     private void ApplyStaticVision(EntityUid uid, TimeSpan duration)
@@ -566,257 +573,6 @@ public sealed class PirateBitrunningSystem : EntitySystem
         _audio.PlayGlobal(sound, session, audioParams);
     }
 
-    private float GetExitRadius(PirateBitrunningSessionComponent session)
-    {
-        if (session.Netpod is { } netpodUid && TryComp<PirateNetpodComponent>(netpodUid, out var netpod))
-            return netpod.ExitRadius;
-
-        return 1.5f;
-    }
-
-    private EntityCoordinates GetSpawnCoordinates()
-    {
-        var markerQuery = EntityQueryEnumerator<PirateBitrunningSpawnMarkerComponent, TransformComponent>();
-        while (markerQuery.MoveNext(out _, out _, out var xform))
-        {
-            if (_loadedGrid is { } grid && xform.GridUid == grid)
-                return xform.Coordinates;
-        }
-
-        return new EntityCoordinates(_loadedGrid!.Value, 20f, 20f);
-    }
-
-    private (EntityUid? console, string? domainId) GetActiveDomain()
-    {
-        var query = EntityQueryEnumerator<PirateQuantumConsoleComponent>();
-        while (query.MoveNext(out var uid, out var comp))
-        {
-            if (comp.ActiveDomain != null)
-                return (uid, comp.ActiveDomain);
-        }
-
-        return (null, null);
-    }
-
-    public bool EnsureMap(string domainId)
-    {
-        if (_loadedMap != null && !Deleted(_loadedMap.Value) &&
-            _loadedGrid != null && !Deleted(_loadedGrid.Value) &&
-            _loadedDomainId == domainId)
-        {
-            return true;
-        }
-
-        if (_loadedMap != null && !Deleted(_loadedMap.Value))
-            QueueDel(_loadedMap.Value);
-
-        _loadedMap = null;
-        _loadedGrid = null;
-        _loadedDomainId = null;
-
-        if (!_mapLoader.TryLoadGrid(
-                new ResPath($"/Maps/_Pirate/VirtualDomains/{domainId}.yml"),
-                out var map,
-                out var grid,
-                options: new Robust.Shared.EntitySerialization.DeserializationOptions { InitializeMaps = true }))
-        {
-            if (map != default)
-                QueueDel(map!.Value.Owner);
-            return false;
-        }
-
-        _loadedMap = map!.Value.Owner;
-        _loadedGrid = grid!.Value.Owner;
-        _loadedDomainId = domainId;
-
-        if (!EntityQueryEnumerator<PirateBitrunningExitMarkerComponent>().MoveNext(out _, out _))
-            Spawn("PirateBitrunningExitMarker", new EntityCoordinates(_loadedGrid.Value, 20f, 18f));
-        if (!EntityQueryEnumerator<PirateBitrunningDeliveryPointComponent>().MoveNext(out _, out _))
-            Spawn("PirateBitrunningDeliveryPoint", new EntityCoordinates(_loadedGrid.Value, 20f, 21f));
-        if (!EntityQueryEnumerator<PirateBitrunningSpawnMarkerComponent>().MoveNext(out _, out _))
-            Spawn("PirateBitrunningSpawnMarker", new EntityCoordinates(_loadedGrid.Value, 20f, 20f));
-        return true;
-    }
-
-    public void UnloadDomain()
-    {
-        if (EntityQueryEnumerator<PirateBitrunningSessionComponent>().MoveNext(out _, out _))
-            return;
-
-        UnloadMap();
-    }
-
-    private void UnloadMap()
-    {
-        if (_loadedMap != null && !Deleted(_loadedMap.Value))
-            QueueDel(_loadedMap.Value);
-
-        _loadedMap = null;
-        _loadedGrid = null;
-        _loadedDomainId = null;
-    }
-
-    public override void Update(float frameTime)
-    {
-        base.Update(frameTime);
-
-        var curTime = _timing.CurTime;
-
-        if (_loadedMap != null && GetActiveDomain().domainId == null &&
-            !EntityQueryEnumerator<PirateBitrunningSessionComponent>().MoveNext(out _, out _))
-            UnloadMap();
-
-        var netpodQuery = EntityQueryEnumerator<PirateNetpodComponent>();
-        while (netpodQuery.MoveNext(out var uid, out var netpod))
-        {
-            var ent = new Entity<PirateNetpodComponent>(uid, netpod);
-
-            if (netpod.ClosingEnd is { } closingEnd && curTime >= closingEnd)
-            {
-                netpod.ClosingEnd = null;
-                if (netpod.State == PirateNetpodState.Closing)
-                    RefreshNetpodVisual(ent, force: true);
-            }
-
-            if (netpod.OpeningEnd is { } openingEnd && curTime >= openingEnd)
-            {
-                netpod.OpeningEnd = null;
-                if (netpod.State == PirateNetpodState.Opening)
-                    RefreshNetpodVisual(ent, force: true);
-            }
-
-            if (netpod.AutoDisconnectEnd is { } autoEnd && curTime >= autoEnd)
-            {
-                netpod.AutoDisconnectEnd = null;
-                AutoDisconnect(ent);
-                continue;
-            }
-
-            if (!netpod.Connected || netpod.Occupant is not { } occupant || Deleted(occupant))
-                continue;
-
-            if (!HasComp<PirateBitrunningSessionComponent>(occupant) || curTime < netpod.NextHeal)
-                continue;
-
-            netpod.NextHeal = curTime + TimeSpan.FromSeconds(1);
-            HealOccupant(occupant, netpod.HealingPerSecond, netpod.HealingBloodPerSecond);
-        }
-
-        var exitMarkers = new List<EntityUid>();
-        var markerQuery = EntityQueryEnumerator<PirateBitrunningExitMarkerComponent>();
-        while (markerQuery.MoveNext(out var uid, out _))
-            exitMarkers.Add(uid);
-
-        if (exitMarkers.Count > 0)
-        {
-            var sessionQuery = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
-            while (sessionQuery.MoveNext(out _, out var session))
-            {
-                if (session.Avatar is not { } avatar || Deleted(avatar))
-                    continue;
-
-                if (session.ExitDoAfterId != null || curTime < session.NextExitAttempt)
-                    continue;
-
-                var radius = GetExitRadius(session);
-
-                foreach (var marker in exitMarkers)
-                {
-                    if ((Transform(avatar).WorldPosition - Transform(marker).WorldPosition).Length() > radius)
-                        continue;
-
-                    session.NextExitAttempt = curTime + TimeSpan.FromSeconds(0.5f);
-                    _popup.PopupEntity(Loc.GetString("pirate-bitrunner-netpod-disconnecting"), avatar, avatar, PopupType.Small);
-
-                    var delay = TimeSpan.FromSeconds(3);
-                    if (session.Netpod is { } netpodUid && TryComp<PirateNetpodComponent>(netpodUid, out var netpodComp))
-                        delay = netpodComp.ExitDelay;
-
-                    var doAfter = new DoAfterArgs(EntityManager, avatar, delay, new PirateBitrunnerExitDoAfterEvent(), marker, target: marker)
-                    {
-                        BreakOnMove = true,
-                        BreakOnDamage = false,
-                        NeedHand = false,
-                        RequireCanInteract = false,
-                        DistanceThreshold = 1.5f,
-                        MovementThreshold = 0.5f,
-                        BlockDuplicate = true,
-                        CancelDuplicate = true,
-                    };
-
-                    if (_doAfter.TryStartDoAfter(doAfter, out var id))
-                        session.ExitDoAfterId = id;
-
-                    break;
-                }
-            }
-        }
-
-        var deliveryPoints = new List<EntityUid>();
-        var deliveryQuery = EntityQueryEnumerator<PirateBitrunningDeliveryPointComponent>();
-        while (deliveryQuery.MoveNext(out var uid, out _))
-            deliveryPoints.Add(uid);
-
-        foreach (var point in deliveryPoints)
-        {
-            EntityUid? crate = null;
-            var crateQuery = EntityQueryEnumerator<PirateBitrunningCrateComponent>();
-            while (crateQuery.MoveNext(out var uid, out _))
-            {
-                var distance = (Transform(uid).WorldPosition - Transform(point).WorldPosition).Length();
-                if (distance <= 1.5f)
-                {
-                    crate = uid;
-                    break;
-                }
-            }
-
-            if (crate is { } found)
-                HandleDelivery(found);
-        }
-    }
-
-    private void HandleDelivery(EntityUid crate)
-    {
-        EntityUid? console = null;
-        var consoleQuery = EntityQueryEnumerator<PirateQuantumConsoleComponent>();
-        while (consoleQuery.MoveNext(out var uid, out var comp))
-        {
-            if (comp.ActiveDomain == _loadedDomainId)
-            {
-                console = uid;
-                break;
-            }
-        }
-
-        if (console is { } consoleUid && TryComp<PirateQuantumConsoleComponent>(consoleUid, out var consoleComp))
-        {
-            consoleComp.Stars += 1 + (consoleComp.Randomized ? 1 : 0);
-            consoleComp.ActiveDomain = null;
-            consoleComp.Randomized = false;
-            RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
-        }
-
-        EntityUid? byteforge = null;
-        var forgeQuery = EntityQueryEnumerator<PirateByteforgeComponent>();
-        if (forgeQuery.MoveNext(out var forgeUid, out _))
-            byteforge = forgeUid;
-
-        var spawnCoordinates = byteforge != null
-            ? Transform(byteforge.Value).Coordinates
-            : console != null
-                ? Transform(console.Value).Coordinates
-                : (EntityCoordinates?)null;
-
-        if (spawnCoordinates is { } coords)
-            Spawn("PirateLootCrateDecrypted", coords);
-
-        if (byteforge is { } forge)
-            FlickerByteforge(forge);
-
-        QueueDel(crate);
-    }
-
     private void FlickerByteforge(EntityUid forge)
     {
         _appearance.SetData(forge, PirateByteforgeVisuals.Flicker, true);
@@ -826,59 +582,5 @@ public sealed class PirateBitrunningSystem : EntitySystem
             if (!TerminatingOrDeleted(forge))
                 _appearance.SetData(forge, PirateByteforgeVisuals.Flicker, false);
         });
-    }
-
-    private bool TrySwapTempMind(ICommonSession session, EntityUid originalBody, EntityUid newBody)
-    {
-        if (session.AttachedEntity is not { Valid: true } currentEntity)
-            return false;
-
-        if (!_mind.TryGetMind(currentEntity, out var origMindId, out var origMind))
-            return false;
-
-        var userId = origMind.UserId;
-        _mind.UnVisit(origMindId, origMind);
-        _mind.SetUserId(origMindId, null, origMind);
-
-        var newMind = _mind.CreateMind(userId, origMind.CharacterName);
-        _mind.TransferTo(newMind, newBody);
-        _playerManager.SetAttachedEntity(session, newBody);
-
-        var comp = EnsureComp<TemporaryMindComponent>(newBody);
-        comp.OriginalMind = origMindId;
-        comp.DisposableMind = newMind;
-
-        return true;
-    }
-
-    private bool TryRestoreToOriginalBody(EntityUid temporaryBody)
-    {
-        if (!TryComp<TemporaryMindComponent>(temporaryBody, out var temp))
-            return false;
-
-        if (!TryComp<MindComponent>(temp.OriginalMind, out var origMind))
-            return false;
-
-        var originalBody = origMind.OwnedEntity;
-        if (originalBody == null || !Exists(originalBody.Value))
-            return false;
-
-        if (Exists(temp.DisposableMind))
-        {
-            _mind.WipeMind(temp.DisposableMind);
-            QueueDel(temp.DisposableMind);
-        }
-
-        if (TryComp<MindComponent>(temp.OriginalMind, out var origMind2)
-            && origMind2.OriginalOwnerUserId is { } userId)
-        {
-            _mind.SetUserId(temp.OriginalMind, userId);
-        }
-
-        if (origMind.UserId is { } sessionUserId && _playerManager.TryGetSessionById(sessionUserId, out var session))
-            _playerManager.SetAttachedEntity(session, originalBody.Value);
-
-        RemComp<TemporaryMindComponent>(temporaryBody);
-        return true;
     }
 }

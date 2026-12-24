@@ -1,4 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Pirate.Bitrunning;
@@ -13,13 +16,15 @@ public sealed partial class PirateQuantumConsoleComponent : Component
     public bool Connected;
 
     [DataField]
-    public string? ActiveDomain;
+    public bool Monitor;
 
     [DataField]
     public bool Broadcast;
 
-    [DataField]
+    public string? ActiveDomain;
     public bool Randomized;
+    public bool Completed;
+    public TimeSpan NextRefresh;
 }
 
 [Serializable, NetSerializable]
@@ -28,31 +33,39 @@ public enum PirateQuantumConsoleUiKey : byte
     Key,
 }
 
-[Serializable, NetSerializable]
-public sealed class PirateQuantumConsoleDomainState
+// Both sides use the same catalogue. Only the current selection and changing data go over the wire.
+public sealed record PirateQuantumConsoleDomainState(
+    string Id,
+    string Name,
+    string Desc,
+    int Difficulty,
+    int Cost,
+    int Reward,
+    EntProtoId RewardCrate)
 {
-    public string Id = string.Empty;
-    public string Name = string.Empty;
-    public string Desc = string.Empty;
-    public int Difficulty;
-    public int Cost;
-    public int Reward;
-    public bool Modular;
-    public bool HasSecondaryObjectives;
-    public bool AnnounceGhosts;
+    public static readonly IReadOnlyList<PirateQuantumConsoleDomainState> Domains = new PirateQuantumConsoleDomainState[]
+    {
+        new("gondola_asteroid", "pirate-quantum-domain-gondola", "pirate-quantum-domain-gondola-desc",
+            0, 0, 1, "PirateLootCrateDecrypted"),
+        new("xeno_nest", "pirate-quantum-domain-xeno", "pirate-quantum-domain-xeno-desc",
+            1, 1, 3, "PirateLootCrateDecryptedXeno"),
+    };
+
+    public int RequiredStars => Difficulty switch
+    {
+        0 => 0,
+        1 => 1,
+        2 => 5,
+        3 => 10,
+        _ => int.MaxValue,
+    };
+
+    public bool CanLoad(int stars) => stars >= RequiredStars && stars >= Cost;
 }
 
 [Serializable, NetSerializable]
-public sealed class PirateQuantumConsoleClientState
-{
-    public string Pilot = string.Empty;
-    public string Avatar = string.Empty;
-    public float Health;
-    public float Brute;
-    public float Burn;
-    public float Toxin;
-    public float Oxy;
-}
+public sealed record PirateQuantumConsoleClientState(string Pilot, string Avatar, float Health,
+    float Brute, float Burn, float Toxin, float Oxy);
 
 [Serializable, NetSerializable]
 public sealed class PirateQuantumConsoleState : BoundUserInterfaceState
@@ -61,8 +74,10 @@ public sealed class PirateQuantumConsoleState : BoundUserInterfaceState
     public string? ActiveDomain;
     public bool Broadcast;
     public bool Randomized;
-    public int Occupants;
-    public List<PirateQuantumConsoleDomainState> Domains = new();
+    public bool Completed;
+    public bool ShuttingDown;
+    public bool Monitor;
+    public bool Busy;
     public List<PirateQuantumConsoleClientState> Clients = new();
 }
 
@@ -73,21 +88,18 @@ public sealed class PirateQuantumConsoleSetDomainMessage(string id) : BoundUserI
 }
 
 [Serializable, NetSerializable]
-public sealed class PirateQuantumConsoleStopDomainMessage : BoundUserInterfaceMessage
+public sealed class PirateQuantumConsoleStopDomainMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
+public sealed class PirateQuantumConsoleRandomizeMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
+public sealed class PirateQuantumConsoleBroadcastMessage(bool enabled) : BoundUserInterfaceMessage
 {
+    public readonly bool Enabled = enabled;
 }
 
 [Serializable, NetSerializable]
-public sealed class PirateQuantumConsoleRandomizeMessage : BoundUserInterfaceMessage
-{
-}
+public sealed class PirateQuantumConsoleRefreshMessage : BoundUserInterfaceMessage;
 
-[Serializable, NetSerializable]
-public sealed class PirateQuantumConsoleBroadcastMessage : BoundUserInterfaceMessage
-{
-}
-
-[Serializable, NetSerializable]
-public sealed class PirateQuantumConsoleRefreshMessage : BoundUserInterfaceMessage
-{
-}
+public readonly record struct PirateQuantumAvatarHealthChangedEvent;
