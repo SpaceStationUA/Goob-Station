@@ -50,7 +50,7 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
         SubscribeLocalEvent<HeldItemPutDownEvent>(OnPutDown);
         SubscribeLocalEvent<UnderFurnitureComponent, MoveEvent>(OnItemMoved);
         SubscribeLocalEvent<UnderFurnitureComponent, EntGotInsertedIntoContainerMessage>(OnItemInserted);
-        SubscribeLocalEvent<UnderFurnitureComponent, ComponentShutdown>(OnItemShutdown);
+        SubscribeLocalEvent<UnderFurnitureComponent, ComponentRemove>(OnItemRemoved);
         SubscribeLocalEvent<CoveringFurnitureComponent, AnchorStateChangedEvent>(OnFurnitureAnchorChanged);
         SubscribeLocalEvent<CoveringFurnitureComponent, EntityTerminatingEvent>(OnFurnitureTerminating);
     }
@@ -230,7 +230,7 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
     }
 
     // Also runs when the item itself is deleted or the client rolls back a predicted placement.
-    private void OnItemShutdown(Entity<UnderFurnitureComponent> ent, ref ComponentShutdown args)
+    private void OnItemRemoved(Entity<UnderFurnitureComponent> ent, ref ComponentRemove args)
     {
         if (TryComp<CoveringFurnitureComponent>(ent.Comp.Furniture, out var covering))
             covering.Items.Remove(ent.Owner);
