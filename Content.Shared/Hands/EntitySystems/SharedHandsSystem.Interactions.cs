@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.UnderFurniture; // Pirate: items under furniture
 using System.Linq;
 using Content.Shared._Goobstation.Wizard.ArcaneBarrage;
 using Content.Shared.Examine;
@@ -150,7 +151,12 @@ public abstract partial class SharedHandsSystem : EntitySystem
                     return false;
             }
             var activeHand = GetActiveHand(session.AttachedEntity.Value);
-            TryDrop(ent, activeHand!, coords); // Supress nullable, because if active hand has something, it exists.
+            if (TryDrop(ent, activeHand!, coords)) // Supress nullable, because if active hand has something, it exists.
+            {
+                // Pirate: items under furniture
+                var putDown = new HeldItemPutDownEvent(ent, activeItem.Value);
+                RaiseLocalEvent(ref putDown);
+            }
             // Goobstation end
         }
 
