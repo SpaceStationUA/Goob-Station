@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
+using Content.Shared.Mind.Components;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Input;
@@ -14,6 +16,7 @@ using Robust.Shared.Input.Binding;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
@@ -26,7 +29,9 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
 {
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
+    [Dependency] private readonly FixtureSystem _fixtures = default!;
     [Dependency] private readonly SharedMapSystem _map = default!;
+    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
@@ -40,6 +45,7 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
             .Register<SharedUnderFurnitureSystem>();
 
         SubscribeAllEvent<SetLookingUnderFurnitureEvent>(OnSetLooking);
+        SubscribeLocalEvent<LookingUnderFurnitureComponent, MindRemovedMessage>(OnMindRemoved);
         SubscribeLocalEvent<HeldItemPutDownEvent>(OnPutDown);
         SubscribeLocalEvent<UnderFurnitureComponent, MoveEvent>(OnItemMoved);
         SubscribeLocalEvent<UnderFurnitureComponent, EntGotInsertedIntoContainerMessage>(OnItemInserted);
@@ -85,10 +91,12 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
         if (!TryComp<HandsComponent>(user, out var hands) ||
             !_hands.TryGetActiveItem((user, hands), out var item) ||
             HasComp<VirtualItemComponent>(item) ||
-            !TryGetFurniture(coords, out _))
+            !TryGetFurniture(coords, out var target))
             return false;
 
-        if (!_interaction.InRangeUnobstructed(user, coords, popup: true) ||
+        // Without access (from inside a locker, say) the drop would leave the item where the user is.
+        if (!_interaction.IsAccessible(user, target.Value) ||
+            !_interaction.InRangeUnobstructed(user, coords, popup: true) ||
             !_hands.TryDrop((user, hands), item.Value, coords))
             return false;
 
@@ -121,6 +129,12 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
             RemComp<LookingUnderFurnitureComponent>(user);
     }
 
+    // The mode is the player's choice, so it must not pass to whoever gets the body next.
+    private void OnMindRemoved(Entity<LookingUnderFurnitureComponent> ent, ref MindRemovedMessage args)
+    {
+        RemCompDeferred<LookingUnderFurnitureComponent>(ent);
+    }
+
     private void OnPutDown(ref HeldItemPutDownEvent args)
     {
         // Dropping a virtual item (a pull, a two-handed grip) puts nothing down.
@@ -144,17 +158,32 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
             return false;
 
         // The coordinates can be relative to the map rather than to the grid.
-        if (!_map.TryFindGridAt(_transform.ToMapCoordinates(coords), out var grid, out var gridComp))
+        var mapCoords = _transform.ToMapCoordinates(coords);
+        if (!_map.TryFindGridAt(mapCoords, out var grid, out var gridComp))
             return false;
 
         var anchored = _map.GetAnchoredEntitiesEnumerator(grid, gridComp, _map.TileIndicesFor(grid, gridComp, coords));
         while (anchored.MoveNext(out var uid))
         {
-            if (!IsFurniture(uid.Value))
+            // The rest of the tile is open floor, such as around a round table.
+            if (!IsFurniture(uid.Value) || !IsBeneath(uid.Value, mapCoords.Position))
                 continue;
 
             furniture = uid;
             return true;
+        }
+
+        return false;
+    }
+
+    private bool IsBeneath(EntityUid furniture, Vector2 worldPosition)
+    {
+        var transform = _physics.GetPhysicsTransform(furniture);
+
+        foreach (var fixture in Comp<FixturesComponent>(furniture).Fixtures.Values)
+        {
+            if (fixture.Hard && _fixtures.TestPoint(fixture.Shape, transform, worldPosition))
+                return true;
         }
 
         return false;

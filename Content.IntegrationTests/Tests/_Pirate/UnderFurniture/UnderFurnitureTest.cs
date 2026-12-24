@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Client.Verbs;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._Pirate.UnderFurniture;
 using Content.Shared.Input;
 using Content.Shared.Inventory.VirtualItem;
+using Content.Shared.Mind;
+using Content.Shared.Storage.EntitySystems;
 using System.Linq;
 using System.Numerics;
 using Robust.Shared;
 using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Pirate.UnderFurniture;
@@ -276,6 +280,94 @@ public sealed class UnderFurnitureTest : InteractionTest
             await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, true));
             await Server.WaitPost(() => Server.CfgMan.SetCVar(CVars.NetPVS, pvs));
         }
+    }
+
+    [Test]
+    public async Task CannotReachTableFromInsideCloset()
+    {
+        await SpawnTarget("Table");
+        var closet = await Spawn("ClosetSteelBase", PlayerCoords);
+        var item = await PlaceInHands("Crowbar");
+        await Server.WaitPost(() => SEntMan.System<SharedEntityStorageSystem>().Insert(SPlayer, ToServer(closet)));
+        await RunTicks(10);
+
+        await PressKey(ContentKeyFunctions.PlaceUnderFurniture);
+        await RunTicks(10);
+
+        Assert.That(HandSys.GetActiveItem((ToServer(Player), Hands)), Is.EqualTo(ToServer(item)));
+    }
+
+    [Test]
+    public async Task LosingTheBodyStopsLookingUnder()
+    {
+        var minds = SEntMan.System<SharedMindSystem>();
+        EntityUid mind = default;
+        await Server.WaitPost(() =>
+        {
+            mind = minds.CreateMind(ServerSession.UserId);
+            minds.TransferTo(mind, SPlayer);
+        });
+        await RunTicks(5);
+        await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+        await RunTicks(5);
+        Assert.That(SEntMan.HasComponent<LookingUnderFurnitureComponent>(SPlayer));
+
+        await Server.WaitPost(() => minds.TransferTo(mind, null));
+        await RunTicks(5);
+
+        Assert.That(SEntMan.HasComponent<LookingUnderFurnitureComponent>(SPlayer), Is.False);
+    }
+
+    [Test]
+    public async Task FloorBesideRoundTableIsNotUnderIt()
+    {
+        var table = await SpawnTarget("TableRoundWood");
+        var item = await PlaceInHands("Crowbar");
+        var centre = SEntMan.GetCoordinates(TargetCoords);
+
+        await PressKey(ContentKeyFunctions.PlaceUnderFurniture,
+            coordinates: SEntMan.GetNetCoordinates(centre.Offset(new Vector2(0.4f, 0.4f))));
+        await RunTicks(5);
+
+        Assert.That(HandSys.GetActiveItem((ToServer(Player), Hands)), Is.EqualTo(ToServer(item)));
+
+        await PressKey(ContentKeyFunctions.PlaceUnderFurniture);
+        await RunTicks(5);
+        Assert.That(SEntMan.HasComponent<UnderFurnitureComponent>(ToServer(item)));
+
+        // Pushing it from under the round top into the corner of the same tile uncovers it.
+        await Server.WaitPost(() => Transform.SetCoordinates(ToServer(item), centre.Offset(new Vector2(0.4f, 0.4f))));
+        await RunTicks(5);
+        Assert.That(SEntMan.HasComponent<UnderFurnitureComponent>(ToServer(item)), Is.False);
+    }
+
+    [Test]
+    public async Task HiddenItemIsNotInTheContextMenu()
+    {
+        await SpawnTarget("Table");
+        var item = await PlaceInHands("Crowbar");
+        await PressKey(ContentKeyFunctions.PlaceUnderFurniture);
+        await RunTicks(5);
+
+        Assert.That(await InContextMenu(item), Is.False);
+
+        await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+        await RunTicks(5);
+        Assert.That(await InContextMenu(item));
+    }
+
+    private async Task<bool> InContextMenu(NetEntity item)
+    {
+        var found = false;
+        await Client.WaitPost(() =>
+        {
+            var pos = CEntMan.System<SharedTransformSystem>().ToMapCoordinates(CEntMan.GetCoordinates(TargetCoords));
+            // The headless client cannot run the field of view check, and it is not what is tested here.
+            Client.ResolveDependency<IEyeManager>().CurrentEye.DrawFov = false;
+            if (CEntMan.System<VerbSystem>().TryGetEntityMenuEntities(pos, out var entities))
+                found = entities.Contains(ToClient(item));
+        });
+        return found;
     }
 
     private static float Opacity(SpriteComponent sprite)
