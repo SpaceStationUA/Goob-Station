@@ -11,6 +11,7 @@ using Content.Shared.Polymorph;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Buckle;
+using Content.Shared.Inventory;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Power;
 using Content.Shared.Tag;
@@ -38,10 +39,10 @@ public sealed class BitrunningTest
                     out var map, out var grid, new DeserializationOptions { InitializeMaps = true }), Is.True, domain.Id);
 
                 bool OnGrid(EntityUid uid) => em.GetComponent<TransformComponent>(uid).GridUid == grid!.Value.Owner;
-                Assert.That(em.EntityQuery<PirateBitrunningSpawnMarkerComponent>().Count(c => OnGrid(c.Owner)), Is.EqualTo(3), domain.Id);
-                Assert.That(em.EntityQuery<PirateBitrunningExitMarkerComponent>().Any(c => OnGrid(c.Owner)), Is.True, domain.Id);
-                Assert.That(em.EntityQuery<PirateBitrunningDeliveryPointComponent>().Any(c => OnGrid(c.Owner)), Is.True, domain.Id);
-                Assert.That(em.EntityQuery<PirateBitrunningCrateComponent>().Count(c => OnGrid(c.Owner)), Is.EqualTo(1), domain.Id);
+                Assert.That(em.AllEntityUids<PirateBitrunningSpawnMarkerComponent>().Count(OnGrid), Is.EqualTo(3), domain.Id);
+                Assert.That(em.AllEntityUids<PirateBitrunningExitMarkerComponent>().Any(OnGrid), Is.True, domain.Id);
+                Assert.That(em.AllEntityUids<PirateBitrunningDeliveryPointComponent>().Any(OnGrid), Is.True, domain.Id);
+                Assert.That(em.AllEntityUids<PirateBitrunningCrateComponent>().Count(OnGrid), Is.EqualTo(1), domain.Id);
                 em.DeleteEntity(map!.Value.Owner);
             });
         }
@@ -88,6 +89,8 @@ public sealed class BitrunningTest
             user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             mind = minds.CreateMind(player.UserId, player.Name).Owner;
             minds.TransferTo(mind, user);
+            var pda = em.SpawnAttachedTo("PirateBitrunnerPDA", map.GridCoords);
+            Assert.That(server.System<InventorySystem>().TryEquip(user, pda, "id", force: true), Is.True);
             Assert.That(buckle.TryBuckle(user, user, pod, popup: false), Is.False);
             Assert.That(running.EnsureMap(console, domain), Is.True);
             em.GetComponent<PirateQuantumConsoleComponent>(console).ActiveDomain = domain.Id;
@@ -132,7 +135,7 @@ public sealed class BitrunningTest
             {
                 config.DisconnectFullHealthTime = config.DisconnectHealTime = TimeSpan.FromSeconds(0.1);
                 config.DisconnectStunTime = TimeSpan.FromSeconds(0.1);
-                var exit = em.EntityQuery<PirateBitrunningExitMarkerComponent>().First().Owner;
+                var exit = em.AllEntityUids<PirateBitrunningExitMarkerComponent>().First();
                 transform.SetCoordinates(avatar, em.GetComponent<TransformComponent>(exit).Coordinates);
             }
         });
@@ -148,15 +151,15 @@ public sealed class BitrunningTest
                 Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
                 Assert.That(running.RemainingAvatars, Is.EqualTo(2));
                 em.GetComponent<PirateBitrunningSessionComponent>(user).NextExitAttempt = TimeSpan.Zero;
-                var start = em.EntityQuery<PirateBitrunningSpawnMarkerComponent>().First().Owner;
+                var start = em.AllEntityUids<PirateBitrunningSpawnMarkerComponent>().First();
                 transform.SetCoordinates(avatar, em.GetComponent<TransformComponent>(start).Coordinates);
             });
         }
 
         await server.WaitAssertion(() =>
         {
-            var crate = em.EntityQuery<PirateBitrunningCrateComponent>().Single().Owner;
-            var goal = em.EntityQuery<PirateBitrunningDeliveryPointComponent>().First().Owner;
+            var crate = em.AllEntityUids<PirateBitrunningCrateComponent>().Single();
+            var goal = em.AllEntityUids<PirateBitrunningDeliveryPointComponent>().First();
             var destination = em.GetComponent<TransformComponent>(goal).Coordinates;
             transform.SetCoordinates(crate, destination);
             if (domainId == "gondola_asteroid")
@@ -172,7 +175,8 @@ public sealed class BitrunningTest
             var state = em.GetComponent<PirateQuantumConsoleComponent>(console);
             Assert.That(state.Completed, Is.True);
             Assert.That(state.Stars, Is.EqualTo(domain.Reward));
-            var reward = em.EntityQuery<PirateBitrunningRewardComponent>().Single().Owner;
+            Assert.That(em.GetComponent<PirateBitrunnerPointsComponent>(mind).Balance, Is.EqualTo(150 * domain.Reward));
+            var reward = em.AllEntityUids<PirateBitrunningRewardComponent>().Single();
             Assert.That(em.GetComponent<MetaDataComponent>(reward).EntityPrototype?.ID, Is.EqualTo(domainId == "xeno_nest" ? "PirateLootCrateDecryptedTier4" : "PirateLootCrateDecryptedGondola"));
             Assert.That(em.GetComponent<TransformComponent>(reward).MapUid, Is.EqualTo(map.MapUid));
             Assert.That(running.EnsureMap(console, domain), Is.False);
@@ -189,7 +193,7 @@ public sealed class BitrunningTest
                 em.DeleteEntity(avatar);
             else
             {
-                var exit = em.EntityQuery<PirateBitrunningExitMarkerComponent>().First().Owner;
+                var exit = em.AllEntityUids<PirateBitrunningExitMarkerComponent>().First();
                 transform.SetCoordinates(avatar, em.GetComponent<TransformComponent>(exit).Coordinates);
             }
         });
@@ -203,7 +207,7 @@ public sealed class BitrunningTest
             Assert.That(em.Deleted(avatar), Is.True);
             Assert.That(em.Deleted(virtualMap), Is.True);
             Assert.That(running.ActiveConsole, Is.Null);
-            Assert.That(em.EntityQuery<PirateBitrunningRewardComponent>().Count(), Is.EqualTo(1));
+            Assert.That(em.AllEntityUids<PirateBitrunningRewardComponent>().Length, Is.EqualTo(1));
         });
         await pair.CleanReturnAsync();
     }

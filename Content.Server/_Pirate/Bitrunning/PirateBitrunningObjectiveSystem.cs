@@ -7,6 +7,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Nutrition;
 using Content.Shared.Popups;
 using Content.Shared.Tag;
+using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
@@ -46,6 +47,7 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly TagSystem _tags = default!;
 
+    private static readonly SoundSpecifier CompletionSound = new SoundPathSpecifier("/Audio/Magic/blink.ogg");
     private static readonly ProtoId<TagPrototype> Glass = "PirateDrinkGlass";
 
     public override void Initialize()
@@ -164,7 +166,7 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
             if (cache.ContainedEntity is { } crate)
                 _containers.Remove(crate, cache, force: true, destination: marker.Coordinates);
 
-            _audio.PlayPvs("/Audio/Magic/blink.ogg", marker.Coordinates);
+            _audio.PlayPvs(CompletionSound, marker.Coordinates);
             QueueDel(cache.Owner);
             RemComp<PirateBitrunningObjectiveComponent>(grid);
         }

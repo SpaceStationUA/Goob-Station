@@ -21,6 +21,7 @@ namespace Content.Server._Pirate.Bitrunning;
 
 public sealed partial class PirateBitrunningSystem
 {
+    [Dependency] private readonly PirateBitrunnerPointsSystem _points = default!;
     [Dependency] private readonly AtmosphereSystem _atmos = default!;
 
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromMilliseconds(100);
@@ -398,7 +399,18 @@ public sealed partial class PirateBitrunningSystem
         if (output != console)
             FlickerByteforge(output);
 
-        NotifyAll("pirate-bitrunner-domain-completed");
+        // Nova pays each connected runner for the base reward. The random bonus belongs to the console.
+        var sessions = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
+        while (sessions.MoveNext(out var owner, out var session))
+        {
+            if (session.Console != console || session.Ending || !IsAvailable(session.Avatar))
+                continue;
+
+            var awarded = _points.Award(owner, _domain.Reward);
+            NotifyAvatar(session.Avatar, awarded ? "pirate-bitrunner-domain-paid" : "pirate-bitrunner-domain-completed",
+                awarded ? _domain.Reward * PirateBitrunnerPointsSystem.PointsPerStar : 0);
+        }
+
         RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
     }
 
@@ -409,12 +421,13 @@ public sealed partial class PirateBitrunningSystem
             NotifyAvatar(session.Avatar, message);
     }
 
-    private void NotifyAvatar(EntityUid avatar, string message)
+    private void NotifyAvatar(EntityUid avatar, string message, int points = 0)
     {
         if (!IsAvailable(avatar))
             return;
 
         PlayLocalSound(avatar, AlertSound, AlertParams);
-        _popup.PopupEntity(Loc.GetString(message), avatar, avatar, PopupType.MediumCaution);
+        var text = points > 0 ? Loc.GetString(message, ("points", points)) : Loc.GetString(message);
+        _popup.PopupEntity(text, avatar, avatar, PopupType.MediumCaution);
     }
 }

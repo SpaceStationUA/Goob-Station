@@ -151,26 +151,44 @@
       map: ["enum.VendingMachineVisualLayers.BaseUnshaded"]
     - state: netpod_panel
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
-  - type: VendingMachine
+  - type: ShopVendor
     pack: PirateBitrunnerDisks
     offState: vendor_off
     normalState: vendor
     brokenState: vendor_off
+    denyState: vendor
+  - type: PirateBitrunnerPointsVendor
+  - type: UserInterface
+    interfaces:
+      enum.VendingMachineUiKey.Key:
+        type: ShopVendorBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+  - type: Wires
+    layoutId: ShopVendor
   - type: AccessReader
     access: [[Cargo]]
 
-- type: vendingMachineInventory
+# Nova Sector code/modules/bitrunning/orders/tech.dm, direct delivery prices.
+- type: shopInventory
   id: PirateBitrunnerDisks
-  startingInventory:
-    PirateBitrunnerProgramBasic: 3
-    PirateBitrunnerProgramComplex: 2
-    PirateBitrunnerGearSimple: 3
-    PirateBitrunnerGearComplex: 2
-    PirateBitrunnerPkaMods: 3
-    PirateBitrunnerPkcMods: 3
-  contrabandInventory:
-    PirateBitrunnerProgramElite: 1
-    PirateBitrunnerGearAdvanced: 1
+  listings:
+  - id: PirateBitrunnerProgramBasic
+    cost: 750
+  - id: PirateBitrunnerProgramComplex
+    cost: 1500
+  - id: PirateBitrunnerProgramElite
+    cost: 2500
+  - id: PirateBitrunnerGearSimple
+    cost: 750
+  - id: PirateBitrunnerGearComplex
+    cost: 1250
+  - id: PirateBitrunnerGearAdvanced
+    cost: 2000
+  - id: PirateBitrunnerPkaMods
+    cost: 750
+  - id: PirateBitrunnerPkcMods
+    cost: 750
 
 - type: entity
   parent: BaseMachinePowered

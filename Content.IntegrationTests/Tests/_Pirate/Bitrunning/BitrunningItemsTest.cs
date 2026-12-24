@@ -30,7 +30,7 @@ public sealed class BitrunningItemsTest
             var hands = server.System<SharedHandsSystem>();
             var storage = server.System<SharedStorageSystem>();
             EntityUid Spawn(string id) => em.SpawnAttachedTo(id, map.GridCoords);
-            string? Id(EntityUid uid) => em.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID;
+            string Id(EntityUid uid) => em.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID;
             var user = Spawn("MobHuman");
             var avatar = Spawn("MobHuman");
             var bag = Spawn("ClothingBackpack");
