@@ -26,7 +26,8 @@ public sealed class ToolRefinablSystem : EntitySystem
 
     private void OnInteractUsing(EntityUid uid, ToolRefinableComponent component, InteractUsingEvent args)
     {
-        if (args.Handled)
+        // Pirate: avoid allocating a do-after event and quality array for unrelated uses on steel stacks.
+        if (args.Handled || !_toolSystem.HasQuality(args.Used, component.QualityNeeded))
             return;
 
         args.Handled = _toolSystem.UseTool(

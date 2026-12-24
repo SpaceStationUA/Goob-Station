@@ -8,6 +8,21 @@ namespace Content.IntegrationTests.Tests._Pirate.Tools;
 
 public sealed class ImprovisedFragCraftingTest : InteractionTest
 {
+    [TestCase("DrinkColaCan", 0)]
+    [TestCase("DrinkColaCanEmpty", 1)]
+    public async Task CannotStartWithFilledCan(string prototype, int addedFuel)
+    {
+        await SpawnTarget(prototype, PlayerCoords);
+        if (addedFuel > 0)
+            await AddFuel(addedFuel);
+        var igniter = await SpawnEntity("Igniter", SEntMan.GetCoordinates(PlayerCoords));
+
+        await CraftItem("ImprovisedFragBomb", shouldSucceed: false);
+
+        AssertExists();
+        Assert.That(SEntMan.EntityExists(igniter));
+    }
+
     [Test]
     public async Task CraftImprovisedFragBomb()
     {

@@ -6,7 +6,8 @@
     edges:
     - to: empty
       steps:
-      - tag: DrinkCan
+      # TrashOnSolutionEmpty adds Trash to empty cans and removes it when refilled.
+      - allTags: [ DrinkCan, Trash ]
         name: construction-graph-tag-empty-can
         icon:
           sprite: Objects/Consumable/Drinks/cola.rsi
