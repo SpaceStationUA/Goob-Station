@@ -1,0 +1,47 @@
+- type: entity
+  parent: BaseFlatpack
+  id: PirateQuantumServerFlatpack
+  name: quantum server flatpack
+  components:
+  - type: Flatpack
+    entity: PirateQuantumServer
+
+- type: entity
+  parent: BaseFlatpack
+  id: PirateQuantumConsoleFlatpack
+  name: quantum console flatpack
+  components:
+  - type: Flatpack
+    entity: PirateQuantumConsole
+
+- type: entity
+  parent: BaseFlatpack
+  id: PirateNetpodFlatpack
+  name: netpod flatpack
+  components:
+  - type: Flatpack
+    entity: PirateNetpod
+
+- type: entity
+  parent: BaseFlatpack
+  id: PirateByteforgeFlatpack
+  name: byteforge flatpack
+  components:
+  - type: Flatpack
+    entity: PirateByteforge
+
+- type: entity
+  parent: BaseFlatpack
+  id: PirateBitrunnerVendorFlatpack
+  name: bitrunning vendor flatpack
+  components:
+  - type: Flatpack
+    entity: PirateBitrunnerVendor
+
+- type: entity
+  parent: BaseFlatpack
+  id: PirateHostMonitorFlatpack
+  name: host monitor flatpack
+  components:
+  - type: Flatpack
+    entity: PirateHostMonitor

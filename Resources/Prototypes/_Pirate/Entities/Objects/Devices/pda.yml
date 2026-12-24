@@ -168,28 +168,12 @@
     state: pda-securityinstructor
 
 - type: entity
-  parent: BasePDA
+  parent: CargoPDA
   id: PirateBitrunnerPDA
   name: bitrunner PDA
-  description: PDA for the guys that surf the virtual domain.
+  description: A PDA for explorers of virtual domains.
   components:
   - type: Pda
     id: PirateBitrunnerIDCard
-  - type: Appearance
-    appearanceDataInit:
-     enum.PdaVisuals.PdaType:
-       !type:String
-       pda-cargo
   - type: PdaBorderColor
     borderColor: "#7a5a9a"
-  - type: Icon
-    state: pda-cargo
-  - type: CartridgeLoader
-    preinstalled:
-    - CrewManifestCartridge
-    - NotekeeperCartridge
-    - NanoTaskCartridge
-    - NewsReaderCartridge
-    - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate

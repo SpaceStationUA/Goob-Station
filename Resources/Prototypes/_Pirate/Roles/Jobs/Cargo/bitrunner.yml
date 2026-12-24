@@ -15,7 +15,8 @@
   startingGear: BitrunnerGear
   icon: "JobIconBitrunner"
   supervisors: job-supervisors-qm
-  guides: # goobstation
+  guides:
+  - PirateBitrunning
   - Cargo
   goobcoins: 20 #Goob content
   access:
@@ -35,7 +36,6 @@
 - type: startingGear
   id: BitrunnerGear
   equipment:
-    id: PirateBitrunnerPDA
     ears: ClothingHeadsetCargo
     pocket1: AppraisalTool
 

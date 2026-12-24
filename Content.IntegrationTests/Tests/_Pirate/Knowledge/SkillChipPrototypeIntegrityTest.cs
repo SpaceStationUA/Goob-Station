@@ -29,6 +29,7 @@ public sealed class SkillChipPrototypeIntegrityTest
         ("HeadOfPersonnel", ["SkillChipEchelonEducationPilot", "SkillChipLaser"]),
         ("Quartermaster", ["SkillChipEchelonEducationPilot", "SkillChipUnarmed", "SkillChipMining"]),
         ("CargoTechnician", ["SkillChipEducationPilot"]),
+        ("Bitrunner", ["SkillChipEducationPilot"]),
         ("SalvageSpecialist", ["SkillChipCombatEducationPilot", "SkillChipMining", "SkillChipCloseQuarters"]),
         ("ChiefEngineer", ["SkillChipEchelonEducationPilot", "SkillChipDatabase", "SkillChipTool"]),
         ("StationEngineer", ["SkillChipEducationPilot", "SkillChipDatabase", "SkillChipTool"]),

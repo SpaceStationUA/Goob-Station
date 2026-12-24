@@ -20,6 +20,26 @@
 # Civilian
 
 # Cargo
+- type: roleLoadout
+  id: JobBitrunner
+  groups:
+  - GroupTankHarness
+  - CargoTechnicianHead
+  - BitrunnerJumpsuit
+  - CargoTechnicianBackpack
+  - CargoTechnicianOuterClothing
+  - CargoTechnicianShoes
+  - BitrunnerID
+  - Glasses
+  - Survival
+  - Rings # Pirate: rings
+  - Armbands # Pirate: armbands
+  - Trinkets
+  - Animals # Goobstation
+  - GroupSpeciesBreathTool
+  - CargoTechnicianEnvirohelm
+  - CargoTechnicianEnvirosuit
+  - CargoTechnicianEnvirogloves
 
 # Engineering
 
@@ -260,21 +280,3 @@
   - Armbands
 
 # Other
-
-- type: roleLoadout
-  id: JobBitrunner
-  groups:
-  - GroupTankHarness
-  - CargoTechnicianHead
-  - CargoTechnicianJumpsuit
-  - CargoTechnicianBackpack
-  - CargoTechnicianOuterClothing
-  - CargoTechnicianShoes
-  - CargoTechnicianID
-  - Glasses
-  - Survival
-  - Rings # Pirate: rings
-  - Armbands # Pirate: armbands
-  - Trinkets
-  - Animals # Goobstation
-  - GroupSpeciesBreathTool

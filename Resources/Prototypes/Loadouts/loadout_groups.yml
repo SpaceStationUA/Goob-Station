@@ -947,7 +947,6 @@
   loadouts:
   - CargoTechnicianJumpsuit
   - CargoTechnicianJumpskirt
-  - BitrunnerJumpsuit # Pirate
   - CargoTechnicianOveralls #Goob
   - CargoTechnicianJumpsuitMail # Goob/DeltaV - Mail # Fixmail
   - CargoTechnicianJumpskirtMail # Goob/DeltaV - Mail
@@ -988,7 +987,6 @@
   name: loadout-group-cargo-technician-id
   loadouts:
   - CargoTechnicianPDA
-  - BitrunnerPDA # Pirate
   - SeniorCourierPDA
 
 - type: loadoutGroup
