@@ -1,0 +1,522 @@
+namespace pvs_core
+
+// Direct-pointer planner: reads PvsMetadata/PvsData straight from the C# unmanaged memory
+// (no per-tick metadata/PvsData serialization), and writes LastSeen directly into session data.
+
+@repr(C) @derive(Copy)
+pub struct RawMeta {
+    net_entity: u32
+    last_modified: u32
+    vis_mask: u16
+    flags: u8
+    _pad0: u8
+    _pad1: u32
+}
+
+@repr(C) @derive(Copy)
+pub struct RawPvsData {
+    last_seen: u32
+    last_left_view: u32
+    entity_last_acked: u32
+    _pad: u32
+}
+
+struct DirectRun {
+    meta_addr: u64
+    meta_len: u64
+    data_addr: u64
+    budget: Budget
+    to_send: Vec<PlanEntry>
+    undo: Vec<(u32, u32)>
+    cur_tick: u32
+    from_tick: u32
+    requested_full: bool
+}
+
+@repr(C) @derive(Copy)
+pub struct RawChunkInfo {
+    map_idx: u32
+    root_idx: u32
+    same_root_map: u8
+    _pad0: u8
+    _pad1: u8
+    _pad2: u8
+    lod0: u32
+    contents_start: u32
+    contents_count: u32
+}
+
+struct DirectSessionInput {
+    vis_mask: u32
+    from_tick: u32
+    requested_full: bool
+    new_limit: u32
+    enter_limit: u32
+    forced_chains: Vec<Vec<u32>>
+    expand_mask: u32
+    expand_flat_chains: Vec<Vec<u32>>
+    expand_groups: Vec<ExpandGroup>
+    session_override_groups: Vec<ExpandGroup>
+    chunk_inputs: Vec<(u32, f32)>
+}
+
+fn direct_add_entity(mut run: DirectRun, idx: u32) -> bool needs { std.Unsafe } {
+    let i = idx.to_u64()
+    if i >= run.meta_len {
+        return false
+    }
+
+    let meta = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr).read_at(i)
+    let data_ptr = std.ffi.MutPtr.from_raw<RawPvsData>(run.data_addr)
+    let d = data_ptr.read_at(i)
+
+    if d.last_seen == run.cur_tick {
+        return true
+    }
+
+    let life_stage = meta.flags & 0x7fu8
+    if life_stage >= 4 {
+        return false
+    }
+
+    let entered_since_last_sent = run.from_tick == 0
+        || d.last_seen == 0
+        || d.last_seen != run.cur_tick - 1
+    let entering = entered_since_last_sent
+        || d.entity_last_acked == 0
+        || d.entity_last_acked < run.from_tick
+        || d.last_left_view >= run.from_tick
+
+    if entered_since_last_sent {
+        if run.budget.new_count >= run.budget.new_limit
+            || run.budget.enter_count >= run.budget.enter_limit {
+            return false
+        }
+        run.budget.enter_count += 1
+        if d.entity_last_acked == 0 {
+            run.budget.new_count += 1
+        }
+    }
+
+    let action = if run.requested_full {
+        1u32
+    } else if entering {
+        2u32
+    } else if meta.last_modified <= run.from_tick {
+        0u32
+    } else {
+        3u32
+    }
+    let base_tick = if action == 2u32 {
+        d.entity_last_acked
+    } else if action == 3u32 {
+        run.from_tick
+    } else {
+        0u32
+    }
+
+    run.undo.push((idx, d.last_seen))
+    data_ptr.write_at(i, RawPvsData { last_seen: run.cur_tick, ..d })
+    run.to_send.push(PlanEntry { index: idx, action, base_tick })
+    true
+}
+
+fn direct_apply_chain(mut run: DirectRun, chain: Vec<u32>) -> bool needs { std.Unsafe } {
+    let ok = true
+    let i = 0u64
+    while ok && i < chain.len() {
+        if !direct_add_entity(mut run, chain[i]) {
+            ok = false
+        }
+        i += 1
+    }
+    ok
+}
+
+fn direct_apply_children(
+    mut run: DirectRun,
+    nodes: Vec<(u32, u32)>,
+    start: u64,
+    end: u64,
+) needs { std.Unsafe } {
+    let i = start
+    while i < end {
+        let idx = nodes[i].0
+        let depth = nodes[i].1
+        if !direct_add_entity(mut run, idx) {
+            return
+        }
+
+        let child_start = i + 1
+        let child_end = child_start
+        while child_end < end && nodes[child_end].1 > depth {
+            child_end += 1
+        }
+        if child_end > child_start {
+            direct_apply_children(mut run, nodes, child_start, child_end)
+        }
+        i = child_end
+    }
+}
+
+fn direct_apply_group(mut run: DirectRun, group: ExpandGroup) needs { std.Unsafe } {
+    if !direct_apply_chain(mut run, group.chain) {
+        return
+    }
+    direct_apply_children(mut run, group.nodes, 0, group.nodes.len())
+}
+
+fn direct_run_session(
+    meta_addr: u64,
+    meta_len: u32,
+    data_addr: u64,
+    chunks_addr: u64,
+    chunk_count: u32,
+    contents_addr: u64,
+    contents_len: u32,
+    cur_tick: u32,
+    view_size: f32,
+    chunk_size: f32,
+    vis_mask: u32,
+    from_tick: u32,
+    requested_full: bool,
+    new_limit: u32,
+    enter_limit: u32,
+    force_list: Vec<u32>,
+    forced_chains: Vec<Vec<u32>>,
+    global_overrides: Vec<u32>,
+    expand_mask: u32,
+    expand_flat_chains: Vec<Vec<u32>>,
+    expand_groups: Vec<ExpandGroup>,
+    session_override_groups: Vec<ExpandGroup>,
+    chunk_inputs: Vec<(u32, f32)>,
+) -> (Vec<PlanEntry>, Vec<(u32, u32)>) needs { std.Unsafe } {
+    let run = DirectRun {
+        meta_addr,
+        meta_len: meta_len.to_u64(),
+        data_addr,
+        budget: Budget { new_limit: 0xFFFF_FFFFu32, enter_limit: 0xFFFF_FFFFu32, new_count: 0, enter_count: 0 },
+        to_send: Vec.with_capacity<PlanEntry>(256),
+        undo: Vec.with_capacity<(u32, u32)>(256),
+        cur_tick,
+        from_tick,
+        requested_full,
+    }
+
+    let fl = 0u64
+    while fl < force_list.len() {
+        let _ = direct_add_entity(mut run, force_list[fl])
+        fl += 1
+    }
+    let fi = 0u64
+    while fi < forced_chains.len() {
+        let _ = direct_apply_chain(mut run, forced_chains[fi])
+        fi += 1
+    }
+
+    run.budget.new_limit = new_limit
+    run.budget.enter_limit = enter_limit
+
+    let ei = 0u64
+    while ei < expand_flat_chains.len() {
+        let _ = direct_apply_chain(mut run, expand_flat_chains[ei])
+        ei += 1
+    }
+    let eg = 0u64
+    while eg < expand_groups.len() {
+        direct_apply_group(mut run, expand_groups[eg])
+        eg += 1
+    }
+
+    let gi = 0u64
+    while gi < global_overrides.len() {
+        let idx = global_overrides[gi]
+        if idx.to_u64() < run.meta_len {
+            let meta = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr).read_at(idx.to_u64())
+            let vm = meta.vis_mask.to_u32()
+            if (expand_mask & vm) == vm {
+                let _ = direct_add_entity(mut run, idx)
+            }
+        }
+        gi += 1
+    }
+
+    let si = 0u64
+    while si < session_override_groups.len() {
+        direct_apply_group(mut run, session_override_groups[si])
+        si += 1
+    }
+
+    let threshold = (view_size + chunk_size) / 2.0f32
+    let chunk_limit = chunk_count.to_u64()
+    let content_limit = contents_len.to_u64()
+    let chunks_ptr = std.ffi.Ptr.from_raw<RawChunkInfo>(chunks_addr)
+    let contents_ptr = std.ffi.Ptr.from_raw<u32>(contents_addr)
+    let chi = 0u64
+    while chi < chunk_inputs.len() {
+        let chunk_id = chunk_inputs[chi].0
+        let distance = chunk_inputs[chi].1
+        let cid = chunk_id.to_u64()
+        if cid >= chunk_limit {
+            chi += 1
+            continue
+        }
+        let chunk = chunks_ptr.read_at(cid)
+        let map_idx = chunk.map_idx
+        let root_idx = chunk.root_idx
+        let same_root_map = chunk.same_root_map
+        let lod0 = chunk.lod0
+
+        if !direct_add_entity(mut run, map_idx) {
+            chi += 1
+            continue
+        }
+        if same_root_map == 0u8 {
+            if !direct_add_entity(mut run, root_idx) {
+                chi += 1
+                continue
+            }
+        }
+
+        let total = chunk.contents_count.to_u64()
+        let wanted = if distance <= threshold { total } else { lod0.to_u64() }
+        let count = if wanted < total { wanted } else { total }
+        let start = chunk.contents_start.to_u64()
+        if start >= content_limit {
+            count = 0u64
+        } else if start + count > content_limit {
+            count = content_limit - start
+        }
+
+        for ci in 0..count {
+            let idx = contents_ptr.read_at(start + ci)
+            if idx.to_u64() < run.meta_len {
+                let meta = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr).read_at(idx.to_u64())
+                let vm = meta.vis_mask.to_u32()
+                if (vis_mask & vm) == vm {
+                    let _ = direct_add_entity(mut run, idx)
+                }
+            }
+        }
+        chi += 1
+    }
+
+    (run.to_send, run.undo)
+}
+
+fn parse_and_plan_direct(
+    pack: [u8],
+    meta_addr: u64,
+    meta_len: u32,
+    data_ptrs_addr: u64,
+    chunks_addr: u64,
+    chunk_count: u32,
+    contents_addr: u64,
+    contents_len: u32,
+) -> Option<(Vec<Vec<PlanEntry>>, Vec<Vec<(u32, u32)>>, u32)> needs { std.Unsafe } {
+    let r = std.bytes.Reader.new(pack)
+    let _magic = r.take(8)?
+    let _version = r.u32_le()?
+    let cur_tick = r.u32_le()?
+    let view_size = std.f32.from_bits(r.u32_le()?)
+    let chunk_size = std.f32.from_bits(r.u32_le()?)
+
+    let force_count = r.u32_le()?.to_u64()
+    let force_list = Vec.with_capacity<u32>(force_count)
+    for _i in 0..force_count {
+        force_list.push(r.u32_le()?)
+    }
+    let global_count = r.u32_le()?.to_u64()
+    let global_overrides = Vec.with_capacity<u32>(global_count)
+    for _i in 0..global_count {
+        global_overrides.push(r.u32_le()?)
+    }
+
+    let session_count = r.u32_le()?.to_u64()
+    let inputs = Vec.with_capacity<DirectSessionInput>(session_count)
+    for _s in 0..session_count {
+        let vis_mask = r.u32_le()?
+        let from_tick = r.u32_le()?
+        let requested_full = r.u8()? != 0
+        let _p1 = r.u8()?
+        let _p2 = r.u8()?
+        let _p3 = r.u8()?
+        let new_limit = r.u32_le()?
+        let enter_limit = r.u32_le()?
+
+        let forced_chain_count = r.u32_le()?.to_u64()
+        let forced_chains = Vec.with_capacity<Vec<u32>>(forced_chain_count)
+        let fc = 0u64
+        while fc < forced_chain_count {
+            let clen = r.u32_le()?.to_u64()
+            let chain = Vec.with_capacity<u32>(clen)
+            for _i in 0..clen {
+                chain.push(r.u32_le()?)
+            }
+            forced_chains.push(chain)
+            fc += 1
+        }
+
+        let expand_mask = r.u32_le()?
+        let flat_count = r.u32_le()?.to_u64()
+        let expand_flat_chains = Vec.with_capacity<Vec<u32>>(flat_count)
+        let fi = 0u64
+        while fi < flat_count {
+            let clen = r.u32_le()?.to_u64()
+            let chain = Vec.with_capacity<u32>(clen)
+            for _i in 0..clen {
+                chain.push(r.u32_le()?)
+            }
+            expand_flat_chains.push(chain)
+            fi += 1
+        }
+
+        let group_count = r.u32_le()?.to_u64()
+        let expand_groups = Vec.with_capacity<ExpandGroup>(group_count)
+        let gi = 0u64
+        while gi < group_count {
+            let clen = r.u32_le()?.to_u64()
+            let chain = Vec.with_capacity<u32>(clen)
+            for _i in 0..clen {
+                chain.push(r.u32_le()?)
+            }
+            let nlen = r.u32_le()?.to_u64()
+            let nodes = Vec.with_capacity<(u32, u32)>(nlen)
+            for _i in 0..nlen {
+                let idx = r.u32_le()?
+                let depth = r.u32_le()?
+                nodes.push((idx, depth))
+            }
+            expand_groups.push(ExpandGroup { chain, nodes })
+            gi += 1
+        }
+
+        let ov_count = r.u32_le()?.to_u64()
+        let session_override_groups = Vec.with_capacity<ExpandGroup>(ov_count)
+        let oi = 0u64
+        while oi < ov_count {
+            let clen = r.u32_le()?.to_u64()
+            let chain = Vec.with_capacity<u32>(clen)
+            for _i in 0..clen {
+                chain.push(r.u32_le()?)
+            }
+            let nlen = r.u32_le()?.to_u64()
+            let nodes = Vec.with_capacity<(u32, u32)>(nlen)
+            for _i in 0..nlen {
+                let idx = r.u32_le()?
+                let depth = r.u32_le()?
+                nodes.push((idx, depth))
+            }
+            session_override_groups.push(ExpandGroup { chain, nodes })
+            oi += 1
+        }
+
+        let chunk_input_count = r.u32_le()?.to_u64()
+        let chunk_inputs = Vec.with_capacity<(u32, f32)>(chunk_input_count)
+        for _i in 0..chunk_input_count {
+            let cid = r.u32_le()?
+            let dist = std.f32.from_bits(r.u32_le()?)
+            chunk_inputs.push((cid, dist))
+        }
+
+        inputs.push(DirectSessionInput {
+            vis_mask,
+            from_tick,
+            requested_full,
+            new_limit,
+            enter_limit,
+            forced_chains,
+            expand_mask,
+            expand_flat_chains,
+            expand_groups,
+            session_override_groups,
+            chunk_inputs,
+        })
+    }
+
+    let result = Vec.with_capacity<Vec<PlanEntry>>(session_count)
+    let undo_lists = Vec.with_capacity<Vec<(u32, u32)>>(session_count)
+    let data_ptrs = std.ffi.Ptr.from_raw<u64>(data_ptrs_addr)
+
+    for s in 0..session_count {
+        let data_addr = data_ptrs.read_at(s)
+        let out = direct_run_session(
+            meta_addr,
+            meta_len,
+            data_addr,
+            chunks_addr,
+            chunk_count,
+            contents_addr,
+            contents_len,
+            cur_tick,
+            view_size,
+            chunk_size,
+            inputs[s].vis_mask,
+            inputs[s].from_tick,
+            inputs[s].requested_full,
+            inputs[s].new_limit,
+            inputs[s].enter_limit,
+            force_list,
+            inputs[s].forced_chains,
+            global_overrides,
+            inputs[s].expand_mask,
+            inputs[s].expand_flat_chains,
+            inputs[s].expand_groups,
+            inputs[s].session_override_groups,
+            inputs[s].chunk_inputs,
+        )
+        result.push(out.0)
+        undo_lists.push(out.1)
+    }
+
+    .Some((result, undo_lists, cur_tick))
+}
+
+@export("pvs_core_plan_direct")
+pub fn plan_direct_abi(
+    meta_ptr: u64,
+    meta_len: u32,
+    data_ptrs_ptr: u64,
+    chunks_ptr: u64,
+    chunk_count: u32,
+    contents_ptr: u64,
+    contents_len: u32,
+    pack: [u8],
+    mut out: [u8],
+) -> i64 {
+    provide { std.Unsafe } {
+        let parsed = match parse_and_plan_direct(
+            pack,
+            meta_ptr,
+            meta_len,
+            data_ptrs_ptr,
+            chunks_ptr,
+            chunk_count,
+            contents_ptr,
+            contents_len,
+        ) {
+            .Some(v) => v,
+            .None => return -1i64,
+        }
+        let lists = parsed.0
+        let undo_lists = parsed.1
+        let encoded = encode_plan_direct(lists)
+        let bytes = encoded.view_of()
+        if bytes.len() > out.len() {
+            // Planning wrote LastSeen into session data; restore it so the caller can retry safely.
+            let data_ptrs = std.ffi.Ptr.from_raw<u64>(data_ptrs_ptr)
+            for s in 0..undo_lists.len() {
+                let data_ptr = std.ffi.MutPtr.from_raw<RawPvsData>(data_ptrs.read_at(s))
+                let undo = undo_lists[s]
+                for i in 0..undo.len() {
+                    let idx = undo[i].0.to_u64()
+                    let d = data_ptr.read_at(idx)
+                    data_ptr.write_at(idx, RawPvsData { last_seen: undo[i].1, ..d })
+                }
+            }
+            return -2i64
+        }
+        let _ = std.slice.copy_bytes(mut out, bytes)
+        bytes.len().to_i64()
+    }
+}

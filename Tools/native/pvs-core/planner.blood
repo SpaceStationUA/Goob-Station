@@ -1,0 +1,593 @@
+namespace pvs_core
+
+@derive(Copy)
+pub struct EntityMeta {
+    index: u32
+    net_entity: u32
+    last_modified: u32
+    vis_mask: u16
+    life_stage: u8
+    is_chunk_entity: bool
+}
+
+@derive(Copy)
+pub struct PvsData {
+    last_seen: u32
+    last_left_view: u32
+    entity_last_acked: u32
+}
+
+@derive(Copy)
+pub struct PlanEntry {
+    index: u32
+    /// 0 = toSend only (no state), 1 = full state, 2 = delta from EntityLastAcked, 3 = delta from FromTick.
+    action: u32
+    base_tick: u32
+}
+
+@derive(Copy)
+pub struct Budget {
+    new_limit: u32
+    enter_limit: u32
+    new_count: u32
+    enter_count: u32
+}
+
+pub struct ChunkRecord {
+    map_idx: u32
+    root_idx: u32
+    same_root_map: bool
+    lod0: u32
+    contents: Vec<u32>
+}
+
+pub struct ExpandGroup {
+    /// Parents-first chain (ancestors, then the root entity).
+    chain: Vec<u32>
+    /// DFS pre-order children tree as (entity index, depth); depth 0 are direct children.
+    nodes: Vec<(u32, u32)>
+}
+
+struct RunState {
+    data: Vec<PvsData>
+    budget: Budget
+    to_send: Vec<PlanEntry>
+    cur_tick: u32
+    from_tick: u32
+    requested_full: bool
+}
+
+/// Mirrors PvsSystem.AddEntity / PvsMetadata life-stage rejection.
+/// Returns false when the entity is terminating or the entry budget is exceeded.
+fn add_entity(mut run: RunState, meta: EntityMeta, pos: u64) -> bool {
+    let d = run.data[pos]
+    if d.last_seen == run.cur_tick {
+        return true
+    }
+
+    // PvsSystem.AddEntity rejects terminating/deleted entities before touching the budget.
+    if meta.life_stage >= 4 {
+        return false
+    }
+
+    let entered_since_last_sent = run.from_tick == 0
+        || d.last_seen == 0
+        || d.last_seen != run.cur_tick - 1
+    let entering = entered_since_last_sent
+        || d.entity_last_acked == 0
+        || d.entity_last_acked < run.from_tick
+        || d.last_left_view >= run.from_tick
+
+    if entered_since_last_sent {
+        if run.budget.new_count >= run.budget.new_limit
+            || run.budget.enter_count >= run.budget.enter_limit {
+            return false
+        }
+        run.budget.enter_count += 1
+        if d.entity_last_acked == 0 {
+            run.budget.new_count += 1
+        }
+    }
+
+    let action = if run.requested_full {
+        1u32
+    } else if entering {
+        2u32
+    } else if meta.last_modified <= run.from_tick {
+        0u32
+    } else {
+        3u32
+    }
+    let base_tick = if action == 2u32 {
+        d.entity_last_acked
+    } else if action == 3u32 {
+        run.from_tick
+    } else {
+        0u32
+    }
+
+    run.data[pos] = PvsData { last_seen: run.cur_tick, ..d }
+    run.to_send.push(PlanEntry { index: meta.index, action, base_tick })
+    true
+}
+
+fn lookup_meta(entities: Vec<EntityMeta>, pos_map: std.Map<u32, u64>, idx: u32) -> Option<(u64, EntityMeta)> {
+    let pos = pos_map.lookup(idx)?
+    .Some((pos, entities[pos]))
+}
+
+/// Adds a parents-first chain. Stops at the first rejected entity (budget/life-stage).
+fn apply_chain(
+    mut run: RunState,
+    entities: Vec<EntityMeta>,
+    pos_map: std.Map<u32, u64>,
+    chain: Vec<u32>,
+) -> bool {
+    let ok = true
+    let i = 0u64
+    while ok && i < chain.len() {
+        let idx = chain[i]
+        if lookup_meta(entities, pos_map, idx) is .Some((pos, meta)) {
+            if !add_entity(mut run, meta, pos) {
+                ok = false
+            }
+        } else {
+            ok = false
+        }
+        i += 1
+    }
+    ok
+}
+
+/// DFS pre-order children tree. A failed AddEntity returns from the current sibling list,
+/// matching PvsSystem.RecursivelyAddChildren.
+fn apply_children(
+    mut run: RunState,
+    entities: Vec<EntityMeta>,
+    pos_map: std.Map<u32, u64>,
+    nodes: Vec<(u32, u32)>,
+    start: u64,
+    end: u64,
+) {
+    let i = start
+    while i < end {
+        let idx = nodes[i].0
+        let depth = nodes[i].1
+        if lookup_meta(entities, pos_map, idx) is .Some((pos, meta)) {
+            if !add_entity(mut run, meta, pos) {
+                return
+            }
+        } else {
+            return
+        }
+
+        let child_start = i + 1
+        let child_end = child_start
+        while child_end < end && nodes[child_end].1 > depth {
+            child_end += 1
+        }
+        if child_end > child_start {
+            apply_children(mut run, entities, pos_map, nodes, child_start, child_end)
+        }
+        i = child_end
+    }
+}
+
+/// Mirrors PvsSystem.RecursivelyAddOverride(uid, addChildren: true).
+fn apply_group(
+    mut run: RunState,
+    entities: Vec<EntityMeta>,
+    pos_map: std.Map<u32, u64>,
+    group: ExpandGroup,
+) {
+    if !apply_chain(mut run, entities, pos_map, group.chain) {
+        return
+    }
+    apply_children(mut run, entities, pos_map, group.nodes, 0, group.nodes.len())
+}
+
+fn run_session(
+    entities: Vec<EntityMeta>,
+    pos_map: std.Map<u32, u64>,
+    chunks: Vec<ChunkRecord>,
+    cur_tick: u32,
+    view_size: f32,
+    chunk_size: f32,
+    vis_mask: u32,
+    from_tick: u32,
+    requested_full: bool,
+    new_limit: u32,
+    enter_limit: u32,
+    force_list: Vec<u32>,
+    forced_chains: Vec<Vec<u32>>,
+    global_overrides: Vec<u32>,
+    expand_mask: u32,
+    expand_flat_chains: Vec<Vec<u32>>,
+    expand_groups: Vec<ExpandGroup>,
+    session_override_groups: Vec<ExpandGroup>,
+    move chunk_inputs: Vec<(u32, f32)>,
+    move pvsdata: Vec<PvsData>,
+) -> Vec<PlanEntry> {
+    let run = RunState {
+        data: pvsdata,
+        budget: Budget { new_limit: 0xFFFF_FFFFu32, enter_limit: 0xFFFF_FFFFu32, new_count: 0, enter_count: 0 },
+        to_send: Vec.with_capacity<PlanEntry>(256),
+        cur_tick,
+        from_tick,
+        requested_full,
+    }
+
+    // AddForcedEntities: force list first (flat), then viewer/session-force chains. Budget unlimited, all mask bits.
+    let fl = 0u64
+    while fl < force_list.len() {
+        let idx = force_list[fl]
+        if lookup_meta(entities, pos_map, idx) is .Some((pos, meta)) {
+            let _ = add_entity(mut run, meta, pos)
+        }
+        fl += 1
+    }
+    let fi = 0u64
+    while fi < forced_chains.len() {
+        let _ = apply_chain(mut run, entities, pos_map, forced_chains[fi])
+        fi += 1
+    }
+
+    // Actual PVS budgets for the rest of the tick (counts from forced entities are preserved).
+    run.budget.new_limit = new_limit
+    run.budget.enter_limit = enter_limit
+
+    // AddAllOverrides -> RaiseExpandEvent: added before global overrides, using the expanded mask.
+    let ei = 0u64
+    while ei < expand_flat_chains.len() {
+        let _ = apply_chain(mut run, entities, pos_map, expand_flat_chains[ei])
+        ei += 1
+    }
+    let eg = 0u64
+    while eg < expand_groups.len() {
+        apply_group(mut run, entities, pos_map, expand_groups[eg])
+        eg += 1
+    }
+
+    // Global overrides respect the expanded visibility mask; budget failure does not stop the loop.
+    for gi in 0..global_overrides.len() {
+        let idx = global_overrides[gi]
+        if lookup_meta(entities, pos_map, idx) is .Some((pos, meta)) {
+            let vm = meta.vis_mask.to_u32()
+            if (expand_mask & vm) == vm {
+                let _ = add_entity(mut run, meta, pos)
+            }
+        }
+    }
+
+    // Session overrides: each uid does RecursivelyAddOverride(addChildren: true, expand_mask).
+    let si = 0u64
+    while si < session_override_groups.len() {
+        apply_group(mut run, entities, pos_map, session_override_groups[si])
+        si += 1
+    }
+
+    // AddPvsChunks (uses the session's base visibility mask, not the expanded override mask).
+    let threshold = (view_size + chunk_size) / 2.0f32
+    for (chunk_id, distance) in chunk_inputs {
+        let cid = chunk_id.to_u64()
+        let map_idx = chunks[cid].map_idx
+        let root_idx = chunks[cid].root_idx
+        let same_root_map = chunks[cid].same_root_map
+        let lod0 = chunks[cid].lod0
+
+        let map_pos = match lookup_meta(entities, pos_map, map_idx) {
+            .Some(x) => x,
+            .None => continue,
+        }
+        if !add_entity(mut run, map_pos.1, map_pos.0) {
+            continue
+        }
+
+        if !same_root_map {
+            let root_pos = match lookup_meta(entities, pos_map, root_idx) {
+                .Some(x) => x,
+                .None => continue,
+            }
+            if !add_entity(mut run, root_pos.1, root_pos.0) {
+                continue
+            }
+        }
+
+        let total = chunks[cid].contents.len()
+        let wanted = if distance <= threshold { total } else { lod0.to_u64() }
+        let count = if wanted < total { wanted } else { total }
+
+        for ci in 0..count {
+            let idx = chunks[cid].contents[ci]
+            if lookup_meta(entities, pos_map, idx) is .Some((pos, meta)) {
+                let vm = meta.vis_mask.to_u32()
+                if (vis_mask & vm) == vm {
+                    let _ = add_entity(mut run, meta, pos)
+                }
+            }
+        }
+    }
+
+    run.to_send
+}
+
+/// Parses a planner fixture and returns (actual, expected) toSend lists per session.
+/// Supports format versions 1 (legacy fixture) and 2 (expand/override semantics).
+pub fn parse_and_plan(pack: [u8]) -> Option<(Vec<Vec<PlanEntry>>, Vec<Vec<u32>>)> {
+    let r = std.bytes.Reader.new(pack)
+    let _magic = r.take(8)?
+    let version = r.u32_le()?
+    let cur_tick = r.u32_le()?
+    let view_size = std.f32.from_bits(r.u32_le()?)
+    let chunk_size = std.f32.from_bits(r.u32_le()?)
+
+    let entity_count = r.u32_le()?.to_u64()
+    let entities = Vec.with_capacity<EntityMeta>(entity_count)
+    let pos_map = std.Map.new<u32, u64>()
+    for i in 0..entity_count {
+        let index = r.u32_le()?
+        let net_entity = r.u32_le()?
+        let last_modified = r.u32_le()?
+        let vis_mask = r.u16_le()?
+        let life_stage = r.u8()?
+        let is_chunk_entity = r.u8()? != 0
+        let _p1 = r.u8()?
+        let _p2 = r.u8()?
+        entities.push(EntityMeta {
+            index,
+            net_entity,
+            last_modified,
+            vis_mask,
+            life_stage,
+            is_chunk_entity,
+        })
+        pos_map.insert(index, i)
+    }
+
+    let force_count = r.u32_le()?.to_u64()
+    let force_list = Vec.with_capacity<u32>(force_count)
+    for _i in 0..force_count {
+        force_list.push(r.u32_le()?)
+    }
+    let global_count = r.u32_le()?.to_u64()
+    let global_overrides = Vec.with_capacity<u32>(global_count)
+    for _i in 0..global_count {
+        global_overrides.push(r.u32_le()?)
+    }
+
+    let chunk_count = r.u32_le()?.to_u64()
+    let chunks = Vec.with_capacity<ChunkRecord>(chunk_count)
+    for _i in 0..chunk_count {
+        let map_idx = r.u32_le()?
+        let root_idx = r.u32_le()?
+        let same_root_map = r.u8()? != 0
+        let _p1 = r.u8()?
+        let _p2 = r.u8()?
+        let _p3 = r.u8()?
+        let lod0 = r.u32_le()?
+        let count = r.u32_le()?.to_u64()
+        let contents = Vec.with_capacity<u32>(count)
+        for _j in 0..count {
+            contents.push(r.u32_le()?)
+        }
+        chunks.push(ChunkRecord { map_idx, root_idx, same_root_map, lod0, contents })
+    }
+
+    let session_count = r.u32_le()?.to_u64()
+    let actual_all = Vec.with_capacity<Vec<PlanEntry>>(session_count)
+    let expected_all = Vec.with_capacity<Vec<u32>>(session_count)
+
+    for _s in 0..session_count {
+        let vis_mask = r.u32_le()?
+        let from_tick = r.u32_le()?
+        let requested_full = r.u8()? != 0
+        let _p1 = r.u8()?
+        let _p2 = r.u8()?
+        let _p3 = r.u8()?
+        let new_limit = r.u32_le()?
+        let enter_limit = r.u32_le()?
+
+        let forced_chains = Vec.with_capacity<Vec<u32>>(1)
+        let expand_mask = vis_mask
+        let expand_flat_chains = Vec.with_capacity<Vec<u32>>(0)
+        let expand_groups = Vec.with_capacity<ExpandGroup>(0)
+        let session_override_groups = Vec.with_capacity<ExpandGroup>(1)
+
+        if version == 1 {
+            // Legacy: forced is a flat list; session overrides are pre-flattened and stop on failure.
+            let forced_count = r.u32_le()?.to_u64()
+            let forced = Vec.with_capacity<u32>(forced_count)
+            for _i in 0..forced_count {
+                forced.push(r.u32_le()?)
+            }
+            forced_chains.push(forced)
+            let override_count = r.u32_le()?.to_u64()
+            let overrides = Vec.with_capacity<u32>(override_count)
+            for _i in 0..override_count {
+                overrides.push(r.u32_le()?)
+            }
+            session_override_groups.push(ExpandGroup { chain: overrides, nodes: Vec.with_capacity<(u32, u32)>(0) })
+        } else {
+            // v2: forced chain groups.
+            let forced_chain_count = r.u32_le()?.to_u64()
+            let fc = 0u64
+            while fc < forced_chain_count {
+                let clen = r.u32_le()?.to_u64()
+                let chain = Vec.with_capacity<u32>(clen)
+                for _i in 0..clen {
+                    chain.push(r.u32_le()?)
+                }
+                forced_chains.push(chain)
+                fc += 1
+            }
+
+            expand_mask = r.u32_le()?
+
+            // Flat expand calls (RecursivelyAddOverride addChildren: false).
+            let flat_count = r.u32_le()?.to_u64()
+            let fi = 0u64
+            while fi < flat_count {
+                let clen = r.u32_le()?.to_u64()
+                let chain = Vec.with_capacity<u32>(clen)
+                for _i in 0..clen {
+                    chain.push(r.u32_le()?)
+                }
+                expand_flat_chains.push(chain)
+                fi += 1
+            }
+
+            // Recursive expand calls (RecursivelyAddOverride addChildren: true).
+            let group_count = r.u32_le()?.to_u64()
+            let gi = 0u64
+            while gi < group_count {
+                let clen = r.u32_le()?.to_u64()
+                let chain = Vec.with_capacity<u32>(clen)
+                for _i in 0..clen {
+                    chain.push(r.u32_le()?)
+                }
+                let nlen = r.u32_le()?.to_u64()
+                let nodes = Vec.with_capacity<(u32, u32)>(nlen)
+                for _i in 0..nlen {
+                    let idx = r.u32_le()?
+                    let depth = r.u32_le()?
+                    nodes.push((idx, depth))
+                }
+                expand_groups.push(ExpandGroup { chain, nodes })
+                gi += 1
+            }
+
+            // Session override recursive calls.
+            let ov_count = r.u32_le()?.to_u64()
+            let oi = 0u64
+            while oi < ov_count {
+                let clen = r.u32_le()?.to_u64()
+                let chain = Vec.with_capacity<u32>(clen)
+                for _i in 0..clen {
+                    chain.push(r.u32_le()?)
+                }
+                let nlen = r.u32_le()?.to_u64()
+                let nodes = Vec.with_capacity<(u32, u32)>(nlen)
+                for _i in 0..nlen {
+                    let idx = r.u32_le()?
+                    let depth = r.u32_le()?
+                    nodes.push((idx, depth))
+                }
+                session_override_groups.push(ExpandGroup { chain, nodes })
+                oi += 1
+            }
+        }
+
+        let chunk_input_count = r.u32_le()?.to_u64()
+        let chunk_inputs = Vec.with_capacity<(u32, f32)>(chunk_input_count)
+        for _i in 0..chunk_input_count {
+            let cid = r.u32_le()?
+            let dist = std.f32.from_bits(r.u32_le()?)
+            chunk_inputs.push((cid, dist))
+        }
+
+        let pd_count = r.u32_le()?.to_u64()
+        let pvsdata = Vec.filled<PvsData>(entity_count, PvsData { last_seen: 0, last_left_view: 0, entity_last_acked: 0 })
+        for _i in 0..pd_count {
+            let idx = r.u32_le()?
+            let last_seen = r.u32_le()?
+            let last_left_view = r.u32_le()?
+            let entity_last_acked = r.u32_le()?
+            let pos = pos_map.lookup(idx)?
+            pvsdata[pos] = PvsData { last_seen, last_left_view, entity_last_acked }
+        }
+
+        let expected_count = r.u32_le()?.to_u64()
+        let expected = Vec.with_capacity<u32>(expected_count)
+        for _i in 0..expected_count {
+            expected.push(r.u32_le()?)
+        }
+
+        let actual = run_session(
+            entities,
+            pos_map,
+            chunks,
+            cur_tick,
+            view_size,
+            chunk_size,
+            vis_mask,
+            from_tick,
+            requested_full,
+            new_limit,
+            enter_limit,
+            force_list,
+            forced_chains,
+            global_overrides,
+            expand_mask,
+            expand_flat_chains,
+            expand_groups,
+            session_override_groups,
+            move chunk_inputs,
+            move pvsdata,
+        )
+        actual_all.push(actual)
+        expected_all.push(expected)
+    }
+
+    .Some((actual_all, expected_all))
+}
+
+/// Encodes per-session toSend indices: u32 session_count, then per session u32 count + u32 indices.
+pub fn encode_plan(lists: Vec<Vec<PlanEntry>>) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(1024)
+    out.push_u32_le(lists.len().to_u32())
+    for s in 0..lists.len() {
+        let list = lists[s]
+        out.push_u32_le(list.len().to_u32())
+        for i in 0..list.len() {
+            out.push_u32_le(list[i].index)
+        }
+    }
+    out
+}
+
+/// Compact cutover encoding: per session, the full toSend index list (u32 each) followed by
+/// only the non-zero action state entries (12 bytes: u32 index, u32 action, u32 base_tick).
+pub fn encode_plan_direct(lists: Vec<Vec<PlanEntry>>) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(2048)
+    out.push_u32_le(lists.len().to_u32())
+    for s in 0..lists.len() {
+        let list = lists[s]
+        out.push_u32_le(list.len().to_u32())
+        for i in 0..list.len() {
+            out.push_u32_le(list[i].index)
+        }
+        let state_count = 0u64
+        for i in 0..list.len() {
+            if list[i].action != 0u32 {
+                state_count += 1
+            }
+        }
+        out.push_u32_le(state_count.to_u32())
+        for i in 0..list.len() {
+            if list[i].action != 0u32 {
+                out.push_u32_le(list[i].index)
+                out.push_u32_le(list[i].action)
+                out.push_u32_le(list[i].base_tick)
+            }
+        }
+    }
+    out
+}
+
+/// Encodes per-session plan entries: u32 session_count, then per session u32 count +
+/// per entry 16 bytes (u32 index, u32 action, u32 base_tick, u32 reserved).
+pub fn encode_plan_states(lists: Vec<Vec<PlanEntry>>) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(2048)
+    out.push_u32_le(lists.len().to_u32())
+    for s in 0..lists.len() {
+        let list = lists[s]
+        out.push_u32_le(list.len().to_u32())
+        for i in 0..list.len() {
+            out.push_u32_le(list[i].index)
+            out.push_u32_le(list[i].action)
+            out.push_u32_le(list[i].base_tick)
+            out.push_u32_le(0u32)
+        }
+    }
+    out
+}

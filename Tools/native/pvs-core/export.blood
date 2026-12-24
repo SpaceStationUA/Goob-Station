@@ -1,0 +1,58 @@
+namespace pvs_core
+
+/// C ABI: input is a PVSFIX1 pack; output is the assembled GameState wire bytes.
+/// Returns bytes written, -1 on parse error, -2 if out is too small.
+@export("pvs_core_assemble_pack")
+pub fn assemble_pack_abi(pack: [u8], mut out: [u8]) -> i64 {
+    let bytes = match assemble_from_pack(pack) {
+        .Some(v) => v,
+        .None => return -1i64,
+    }
+    let view = bytes.view_of()
+    if view.len() > out.len() {
+        return -2i64
+    }
+    for i in 0..view.len() {
+        out[i] = view[i]
+    }
+    view.len().to_i64()
+}
+
+/// C ABI: input is a PVSPLAN1 pack; output is the encoded plan
+/// (u32 session_count, then per session u32 count + u32 indices).
+/// Returns bytes written, -1 on parse error, -2 if out is too small.
+@export("pvs_core_plan_pack")
+pub fn plan_pack_abi(pack: [u8], mut out: [u8]) -> i64 {
+    let parsed = match parse_and_plan(pack) {
+        .Some(v) => v.0,
+        .None => return -1i64,
+    }
+    let encoded = encode_plan(parsed)
+    let bytes = encoded.view_of()
+    if bytes.len() > out.len() {
+        return -2i64
+    }
+    for i in 0..bytes.len() {
+        out[i] = bytes[i]
+    }
+    bytes.len().to_i64()
+}
+
+/// C ABI: like pvs_core_plan_pack, but each entry is (index, action, base_tick).
+/// action: 0 = toSend only, 1 = full state, 2 = delta from EntityLastAcked, 3 = delta from FromTick.
+@export("pvs_core_plan_states")
+pub fn plan_states_abi(pack: [u8], mut out: [u8]) -> i64 {
+    let parsed = match parse_and_plan(pack) {
+        .Some(v) => v.0,
+        .None => return -1i64,
+    }
+    let encoded = encode_plan_states(parsed)
+    let bytes = encoded.view_of()
+    if bytes.len() > out.len() {
+        return -2i64
+    }
+    for i in 0..bytes.len() {
+        out[i] = bytes[i]
+    }
+    bytes.len().to_i64()
+}

@@ -1,0 +1,10 @@
+namespace pvs_core
+
+test "assembles golden game state bytes" {
+    provide { std.sys.Host } {
+        let pack = std.sys.Fs.read("fixtures/box-2p/session-0.pack")?
+        let expected = std.sys.Fs.read("fixtures/box-2p/session-0.bin")?
+        let actual = assemble_from_pack(pack.view_of()) ?? std.bytes.Bytes.new()
+        assert actual.view_of() == expected.view_of()
+    }
+}

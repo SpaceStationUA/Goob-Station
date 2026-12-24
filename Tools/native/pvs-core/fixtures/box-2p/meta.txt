@@ -1,0 +1,7 @@
+map=Maps/_Goobstation/box.yml
+players=2
+cur_tick=28
+dirty_uids=3,31,98,99,599,706,707,708,781,786,1100,1101
+dirty_net_entities=3,31,98,99,599,706,707,708,781,786,1100,1101
+session_0: entities=56, players=0, deletions=0, bytes=57755, net_entity=48355
+session_1: entities=56, players=0, deletions=0, bytes=57755, net_entity=48481

@@ -1,0 +1,85 @@
+namespace pvs_core
+
+/// <summary>
+/// Header fields of a serialized GameState (NetSerializer wire format).
+/// </summary>
+pub struct GameStateHeader {
+    pub from_tick: u32
+    pub to_tick: u32
+    pub last_input: u32
+    pub force_reliable: bool
+}
+
+/// Unsigned LEB128 varint, matching NetSerializer's WriteVarint32.
+pub fn write_varint32(mut out: std.bytes.Bytes, value: u32) {
+    let v = value
+    while v >= 128 {
+        out.push_byte(((v & 127) | 128).to_u8())
+        v = v >> 7
+    }
+    out.push_byte(v.to_u8())
+}
+
+/// NetSerializer encodes signed ints with ZigZag before writing a varint32.
+pub fn write_i32(mut out: std.bytes.Bytes, value: i32) {
+    let v = value.to_i64()
+    let zz = (v << 1) ^ (v >> 63)
+    write_varint32(mut out, zz.to_u32())
+}
+
+/// Direct GameState serializer field order (alphabetical by field name):
+///   EntityDeletions (NetListAsArray<NetEntity>), EntityStates (NetListAsArray<EntityState>),
+///   ForceSendReliably (bool), FromSequence (GameTick), LastProcessedInput (uint),
+///   PlayerStates (NetListAsArray<SessionState>), ToSequence (GameTick).
+///
+/// This function assembles the wire bytes from the fixture pack produced by
+/// Content.Benchmarks --dump-pvs-fixture. Entity/player fragments are already
+/// serialized NetSerializer object fragments (including their type ids).
+pub fn assemble_from_pack(pack: [u8]) -> Option<std.bytes.Bytes> {
+    let r = std.bytes.Reader.new(pack)
+    let _magic = r.take(8)?
+    let _version = r.u32_le()?
+    let from_tick = r.u32_le()?
+    let to_tick = r.u32_le()?
+    let last_input = r.u32_le()?
+    let force_byte = r.u8()?
+    let force_reliable = force_byte != 0
+
+    let out = std.bytes.Bytes.with_capacity(pack.len())
+
+    // EntityDeletions: list count+1 then NetEntity.Id (zigzag varint).
+    let deletion_count = r.u32_le()?
+    write_varint32(mut out, deletion_count + 1)
+    for _i in 0..deletion_count {
+        let id = r.i32_le()?
+        write_i32(mut out, id)
+    }
+
+    // EntityStates: list count+1 then pre-serialized EntityState fragments.
+    let entity_count = r.u32_le()?
+    write_varint32(mut out, entity_count + 1)
+    for _i in 0..entity_count {
+        let len = r.u32_le()?.to_u64()
+        let frag = r.take(len)?
+        out.push_bytes(frag)
+    }
+
+    // Header scalars.
+    out.push_byte(if force_reliable { 1u8 } else { 0u8 })
+    write_varint32(mut out, from_tick)
+    write_varint32(mut out, last_input)
+
+    // PlayerStates: list count+1 then pre-serialized SessionState fragments.
+    let player_count = r.u32_le()?
+    write_varint32(mut out, player_count + 1)
+    for _i in 0..player_count {
+        let len = r.u32_le()?.to_u64()
+        let frag = r.take(len)?
+        out.push_bytes(frag)
+    }
+
+    // ToSequence.
+    write_varint32(mut out, to_tick)
+
+    .Some(out)
+}
