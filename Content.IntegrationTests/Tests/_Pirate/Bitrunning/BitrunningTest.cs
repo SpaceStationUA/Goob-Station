@@ -167,7 +167,9 @@ public sealed class BitrunningTest
         await server.WaitAssertion(() =>
         {
             var crate = em.AllEntityUids<PirateBitrunningCrateComponent>().Single();
-            var goal = em.AllEntityUids<PirateBitrunningDeliveryPointComponent>().First();
+            // Stay outside the adjacent exit's radius until the cache has been handed in.
+            var goal = em.AllEntityUids<PirateBitrunningDeliveryPointComponent>()
+                .OrderBy(uid => em.GetComponent<TransformComponent>(uid).LocalPosition.X).First();
             var destination = em.GetComponent<TransformComponent>(goal).Coordinates;
             transform.SetCoordinates(crate, destination);
             if (domainId == "gondola_asteroid")
