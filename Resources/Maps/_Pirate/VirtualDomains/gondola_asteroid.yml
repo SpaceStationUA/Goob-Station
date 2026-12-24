@@ -1630,7 +1630,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 27.5,16.5
-- proto: PirateLootCrateEncrypted
+- proto: PirateLootCrateEncryptedGondola
   entities:
   - uid: 22
     components:

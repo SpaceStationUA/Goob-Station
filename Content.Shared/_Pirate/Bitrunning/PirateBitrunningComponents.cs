@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.DoAfter;
+using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Pirate.Bitrunning;
@@ -40,6 +42,12 @@ public sealed partial class PirateNetpodComponent : Component
 
     [DataField]
     public TimeSpan EnterStaticVisionTime = TimeSpan.FromSeconds(2);
+
+    [DataField]
+    public TimeSpan EnterScreenEffectTime = TimeSpan.FromSeconds(1.6);
+
+    [DataField]
+    public TimeSpan DisconnectScreenEffectTime = TimeSpan.FromSeconds(1.6);
 
     [DataField]
     public float ExitRadius = 1.5f;
@@ -109,6 +117,7 @@ public sealed partial class PirateBitrunningSessionComponent : Component
     public EntityUid Netpod;
     public EntityUid Mind;
     public bool Ending;
+    public TimeSpan? OfflineSince;
     public DoAfterId? ExitDoAfterId;
     public TimeSpan NextExitAttempt;
 }
@@ -136,7 +145,12 @@ public sealed partial class PirateBitrunningDeliveryPointComponent : Component
 [RegisterComponent]
 public sealed partial class PirateBitrunningCrateComponent : Component
 {
+    [DataField(required: true)]
+    public EntProtoId DecryptedCrate;
 }
+
+[RegisterComponent, NetworkedComponent]
+public sealed partial class PirateGondolaCrateComponent : Component;
 
 [RegisterComponent]
 public sealed partial class PirateQuantumServerComponent : Component
@@ -160,3 +174,18 @@ public sealed partial class PirateBitrunningSpawnMarkerComponent : Component
 }
 
 public readonly record struct PirateQuantumConsoleUpdateEvent;
+
+/// <summary>
+/// Temporary full-screen transition effect on the controlled mob when entering or leaving cyberspace.
+/// </summary>
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+public sealed partial class PirateCyberspaceTransitionComponent : Component
+{
+    [DataField, AutoNetworkedField]
+    public TimeSpan Duration = TimeSpan.FromSeconds(1.6);
+
+    [DataField, AutoNetworkedField]
+    public bool Returning;
+
+    public TimeSpan EndTime;
+}

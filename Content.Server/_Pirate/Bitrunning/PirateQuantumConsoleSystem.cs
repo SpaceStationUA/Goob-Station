@@ -191,7 +191,7 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
             if (comp.Stars < 1)
                 return;
 
-            var pool = PirateQuantumConsoleDomainState.Domains.Where(d => d.CanLoad(comp.Stars)).ToList();
+            var pool = PirateQuantumConsoleDomainState.Domains.Where(d => d.Cost is > 0 and < 20 && d.CanLoad(comp.Stars)).ToList();
             if (pool.Count == 0)
                 return;
 

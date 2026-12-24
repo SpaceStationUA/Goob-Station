@@ -3,6 +3,8 @@
 using System.Numerics;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Mind;
+using Content.Server.Polymorph.Components;
+using Content.Server.Polymorph.Systems;
 using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Station.Systems;
@@ -23,7 +25,9 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Flash;
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Power;
 using Content.Shared.StatusEffect;
@@ -65,6 +69,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     [Dependency] private readonly SharedBodySystem _body = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly PirateBitrunnerDiskSystem _disks = default!;
+    [Dependency] private readonly PolymorphSystem _polymorph = default!;
+    [Dependency] private readonly MobThresholdSystem _threshold = default!;
     [Dependency] private readonly IPrototypeManager _proto = default!;
 
     private static readonly ProtoId<ToolQualityPrototype> PryingQuality = "Prying";
@@ -99,7 +105,9 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         SubscribeLocalEvent<PirateNetpodComponent, PowerChangedEvent>(OnNetpodPowerChanged);
         SubscribeLocalEvent<PirateBitrunningExitMarkerComponent, PirateBitrunnerExitDoAfterEvent>(OnExitDoAfter);
         SubscribeLocalEvent<PirateBitrunningSessionComponent, EntityTerminatingEvent>(OnBodyDeleted, before: [typeof(MindSystem)]);
-        SubscribeLocalEvent<PirateBitrunningAvatarComponent, EntityTerminatingEvent>(OnAvatarDeleted, before: [typeof(MindSystem)]);
+        SubscribeLocalEvent<PirateBitrunningAvatarComponent, EntityTerminatingEvent>(OnAvatarDeleted,
+            before: [typeof(MindSystem)], after: [typeof(PolymorphSystem)]);
+        SubscribeLocalEvent<PirateBitrunningAvatarComponent, PolymorphedEvent>(OnAvatarPolymorphed);
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, DamageChangedEvent>(OnAvatarDamage);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
@@ -266,6 +274,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
 
         ApplyStaticVision(avatar, ent.Comp.EnterStaticVisionTime);
         ApplyTemporaryBlindness(avatar, ent.Comp.EnterBlindTime);
+        ApplyScreenEffect(avatar, ent.Comp.EnterScreenEffectTime, returning: false);
         PlayLocalSound(avatar, BlinkSound, BlinkParams);
         ent.Comp.Connected = true;
         ent.Comp.NextHeal = _timing.CurTime + TimeSpan.FromSeconds(1);
@@ -426,8 +435,46 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         injury.DamageDict.Remove("Asphyxiation");
         injury.DamageDict.Remove("Bloodloss");
         injury.DamageDict.Remove("Stamina");
-        if (!injury.Empty)
-            _damageable.TryChangeDamage(body, injury, ignoreResistances: true, ignoreGlobalModifiers: true);
+        if (injury.Empty)
+            return;
+
+        // A lethal hit severs the link before the injury reaches the pilot.
+        if (_threshold.TryGetDeadThreshold(body, out var threshold) &&
+            TryComp<DamageableComponent>(body, out var damage) &&
+            damage.TotalDamage + injury.GetTotal() >= threshold.Value)
+        {
+            EndSession(body, session, causeDamage: true);
+            return;
+        }
+
+        _damageable.TryChangeDamage(body, injury, ignoreResistances: true, ignoreGlobalModifiers: true);
+    }
+
+    private void OnAvatarPolymorphed(Entity<PirateBitrunningAvatarComponent> ent, ref PolymorphedEvent args)
+    {
+        var owner = ent.Comp.OwnerBody;
+        if (ent.Owner != args.OldEntity || !TryComp<PirateBitrunningSessionComponent>(owner, out var session) ||
+            session.Avatar != ent.Owner || !TryComp<VisitingMindComponent>(ent, out var visit) ||
+            visit.MindId != session.Mind || !TryComp<MindComponent>(session.Mind, out var mind))
+            return;
+
+        session.Avatar = args.NewEntity;
+        if (session.ExitDoAfterId is { } exit)
+        {
+            session.ExitDoAfterId = null;
+            _doAfter.Cancel(exit);
+        }
+
+        EnsureComp<PirateBitrunningAvatarComponent>(args.NewEntity).OwnerBody = owner;
+        _mind.MoveVisitingEntity(ent, args.NewEntity, visit, mind);
+        Dirty(session.Mind, mind);
+        RemCompDeferred<VisitingMindComponent>(ent);
+        RemCompDeferred<PirateBitrunningAvatarComponent>(ent);
+        if (mind.UserId is { } user && _playerManager.TryGetSessionById(user, out var player))
+            _playerManager.SetAttachedEntity(player, args.NewEntity);
+
+        if (!session.Ending)
+            RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
     }
 
     private void OnBodyDeleted(Entity<PirateBitrunningSessionComponent> ent, ref EntityTerminatingEvent args)
@@ -445,6 +492,9 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             return;
 
         session.Ending = true;
+        if (IsAvailable(session.Avatar) && HasComp<PolymorphedEntityComponent>(session.Avatar))
+            _polymorph.Revert(session.Avatar);
+
         if (TryComp<MindComponent>(session.Mind, out var mind) && mind.VisitingEntity == session.Avatar)
             _mind.UnVisit(session.Mind, mind);
 
@@ -472,6 +522,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             return;
         }
 
+        ApplyScreenEffect(occupant, netpod.Comp.DisconnectScreenEffectTime, returning: true);
         PlayLocalSound(occupant, BlinkSound, BlinkParams);
         ApplyStaticVision(occupant, netpod.Comp.DisconnectStaticVisionTime);
         ApplyTemporaryBlindness(occupant, netpod.Comp.DisconnectBlindTime);
@@ -563,6 +614,18 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             return;
 
         _status.TryAddStatusEffect<TemporaryBlindnessComponent>(uid, "TemporaryBlindness", duration, true);
+    }
+
+    private void ApplyScreenEffect(EntityUid uid, TimeSpan duration, bool returning)
+    {
+        if (duration <= TimeSpan.Zero)
+            return;
+
+        var effect = EnsureComp<PirateCyberspaceTransitionComponent>(uid);
+        effect.Duration = duration;
+        effect.Returning = returning;
+        effect.EndTime = _timing.CurTime + duration;
+        Dirty(uid, effect);
     }
 
     private void PlayLocalSound(EntityUid uid, SoundSpecifier sound, AudioParams? audioParams = null)

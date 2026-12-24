@@ -17,15 +17,7 @@ ent-PirateBitrunningExitMarker = вихід із домену
 ent-PirateBitrunningDeliveryPoint = точка доставки
     .desc = Перетягніть сюди зашифрований ящик, щоб отримати винагороду на станції.
 ent-PirateGondolaSpawner = точка появи гондоли
-ent-PirateLootCrateEncrypted = зашифрований ящик
-    .desc = Дотягніть його до точки доставки на базі. У домені цей ящик не відкрити.
-ent-PirateLootCrateDecrypted = розшифрований ящик
-    .desc = Продайте запечатаний ящик за преміальною ціною або відкрийте його, щоб забрати руду. Після відкриття він коштуватиме як звичайний ящик.
 pirate-bitrunner-reward-unsealed = Пломбу зірвано. Тепер це звичайний ящик.
-ent-PirateLootCrateDecryptedXeno = { ent-PirateLootCrateDecrypted }
-    .desc = { ent-PirateLootCrateDecrypted.desc }
-    .suffix = Гніздо ксеноморфів
-
 ent-PirateBaseBitrunnerDisk = диск бітранера
     .desc = Використайте диск у руці, щоб перебрати варіанти. Тримайте його при собі під час підключення до нетпода.
 ent-PirateBitrunnerProgramBasic = диск бітранера з базовими програмами

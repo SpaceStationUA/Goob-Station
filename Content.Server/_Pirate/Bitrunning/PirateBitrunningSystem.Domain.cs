@@ -7,6 +7,7 @@ using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Atmos;
 using Content.Shared.DoAfter;
 using Content.Shared.GameTicking;
+using Content.Shared.Gravity;
 using Content.Shared.Mind;
 using Content.Shared.Popups;
 using Content.Shared.Shuttles.Components;
@@ -66,6 +67,9 @@ public sealed partial class PirateBitrunningSystem
 
         // The open asteroid is a separate simulation. It must not vent into space or fly to the station.
         EnsureComp<PreventFTLComponent>(grid.Value.Owner);
+        var gravity = EnsureComp<GravityComponent>(grid.Value.Owner);
+        gravity.Enabled = gravity.Inherent = true;
+        Dirty(grid.Value.Owner, gravity);
         var moles = new float[Atmospherics.AdjustedNumberOfGases];
         moles[(int) Gas.Oxygen] = Atmospherics.OxygenMolesStandard;
         moles[(int) Gas.Nitrogen] = Atmospherics.NitrogenMolesStandard;
@@ -151,6 +155,7 @@ public sealed partial class PirateBitrunningSystem
             return;
 
         ActiveConsole = null;
+        NextLoad = _timing.CurTime + TimeSpan.FromMinutes(2);
         if (TryComp<PirateQuantumConsoleComponent>(console, out var comp))
         {
             comp.ActiveDomain = null;
@@ -208,6 +213,13 @@ public sealed partial class PirateBitrunningSystem
             return;
 
         _nextUpdate = now + UpdateInterval;
+        var effects = EntityQueryEnumerator<PirateCyberspaceTransitionComponent>();
+        while (effects.MoveNext(out var uid, out var effect))
+        {
+            if (now >= effect.EndTime)
+                RemCompDeferred<PirateCyberspaceTransitionComponent>(uid);
+        }
+
         var pods = EntityQueryEnumerator<PirateActiveNetpodComponent, PirateNetpodComponent>();
         while (pods.MoveNext(out var uid, out _, out var pod))
             UpdatePod((uid, pod), now);
@@ -297,6 +309,15 @@ public sealed partial class PirateBitrunningSystem
             return;
         }
 
+        if (!_playerManager.TryGetSessionByEntity(session.Avatar, out _))
+        {
+            session.OfflineSince ??= now;
+            if (now - session.OfflineSince >= TimeSpan.FromSeconds(30))
+                EndSession(owner, session, causeDamage: false);
+            return;
+        }
+
+        session.OfflineSince = null;
         if (session.ExitDoAfterId != null || now < session.NextExitAttempt)
             return;
 
@@ -329,7 +350,8 @@ public sealed partial class PirateBitrunningSystem
     private void HandleDelivery(EntityUid console, EntityUid crate)
     {
         if (_domain == null || !TryComp<PirateQuantumConsoleComponent>(console, out var comp) ||
-            comp.ActiveDomain != _domain.Id || comp.Completed)
+            comp.ActiveDomain != _domain.Id || comp.Completed ||
+            !TryComp<PirateBitrunningCrateComponent>(crate, out var cache))
             return;
 
         _completed = comp.Completed = true;
@@ -354,7 +376,7 @@ public sealed partial class PirateBitrunningSystem
             output = forge;
         }
 
-        Spawn(_domain.RewardCrate, Transform(output).Coordinates);
+        Spawn(cache.DecryptedCrate, Transform(output).Coordinates);
         if (output != console)
             FlickerByteforge(output);
 

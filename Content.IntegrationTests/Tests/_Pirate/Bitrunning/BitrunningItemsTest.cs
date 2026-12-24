@@ -9,7 +9,6 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Magic;
-using Content.Shared.Stacks;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.GameObjects;
 
@@ -73,32 +72,20 @@ public sealed class BitrunningItemsTest
         {
             var em = server.EntMan;
             var storage = server.System<SharedEntityStorageSystem>();
-            var stacks = server.System<SharedStackSystem>();
-            var crate = em.SpawnAttachedTo("PirateLootCrateDecryptedXeno", map.GridCoords);
+            var crate = em.SpawnAttachedTo("PirateLootCrateDecryptedTier4", map.GridCoords);
             var price = em.GetComponent<StaticPriceComponent>(crate);
 
-            int IronCount()
-            {
-                var count = 0;
-                var query = em.AllEntityQueryEnumerator<StackComponent, MetaDataComponent>();
-                while (query.MoveNext(out var uid, out var stack, out var meta))
-                {
-                    if (meta.EntityPrototype?.ID == "SteelOre")
-                        count += stacks.GetCount((uid, stack));
-                }
+            int CashCount() => em.EntityQuery<MetaDataComponent>().Count(meta => meta.EntityPrototype?.ID == "SpaceCash5000");
 
-                return count;
-            }
-
-            var before = IronCount();
-            Assert.That(price.Price, Is.EqualTo(3000));
+            var before = CashCount();
+            Assert.That(price.Price, Is.EqualTo(55000));
             storage.OpenStorage(crate);
             Assert.That(price.Price, Is.EqualTo(75));
             Assert.That(em.HasComponent<PirateBitrunningRewardComponent>(crate), Is.False);
-            Assert.That(IronCount() - before, Is.EqualTo(12));
+            Assert.That(CashCount() - before, Is.EqualTo(1));
             storage.CloseStorage(crate);
             storage.OpenStorage(crate);
-            Assert.That(IronCount() - before, Is.EqualTo(12));
+            Assert.That(CashCount() - before, Is.EqualTo(1));
         });
         await pair.CleanReturnAsync();
     }

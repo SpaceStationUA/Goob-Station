@@ -3,6 +3,8 @@
 using System.Linq;
 using Content.Server._Pirate.Bitrunning;
 using Content.Server.Mind;
+using Content.Server.Polymorph.Systems;
+using Content.Shared.Polymorph;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Buckle;
@@ -64,6 +66,22 @@ public sealed class BitrunningTest
             virtualMap = em.GetComponent<TransformComponent>(avatar).MapUid!.Value;
             Assert.That(virtualMap, Is.Not.EqualTo(map.MapUid));
 
+            if (domainId == "gondola_asteroid")
+            {
+                var gondola = server.System<PolymorphSystem>().PolymorphEntity(avatar, new PolymorphConfiguration
+                {
+                    Entity = "PirateGondola",
+                    Forced = true,
+                    Duration = 120,
+                    RevertOnDelete = true,
+                    Inventory = PolymorphInventoryChange.Drop,
+                });
+                Assert.That(gondola, Is.Not.Null);
+                avatar = gondola!.Value;
+                Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+                Assert.That(minds.GetMind(user), Is.EqualTo(mind));
+            }
+
             var crate = em.EntityQuery<PirateBitrunningCrateComponent>().Single().Owner;
             var goal = em.EntityQuery<PirateBitrunningDeliveryPointComponent>().First().Owner;
             transform.SetCoordinates(crate, em.GetComponent<TransformComponent>(goal).Coordinates);
@@ -76,7 +94,7 @@ public sealed class BitrunningTest
             Assert.That(state.Completed, Is.True);
             Assert.That(state.Stars, Is.EqualTo(domain.Reward));
             var reward = em.EntityQuery<PirateBitrunningRewardComponent>().Single().Owner;
-            Assert.That(em.GetComponent<MetaDataComponent>(reward).EntityPrototype?.ID, Is.EqualTo(domain.RewardCrate.Id));
+            Assert.That(em.GetComponent<MetaDataComponent>(reward).EntityPrototype?.ID, Is.EqualTo(deleteAvatar ? "PirateLootCrateDecryptedTier4" : "PirateLootCrateDecryptedGondola"));
             Assert.That(em.GetComponent<TransformComponent>(reward).MapUid, Is.EqualTo(map.MapUid));
             Assert.That(running.EnsureMap(console, domain), Is.False);
 

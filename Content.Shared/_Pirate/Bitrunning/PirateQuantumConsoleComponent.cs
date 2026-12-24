@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Robust.Shared.GameStates;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Pirate.Bitrunning;
@@ -40,15 +39,21 @@ public sealed record PirateQuantumConsoleDomainState(
     string Desc,
     int Difficulty,
     int Cost,
-    int Reward,
-    EntProtoId RewardCrate)
+    int Reward)
 {
     public static readonly IReadOnlyList<PirateQuantumConsoleDomainState> Domains = new PirateQuantumConsoleDomainState[]
     {
-        new("gondola_asteroid", "pirate-quantum-domain-gondola", "pirate-quantum-domain-gondola-desc",
-            0, 0, 1, "PirateLootCrateDecrypted"),
-        new("xeno_nest", "pirate-quantum-domain-xeno", "pirate-quantum-domain-xeno-desc",
-            1, 1, 3, "PirateLootCrateDecryptedXeno"),
+        new("gondola_asteroid", "pirate-quantum-domain-gondola", "pirate-quantum-domain-gondola-desc", 0, 0, 1),
+        new("beach_bar", "pirate-quantum-domain-beach", "pirate-quantum-domain-beach-desc", 0, 0, 1),
+        new("breeze_bay", "pirate-quantum-domain-breeze", "pirate-quantum-domain-breeze-desc", 0, 0, 3),
+        new("grasslands_hunt", "pirate-quantum-domain-grasslands", "pirate-quantum-domain-grasslands-desc", 0, 0, 1),
+        new("vaporwave", "pirate-quantum-domain-vapor", "pirate-quantum-domain-vapor-desc", 0, 20, 6),
+        new("clown_planet", "pirate-quantum-domain-clown", "pirate-quantum-domain-clown-desc", 1, 1, 3),
+        new("heretic_hunt", "pirate-quantum-domain-heretic", "pirate-quantum-domain-heretic-desc", 1, 1, 3),
+        new("meta_central", "pirate-quantum-domain-meta", "pirate-quantum-domain-meta-desc", 1, 1, 3),
+        new("pipedream", "pirate-quantum-domain-pipes", "pirate-quantum-domain-pipes-desc", 1, 1, 3),
+        new("stairs_and_cliffs", "pirate-quantum-domain-glacier", "pirate-quantum-domain-glacier-desc", 1, 1, 4),
+        new("xeno_nest", "pirate-quantum-domain-xeno", "pirate-quantum-domain-xeno-desc", 1, 1, 3),
     };
 
     public int RequiredStars => Difficulty switch

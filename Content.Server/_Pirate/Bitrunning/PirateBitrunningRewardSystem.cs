@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 using Content.Server.Cargo.Components;
-using Content.Shared.Stacks;
+using Content.Shared.EntityTable;
+using Content.Shared.EntityTable.EntitySelectors;
 using Content.Shared.Storage.Components;
-using Robust.Shared.Prototypes;
 
 namespace Content.Server._Pirate.Bitrunning;
 
@@ -11,16 +13,13 @@ namespace Content.Server._Pirate.Bitrunning;
 public sealed partial class PirateBitrunningRewardComponent : Component
 {
     [DataField(required: true)]
-    public Dictionary<EntProtoId, int> Ore = new();
-
-    [DataField]
-    public EntProtoId? Bonus;
+    public EntityTableSelector Loot = default!;
 }
 
 public sealed class PirateBitrunningRewardSystem : EntitySystem
 {
     [Dependency] private readonly MetaDataSystem _metaData = default!;
-    [Dependency] private readonly SharedStackSystem _stacks = default!;
+    [Dependency] private readonly EntityTableSystem _tables = default!;
 
     public override void Initialize()
     {
@@ -37,10 +36,7 @@ public sealed class PirateBitrunningRewardSystem : EntitySystem
             price.Price = 75;
 
         var coords = Transform(ent).Coordinates;
-        foreach (var (prototype, count) in ent.Comp.Ore)
-            _stacks.SetCount((Spawn(prototype, coords), null), count);
-
-        if (ent.Comp.Bonus is { } bonus)
-            Spawn(bonus, coords);
+        foreach (var prototype in _tables.GetSpawns(ent.Comp.Loot))
+            Spawn(prototype, coords);
     }
 }

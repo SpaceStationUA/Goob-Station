@@ -347,8 +347,8 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         var textColor = Color.White;
         var unlocked = _state != null && _state.Stars >= domain.RequiredStars;
         var randomized = _state?.Randomized == true;
-        var obscured = !unlocked || randomized;
         var current = _state?.ActiveDomain == domain.Id;
+        var obscured = !current && (!unlocked || randomized);
         var expanded = _expandedDomainId == domain.Id;
 
         var wrapper = new BoxContainer
