@@ -15,3 +15,32 @@
     back:
       - WeaponProtoKineticAccelerator
       - MedkitFilled
+
+- type: startingGear
+  parent: PirateBitrunnerAvatarGear
+  id: PirateBitrunnerClownGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitClown
+    shoes: ClothingShoesClown
+    head: ClothingHeadHatCircusClown
+    mask: ClothingMaskClown
+    back: ClothingBackpackClown
+    pocket1: BikeHorn
+
+- type: startingGear
+  parent: PirateBitrunnerAvatarGear
+  id: PirateBitrunnerSecurityGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitSec
+    shoes: ClothingShoesBootsJack
+    outerClothing: ClothingOuterArmorBasic
+    back: ClothingBackpackSecurity
+
+- type: startingGear
+  parent: PirateBitrunnerAvatarGear
+  id: PirateBitrunnerIceClimberGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorGrey
+    shoes: ClothingShoesBootsWinter
+    head: ClothingHeadHatUshanka
+    back: ClothingBackpackDuffel

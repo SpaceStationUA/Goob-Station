@@ -39,7 +39,8 @@ public sealed record PirateQuantumConsoleDomainState(
     string Desc,
     int Difficulty,
     int Cost,
-    int Reward)
+    int Reward,
+    string Gear = "PirateBitrunnerAvatarGear")
 {
     public static readonly IReadOnlyList<PirateQuantumConsoleDomainState> Domains = new PirateQuantumConsoleDomainState[]
     {
@@ -48,11 +49,11 @@ public sealed record PirateQuantumConsoleDomainState(
         new("breeze_bay", "pirate-quantum-domain-breeze", "pirate-quantum-domain-breeze-desc", 0, 0, 3),
         new("grasslands_hunt", "pirate-quantum-domain-grasslands", "pirate-quantum-domain-grasslands-desc", 0, 0, 1),
         new("vaporwave", "pirate-quantum-domain-vapor", "pirate-quantum-domain-vapor-desc", 0, 20, 6),
-        new("clown_planet", "pirate-quantum-domain-clown", "pirate-quantum-domain-clown-desc", 1, 1, 3),
+        new("clown_planet", "pirate-quantum-domain-clown", "pirate-quantum-domain-clown-desc", 1, 1, 3, "PirateBitrunnerClownGear"),
         new("heretic_hunt", "pirate-quantum-domain-heretic", "pirate-quantum-domain-heretic-desc", 1, 1, 3),
-        new("meta_central", "pirate-quantum-domain-meta", "pirate-quantum-domain-meta-desc", 1, 1, 3),
+        new("meta_central", "pirate-quantum-domain-meta", "pirate-quantum-domain-meta-desc", 1, 1, 3, "PirateBitrunnerSecurityGear"),
         new("pipedream", "pirate-quantum-domain-pipes", "pirate-quantum-domain-pipes-desc", 1, 1, 3),
-        new("stairs_and_cliffs", "pirate-quantum-domain-glacier", "pirate-quantum-domain-glacier-desc", 1, 1, 4),
+        new("stairs_and_cliffs", "pirate-quantum-domain-glacier", "pirate-quantum-domain-glacier-desc", 1, 1, 4, "PirateBitrunnerIceClimberGear"),
         new("xeno_nest", "pirate-quantum-domain-xeno", "pirate-quantum-domain-xeno-desc", 1, 1, 3),
     };
 

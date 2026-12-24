@@ -3,7 +3,7 @@ meta:
   format: 7
   category: Grid
   engineVersion: 262.0.0
-  entityCount: 1032
+  entityCount: 1065
 maps: []
 grids: [1]
 orphans: [1]
@@ -1984,6 +1984,78 @@ entities:
     - type: Transform
       pos: 14.5,10.5
       parent: 1
+- proto: FloorLavaEntity
+  entities:
+  - uid: 1052
+    components:
+    - type: Transform
+      pos: 13.5,14.5
+      parent: 1
+  - uid: 1053
+    components:
+    - type: Transform
+      pos: 14.5,14.5
+      parent: 1
+  - uid: 1054
+    components:
+    - type: Transform
+      pos: 17.5,14.5
+      parent: 1
+  - uid: 1055
+    components:
+    - type: Transform
+      pos: 18.5,14.5
+      parent: 1
+  - uid: 1056
+    components:
+    - type: Transform
+      pos: 19.5,14.5
+      parent: 1
+  - uid: 1057
+    components:
+    - type: Transform
+      pos: 11.5,12.5
+      parent: 1
+  - uid: 1058
+    components:
+    - type: Transform
+      pos: 12.5,12.5
+      parent: 1
+  - uid: 1059
+    components:
+    - type: Transform
+      pos: 13.5,12.5
+      parent: 1
+  - uid: 1060
+    components:
+    - type: Transform
+      pos: 14.5,12.5
+      parent: 1
+  - uid: 1061
+    components:
+    - type: Transform
+      pos: 17.5,12.5
+      parent: 1
+  - uid: 1062
+    components:
+    - type: Transform
+      pos: 18.5,12.5
+      parent: 1
+  - uid: 1063
+    components:
+    - type: Transform
+      pos: 19.5,12.5
+      parent: 1
+  - uid: 1064
+    components:
+    - type: Transform
+      pos: 20.5,12.5
+      parent: 1
+  - uid: 1065
+    components:
+    - type: Transform
+      pos: 21.5,12.5
+      parent: 1
 - proto: MobClownGoblin
   entities:
   - uid: 352
@@ -2258,6 +2330,103 @@ entities:
     components:
     - type: Transform
       pos: 17.5,21.5
+      parent: 1
+- proto: TrashBananaPeel
+  entities:
+  - uid: 1033
+    components:
+    - type: Transform
+      pos: 17.5,35.5
+      parent: 1
+  - uid: 1034
+    components:
+    - type: Transform
+      pos: 10.5,33.5
+      parent: 1
+  - uid: 1035
+    components:
+    - type: Transform
+      pos: 20.5,33.5
+      parent: 1
+  - uid: 1036
+    components:
+    - type: Transform
+      pos: 18.5,31.5
+      parent: 1
+  - uid: 1037
+    components:
+    - type: Transform
+      pos: 14.5,29.5
+      parent: 1
+  - uid: 1038
+    components:
+    - type: Transform
+      pos: 16.5,27.5
+      parent: 1
+  - uid: 1039
+    components:
+    - type: Transform
+      pos: 15.5,26.5
+      parent: 1
+  - uid: 1040
+    components:
+    - type: Transform
+      pos: 10.5,24.5
+      parent: 1
+  - uid: 1041
+    components:
+    - type: Transform
+      pos: 21.5,24.5
+      parent: 1
+  - uid: 1042
+    components:
+    - type: Transform
+      pos: 17.5,18.5
+      parent: 1
+  - uid: 1043
+    components:
+    - type: Transform
+      pos: 11.5,17.5
+      parent: 1
+  - uid: 1044
+    components:
+    - type: Transform
+      pos: 14.5,17.5
+      parent: 1
+  - uid: 1045
+    components:
+    - type: Transform
+      pos: 18.5,17.5
+      parent: 1
+  - uid: 1046
+    components:
+    - type: Transform
+      pos: 16.5,16.5
+      parent: 1
+  - uid: 1047
+    components:
+    - type: Transform
+      pos: 20.5,16.5
+      parent: 1
+  - uid: 1048
+    components:
+    - type: Transform
+      pos: 14.5,15.5
+      parent: 1
+  - uid: 1049
+    components:
+    - type: Transform
+      pos: 18.5,15.5
+      parent: 1
+  - uid: 1050
+    components:
+    - type: Transform
+      pos: 15.5,13.5
+      parent: 1
+  - uid: 1051
+    components:
+    - type: Transform
+      pos: 17.5,13.5
       parent: 1
 - proto: WallPlastitaniumIndestructible
   entities:

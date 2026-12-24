@@ -79,6 +79,7 @@ public sealed partial class PirateBitrunningSystem
         light.AmbientLightColor = Color.FromSrgb(Color.FromHex("#92A6B8"));
         Dirty(map.Value.Owner, light);
 
+        _objectives.InitializeDomain(domain.Id, grid.Value.Owner, _crates[0]);
         ActiveConsole = console;
         _domain = domain;
         _idleDeadline = _timing.CurTime + IdleTimeout;
@@ -351,7 +352,7 @@ public sealed partial class PirateBitrunningSystem
     private void HandleDelivery(EntityUid console, EntityUid crate)
     {
         if (_domain == null || !TryComp<PirateQuantumConsoleComponent>(console, out var comp) ||
-            comp.ActiveDomain != _domain.Id || comp.Completed ||
+            comp.ActiveDomain != _domain.Id || comp.Completed || !_objectives.CanDeliver(crate) ||
             !TryComp<PirateBitrunningCrateComponent>(crate, out var cache))
             return;
 
@@ -383,7 +384,9 @@ public sealed partial class PirateBitrunningSystem
             output = forge;
         }
 
-        Spawn(cache.DecryptedCrate, Transform(output).Coordinates);
+        var reward = Spawn(cache.DecryptedCrate, Transform(output).Coordinates);
+        if (TryComp<PirateBitrunningRewardComponent>(reward, out var payout))
+            payout.Domain = _domain.Id;
         if (output != console)
             FlickerByteforge(output);
 

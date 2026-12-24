@@ -3,7 +3,7 @@ meta:
   format: 7
   category: Grid
   engineVersion: 262.0.0
-  entityCount: 156
+  entityCount: 164
 maps: []
 grids: [1]
 orphans: [1]
@@ -150,6 +150,50 @@ entities:
     components:
     - type: Transform
       pos: 14.5,14.5
+      parent: 1
+- proto: FishingRod
+  entities:
+  - uid: 157
+    components:
+    - type: Transform
+      pos: 7.5,17.5
+      parent: 1
+  - uid: 158
+    components:
+    - type: Transform
+      pos: 7.5,16.5
+      parent: 1
+  - uid: 159
+    components:
+    - type: Transform
+      pos: 7.5,15.5
+      parent: 1
+  - uid: 160
+    components:
+    - type: Transform
+      pos: 17.5,11.5
+      parent: 1
+- proto: FishingSpotWater
+  entities:
+  - uid: 161
+    components:
+    - type: Transform
+      pos: 5.5,9.5
+      parent: 1
+  - uid: 162
+    components:
+    - type: Transform
+      pos: 11.5,9.5
+      parent: 1
+  - uid: 163
+    components:
+    - type: Transform
+      pos: 21.5,9.5
+      parent: 1
+  - uid: 164
+    components:
+    - type: Transform
+      pos: 14.5,8.5
       parent: 1
 - proto: FloraBigBush01
   entities:

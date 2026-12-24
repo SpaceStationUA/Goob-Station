@@ -24,6 +24,7 @@ using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Flash;
 using Content.Shared.GameTicking;
+using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
@@ -51,6 +52,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly MindSystem _mind = default!;
+    [Dependency] private readonly PirateBitrunnerProfileSystem _profiles = default!;
+    [Dependency] private readonly PirateBitrunningObjectiveSystem _objectives = default!;
     [Dependency] private readonly StationSpawningSystem _stationSpawning = default!;
     [Dependency] private readonly IPlayerManager _playerManager = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
@@ -151,7 +154,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
 
         var user = args.Buckle.Owner;
         string? error = null;
-        if (!ent.Comp.IsOpen || ent.Comp.Occupant != null || args.User != user ||
+        if (!ent.Comp.IsOpen || ent.Comp.Occupant != null || args.User != user || !HasComp<HumanoidAppearanceComponent>(user) ||
             !_mobState.IsAlive(user) || HasComp<PirateBitrunningSessionComponent>(user) ||
             !_playerManager.TryGetSessionByEntity(user, out _) ||
             !_mind.TryGetMind(user, out _, out var mind) || mind.IsVisitingEntity)
@@ -243,7 +246,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             !_mind.TryGetMind(user, out var mindId, out var mind) || mind.UserId != player.UserId ||
             mind.OwnedEntity != user || mind.IsVisitingEntity ||
             !this.IsPowered(ent.Owner, EntityManager) || !CanEnter(ent.Owner) ||
-            ActiveConsole is not { } console || !TryGetSpawn(out var spawn))
+            _domain == null || ActiveConsole is not { } console || !TryGetSpawn(out var spawn))
         {
             OpenPod(ent);
             return;
@@ -251,7 +254,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
 
         args.Handled = true;
         var avatar = _stationSpawning.SpawnPlayerMob(spawn, null, null, null);
-        _stationSpawning.EquipStartingGear(avatar, "PirateBitrunnerAvatarGear");
+        _profiles.ApplyAppearance(user, avatar);
+        _stationSpawning.EquipStartingGear(avatar, _domain.Gear);
         _disks.LoadAvatarGear(user, avatar);
 
         var bitSession = EnsureComp<PirateBitrunningSessionComponent>(user);
@@ -274,6 +278,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (TryComp<FlammableComponent>(user, out var flammable))
             _flammable.Extinguish(user, flammable);
 
+        _objectives.ShowObjective(avatar);
         ApplyStaticVision(avatar, ent.Comp.EnterStaticVisionTime);
         ApplyTemporaryBlindness(avatar, ent.Comp.EnterBlindTime);
         ApplyScreenEffect(avatar, ent.Comp.EnterScreenEffectTime, returning: false);

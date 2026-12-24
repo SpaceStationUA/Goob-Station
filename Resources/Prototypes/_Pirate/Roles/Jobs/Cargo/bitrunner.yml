@@ -38,6 +38,7 @@
   equipment:
     ears: ClothingHeadsetCargo
     pocket1: AppraisalTool
+    pocket2: PirateBitrunnerProfileDisk
 
 - type: chameleonOutfit
   id: BitrunnerChameleonOutfit

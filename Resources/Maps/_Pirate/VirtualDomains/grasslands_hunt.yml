@@ -5004,7 +5004,7 @@ entities:
     - type: Transform
       pos: 21.5,8.5
       parent: 1
-- proto: MobReindeerBuck
+- proto: PirateBitrunningReindeerBuck
   entities:
   - uid: 876
     components:
@@ -5026,7 +5026,7 @@ entities:
     - type: Transform
       pos: 52.5,16.5
       parent: 1
-- proto: MobReindeerDoe
+- proto: PirateBitrunningReindeerDoe
   entities:
   - uid: 880
     components:

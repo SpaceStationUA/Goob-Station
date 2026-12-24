@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  id: PirateBitrunningCacheMarker
+  name: cache projection
+  description: The encrypted cache will appear here when the objective is complete.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    state: crate
+    color: "#76E5FF80"
+
+- type: entity
+  id: PirateBitrunningRitual
+  name: sacrificial rune
+  description: Drag dead crew members here to complete the ritual.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _Goobstation/Heretic/ritual_rune.rsi
+    state: icon
+
+- type: entity
+  parent: MobReindeerBuck
+  id: PirateBitrunningReindeerBuck
+  components:
+  - type: PirateBitrunningHuntTarget
+
+- type: entity
+  parent: MobReindeerDoe
+  id: PirateBitrunningReindeerDoe
+  components:
+  - type: PirateBitrunningHuntTarget
+
+- type: entity
+  parent: MobSyndicateFootsoldier
+  id: PirateBitrunningCrew
+  name: virtual crew member
+  description: Worth one point in the ritual.
+  components:
+  - type: PirateBitrunningHuntTarget
+    ritualValue: 1
+  - type: Loadout
+    prototypes: [ PirateBitrunningCrewGear ]
+
+- type: entity
+  parent: PirateBitrunningCrew
+  id: PirateBitrunningGuard
+  name: virtual security officer
+  description: Worth two points in the ritual.
+  components:
+  - type: PirateBitrunningHuntTarget
+    ritualValue: 2
+  - type: Loadout
+    prototypes: [ PirateBitrunningGuardGear ]
+
+- type: entity
+  parent: PirateBitrunningCrew
+  id: PirateBitrunningOfficer
+  name: virtual head of staff
+  description: Worth three points in the ritual.
+  components:
+  - type: PirateBitrunningHuntTarget
+    ritualValue: 3
+  - type: Loadout
+    prototypes: [ PirateBitrunningOfficerGear ]
+
+- type: startingGear
+  id: PirateBitrunningCrewGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorGrey
+    shoes: ClothingShoesColorBlack
+  inhand:
+  - ToolboxMechanical
+
+- type: startingGear
+  id: PirateBitrunningGuardGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitSec
+    shoes: ClothingShoesColorBlack
+    outerClothing: ClothingOuterArmorBasic
+  inhand:
+  - CombatKnife
+
+- type: startingGear
+  id: PirateBitrunningOfficerGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCaptain
+    shoes: ClothingShoesColorBlack
+  inhand:
+  - WeaponLaserGun
