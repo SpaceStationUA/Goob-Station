@@ -658,7 +658,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (duration <= TimeSpan.Zero)
             return;
 
-        _status.TryAddStatusEffect(uid, "StatusEffectBlurryVision", out _, duration);
+        _status.TryUpdateStatusEffectDuration(uid, "StatusEffectBlurryVision", duration);
     }
 
     private void ApplyTemporaryBlindness(EntityUid uid, TimeSpan duration)
@@ -666,7 +666,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (duration <= TimeSpan.Zero)
             return;
 
-        _status.TryAddStatusEffect(uid, "StatusEffectBlindness", out _, duration);
+        _status.TryUpdateStatusEffectDuration(uid, "StatusEffectBlindness", duration);
     }
 
     private void ApplyScreenEffect(EntityUid uid, TimeSpan duration, bool returning)
