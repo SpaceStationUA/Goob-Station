@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using System.Numerics;
 using Content.Server._Pirate.Bitrunning;
 using Content.Server.Mind;
 using Content.Server.Polymorph.Systems;
@@ -8,7 +9,11 @@ using Content.Shared.Polymorph;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Buckle;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Power;
+using Robust.Shared.EntitySerialization;
+using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.Utility;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
@@ -16,6 +21,30 @@ namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 [TestFixture]
 public sealed class BitrunningTest
 {
+    [Test]
+    public async Task AllDomainsHaveAnEntranceExitAndObjective()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var em = pair.Server.EntMan;
+        var loader = pair.Server.System<MapLoaderSystem>();
+        foreach (var domain in PirateQuantumConsoleDomainState.Domains)
+        {
+            await pair.Server.WaitAssertion(() =>
+            {
+                Assert.That(loader.TryLoadGrid(new ResPath($"/Maps/_Pirate/VirtualDomains/{domain.Id}.yml"),
+                    out var map, out var grid, new DeserializationOptions { InitializeMaps = true }), Is.True, domain.Id);
+
+                bool OnGrid(EntityUid uid) => em.GetComponent<TransformComponent>(uid).GridUid == grid!.Value.Owner;
+                Assert.That(em.EntityQuery<PirateBitrunningSpawnMarkerComponent>().Any(c => OnGrid(c.Owner)), Is.True, domain.Id);
+                Assert.That(em.EntityQuery<PirateBitrunningExitMarkerComponent>().Any(c => OnGrid(c.Owner)), Is.True, domain.Id);
+                Assert.That(em.EntityQuery<PirateBitrunningDeliveryPointComponent>().Any(c => OnGrid(c.Owner)), Is.True, domain.Id);
+                Assert.That(em.EntityQuery<PirateBitrunningCrateComponent>().Count(c => OnGrid(c.Owner)), Is.EqualTo(1), domain.Id);
+                em.DeleteEntity(map!.Value.Owner);
+            });
+        }
+        await pair.CleanReturnAsync();
+    }
+
     [TestCase("gondola_asteroid", false)]
     [TestCase("xeno_nest", true)]
     public async Task OneRewardAndReturnToBody(string domainId, bool deleteAvatar)
@@ -84,7 +113,13 @@ public sealed class BitrunningTest
 
             var crate = em.EntityQuery<PirateBitrunningCrateComponent>().Single().Owner;
             var goal = em.EntityQuery<PirateBitrunningDeliveryPointComponent>().First().Owner;
-            transform.SetCoordinates(crate, em.GetComponent<TransformComponent>(goal).Coordinates);
+            var destination = em.GetComponent<TransformComponent>(goal).Coordinates;
+            transform.SetCoordinates(crate, destination);
+            if (domainId == "gondola_asteroid")
+            {
+                transform.SetCoordinates(avatar, destination.Offset(Vector2.UnitY));
+                Assert.That(server.System<PullingSystem>().TryStartPull(avatar, crate), Is.True);
+            }
         });
         await pair.RunTicksSync(12);
 

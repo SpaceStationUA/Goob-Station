@@ -8,7 +8,7 @@ using Content.Server.Polymorph.Systems;
 using Content.Server.Popups;
 using Content.Shared._Pirate.EntityEffects.Effects;
 using Content.Shared.EntityEffects;
-using Content.Shared.Mobs.Components;
+using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Polymorph;
 using Content.Shared.Popups;
@@ -24,6 +24,7 @@ public sealed class PirateGondolaMutationSystem : EntitySystem
     [Dependency] private readonly PolymorphSystem _polymorph = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
 
+    private TimeSpan _nextUpdate;
     private const string GondolaMobProto = "PirateGondola";
 
     private static readonly string[] StageLocKeys =
@@ -36,12 +37,12 @@ public sealed class PirateGondolaMutationSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<MobStateComponent, EntityEffectEvent<PirateGondolaMutation>>(OnMutationEffect);
+        SubscribeLocalEvent<PirateBitrunningAvatarComponent, EntityEffectEvent<PirateGondolaMutation>>(OnMutationEffect);
     }
 
-    private void OnMutationEffect(Entity<MobStateComponent> ent, ref EntityEffectEvent<PirateGondolaMutation> args)
+    private void OnMutationEffect(Entity<PirateBitrunningAvatarComponent> ent, ref EntityEffectEvent<PirateGondolaMutation> args)
     {
-        if (!_mobState.IsAlive(ent.Owner, ent.Comp) || !_mind.TryGetMind(ent.Owner, out _, out _))
+        if (!_mobState.IsAlive(ent.Owner) || !_mind.TryGetMind(ent.Owner, out _, out _))
             return;
 
         if (HasComp<PirateGondolaMutationComponent>(ent.Owner) || HasComp<PolymorphedEntityComponent>(ent.Owner))
@@ -59,6 +60,10 @@ public sealed class PirateGondolaMutationSystem : EntitySystem
         base.Update(frameTime);
 
         var curTime = _timing.CurTime;
+        if (curTime < _nextUpdate)
+            return;
+
+        _nextUpdate = curTime + TimeSpan.FromMilliseconds(250);
         var query = EntityQueryEnumerator<PirateGondolaMutationComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {

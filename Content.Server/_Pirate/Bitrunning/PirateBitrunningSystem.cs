@@ -23,6 +23,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Flash;
+using Content.Shared.GameTicking;
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
@@ -104,7 +105,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         SubscribeLocalEvent<PirateNetpodComponent, InteractUsingEvent>(OnNetpodInteractUsing);
         SubscribeLocalEvent<PirateNetpodComponent, PowerChangedEvent>(OnNetpodPowerChanged);
         SubscribeLocalEvent<PirateBitrunningExitMarkerComponent, PirateBitrunnerExitDoAfterEvent>(OnExitDoAfter);
-        SubscribeLocalEvent<PirateBitrunningSessionComponent, EntityTerminatingEvent>(OnBodyDeleted, before: [typeof(MindSystem)]);
+        SubscribeLocalEvent<PirateBitrunningSessionComponent, EntityTerminatingEvent>(OnBodyDeleted,
+            before: [typeof(MindSystem)], after: [typeof(PolymorphSystem)]);
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, EntityTerminatingEvent>(OnAvatarDeleted,
             before: [typeof(MindSystem)], after: [typeof(PolymorphSystem)]);
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, PolymorphedEvent>(OnAvatarPolymorphed);

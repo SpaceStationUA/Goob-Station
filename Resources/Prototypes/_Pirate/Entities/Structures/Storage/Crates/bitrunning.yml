@@ -114,11 +114,11 @@
     price: 10000
   - type: PirateBitrunningReward
     loot: !type:AllSelector
-        children:
-        - id: SteelOre
-        - id: SpaceQuartz
-        - id: Coal
-        - id: SpaceCash500
+      children:
+      - id: SteelOre
+      - id: SpaceQuartz
+      - id: Coal
+      - id: SpaceCash500
 
 - type: entity
   parent: PirateLootCrateDecryptedBase
@@ -129,13 +129,13 @@
     price: 20000
   - type: PirateBitrunningReward
     loot: !type:AllSelector
-        children:
-        - id: SteelOre
-        - id: SpaceQuartz
-        - id: Coal
-        - id: SilverOre
-        - id: GoldOre
-        - id: SpaceCash1000
+      children:
+      - id: SteelOre
+      - id: SpaceQuartz
+      - id: Coal
+      - id: SilverOre
+      - id: GoldOre
+      - id: SpaceCash1000
 
 - type: entity
   parent: PirateLootCrateDecryptedBase
@@ -146,18 +146,18 @@
     price: 35000
   - type: PirateBitrunningReward
     loot: !type:AllSelector
-        children:
-        - id: SteelOre
-          amount: 2
-        - id: SpaceQuartz
-          amount: 2
-        - id: Coal
-          amount: 2
-        - id: SilverOre
-          amount: 2
-        - id: GoldOre
-        - id: PlasmaOre
-        - id: SpaceCash2500
+      children:
+      - id: SteelOre
+        amount: 2
+      - id: SpaceQuartz
+        amount: 2
+      - id: Coal
+        amount: 2
+      - id: SilverOre
+        amount: 2
+      - id: GoldOre
+      - id: PlasmaOre
+      - id: SpaceCash2500
 
 - type: entity
   parent: PirateLootCrateDecryptedBase
@@ -168,19 +168,19 @@
     price: 55000
   - type: PirateBitrunningReward
     loot: !type:AllSelector
-        children:
-        - id: SteelOre
-          amount: 2
-        - id: SpaceQuartz
-          amount: 2
-        - id: SilverOre
-          amount: 2
-        - id: GoldOre
-          amount: 2
-        - id: PlasmaOre
-        - id: UraniumOre
-        - id: DiamondOre
-        - id: SpaceCash5000
+      children:
+      - id: SteelOre
+        amount: 2
+      - id: SpaceQuartz
+        amount: 2
+      - id: SilverOre
+        amount: 2
+      - id: GoldOre
+        amount: 2
+      - id: PlasmaOre
+      - id: UraniumOre
+      - id: DiamondOre
+      - id: SpaceCash5000
 
 - type: entity
   parent: PirateLootCrateDecryptedBase
@@ -191,21 +191,21 @@
     price: 80000
   - type: PirateBitrunningReward
     loot: !type:AllSelector
-        children:
-        - id: SteelOre
-          amount: 3
-        - id: SpaceQuartz
-          amount: 3
-        - id: GoldOre
-          amount: 2
-        - id: PlasmaOre
-          amount: 2
-        - id: UraniumOre
-          amount: 2
-        - id: DiamondOre
-          amount: 2
-        - id: BananiumOre
-        - id: SpaceCash10000
+      children:
+      - id: SteelOre
+        amount: 3
+      - id: SpaceQuartz
+        amount: 3
+      - id: GoldOre
+        amount: 2
+      - id: PlasmaOre
+        amount: 2
+      - id: UraniumOre
+        amount: 2
+      - id: DiamondOre
+        amount: 2
+      - id: BananiumOre
+      - id: SpaceCash10000
 
 - type: entity
   parent: PirateLootCrateDecryptedTier1

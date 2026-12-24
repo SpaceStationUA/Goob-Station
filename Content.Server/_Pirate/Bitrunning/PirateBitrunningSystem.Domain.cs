@@ -9,6 +9,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.GameTicking;
 using Content.Shared.Gravity;
 using Content.Shared.Mind;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.EntitySerialization;
@@ -352,6 +353,12 @@ public sealed partial class PirateBitrunningSystem
         if (_domain == null || !TryComp<PirateQuantumConsoleComponent>(console, out var comp) ||
             comp.ActiveDomain != _domain.Id || comp.Completed ||
             !TryComp<PirateBitrunningCrateComponent>(crate, out var cache))
+            return;
+
+        // Pushing the cache with another object must not bypass the gondola puzzle.
+        if (HasComp<PirateGondolaCrateComponent>(crate) &&
+            (!TryComp<PullableComponent>(crate, out var pullable) ||
+             pullable.Puller is not { } puller || !HasComp<PirateBitrunningAvatarComponent>(puller)))
             return;
 
         _completed = comp.Completed = true;
