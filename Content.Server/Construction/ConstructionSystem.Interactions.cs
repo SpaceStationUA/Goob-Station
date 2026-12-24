@@ -73,7 +73,8 @@ namespace Content.Server.Construction
                 var result = HandleEdge(uid, ev, edge, validation, construction);
 
                 // Reset edge index to none if this failed...
-                if (!validation && result is HandleResult.False && construction.StepIndex == 0)
+                if (!validation && result is HandleResult.False && construction.StepIndex == 0 &&
+                    (ev is not ConstructionInteractDoAfterEvent done || done.Step == GetStepFromEdge(edge, 0))) // Pirate: ignore stale completions
                     construction.EdgeIndex = null;
 
                 return result;
@@ -154,6 +155,10 @@ namespace Content.Server.Construction
                 Log.Warning($"Called {nameof(HandleEdge)} on entity {ToPrettyString(uid)} but the current state is not valid for that!");
                 return HandleResult.False;
             }
+
+            // Pirate: two simultaneous actions must not complete consecutive steps using the same tool.
+            if (ev is ConstructionInteractDoAfterEvent done && done.Step != step)
+                return HandleResult.False;
 
             // We need to ensure we currently satisfy any and all edge conditions.
             if (!CheckConditions(uid, edge.Conditions))
@@ -304,7 +309,7 @@ namespace Content.Server.Construction
                     // If we still haven't completed this step's DoAfter...
                     if (doAfterState == DoAfterState.None && insertStep.DoAfter > 0)
                     {
-                        var doAfterEv = new ConstructionInteractDoAfterEvent(EntityManager, interactUsing);
+                        var doAfterEv = new ConstructionInteractDoAfterEvent(EntityManager, interactUsing, step); // Pirate
 
                         var doAfterEventArgs = new DoAfterArgs(EntityManager, interactUsing.User, step.DoAfter, doAfterEv, uid, uid, interactUsing.Used)
                         {
@@ -370,15 +375,18 @@ namespace Content.Server.Construction
 
                     user = interactUsing.User;
 
-                    // Pirate: a cancelled concurrent action may have released the edge.
-                    // A completion must still match the tool for the step we are handling.
-                    if (validation || doAfterState == DoAfterState.Completed)
+                    // If we're validating whether this event handles the step...
+                    if (validation)
                     {
-                        if (!_toolSystem.HasQuality(interactUsing.Used, toolInsertStep.Tool))
-                            return HandleResult.False;
-
-                        return validation ? HandleResult.Validated : HandleResult.True;
+                        // Then we only really need to check whether the tool entity has that quality or not.
+                        return _toolSystem.HasQuality(interactUsing.Used, toolInsertStep.Tool)
+                            ? HandleResult.Validated
+                            : HandleResult.False;
                     }
+
+                    // If we're handling an event after its DoAfter finished...
+                    if (doAfterState == DoAfterState.Completed)
+                        return  HandleResult.True;
 
                     var result  = _toolSystem.UseTool(
                         interactUsing.Used,
@@ -386,7 +394,7 @@ namespace Content.Server.Construction
                         uid,
                         TimeSpan.FromSeconds(toolInsertStep.DoAfter),
                         new [] { toolInsertStep.Tool },
-                        new ConstructionInteractDoAfterEvent(EntityManager, interactUsing),
+                        new ConstructionInteractDoAfterEvent(EntityManager, interactUsing, step), // Pirate
                         out var doAfter,
                         toolInsertStep.Fuel);
 
@@ -582,7 +590,8 @@ namespace Content.Server.Construction
                 {
                     // Pirate: a cancelled or invalidated first step must not lock out other edges.
                     // Preserve progress on later steps that may already have consumed materials.
-                    if (args is ConstructionInteractDoAfterEvent && construction.StepIndex == 0)
+                    if (args is ConstructionInteractDoAfterEvent failed && construction.StepIndex == 0 &&
+                        failed.Step == GetCurrentStep(uid, construction))
                         construction.EdgeIndex = null;
 
                     return;

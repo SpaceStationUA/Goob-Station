@@ -89,7 +89,7 @@
         amount: 5
         doAfter: 2
   - node: bomb
-    entity: GrenadeShrapnelRev
+    entity: GrenadeShrapnelImprovised
 
 - type: construction
   id: ImprovisedFragBomb

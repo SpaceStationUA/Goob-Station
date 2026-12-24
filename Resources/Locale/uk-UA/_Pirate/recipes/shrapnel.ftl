@@ -11,3 +11,5 @@ ent-FragBombShrapnel = { ent-FragBombEmpty }
     .desc = Незавершена саморобна осколкова бомба. Потрібне зварювальне пальне.
 ent-FragBombFuel = { ent-FragBombEmpty }
     .desc = Незавершена саморобна осколкова бомба. Потрібні дроти.
+ent-GrenadeShrapnelImprovised = { ent-GrenadeShrapnelRev }
+    .desc = { ent-GrenadeShrapnelRev.desc }

@@ -1,4 +1,17 @@
-# Unfinished stages of GrenadeShrapnelRev, mirroring FireBombEmpty and FireBombFuel.
+# The public recipe shares the payload but not the revolutionary designation or resale price.
+- type: entity
+  parent: GrenadeShrapnelRev
+  id: GrenadeShrapnelImprovised
+  components:
+  - type: Contraband
+    severity: Major
+  - type: StaticPrice
+    price: 0
+  - type: Construction
+    graph: ImprovisedFragBomb
+    node: bomb
+    deconstructionTarget: null
+
 - type: entity
   parent: [ DrinkColaCanEmpty, BaseMinorContraband ]
   id: FragBombEmpty

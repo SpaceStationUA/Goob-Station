@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Cargo.Systems;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Contraband;
+using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Stacks;
 
@@ -37,7 +40,13 @@ public sealed class ImprovisedFragCraftingTest : InteractionTest
         AssertPrototype("FragBombFuel");
 
         await InteractUsing(Cable, 5);
-        AssertPrototype("GrenadeShrapnelRev");
+        AssertPrototype("GrenadeShrapnelImprovised");
+        await Server.WaitPost(() =>
+        {
+            var result = SEntMan.GetEntity(Target!.Value);
+            Assert.That(SEntMan.GetComponent<ContrabandComponent>(result).Severity.Id, Is.EqualTo("Major"));
+            Assert.That(SEntMan.System<PricingSystem>().GetPrice(result), Is.Zero);
+        });
     }
 
     [Test]
@@ -81,6 +90,30 @@ public sealed class ImprovisedFragCraftingTest : InteractionTest
         await InteractUsing(Pry);
         await FindEntity("DrinkColaCanEmpty");
         await FindEntity("Igniter");
+    }
+
+    [Test]
+    public async Task SimultaneousPryingOnlyDismantlesOneStage()
+    {
+        await SpawnTarget("FragBombShrapnel");
+        await PlaceInHands(Pry);
+        var other = ToServer(await Spawn("InteractionTestMob", PlayerCoords));
+        var crowbar = ToServer(await Spawn(Pry, PlayerCoords));
+        await Server.WaitPost(() =>
+        {
+            Assert.That(HandSys.TryPickup(other, crowbar));
+            var coords = SEntMan.GetCoordinates(TargetCoords);
+            InteractSys.UserInteraction(SPlayer, coords, STarget);
+            InteractSys.UserInteraction(other, coords, STarget);
+        });
+
+        await RunTicks(5);
+        Assert.That(ActiveDoAfters, Is.Not.Empty);
+        Assert.That(SEntMan.GetComponent<DoAfterComponent>(other).DoAfters, Is.Not.Empty);
+        await AwaitDoAfters();
+
+        await FindEntity("FragBombEmpty");
+        await FindEntity(("MetalShrapnel", 5));
     }
 
     [Test]
