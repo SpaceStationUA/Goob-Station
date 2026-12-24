@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Cargo.Systems;
 using Content.Shared.Chemistry.EntitySystems;
@@ -92,10 +93,12 @@ public sealed class ImprovisedFragCraftingTest : InteractionTest
         await FindEntity("Igniter");
     }
 
-    [Test]
-    public async Task SimultaneousPryingOnlyDismantlesOneStage()
+    [TestCase("FragBombShrapnel", false)]
+    [TestCase("FragBombEmpty", false)]
+    [TestCase("FragBombEmpty", true)]
+    public async Task SimultaneousPryingOnlyDismantlesOneStage(string stage, bool cancelOther)
     {
-        await SpawnTarget("FragBombShrapnel");
+        await SpawnTarget(stage);
         await PlaceInHands(Pry);
         var other = ToServer(await Spawn("InteractionTestMob", PlayerCoords));
         var crowbar = ToServer(await Spawn(Pry, PlayerCoords));
@@ -109,8 +112,18 @@ public sealed class ImprovisedFragCraftingTest : InteractionTest
 
         await RunTicks(5);
         Assert.That(ActiveDoAfters, Is.Not.Empty);
-        Assert.That(SEntMan.GetComponent<DoAfterComponent>(other).DoAfters, Is.Not.Empty);
+        var otherActions = SEntMan.GetComponent<DoAfterComponent>(other).DoAfters;
+        Assert.That(otherActions, Has.Count.EqualTo(1));
+        if (cancelOther)
+            await Server.WaitPost(() => DoAfterSys.Cancel(other, otherActions.Keys.Single()));
         await AwaitDoAfters();
+
+        if (stage == "FragBombEmpty")
+        {
+            await FindEntity("DrinkColaCanEmpty");
+            await FindEntity("Igniter");
+            return;
+        }
 
         await FindEntity("FragBombEmpty");
         await FindEntity(("MetalShrapnel", 5));

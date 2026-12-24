@@ -120,8 +120,8 @@ namespace Content.Server.Construction
                         return result;
                     }
 
-                    // If we're not on the same edge as we were before, that means handling that edge changed the node.
-                    if (construction.Node != node.Name)
+                    // Pirate: a completed edge can delete the target or even return to the same node.
+                    if (construction.Deleted || construction.Node != node.Name || construction.StepIndex == 0)
                         return result;
 
                     // If we're still in the same node, that means we entered the edge and it's still not done.
@@ -181,7 +181,11 @@ namespace Content.Server.Construction
                 PerformActions(uid, user, edge.Completed);
 
                 if (construction.Deleted)
+                {
+                    // Pirate: other players may have finished dismantling this same target in the same tick.
+                    construction.InteractionQueue.Clear();
                     return HandleResult.True;
+                }
 
                 construction.TargetEdgeIndex = null;
                 construction.EdgeIndex = null;
