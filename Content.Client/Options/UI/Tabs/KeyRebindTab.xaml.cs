@@ -183,6 +183,8 @@ namespace Content.Client.Options.UI.Tabs
             InitToggleWalk();
             AddButton(ContentKeyFunctions.ToggleKnockdown);
             AddButton(ContentKeyFunctions.ToggleCrawlingUnder); // Pirate - togglable under-table crawling
+            AddButton(ContentKeyFunctions.PlaceUnderFurniture); // Pirate: items under furniture
+            AddButton(ContentKeyFunctions.ToggleUnderFurnitureView); // Pirate: items under furniture
 
             AddHeader("ui-options-header-camera");
             AddButton(EngineKeyFunctions.CameraRotateLeft);

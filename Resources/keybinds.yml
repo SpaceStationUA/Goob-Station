@@ -712,6 +712,17 @@ binds:
   type: State
   key: R
   mod1: Shift
+# Pirate: items under furniture - start
+- function: PlaceUnderFurniture
+  type: State
+  key: Q
+  mod1: Control
+  mod2: Shift
+- function: ToggleUnderFurnitureView
+  type: State
+  key: F
+  mod1: Alt
+# Pirate: items under furniture - end
 
 # Pirate: multiz
 - function: CEToggleShootDownZLevel
