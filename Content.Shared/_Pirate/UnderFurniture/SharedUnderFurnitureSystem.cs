@@ -27,6 +27,7 @@ namespace Content.Shared._Pirate.UnderFurniture;
 /// </summary>
 public sealed class SharedUnderFurnitureSystem : EntitySystem
 {
+    [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly FixtureSystem _fixtures = default!;
@@ -49,6 +50,7 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
         SubscribeLocalEvent<HeldItemPutDownEvent>(OnPutDown);
         SubscribeLocalEvent<UnderFurnitureComponent, MoveEvent>(OnItemMoved);
         SubscribeLocalEvent<UnderFurnitureComponent, EntGotInsertedIntoContainerMessage>(OnItemInserted);
+        SubscribeLocalEvent<UnderFurnitureComponent, ComponentShutdown>(OnItemShutdown);
         SubscribeLocalEvent<CoveringFurnitureComponent, AnchorStateChangedEvent>(OnFurnitureAnchorChanged);
         SubscribeLocalEvent<CoveringFurnitureComponent, EntityTerminatingEvent>(OnFurnitureTerminating);
     }
@@ -106,7 +108,9 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
 
     private bool TryCover(EntityUid user, EntityUid item)
     {
-        if (!TryGetFurniture(Transform(item).Coordinates, out var furniture))
+        // A normal drop inside a container keeps the item inside it, even above a table.
+        if (TerminatingOrDeleted(item) || _containers.IsEntityInContainer(item) ||
+            !TryGetFurniture(Transform(item).Coordinates, out var furniture))
             return false;
 
         var under = EnsureComp<UnderFurnitureComponent>(item);
@@ -137,8 +141,7 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
 
     private void OnPutDown(ref HeldItemPutDownEvent args)
     {
-        // Dropping a virtual item (a pull, a two-handed grip) puts nothing down.
-        if (HasComp<LookingUnderFurnitureComponent>(args.User) && !HasComp<VirtualItemComponent>(args.Item))
+        if (HasComp<LookingUnderFurnitureComponent>(args.User))
             TryCover(args.User, args.Item);
     }
 
@@ -196,12 +199,12 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
             return;
 
         if (!TryGetFurniture(args.NewPosition, out var furniture) || furniture != ent.Comp.Furniture)
-            Release(ent);
+            RemCompDeferred<UnderFurnitureComponent>(ent);
     }
 
     private void OnItemInserted(Entity<UnderFurnitureComponent> ent, ref EntGotInsertedIntoContainerMessage args)
     {
-        Release(ent);
+        RemCompDeferred<UnderFurnitureComponent>(ent);
     }
 
     private void OnFurnitureAnchorChanged(Entity<CoveringFurnitureComponent> ent, ref AnchorStateChangedEvent args)
@@ -220,17 +223,16 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
         foreach (var item in new List<EntityUid>(ent.Comp.Items))
         {
             if (TryComp<UnderFurnitureComponent>(item, out var under) && under.Furniture == ent.Owner)
-                Release((item, under));
+                RemCompDeferred<UnderFurnitureComponent>(item);
         }
 
         ent.Comp.Items.Clear();
     }
 
-    private void Release(Entity<UnderFurnitureComponent> ent)
+    // Also runs when the item itself is deleted or the client rolls back a predicted placement.
+    private void OnItemShutdown(Entity<UnderFurnitureComponent> ent, ref ComponentShutdown args)
     {
         if (TryComp<CoveringFurnitureComponent>(ent.Comp.Furniture, out var covering))
             covering.Items.Remove(ent.Owner);
-
-        RemCompDeferred<UnderFurnitureComponent>(ent);
     }
 }

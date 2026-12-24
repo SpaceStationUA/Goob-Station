@@ -96,7 +96,8 @@ public sealed class UnderFurnitureVisualsSystem : EntitySystem
 
         _lookingUnder = lookingUnder;
 
-        var items = EntityQueryEnumerator<UnderFurnitureComponent, SpriteComponent>();
+        // Detached items are paused and may re-enter PVS without a new ComponentStartup.
+        var items = AllEntityQuery<UnderFurnitureComponent, SpriteComponent>();
         while (items.MoveNext(out var uid, out _, out var sprite))
         {
             _sprite.SetDrawDepth((uid, sprite), _lookingUnder ? RevealedDepth : HiddenDepth);

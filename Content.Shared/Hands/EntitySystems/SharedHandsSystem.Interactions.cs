@@ -139,19 +139,19 @@ public abstract partial class SharedHandsSystem : EntitySystem
 
             var ent = session.AttachedEntity.Value;
 
-            if (TryGetActiveItem(ent, out var item) && TryComp<VirtualItemComponent>(item, out var virtComp))
+            if (TryComp<VirtualItemComponent>(activeItem, out var virtComp)) // Pirate: remember virtual items before TryDrop deletes them
             {
-                var userEv = new VirtualItemDropAttemptEvent(virtComp.BlockingEntity, ent, item.Value, false);
+                var userEv = new VirtualItemDropAttemptEvent(virtComp.BlockingEntity, ent, activeItem.Value, false);
                 RaiseLocalEvent(ent, userEv);
 
-                var targEv = new VirtualItemDropAttemptEvent(virtComp.BlockingEntity, ent, item.Value, false);
+                var targEv = new VirtualItemDropAttemptEvent(virtComp.BlockingEntity, ent, activeItem.Value, false);
                 RaiseLocalEvent(virtComp.BlockingEntity, targEv);
 
                 if (userEv.Cancelled || targEv.Cancelled)
                     return false;
             }
-            var activeHand = GetActiveHand(session.AttachedEntity.Value);
-            if (TryDrop(ent, activeHand!, coords)) // Supress nullable, because if active hand has something, it exists.
+            var activeHand = GetActiveHand(ent);
+            if (TryDrop(ent, activeHand!, coords) && virtComp == null)
             {
                 // Pirate: items under furniture
                 var putDown = new HeldItemPutDownEvent(ent, activeItem.Value);

@@ -116,9 +116,12 @@ public sealed class UnderFurnitureTest : InteractionTest
         await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
         await RunTicks(5);
 
+        var counter = SEntMan.System<PutDownCounterSystem>();
+        var before = counter.Count;
         await PressKey(ContentKeyFunctions.Drop);
         await RunTicks(5);
 
+        Assert.That(counter.Count, Is.EqualTo(before + 1));
         Assert.That(SEntMan.HasComponent<UnderFurnitureComponent>(ToServer(item)));
     }
 
@@ -176,10 +179,25 @@ public sealed class UnderFurnitureTest : InteractionTest
         await RunTicks(5);
         Assert.That(SEntMan.HasComponent<VirtualItemComponent>(HandSys.GetActiveItem((ToServer(Player), Hands))));
 
+        var counter = SEntMan.System<PutDownCounterSystem>();
+        var before = counter.Count;
         await PressKey(ContentKeyFunctions.Drop);
         await RunTicks(5);
 
+        Assert.That(HandSys.GetActiveItem((SPlayer, Hands)), Is.Null);
+        Assert.That(counter.Count, Is.EqualTo(before));
         Assert.That(SEntMan.HasComponent<CoveringFurnitureComponent>(ToServer(table)), Is.False);
+    }
+
+    private sealed class PutDownCounterSystem : EntitySystem
+    {
+        public int Count { get; private set; }
+
+        public override void Initialize()
+        {
+            base.Initialize();
+            SubscribeLocalEvent<HeldItemPutDownEvent>((ref HeldItemPutDownEvent _) => Count++);
+        }
     }
 
     [Test]
@@ -211,6 +229,7 @@ public sealed class UnderFurnitureTest : InteractionTest
     [Test]
     public async Task ViewAndDropWorkWithoutPrediction()
     {
+        var predict = Client.CfgMan.GetCVar(CVars.NetPredict);
         await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, false));
         try
         {
@@ -232,7 +251,7 @@ public sealed class UnderFurnitureTest : InteractionTest
         }
         finally
         {
-            await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, true));
+            await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, predict));
         }
     }
 
@@ -240,6 +259,7 @@ public sealed class UnderFurnitureTest : InteractionTest
     public async Task ItemStaysUnderAfterLeavingPvs()
     {
         var pvs = Server.CfgMan.GetCVar(CVars.NetPVS);
+        var predict = Client.CfgMan.GetCVar(CVars.NetPredict);
         await Server.WaitPost(() => Server.CfgMan.SetCVar(CVars.NetPVS, true));
         await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, false));
         try
@@ -274,10 +294,21 @@ public sealed class UnderFurnitureTest : InteractionTest
             await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, home));
             await RunTicks(60);
             Assert.That(Opacity(tableSprite), Is.LessThan(1f));
+
+            // Toggling away from the table must update the paused item's draw depth too.
+            await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, home.Offset(new Vector2(200f, 0f))));
+            await RunTicks(60);
+            Assert.That(meta.Flags.HasFlag(MetaDataFlags.Detached));
+            await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+            await RunTicks(10);
+            await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, home));
+            await RunTicks(60);
+            Assert.That(Opacity(tableSprite), Is.EqualTo(1f));
+            Assert.That(itemSprite.DrawDepth, Is.LessThan(tableSprite.DrawDepth));
         }
         finally
         {
-            await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, true));
+            await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, predict));
             await Server.WaitPost(() => Server.CfgMan.SetCVar(CVars.NetPVS, pvs));
         }
     }
@@ -363,9 +394,18 @@ public sealed class UnderFurnitureTest : InteractionTest
         {
             var pos = CEntMan.System<SharedTransformSystem>().ToMapCoordinates(CEntMan.GetCoordinates(TargetCoords));
             // The headless client cannot run the field of view check, and it is not what is tested here.
-            Client.ResolveDependency<IEyeManager>().CurrentEye.DrawFov = false;
-            if (CEntMan.System<VerbSystem>().TryGetEntityMenuEntities(pos, out var entities))
-                found = entities.Contains(ToClient(item));
+            var eye = Client.ResolveDependency<IEyeManager>().CurrentEye;
+            var drawFov = eye.DrawFov;
+            try
+            {
+                eye.DrawFov = false;
+                if (CEntMan.System<VerbSystem>().TryGetEntityMenuEntities(pos, out var entities))
+                    found = entities.Contains(ToClient(item));
+            }
+            finally
+            {
+                eye.DrawFov = drawFov;
+            }
         });
         return found;
     }
