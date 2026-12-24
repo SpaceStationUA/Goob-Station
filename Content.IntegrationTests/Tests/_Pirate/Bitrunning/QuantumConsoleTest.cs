@@ -4,7 +4,6 @@ using Content.Server._Pirate.Bitrunning;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Access.Components;
-using Content.Shared.GameTicking;
 using Content.Shared.Power;
 using Robust.Shared.GameObjects;
 
@@ -16,7 +15,8 @@ public sealed class QuantumConsoleTest
     [Test]
     public async Task DomainHasOneOwnerAndBroadcastIsReadOnly()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        // Use the real ticker so the pool resets the cooldown and synchronizes both peers between rounds.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var map = await pair.CreateTestMap();
         var server = pair.Server;
         await server.WaitAssertion(() =>
@@ -97,10 +97,7 @@ public sealed class QuantumConsoleTest
             Assert.That(ui.IsUiOpen(first, key), Is.False);
             Assert.That(ui.IsUiOpen(monitor, key), Is.False);
 
-            // The pool's dummy ticker skips RestartRound. Verify the cooldown and clear it for the next test.
             Assert.That(running.NextLoad, Is.GreaterThan(TimeSpan.Zero));
-            em.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
-            Assert.That(running.NextLoad, Is.EqualTo(TimeSpan.Zero));
         });
         await pair.CleanReturnAsync();
     }

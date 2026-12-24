@@ -13,7 +13,6 @@ using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Buckle;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Pulling.Systems;
-using Content.Shared.GameTicking;
 using Content.Shared.Power;
 using Content.Shared.Tag;
 using Robust.Shared.EntitySerialization;
@@ -59,7 +58,8 @@ public sealed class BitrunningTest
     [TestCase("xeno_nest", "ghost")]
     public async Task OneRewardAndReturnToBody(string domainId, string disconnect)
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        // Use the real ticker so the pool resets the cooldown and synchronizes both peers between rounds.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var map = await pair.CreateTestMap();
         var server = pair.Server;
         var em = server.EntMan;
@@ -222,10 +222,7 @@ public sealed class BitrunningTest
             Assert.That(running.ActiveConsole, Is.Null);
             Assert.That(em.AllEntityUids<PirateBitrunningRewardComponent>().Length, Is.EqualTo(1));
 
-            // The pool's dummy ticker skips RestartRound. Verify the cooldown and clear it for the next test.
             Assert.That(running.NextLoad, Is.GreaterThan(TimeSpan.Zero));
-            em.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
-            Assert.That(running.NextLoad, Is.EqualTo(TimeSpan.Zero));
         });
         await pair.CleanReturnAsync();
     }
