@@ -76,8 +76,8 @@ public sealed class BitrunningPointsTest
         await pair.RunSeconds(2);
         await server.WaitAssertion(() =>
         {
-            var disk = em.EntityQuery<PirateBitrunnerDiskComponent>().Single();
-            Assert.That(em.GetComponent<MetaDataComponent>(disk.Owner).EntityPrototype?.ID, Is.EqualTo("PirateBitrunnerProgramBasic"));
+            var disk = em.AllEntityUids<PirateBitrunnerDiskComponent>().Single();
+            Assert.That(em.GetComponent<MetaDataComponent>(disk).EntityPrototype?.ID, Is.EqualTo("PirateBitrunnerProgramBasic"));
         });
         await pair.CleanReturnAsync();
     }

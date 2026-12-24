@@ -19,6 +19,8 @@ using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Utility;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 
@@ -68,9 +70,11 @@ public sealed class BitrunningTest
         var domain = PirateQuantumConsoleDomainState.Domains.Single(d => d.Id == domainId);
         EntityUid user = default, avatar = default, console = default, mind = default, virtualMap = default, pod = default;
 
-        EntityUid Machine(string id)
+        EntityCoordinates Tile(int x) => new(map.Grid.Owner, x + 0.5f, 0.5f);
+
+        EntityUid Machine(string id, int x)
         {
-            var uid = em.SpawnAttachedTo(id, map.GridCoords);
+            var uid = em.SpawnAttachedTo(id, Tile(x));
             var power = em.GetComponent<ApcPowerReceiverComponent>(uid);
             power.NeedsPower = false;
             power.Powered = true;
@@ -79,17 +83,21 @@ public sealed class BitrunningTest
 
         await server.WaitAssertion(() =>
         {
-            var relay = Machine("PirateQuantumServer");
+            // A solid console or server on the same tile would push the occupant out of the pod.
+            for (var i = 1; i < 5; i++)
+                server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(i, 0), map.Tile.Tile);
+
+            var relay = Machine("PirateQuantumServer", 0);
             var online = new PowerChangedEvent(true, 1);
             em.EventBus.RaiseLocalEvent(relay, ref online);
-            console = Machine("PirateQuantumConsole");
-            pod = Machine("PirateNetpod");
+            console = Machine("PirateQuantumConsole", 1);
+            pod = Machine("PirateNetpod", 3);
             var config = em.GetComponent<PirateNetpodComponent>(pod);
             config.EnterDelay = config.ExitDelay = TimeSpan.Zero;
-            user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            user = em.SpawnAttachedTo("MobHuman", Tile(4));
             mind = minds.CreateMind(player.UserId, player.Name).Owner;
             minds.TransferTo(mind, user);
-            var pda = em.SpawnAttachedTo("PirateBitrunnerPDA", map.GridCoords);
+            var pda = em.SpawnAttachedTo("PirateBitrunnerPDA", Tile(4));
             Assert.That(server.System<InventorySystem>().TryEquip(user, pda, "id", force: true), Is.True);
             Assert.That(buckle.TryBuckle(user, user, pod, popup: false), Is.False);
             Assert.That(running.EnsureMap(console, domain), Is.True);
@@ -173,6 +181,8 @@ public sealed class BitrunningTest
         await server.WaitAssertion(() =>
         {
             var state = em.GetComponent<PirateQuantumConsoleComponent>(console);
+            Assert.That(running.ActiveConsole, Is.EqualTo(console), "The domain shut down before delivery.");
+            Assert.That(player.AttachedEntity, Is.EqualTo(avatar), "The netpod disconnected its occupant before delivery.");
             Assert.That(state.Completed, Is.True);
             Assert.That(state.Stars, Is.EqualTo(domain.Reward));
             Assert.That(em.GetComponent<PirateBitrunnerPointsComponent>(mind).Balance, Is.EqualTo(150 * domain.Reward));
