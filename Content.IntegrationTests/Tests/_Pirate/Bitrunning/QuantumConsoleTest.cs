@@ -4,6 +4,7 @@ using Content.Server._Pirate.Bitrunning;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Access.Components;
+using Content.Shared.GameTicking;
 using Content.Shared.Power;
 using Robust.Shared.GameObjects;
 
@@ -95,6 +96,11 @@ public sealed class QuantumConsoleTest
             Assert.That(running.ActiveConsole, Is.Null);
             Assert.That(ui.IsUiOpen(first, key), Is.False);
             Assert.That(ui.IsUiOpen(monitor, key), Is.False);
+
+            // The pool's dummy ticker skips RestartRound. Verify the cooldown and clear it for the next test.
+            Assert.That(running.NextLoad, Is.GreaterThan(TimeSpan.Zero));
+            em.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
+            Assert.That(running.NextLoad, Is.EqualTo(TimeSpan.Zero));
         });
         await pair.CleanReturnAsync();
     }
