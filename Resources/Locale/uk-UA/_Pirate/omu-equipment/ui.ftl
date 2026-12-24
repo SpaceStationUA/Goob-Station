@@ -1,4 +1,5 @@
 guide-entry-tackle = Силове затримання стрибком
+hos-belt-dragon-success-learned = Ви опанували драконяче кунг-фу. Пояс згорає у ваших руках.
 ui-options-function-tackle = Силове затримання стрибком
 fibers-red-and-black-woven = червоні та чорні плетені
 fibers-blue-and-black-woven = сині та чорні плетені
