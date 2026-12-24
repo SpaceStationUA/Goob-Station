@@ -112,6 +112,13 @@ cd ../..
 dotnet run -c Release --no-build --project Content.Benchmarks -- \
   --native-plan-test tools/native/pvs-core/fixtures/box-2p/planner-0.pack \
   tools/native/pvs-core/libpvs_core.dylib
+
+# Фокусні тести direct ABI 2: batch/per-session parity, expand/override/force,
+# бюджет/видимість, -2 rollback/retry і паралельні виклики.
+python3 tools/native/pvs-core/tests/direct_stress.py \
+  tools/native/pvs-core/libpvs_core.dylib --threads 8 --iters 30
+python3 tools/native/pvs-core/tests/direct_stress.py \
+  tools/native/pvs-core/libpvs_core.dylib --threads 4 --iters 10 --enter
 ```
 
 Blood `0.0.22` встановлено в `~/.blood/bin/blood`. На macOS потрібен Homebrew LLVM clang:

@@ -426,3 +426,23 @@ Blood cutover 1.07 ms static / 13.56 ms dirty; `toSendTotal=12373`, `uniqueEntit
 static / 19.55 ms dirty; Blood parallel 2.10 ms static / 18.28 ms dirty; counts однакові
 (`20104` / `15599`). На 40 гравцях із expand/overrides паралельний Blood був швидшим за
 baseline: 5.11 vs 6.84 ms static і 38.98 vs 56.47 ms dirty (10 ітерацій).
+
+
+## Стабілізація draft-гілки (2026-12-24)
+
+- Server-гілку `feat/blood-native-server` перебазовано на актуальний `origin/master` (`b0d951f`),
+  а engine-гілку `feat/blood-native-pvs` — на `v297.0.4` (`346f22c`); engine PR тепер має
+  власну базову гілку `goob-297.0.4` замість старого `master` форку, тому diff містить лише
+  один engine-коміт. Зайву зміну `MapLoadBenchmark.cs` прибрано.
+- Додано фокусний тест `Tools/native/pvs-core/tests/direct_stress.py`: перевіряє batch vs
+  per-session parity, force/global/expand/session-override, бюджети й visibility masks,
+  `-2` rollback/retry для batch і single-session, а також паралельні виклики `plan_direct`
+  із спільними read-only metadata/chunks/contents (можна з `blood_thread_enter/leave`).
+- Перевірено fallback на C#: відсутня бібліотека й stub з ABI 1 дають зрозумілу помилку в
+  лозі й сервер працює далі на baseline; `quick-pvs` завершується успішно.
+- Linux `libpvs_core.so` — ELF x86-64, експортує `pvs_core_abi_version`, `plan_direct`,
+  `plan_pack`, `assemble_pack`; локальна Release-збірка після ребазу проходить з 0 errors.
+- Після ребазу parity збережено на новому контенті: 3 гравці — `toSendTotal=8262`,
+  `uniqueEntities=6279`; 40 гравців — `61440` / `33232` в обох режимах. На 40 гравцях
+  (`PVS_PARALLEL=8`, 10 ітерацій) baseline 7.83 / 61.71 ms static/dirty, Blood cutover
+  4.80 / 43.66 ms.
