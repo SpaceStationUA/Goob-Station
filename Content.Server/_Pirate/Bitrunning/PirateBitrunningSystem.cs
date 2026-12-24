@@ -42,6 +42,7 @@ using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -53,6 +54,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly MindSystem _mind = default!;
+    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
     [Dependency] private readonly PirateBitrunnerProfileSystem _profiles = default!;
     [Dependency] private readonly PirateBitrunningObjectiveSystem _objectives = default!;
     [Dependency] private readonly StationSpawningSystem _stationSpawning = default!;
@@ -174,6 +176,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     private void OnNetpodStrapped(Entity<PirateNetpodComponent> ent, ref StrappedEvent args)
     {
         var user = args.Buckle.Owner;
+        // Reevaluate an existing contact if the player was pressed against the pod when they entered.
+        _physics.RegenerateContacts(user);
         EnsureComp<PirateActiveNetpodComponent>(ent);
         ent.Comp.OpeningEnd = null;
         ent.Comp.Occupant = user;
