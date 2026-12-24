@@ -63,6 +63,7 @@
             SalvageSpecialist: [ 4, 4 ]
             ShaftMiner: [ 4, 4 ]
             CargoTechnician: [ -1, -1 ]
+            Bitrunner: [ 1, 2 ] # Pirate
             #civilian
             Passenger: [ -1, -1 ]
             Clown: [ 2, 2 ]

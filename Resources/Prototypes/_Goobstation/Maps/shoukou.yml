@@ -68,6 +68,7 @@
             SalvageSpecialist: [ 2, 2 ]
             ShaftMiner: [ 2, 2 ]
             CargoTechnician: [ 2, 3 ]
+            Bitrunner: [ 1, 2 ] # Pirate
           # Silicon
             StationAi: [ 1, 1 ]
         # blob-config-start SMALL+
