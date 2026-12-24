@@ -50,10 +50,9 @@
     state: datadisk3
   - type: PirateBitrunnerDisk
     isProgram: true
-    # Pirate: keep the avatar linked to its pod instead of replacing its body via polymorph.
     choices:
-    - ActionDragonsBreath
-    - ActionRepulseNoRobes
+    - ActionPirateBitrunnerDrake
+    - ActionPirateBitrunnerPolarBear
 
 - type: entity
   parent: PirateBaseBitrunnerDisk

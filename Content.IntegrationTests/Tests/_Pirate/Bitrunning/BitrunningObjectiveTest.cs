@@ -35,7 +35,7 @@ public sealed class BitrunningObjectiveTest
             EntityUid Start(string domain)
             {
                 var crate = em.SpawnAttachedTo("PirateLootCrateEncryptedTier1", map.GridCoords);
-                objectives.InitializeDomain(domain, map.Grid.Owner, crate);
+                Assert.That(objectives.InitializeDomain(domain, map.Grid.Owner, crate), Is.True, domain);
                 Assert.That(objectives.CanDeliver(crate), Is.False, domain);
                 objectives.ShowObjective(avatar);
                 return crate;

@@ -57,7 +57,7 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
         SubscribeLocalEvent<PirateBitrunningOfferingComponent, MoveEvent>(OnOfferingMoved);
     }
 
-    public void InitializeDomain(string domainId, EntityUid grid, EntityUid crate)
+    public bool InitializeDomain(string domainId, EntityUid grid, EntityUid crate)
     {
         // Nova requires ten points. Display whole actions instead of fractional points for single-value goals.
         var goal = domainId switch
@@ -69,7 +69,7 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
             _ => 0,
         };
         if (goal == 0)
-            return;
+            return true;
 
         // Keep the mapped crate on its grid for cleanup, hidden and immovable until the objective is met.
         var marker = Spawn(domainId == "heretic_hunt" ? "PirateBitrunningRitual" : "PirateBitrunningCacheMarker",
@@ -78,13 +78,14 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
         if (!_containers.Insert(crate, cache))
         {
             QueueDel(marker);
-            return;
+            return false;
         }
 
         var objective = EnsureComp<PirateBitrunningObjectiveComponent>(grid);
         objective.Domain = domainId;
         objective.Goal = goal;
         objective.Cache = cache;
+        return true;
     }
 
     public bool CanDeliver(EntityUid crate) => !_containers.IsEntityInContainer(crate);

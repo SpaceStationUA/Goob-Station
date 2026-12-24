@@ -118,6 +118,16 @@ public sealed class BitrunningTest
                 Assert.That(minds.GetMind(user), Is.EqualTo(mind));
             }
 
+            if (disconnect == "ghost")
+            {
+                var polymorph = server.System<PolymorphSystem>();
+                var drake = polymorph.PolymorphEntity(avatar, "PirateBitrunnerDrake");
+                Assert.That(drake, Is.Not.Null);
+                avatar = drake!.Value;
+                Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+                Assert.That(polymorph.PolymorphEntity(avatar, "PirateBitrunnerPolarBear"), Is.Null);
+            }
+
             if (disconnect == "reconnect")
             {
                 config.DisconnectFullHealthTime = config.DisconnectHealTime = TimeSpan.FromSeconds(0.1);

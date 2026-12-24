@@ -63,7 +63,7 @@ public sealed partial class PirateBitrunningSystem
         FindOnGrid<PirateBitrunningExitMarkerComponent>(_exits);
         FindOnGrid<PirateBitrunningDeliveryPointComponent>(_goals);
         FindOnGrid<PirateBitrunningCrateComponent>(_crates);
-        if (_spawns.Count == 0 || _exits.Count == 0 || _goals.Count == 0 || _crates.Count == 0)
+        if (_spawns.Count == 0 || _exits.Count == 0 || _goals.Count == 0 || _crates.Count != 1)
         {
             ClearMap();
             return false;
@@ -82,7 +82,12 @@ public sealed partial class PirateBitrunningSystem
         light.AmbientLightColor = Color.FromSrgb(Color.FromHex("#92A6B8"));
         Dirty(map.Value.Owner, light);
 
-        _objectives.InitializeDomain(domain.Id, grid.Value.Owner, _crates[0]);
+        if (!_objectives.InitializeDomain(domain.Id, grid.Value.Owner, _crates[0]))
+        {
+            ClearMap();
+            return false;
+        }
+
         ActiveConsole = console;
         _domain = domain;
         _idleDeadline = _timing.CurTime + IdleTimeout;
