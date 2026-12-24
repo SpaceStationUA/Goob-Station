@@ -28,6 +28,9 @@
       - !type:SpawnPrototype
         prototype: Igniter
       - !type:DeleteEntity {}
+      conditions: # the can is replaced, anything poured in would be lost
+      - !type:SolutionEmpty
+        solution: drink
       steps:
       - tool: Prying
         doAfter: 1

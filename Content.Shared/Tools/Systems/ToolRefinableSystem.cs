@@ -47,8 +47,11 @@ public sealed class ToolRefinablSystem : EntitySystem
         if (_net.IsClient)
             return;
 
-        // Pirate: improvised shrapnel - refining a stack uses up only one item of it
+        // Pirate: improvised shrapnel - refining a stack uses up only one item of it.
+        // Taken before spawning, so a second do-after on the last item gets nothing.
         var isStack = TryComp<StackComponent>(uid, out var stack);
+        if (isStack && !_stack.TryUse((uid, stack), 1))
+            return;
 
         var xform = Transform(uid);
         var spawns = EntitySpawnCollection.GetSpawns(component.RefineResult, _random);
@@ -60,10 +63,7 @@ public sealed class ToolRefinablSystem : EntitySystem
                 _stack.TryMergeToHands(result, args.User);
         }
 
-        // Pirate: improvised shrapnel
-        if (isStack)
-            _stack.TryUse((uid, stack), 1);
-        else
+        if (!isStack) // Pirate: improvised shrapnel
             Del(uid);
     }
 }
