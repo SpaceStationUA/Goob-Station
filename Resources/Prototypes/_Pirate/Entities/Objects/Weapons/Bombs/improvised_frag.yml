@@ -1,0 +1,61 @@
+# Unfinished stages of GrenadeShrapnelRev, mirroring FireBombEmpty and FireBombFuel.
+- type: entity
+  parent: [ DrinkColaCanEmpty, BaseMinorContraband ]
+  id: FragBombEmpty
+  name: improvised shrapnel bomb
+  suffix: empty
+  description: An unfinished improvised shrapnel bomb. It needs shrapnel.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Bombs/ied.rsi
+    layers:
+    - state: base
+      map: ["enum.OpenableVisuals.Layer"]
+  - type: GenericVisualizer
+    visuals:
+      enum.OpenableVisuals.Opened:
+        enum.OpenableVisuals.Layer:
+          True: {state: "base"}
+          False: {state: "base"}
+  - type: Construction
+    graph: ImprovisedFragBomb
+    node: empty
+    defaultTarget: bomb
+  - type: Tag
+    tags:
+    - Trash
+    # no DrinkCan, prevent using it to make another ied
+
+- type: entity
+  parent: FragBombEmpty
+  id: FragBombShrapnel
+  suffix: shrapnel
+  description: An unfinished improvised shrapnel bomb. It needs welding fuel.
+  components:
+  - type: Construction
+    node: shrapnel
+    defaultTarget: bomb
+
+- type: entity
+  parent: FragBombEmpty
+  id: FragBombFuel
+  suffix: fuel
+  description: An unfinished improvised shrapnel bomb. It needs wires.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+      map: ["enum.OpenableVisuals.Layer"]
+    - state: fuel
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 30
+        reagents:
+        - ReagentId: WeldingFuel
+          Quantity: 30
+  - type: Construction
+    node: fuel
+    defaultTarget: bomb
+  - type: Tag
+    tags: []

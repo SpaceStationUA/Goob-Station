@@ -2,6 +2,7 @@
 
 using Content.Shared.Construction;
 using Content.Shared.Interaction;
+using Content.Shared.Stacks; // Pirate: improvised shrapnel
 using Content.Shared.Storage;
 using Content.Shared.Tools.Components;
 using Robust.Shared.Network;
@@ -14,6 +15,7 @@ public sealed class ToolRefinablSystem : EntitySystem
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly SharedToolSystem _toolSystem = default!;
+    [Dependency] private readonly SharedStackSystem _stack = default!; // Pirate: improvised shrapnel
 
     public override void Initialize()
     {
@@ -45,13 +47,23 @@ public sealed class ToolRefinablSystem : EntitySystem
         if (_net.IsClient)
             return;
 
+        // Pirate: improvised shrapnel - refining a stack uses up only one item of it
+        var isStack = TryComp<StackComponent>(uid, out var stack);
+
         var xform = Transform(uid);
         var spawns = EntitySpawnCollection.GetSpawns(component.RefineResult, _random);
         foreach (var spawn in spawns)
         {
-            SpawnNextToOrDrop(spawn, uid, xform);
+            // Pirate: improvised shrapnel - keep the results of a stack together
+            var result = SpawnNextToOrDrop(spawn, uid, xform);
+            if (isStack)
+                _stack.TryMergeToHands(result, args.User);
         }
 
-        Del(uid);
+        // Pirate: improvised shrapnel
+        if (isStack)
+            _stack.TryUse((uid, stack), 1);
+        else
+            Del(uid);
     }
 }

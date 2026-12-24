@@ -1,0 +1,101 @@
+- type: constructionGraph
+  id: ImprovisedFragBomb
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: empty
+      steps:
+      - tag: DrinkCan
+        name: construction-graph-tag-empty-can
+        icon:
+          sprite: Objects/Consumable/Drinks/cola.rsi
+          state: icon_open
+        doAfter: 1
+      - tag: Igniter
+        name: construction-graph-tag-igniter
+        icon:
+          sprite: Objects/Devices/igniter.rsi
+          state: icon
+        doAfter: 1
+  - node: empty
+    entity: FragBombEmpty
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: DrinkColaCanEmpty
+      - !type:SpawnPrototype
+        prototype: Igniter
+      - !type:DeleteEntity {}
+      steps:
+      - tool: Prying
+        doAfter: 1
+    - to: shrapnel
+      conditions: # the can is replaced on this step, anything poured in would be lost
+      - !type:SolutionEmpty
+        solution: drink
+      steps:
+      - material: MetalShrapnel
+        amount: 5
+        doAfter: 2
+  - node: shrapnel
+    entity: FragBombShrapnel
+    edges:
+    - to: empty
+      completed:
+      - !type:SpawnPrototype
+        prototype: MetalShrapnel1
+        amount: 5
+      conditions:
+      - !type:SolutionEmpty
+        solution: drink
+      steps:
+      - tool: Prying
+        doAfter: 1
+    - to: fuel
+      conditions:
+      - !type:MinSolution
+        solution: drink
+        reagent:
+          ReagentId: WeldingFuel
+        quantity: 30
+      steps:
+      - tool: Screwing
+        doAfter: 1
+  - node: fuel
+    entity: FragBombFuel
+    edges:
+    - to: shrapnel
+      conditions:
+      - !type:SolutionEmpty
+        solution: drink
+      steps:
+      - tool: Screwing
+        doAfter: 1
+    - to: bomb
+      conditions:
+      - !type:MinSolution
+        solution: drink
+        reagent:
+          ReagentId: WeldingFuel
+        quantity: 30
+      steps:
+      - material: Cable
+        amount: 5
+        doAfter: 2
+  - node: bomb
+    entity: GrenadeShrapnelRev
+
+- type: construction
+  id: ImprovisedFragBomb
+  graph: ImprovisedFragBomb
+  startNode: start
+  targetNode: bomb
+  category: construction-category-weapons
+  objectType: Item
+  # Same skill requirements as the fire bomb.
+  theory:
+    FabricationKnowledge: 0
+  practical:
+    MechanicsKnowledge: 2
