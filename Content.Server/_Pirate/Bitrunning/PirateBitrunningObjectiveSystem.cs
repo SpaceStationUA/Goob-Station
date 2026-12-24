@@ -72,7 +72,7 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
             return true;
 
         // Keep the mapped crate on its grid for cleanup, hidden and immovable until the objective is met.
-        var marker = Spawn(domainId == "heretic_hunt" ? "PirateBitrunningRitual" : "PirateBitrunningCacheMarker",
+        var marker = SpawnAttachedTo(domainId == "heretic_hunt" ? "PirateBitrunningRitual" : "PirateBitrunningCacheMarker",
             Transform(crate).Coordinates);
         var cache = _containers.EnsureContainer<ContainerSlot>(marker, "cache");
         if (!_containers.Insert(crate, cache))

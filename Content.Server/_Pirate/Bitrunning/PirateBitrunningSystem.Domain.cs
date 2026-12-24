@@ -392,7 +392,7 @@ public sealed partial class PirateBitrunningSystem
             output = forge;
         }
 
-        var reward = Spawn(cache.DecryptedCrate, Transform(output).Coordinates);
+        var reward = SpawnAttachedTo(cache.DecryptedCrate, Transform(output).Coordinates);
         if (TryComp<PirateBitrunningRewardComponent>(reward, out var payout))
             payout.Domain = _domain.Id;
         if (output != console)

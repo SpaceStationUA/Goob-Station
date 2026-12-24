@@ -82,7 +82,7 @@ public sealed class PirateBitrunnerDiskSystem : EntitySystem
                 return;
             }
 
-            var gear = Spawn(choice, Transform(avatar).Coordinates);
+            var gear = SpawnAttachedTo(choice, Transform(avatar).Coordinates);
             if (backpack is not { } bag || !HasComp<StorageComponent>(bag) ||
                 !_storage.Insert(bag, gear, out _, playSound: false))
                 _hands.TryPickupAnyHand(avatar, gear);

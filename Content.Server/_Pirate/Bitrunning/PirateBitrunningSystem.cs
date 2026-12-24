@@ -22,7 +22,6 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
-using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Flash;
 using Content.Shared.GameTicking;
@@ -34,7 +33,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Power;
-using Content.Shared.StatusEffect;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Tools;
 using Content.Shared.Tools.Systems;
@@ -144,12 +143,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (ent.Comp.Overlay is { } existing && Exists(existing))
             return;
 
-        var overlay = Spawn("PirateNetpodOverlay", Transform(ent.Owner).Coordinates);
-        var overlayXform = Transform(overlay);
-        _transform.SetParent(overlay, overlayXform, ent.Owner);
-        _transform.SetCoordinates(overlay, overlayXform, new EntityCoordinates(ent.Owner, Vector2.Zero));
-        overlayXform.LocalRotation = Angle.Zero;
-        ent.Comp.Overlay = overlay;
+        ent.Comp.Overlay = SpawnAttachedTo("PirateNetpodOverlay", new EntityCoordinates(ent.Owner, Vector2.Zero));
     }
 
     private void OnStrapAttempt(Entity<PirateNetpodComponent> ent, ref StrapAttemptEvent args)
@@ -664,7 +658,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (duration <= TimeSpan.Zero)
             return;
 
-        _status.TryAddStatusEffect<BlurryVisionComponent>(uid, "BlurryVision", duration, true);
+        _status.TryAddStatusEffect(uid, "StatusEffectBlurryVision", out _, duration);
     }
 
     private void ApplyTemporaryBlindness(EntityUid uid, TimeSpan duration)
@@ -672,7 +666,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (duration <= TimeSpan.Zero)
             return;
 
-        _status.TryAddStatusEffect<TemporaryBlindnessComponent>(uid, "TemporaryBlindness", duration, true);
+        _status.TryAddStatusEffect(uid, "StatusEffectBlindness", out _, duration);
     }
 
     private void ApplyScreenEffect(EntityUid uid, TimeSpan duration, bool returning)

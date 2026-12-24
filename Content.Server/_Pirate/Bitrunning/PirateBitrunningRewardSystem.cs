@@ -37,28 +37,28 @@ public sealed class PirateBitrunningRewardSystem : EntitySystem
 
         var coords = Transform(ent).Coordinates;
         foreach (var prototype in _tables.GetSpawns(ent.Comp.Loot))
-            Spawn(prototype, coords);
+            SpawnAttachedTo(prototype, coords);
 
         // The bonus belongs to the original run, even if the next simulation has already started.
         switch (ent.Comp.Domain)
         {
             case "vaporwave":
                 for (var i = 0; i < 4; i++)
-                    Spawn("SpaceCash500", coords);
+                    SpawnAttachedTo("SpaceCash500", coords);
                 break;
             case "clown_planet":
-                Spawn("BikeHorn", coords);
+                SpawnAttachedTo("BikeHorn", coords);
                 break;
             case "xeno_nest":
-                Spawn("PlushieXeno", coords);
+                SpawnAttachedTo("PlushieXeno", coords);
                 break;
             case "pipedream":
-                Spawn("Plunger", coords);
+                SpawnAttachedTo("Plunger", coords);
                 break;
             case "stairs_and_cliffs":
-                Spawn("ClothingHeadHatUshanka", coords);
-                Spawn("ClothingShoesSkates", coords);
-                Spawn("ClothingShoesSkates", coords);
+                SpawnAttachedTo("ClothingHeadHatUshanka", coords);
+                SpawnAttachedTo("ClothingShoesSkates", coords);
+                SpawnAttachedTo("ClothingShoesSkates", coords);
                 break;
         }
     }
