@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Numerics;
+using Content.Goobstation.Common.Body;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.Ghost;
 using Content.Server.Mind;
 using Content.Server.Polymorph.Components;
 using Content.Server.Polymorph.Systems;
@@ -112,8 +114,11 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             before: [typeof(MindSystem)], after: [typeof(PolymorphSystem)]);
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, EntityTerminatingEvent>(OnAvatarDeleted,
             before: [typeof(MindSystem)], after: [typeof(PolymorphSystem)]);
+        SubscribeLocalEvent<PirateBitrunningAvatarComponent, BeforeBrainRemovedEvent>(OnAvatarBrainRemoved);
+        SubscribeLocalEvent<PirateBitrunningAvatarComponent, BeforeBrainAddedEvent>(OnAvatarBrainAdded);
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, PolymorphedEvent>(OnAvatarPolymorphed);
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, DamageChangedEvent>(OnAvatarDamage);
+        SubscribeLocalEvent<GhostAttemptHandleEvent>(OnGhostAttempt);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
@@ -246,23 +251,39 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             !_mind.TryGetMind(user, out var mindId, out var mind) || mind.UserId != player.UserId ||
             mind.OwnedEntity != user || mind.IsVisitingEntity ||
             !this.IsPowered(ent.Owner, EntityManager) || !CanEnter(ent.Owner) ||
-            _domain == null || ActiveConsole is not { } console || !TryGetSpawn(out var spawn))
+            _domain == null || ActiveConsole is not { } console)
         {
             OpenPod(ent);
             return;
         }
 
         args.Handled = true;
-        var avatar = _stationSpawning.SpawnPlayerMob(spawn, null, null, null);
-        _profiles.ApplyAppearance(user, avatar);
-        _stationSpawning.EquipStartingGear(avatar, _domain.Gear);
-        _disks.LoadAvatarGear(user, avatar);
+        var returning = _standby.Remove(mindId, out var avatar) && IsAvailable(avatar) &&
+            Transform(avatar).GridUid == _grid && _mobState.IsAlive(avatar) &&
+            !_mind.TryGetMind(avatar, out _, out _) && !HasComp<VisitingMindComponent>(avatar);
+        if (!returning)
+        {
+            if (!TryGetSpawn(out var spawn))
+            {
+                _popup.PopupEntity(Loc.GetString("pirate-bitrunner-no-attempts"), user, user, PopupType.SmallCaution);
+                OpenPod(ent);
+                return;
+            }
+
+            avatar = _stationSpawning.SpawnPlayerMob(spawn, null, null, null);
+            _profiles.ApplyAppearance(user, avatar);
+            _stationSpawning.EquipStartingGear(avatar, _domain.Gear);
+            _disks.LoadAvatarGear(user, avatar);
+        }
 
         var bitSession = EnsureComp<PirateBitrunningSessionComponent>(user);
         bitSession.Console = console;
         bitSession.Avatar = avatar;
         bitSession.Netpod = ent.Owner;
         bitSession.Mind = mindId;
+        // A returning avatar may still be standing on the exit.
+        if (returning)
+            bitSession.NextExitAttempt = _timing.CurTime + TimeSpan.FromSeconds(5);
         EnsureComp<PirateBitrunningAvatarComponent>(avatar).OwnerBody = user;
 
         // Keep the real mind and its roles on the body. Visiting also supports reconnects.
@@ -359,7 +380,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         session.ExitDoAfterId = null;
         if (!args.Cancelled && TryComp<PirateNetpodComponent>(session.Netpod, out var pod) &&
             InDomainRange(args.User, ent.Owner, pod.ExitRadius))
-            EndSession(avatar.OwnerBody, session, causeDamage: false);
+            EndSession(avatar.OwnerBody, session, causeDamage: false, standby: true);
     }
 
     private void SetNetpodState(Entity<PirateNetpodComponent> netpod, PirateNetpodState state)
@@ -484,6 +505,31 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
     }
 
+    // Moving a dead avatar can trigger ghosting before the next netpod update.
+    private void OnGhostAttempt(GhostAttemptHandleEvent args)
+    {
+        if (args.Handled || args.Mind.VisitingEntity is not { } avatar ||
+            args.Mind.OwnedEntity is not { } body || !TryComp<PirateBitrunningSessionComponent>(body, out var session) ||
+            session.Avatar != avatar)
+            return;
+
+        args.Handled = args.Result = true;
+        if (_mobState.IsAlive(body))
+            args.Mind.TimeOfDeath = null;
+        EndSession(body, session, causeDamage: true);
+    }
+
+    // BrainSystem also finds visiting minds. A simulated organ must never acquire the player's real mind.
+    private void OnAvatarBrainRemoved(Entity<PirateBitrunningAvatarComponent> ent, ref BeforeBrainRemovedEvent args)
+    {
+        args.Blocked = true;
+        if (TryComp<PirateBitrunningSessionComponent>(ent.Comp.OwnerBody, out var session) && session.Avatar == ent.Owner)
+            EndSession(ent.Comp.OwnerBody, session, causeDamage: true);
+    }
+
+    private void OnAvatarBrainAdded(Entity<PirateBitrunningAvatarComponent> ent, ref BeforeBrainAddedEvent args)
+        => args.Blocked = true;
+
     private void OnBodyDeleted(Entity<PirateBitrunningSessionComponent> ent, ref EntityTerminatingEvent args)
         => EndSession(ent.Owner, ent.Comp, causeDamage: false);
 
@@ -493,7 +539,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             EndSession(ent.Comp.OwnerBody, session, causeDamage: true);
     }
 
-    private void EndSession(EntityUid owner, PirateBitrunningSessionComponent session, bool causeDamage)
+    private void EndSession(EntityUid owner, PirateBitrunningSessionComponent session, bool causeDamage, bool standby = false)
     {
         if (session.Ending)
             return;
@@ -505,7 +551,13 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (TryComp<MindComponent>(session.Mind, out var mind) && mind.VisitingEntity == session.Avatar)
             _mind.UnVisit(session.Mind, mind);
 
-        if (!TerminatingOrDeleted(session.Avatar))
+        if (standby && _shutdownAt == null && IsAvailable(session.Avatar) && _mobState.IsAlive(session.Avatar) &&
+            Transform(session.Avatar).GridUid == _grid && !HasComp<PolymorphedEntityComponent>(session.Avatar))
+        {
+            RemComp<PirateBitrunningAvatarComponent>(session.Avatar);
+            _standby[session.Mind] = session.Avatar;
+        }
+        else if (!TerminatingOrDeleted(session.Avatar))
             QueueDel(session.Avatar);
 
         if (!TerminatingOrDeleted(owner))

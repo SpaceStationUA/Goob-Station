@@ -32,6 +32,8 @@ public sealed partial class PirateBitrunningSystem
     private PirateQuantumConsoleDomainState? _domain;
     private EntityUid? _map;
     private EntityUid? _grid;
+    // Nova reuses viable avatars. Key them by mind so a different player using the pod cannot inherit one.
+    private readonly Dictionary<EntityUid, EntityUid> _standby = new();
     private int _nextSpawn;
     private TimeSpan _nextUpdate;
     private TimeSpan _idleDeadline;
@@ -112,10 +114,9 @@ public sealed partial class PirateBitrunningSystem
 
     private bool TryGetSpawn(out EntityCoordinates coordinates)
     {
-        for (var i = 0; i < _spawns.Count; i++)
+        while (_nextSpawn < _spawns.Count)
         {
-            var marker = _spawns[_nextSpawn];
-            _nextSpawn = (_nextSpawn + 1) % _spawns.Count;
+            var marker = _spawns[_nextSpawn++];
             if (!IsAvailable(marker) || Transform(marker).GridUid != _grid)
                 continue;
 
@@ -194,6 +195,7 @@ public sealed partial class PirateBitrunningSystem
         _grid = null;
         _shutdownAt = null;
         _completed = false;
+        _standby.Clear();
         _nextSpawn = 0;
         _spawns.Clear();
         _exits.Clear();
@@ -315,7 +317,7 @@ public sealed partial class PirateBitrunningSystem
         {
             session.OfflineSince ??= now;
             if (now - session.OfflineSince >= TimeSpan.FromSeconds(30))
-                EndSession(owner, session, causeDamage: false);
+                EndSession(owner, session, causeDamage: false, standby: true);
             return;
         }
 

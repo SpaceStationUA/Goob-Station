@@ -2,7 +2,9 @@
 
 using System.Linq;
 using System.Numerics;
+using Content.Goobstation.Common.Body;
 using Content.Server._Pirate.Bitrunning;
+using Content.Server.Ghost;
 using Content.Server.Mind;
 using Content.Server.Polymorph.Systems;
 using Content.Shared.Polymorph;
@@ -45,9 +47,11 @@ public sealed class BitrunningTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase("gondola_asteroid", false)]
-    [TestCase("xeno_nest", true)]
-    public async Task OneRewardAndReturnToBody(string domainId, bool deleteAvatar)
+    [TestCase("gondola_asteroid", "exit")]
+    [TestCase("xeno_nest", "delete")]
+    [TestCase("xeno_nest", "debrain")]
+    [TestCase("xeno_nest", "ghost")]
+    public async Task OneRewardAndReturnToBody(string domainId, string disconnect)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var map = await pair.CreateTestMap();
@@ -129,11 +133,19 @@ public sealed class BitrunningTest
             Assert.That(state.Completed, Is.True);
             Assert.That(state.Stars, Is.EqualTo(domain.Reward));
             var reward = em.EntityQuery<PirateBitrunningRewardComponent>().Single().Owner;
-            Assert.That(em.GetComponent<MetaDataComponent>(reward).EntityPrototype?.ID, Is.EqualTo(deleteAvatar ? "PirateLootCrateDecryptedTier4" : "PirateLootCrateDecryptedGondola"));
+            Assert.That(em.GetComponent<MetaDataComponent>(reward).EntityPrototype?.ID, Is.EqualTo(domainId == "xeno_nest" ? "PirateLootCrateDecryptedTier4" : "PirateLootCrateDecryptedGondola"));
             Assert.That(em.GetComponent<TransformComponent>(reward).MapUid, Is.EqualTo(map.MapUid));
             Assert.That(running.EnsureMap(console, domain), Is.False);
 
-            if (deleteAvatar)
+            if (disconnect == "ghost")
+                Assert.That(server.System<GhostSystem>().OnGhostAttempt(mind, canReturnGlobal: true), Is.True);
+            else if (disconnect == "debrain")
+            {
+                var removal = new BeforeBrainRemovedEvent();
+                em.EventBus.RaiseLocalEvent(avatar, ref removal);
+                Assert.That(removal.Blocked, Is.True);
+            }
+            else if (disconnect == "delete")
                 em.DeleteEntity(avatar);
             else
             {

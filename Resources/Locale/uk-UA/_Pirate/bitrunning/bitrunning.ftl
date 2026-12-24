@@ -2,6 +2,7 @@ pirate-bitrunner-disk-selected = Вибрано: {$selection}.
 pirate-bitrunner-netpod-invalid-occupant = До вільного нетпода можна під’єднатися лише самостійно.
 pirate-bitrunner-netpod-nothing-loaded = Немає завантаженого домену!
 pirate-bitrunner-netpod-establishing = Встановлення з’єднання…
+pirate-bitrunner-no-attempts = Нових аватарів для цього забігу не залишилося. Завершіть домен на консолі.
 pirate-bitrunner-netpod-failed = Не вдалося завантажити віртуальний домен.
 pirate-bitrunner-netpod-disconnecting = Відключення...
 pirate-bitrunner-netpod-auto-disconnect = Сеанс завершено. Нетпод відкривається.
