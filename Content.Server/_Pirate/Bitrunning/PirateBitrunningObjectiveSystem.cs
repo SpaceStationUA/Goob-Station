@@ -121,20 +121,21 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
             return;
         }
 
-        if (ent.Comp.Counted || !TryComp<PirateBitrunningObjectiveComponent>(Transform(ent).GridUid, out var objective))
-            return;
-
-        if (objective.Domain == "grasslands_hunt" && ent.Comp.RitualValue == 0)
-        {
-            ent.Comp.Counted = true;
-            Advance(objective, 1);
-        }
-        else if (objective.Domain == "heretic_hunt" && ent.Comp.RitualValue > 0)
+        // A victim may die off the floor or on another grid. Check the rune when the body arrives.
+        if (ent.Comp.RitualValue > 0)
         {
             var offering = EnsureComp<PirateBitrunningOfferingComponent>(ent);
             offering.Value = ent.Comp.RitualValue;
             TrySacrifice(ent, offering);
+            return;
         }
+
+        if (ent.Comp.Counted || !TryComp<PirateBitrunningObjectiveComponent>(Transform(ent).GridUid, out var objective) ||
+            objective.Domain != "grasslands_hunt")
+            return;
+
+        ent.Comp.Counted = true;
+        Advance(objective, 1);
     }
 
     private void OnOfferingMoved(Entity<PirateBitrunningOfferingComponent> ent, ref MoveEvent args)

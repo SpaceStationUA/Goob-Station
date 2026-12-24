@@ -9,6 +9,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Nutrition;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 
@@ -25,16 +26,21 @@ public sealed class BitrunningObjectiveTest
         var objectives = server.System<PirateBitrunningObjectiveSystem>();
         var mobs = server.System<MobStateSystem>();
         var transform = server.System<SharedTransformSystem>();
+        var maps = server.System<SharedMapSystem>();
 
         await server.WaitAssertion(() =>
         {
-            var avatar = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            for (var i = 1; i <= 4; i++)
+                maps.SetTile(map.Grid, new Vector2i(i, 0), map.Tile.Tile);
+
+            var center = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
+            var avatar = em.SpawnAttachedTo("MobHuman", center);
             em.EnsureComponent<PirateBitrunningAvatarComponent>(avatar);
-            var visitor = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var visitor = em.SpawnAttachedTo("MobHuman", center);
 
             EntityUid Start(string domain)
             {
-                var crate = em.SpawnAttachedTo("PirateLootCrateEncryptedTier1", map.GridCoords);
+                var crate = em.SpawnAttachedTo("PirateLootCrateEncryptedTier1", center);
                 Assert.That(objectives.InitializeDomain(domain, map.Grid.Owner, crate), Is.True, domain);
                 Assert.That(objectives.CanDeliver(crate), Is.False, domain);
                 objectives.ShowObjective(avatar);
@@ -42,7 +48,7 @@ public sealed class BitrunningObjectiveTest
             }
 
             var beach = Start("beach_bar");
-            var glass = em.SpawnAttachedTo("DrinkLemonadeGlass", map.GridCoords);
+            var glass = em.SpawnAttachedTo("DrinkLemonadeGlass", center);
             var sip = new IngestingEvent(glass, new Solution("Lemonade", 5), false);
             em.EventBus.RaiseLocalEvent(visitor, ref sip);
             for (var i = 0; i < 20; i++)
@@ -53,7 +59,7 @@ public sealed class BitrunningObjectiveTest
             Assert.That(objectives.CanDeliver(beach), Is.True);
 
             var bay = Start("breeze_bay");
-            var caught = new FishCaughtEvent(em.SpawnAttachedTo("FishBass", map.GridCoords));
+            var caught = new FishCaughtEvent(em.SpawnAttachedTo("FishBass", center));
             em.EventBus.RaiseLocalEvent(visitor, ref caught);
             for (var i = 0; i < 5; i++)
             {
@@ -66,18 +72,34 @@ public sealed class BitrunningObjectiveTest
             foreach (var prototype in new[] { "PirateBitrunningReindeerDoe", "PirateBitrunningReindeerBuck", "PirateBitrunningReindeerDoe" })
             {
                 Assert.That(objectives.CanDeliver(hunt), Is.False);
-                mobs.ChangeMobState(em.SpawnAttachedTo(prototype, map.GridCoords), MobState.Dead);
+                mobs.ChangeMobState(em.SpawnAttachedTo(prototype, center), MobState.Dead);
             }
             Assert.That(objectives.CanDeliver(hunt), Is.True);
 
             var ritual = Start("heretic_hunt");
-            var far = new EntityCoordinates(map.Grid.Owner, 4, 0);
-            foreach (var prototype in new[] { "PirateBitrunningOfficer", "PirateBitrunningOfficer", "PirateBitrunningGuard", "PirateBitrunningCrew", "PirateBitrunningCrew" })
+            var far = new EntityCoordinates(map.Grid.Owner, 4.5f, 0.5f);
+            var objective = em.GetComponent<PirateBitrunningObjectiveComponent>(map.Grid.Owner);
+            var rune = em.GetComponent<TransformComponent>(objective.Cache.Owner).Coordinates;
+            var points = 0;
+            foreach (var (prototype, value) in new[]
+                     {
+                         ("PirateBitrunningOfficer", 3),
+                         ("PirateBitrunningOfficer", 3),
+                         ("PirateBitrunningGuard", 2),
+                         ("PirateBitrunningCrew", 1),
+                         ("PirateBitrunningCrew", 1),
+                     })
             {
                 var target = em.SpawnAttachedTo(prototype, far);
                 mobs.ChangeMobState(target, MobState.Dead);
+                Assert.That(mobs.IsDead(target), Is.True, prototype);
+                Assert.That(em.GetComponent<PirateBitrunningOfferingComponent>(target).Value, Is.EqualTo(value), prototype);
+                Assert.That(objective.Progress, Is.EqualTo(points), prototype);
                 Assert.That(objectives.CanDeliver(ritual), Is.False);
-                transform.SetCoordinates(target, map.GridCoords);
+
+                transform.SetCoordinates(target, rune);
+                points += value;
+                Assert.That(objective.Progress, Is.EqualTo(points), prototype);
             }
             Assert.That(objectives.CanDeliver(ritual), Is.True);
         });
