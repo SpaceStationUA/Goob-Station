@@ -3,6 +3,8 @@
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._Pirate.UnderFurniture;
 using Content.Shared.Input;
+using Content.Shared.Inventory.VirtualItem;
+using System.Linq;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 
@@ -78,12 +80,12 @@ public sealed class UnderFurnitureTest : InteractionTest
 
         await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
         await RunTicks(5);
-        Assert.That(tableSprite.Color.A, Is.LessThan(1f));
+        Assert.That(Opacity(tableSprite), Is.LessThan(1f));
         Assert.That(itemSprite.DrawDepth, Is.GreaterThan(tableSprite.DrawDepth));
 
         await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
         await RunTicks(5);
-        Assert.That(tableSprite.Color.A, Is.EqualTo(1f));
+        Assert.That(Opacity(tableSprite), Is.EqualTo(1f));
         Assert.That(itemSprite.DrawDepth, Is.LessThan(tableSprite.DrawDepth));
     }
 
@@ -128,5 +130,69 @@ public sealed class UnderFurnitureTest : InteractionTest
 
         Assert.That(HandSys.GetActiveItem((ToServer(Player), Hands)), Is.Null);
         Assert.That(SEntMan.HasComponent<UnderFurnitureComponent>(ToServer(item)), Is.False);
+    }
+
+    // SpriteFadeSystem remembers and restores the colour of the whole sprite, so the view must not touch it.
+    [Test]
+    public async Task ViewLeavesSpriteColourToSpriteFade()
+    {
+        var table = await SpawnTarget("Table");
+        await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+        await RunTicks(5);
+
+        var sprite = CEntMan.GetComponent<SpriteComponent>(ToClient(table));
+        Assert.That(Opacity(sprite), Is.LessThan(1f));
+        Assert.That(sprite.Color.A, Is.EqualTo(1f));
+    }
+
+    [Test]
+    public async Task UnanchoredFurnitureTurnsOpaqueAgain()
+    {
+        var table = await SpawnTarget("Table");
+        await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+        await RunTicks(5);
+
+        await Server.WaitPost(() => Transform.Unanchor(ToServer(table)));
+        await RunTicks(10);
+
+        Assert.That(Opacity(CEntMan.GetComponent<SpriteComponent>(ToClient(table))), Is.EqualTo(1f));
+    }
+
+    [Test]
+    public async Task DroppingVirtualItemPlacesNothing()
+    {
+        var table = await SpawnTarget("Table");
+        var pulled = await Spawn("Crowbar");
+        await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+        await RunTicks(5);
+        await Server.WaitPost(() => SEntMan.System<SharedVirtualItemSystem>()
+            .TrySpawnVirtualItemInHand(ToServer(pulled), ToServer(Player)));
+        await RunTicks(5);
+        Assert.That(SEntMan.HasComponent<VirtualItemComponent>(HandSys.GetActiveItem((ToServer(Player), Hands))));
+
+        await PressKey(ContentKeyFunctions.Drop);
+        await RunTicks(5);
+
+        Assert.That(SEntMan.HasComponent<CoveringFurnitureComponent>(ToServer(table)), Is.False);
+    }
+
+    [Test]
+    public async Task DeletedItemIsForgotten()
+    {
+        var table = await SpawnTarget("Table");
+        var item = await PlaceInHands("Crowbar");
+        await PressKey(ContentKeyFunctions.PlaceUnderFurniture);
+        await RunTicks(5);
+
+        await Delete(item);
+        await RunTicks(5);
+
+        Assert.That(SEntMan.GetComponent<CoveringFurnitureComponent>(ToServer(table)).Items, Is.Empty);
+    }
+
+    private static float Opacity(SpriteComponent sprite)
+    {
+        var layers = sprite.AllLayers.OfType<SpriteComponent.Layer>().Where(layer => layer.Visible);
+        return sprite.Color.A * layers.Max(layer => layer.Color.A);
     }
 }

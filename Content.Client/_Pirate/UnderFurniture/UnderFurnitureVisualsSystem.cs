@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
 using Content.Shared._Pirate.UnderFurniture;
 using Content.Shared.Input;
 using Content.Shared.Placeable;
@@ -28,7 +29,8 @@ public sealed class UnderFurnitureVisualsSystem : EntitySystem
     private const int RevealedDepth = (int) DrawDepth.BelowMobs;
 
     private readonly Dictionary<EntityUid, int> _originalDepth = new();
-    private readonly Dictionary<EntityUid, float> _originalAlpha = new();
+    // Original alpha of each faded layer, per piece of furniture.
+    private readonly Dictionary<EntityUid, Dictionary<int, float>> _faded = new();
     private bool _lookingUnder;
 
     public override void Initialize()
@@ -92,34 +94,65 @@ public sealed class UnderFurnitureVisualsSystem : EntitySystem
         if (_lookingUnder)
             FadeFurniture();
         else
-            RestoreFurniture();
+            RestoreAll();
     }
 
     /// <summary>
-    /// Runs every frame while looking under, to catch furniture that comes into view.
+    /// Runs every frame while looking under, to catch furniture that comes into view or stops being furniture.
+    /// Layers are faded rather than the whole sprite, whose colour belongs to SpriteFadeSystem.
     /// </summary>
     private void FadeFurniture()
     {
+        foreach (var uid in _faded.Keys.ToArray())
+        {
+            if (TerminatingOrDeleted(uid) || !_underFurniture.IsFurniture(uid))
+                Restore(uid);
+        }
+
         var query = EntityQueryEnumerator<PlaceableSurfaceComponent, SpriteComponent>();
         while (query.MoveNext(out var uid, out _, out var sprite))
         {
-            if (sprite.Color.A <= FadedAlpha || !_underFurniture.IsFurniture(uid))
+            if (!_underFurniture.IsFurniture(uid))
                 continue;
 
-            _originalAlpha.TryAdd(uid, sprite.Color.A);
-            _sprite.SetColor((uid, sprite), sprite.Color.WithAlpha(FadedAlpha));
+            var index = 0;
+            foreach (var layer in sprite.AllLayers)
+            {
+                if (layer is SpriteComponent.Layer { Color.A: > FadedAlpha } faded)
+                {
+                    if (!_faded.TryGetValue(uid, out var original))
+                        _faded[uid] = original = new Dictionary<int, float>();
+
+                    original.TryAdd(index, faded.Color.A);
+                    _sprite.LayerSetColor((uid, sprite), index, faded.Color.WithAlpha(FadedAlpha));
+                }
+
+                index++;
+            }
         }
     }
 
-    private void RestoreFurniture()
+    private void Restore(EntityUid uid)
     {
-        foreach (var (uid, alpha) in _originalAlpha)
-        {
-            if (TryComp<SpriteComponent>(uid, out var sprite))
-                _sprite.SetColor((uid, sprite), sprite.Color.WithAlpha(alpha));
-        }
+        if (!_faded.Remove(uid, out var original) || !TryComp<SpriteComponent>(uid, out var sprite))
+            return;
 
-        _originalAlpha.Clear();
+        var index = 0;
+        foreach (var layer in sprite.AllLayers)
+        {
+            if (layer is SpriteComponent.Layer faded && original.TryGetValue(index, out var alpha))
+                _sprite.LayerSetColor((uid, sprite), index, faded.Color.WithAlpha(alpha));
+
+            index++;
+        }
+    }
+
+    private void RestoreAll()
+    {
+        foreach (var uid in _faded.Keys.ToArray())
+        {
+            Restore(uid);
+        }
     }
 
     private void OnStartup(Entity<UnderFurnitureComponent> ent, ref ComponentStartup args)

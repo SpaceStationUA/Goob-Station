@@ -121,7 +121,8 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
 
     private void OnPutDown(ref HeldItemPutDownEvent args)
     {
-        if (HasComp<LookingUnderFurnitureComponent>(args.User))
+        // Dropping a virtual item (a pull, a two-handed grip) puts nothing down.
+        if (HasComp<LookingUnderFurnitureComponent>(args.User) && !HasComp<VirtualItemComponent>(args.Item))
             TryCover(args.User, args.Item);
     }
 
