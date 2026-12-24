@@ -215,6 +215,13 @@
       state: generic_panel_open
 
 - type: entity
+  parent: MobGondola
+  id: PirateGondola
+  components:
+  - type: Puller
+    needsHands: false
+
+- type: entity
   parent: MarkerBase
   id: PirateGondolaSpawner
   name: gondola spawner
@@ -225,7 +232,7 @@
     - state: ai
   - type: ConditionalSpawner
     prototypes:
-    - MobGondola
+    - PirateGondola
 
 - type: entity
   id: PirateBitrunningSpawnMarker

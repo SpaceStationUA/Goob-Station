@@ -2,6 +2,8 @@ using System.Numerics;
 using Content.Goobstation.Shared.MisandryBox.Mind;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Mind;
+using Content.Server.Polymorph.Components;
+using Content.Server.Polymorph.Systems;
 using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Station.Systems;
@@ -24,6 +26,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Power;
 using Content.Shared.StatusEffect;
@@ -50,6 +53,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly MindSystem _mind = default!;
     [Dependency] private readonly StationSpawningSystem _stationSpawning = default!;
+    [Dependency] private readonly PolymorphSystem _polymorph = default!;
     [Dependency] private readonly IPlayerManager _playerManager = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
@@ -103,6 +107,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
         SubscribeLocalEvent<PirateNetpodComponent, InteractUsingEvent>(OnNetpodInteractUsing);
         SubscribeLocalEvent<PirateNetpodComponent, PowerChangedEvent>(OnNetpodPowerChanged);
         SubscribeLocalEvent<PirateBitrunningExitMarkerComponent, PirateBitrunnerExitDoAfterEvent>(OnExitDoAfter);
+        SubscribeLocalEvent<TemporaryMindComponent, PolymorphedEvent>(OnTemporaryMindPolymorphed);
     }
 
     private void OnNetpodMapInit(Entity<PirateNetpodComponent> ent, ref MapInitEvent args)
@@ -283,6 +288,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
         ApplyStaticVision(avatar, netpod.Comp.EnterStaticVisionTime);
         ApplyTemporaryBlindness(avatar, netpod.Comp.EnterBlindTime);
+        ApplyScreenEffect(avatar, netpod.Comp.EnterScreenEffectTime, returning: false);
         PlayLocalSound(avatar, BlinkSound, BlinkParams);
 
         netpod.Comp.Occupant = user;
@@ -443,14 +449,50 @@ public sealed class PirateBitrunningSystem : EntitySystem
         OpenPod(netpod);
     }
 
+    private void OnTemporaryMindPolymorphed(Entity<TemporaryMindComponent> ent, ref PolymorphedEvent args)
+    {
+        if (ent.Owner != args.OldEntity)
+            return;
+
+        var query = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
+        while (query.MoveNext(out _, out var session))
+        {
+            if (session.Avatar != args.OldEntity)
+                continue;
+
+            session.Avatar = args.NewEntity;
+
+            var originalMind = ent.Comp.OriginalMind;
+            var disposableMind = ent.Comp.DisposableMind;
+            RemComp<TemporaryMindComponent>(ent.Owner);
+
+            if (!Deleted(args.NewEntity))
+            {
+                var temp = EnsureComp<TemporaryMindComponent>(args.NewEntity);
+                temp.OriginalMind = originalMind;
+                temp.DisposableMind = disposableMind;
+            }
+
+            return;
+        }
+    }
+
     private void EndSession(EntityUid owner, PirateBitrunningSessionComponent session, bool causeDamage)
     {
         var netpodUid = session.Netpod;
 
         if (session.Avatar is { } avatar && !Deleted(avatar))
         {
-            TryRestoreToOriginalBody(avatar);
-            QueueDel(avatar);
+            // Pirate: end a temporary avatar polymorph before restoring the pilot.
+            if (HasComp<PolymorphedEntityComponent>(avatar))
+                _polymorph.Revert(avatar);
+
+            if (session.Avatar is { } currentAvatar && !Deleted(currentAvatar))
+            {
+                RemComp<PirateGondolaMutationComponent>(currentAvatar);
+                TryRestoreToOriginalBody(currentAvatar);
+                QueueDel(currentAvatar);
+            }
         }
 
         RemComp<PirateBitrunningSessionComponent>(owner);
@@ -472,6 +514,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
         PlayLocalSound(occupant, BlinkSound, BlinkParams);
         ApplyStaticVision(occupant, netpod.Comp.DisconnectStaticVisionTime);
         ApplyTemporaryBlindness(occupant, netpod.Comp.DisconnectBlindTime);
+        ApplyScreenEffect(occupant, netpod.Comp.DisconnectScreenEffectTime, returning: true);
         _stun.TryUpdateParalyzeDuration(occupant, netpod.Comp.DisconnectStunTime);
 
         if (!this.IsPowered(netpod.Owner, EntityManager))
@@ -556,6 +599,18 @@ public sealed class PirateBitrunningSystem : EntitySystem
             return;
 
         _status.TryAddStatusEffect<TemporaryBlindnessComponent>(uid, "TemporaryBlindness", duration, true);
+    }
+
+    private void ApplyScreenEffect(EntityUid uid, TimeSpan duration, bool returning)
+    {
+        if (duration <= TimeSpan.Zero)
+            return;
+
+        var effect = EnsureComp<PirateCyberspaceTransitionComponent>(uid);
+        effect.Duration = duration;
+        effect.Returning = returning;
+        effect.EndTime = _timing.CurTime + duration;
+        Dirty(uid, effect);
     }
 
     private void PlayLocalSound(EntityUid uid, SoundSpecifier sound, AudioParams? audioParams = null)
@@ -665,6 +720,20 @@ public sealed class PirateBitrunningSystem : EntitySystem
         if (_loadedMap != null && GetActiveDomain().domainId == null &&
             !EntityQueryEnumerator<PirateBitrunningSessionComponent>().MoveNext(out _, out _))
             UnloadMap();
+
+        var effectQuery = EntityQueryEnumerator<PirateCyberspaceTransitionComponent>();
+        List<EntityUid>? expiredEffects = null;
+        while (effectQuery.MoveNext(out var effectUid, out var effect))
+        {
+            if (curTime >= effect.EndTime)
+                (expiredEffects ??= new List<EntityUid>()).Add(effectUid);
+        }
+
+        if (expiredEffects != null)
+        {
+            foreach (var effectUid in expiredEffects)
+                RemComp<PirateCyberspaceTransitionComponent>(effectUid);
+        }
 
         var netpodQuery = EntityQueryEnumerator<PirateNetpodComponent>();
         while (netpodQuery.MoveNext(out var uid, out var netpod))
@@ -778,6 +847,9 @@ public sealed class PirateBitrunningSystem : EntitySystem
 
     private void HandleDelivery(EntityUid crate)
     {
+        if (!TryComp<PirateBitrunningCrateComponent>(crate, out var crateComp))
+            return;
+
         EntityUid? console = null;
         var consoleQuery = EntityQueryEnumerator<PirateQuantumConsoleComponent>();
         while (consoleQuery.MoveNext(out var uid, out var comp))
@@ -809,7 +881,7 @@ public sealed class PirateBitrunningSystem : EntitySystem
                 : (EntityCoordinates?)null;
 
         if (spawnCoordinates is { } coords)
-            Spawn("PirateLootCrateDecrypted", coords);
+            Spawn(crateComp.DecryptedCrate, coords);
 
         if (byteforge is { } forge)
             FlickerByteforge(forge);

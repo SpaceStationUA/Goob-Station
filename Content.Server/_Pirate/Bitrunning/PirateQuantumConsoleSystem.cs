@@ -36,6 +36,102 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
             Cost = 0,
             Reward = 1,
         },
+        new()
+        {
+            Id = "beach_bar",
+            Name = "Beach Bar",
+            Desc = "A cheerful seaside haven where friendly skeletons serve up drinks. Say, how'd you guys get so dead?",
+            Difficulty = 0,
+            Cost = 0,
+            Reward = 1,
+        },
+        new()
+        {
+            Id = "breeze_bay",
+            Name = "Breeze Bay",
+            Desc = "A beach front town with a large forest to the north.",
+            Difficulty = 0,
+            Cost = 0,
+            Reward = 3,
+        },
+        new()
+        {
+            Id = "grasslands_hunt",
+            Name = "Grasslands Hunt",
+            Desc = "A peaceful hunt in the wilderness.",
+            Difficulty = 0,
+            Cost = 0,
+            Reward = 1,
+            Modular = true,
+        },
+        new()
+        {
+            Id = "vaporwave",
+            Name = "Cosmic Vestige",
+            Desc = "Suspended in the silent void of space, the Neon Relic is a haunting echo of a retro-futuristic era. Hang out, enjoy the view.",
+            Difficulty = 0,
+            Cost = 20,
+            Reward = 6,
+        },
+        new()
+        {
+            Id = "clown_planet",
+            Name = "Clown Planet",
+            Desc = "In the deep, dark reaches of space, there is only Honk.",
+            Difficulty = 1,
+            Cost = 1,
+            Reward = 3,
+        },
+        new()
+        {
+            Id = "heretic_hunt",
+            Name = "Heretical Hunt",
+            Desc = "Betray your fellow man to achieve ultimate power.",
+            Difficulty = 1,
+            Cost = 1,
+            Reward = 3,
+        },
+        new()
+        {
+            Id = "meta_central",
+            Name = "Meta Central",
+            Desc = "Every so often, workers demand rights from Nanotrasen. This is unprofitable.",
+            Difficulty = 1,
+            Cost = 1,
+            Reward = 3,
+            Modular = true,
+            AnnounceGhosts = true,
+        },
+        new()
+        {
+            Id = "pipedream",
+            Name = "Disposal Pipe Factory",
+            Desc = "An abandoned and infested factory manufacturing disposal pipes.",
+            Difficulty = 1,
+            Cost = 1,
+            Reward = 3,
+            Modular = true,
+        },
+        new()
+        {
+            Id = "stairs_and_cliffs",
+            Name = "Glacier Grind",
+            Desc = "A treacherous climb few calves can survive. Great cardio though.",
+            Difficulty = 1,
+            Cost = 1,
+            Reward = 4,
+            HasSecondaryObjectives = true,
+        },
+        new()
+        {
+            Id = "xeno_nest",
+            Name = "Xeno Infestation",
+            Desc = "Our ship scanners have detected lifeforms of unknown origin. Friendly attempts to contact them have failed.",
+            Difficulty = 1,
+            Cost = 1,
+            Reward = 3,
+            Modular = true,
+        },
     };
 
     public override void Initialize()

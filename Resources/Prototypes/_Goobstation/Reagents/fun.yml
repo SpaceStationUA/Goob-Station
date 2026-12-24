@@ -30,12 +30,12 @@
         - !type:ReagentCondition
           reagent: Tranquility
           min: 10
-      - !type:Polymorph
-        prototype: Gondola
+      # Pirate: gondola meat gradually turns the metabolizer into a temporary gondola instead of a permanent polymorph.
+      - !type:PirateGondolaMutation
         conditions:
         - !type:ReagentCondition
           reagent: Tranquility
-          min: 25
+          min: 5
 
 - type: reagent
   id: BingleJuice
