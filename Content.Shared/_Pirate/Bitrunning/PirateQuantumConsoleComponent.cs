@@ -84,6 +84,7 @@ public sealed class PirateQuantumConsoleState : BoundUserInterfaceState
     public bool ShuttingDown;
     public bool Monitor;
     public bool Busy;
+    public int RemainingAvatars;
     public List<PirateQuantumConsoleClientState> Clients = new();
 }
 

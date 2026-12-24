@@ -38,7 +38,7 @@ public sealed class BitrunningTest
                     out var map, out var grid, new DeserializationOptions { InitializeMaps = true }), Is.True, domain.Id);
 
                 bool OnGrid(EntityUid uid) => em.GetComponent<TransformComponent>(uid).GridUid == grid!.Value.Owner;
-                Assert.That(em.EntityQuery<PirateBitrunningSpawnMarkerComponent>().Any(c => OnGrid(c.Owner)), Is.True, domain.Id);
+                Assert.That(em.EntityQuery<PirateBitrunningSpawnMarkerComponent>().Count(c => OnGrid(c.Owner)), Is.EqualTo(3), domain.Id);
                 Assert.That(em.EntityQuery<PirateBitrunningExitMarkerComponent>().Any(c => OnGrid(c.Owner)), Is.True, domain.Id);
                 Assert.That(em.EntityQuery<PirateBitrunningDeliveryPointComponent>().Any(c => OnGrid(c.Owner)), Is.True, domain.Id);
                 Assert.That(em.EntityQuery<PirateBitrunningCrateComponent>().Count(c => OnGrid(c.Owner)), Is.EqualTo(1), domain.Id);
@@ -136,6 +136,7 @@ public sealed class BitrunningTest
                 Assert.That(em.HasComponent<PirateBitrunningAvatarComponent>(avatar), Is.False);
                 Assert.That(buckle.TryBuckle(user, user, pod), Is.True);
                 Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+                Assert.That(running.RemainingAvatars, Is.EqualTo(2));
                 em.GetComponent<PirateBitrunningSessionComponent>(user).NextExitAttempt = TimeSpan.Zero;
                 var start = em.EntityQuery<PirateBitrunningSpawnMarkerComponent>().First().Owner;
                 transform.SetCoordinates(avatar, em.GetComponent<TransformComponent>(start).Coordinates);

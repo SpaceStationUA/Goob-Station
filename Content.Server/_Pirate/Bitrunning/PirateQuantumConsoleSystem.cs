@@ -331,6 +331,7 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
         state.Randomized = comp.Randomized;
         state.Completed = comp.Completed;
         state.ShuttingDown = _bitrunning.ShuttingDown;
+        state.RemainingAvatars = _bitrunning.RemainingAvatars;
 
         var clients = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
         while (clients.MoveNext(out var owner, out var session))

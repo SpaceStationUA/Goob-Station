@@ -674,7 +674,9 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         }
 
         ActiveLabel.Text = status;
-        OccupantsLabel.Text = Loc.GetString("pirate-quantum-console-client-count", ("count", _state.Clients.Count));
+        OccupantsLabel.Text = _state.ActiveDomain != null && !_state.Completed && !_state.ShuttingDown
+            ? Loc.GetString("pirate-quantum-console-attempts", ("count", _state.Clients.Count), ("remaining", _state.RemainingAvatars))
+            : Loc.GetString("pirate-quantum-console-client-count", ("count", _state.Clients.Count));
         _stopButton.SetDisabled(_state.ActiveDomain == null || _state.ShuttingDown || _state.Completed);
     }
 

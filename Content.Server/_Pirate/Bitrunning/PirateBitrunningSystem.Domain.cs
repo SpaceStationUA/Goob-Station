@@ -42,6 +42,7 @@ public sealed partial class PirateBitrunningSystem
 
     public EntityUid? ActiveConsole { get; private set; }
     public TimeSpan NextLoad { get; private set; }
+    public int RemainingAvatars => _spawns.Count - _nextSpawn;
     public bool ShuttingDown => _shutdownAt != null && !_completed;
 
     public bool EnsureMap(EntityUid console, PirateQuantumConsoleDomainState domain)

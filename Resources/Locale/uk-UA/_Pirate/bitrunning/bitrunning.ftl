@@ -27,6 +27,7 @@ pirate-quantum-console-stop-domain = Зупинити домен
 pirate-quantum-console-stop-confirm = Підтвердити зупинку?
 pirate-quantum-console-stop-tooltip = Завершити забіг. Підключені бітранери матимуть 20 секунд на вихід.
 pirate-quantum-console-connected-clients = Підключені клієнти
+pirate-quantum-console-attempts = Активних: {$count} · Запас аватарів: {$remaining}
 pirate-quantum-console-client-count = Активних: {$count}
 pirate-quantum-console-no-clients = Жоден бітранер не підключений.
 pirate-quantum-console-refresh = Оновити
