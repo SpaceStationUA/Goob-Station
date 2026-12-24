@@ -2,6 +2,7 @@
 
 using Content.Client.Verbs;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.GameTicking;
 using Content.Shared._Pirate.UnderFurniture;
 using Content.Shared.Input;
 using Content.Shared.Inventory.VirtualItem;
@@ -328,8 +329,9 @@ public sealed class UnderFurnitureTest : InteractionTest
         Assert.That(HandSys.GetActiveItem((ToServer(Player), Hands)), Is.EqualTo(ToServer(item)));
     }
 
-    [Test]
-    public async Task LosingTheBodyStopsLookingUnder()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task LosingTheBodyStopsLookingUnder(bool canReturn)
     {
         var minds = SEntMan.System<SharedMindSystem>();
         EntityUid mind = default;
@@ -343,10 +345,41 @@ public sealed class UnderFurnitureTest : InteractionTest
         await RunTicks(5);
         Assert.That(SEntMan.HasComponent<LookingUnderFurnitureComponent>(SPlayer));
 
-        await Server.WaitPost(() => minds.TransferTo(mind, null));
+        await Server.WaitPost(() =>
+        {
+            if (canReturn)
+            {
+                var ghost = SEntMan.SpawnEntity(GameTicker.ObserverPrototypeName, SEntMan.GetCoordinates(PlayerCoords));
+                minds.Visit(mind, ghost);
+            }
+            else
+                minds.TransferTo(mind, null);
+        });
         await RunTicks(5);
 
         Assert.That(SEntMan.HasComponent<LookingUnderFurnitureComponent>(SPlayer), Is.False);
+        if (!canReturn)
+            return;
+
+        await Server.WaitPost(() => minds.UnVisit(mind));
+        await RunTicks(5);
+        Assert.That(ServerSession.AttachedEntity, Is.EqualTo(SPlayer));
+        Assert.That(CEntMan.HasComponent<LookingUnderFurnitureComponent>(CPlayer), Is.False);
+    }
+
+    [Test]
+    public async Task OnlyNormalDropDismissesArcaneBarrage()
+    {
+        await SpawnTarget("Table");
+        var item = ToServer(await PlaceInHands("ArcaneBarrage"));
+        await PressKey(ContentKeyFunctions.PlaceUnderFurniture);
+        await RunTicks(5);
+        Assert.That(HandSys.GetActiveItem((SPlayer, Hands)), Is.EqualTo(item));
+        Assert.That(SEntMan.HasComponent<UnderFurnitureComponent>(item), Is.False);
+
+        await PressKey(ContentKeyFunctions.Drop);
+        await RunTicks(5);
+        Assert.That(SEntMan.EntityExists(item), Is.False);
     }
 
     [Test]

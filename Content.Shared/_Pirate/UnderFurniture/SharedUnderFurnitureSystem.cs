@@ -2,6 +2,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Shared._Goobstation.Wizard.ArcaneBarrage;
 using Content.Shared.Mind.Components;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -47,6 +48,7 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
 
         SubscribeAllEvent<SetLookingUnderFurnitureEvent>(OnSetLooking);
         SubscribeLocalEvent<LookingUnderFurnitureComponent, MindRemovedMessage>(OnMindRemoved);
+        SubscribeLocalEvent<LookingUnderFurnitureComponent, PlayerDetachedEvent>(OnPlayerDetached);
         SubscribeLocalEvent<HeldItemPutDownEvent>(OnPutDown);
         SubscribeLocalEvent<UnderFurnitureComponent, MoveEvent>(OnItemMoved);
         SubscribeLocalEvent<UnderFurnitureComponent, EntGotInsertedIntoContainerMessage>(OnItemInserted);
@@ -93,6 +95,8 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
         if (!TryComp<HandsComponent>(user, out var hands) ||
             !_hands.TryGetActiveItem((user, hands), out var item) ||
             HasComp<VirtualItemComponent>(item) ||
+            // Placement must not discard an item that only Q can dismiss.
+            HasComp<DeleteOnDropAttemptComponent>(item) ||
             !TryGetFurniture(coords, out var target))
             return false;
 
@@ -135,6 +139,12 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
 
     // The mode is the player's choice, so it must not pass to whoever gets the body next.
     private void OnMindRemoved(Entity<LookingUnderFurnitureComponent> ent, ref MindRemovedMessage args)
+    {
+        RemCompDeferred<LookingUnderFurnitureComponent>(ent);
+    }
+
+    // Visiting a ghost detaches the player without removing the body's mind.
+    private void OnPlayerDetached(Entity<LookingUnderFurnitureComponent> ent, ref PlayerDetachedEvent args)
     {
         RemCompDeferred<LookingUnderFurnitureComponent>(ent);
     }
