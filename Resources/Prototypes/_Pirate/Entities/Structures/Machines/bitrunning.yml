@@ -260,6 +260,10 @@
   parent: MobGondola
   id: PirateGondola
   components:
+  - type: Tag
+    tags:
+    - VimPilot
+    - DoorBumpOpener # A solo gondola has no hands to open the airlock on the return trip.
   - type: Puller
     needsHands: false
 

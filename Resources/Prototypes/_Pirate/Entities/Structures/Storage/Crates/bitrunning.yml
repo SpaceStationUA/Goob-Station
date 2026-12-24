@@ -98,6 +98,10 @@
       sprite: Structures/Storage/Crates/secure.rsi
       visible: false
       map: ["enum.WeldableLayers.BaseWelded"]
+    - state: paper
+      sprite: Structures/Storage/Crates/labels.rsi
+      visible: false
+      map: ["enum.PaperLabelVisuals.Layer"]
   - type: Icon
     sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
     state: icon

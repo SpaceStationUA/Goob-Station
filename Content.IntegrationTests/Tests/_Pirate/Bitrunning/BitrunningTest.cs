@@ -13,6 +13,7 @@ using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Buckle;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Power;
+using Content.Shared.Tag;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Utility;
@@ -48,6 +49,7 @@ public sealed class BitrunningTest
     }
 
     [TestCase("gondola_asteroid", "exit")]
+    [TestCase("xeno_nest", "reconnect")]
     [TestCase("xeno_nest", "delete")]
     [TestCase("xeno_nest", "debrain")]
     [TestCase("xeno_nest", "ghost")]
@@ -63,7 +65,7 @@ public sealed class BitrunningTest
         var running = server.System<PirateBitrunningSystem>();
         var buckle = server.System<SharedBuckleSystem>();
         var domain = PirateQuantumConsoleDomainState.Domains.Single(d => d.Id == domainId);
-        EntityUid user = default, avatar = default, console = default, mind = default, virtualMap = default;
+        EntityUid user = default, avatar = default, console = default, mind = default, virtualMap = default, pod = default;
 
         EntityUid Machine(string id)
         {
@@ -80,7 +82,7 @@ public sealed class BitrunningTest
             var online = new PowerChangedEvent(true, 1);
             em.EventBus.RaiseLocalEvent(relay, ref online);
             console = Machine("PirateQuantumConsole");
-            var pod = Machine("PirateNetpod");
+            pod = Machine("PirateNetpod");
             var config = em.GetComponent<PirateNetpodComponent>(pod);
             config.EnterDelay = config.ExitDelay = TimeSpan.Zero;
             user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
@@ -111,10 +113,37 @@ public sealed class BitrunningTest
                 });
                 Assert.That(gondola, Is.Not.Null);
                 avatar = gondola!.Value;
+                Assert.That(server.System<TagSystem>().HasTag(avatar, "DoorBumpOpener"), Is.True);
                 Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
                 Assert.That(minds.GetMind(user), Is.EqualTo(mind));
             }
 
+            if (disconnect == "reconnect")
+            {
+                config.DisconnectFullHealthTime = config.DisconnectHealTime = TimeSpan.FromSeconds(0.1);
+                config.DisconnectStunTime = TimeSpan.FromSeconds(0.1);
+                var exit = em.EntityQuery<PirateBitrunningExitMarkerComponent>().First().Owner;
+                transform.SetCoordinates(avatar, em.GetComponent<TransformComponent>(exit).Coordinates);
+            }
+        });
+
+        if (disconnect == "reconnect")
+        {
+            await pair.RunTicksSync(30);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(player.AttachedEntity, Is.EqualTo(user));
+                Assert.That(em.HasComponent<PirateBitrunningAvatarComponent>(avatar), Is.False);
+                Assert.That(buckle.TryBuckle(user, user, pod), Is.True);
+                Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+                em.GetComponent<PirateBitrunningSessionComponent>(user).NextExitAttempt = TimeSpan.Zero;
+                var start = em.EntityQuery<PirateBitrunningSpawnMarkerComponent>().First().Owner;
+                transform.SetCoordinates(avatar, em.GetComponent<TransformComponent>(start).Coordinates);
+            });
+        }
+
+        await server.WaitAssertion(() =>
+        {
             var crate = em.EntityQuery<PirateBitrunningCrateComponent>().Single().Owner;
             var goal = em.EntityQuery<PirateBitrunningDeliveryPointComponent>().First().Owner;
             var destination = em.GetComponent<TransformComponent>(goal).Coordinates;
