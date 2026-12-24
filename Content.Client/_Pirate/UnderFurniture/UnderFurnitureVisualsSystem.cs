@@ -7,6 +7,7 @@ using Content.Shared.Placeable;
 using Robust.Client.GameObjects;
 using Robust.Client.Player;
 using Robust.Shared.Input.Binding;
+using Robust.Shared.Physics.Events;
 using Robust.Shared.Timing;
 using DrawDepth = Content.Shared.DrawDepth.DrawDepth;
 
@@ -31,19 +32,30 @@ public sealed class UnderFurnitureVisualsSystem : EntitySystem
     private readonly Dictionary<EntityUid, int> _originalDepth = new();
     // Original alpha of each faded layer, per piece of furniture.
     private readonly Dictionary<EntityUid, Dictionary<int, float>> _faded = new();
+    private readonly HashSet<EntityUid> _dirty = new();
     private bool _lookingUnder;
 
     public override void Initialize()
     {
         base.Initialize();
 
+        // The view has to work with client prediction turned off too.
+        UpdatesOutsidePrediction = true;
+
         CommandBinds.Builder
             .Bind(ContentKeyFunctions.ToggleUnderFurnitureView,
-                InputCmdHandler.FromDelegate(_ => Toggle(), handle: false, outsidePrediction: false))
+                InputCmdHandler.FromDelegate(_ => Toggle()))
             .Register<UnderFurnitureVisualsSystem>();
 
         SubscribeLocalEvent<UnderFurnitureComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<UnderFurnitureComponent, ComponentShutdown>(OnShutdown);
+
+        SubscribeLocalEvent<PlaceableSurfaceComponent, ComponentStartup>(OnSurfaceStartup);
+        SubscribeLocalEvent<PlaceableSurfaceComponent, ComponentShutdown>(OnSurfaceShutdown);
+        SubscribeLocalEvent<PlaceableSurfaceComponent, AnchorStateChangedEvent>(OnSurfaceAnchorChanged);
+        SubscribeLocalEvent<PlaceableSurfaceComponent, AppearanceChangeEvent>(OnSurfaceAppearanceChanged);
+        SubscribeLocalEvent<CollisionChangeEvent>(OnCollisionChanged);
+        SubscribeLocalEvent<CollisionLayerChangeEvent>(OnCollisionLayerChanged);
     }
 
     public override void Shutdown()
@@ -65,8 +77,7 @@ public sealed class UnderFurnitureVisualsSystem : EntitySystem
     {
         base.FrameUpdate(frameTime);
 
-        if (_lookingUnder)
-            FadeFurniture();
+        ProcessQueue();
     }
 
     private void Toggle()
@@ -92,43 +103,74 @@ public sealed class UnderFurnitureVisualsSystem : EntitySystem
         }
 
         if (_lookingUnder)
-            FadeFurniture();
+        {
+            QueueAll();
+            ProcessQueue();
+        }
         else
+        {
+            _dirty.Clear();
             RestoreAll();
+        }
+    }
+
+    private void QueueAll()
+    {
+        var query = EntityQueryEnumerator<PlaceableSurfaceComponent, SpriteComponent>();
+        while (query.MoveNext(out var uid, out _, out _))
+        {
+            _dirty.Add(uid);
+        }
     }
 
     /// <summary>
-    /// Runs every frame while looking under, to catch furniture that comes into view or stops being furniture.
-    /// Layers are faded rather than the whole sprite, whose colour belongs to SpriteFadeSystem.
+    /// Surfaces that appear or change while looking under are queued, so nothing is scanned every frame.
     /// </summary>
-    private void FadeFurniture()
+    private void Queue(EntityUid uid)
     {
-        foreach (var uid in _faded.Keys.ToArray())
+        if (_lookingUnder && HasComp<PlaceableSurfaceComponent>(uid))
+            _dirty.Add(uid);
+    }
+
+    private void ProcessQueue()
+    {
+        if (_dirty.Count == 0)
+            return;
+
+        foreach (var uid in _dirty)
         {
-            if (TerminatingOrDeleted(uid) || !_underFurniture.IsFurniture(uid))
+            // Covers furniture that was unanchored or left PVS.
+            if (!TerminatingOrDeleted(uid) && _underFurniture.IsFurniture(uid))
+                Fade(uid);
+            else
                 Restore(uid);
         }
 
-        var query = EntityQueryEnumerator<PlaceableSurfaceComponent, SpriteComponent>();
-        while (query.MoveNext(out var uid, out _, out var sprite))
+        _dirty.Clear();
+    }
+
+    /// <summary>
+    /// Layers are faded rather than the whole sprite, whose colour belongs to SpriteFadeSystem.
+    /// </summary>
+    private void Fade(EntityUid uid)
+    {
+        if (!TryComp<SpriteComponent>(uid, out var sprite))
+            return;
+
+        var index = 0;
+        foreach (var layer in sprite.AllLayers)
         {
-            if (!_underFurniture.IsFurniture(uid))
-                continue;
-
-            var index = 0;
-            foreach (var layer in sprite.AllLayers)
+            if (layer is SpriteComponent.Layer { Color.A: > FadedAlpha } faded)
             {
-                if (layer is SpriteComponent.Layer { Color.A: > FadedAlpha } faded)
-                {
-                    if (!_faded.TryGetValue(uid, out var original))
-                        _faded[uid] = original = new Dictionary<int, float>();
+                if (!_faded.TryGetValue(uid, out var original))
+                    _faded[uid] = original = new Dictionary<int, float>();
 
-                    original.TryAdd(index, faded.Color.A);
-                    _sprite.LayerSetColor((uid, sprite), index, faded.Color.WithAlpha(FadedAlpha));
-                }
-
-                index++;
+                // A layer brighter than we left it was recoloured by someone else; remember the new alpha.
+                original[index] = faded.Color.A;
+                _sprite.LayerSetColor((uid, sprite), index, faded.Color.WithAlpha(FadedAlpha));
             }
+
+            index++;
         }
     }
 
@@ -153,6 +195,41 @@ public sealed class UnderFurnitureVisualsSystem : EntitySystem
         {
             Restore(uid);
         }
+    }
+
+    private void OnSurfaceStartup(Entity<PlaceableSurfaceComponent> ent, ref ComponentStartup args)
+    {
+        Queue(ent);
+    }
+
+    private void OnSurfaceShutdown(Entity<PlaceableSurfaceComponent> ent, ref ComponentShutdown args)
+    {
+        _dirty.Remove(ent);
+
+        if (TerminatingOrDeleted(ent))
+            _faded.Remove(ent);
+        else
+            Restore(ent);
+    }
+
+    private void OnSurfaceAnchorChanged(Entity<PlaceableSurfaceComponent> ent, ref AnchorStateChangedEvent args)
+    {
+        Queue(ent);
+    }
+
+    private void OnSurfaceAppearanceChanged(Entity<PlaceableSurfaceComponent> ent, ref AppearanceChangeEvent args)
+    {
+        Queue(ent);
+    }
+
+    private void OnCollisionChanged(ref CollisionChangeEvent args)
+    {
+        Queue(args.BodyUid);
+    }
+
+    private void OnCollisionLayerChanged(ref CollisionLayerChangeEvent args)
+    {
+        Queue(args.Body);
     }
 
     private void OnStartup(Entity<UnderFurnitureComponent> ent, ref ComponentStartup args)

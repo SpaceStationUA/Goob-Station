@@ -5,6 +5,8 @@ using Content.Shared._Pirate.UnderFurniture;
 using Content.Shared.Input;
 using Content.Shared.Inventory.VirtualItem;
 using System.Linq;
+using System.Numerics;
+using Robust.Shared;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 
@@ -188,6 +190,92 @@ public sealed class UnderFurnitureTest : InteractionTest
         await RunTicks(5);
 
         Assert.That(SEntMan.GetComponent<CoveringFurnitureComponent>(ToServer(table)).Items, Is.Empty);
+    }
+
+    [Test]
+    public async Task FurnitureAppearingWhileLookingIsFaded()
+    {
+        await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+        await RunTicks(5);
+
+        var table = await SpawnTarget("Table");
+        await RunTicks(5);
+
+        Assert.That(Opacity(CEntMan.GetComponent<SpriteComponent>(ToClient(table))), Is.LessThan(1f));
+    }
+
+    [Test]
+    public async Task ViewAndDropWorkWithoutPrediction()
+    {
+        await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, false));
+        try
+        {
+            var table = await SpawnTarget("Table");
+            var item = await PlaceInHands("Crowbar");
+            var sprite = CEntMan.GetComponent<SpriteComponent>(ToClient(table));
+
+            await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+            await RunTicks(10);
+            Assert.That(Opacity(sprite), Is.LessThan(1f));
+
+            await PressKey(ContentKeyFunctions.Drop);
+            await RunTicks(10);
+            Assert.That(CEntMan.HasComponent<UnderFurnitureComponent>(ToClient(item)));
+
+            await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+            await RunTicks(10);
+            Assert.That(Opacity(sprite), Is.EqualTo(1f));
+        }
+        finally
+        {
+            await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, true));
+        }
+    }
+
+    [Test]
+    public async Task ItemStaysUnderAfterLeavingPvs()
+    {
+        var pvs = Server.CfgMan.GetCVar(CVars.NetPVS);
+        await Server.WaitPost(() => Server.CfgMan.SetCVar(CVars.NetPVS, true));
+        await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, false));
+        try
+        {
+            var table = await SpawnTarget("Table");
+            var item = await PlaceInHands("Crowbar");
+            await PressKey(ContentKeyFunctions.PlaceUnderFurniture);
+            await RunTicks(10);
+
+            var home = SEntMan.GetCoordinates(PlayerCoords);
+            await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, home.Offset(new Vector2(200f, 0f))));
+            await RunTicks(60);
+            var meta = CEntMan.GetComponent<MetaDataComponent>(ToClient(item));
+            Assert.That(meta.Flags.HasFlag(MetaDataFlags.Detached), "the item should have left PVS");
+
+            await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, home));
+            await RunTicks(60);
+
+            Assert.That(CEntMan.HasComponent<UnderFurnitureComponent>(ToClient(item)));
+            var tableSprite = CEntMan.GetComponent<SpriteComponent>(ToClient(table));
+            var itemSprite = CEntMan.GetComponent<SpriteComponent>(ToClient(item));
+            Assert.That(itemSprite.DrawDepth, Is.LessThan(tableSprite.DrawDepth));
+
+            await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+            await RunTicks(10);
+            Assert.That(Opacity(tableSprite), Is.LessThan(1f));
+            Assert.That(itemSprite.DrawDepth, Is.GreaterThan(tableSprite.DrawDepth));
+
+            // Leaving and returning with the view still on keeps the furniture faded.
+            await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, home.Offset(new Vector2(200f, 0f))));
+            await RunTicks(60);
+            await Server.WaitPost(() => Transform.SetCoordinates(SPlayer, home));
+            await RunTicks(60);
+            Assert.That(Opacity(tableSprite), Is.LessThan(1f));
+        }
+        finally
+        {
+            await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.NetPredict, true));
+            await Server.WaitPost(() => Server.CfgMan.SetCVar(CVars.NetPVS, pvs));
+        }
     }
 
     private static float Opacity(SpriteComponent sprite)

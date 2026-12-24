@@ -15,6 +15,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Shared._Pirate.UnderFurniture;
 
@@ -28,6 +29,7 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
     [Dependency] private readonly SharedMapSystem _map = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
 
     public override void Initialize()
     {
@@ -160,6 +162,10 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
 
     private void OnItemMoved(Entity<UnderFurnitureComponent> ent, ref MoveEvent args)
     {
+        // Moves made while the client applies server state (such as leaving PVS) are the server's business.
+        if (_timing.ApplyingState)
+            return;
+
         if (!TryGetFurniture(args.NewPosition, out var furniture) || furniture != ent.Comp.Furniture)
             Release(ent);
     }
@@ -171,7 +177,7 @@ public sealed class SharedUnderFurnitureSystem : EntitySystem
 
     private void OnFurnitureAnchorChanged(Entity<CoveringFurnitureComponent> ent, ref AnchorStateChangedEvent args)
     {
-        if (!args.Anchored)
+        if (!args.Anchored && !args.Detaching && !_timing.ApplyingState)
             ReleaseAll(ent);
     }
 
