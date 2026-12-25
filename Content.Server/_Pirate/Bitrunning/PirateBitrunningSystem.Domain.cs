@@ -398,7 +398,7 @@ public sealed partial class PirateBitrunningSystem
         // Pushing the cache with another object must not bypass the gondola puzzle.
         if (HasComp<PirateGondolaCrateComponent>(crate) &&
             (!TryComp<PullableComponent>(crate, out var pullable) ||
-             pullable.Puller is not { } puller || !HasComp<PirateBitrunningAvatarComponent>(puller)))
+             pullable.Puller is not { } puller || !HasComp<PirateBitrunningCombatantComponent>(puller)))
             return;
 
         if (FindOutput(console) is not { } output)

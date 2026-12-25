@@ -86,8 +86,7 @@
   id: PirateBitrunningAbductorBaton
   suffix: Bitrunning
   components:
-  - type: ItemToggle
-    activated: true
+  - type: PirateBitrunningStartActive
 
 - type: startingGear
   parent: PirateBitrunningAbductorAgentUniform
@@ -132,8 +131,7 @@
   id: PirateBitrunningSoldierSword
   suffix: Bitrunning
   components:
-  - type: ItemToggle
-    activated: true
+  - type: PirateBitrunningStartActive
   - type: Reflect
     reflectProb: 0
 
@@ -142,8 +140,7 @@
   id: PirateBitrunningSoldierShield
   suffix: Bitrunning
   components:
-  - type: ItemToggle
-    activated: true
+  - type: PirateBitrunningStartActive
   - type: Reflect
     reflectProb: 0.2
 

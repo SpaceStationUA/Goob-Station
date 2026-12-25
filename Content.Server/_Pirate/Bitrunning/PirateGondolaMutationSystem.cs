@@ -37,10 +37,10 @@ public sealed class PirateGondolaMutationSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<PirateBitrunningAvatarComponent, EntityEffectEvent<PirateGondolaMutation>>(OnMutationEffect);
+        SubscribeLocalEvent<PirateBitrunningCombatantComponent, EntityEffectEvent<PirateGondolaMutation>>(OnMutationEffect);
     }
 
-    private void OnMutationEffect(Entity<PirateBitrunningAvatarComponent> ent, ref EntityEffectEvent<PirateGondolaMutation> args)
+    private void OnMutationEffect(Entity<PirateBitrunningCombatantComponent> ent, ref EntityEffectEvent<PirateGondolaMutation> args)
     {
         if (!_mobState.IsAlive(ent.Owner) || !_mind.TryGetMind(ent.Owner, out _, out _))
             return;
