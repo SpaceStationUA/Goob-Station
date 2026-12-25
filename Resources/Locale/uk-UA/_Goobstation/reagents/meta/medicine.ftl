@@ -82,3 +82,5 @@ reagent-name-spaceacilin = спейсацилін
 reagent-desc-spaceacilin = Поширені та ефективні антибактеріальні ліки. Трохи послаблює ваш імунітет.
 reagent-name-devirate = девірат
 reagent-desc-devirate = Противірусні ліки. Трохи токсичні.
+reagent-name-sterilizine = стерилізин
+reagent-desc-sterilizine = Дезінфекційний засіб для зовнішнього застосування. Перед операцією обробіть ним інструменти, рукавички або пацієнта. Не пийте його.

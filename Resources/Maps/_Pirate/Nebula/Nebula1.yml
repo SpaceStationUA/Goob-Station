@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 12:45:02
-  entityCount: 28573
+  entityCount: 28575
 maps:
 - 3
 grids:
@@ -169253,6 +169253,23 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.5,34.5
+- proto: SpawnPointGeneticist
+  entities:
+  - uid: 28599
+    components:
+    - type: Transform
+      parent: 2
+      pos: 4.5,47.5
+  - uid: 28600
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,46.5
+  - uid: 28601
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,43.5
 - proto: SpawnPointHeadOfPersonnel
   entities:
   - uid: 21071
@@ -192994,13 +193011,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 24.5,-56.5
-- proto: WashingMachineCircuitboard
-  entities:
-  - uid: 18650
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.679598,-19.525082
 - proto: WaterCooler
   entities:
   - uid: 8721

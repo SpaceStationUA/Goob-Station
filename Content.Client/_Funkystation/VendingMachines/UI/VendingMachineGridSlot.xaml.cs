@@ -60,6 +60,7 @@ public sealed partial class VendingMachineGridSlot : PanelContainer
         LayoutContainer.SetPosition(ItemSprite, _restingPos);
 
         LayoutContainer.SetPosition(CodeLabel, new Vector2(2f, 2f));
+        LayoutContainer.SetPosition(PriceLabel, new Vector2(3f, SlotSize - BadgeSize)); // Goob
 
         AmountBadge.SetSize = new Vector2(BadgeSize, BadgeSize);
         LayoutContainer.SetPosition(AmountBadge, new Vector2(SlotSize - BadgeSize - 2f, SlotSize - BadgeSize - 2f));
@@ -76,8 +77,7 @@ public sealed partial class VendingMachineGridSlot : PanelContainer
         if (IsInsideTree)
             SpawnPreview();
 
-        PriceLabel.Text = price > 0 ? $"{price}电" : ""; // Pirate: display the custom currency symbol.
-        LayoutContainer.SetPosition(PriceLabel, new Vector2(2f, SlotSize - BadgeSize - 2f));
+        SetPrice(price); // Pirate
 
         if (_protoManager.TryIndex(protoId, out var proto))
         {
@@ -169,6 +169,12 @@ public sealed partial class VendingMachineGridSlot : PanelContainer
         }
 
         ApplySoldOutState(soldOut);
+    }
+
+    public void SetPrice(int? price) // Goob
+    {
+        PriceLabel.Visible = price is > 0;
+        PriceLabel.Text = price is { } value ? _loc.GetString("vending-machine-keypad-price-tag", ("price", value)) : string.Empty;
     }
 
     public void SetHighlight(bool isRowMatch, bool isExactMatch)

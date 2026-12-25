@@ -47,8 +47,6 @@ ent-CrewMonitoringComputerCircuitboard = плата консолі моніто�
     .desc = Комп'ютерна друкована плата для консолі моніторингу екіпажу.
 ent-CriminalRecordsComputerCircuitboard = плата консолі кримінальних записів
     .desc = Комп'ютерна друкована плата для комп'ютера з кримінальною базою даних.
-ent-FundingAllocationComputerCircuitboard = плата комп'ютера розподілу фінансування
-    .desc = Друкована плата для консолі розподілу фінансування.
 ent-IDComputerCircuitboard = плата консолі ID карток
     .desc = Комп'ютерна друкована плата для консолі з ідентифікаційними картками.
 ent-MedicalRecordsComputerCircuitboard = плата консолі медичних записів
@@ -96,3 +94,6 @@ ent-WizardCommsComputerCircuitboard = плата комп'ютера зв'язк
     .desc = Комп'ютерна друкована плата для консолі зв'язку чарівника.
 ent-XenoborgCameraMonitorCircuitboard = плата монітора камер ксеноборга
     .desc = Комп'ютерна друкована плата для монітора камер ксеноборга.
+
+ent-FundingAllocationComputerCircuitboard = плата зарплатного комп’ютера
+    .desc = Друкована плата для консолі нарахування зарплат.

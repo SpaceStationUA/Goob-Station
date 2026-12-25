@@ -8,7 +8,7 @@
   - type: Item
     storedRotation: -90
   - type: Battery
-    pricePerJoule: 0.15
+    pricePerJoule: 0.01 # Goob
   - type: PowerCell
   - type: ExplosionEffect # Goob
   - type: Explosive
@@ -100,6 +100,8 @@
   suffix: Full
   parent: BasePowerCell
   components:
+  - type: StaticPrice # Goob
+    price: 5
   - type: Sprite
     layers:
     - map: [ "enum.PowerCellVisualLayers.Base" ]
@@ -157,6 +159,8 @@
   suffix: Full
   parent: BasePowerCell
   components:
+  - type: StaticPrice # Goob
+    price: 31
   - type: Sprite
     layers:
     - map: [ "enum.PowerCellVisualLayers.Base" ]
@@ -203,6 +207,8 @@
   suffix: Full
   parent: BasePowerCell
   components:
+  - type: StaticPrice # Goob
+    price: 34
   - type: Sprite
     layers:
     - map: [ "enum.PowerCellVisualLayers.Base" ]
@@ -287,6 +293,8 @@
   description: A rechargeable standardized microreactor cell. Has lower capacity but slowly recharges by itself.
   suffix: Full
   components:
+  - type: StaticPrice # Goob
+    price: 57
   - type: Sprite
     layers:
     - map: [ "enum.PowerCellVisualLayers.Base" ]

@@ -69424,10 +69424,10 @@ entities:
     paused: true
     components:
     - type: MetaData
-      name: coffeemaker cartridge - Kilimangiaro
+      name: картридж для кавоварки «Кіліманджаро»
     - type: Transform
       parent: 9
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       variant: Kilimanjaro
       randomized: True
     - type: EmitSoundOnCollide
@@ -69440,10 +69440,10 @@ entities:
     paused: true
     components:
     - type: MetaData
-      name: coffeemaker cartridge - Montagna Blu
+      name: картридж для кавоварки «Монтанья Блу»
     - type: Transform
       parent: 9
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       variant: BlueMountain
       randomized: True
     - type: EmitSoundOnCollide
@@ -69456,10 +69456,10 @@ entities:
     paused: true
     components:
     - type: MetaData
-      name: coffeemaker cartridge - Moka Arabica
+      name: картридж для кавоварки «Мока Арабіка»
     - type: Transform
       parent: 9
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       variant: Mocha
       randomized: True
     - type: EmitSoundOnCollide

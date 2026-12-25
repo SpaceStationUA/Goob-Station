@@ -7,3 +7,5 @@ disease-type-debug = Невідома
 disease-spread-aerial = Повітряна
 disease-spread-blood = Кров
 disease-spread-debug = Налагодження
+disease-spread-contact = Через дотик
+disease-spread-ingestion = Через ковтання

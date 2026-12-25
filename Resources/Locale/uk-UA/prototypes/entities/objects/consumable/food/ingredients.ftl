@@ -82,3 +82,8 @@ ent-ReagentContainerSugar = пакетик цукру
     .desc = Великий мішок смачного космічного цукру.
 ent-ReagentContainerSugarSmall = пачка цукру
     .desc = Пачка смачного космічного цукру.
+
+ent-ReagentContainerPepper = пакет перцю
+    .desc = Велика упаковка перцю. Король прянощів тепер в економній упаковці!
+ent-ReagentContainerSalt = пакет солі
+    .desc = Велика упаковка солі. Експерти й досі сперечаються, чи є в ній йод.

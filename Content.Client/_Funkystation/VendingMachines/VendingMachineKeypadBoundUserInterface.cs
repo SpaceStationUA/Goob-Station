@@ -7,6 +7,7 @@ using JetBrains.Annotations;
 using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using System.Linq;
+using Content.Goobstation.Shared.Economy; // Goob
 
 namespace Content.Client._Funkystation.VendingMachines;
 
@@ -35,6 +36,7 @@ public sealed class VendingMachineKeypadBoundUserInterface(EntityUid owner, Enum
         _menu.Title = EntMan.GetComponent<MetaDataComponent>(Owner).EntityName;
         _menu.OnCodeEntered += OnCodeEntered;
         _menu.OnAudioPlayed += OnAudioPlayed;
+        _menu.GoobGetPrice = GoobGetPrice; // Goob
         _menu.OnWithdraw += OnWithdraw;
         Refresh();
     }
@@ -53,11 +55,26 @@ public sealed class VendingMachineKeypadBoundUserInterface(EntityUid owner, Enum
         Refresh();
     }
 
+    private int? GoobGetPrice(VendingMachineInventoryEntry entry) // Goob
+    {
+        if (!EntMan.TryGetComponent<VendingPriceComponent>(Owner, out var pricing))
+            return null;
+
+        return entry.Type == InventoryType.Regular ? pricing.Prices.GetValueOrDefault(entry.ID) : 0;
+    }
+
+    private void GoobUpdatePricing() // Goob
+    {
+        var credits = EntMan.TryGetComponent<CashCreditComponent>(Owner, out var cash) ? cash.Credit : _credits;
+        _menu?.SetCredits(credits, _priceMultiplier);
+        _menu?.GoobSetPricing(EntMan.HasComponent<VendingPriceComponent>(Owner));
+    }
+
     public void Refresh()
     {
         var enabled = EntMan.TryGetComponent(Owner, out VendingMachineComponent? bendy) && !bendy.Ejecting;
 
-        _menu?.SetCredits(_credits, _priceMultiplier); // Pirate banking: refresh the balance before rebuilding item slots.
+        GoobUpdatePricing(); // Goob
         _menu?.Populate(_cachedInventory, enabled);
     }
 
@@ -65,13 +82,16 @@ public sealed class VendingMachineKeypadBoundUserInterface(EntityUid owner, Enum
     {
         var enabled = EntMan.TryGetComponent(Owner, out VendingMachineComponent? bendy) && !bendy.Ejecting;
 
-        _menu?.SetCredits(_credits, _priceMultiplier); // Pirate banking: refresh the balance before updating item slots.
+        GoobUpdatePricing(); // Goob
         _menu?.UpdateAmounts(_cachedInventory, enabled);
     }
 
     private void OnWithdraw(VendingMachineWithdrawMessage message)
     {
-        SendPredictedMessage(new VendingMachineWithdrawMessage());
+        if (EntMan.HasComponent<CashCreditComponent>(Owner))
+            SendMessage(new CashCreditEjectMessage());
+        else
+            SendPredictedMessage(message);
     }
 
     private void OnAudioPlayed(VendingMachineKeypadSound type, float pitch)

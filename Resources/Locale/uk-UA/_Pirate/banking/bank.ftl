@@ -1,6 +1,4 @@
 bank-program-ui-no-account = [color=red]Рахунок не прив’язано.[/color]
-bank-program-name = ІдрісБанк
-bank-program-ui-title = ІдрісБанк
 bank-program-ui-back = Назад
 bank-program-ui-history-empty = Операції відсутні
 bank-program-ui-history-amount = { $amount }电
@@ -25,5 +23,6 @@ bank-program-ui-link-error = [color=red]Не вдалося прив’язат�
 bank-program-ui-link-success = [color=green]Рахунок успішно прив’язано.[/color]
 bank-program-ui-link-program = Рахунок буде прив’язано до цієї програми.
 bank-program-ui-link-id-card = Рахунок буде прив’язано до ідентифікаційної картки.
+bank-program-ui-link-guest-pass = [color=red]До гостьової перепустки не можна прив’язати рахунок.[/color]
 bank-program-ui-link-no-id-card = [color=red]Ідентифікаційну картку не вставлено.[/color]
 bank-program-ui-link-id-card-linked = [color=red]До ідентифікаційної картки вже прив’язано рахунок: { $account }[/color]

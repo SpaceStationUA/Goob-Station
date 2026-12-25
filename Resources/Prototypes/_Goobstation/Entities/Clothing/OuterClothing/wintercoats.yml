@@ -34,8 +34,6 @@
     sprite: _Goobstation/Clothing/OuterClothing/Wintercoats/secvestcoat.rsi
   - type: SolutionContainerManager
     solutions:
-      stain:
-        maxVol: 10
       food:
         maxVol: 0
   - type: ToggleableClothing

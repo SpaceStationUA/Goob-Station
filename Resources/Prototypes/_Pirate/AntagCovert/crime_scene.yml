@@ -189,7 +189,6 @@
   desc: pirate-reagent-redpaint-desc
   flavor: bitter
   color: "#800000"
-  puddleSpriteSet: Blood # Pirate: match the local blood decal without creating real blood.
   metamorphicSprite:
     sprite: Objects/Consumable/Drinks/bloodglass.rsi
     state: icon_empty

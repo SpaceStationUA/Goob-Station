@@ -199,10 +199,6 @@
         reagents:
         - ReagentId: Fiber
           Quantity: 20
-      #region Pirate: stains
-      stain:
-        maxVol: 10
-      #endregion Pirate: stains
 
 - type: entity
   parent: ClothingOuterStorageFoldableBase

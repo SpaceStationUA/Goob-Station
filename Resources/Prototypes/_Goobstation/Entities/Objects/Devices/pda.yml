@@ -192,7 +192,7 @@
     - MedTekCartridge
     - AstroNavCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Pirate banking
     - RadioCartridge # Pirate
 
 - type: entity
@@ -268,7 +268,7 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Pirate banking
     - RadioCartridge # Pirate
 
 - type: entity
@@ -352,7 +352,7 @@
       - NewsReaderCartridge
       - BountyContractsCartridge # Pirate
       - NanoChatCartridge
-      - WalletCartridge
+      - BankCartridge
       - RadioCartridge # Pirate
 
 - type: entity
