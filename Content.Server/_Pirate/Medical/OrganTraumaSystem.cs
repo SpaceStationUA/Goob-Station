@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+using Content.Shared._Shitmed.Medical.Surgery.Traumas;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
+using Content.Shared.Body.Events;
+using Content.Shared.Body.Organ;
+using Content.Shared.Body.Systems;
+
+namespace Content.Server._Pirate.Medical;
+
+/// <summary>
+/// Organ injuries belong to the organ. Surgery can only treat them on the part holding it.
+/// </summary>
+public sealed class OrganTraumaSystem : EntitySystem
+{
+    [Dependency] private readonly TraumaSystem _trauma = default!;
+    [Dependency] private readonly WoundSystem _wounds = default!;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<OrganComponent, OrganRemovedEvent>(OnRemoved);
+        SubscribeLocalEvent<OrganComponent, OrganAddedToBodyEvent>(OnInserted, after: [typeof(BrainSystem)]);
+    }
+
+    private void OnRemoved(Entity<OrganComponent> organ, ref OrganRemovedEvent args)
+    {
+        if (TerminatingOrDeleted(args.OldPart)
+            || !_trauma.TryGetWoundableTrauma(args.OldPart, out var injuries))
+            return;
+
+        var modifiers = organ.Comp.IntegrityModifiers;
+        var detached = (TraumaSystem.OrganWoundDamage, organ.Owner);
+        foreach (var injury in injuries)
+        {
+            if (injury.Comp.TraumaTarget != organ.Owner)
+                continue;
+
+            // Keep the damage on the organ while the old wound's trauma entity is deleted.
+            if (modifiers.Remove((TraumaSystem.OrganWoundDamage, injury.Owner), out var damage))
+                modifiers[detached] = modifiers.GetValueOrDefault(detached) + damage;
+
+            _trauma.RemoveTrauma(injury);
+        }
+    }
+
+    private void OnInserted(Entity<OrganComponent> organ, ref OrganAddedToBodyEvent args)
+    {
+        if (organ.Comp.OrganIntegrity >= organ.Comp.IntegrityCap
+            || !TryComp<WoundableComponent>(args.Part, out var part))
+            return;
+
+        if (organ.Comp.OrganSeverity == OrganSeverity.Destroyed
+            && TryComp<OrganDeathTraumaComponent>(organ, out var death))
+        {
+            _trauma.TryInflictOrganTrauma((args.Part, part), organ, death.Trauma, organ.Comp.IntegrityCap);
+            return;
+        }
+
+        var modifiers = organ.Comp.IntegrityModifiers;
+        if (!modifiers.TryGetValue((TraumaSystem.OrganWoundDamage, organ.Owner), out var damage)
+            || !_wounds.TryInduceWound(args.Part, "Blunt", 0, out var wound, part))
+            return;
+
+        var inflicter = EnsureComp<TraumaInflicterComponent>(wound.Value.Owner);
+        var injury = _trauma.AddTrauma(organ, (args.Part, part), (wound.Value.Owner, inflicter), TraumaSystem.OrganDamage, damage);
+        if (injury == EntityUid.Invalid)
+            return;
+
+        modifiers.Remove((TraumaSystem.OrganWoundDamage, organ.Owner));
+        modifiers[(TraumaSystem.OrganWoundDamage, injury)] = damage;
+    }
+}

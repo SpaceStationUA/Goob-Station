@@ -137,6 +137,46 @@ public sealed class LimbFixationTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase(25, 25, 30)]
+    [TestCase(1, 39, 40)]
+    public async Task FixationRestoresExactlyCriticalIntegrityAcrossMixedWounds(int cold, int shock, int caustic)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var human = entities.SpawnEntity("MobHuman", MapCoordinates.Nullspace);
+            entities.EnsureComponent<LimbFixationComponent>(human);
+            var leg = server.System<BodySystem>()
+                .GetBodyChildrenOfType(human, BodyPartType.Leg, symmetry: BodyPartSymmetry.Left).Single();
+            var part = entities.GetComponent<WoundableComponent>(leg.Id);
+            var wounds = server.System<WoundSystem>();
+
+            // Splitting 10 integrity equally among three wounds used to leave 0.01 unrepairable.
+            Assert.That(wounds.TryInduceWound(leg.Id, "Cold", cold, out _), Is.True);
+            Assert.That(wounds.TryInduceWound(leg.Id, "Shock", shock, out _), Is.True);
+            Assert.That(wounds.TryInduceWound(leg.Id, "Caustic", caustic, out _), Is.True);
+            Assert.That(part.WoundableIntegrity, Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(entities.HasComponent<LimbFixationDamageComponent>(leg.Id), Is.True);
+
+            var step = server.System<SurgerySystem>().GetSingleton("SurgeryStepRestoreLimbFunction")!.Value;
+            var restore = new SurgeryStepEvent(human, human, leg.Id, human, EntityUid.Invalid, step, false);
+            entities.EventBus.RaiseLocalEvent(step, ref restore);
+
+            Assert.That(part.WoundableIntegrity, Is.EqualTo(part.Thresholds[WoundableSeverity.Critical]));
+            Assert.That(entities.HasComponent<LimbFixationDamageComponent>(leg.Id), Is.False);
+            Assert.That(leg.Component.Enabled, Is.True);
+            var completion = new SurgeryStepCompleteCheckEvent(human, leg.Id, EntityUid.Invalid);
+            entities.EventBus.RaiseLocalEvent(step, ref completion);
+            Assert.That(completion.Cancelled, Is.False);
+            entities.DeleteEntity(human);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task DisabledPartsBlockHealingSurgeriesButAllowAmputation()
     {

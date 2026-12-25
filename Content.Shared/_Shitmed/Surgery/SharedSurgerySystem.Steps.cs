@@ -525,31 +525,35 @@ public abstract partial class SharedSurgerySystem
 
         if (traumaType == TraumaSystem.OrganDamage)
         {
-            foreach (var organ in _body.GetBodyOrgans(args.Body))
+            // Pirate: spend one healing budget on the selected part's actual organ wounds.
+            if (_net.IsClient || !_trauma.TryGetWoundableTrauma(args.Part, out var injuries, traumaType))
+                return;
+
+            foreach (var injury in injuries)
             {
-                foreach (var modifier in organ.Component.IntegrityModifiers)
+                if (injury.Comp.TraumaTarget is not { } target
+                    || !TryComp<OrganComponent>(target, out var organ)
+                    || organ.Body != args.Body)
+                    continue;
+
+                const string modifier = TraumaSystem.OrganWoundDamage;
+                if (!organ.IntegrityModifiers.TryGetValue((modifier, injury.Owner), out var damage))
                 {
-                    var delta = healAmount - modifier.Value;
-                    if (delta > 0)
-                    {
-                        healAmount -= modifier.Value;
-                        _trauma.TryRemoveOrganDamageModifier(
-                            organ.Id,
-                            modifier.Key.Item2,
-                            modifier.Key.Item1,
-                            organ.Component);
-                    }
-                    else
-                    {
-                        _trauma.TryChangeOrganDamageModifier(
-                            organ.Id,
-                            -healAmount,
-                            modifier.Key.Item2,
-                            modifier.Key.Item1,
-                            organ.Component);
-                        break;
-                    }
+                    _trauma.RemoveTrauma(injury);
+                    continue;
                 }
+
+                if (damage > healAmount)
+                {
+                    _trauma.TryChangeOrganDamageModifier(target, -healAmount, injury.Owner, modifier, organ);
+                    break;
+                }
+
+                if (_trauma.TryRemoveOrganDamageModifier(target, injury.Owner, modifier, organ))
+                    healAmount -= FixedPoint2.Max(damage, 0);
+
+                if (healAmount <= 0)
+                    break;
             }
         }
         else if (traumaType == TraumaSystem.BoneDamage)
@@ -592,7 +596,7 @@ public abstract partial class SharedSurgerySystem
 
     private void OnTraumaTreatmentCheck(Entity<SurgeryTraumaTreatmentStepComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
-        if (_trauma.HasWoundableTrauma(args.Part, ent.Comp.TraumaType))
+        if (NeedsTraumaTreatment(args.Part, ent.Comp.TraumaType)) // Pirate
             args.Cancelled = true;
     }
 
@@ -927,7 +931,8 @@ public abstract partial class SharedSurgerySystem
 
         return stepComp.Duration / speed;
     }
-    private (Entity<SurgeryComponent> Surgery, int Step)? GetNextStep(EntityUid body, EntityUid part, Entity<SurgeryComponent?> surgery, List<EntityUid> requirements, EntityUid user)
+    private (Entity<SurgeryComponent> Surgery, int Step)? GetNextStep(EntityUid body, EntityUid part, Entity<SurgeryComponent?> surgery,
+        List<EntityUid> requirements, EntityUid user, IReadOnlyDictionary<EntProtoId, int?>? progress)
     {
         if (!Resolve(surgery, ref surgery.Comp))
             return null;
@@ -954,25 +959,35 @@ public abstract partial class SharedSurgerySystem
 
         if (surgery.Comp.Requirement is { } requirementId &&
             GetSingleton(requirementId) is { } requirement &&
-            GetNextStep(body, part, requirement, requirements, user) is { } requiredNext)
+            GetNextStep(body, part, requirement, requirements, user, progress) is { } requiredNext)
         {
             return requiredNext;
         }
 
+        // Pirate: only the UI passes a snapshot. Autodocs and server-side checks use live state.
+        var next = progress != null && MetaData(surgery).EntityPrototype is { } proto
+            && progress.TryGetValue(proto.ID, out var step)
+            ? step
+            : GetNextIncompleteStep(body, part, (surgery, surgery.Comp));
+        return next is { } index ? ((surgery, surgery.Comp), index) : null;
+    }
+
+    protected int? GetNextIncompleteStep(EntityUid body, EntityUid part, Entity<SurgeryComponent> surgery)
+    {
         for (var i = 0; i < surgery.Comp.Steps.Count; i++)
         {
-            var surgeryStep = surgery.Comp.Steps[i];
-            if (!IsStepComplete(body, part, surgeryStep, surgery))
-                return ((surgery, surgery.Comp), i);
+            if (!IsStepComplete(body, part, surgery.Comp.Steps[i], surgery))
+                return i;
         }
 
         return null;
     }
 
-    public (Entity<SurgeryComponent> Surgery, int Step)? GetNextStep(EntityUid body, EntityUid part, EntityUid surgery, EntityUid user)
+    public (Entity<SurgeryComponent> Surgery, int Step)? GetNextStep(EntityUid body, EntityUid part, EntityUid surgery,
+        EntityUid user, IReadOnlyDictionary<EntProtoId, int?>? progress = null)
     {
         _nextStepList.Clear();
-        return GetNextStep(body, part, surgery, _nextStepList, user);
+        return GetNextStep(body, part, surgery, _nextStepList, user, progress);
     }
 
     private bool PreviousStepsComplete(EntityUid body, EntityUid part, Entity<SurgeryComponent> surgery, EntProtoId step, EntityUid user)

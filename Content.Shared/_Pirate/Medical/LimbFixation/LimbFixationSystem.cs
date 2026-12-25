@@ -134,7 +134,7 @@ public sealed class LimbFixationSystem : EntitySystem
             || !TryComp<WoundableComponent>(args.Part, out var woundable))
             return;
 
-        if (!RestoreCriticalIntegrity((args.Part, woundable)))
+        if (!_wounds.TryRestoreCriticalIntegrity((args.Part, woundable)))
             return;
 
         RemComp<LimbFixationDamageComponent>(args.Part);
@@ -154,33 +154,6 @@ public sealed class LimbFixationSystem : EntitySystem
     {
         args.Cancelled |= HasActiveDamage(args.Part)
             || HasComp<LimbFixationDisabledComponent>(args.Part);
-    }
-
-    private bool RestoreCriticalIntegrity(Entity<WoundableComponent> part)
-    {
-        if (!part.Comp.Thresholds.TryGetValue(WoundableSeverity.Critical, out var criticalIntegrity))
-            return false;
-
-        if (part.Comp.WoundableIntegrity >= criticalIntegrity)
-            return true;
-
-        var attempts = part.Comp.Wounds.Count + 1;
-        while (part.Comp.WoundableIntegrity < criticalIntegrity && attempts-- > 0)
-        {
-            var previousIntegrity = part.Comp.WoundableIntegrity;
-            _wounds.TryHealWoundsOnWoundable(
-                part.Owner,
-                criticalIntegrity - previousIntegrity,
-                out _,
-                part.Comp,
-                ignoreMultipliers: true,
-                ignoreBlockers: true);
-
-            if (part.Comp.WoundableIntegrity <= previousIntegrity)
-                break;
-        }
-
-        return part.Comp.WoundableIntegrity >= criticalIntegrity;
     }
 
     private bool HasDisabledTargetingStatus(EntityUid body, EntityUid part)
