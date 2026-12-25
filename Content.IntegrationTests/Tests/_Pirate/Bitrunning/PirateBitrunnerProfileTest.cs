@@ -24,14 +24,14 @@ public sealed class PirateBitrunnerProfileTest
     [Test]
     public async Task DiskOnlyAppliesCompatibleAppearanceWhileCarriedByItsOperator()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, InLobby = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var map = await pair.CreateTestMap();
         var server = pair.Server;
+        var player = await server.AddDummySession("Bitrunner");
         var second = await server.AddDummySession("OtherBitrunner");
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            var player = pair.Player!;
             var preferences = server.ResolveDependency<IServerPreferencesManager>();
             var profile = HumanoidCharacterProfile.DefaultWithSpecies("Vox").WithName("Saved Character");
             profile.Appearance.EyeColor = Color.FromHex("#1287BC");

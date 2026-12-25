@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Goobstation.Common.Body;
@@ -21,15 +22,14 @@ using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Tag;
 using Content.Shared.Verbs;
-using Robust.Shared.EntitySerialization;
-using Robust.Shared.EntitySerialization.Systems;
-using Robust.Shared.Utility;
 using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 
@@ -38,45 +38,42 @@ public sealed class BitrunningTest
 {
     private static readonly ProtoId<TagPrototype> DoorBumpOpener = "DoorBumpOpener";
 
-    [Test]
-    public async Task AllDomainsHaveAnEntranceExitAndObjective()
+    // NonGameMapsLoadableTest already loads every domain. Check the actual components before it deletes the grid.
+    internal static HashSet<ResPath> DomainPaths()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
-        var em = pair.Server.EntMan;
-        var loader = pair.Server.System<MapLoaderSystem>();
-        Assert.That(PirateQuantumConsoleDomainState.Domains.Select(domain => domain.Id).Distinct().Count(), Is.EqualTo(25));
-        foreach (var domain in PirateQuantumConsoleDomainState.Domains)
-        {
-            await pair.Server.WaitAssertion(() =>
-            {
-                Assert.That(loader.TryLoadGrid(new ResPath($"/Maps/_Pirate/VirtualDomains/{domain.Id}.yml"),
-                    out var map, out var grid, new DeserializationOptions { InitializeMaps = true }), Is.True, domain.Id);
-
-                bool OnGrid(EntityUid uid) => em.GetComponent<TransformComponent>(uid).GridUid == grid!.Value.Owner;
-                Assert.That(em.AllEntityUids<PirateBitrunningSpawnMarkerComponent>().Count(OnGrid), Is.EqualTo(3), domain.Id);
-                Assert.That(em.AllEntityUids<PirateBitrunningExitMarkerComponent>().Any(OnGrid), Is.True, domain.Id);
-                Assert.That(em.AllEntityUids<PirateBitrunningDeliveryPointComponent>().Any(OnGrid), Is.True, domain.Id);
-                Assert.That(em.AllEntityUids<PirateBitrunningCrateComponent>().Count(OnGrid), Is.EqualTo(1), domain.Id);
-                em.DeleteEntity(map!.Value.Owner);
-            });
-        }
-        await pair.CleanReturnAsync();
+        var domains = PirateQuantumConsoleDomainState.Domains;
+        var paths = domains.Select(d => new ResPath($"/Maps/_Pirate/VirtualDomains/{d.Id}.yml")).ToHashSet();
+        Assert.That(domains.Count, Is.EqualTo(25));
+        Assert.That(paths, Has.Count.EqualTo(domains.Count), "Domain IDs must be unique.");
+        return paths;
     }
 
-    [TestCase("gondola_asteroid", "exit")]
-    [TestCase("xeno_nest", "reconnect")]
-    [TestCase("xeno_nest", "delete")]
-    [TestCase("xeno_nest", "debrain")]
-    [TestCase("xeno_nest", "ghost")]
-    public async Task OneRewardAndReturnToBody(string domainId, string disconnect)
+    internal static void CheckDomain(IEntityManager em, ResPath path, HashSet<Entity<MapGridComponent>> grids)
     {
+        Assert.That(grids, Has.Count.EqualTo(1), path.ToString());
+        if (grids.Count != 1)
+            return;
+
+        var grid = grids.Single().Owner;
+        bool OnGrid(EntityUid uid) => em.GetComponent<TransformComponent>(uid).GridUid == grid;
+        Assert.That(em.AllEntityUids<PirateBitrunningSpawnMarkerComponent>().Count(OnGrid), Is.EqualTo(3), path.ToString());
+        Assert.That(em.AllEntityUids<PirateBitrunningExitMarkerComponent>().Any(OnGrid), Is.True, path.ToString());
+        Assert.That(em.AllEntityUids<PirateBitrunningDeliveryPointComponent>().Any(OnGrid), Is.True, path.ToString());
+        Assert.That(em.AllEntityUids<PirateBitrunningCrateComponent>().Count(OnGrid), Is.EqualTo(1), path.ToString());
+    }
+
+    [TestCase("gondola_asteroid")]
+    [TestCase("xeno_nest")]
+    public async Task OneRewardAndReturnToBody(string domainId)
+    {
+        var reconnect = domainId == "xeno_nest";
         // Use the real ticker so the pool resets the cooldown and synchronizes both peers between rounds.
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var map = await pair.CreateTestMap();
         var server = pair.Server;
         var em = server.EntMan;
         var player = pair.Player!;
-        var observer = disconnect == "delete" ? await server.AddDummySession("HostViewer") : null;
+        var observer = reconnect ? await server.AddDummySession("HostViewer") : null;
         var minds = server.System<MindSystem>();
         var transform = server.System<SharedTransformSystem>();
         var running = server.System<PirateBitrunningSystem>();
@@ -119,7 +116,7 @@ public sealed class BitrunningTest
             minds.TransferTo(mind, user);
             var pda = em.SpawnAttachedTo("PirateBitrunnerPDA", Tile(4));
             Assert.That(server.System<InventorySystem>().TryEquip(user, pda, "id", force: true), Is.True);
-            if (disconnect == "reconnect")
+            if (reconnect)
             {
                 var chip = em.SpawnAttachedTo("PirateBitrunnerDodgeChip", Tile(4));
                 Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, chip), Is.True);
@@ -144,7 +141,7 @@ public sealed class BitrunningTest
             if (queen is { } enemy)
                 Assert.That(em.HasComponent<ActiveNPCComponent>(enemy), Is.True);
             avatar = em.GetComponent<PirateBitrunningSessionComponent>(user).Avatar;
-            Assert.That(em.HasComponent<PirateBitrunningDodgeComponent>(avatar), Is.EqualTo(disconnect == "reconnect"));
+            Assert.That(em.HasComponent<PirateBitrunningDodgeComponent>(avatar), Is.EqualTo(reconnect));
             Assert.That(server.System<InventorySystem>().TryGetSlotEntity(avatar, "belt", out var meter), Is.True);
             Assert.That(em.HasComponent<PirateBitrunningHostMeterComponent>(meter!.Value), Is.True);
             Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
@@ -193,17 +190,7 @@ public sealed class BitrunningTest
                 Assert.That(minds.GetMind(user), Is.EqualTo(mind));
             }
 
-            if (disconnect == "ghost")
-            {
-                var polymorph = server.System<PolymorphSystem>();
-                var drake = polymorph.PolymorphEntity(avatar, "PirateBitrunnerDrake");
-                Assert.That(drake, Is.Not.Null);
-                avatar = drake!.Value;
-                Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
-                Assert.That(polymorph.PolymorphEntity(avatar, "PirateBitrunnerPolarBear"), Is.Null);
-            }
-
-            if (disconnect == "reconnect")
+            if (reconnect)
             {
                 Assert.That(SafeExit(), Is.Null, "The runner must use the exit marker before winning.");
                 config.DisconnectFullHealthTime = config.DisconnectHealTime = TimeSpan.FromSeconds(0.1);
@@ -213,7 +200,7 @@ public sealed class BitrunningTest
             }
         });
 
-        if (disconnect == "reconnect")
+        if (reconnect)
         {
             await pair.RunTicksSync(30);
             await server.WaitAssertion(() =>
@@ -238,7 +225,7 @@ public sealed class BitrunningTest
                 .OrderBy(uid => em.GetComponent<TransformComponent>(uid).LocalPosition.X).First();
             var destination = em.GetComponent<TransformComponent>(goal).Coordinates;
             transform.SetCoordinates(crate, destination);
-            if (disconnect == "reconnect")
+            if (reconnect)
             {
                 server.System<SharedPowerReceiverSystem>().SetPowerDisabled(forge, true);
                 em.GetComponent<ApcPowerReceiverComponent>(forge).Powered = false;
@@ -249,7 +236,7 @@ public sealed class BitrunningTest
                 Assert.That(server.System<PullingSystem>().TryStartPull(avatar, crate), Is.True);
             }
         });
-        if (disconnect == "reconnect")
+        if (reconnect)
         {
             await pair.RunTicksSync(12);
             await server.WaitAssertion(() =>
@@ -277,17 +264,7 @@ public sealed class BitrunningTest
             Assert.That(em.GetComponent<TransformComponent>(reward).MapUid, Is.EqualTo(map.MapUid));
             Assert.That(running.EnsureMap(console, domain), Is.False);
 
-            if (disconnect == "ghost")
-                Assert.That(server.System<GhostSystem>().OnGhostAttempt(mind, canReturnGlobal: true), Is.True);
-            else if (disconnect == "debrain")
-            {
-                var removal = new BeforeBrainRemovedEvent();
-                em.EventBus.RaiseLocalEvent(avatar, ref removal);
-                Assert.That(removal.Blocked, Is.True);
-            }
-            else if (disconnect == "delete")
-                em.DeleteEntity(avatar);
-            else if (disconnect == "reconnect")
+            if (reconnect)
             {
                 var leave = SafeExit();
                 Assert.That(leave, Is.Not.Null);
@@ -314,6 +291,61 @@ public sealed class BitrunningTest
 
             Assert.That(running.NextLoad, Is.GreaterThan(TimeSpan.Zero));
         });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("ghost")]
+    [TestCase("debrain")]
+    [TestCase("delete")]
+    public async Task EmergencyDisconnectReturnsTheVisitingMind(string disconnect)
+    {
+        // These events only need a visiting mind, not another domain, reward and connected client.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var player = await server.AddDummySession($"Runner_{disconnect}");
+        var em = server.EntMan;
+        var minds = server.System<MindSystem>();
+        EntityUid avatar = default;
+        await server.WaitAssertion(() =>
+        {
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            avatar = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var mind = minds.CreateMind(player.UserId, player.Name).Owner;
+            minds.TransferTo(mind, user);
+            var session = em.AddComponent<PirateBitrunningSessionComponent>(user);
+            session.Mind = mind;
+            session.Avatar = avatar;
+            em.AddComponent<PirateBitrunningAvatarComponent>(avatar).OwnerBody = user;
+            em.AddComponent<PirateBitrunningCombatantComponent>(avatar);
+            minds.Visit(mind, avatar);
+            Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+
+            if (disconnect == "ghost")
+            {
+                var polymorph = server.System<PolymorphSystem>();
+                var drake = polymorph.PolymorphEntity(avatar, "PirateBitrunnerDrake");
+                Assert.That(drake, Is.Not.Null);
+                avatar = drake!.Value;
+                Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+                Assert.That(polymorph.PolymorphEntity(avatar, "PirateBitrunnerPolarBear"), Is.Null);
+                Assert.That(server.System<GhostSystem>().OnGhostAttempt(mind, canReturnGlobal: true), Is.True);
+            }
+            else if (disconnect == "debrain")
+            {
+                var removal = new BeforeBrainRemovedEvent();
+                em.EventBus.RaiseLocalEvent(avatar, ref removal);
+                Assert.That(removal.Blocked, Is.True);
+            }
+            else
+                em.DeleteEntity(avatar);
+
+            Assert.That(minds.GetMind(player.UserId), Is.EqualTo(mind));
+            Assert.That(player.AttachedEntity, Is.EqualTo(user));
+            Assert.That(em.HasComponent<PirateBitrunningSessionComponent>(user), Is.False);
+        });
+        await server.WaitRunTicks(1);
+        await server.WaitAssertion(() => Assert.That(em.Deleted(avatar), Is.True));
         await pair.CleanReturnAsync();
     }
 }

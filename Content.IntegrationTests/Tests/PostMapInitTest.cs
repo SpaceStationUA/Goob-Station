@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using YamlDotNet.RepresentationModel;
+using Content.IntegrationTests.Tests._Pirate.Bitrunning; // Pirate
 using Content.Server.Administration.Systems;
 using Content.Server.GameTicking;
 using Content.Server.Shuttles.Components;
@@ -737,12 +738,15 @@ namespace Content.IntegrationTests.Tests
                         }
                     };
 
+                    var domains = BitrunningTest.DomainPaths(); // Pirate
                     HashSet<Entity<MapComponent>> maps;
                     foreach (var path in mapPaths)
                     {
                         try
                         {
-                            Assert.That(mapLoader.TryLoadGeneric(path, out maps, out _, opts));
+                            Assert.That(mapLoader.TryLoadGeneric(path, out maps, out var grids, opts));
+                            if (domains.Remove(path)) // Pirate: reuse the loaded grid for bitrunning checks.
+                                BitrunningTest.CheckDomain(server.EntMan, path, grids);
                         }
                         catch (Exception ex)
                         {
@@ -761,6 +765,7 @@ namespace Content.IntegrationTests.Tests
                             throw new Exception($"Failed to delete map {path}", ex);
                         }
                     }
+                    Assert.That(domains, Is.Empty, "Missing bitrunning domain maps."); // Pirate
                 });
             });
 
