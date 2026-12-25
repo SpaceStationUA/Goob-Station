@@ -14,6 +14,7 @@ using Content.Shared.Buckle;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Power;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Tag;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
@@ -177,7 +178,10 @@ public sealed class BitrunningTest
             var destination = em.GetComponent<TransformComponent>(goal).Coordinates;
             transform.SetCoordinates(crate, destination);
             if (disconnect == "reconnect")
+            {
+                server.System<SharedPowerReceiverSystem>().SetPowerDisabled(forge, true);
                 em.GetComponent<ApcPowerReceiverComponent>(forge).Powered = false;
+            }
             if (domainId == "gondola_asteroid")
             {
                 transform.SetCoordinates(avatar, destination.Offset(Vector2.UnitY));
@@ -192,6 +196,7 @@ public sealed class BitrunningTest
                 Assert.That(em.AllEntityUids<PirateBitrunningRewardComponent>(), Is.Empty);
                 Assert.That(em.AllEntityUids<PirateBitrunningCrateComponent>(), Has.Length.EqualTo(1));
                 Assert.That(running.Grades, Is.Empty);
+                server.System<SharedPowerReceiverSystem>().SetPowerDisabled(forge, false);
                 em.GetComponent<ApcPowerReceiverComponent>(forge).Powered = true;
             });
         }

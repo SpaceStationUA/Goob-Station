@@ -44,3 +44,51 @@
     shoes: ClothingShoesBootsWinter
     head: ClothingHeadHatUshanka
     back: ClothingBackpackDuffel
+
+# Use virtual equipment so the hunt never grants a station antagonist role to the runner.
+- type: startingGear
+  id: PirateBitrunnerHereticGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    shoes: ClothingShoesBootsJack
+    neck: ClothingNeckAmberFocus
+    mask: PirateBitrunnerHereticMask
+    outerClothing: ClothingOuterArmorHeretic
+    back: ClothingBackpack
+  inhand:
+  - PirateBitrunnerHereticBlade
+
+- type: entity
+  parent: ClothingMaskBase
+  id: PirateBitrunnerHereticMask
+  name: simulated abyssal mask
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Heretic/mad_mask.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Goobstation/Heretic/mad_mask.rsi
+  - type: IdentityBlocker
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerHereticBlade
+  name: simulated eldritch blade
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Heretic/Blades/eldritch_blade.rsi
+    state: icon
+  - type: Item
+    sprite: _Goobstation/Heretic/Blades/eldritch_blade-inhands.rsi
+    size: Normal
+  - type: Sharp
+  - type: WeaponClass
+    class: Sword
+  - type: MeleeWeapon
+    wideAnimationRotation: -125
+    damage:
+      types:
+        Slash: 20
+      armorPenetration: 0.3
+    soundHit:
+      path: /Audio/Weapons/bladeslice.ogg

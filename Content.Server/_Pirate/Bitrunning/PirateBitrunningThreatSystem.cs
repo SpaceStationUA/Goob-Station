@@ -117,6 +117,7 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
 
     private bool IsCandidate(EntityUid uid)
         => Prototype(uid)?.ID is ("MobXenomorphDroneDungeon" or "MobXenomorphSentinelDungeon" or "MobBearGoon"
+            or "PirateBitrunningRevolutionary" or "MobHivebotRanged" or "MobXenomorphHunterDungeon"
             or "MobSyndicateFootsoldier" or "MobClownGoblin" or "MobHivebot" or "MobHivebotStrong" or "MobBearSpace"
             or "PirateBitrunningAbductorAgent" or "PirateBitrunningPirate" or "PirateBitrunningBuccaneer"
             or "PirateBitrunningSyndicate" or "PirateBitrunningZombie" or "PirateBitrunningMimic" or "PirateBitrunningSoldier")

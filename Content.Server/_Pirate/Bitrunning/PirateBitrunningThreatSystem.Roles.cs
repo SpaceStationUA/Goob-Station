@@ -199,6 +199,10 @@ public sealed partial class PirateBitrunningThreatSystem
         if (ent.Owner != args.OldEntity || !Controlled(args.NewEntity, ent.Comp) || !_actors.Remove(ent.Owner))
             return;
 
+        if (RemComp<PirateBitrunningCombatantComponent>(ent.Owner))
+            EnsureComp<PirateBitrunningCombatantComponent>(args.NewEntity);
+        if (RemComp<PirateBitrunningEcholocationComponent>(ent.Owner))
+            EnsureComp<PirateBitrunningEcholocationComponent>(args.NewEntity);
         _actors.Add(args.NewEntity);
         var moved = EnsureComp<PirateBitrunningThreatActorComponent>(args.NewEntity);
         moved.Role = ent.Comp.Role;

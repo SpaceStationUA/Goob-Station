@@ -26,3 +26,7 @@ pirate-bitrunning-objective-bubblegum = Убийте Баблґама, щоб в
 pirate-bitrunning-objective-colossus = Переможіть Колоса й доправте ящик на базу.
 pirate-bitrunning-objective-hierophant = Ухиляйтеся від атак Ієрофанта й здолайте його, щоб отримати ящик.
 pirate-bitrunning-objective-wendigo = Здолайте вендиго в крижаних печерах і заберіть ящик.
+ent-PirateBitrunnerHereticMask = віртуальна маска безодні
+    .desc = Приховує обличчя аватара під час ритуалу.
+ent-PirateBitrunnerHereticBlade = віртуальний потойбічний клинок
+    .desc = Зелений серп із декоративним оком, який видають учасникам полювання єретиків.
