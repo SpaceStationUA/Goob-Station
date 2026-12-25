@@ -13,6 +13,7 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Power;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
