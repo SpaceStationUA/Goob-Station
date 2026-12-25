@@ -1,5 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+# The map migration list drops KitchenDeepFryer even though Pirate has restored the machine.
+- type: entity
+  parent: KitchenDeepFryer
+  id: PirateBitrunningDeepFryer
+  categories: [ HideSpawnMenu ]
+
 - type: entity
   id: PirateBitrunningCacheMarker
   name: cache projection
