@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
 using Content.Server._Pirate.Bitrunning;
 using Content.Server.Preferences.Managers;
 using Content.Server.Station.Systems;
+using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences;
+using Content.Shared.Preferences.Loadouts;
+using Content.Shared.Radio.Components;
+using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 
@@ -30,6 +35,9 @@ public sealed class PirateBitrunnerProfileTest
             var preferences = server.ResolveDependency<IServerPreferencesManager>();
             var profile = HumanoidCharacterProfile.DefaultWithSpecies("Vox").WithName("Saved Character");
             profile.Appearance.EyeColor = Color.FromHex("#1287BC");
+            var loadout = new RoleLoadout("JobBitrunner");
+            loadout.SelectedLoadouts["BitrunnerJumpsuit"] = [new Loadout { Prototype = "BitrunnerJumpskirt" }];
+            profile.SetLoadout(loadout);
             preferences.SetProfile(player.UserId, 0, profile).Wait();
 
             var system = server.System<PirateBitrunnerProfileSystem>();
@@ -39,6 +47,9 @@ public sealed class PirateBitrunnerProfileTest
             var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(player, user);
             gear.EquipStartingGear(user, "BitrunnerGear");
+            Assert.That(inventory.TryGetSlotEntity(user, "ears", out var headset), Is.True);
+            var channels = em.GetComponent<EncryptionKeyHolderComponent>(headset!.Value).Channels;
+            Assert.That(channels.Contains("Supply") && channels.Contains("Science"), Is.True);
             Assert.That(inventory.TryUnequip(user, "pocket2", out var item, force: true), Is.True);
             var disk = item!.Value;
             var description = em.GetComponent<MetaDataComponent>(disk).EntityDescription;
@@ -70,6 +81,22 @@ public sealed class PirateBitrunnerProfileTest
             Assert.That((body.Height, body.Width), Is.EqualTo(size));
             Assert.That(em.GetComponent<MetaDataComponent>(avatar).EntityName, Is.EqualTo(name));
             Assert.That(inventory.TryGetSlotEntity(avatar, "pocket2", out _), Is.False);
+
+            gear.EquipStartingGear(avatar, "PirateBitrunnerAvatarGear");
+            Assert.That(inventory.TryGetSlotEntity(avatar, "jumpsuit", out var suit), Is.True);
+            system.ApplyWardrobe(user, avatar, "PirateBitrunnerAvatarGear");
+            Assert.That(em.HasComponent<PirateBitrunnerProfileVisualComponent>(suit!.Value), Is.False);
+            var toggle = new GetVerbsEvent<AlternativeVerb>(user, disk, null, null, true, true, true, []);
+            em.EventBus.RaiseLocalEvent(disk, toggle);
+            toggle.Verbs.Single().Act!();
+            Assert.That(em.GetComponent<PirateBitrunnerProfileSelectionComponent>(user).IncludeLoadout, Is.True);
+            system.ApplyWardrobe(user, avatar, "PirateBitrunnerSecurityGear");
+            Assert.That(em.HasComponent<PirateBitrunnerProfileVisualComponent>(suit.Value), Is.False);
+            system.ApplyWardrobe(user, avatar, "PirateBitrunnerAvatarGear");
+            Assert.That(em.GetComponent<PirateBitrunnerProfileVisualComponent>(suit.Value).Clothing?.Id,
+                Is.EqualTo("ClothingUniformJumpskirtCargo"));
+            Assert.That(em.GetComponent<MetaDataComponent>(suit.Value).EntityPrototype!.ID,
+                Is.EqualTo("PirateClothingUniformJumpsuitBitrunner"));
         });
         await pair.CleanReturnAsync();
     }

@@ -272,6 +272,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             avatar = _stationSpawning.SpawnPlayerMob(spawn, null, null, null);
             _profiles.ApplyAppearance(user, avatar);
             _stationSpawning.EquipStartingGear(avatar, _domain.Gear);
+            _profiles.ApplyWardrobe(user, avatar, _domain.Gear);
             _disks.LoadAvatarGear(user, avatar);
         }
 

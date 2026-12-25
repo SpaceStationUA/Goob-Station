@@ -36,7 +36,7 @@
 - type: startingGear
   id: BitrunnerGear
   equipment:
-    ears: ClothingHeadsetCargo
+    ears: PirateClothingHeadsetBitrunner
     pocket1: AppraisalTool
     pocket2: PirateBitrunnerProfileDisk
 
