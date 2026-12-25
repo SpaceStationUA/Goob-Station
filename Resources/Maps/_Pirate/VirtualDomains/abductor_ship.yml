@@ -375,48 +375,21 @@ entities:
       parent: 1
     - type: ApcPowerReceiver
       needsPower: False
-- proto: ChairComfy
+- proto: ChairOfficeDark
   entities:
   - uid: 29
     components:
     - type: Transform
-      pos: 15.5,27.5
-      parent: 1
-  - uid: 30
-    components:
-    - type: Transform
-      pos: 15.5,28.5
-      parent: 1
-  - uid: 31
-    components:
-    - type: Transform
-      pos: 19.5,27.5
-      parent: 1
-  - uid: 32
-    components:
-    - type: Transform
-      pos: 19.5,28.5
-      parent: 1
-  - uid: 33
-    components:
-    - type: Transform
-      pos: 24.5,9.5
-      parent: 1
-- proto: ChairOfficeDark
-  entities:
-  - uid: 34
-    components:
-    - type: Transform
       pos: 31.5,13.5
       parent: 1
-  - uid: 35
+  - uid: 30
     components:
     - type: Transform
       pos: 31.5,18.5
       parent: 1
 - proto: ChemDispenser
   entities:
-  - uid: 36
+  - uid: 31
     components:
     - type: Transform
       pos: 21.5,24.5
@@ -425,66 +398,93 @@ entities:
       needsPower: False
 - proto: ClosetSteelBase
   entities:
-  - uid: 37
+  - uid: 32
     components:
     - type: Transform
       pos: 9.5,10.5
       parent: 1
-  - uid: 38
+  - uid: 33
     components:
     - type: Transform
       pos: 9.5,21.5
       parent: 1
-  - uid: 39
+  - uid: 34
     components:
     - type: Transform
       pos: 11.5,8.5
       parent: 1
-  - uid: 40
+  - uid: 35
     components:
     - type: Transform
       pos: 12.5,24.5
       parent: 1
-  - uid: 41
+  - uid: 36
     components:
     - type: Transform
       pos: 13.5,9.5
       parent: 1
 - proto: ClothingAbductorBelt
   entities:
-  - uid: 42
+  - uid: 37
     components:
     - type: Transform
       pos: 9.5,12.5
       parent: 1
-  - uid: 43
+  - uid: 38
     components:
     - type: Transform
       pos: 9.5,12.5
       parent: 1
 - proto: ClothingHeadHelmetAbductor
   entities:
-  - uid: 44
+  - uid: 39
     components:
     - type: Transform
       pos: 13.5,7.5
       parent: 1
 - proto: ClothingOuterArmorBasic
   entities:
-  - uid: 45
+  - uid: 40
     components:
     - type: Transform
       pos: 16.5,17.5
+      parent: 1
+  - uid: 41
+    components:
+    - type: Transform
+      pos: 16.5,17.5
+      parent: 1
+  - uid: 42
+    components:
+    - type: Transform
+      pos: 16.5,17.5
+      parent: 1
+- proto: ComfyChair
+  entities:
+  - uid: 43
+    components:
+    - type: Transform
+      pos: 15.5,27.5
+      parent: 1
+  - uid: 44
+    components:
+    - type: Transform
+      pos: 15.5,28.5
+      parent: 1
+  - uid: 45
+    components:
+    - type: Transform
+      pos: 19.5,27.5
       parent: 1
   - uid: 46
     components:
     - type: Transform
-      pos: 16.5,17.5
+      pos: 19.5,28.5
       parent: 1
   - uid: 47
     components:
     - type: Transform
-      pos: 16.5,17.5
+      pos: 24.5,9.5
       parent: 1
 - proto: CrowbarAbductor
   entities:

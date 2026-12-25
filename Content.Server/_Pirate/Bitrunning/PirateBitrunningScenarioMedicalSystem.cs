@@ -176,7 +176,7 @@ public sealed partial class PirateBitrunningScenarioMedicalSystem : EntitySystem
                 if (wound && type is not ("Slash" or "Piercing" or "Blunt"))
                     continue;
 
-                heal.DamageDict[type] = wound ? -value : -value / 2;
+                heal.DamageDict[type] = wound ? -value : -value / 2f;
                 if (wound)
                     break;
             }
