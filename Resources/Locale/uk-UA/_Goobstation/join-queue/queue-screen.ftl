@@ -1,8 +1,8 @@
-queue-title = Встати в чергу
+queue-title = Стати в чергу
 queue-quit = Від'єднатися
 queue-position = Позиція в черзі:
 queue-total = Всього в черзі:
-queue-patreon = Дякуємо за підтримку на Patreon! Ваша позиція в черзі була підвищена.
+queue-patreon = Дякуємо за підтримку на Patreon! Вашу позицію в черзі підвищено.
 queue-position-label = Позиція
 queue-total-label = У черзі
 queue-estimated-wait = Прибл. очікування: ~{$minutes} хв

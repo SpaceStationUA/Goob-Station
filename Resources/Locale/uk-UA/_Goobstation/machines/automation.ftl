@@ -1,9 +1,9 @@
 # Robotic Arm
 
 signal-port-name-input-machine = Предмет: Вхідний пристрій
-signal-port-description-input-machine = Слот автоматизації пристрою для вилучення предметів, замість того, щоб брати їх з підлоги.
+signal-port-description-input-machine = Слот автоматизації пристрою для вилучення предметів замість підбирання їх із підлоги.
 signal-port-name-output-machine = Предмет: Вихідний пристрій
-signal-port-description-output-machine = Слот автоматизації пристрою для вставки предметів, замість того, щоб класти їх на підлогу.
+signal-port-description-output-machine = Слот автоматизації пристрою для вставляння предметів замість розміщення їх на підлозі.
 signal-port-name-item-moved = Предмет переміщено
 signal-port-description-item-moved = Сигнальний порт, який отримує імпульс після переміщення предмета цією рукою.
 signal-port-name-automation-slot-filter = Предмет: Слот фільтра
@@ -33,7 +33,7 @@ signal-port-description-ready = Сигнальний порт, який отри
 signal-port-name-automation-slot-storage = Предмет: Сховище
 signal-port-description-automation-slot-storage = Слот автоматизації для інвентарю контейнера.
 signal-port-name-storage-inserted = Вставлено
-signal-port-description-storage-inserted = Сигнальний порт, який отримує імпульс після вставки предмета в контейнер.
+signal-port-description-storage-inserted = Сигнальний порт, який отримує імпульс після вставляння предмета в контейнер.
 signal-port-name-storage-removed = Вилучено
 signal-port-description-storage-removed = Сигнальний порт, який отримує імпульс після вилучення предмета з контейнера.
 
@@ -69,22 +69,22 @@ signal-port-description-automation-slot-gas-tank = Слот автоматиза
 
 # Радіаційний колектор
 signal-port-name-rad-empty = Порожній
-signal-port-description-rad-empty = Сигнальний порт встановлюється на ВИСОКИЙ, якщо бак відсутній або тиск нижче 33%, в іншому випадку - НИЗЬКИЙ.
+signal-port-description-rad-empty = Сигнальний порт встановлюється на ВИСОКИЙ, якщо бак відсутній або тиск нижчий за 33%, інакше — НИЗЬКИЙ.
 signal-port-name-rad-low = Низький
-signal-port-description-rad-low = Сигнальний порт встановлюється на ВИСОКИЙ, якщо тиск у баку нижче 66%, в іншому випадку - НИЗЬКИЙ.
+signal-port-description-rad-low = Сигнальний порт встановлюється на ВИСОКИЙ, якщо тиск у баку нижчий за 66%, інакше — НИЗЬКИЙ.
 signal-port-name-rad-full = Повний
-signal-port-description-rad-full = Сигнальний порт встановлюється на HIGH, якщо тиск в баку вище 66%, інакше LOW
+signal-port-description-rad-full = Сигнальний порт установлюється на ВИСОКИЙ, якщо тиск у баку вищий за 66%, інакше — НИЗЬКИЙ.
 signal-port-name-alt-interact = Режим альтернативної взаємодії
-signal-port-description-alt-interact = Сигнальний порт для перемикання режиму альтернативної взаємодії або встановлення його на значення HIGH/LOW
+signal-port-description-alt-interact = Сигнальний порт для перемикання режиму альтернативної взаємодії або встановлення його на ВИСОКИЙ/НИЗЬКИЙ рівень.
 signal-port-name-lathe-print = Надрукувати останній рецепт
-signal-port-description-lathe-print = Порт сигналу, який при імпульсі друкує останній встановлений рецепт.
+signal-port-description-lathe-print = Сигнальний порт, що друкує останній заданий рецепт після імпульсу.
 signal-port-name-powered = Живлення
-signal-port-description-powered = Цей порт встановлює HIGH або LOW залежно від того, чи увімкнено живлення машини.
+signal-port-description-powered = Цей порт подає ВИСОКИЙ або НИЗЬКИЙ сигнал залежно від живлення пристрою.
 signal-port-name-plumbing-input = Трубопровід: Вхід
 signal-port-description-plumbing-input = Слот автоматизації трубопроводу для закачування рідин усередину.
 signal-port-name-plumbing-output = Трубопровід: Вихід
 signal-port-description-plumbing-output = Слот автоматизації трубопроводу для відкачування рідин назовні.
 signal-port-name-plumbing-dispenser = Трубопровід: Дозатор
-signal-port-description-plumbing-dispenser = Слот автоматизації трубопроводу для закачування або відкачування рідин із мензурки дозатора
+signal-port-description-plumbing-dispenser = Слот автоматизації трубопроводу для закачування або відкачування рідин із мензурки дозатора.
 signal-port-name-automation-slot-bottles = Предмет: Слот для пляшок
 signal-port-description-automation-slot-bottles = Слот автоматизації для пляшечки з пігулками або рідиною ChemMaster

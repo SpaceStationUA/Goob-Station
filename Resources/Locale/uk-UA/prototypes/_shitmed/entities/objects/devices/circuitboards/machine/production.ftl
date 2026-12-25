@@ -1,4 +1,4 @@
-ent-AutodocCircuitboard = плата автодокументації машини
-    .desc = Машинна друкована плата для автодокумента.
-ent-OperatingTableCircuitboard = машинна плата операційного стілу
+ent-AutodocCircuitboard = плата автодока
+    .desc = Машинна друкована плата для автодока.
+ent-OperatingTableCircuitboard = машинна плата операційного столу
     .desc = Машинна друкована плата для операційного столу.

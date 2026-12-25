@@ -1,10 +1,10 @@
 # Cat accent
-accent-words-cat-1 = Мяу!
+accent-words-cat-1 = Няв!
 accent-words-cat-2 = Няв.
 accent-words-cat-3 = Няяяя!
 accent-words-cat-4 = Хшшш!
 accent-words-cat-5 = Мрррр.
-accent-words-cat-6 = Мяу?
+accent-words-cat-6 = Няв?
 accent-words-cat-7 = Міау.
 
 # Dog accent
@@ -43,11 +43,11 @@ accent-words-xeno-4 = Хссс...!
 # Zombie
 accent-words-zombie-1 = Граааа...
 accent-words-zombie-2 = Ммиааа..
-accent-words-zombie-3 = Мііізкииии...
+accent-words-zombie-3 = Мооозкииии...
 accent-words-zombie-4 = Гррррр...
 accent-words-zombie-5 = Ааааахххх...
 accent-words-zombie-6 = Грааааххх...
-accent-words-zombie-7 = Міізки... Мііізкиииии..
+accent-words-zombie-7 = Мозки... Мооозкиииии..
 accent-words-zombie-8 = Браааааа...
 accent-words-zombie-9 = Бреееее...
 accent-words-zombie-10 = Грааааа...
@@ -118,7 +118,7 @@ accent-words-kobold-9 = Іп.
 # Німфа
 accent-words-nymph-1 = Цвіріньк!
 accent-words-nymph-2 = Чуррр...
-accent-words-nymph-3 = Дешево?
+accent-words-nymph-3 = Ціп?
 accent-words-nymph-4 = Хрупе!
 accent-words-mothroach-2 = Цвіріньк!
 accent-words-mothroach-3 = Піп!
