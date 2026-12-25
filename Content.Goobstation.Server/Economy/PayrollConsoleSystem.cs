@@ -1,6 +1,8 @@
 using Content.Goobstation.Shared.Economy;
 using Content.Server.Popups;
 using Content.Server.Station.Systems;
+using Content.Shared._Pirate.Banking; // Pirate
+using Content.Shared.Mind; // Pirate
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Cargo.Components;
@@ -22,6 +24,7 @@ public sealed partial class PayrollConsoleSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private BankSystem _bank = default!;
+    [Dependency] private SharedMindSystem _mind = default!; // Pirate
     [Dependency] private ItemSlotsSystem _itemSlots = default!;
     [Dependency] private PayrollSystem _payroll = default!;
     [Dependency] private PopupSystem _popup = default!;
@@ -129,12 +132,20 @@ public sealed partial class PayrollConsoleSystem : EntitySystem
         _dirtyStations.Add(station);
     }
 
+    // Pirate: changing IDs must not allow managers to award themselves bonuses or raises.
+    private bool IsOwnAccount(EntityUid actor, BankAccount account)
+    {
+        return _mind.TryGetMind(actor, out var mind, out _) && account.Mind == GetNetEntity(mind)
+               || _bank.TryGetUserAccount(actor, out var own, out _, out _) && own == account;
+    }
+
     private void OnSetMultiplier(Entity<PayrollConsoleComponent> ent, ref PayrollSetMultiplierMessage args)
     {
-        if (!TryGetEconomy(ent, args.Actor, out var station) || !_bank.TryGetAccount(station, args.AccountNumber, out var account))
+        if (!float.IsFinite(args.Multiplier) || !TryGetEconomy(ent, args.Actor, out var station)
+            || !_bank.TryGetAccount(station, args.AccountNumber, out var account))
             return;
 
-        if (_bank.TryGetUserAccount(args.Actor, out var own, out _, out _) && own == account)
+        if (IsOwnAccount(args.Actor, account))
         {
             _popup.PopupEntity(Loc.GetString("payroll-console-multiplier-self"), ent, args.Actor);
             _audio.PlayPvs(ent.Comp.DenySound, ent);
@@ -153,7 +164,7 @@ public sealed partial class PayrollConsoleSystem : EntitySystem
         if (!TryGetEconomy(ent, args.Actor, out var station) || !_bank.TryGetAccount(station, args.AccountNumber, out var account))
             return;
 
-        if (_bank.TryGetUserAccount(args.Actor, out var own, out _, out _) && own == account)
+        if (IsOwnAccount(args.Actor, account))
         {
             _popup.PopupEntity(Loc.GetString("payroll-console-bonus-self"), ent, args.Actor);
             _audio.PlayPvs(ent.Comp.DenySound, ent);

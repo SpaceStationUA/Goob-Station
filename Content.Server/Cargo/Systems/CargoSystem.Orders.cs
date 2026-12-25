@@ -331,7 +331,9 @@ namespace Content.Server.Cargo.Systems
                 $"{ToPrettyString(player):user} approved order [orderId:{order.OrderId}, quantity:{order.OrderQuantity}, product:{order.ProductId}, requester:{order.Requester}, reason:{order.Reason}] on account {order.Account} with balance at {accountBalance}");
 
             orderDatabase.Orders[component.Account].Remove(order);
-            GoobChargeApprovedOrder((station.Value, bank), order, cost); // Goob
+            // Pirate: prepaid telepad orders settle on delivery, so an unlink refunds the buyer.
+            if (!order.GoobPrepaid || !HasComp<CargoTelepadComponent>(ev.FulfillmentEntity))
+                GoobChargeApprovedOrder((station.Value, bank), order, cost); // Goob
             UpdateOrders(station.Value);
         }
 
@@ -473,7 +475,8 @@ namespace Content.Server.Cargo.Systems
 
             var data = GetOrderData(args, product, GenerateOrderId(orderDatabase), component.Account, price);
 
-            if (!GoobTryPrepayOrder(uid, player, stationUid.Value, data, args.GoobPrepay)) // Goob
+            if ((long) data.Price * data.OrderQuantity > int.MaxValue // Pirate
+                || !GoobTryPrepayOrder(uid, player, stationUid.Value, data, args.GoobPrepay)) // Goob
             {
                 PlayDenySound(uid, component);
                 return;
@@ -481,7 +484,6 @@ namespace Content.Server.Cargo.Systems
 
             if (!TryAddOrder(stationUid.Value, targetAccount, data, orderDatabase))
             {
-                GoobRefundOrder(stationUid.Value, data); // Pirate: failed requests never enter the queue.
                 PlayDenySound(uid, component);
                 return;
             }

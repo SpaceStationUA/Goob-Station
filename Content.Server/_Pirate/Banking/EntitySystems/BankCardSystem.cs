@@ -306,7 +306,10 @@ public sealed partial class BankCardSystem : EntitySystem
     public void LinkCard(BankAccount account, EntityUid card)
     {
         UnlinkCard(account);
-        EnsureComp<BankCardComponent>(card).AccountId = account.AccountId;
+        if (TryComp<BankCardComponent>(card, out var bank))
+            bank.AccountId = account.AccountId;
+        else
+            AddComp(card, new BankCardComponent { AccountId = account.AccountId });
         account.Card = card;
         RaiseAccountLinked(account.AccountId);
     }

@@ -34,18 +34,22 @@ public sealed partial class EconomyPaymentSystem : EntitySystem
 
     private void OnInteractUsing(Entity<CashCreditComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled
+        if (args.Handled || EntityManager.IsQueuedForDeletion(args.Used) // Pirate
             || !ent.Comp.AcceptsCash
             || !TryComp<StackComponent>(args.Used, out var stack)
             || stack.StackTypeId != ent.Comp.CashType)
             return;
 
         args.Handled = true;
-        ent.Comp.Credit += stack.Count;
-        QueueDel(args.Used);
+        var amount = stack.Count;
+        if (amount <= 0 || ent.Comp.Credit > int.MaxValue - amount)
+            return;
+
+        ent.Comp.Credit += amount;
+        _stack.SetCount((args.Used, stack), 0); // Pirate: consume the cash immediately.
         Dirty(ent);
         _audio.PlayPvs(ent.Comp.InsertSound, ent);
-        _popup.PopupEntity(Loc.GetString("cash-credit-inserted", ("amount", stack.Count), ("credit", ent.Comp.Credit)), ent, args.User);
+        _popup.PopupEntity(Loc.GetString("cash-credit-inserted", ("amount", amount), ("credit", ent.Comp.Credit)), ent, args.User);
         RaiseCreditChanged(ent);
     }
 

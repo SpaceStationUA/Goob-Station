@@ -36,7 +36,7 @@ public sealed partial class AtmSystem : EntitySystem
 
     private void OnInteractUsing(Entity<GoobAtmComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled
+        if (args.Handled || EntityManager.IsQueuedForDeletion(args.Used) // Pirate
             || !TryComp<StackComponent>(args.Used, out var stack)
             || stack.StackTypeId != ent.Comp.CashType)
             return;
@@ -56,7 +56,7 @@ public sealed partial class AtmSystem : EntitySystem
         var amount = stack.Count;
         if (!_bank.ChangeBalance(station.Value, account, amount, Loc.GetString("bank-transaction-atm-deposit"))) // Pirate
             return;
-        QueueDel(args.Used);
+        _stack.SetCount((args.Used, stack), 0); // Pirate: consume the cash immediately.
         _audio.PlayPvs(ent.Comp.DepositSound, ent);
         _popup.PopupEntity(Loc.GetString("atm-deposited", ("amount", amount), ("balance", account.Balance)), ent, args.User);
 

@@ -14,6 +14,7 @@ namespace Content.Goobstation.Server.Economy;
 public sealed partial class BankSystem : EntitySystem
 {
     [Dependency] private BankCardSystem _cards = default!; // Pirate
+    [Dependency] private BankCartridgeSystem _wallet = default!; // Pirate
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedIdCardSystem _idCard = default!;
     [Dependency] private SharedJobSystem _job = default!;
@@ -41,12 +42,17 @@ public sealed partial class BankSystem : EntitySystem
 
         var profile = _proto.Index(economy.Profile);
         ProtoId<JobPrototype> job = args.JobId;
+        // Pirate: jobs outside the station payroll keep their existing salary handler.
+        if (GetPayrollDepartment(profile, job) is not { } department || !profile.DepartmentWages.ContainsKey(department))
+            return;
+
         account.Job = job;
-        account.Department = GetPayrollDepartment(profile, job);
+        account.Department = department;
         account.JobWeight = profile.JobWeights.GetValueOrDefault(job, profile.DefaultWeight);
         account.PayrollStation = args.Station;
         economy.Accounts[number] = account;
-        LinkCard((args.Station, economy), account, card);
+        account.Card = card.Owner;
+        SyncFromCard((args.Station, economy), account);
     }
 
     private void OnBalanceChanged(PayrollBalanceChangedEvent args)
@@ -80,7 +86,9 @@ public sealed partial class BankSystem : EntitySystem
 
     public void LinkCard(Entity<StationEconomyComponent> station, BankAccount account, EntityUid card)
     {
-        _cards.LinkCard(account, card); // Pirate
+        // Pirate: reissuing a card also revokes the lost PDA's wallet session.
+        _wallet.UnlinkWallet(account);
+        _cards.LinkCard(account, card);
         SyncFromCard(station, account);
     }
 
@@ -95,7 +103,8 @@ public sealed partial class BankSystem : EntitySystem
 
     public void UnlinkCard(BankAccount account)
     {
-        _cards.UnlinkCard(account); // Pirate
+        _wallet.UnlinkWallet(account); // Pirate
+        _cards.UnlinkCard(account);
     }
 
     public void SyncFromCard(Entity<StationEconomyComponent> station, BankAccount account)

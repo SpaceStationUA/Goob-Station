@@ -19,6 +19,7 @@
     Science: 75
     Cargo: 75
     Civilian: 55
+    Service: 55 # Pirate: service jobs are a separate department.
   jobDepartments:
     Captain: Command
     BlueshieldOfficer: Command
@@ -65,7 +66,7 @@
   - type: UIFragment
     ui: !type:BankUi # Pirate: combined PIN, payroll and transaction history.
   - type: Cartridge
-    programName: nano-bank-program-name # Pirate
+    programName: bank-program-name
     icon:
       sprite: Objects/Economy/cash.rsi
       state: cash

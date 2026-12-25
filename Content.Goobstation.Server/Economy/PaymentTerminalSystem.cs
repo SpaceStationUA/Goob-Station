@@ -94,7 +94,8 @@ public sealed partial class PaymentTerminalSystem : EntitySystem
 
     private void OnInteractUsing(Entity<PaymentTerminalComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || ent.Comp.Pending <= 0 || ent.Comp.OwnerAccount is not { } ownerNumber)
+        if (args.Handled || EntityManager.IsQueuedForDeletion(args.Used) // Pirate
+            || ent.Comp.Pending <= 0 || ent.Comp.OwnerAccount is not { } ownerNumber)
             return;
 
         if (TryComp<StackComponent>(args.Used, out var stack) && stack.StackTypeId == CashType)
@@ -128,13 +129,15 @@ public sealed partial class PaymentTerminalSystem : EntitySystem
 
         var amount = ent.Comp.Pending;
         var memo = ent.Comp.Memo;
-        if (!_bank.TryWithdraw(payerStation.Value, payer, amount, Describe("payment-terminal-transaction-out", owner.OwnerName, memo)))
+        if (owner.Balance > int.MaxValue - amount // Pirate: check before transferring.
+            || !_bank.TryWithdraw(payerStation.Value, payer, amount, Describe("payment-terminal-transaction-out", owner.OwnerName, memo)))
         {
             Deny(ent, user, Loc.GetString("payment-terminal-insufficient", ("amount", amount), ("balance", payer.Balance)));
             return;
         }
 
-        _bank.ChangeBalance(ownerStation.Value, owner, amount, Describe("payment-terminal-transaction-in", payer.OwnerName, memo));
+        _bank.ChangeBalance(ownerStation.Value, owner, amount, Describe("payment-terminal-transaction-in", payer.OwnerName, memo),
+            BankTransactionType.Transfer); // Pirate
         Complete(ent, user, owner, amount, payer.OwnerName);
         _adminLog.Add(LogType.Action, LogImpact.Low,
             $"{ToPrettyString(user):user} paid {amount} spesos from account {payer.Number} to {owner.Number} ({owner.OwnerName}) via {ToPrettyString(ent):terminal}. Memo: {memo}");
@@ -155,12 +158,14 @@ public sealed partial class PaymentTerminalSystem : EntitySystem
             return;
         }
 
+        if (!_bank.ChangeBalance(ownerStation.Value, owner, amount, Describe("payment-terminal-transaction-cash", null, ent.Comp.Memo)))
+            return; // Pirate: do not consume cash on a failed deposit.
+
         var change = cash.Comp.Count - amount;
-        QueueDel(cash);
+        _stack.SetCount(cash.AsNullable(), 0); // Pirate: consume the cash immediately.
         if (change > 0)
             _hands.PickupOrDrop(user, _stack.SpawnAtPosition(change, CashType, Transform(user).Coordinates));
 
-        _bank.ChangeBalance(ownerStation.Value, owner, amount, Describe("payment-terminal-transaction-cash", null, ent.Comp.Memo));
         Complete(ent, user, owner, amount, null);
         _adminLog.Add(LogType.Action, LogImpact.Low,
             $"{ToPrettyString(user):user} paid {amount} spesos in cash to {owner.Number} ({owner.OwnerName}) via {ToPrettyString(ent):terminal}");

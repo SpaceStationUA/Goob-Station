@@ -49,16 +49,7 @@ public sealed class BankCartridgeSystem : EntitySystem
                 GetEntity(oldAccount.CartridgeUid.Value) == uid)
                 oldAccount.CartridgeUid = null;
 
-            if (account.CartridgeUid != null)
-            {
-                var previousCartridge = GetEntity(account.CartridgeUid.Value);
-                if (TryComp<BankCartridgeComponent>(previousCartridge, out var previous))
-                {
-                    previous.AccountId = null;
-                    UpdateUiState(previousCartridge);
-                }
-            }
-
+            UnlinkWallet(account);
             account.CartridgeUid = GetNetEntity(uid);
             component.AccountId = args.AccountId;
         }
@@ -69,6 +60,21 @@ public sealed class BankCartridgeSystem : EntitySystem
             return;
 
         _bankCardSystem.LinkCard(account, id);
+    }
+
+    public void UnlinkWallet(BankAccount account)
+    {
+        if (account.CartridgeUid is not { } cartridge)
+            return;
+
+        account.CartridgeUid = null;
+        var previous = GetEntity(cartridge);
+        if (!TryComp<BankCartridgeComponent>(previous, out var component) || component.AccountId != account.AccountId)
+            return;
+
+        component.AccountId = null;
+        component.AccountLinkResult = string.Empty;
+        UpdateUiState(previous);
     }
 
     private void OnUiReady(EntityUid uid, BankCartridgeComponent component, CartridgeUiReadyEvent args)

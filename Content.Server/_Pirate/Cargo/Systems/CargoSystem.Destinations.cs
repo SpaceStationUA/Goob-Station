@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Trauma Station 855662c6, adapted to Pirate's linked receivers and multiple decks.
+using Content.Goobstation.Common.Economy;
 using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Cargo;
@@ -88,6 +89,12 @@ public sealed partial class CargoSystem
         return count;
     }
 
+    private void SettleTelepadOrder(EntityUid station, CargoOrderData order)
+    {
+        var ev = new CargoOrderPrepaidSettledEvent(order.OrderId, order.Price * order.NumDispatched);
+        RaiseLocalEvent(station, ref ev);
+    }
+
     private void RefundPending(CargoTelepadComponent pad)
     {
         if (pad.DispatchStation is not { } station || TerminatingOrDeleted(station)
@@ -97,7 +104,9 @@ public sealed partial class CargoSystem
         foreach (var order in pad.CurrentOrders)
         {
             var remaining = order.OrderQuantity - order.NumDispatched;
-            if (remaining > 0)
+            if (order.GoobPrepaid)
+                SettleTelepadOrder(station, order);
+            else if (remaining > 0)
                 UpdateBankAccount((station, bank), order.Price * remaining, order.Account);
         }
 

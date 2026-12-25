@@ -9,7 +9,7 @@
     <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" SeparationOverride="4">
         <controls:StripeBack SetHeight="44">
             <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="8 0">
-                <Label Text="{Loc 'nano-bank-program-name'}"
+                <Label Text="{Loc 'bank-program-name'}"
                        StyleClasses="LabelHeading"
                        HorizontalExpand="True"
                        VerticalAlignment="Center" />

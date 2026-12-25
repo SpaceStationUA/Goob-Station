@@ -1,3 +1,4 @@
+using Content.Shared._Pirate.Banking; // Pirate
 using Content.Goobstation.Common.Economy;
 using Content.Goobstation.Shared.Economy;
 using Content.Server.Administration.Logs;
@@ -51,7 +52,7 @@ public sealed partial class PersonalOrderConsoleSystem : EntitySystem
             return;
         }
 
-        var product = Loc.GetString(args.Product);
+        var product = Loc.TryGetString(args.Product, out var localized) ? localized : args.Product; // Pirate
         if (!_bank.TryWithdraw(station.Value, account, args.Cost, Loc.GetString("bank-transaction-cargo-order", ("product", product))))
         {
             _popup.PopupCursor(Loc.GetString("personal-order-insufficient-funds", ("cost", args.Cost), ("balance", account.Balance)), args.User);
@@ -108,7 +109,7 @@ public sealed partial class PersonalOrderConsoleSystem : EntitySystem
         if (!_bank.TryFindAccount(prepaid.Account, out var account, out var station))
             return;
 
-        _bank.ChangeBalance(station.Value, account, amount, description);
+        _bank.ChangeBalance(station.Value, account, amount, description, BankTransactionType.Refund); // Pirate
         _payroll.NotifyAccount(account, Loc.GetString("personal-order-refund-header"), description);
     }
 

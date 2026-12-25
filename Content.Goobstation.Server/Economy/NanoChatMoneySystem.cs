@@ -1,3 +1,4 @@
+using Content.Shared._Pirate.Banking; // Pirate
 using Content.Goobstation.Common.Economy;
 using Content.Goobstation.Shared.Economy;
 using Content.Server.Administration.Logs;
@@ -83,14 +84,19 @@ public sealed partial class NanoChatMoneySystem : EntitySystem
             }
 
             var senderName = _bank.TryFindAccount(transfer.FromAccount, out var sender, out _) ? sender.OwnerName : $"#{transfer.FromNumber:D4}";
-            _bank.ChangeBalance(recipientStation.Value, recipient, transfer.Amount, Loc.GetString("bank-transaction-nanochat-in", ("name", senderName)));
+            // Pirate: transfers cannot count as earnings for the fortune objective.
+            if (!_bank.ChangeBalance(recipientStation.Value, recipient, transfer.Amount,
+                    Loc.GetString("bank-transaction-nanochat-in", ("name", senderName)), BankTransactionType.Transfer))
+                return;
             _adminLog.Add(LogType.Action, LogImpact.Low,
                 $"{ToPrettyString(args.Actor):user} accepted NanoChat transfer {args.TransferId} of {transfer.Amount} spesos into account {recipient.Number}");
         }
         else
         {
-            if (_bank.TryFindAccount(transfer.FromAccount, out var sender, out var senderStation))
-                _bank.ChangeBalance(senderStation.Value, sender, transfer.Amount, Loc.GetString("bank-transaction-nanochat-refund"));
+            if (!_bank.TryFindAccount(transfer.FromAccount, out var sender, out var senderStation)
+                || !_bank.ChangeBalance(senderStation.Value, sender, transfer.Amount,
+                    Loc.GetString("bank-transaction-nanochat-refund"), BankTransactionType.Refund)) // Pirate
+                return;
 
             args.Cancelled = isSender && !isRecipient;
         }
