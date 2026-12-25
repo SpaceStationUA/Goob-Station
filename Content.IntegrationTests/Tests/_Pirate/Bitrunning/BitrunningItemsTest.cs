@@ -12,6 +12,7 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -39,9 +40,9 @@ namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 [TestFixture]
 public sealed class BitrunningItemsTest
 {
-    [TestCase("pirate-bitrunning-health-damage", 3f, 85)]
-    [TestCase("pirate-bitrunning-health-wound", 5.5f, 80)]
-    public async Task MedicalStationTreatsAnIsolatedArmInjury(string treatment, float seconds, int charge)
+    [TestCase("pirate-bitrunning-health-damage", 85)]
+    [TestCase("pirate-bitrunning-health-wound", 80)]
+    public async Task MedicalStationTreatsAnIsolatedArmInjury(string treatment, int charge)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var map = await pair.CreateTestMap();
@@ -75,8 +76,13 @@ public sealed class BitrunningItemsTest
             var verb = server.System<SharedVerbSystem>().GetLocalVerbs(station, patient, typeof(InteractionVerb))
                 .Single(v => v.Text == Loc.GetString(treatment));
             verb.Act!();
+
+            // Complete the real action before exposure on the test grid can cause unrelated injuries.
+            var action = em.GetComponent<DoAfterComponent>(patient).DoAfters.Values.Single().Args;
+            Assert.That(action.Target, Is.EqualTo(station));
+            action.Delay = TimeSpan.Zero;
         });
-        await pair.RunSeconds(seconds);
+        await pair.RunTicksSync(2);
         await server.WaitAssertion(() =>
         {
             Assert.That(Injury(), Is.LessThan(before));
