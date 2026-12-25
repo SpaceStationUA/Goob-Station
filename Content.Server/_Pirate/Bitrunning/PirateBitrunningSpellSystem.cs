@@ -53,9 +53,17 @@ public sealed class PirateBitrunningSpellSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, PirateBitrunningSpellEvent>(OnCast);
+        SubscribeLocalEvent<PirateBitrunningAdrenalineComponent, EntityUnpausedEvent>(OnUnpaused);
         SubscribeLocalEvent<PirateBitrunningDeathLoopComponent, UpdateMobStateEvent>(OnState,
             after: [typeof(MobThresholdSystem)]);
         SubscribeLocalEvent<PirateBitrunningColdFireComponent, ThrowDoHitEvent>(OnFireHit);
+    }
+
+    private void OnUnpaused(Entity<PirateBitrunningAdrenalineComponent> ent, ref EntityUnpausedEvent args)
+    {
+        // A polymorph temporarily moves the original body to a paused map.
+        if (ent.Comp.Comedown < _nextComedown)
+            _nextComedown = ent.Comp.Comedown;
     }
 
     public override void Update(float frameTime)
