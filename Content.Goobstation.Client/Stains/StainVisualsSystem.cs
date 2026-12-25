@@ -464,7 +464,9 @@ public sealed partial class StainVisualsSystem : EntitySystem
         StainFit fit)
     {
         var spriteEnt = (ent.Owner, ent.Comp2);
-        if (source.ActualRsi is not { } rsi || !source.Visible || source.ShaderPrototype != null)
+        // Pirate: an empty equipment slot inherits the base RSI. Copying it would keep the previous stain layer's state.
+        if (!source.Visible || source.ShaderPrototype != null || !source.State.IsValid
+            || source.ActualRsi is not { } rsi || !rsi.TryGetState(source.State, out _))
         {
             if (_sprite.LayerMapTryGet(spriteEnt, key, out var hidden, false))
                 _sprite.LayerSetVisible(spriteEnt, hidden, false);
@@ -499,7 +501,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
             _sprite.LayerSetDirOffset(spriteEnt, index, source.DirOffset);
         }
 
-        if ((!matches || layer.AnimationFrame != source.AnimationFrame) && rsi.TryGetState(source.State, out _))
+        if (!matches || layer.AnimationFrame != source.AnimationFrame)
             _sprite.LayerSetAnimationTime(spriteEnt, index, source.AnimationTime);
 
         ApplyShader((ent.Owner, ent.Comp2), index, key, kind, ent.Comp1, fit);
