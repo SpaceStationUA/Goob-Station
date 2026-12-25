@@ -1,4 +1,5 @@
 using Content.Goobstation.Shared.Economy;
+using Content.Goobstation.Shared.GuestPass;
 using Content.Server.CartridgeLoader;
 using Content.Shared.CartridgeLoader;
 using Content.Shared._Pirate.Banking;
@@ -56,7 +57,7 @@ public sealed class BankCartridgeSystem : EntitySystem
 
         if (!TryComp(GetEntity(args.LoaderUid), out PdaComponent? pda)
             || pda.ContainedId is not { } id
-            || TryComp<BankCardComponent>(id, out var card) && card.AccountId.HasValue)
+            || !_bankCardSystem.CanLinkCard(account, id))
             return;
 
         _bankCardSystem.LinkCard(account, id);
@@ -98,10 +99,13 @@ public sealed class BankCartridgeSystem : EntitySystem
         var accountLinkMessage = Loc.GetString("bank-program-ui-link-program") + '\n';
         if (TryComp(loaderUid, out PdaComponent? pda) && pda.ContainedId.HasValue)
         {
-            accountLinkMessage += TryComp(pda.ContainedId.Value, out BankCardComponent? bankCard)
-                && bankCard.AccountId is { } number
-                ? Loc.GetString("bank-program-ui-link-id-card-linked", ("account", number))
-                : Loc.GetString("bank-program-ui-link-id-card");
+            var id = pda.ContainedId.Value;
+            if (HasComp<GuestPassComponent>(id))
+                accountLinkMessage += Loc.GetString("bank-program-ui-link-guest-pass");
+            else if (TryComp<BankCardComponent>(id, out var bankCard) && bankCard.AccountId is { } number)
+                accountLinkMessage += Loc.GetString("bank-program-ui-link-id-card-linked", ("account", number));
+            else
+                accountLinkMessage += Loc.GetString("bank-program-ui-link-id-card");
         }
         else
         {

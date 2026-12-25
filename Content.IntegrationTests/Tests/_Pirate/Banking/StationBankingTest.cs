@@ -7,6 +7,9 @@ using Content.Server._Pirate.Banking;
 using Content.Server.CartridgeLoader;
 using Content.Shared._Pirate.Banking;
 using Content.Shared.Roles;
+using Content.Shared.Mind;
+using Content.Server.Roles.Jobs;
+using Content.Shared.Access.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -82,8 +85,20 @@ public sealed class StationBankingTest
             var walletComponent = em.GetComponent<BankCartridgeComponent>(wallet);
             walletComponent.AccountId = sender.Number;
             sender.CartridgeUid = em.GetNetEntity(wallet);
+            var guest = em.SpawnAttachedTo("GuestPass", map.GridCoords);
+            Assert.That(bank.CanLinkCard(sender, guest), Is.False);
+            bank.LinkCard((uid, economy), sender, guest);
+            Assert.That(sender.Card, Is.EqualTo(original));
+            Assert.That(walletComponent.AccountId, Is.EqualTo(sender.Number));
+
+            var owner = server.System<SharedMindSystem>().CreateMind(null).Owner;
+            sender.Mind = em.GetNetEntity(owner);
+            server.System<JobSystem>().MindAddJob(owner, "Geneticist");
             var replacement = em.SpawnAttachedTo("PassengerIDCard", map.GridCoords);
+            em.GetComponent<IdCardComponent>(replacement).JobPrototype = "Captain";
             bank.LinkCard((uid, economy), sender, replacement);
+            Assert.That(sender.Job?.Id, Is.EqualTo("Geneticist"));
+            Assert.That(sender.Department?.Id, Is.EqualTo("Science"));
             Assert.That(bank.TryGetAccount(original, out _, out _), Is.False);
             Assert.That(em.GetComponent<BankCardComponent>(original).AccountId, Is.Null);
             Assert.That(walletComponent.AccountId, Is.Null);

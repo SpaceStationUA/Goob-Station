@@ -87,19 +87,15 @@ public sealed partial class BankSystem : EntitySystem
     public void LinkCard(Entity<StationEconomyComponent> station, BankAccount account, EntityUid card)
     {
         // Pirate: reissuing a card also revokes the lost PDA's wallet session.
+        if (!CanLinkCard(account, card))
+            return;
+
         _wallet.UnlinkWallet(account);
         _cards.LinkCard(account, card);
         SyncFromCard(station, account);
     }
 
-    public bool CanLinkCard(BankAccount account, EntityUid card)
-    {
-        if (account.Card == card || !HasComp<IdCardComponent>(card))
-            return false;
-
-        return !TryComp<BankCardComponent>(card, out var bank)
-               || bank.AccountId == null || bank.AccountId == account.AccountId;
-    }
+    public bool CanLinkCard(BankAccount account, EntityUid card) => _cards.CanLinkCard(account, card); // Pirate
 
     public void UnlinkCard(BankAccount account)
     {
@@ -115,9 +111,13 @@ public sealed partial class BankSystem : EntitySystem
         if (!string.IsNullOrWhiteSpace(id.FullName))
             account.OwnerName = id.FullName;
 
-        account.JobTitle = id.LocalizedJobTitle ?? string.Empty;
+        // Pirate: a replacement ID must not change the employee's pay grade.
+        if (account.Mind is not { } owner || !_job.MindTryGetJob(GetEntity(owner), out var role))
+            return;
 
-        if (id.JobPrototype is not { } job || job == account.Job)
+        ProtoId<JobPrototype> job = role.ID;
+        account.JobTitle = id.JobPrototype == job ? id.LocalizedJobTitle ?? role.LocalizedName : role.LocalizedName;
+        if (job == account.Job)
             return;
 
         var profile = _proto.Index(station.Comp.Profile);

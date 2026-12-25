@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Goobstation.Shared.GuestPass;
+using Content.Shared.Access.Components;
 using Content.Server.Access.Systems;
 using Content.Shared._Pirate.Banking.Components;
 using Content.Server.Cargo.Systems;
@@ -300,6 +302,15 @@ public sealed partial class BankCardSystem : EntitySystem
         _accounts.Add(account);
 
         return account;
+    }
+
+    public bool CanLinkCard(BankAccount account, EntityUid card)
+    {
+        if (account.Card == card || !HasComp<IdCardComponent>(card) || HasComp<GuestPassComponent>(card))
+            return false;
+
+        return !TryComp<BankCardComponent>(card, out var bank)
+               || bank.AccountId == null || bank.AccountId == account.AccountId;
     }
 
     // Both the payroll console and PIN recovery must invalidate the previous card.
