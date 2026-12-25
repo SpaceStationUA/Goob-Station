@@ -1,9 +1,9 @@
 devil-contract-contractee = підписант
 devil-contract-contractor = контрактор
-devil-contract-early-sign-failed = Підрядник повинен дочекатися, поки замовник підпише першим!
+devil-contract-early-sign-failed = Контрактор має дочекатися, доки підписант поставить свій підпис!
 devil-contract-no-soul-sign-failed = У тебе немає душі для продажу!
 devil-sign-invalid-user = У тебе немає сили виконати цей контракт!
-devil-contract-mind-shielded-failed = Голос лунає з вашого Nanotrasen™ щита розуму. "Гарна спроба."
+devil-contract-mind-shielded-failed = З вашого щита розуму Nanotrasen™ лунає голос: «Гарна спроба».
 contract-summon-flavor = Рука {$name} спалахує полум'ям, перш ніж з'явиться чорний сувій пергаменту...
 burn-contract-prompt = Спалити контракт.
 burn-contract-popup-success = Контракт спалахує полум'ям! Здається, чиясь доля вирішена...
@@ -11,10 +11,10 @@ burn-contract-popup-fail = Ти не можеш спалити контракт 
 contract-victim-signed = Холодок пробігає по спині, коли ти піднімаєш ручку...
 contract-devil-signed = Контракт пульсує темною енергією...
 contract-soul-added = Ти отримуєш ще одну душу у своє володіння...
-contract-uneven-odds = Ці шанси нерівні. Тобі потрібно ще {$number} ваги контракту.
+contract-uneven-odds = Ця угода несправедлива. Потрібно збільшити вагу контракту ще на {$number}.
 devil-contract-examined = Цей контракт має вагу: {$weight}.
-devil-deal-time-ran-out = Твій зір гасне, а м'язи відмовляють. Твій час вийшов.
-revival-contract-accepted = Ти відчуваєш, як твій зв'язок з тілом міцнішає...
+devil-deal-time-ran-out = Твій зір гасне, а м'язи відмовляють. Твій час сплив.
+revival-contract-accepted = Ти відчуваєш, як твій зв'язок із тілом міцнішає...
 revival-contract-rejected = Ти відхиляєш нечестиву пропозицію.
 revival-contract-expired = Час вийшов.
 revival-contract-prompt = {$offerer} пропонує відновити ваше життя за певну ціну... Ви приймаєте?
@@ -22,14 +22,14 @@ revival-contract-use-success = Ви пропонуєте {$target} угоду, �
 revival-contract-use-failed = Ви не можете запропонувати {$target} цю угоду.
 revival-contract-prompt-reject = Відхилити пропозицію
 revival-contract-prompt-accept = Прийняти пропозицію
-revival-contract-menu-title = Контракт з Глибин
+revival-contract-menu-title = Контракт із глибин
 revival-contract-menu-prompt = Продати душу за другий шанс?
-default-contract-content = Цей зобов'язуючий контракт, укладений цього дня між:
+default-contract-content = Цей обов'язковий до виконання контракт, укладений сьогодні між:
 
             - Пекельною Стороною (надалі "Контрактор")
             - Смертною Стороною (надалі "Підписант")
 
-            {"["}bold]Пункти Зобов'язання:{"["}/bold]
+            {"["}bold]Пункти зобов'язання:{"["}/bold]
             {"["}italic]Наступні сторони відмовляються від наступного майна{"["}/italic{"]"}
 
             Підписант: Власність душі

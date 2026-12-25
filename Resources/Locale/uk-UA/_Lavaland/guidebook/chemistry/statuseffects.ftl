@@ -1,1 +1,1 @@
-reagent-effect-condition-pressure-threshold = вимагає тиску між {$min}кПа та {$max}кПа
+reagent-effect-condition-pressure-threshold = потребує тиску від {$min} кПа до {$max} кПа

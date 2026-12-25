@@ -1,8 +1,8 @@
 # Chest
 
-marking-ChestChimeraFemaleMoth = Груди мотиля (Химера)
+marking-ChestChimeraFemaleMoth = Груди метелика (химера)
 marking-ChestChimeraFemaleMoth-chimeraf = Химера
-marking-ChestChimeraMaleMoth = Груди мотиля (Химера)
+marking-ChestChimeraMaleMoth = Груди метелика (химера)
 marking-ChestChimeraMaleMoth-chimeram = Химера
 marking-ChestTwistingLeftFemaleMoth = Шрам (скручений, лівий)
 marking-ChestTwistingLeftFemaleMoth-twistingleftf = Закручений шрам (ліворуч)
@@ -23,10 +23,10 @@ marking-TorsoIncisionMoth-incision = Розріз на тулубі
 
 # Голова
 marking-BadmoltMoth = Шрам (невдале линяння)
-marking-BadmoltMoth-badmolt = Невдала линька
+marking-BadmoltMoth-badmolt = Невдале линяння
 marking-EyebagsMoth = Око (мішки під очима)
 marking-EyebagsMoth-eyebags = Мішки під очима
-marking-HeadChimeraMoth = Голова мотиля (Химера)
+marking-HeadChimeraMoth = Голова метелика (химера)
 marking-HeadChimeraMoth-chimera = Химера
 marking-HeadTwistingMoth = Шрам (скручений)
 marking-HeadTwistingMoth-twisting = Закручений шрам
@@ -48,44 +48,44 @@ marking-MouthpartsFulgoridae = Ротовий апарат (Fulgoridae)
 marking-MouthpartsFulgoridaeUpturned = Ротовий апарат (Fulgoridae, загнутий вгору)
 marking-MouthpartsHymenoptera = Ротовий апарат (Hymenoptera)
 marking-MouthpartsHymenopteraLarge = Ротовий апарат (Hymenoptera, великий)
-marking-MouthpartsProboscisDownturned = Ротовий апарат (Хоботок, загнутий вниз)
-marking-MouthpartsProboscisDownturned-proboscisdownturned = Ротовий апарат (Хоботок, загнутий вниз)
-marking-MouthpartsProboscisUpturned = Ротовий апарат (Хоботок, загнутий вгору)
-marking-MouthpartsProboscisUpturned-proboscisupturned = Ротовий апарат (Хоботок, загнутий вгору)
+marking-MouthpartsProboscisDownturned = Ротовий апарат (хоботок, загнутий вниз)
+marking-MouthpartsProboscisDownturned-proboscisdownturned = Ротовий апарат (хоботок, загнутий вниз)
+marking-MouthpartsProboscisUpturned = Ротовий апарат (хоботок, загнутий вгору)
+marking-MouthpartsProboscisUpturned-proboscisupturned = Ротовий апарат (хоботок, загнутий вгору)
 marking-MouthpartsSchistocerca = Ротовий апарат (Schistocerca)
 
 # Очі
-marking-HeterochromiaMoth = Очі (гетерофобія)
-marking-HeterochromiaMoth-heterochromia = Гетерофобія
-marking-MothBiggerEyes = Очі (Великі)
+marking-HeterochromiaMoth = Очі (гетерохромія)
+marking-HeterochromiaMoth-heterochromia = Гетерохромія
+marking-MothBiggerEyes = Очі (великі)
 marking-MothBiggerEyes-bigger = Більші очі
 
 # Права рука
 marking-ProstheticArmRightMoth = Протез (права рука)
 marking-ProstheticArmRightMoth-prosthetic = Протез (права рука)
-marking-TwistingArmRightMoth = Шрам (скручена права рука)
+marking-TwistingArmRightMoth = Закручений шрам (права рука)
 marking-TwistingArmRightMoth-twisting = Закручений шрам (праворуч)
 
 # Ліва рука
-marking-ChimeraArmLeftMoth = Ліва рука мотиля (Химера)
+marking-ChimeraArmLeftMoth = Ліва рука метелика (химера)
 marking-ChimeraArmLeftMoth-chimera = Химера (рука)
 marking-ProstheticArmLeftMoth = Протез (ліва рука)
 marking-ProstheticArmLeftMoth-prosthetic = Протез (ліва рука)
-marking-TwistingArmLeftMoth = Шрам (скручена ліва рука)
+marking-TwistingArmLeftMoth = Закручений шрам (ліва рука)
 marking-TwistingArmLeftMoth-twisting = Закручений шрам (ліва рука)
 
 # Права нога
 marking-LegProstheticRightMoth = Протез (права нога)
 marking-LegProstheticRightMoth-prosthetic = Протез (права нога)
-marking-LegTwistingRightMoth = Шрам (скручена права нога)
+marking-LegTwistingRightMoth = Закручений шрам (права нога)
 marking-LegTwistingRightMoth-twisting = Закручений шрам (праворуч)
 
 # Ліва нога
-marking-LegChimeraLeftMoth = Ліва нога мотиля (Химера)
+marking-LegChimeraLeftMoth = Ліва нога метелика (химера)
 marking-LegChimeraLeftMoth-chimera = Химера (нога)
 marking-LegProstheticLeftMoth = Протез (ліва нога)
 marking-LegProstheticLeftMoth-prosthetic = Протез (ліва нога)
-marking-LegTwistingLeftMoth = Шрам (скручена ліва нога)
+marking-LegTwistingLeftMoth = Закручений шрам (ліва нога)
 marking-LegTwistingLeftMoth-twisting = Закручений шрам (ліворуч)
 
 # Нижня білизна
@@ -93,7 +93,7 @@ marking-LegTwistingLeftMoth-twisting = Закручений шрам (лівор
 # Верхня білизна
 
 # Ліва ступня
-marking-FootChimeraLeftMoth = Ліва ступня мотиля (Химера)
+marking-FootChimeraLeftMoth = Ліва стопа метелика (химера)
 marking-FootChimeraLeftMoth-chimera = Химера (ступня)
 marking-FootProstheticLeftMoth = Протез (ліва ступня)
 marking-FootProstheticLeftMoth-prosthetic = Протез (ліва ступня)
@@ -103,18 +103,18 @@ marking-FootProstheticRightMoth = Протез (права ступня)
 marking-FootProstheticRightMoth-prosthetic = Протез (права ступня)
 
 # Ліва рука
-marking-HandChimeraLeftMoth = Ліва кисть мотиля (Химера)
-marking-HandChimeraLeftMoth-chimera = Химера (рука)
+marking-HandChimeraLeftMoth = Ліва кисть метелика (химера)
+marking-HandChimeraLeftMoth-chimera = Химера (кисть)
 marking-HandProstheticLeftMoth = Протез (ліва кисть)
-marking-HandProstheticLeftMoth-prosthetic = Протез (ліва рука)
-marking-HandTwistingLeftMoth = Шрам (скручена ліва кисть)
-marking-HandTwistingLeftMoth-twisting = Закручений шрам (ліва рука)
+marking-HandProstheticLeftMoth-prosthetic = Протез (ліва кисть)
+marking-HandTwistingLeftMoth = Закручений шрам (ліва кисть)
+marking-HandTwistingLeftMoth-twisting = Закручений шрам (ліва кисть)
 
 # Права рука
 marking-HandProstheticRightMoth = Протез (права кисть)
-marking-HandProstheticRightMoth-prosthetic = Протез руки (правий)
-marking-HandTwistingRightMoth = Шрам (скручена права кисть)
-marking-HandTwistingRightMoth-twisting = Закручений шрам (права рука)
+marking-HandProstheticRightMoth-prosthetic = Протез (права кисть)
+marking-HandTwistingRightMoth = Закручений шрам (права кисть)
+marking-HandTwistingRightMoth-twisting = Закручений шрам (права кисть)
 
 # Волосся на обличчі
 
@@ -128,20 +128,20 @@ marking-PlateHorn = Голова (рогата)
 marking-PlateSmallSpike = Голова (шип)
 
 # Зверху голови
-marking-MothBeetleHorn1 = Ріг жука (Зубчастий)
+marking-MothBeetleHorn1 = Ріг жука (зубчастий)
 marking-MothBeetleHorn1-beetlehorn1 = Ріг жука (зубчастий)
-marking-MothBeetleHorn2 = Ріг жука (Спис)
+marking-MothBeetleHorn2 = Ріг жука (спис)
 marking-MothBeetleHorn2-beetlehorn2 = Ріг жука (спис)
-marking-MothGlowAntenna = Вусики (Світлячок)
+marking-MothGlowAntenna = Вусики (світлячок)
 marking-MothGlowAntenna-glowantenna = Вусики
-marking-AntennaCockroach = Вусики (Тарган)
+marking-AntennaCockroach = Вусики (тарган)
 marking-AntennaCockroach-cockroach = Вусики
-marking-AntennaHeart = Вусики (Серцевидні)
+marking-AntennaHeart = Вусики (серцеподібні)
 marking-AntennaHeart-heart1 = Вусики
 marking-AntennaHeart-heart2 = Серце
-marking-AntennaFly = Вусики (Муха)
+marking-AntennaFly = Вусики (муха)
 marking-AntennaFly-fly = Вусики
-marking-AntennaShort = Вусики (Сарана)
+marking-AntennaShort = Вусики (сарана)
 marking-AntennaShort-nub = Вусики
 
 # Хвіст
@@ -154,7 +154,7 @@ marking-MothGlasswing = Крила (Склянокрилі)
 marking-MothRhinoBeetle = Крила (Жук-носоріг)
 marking-MothSnoth = Крила (Снот)
 marking-MothTrueButterfly = Крила (Райдужні)
-marking-WingsBackstabbed = Крила (удар в спину)
+marking-WingsBackstabbed = Крила (удар у спину)
 marking-WingsFly = Крила (Муха)
 marking-WingsDragonfly = Крила (Бабка)
 marking-WingsLanternfly = Крила (Ліхтарниця)
@@ -209,10 +209,10 @@ marking-MothWingsDefault-default_secondary_front = Плями
 marking-MothWingsCharred-charred_neck = Шия
 marking-MothWingsCharred-charred_primary_front = Крило
 marking-MothWingsDbushy-dbushy_neck = Шия
-marking-MothWingsDbushy-dbushy_primary_front = Початковий
+marking-MothWingsDbushy-dbushy_primary_front = Основний
 marking-MothWingsDbushy-dbushy_secondary_front = Вторинний
 marking-MothWingsDeathhead-deathhead_neck = Шия
-marking-MothWingsDeathhead-deathhead_primary_front = Початковий
+marking-MothWingsDeathhead-deathhead_primary_front = Основний
 marking-MothWingsDeathhead-deathhead_secondary_front = Вторинний
 marking-MothWingsFan-fan_neck = Шия
 marking-MothWingsFan-fan_primary_front = Крило
@@ -223,7 +223,7 @@ marking-MothWingsDfan-dfan_secondary_front = Смуги
 marking-MothWingsFeathery-feathery_neck = Шия
 marking-MothWingsFeathery-feathery_primary_front = Крило
 marking-MothWingsFirewatch-firewatch_neck = Шия
-marking-MothWingsFirewatch-firewatch_primary_front = Початковий
+marking-MothWingsFirewatch-firewatch_primary_front = Основний
 marking-MothWingsFirewatch-firewatch_secondary_front = Вторинний
 marking-MothWingsGothic-gothic_neck = Шия
 marking-MothWingsGothic-gothic_primary_front = Крило
@@ -237,17 +237,17 @@ marking-MothWingsMaple-maple_neck = Шия
 marking-MothWingsMaple-maple_primary_front = Основні
 marking-MothWingsMaple-maple_secondary_front = Вторинні
 marking-MothWingsMoffra-moffra_neck = Шия
-marking-MothWingsMoffra-moffra_primary_front = Початковий
+marking-MothWingsMoffra-moffra_primary_front = Основний
 marking-MothWingsMoffra-moffra_secondary_front = Вторинний
 marking-MothWingsOakworm-oakworm_neck = Шия
 marking-MothWingsOakworm-oakworm_primary_front = Крило
 marking-MothWingsPlasmafire-plasmafire_neck = Шия
-marking-MothWingsPlasmafire-plasmafire_primary_front = Початковий
+marking-MothWingsPlasmafire-plasmafire_primary_front = Основний
 marking-MothWingsPlasmafire-plasmafire_secondary_front = Вторинний
 marking-MothWingsPointy-pointy_neck = Шия
 marking-MothWingsPointy-pointy_primary_front = Крило
 marking-MothWingsRoyal-royal_neck = Шия
-marking-MothWingsRoyal-royal_primary_front = Початковий
+marking-MothWingsRoyal-royal_primary_front = Основний
 marking-MothWingsRoyal-royal_secondary_front = Вторинний
 marking-MothWingsStellar-stellar_neck = Шия
 marking-MothWingsStellar-stellar_primary_front = Крило
@@ -260,5 +260,5 @@ marking-MothWingsWhitefly-whitefly_primary_front = Крило
 marking-MothWingsWitchwing-witchwing_neck = Шия
 marking-MothWingsWitchwing-witchwing_primary_front = Крило
 marking-MothWingsUnderwing-underwing_neck = Шия
-marking-MothWingsUnderwing-underwing_primary_front = Початковий
+marking-MothWingsUnderwing-underwing_primary_front = Основний
 marking-MothWingsUnderwing-underwing_secondary_front = Вторинний

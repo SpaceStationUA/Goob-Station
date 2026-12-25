@@ -4,4 +4,4 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-restricted-melee-component-attack-fail-too-large = Ви не можете як слід вхопитися за { CAPITALIZE(THE($item))}, здається, його було створено для іншого виду.
+restricted-melee-component-attack-fail-too-large = Ви не можете як слід ухопитися за { CAPITALIZE(THE($item))}. Схоже, цей предмет створено для іншого виду.

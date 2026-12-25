@@ -11,21 +11,21 @@
 heretic-ability-fail = Не вдалося застосувати
 heretic-ability-fail-magicitem = Ви не можете творити закляття без фокуса!
 heretic-ability-fail-notarget = Не вдалося знайти дійсну ціль!
-heretic-ability-fail-lowhealth = Це закляття завдає {$damage} шкоди, воно переведе вас у критичний стан, якщо ви його застосуєте!
+heretic-ability-fail-lowhealth = Це закляття завдає {$damage} шкоди. Якщо застосуєте його, опинитеся в критичному стані!
 heretic-ability-fail-tile-not-rusted = Цільова плитка повинна бути іржавою, щоб використовувати цю здатність!
 heretic-ability-fail-tile-underneath-not-rusted = Плитка, на якій ви стоїте, повинна бути іржавою, щоб використовувати цю здатність!
 heretic-ability-fail-tile-occupied = Цільова плитка зайнята!
 heretic-ability-fail-rust-stage-low = Ви недостатньо могутні, щоб покрити іржею цю поверхню!
-heretic-ability-fail-target-ghoul = Ціль вже є упирем!
+heretic-ability-fail-target-ghoul = Ціль уже є вурдалаком!
 heretic-ability-fail-target-no-mind = Ціль не має душі!
 heretic-ability-fail-mirror-jaunt-no-mirrors = Поруч немає дзеркальних поверхонь!
 heretic-ability-fail-other-minds-nearby = Поруч є інші живі розумні істоти!
 heretic-ability-lose-focus-last-refuge = Без концентрації ваш притулок слабшає та розсіюється!
-heretic-magicitem-examine = [color=yellow]Дозволяє використовувати просунуті закляття, коли тримаєте або екіпіровані.[/color]
+heretic-magicitem-examine = [color=yellow]Дає змогу використовувати просунуті закляття, коли предмет у руці або споряджений.[/color]
 mansus-grasp-trigger-fail = Щось заважає вам це активувати!
 
 ## клинок
-heretic-blade-examine = [color=yellow]Використання його, поки він у руці, зламає клинок і телепортує вас від небезпеки.[/color]
+heretic-blade-examine = [color=yellow]Використання клинка в руці зламає його і телепортує вас від небезпеки.[/color]
 heretic-blade-use = Клинок розлітається на друзки, і ви відчуваєте, як голоси тягнуть вас геть.
 heretic-riposte-used = Ріпост використано!
 heretic-riposte-available = Ріпост доступний!
@@ -33,11 +33,11 @@ heretic-cant-shoot = Я не можу використовувати {THE($entit
 
 ## ексклюзивно для шляхів
 heretic-rust-mark-itembreak = {$name} розсипається на пил!
-heretic-blade-void-examine = [color=cyan]Поки в великому радіусі є хоча б один позначений язичник, телепортуйтеся йому за спину, не ламаючи лезо.[/color]
+heretic-blade-void-examine = [color=cyan]Поки у великому радіусі є хоча б один позначений язичник, телепортуйтеся йому за спину, не ламаючи лезо.[/color]
 mansus-infused-item-examine = [color=purple]Сама присутність цього предмета викликає у вас тремтіння. Чи варто його піднімати?[/color]
 heretic-lock-unlocked = Відімкнено!
 heretic-last-refuge-examine-message = [color=purple]{CAPITALIZE(SUBJECT($target))} оповитий нечестивим серпанком![/color]
-heretic-ability-mirror-jaunt = Хода Дзеркалами
+heretic-ability-mirror-jaunt = Хода дзеркалами
 heretic-ability-mirror-jaunt-desc = Дозволяє невидимо й вільно пересуватися царством дзеркал. Увійти до нього або вийти можна лише біля дзеркальних предметів і поверхонь, як-от вікна чи дзеркала.
 heretic-ability-shapeshift = Перевтілення
 heretic-ability-shapeshift-desc = Набудьте форми іншої істоти та отримайте її здібності.
@@ -49,7 +49,7 @@ heretic-manselink-start = Ви починаєте з'єднувати розум
 heretic-manselink-start-target = Ви відчуваєте, як ваш розум кудись тягне...
 
 ## living heart
-heretic-livingheart-notargets = Немає доступних цілей, відвідайте руну.
+heretic-livingheart-notargets = Немає доступних цілей. Відвідайте руну.
 heretic-livingheart-offstation = Воно {$state}, поза станцією, {$direction}!
 heretic-livingheart-onstation = Воно {$state}, {$direction}!
 heretic-livingheart-unknown = Воно... не в цій площині реальності.
