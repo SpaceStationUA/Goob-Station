@@ -13,6 +13,7 @@ public sealed class PirateBitrunnerProfileVisualSystem : EntitySystem
 {
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
     [Dependency] private readonly ClothingSystem _clothing = default!;
+    [Dependency] private readonly SpriteSystem _sprites = default!;
     [Dependency] private readonly SharedItemSystem _items = default!;
 
     public override void Initialize()
@@ -27,13 +28,13 @@ public sealed class PirateBitrunnerProfileVisualSystem : EntitySystem
             return;
 
         var factory = EntityManager.ComponentFactory;
-        if (TryComp<SpriteComponent>(ent, out var sprite) && proto.TryGetComponent(out SpriteComponent? other, factory))
-            sprite.CopyFrom(other);
+        if (TryComp<SpriteComponent>(ent, out var sprite) && proto.TryComp(out SpriteComponent? other, factory))
+            _sprites.CopySprite((EntityUid.Invalid, other), (ent.Owner, sprite));
 
-        if (TryComp<ItemComponent>(ent, out var item) && proto.TryGetComponent(out ItemComponent? otherItem, factory))
+        if (TryComp<ItemComponent>(ent, out var item) && proto.TryComp(out ItemComponent? otherItem, factory))
             _items.CopyVisuals(ent, otherItem, item);
 
-        if (TryComp<ClothingComponent>(ent, out var worn) && proto.TryGetComponent(out ClothingComponent? clothing, factory))
+        if (TryComp<ClothingComponent>(ent, out var worn) && proto.TryComp(out ClothingComponent? clothing, factory))
             _clothing.CopyVisuals(ent, clothing, worn);
     }
 }

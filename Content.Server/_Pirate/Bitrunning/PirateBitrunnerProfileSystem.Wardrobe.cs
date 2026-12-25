@@ -150,7 +150,7 @@ public sealed partial class PirateBitrunnerProfileSystem
             // Never spawn the selected job's real equipment, cards, weapons or backpack contents.
             var skin = _outfits.GetGearForSlot(outfit, saved, defaults, startingGear, outfitGear, slot);
             if (string.IsNullOrEmpty(skin) || !_prototypes.TryIndex<EntityPrototype>(skin, out var prototype) ||
-                !prototype.TryGetComponent(out ClothingComponent? _, EntityManager.ComponentFactory) ||
+                !prototype.TryComp(out ClothingComponent? _, EntityManager.ComponentFactory) ||
                 !_inventory.TryGetSlotEntity(avatar, slot, out var item) || !HasComp<ClothingComponent>(item.Value) ||
                 Prototype(item.Value)?.ID == skin)
                 continue;

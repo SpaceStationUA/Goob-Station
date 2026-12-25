@@ -310,6 +310,10 @@
   id: PirateBitrunnerHealerKit
   name: healer kit
   components:
+  # Leave a contiguous 6x6 space for the surgical belt after the staff.
+  - type: Storage
+    grid:
+    - 0,0,11,11
   - type: EntityTableContainerFill
     containers:
       storagebase: !type:AllSelector

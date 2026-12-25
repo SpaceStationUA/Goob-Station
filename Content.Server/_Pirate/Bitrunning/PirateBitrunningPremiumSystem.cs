@@ -17,6 +17,7 @@ using Content.Shared.Weapons.Marker;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Pirate.Bitrunning;
@@ -25,6 +26,7 @@ namespace Content.Server._Pirate.Bitrunning;
 public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
 {
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly SharedGunSystem _gun = default!;
     [Dependency] private readonly MobStateSystem _mob = default!;
     [Dependency] private readonly DamageableSystem _damage = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
@@ -35,12 +37,22 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<PirateBitrunningPremiumComponent, EntGotRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<PirateBitrunningPremiumComponent, GunShotEvent>(OnShot);
         SubscribeLocalEvent<PirateBitrunningShotComponent, ProjectileHitEvent>(OnHit);
         SubscribeLocalEvent<PirateBitrunningBountyTargetComponent, MobStateChangedEvent>(OnDeath);
         SubscribeLocalEvent<PirateBitrunningPremiumComponent, MeleeHitEvent>(OnMelee);
         SubscribeLocalEvent<PirateBitrunningMinerWardComponent, BeforeStunEvent>(OnStun);
         SubscribeLocalEvent<PirateBitrunningMinerWardComponent, DamageModifyEvent>(OnDamage);
+    }
+
+    private void OnRemoved(Entity<PirateBitrunningPremiumComponent> ent, ref EntGotRemovedFromContainerMessage args)
+    {
+        // Lavaland refreshes gun modifiers on insertion. Ejecting a repeater can leave the gun in hand.
+        var owner = args.Container.Owner;
+        if (ent.Comp.Effect == PirateBitrunningUpgrade.Repeater && !TerminatingOrDeleted(owner) &&
+            TryComp<GunComponent>(owner, out var gun))
+            _gun.RefreshModifiers((owner, gun));
     }
 
     private void OnShot(Entity<PirateBitrunningPremiumComponent> ent, ref GunShotEvent args)
