@@ -1,1 +1,1 @@
-ent-ShadowkinShadow = Shadowkin Haze
+ent-ShadowkinShadow = імла тіньовика

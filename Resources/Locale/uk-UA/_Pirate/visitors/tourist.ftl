@@ -41,7 +41,7 @@ tourist-objective-condition-engine-description = Чому таку красу х
 tourist-objective-condition-cloaks-title = Сфотографуйте різні плащі керівників відділів ({ $count }).
 tourist-objective-condition-cloaks-description = Командна мода зараз на піку популярності! Удома всі заздритимуть вашим знімкам.
 tourist-objective-condition-pets-title = Сфотографуйте різних улюбленців станції ({ $count }).
-tourist-objective-condition-pets-description = Які ж вони милі! Вдома закохаються в них з першого погляду.
+tourist-objective-condition-pets-description = Які ж вони милі! Удома закохаються в них із першого погляду.
 
 tourist-objective-condition-base-steal-description = Привезіть додому сувенір — { $itemName }.
 steal-target-groups-budgetinsuls = бюджетні ізоляційні рукавички

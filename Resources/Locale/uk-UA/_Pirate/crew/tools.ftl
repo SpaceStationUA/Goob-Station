@@ -1,5 +1,5 @@
-ui-options-function-interact-with-other-hand = Взаємодіяти з іншою рукою
-ui-options-function-cycle-language = Перейти на наступну мову
+ui-options-function-interact-with-other-hand = Взаємодіяти іншою рукою
+ui-options-function-cycle-language = Перейти до наступної мови
 ui-options-function-nano-chat-navigate-up = NanoChat — попередня розмова
 ui-options-function-nano-chat-navigate-down = NanoChat — наступна розмова
 ui-options-function-nano-chat-navigate-up-unread = NanoChat — попередня непрочитана розмова

@@ -1,1 +1,1 @@
-role-not-whitelisted = Ви повинні мати вайтліст для грі на цій ролі. Детальніше в нашому діскорді: https://discord.gg/CrAaSgnQZR
+role-not-whitelisted = Вам потрібно мати вайтліст, щоб грати за цю роль. Докладніше в нашому Discord: https://discord.gg/CrAaSgnQZR

@@ -1,4 +1,4 @@
-ent-PrintedDocumentAppealToCentCom = Лист для Центрального Командування
+ent-PrintedDocumentAppealToCentCom = Лист до Центрального Командування
     .desc = { ent-PrintedDocument.desc }
 ent-PrintedDocumentRequestCallMembersCentralCommittee = Запит на виклик членів Центрального Комітету
     .desc = { ent-PrintedDocument.desc }
@@ -9,13 +9,13 @@ ent-PrintedDocumentCBURNRequest = Запит на виклик РХБЗ
 # Кінець Зовнішня бюрократія
 
 # Медична бюрократія
-ent-PrintedDocumentReportDepartmentMed = Звіт про роботу Медичного відділу
+ent-PrintedDocumentReportDepartmentMed = Звіт про роботу медичного відділу
     .desc = { ent-PrintedDocument.desc }
 ent-PrintedDocumentMedRequest = Замовлення на поповнення медикаментів
     .desc = { ent-PrintedDocument.desc }
-ent-PrintedDocumentCloningReport = Звіт клонування
+ent-PrintedDocumentCloningReport = Звіт про клонування
     .desc = { ent-PrintedDocument.desc }
-ent-PrintedDocumentRequestMentalHealth = Запит на примусове психічне лікування
+ent-PrintedDocumentRequestMentalHealth = Запит на примусове психіатричне лікування
     .desc = { ent-PrintedDocument.desc }
 ent-PrintedDocumentRecomendMentalHealth = Рекомендація до проходження психологічного лікування
     .desc = { ent-PrintedDocument.desc }
@@ -35,9 +35,9 @@ ent-PrintedDocumentTemporaryPermit = Дозвіл на тимчасове пер
 # Кінець Загальна бюрократія
 
 # Інженерна бюрократія
-ent-PrintedDocumentReportDepartmentEng = Звіт про роботу Інженерного відділу
+ent-PrintedDocumentReportDepartmentEng = Звіт про роботу інженерного відділу
     .desc = { ent-PrintedDocument.desc }
-ent-PrintedDocumentShipBuild = Дозвіл на будівництво шатлу
+ent-PrintedDocumentShipBuild = Дозвіл на будівництво шатла
     .desc = { ent-PrintedDocument.desc }
 # Кінець Інженерна бюрократія
 
@@ -49,7 +49,7 @@ ent-PrintedDocumentComplaintEmploye = Скарга на працівника
 # Кінець Юридична бюрократія
 
 # Охоронна бюрократія
-ent-PrintedDocumentReportDepartmentSec = Звіт про роботу відділу Служби Безпеки
+ent-PrintedDocumentReportDepartmentSec = Звіт про роботу служби безпеки
     .desc = { ent-PrintedDocument.desc }
 ent-PrintedDocumentRequestHearing = Заява на проведення суду
     .desc = { ent-PrintedDocument.desc }
@@ -60,7 +60,7 @@ ent-PrintedDocumentRequestSecurity = Наказ на охорону
 # Кінець Охоронна бюрократія
 
 # Дослідницька бюрократія
-ent-PrintedDocumentReportDepartmentRes = Звіт про роботу Дослідницького відділу
+ent-PrintedDocumentReportDepartmentRes = Звіт про роботу дослідницького відділу
     .desc = { ent-PrintedDocument.desc }
 ent-PrintedDocumentRequestCyborgization = Запит на кіборгізацію
     .desc = { ent-PrintedDocument.desc }
@@ -71,7 +71,7 @@ ent-PrintedDocumentArtifactReport = Звіт про артефакт
 # Кінець Дослідницька бюрократія
 
 # Логістична бюрократія
-ent-PrintedDocumentReportDepartmentLog = Звіт про роботу Логістичного відділу
+ent-PrintedDocumentReportDepartmentLog = Звіт про роботу логістичного відділу
     .desc = { ent-PrintedDocument.desc }
 ent-PrintedDocumentRequestShipping = Заява на доставлення вантажу
     .desc = { ent-PrintedDocument.desc }

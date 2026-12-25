@@ -21,7 +21,7 @@ sauna-oven-add-paper-others = { $user } кидає папір у піч для �
 sauna-oven-pour-water-self = Ви плескаєте воду на каміння.
 sauna-oven-pour-water-others = { $user } плескає воду на каміння.
 
-sauna-oven-examine-temperature = Пару налаштовано на [color=#ff9a3c]{ $temp }°C[/color].
+sauna-oven-examine-temperature = Температуру пари встановлено на [color=#ff9a3c]{ $temp } °C[/color].
 sauna-oven-verb-temp-up = Підвищити температуру пари (+{ $step }°C)
 sauna-oven-verb-temp-down = Знизити температуру пари (-{ $step }°C)
 sauna-oven-temp-set = Ви встановлюєте температуру пари на { $temp }°C.

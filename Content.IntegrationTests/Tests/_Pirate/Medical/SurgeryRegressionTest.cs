@@ -5,6 +5,8 @@ using Content.Shared.FixedPoint;
 using Content.Server._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Conditions;
+using Content.Shared._Shitmed.Medical.Surgery.Pain.Components;
+using Content.Shared._Shitmed.Medical.Surgery.Pain.Systems;
 using Content.Shared._Shitmed.Medical.Surgery.Steps;
 using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas;
@@ -240,6 +242,31 @@ public sealed class SurgeryRegressionTest
             Assert.That(invalid.Cancelled, Is.True);
             Assert.That(body.AttachPart(parent, slot, leg), Is.True);
             entMan.DeleteEntity(patient);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PainReliefKeepsUninjuredArmHealthyOnHud()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var body = server.System<SharedBodySystem>();
+            var human = entMan.SpawnEntity("MobHuman", MapCoordinates.Nullspace);
+            var arm = body.GetBodyChildrenOfType(human, BodyPartType.Arm, symmetry: BodyPartSymmetry.Left).Single().Id;
+            var woundable = entMan.GetComponent<WoundableComponent>(arm);
+            var nerve = entMan.GetComponent<NerveComponent>(arm);
+            Assert.That(woundable.WoundableIntegrity, Is.EqualTo(woundable.IntegrityCap));
+            Assert.That(server.System<PainSystem>().TryAddPainFeelsModifier(
+                nerve.ParentedNerveSystem, "PainSuppressant", arm, -0.04f), Is.True);
+            Assert.That(entMan.GetComponent<TargetingComponent>(human).BodyStatus[TargetBodyPart.LeftArm],
+                Is.EqualTo(WoundableSeverity.Healthy));
+            entMan.DeleteEntity(human);
         });
 
         await pair.CleanReturnAsync();

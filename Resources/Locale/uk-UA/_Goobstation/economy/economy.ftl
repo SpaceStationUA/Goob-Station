@@ -53,7 +53,7 @@ payroll-console-set = Встановити
 payroll-console-search = Пошук за ім’ям, посадою чи номером рахунку
 payroll-console-payable-only = Лише із зарплатою
 payroll-console-percent = {$value}%
-payroll-console-employee-pay-short = Далі {$amount}
+payroll-console-employee-pay-short = Далі: {$amount}
 payroll-console-employee-pay = Наступна виплата: {$projected} · Попередня: {$last}
 payroll-console-no-selection = [color=#7a7a7a]Оберіть члена екіпажу, щоб змінити зарплату, видати премію або прив’язати картку.[/color]
 payroll-console-detail-name = [font size=14][bold]{$name}[/bold][/font]

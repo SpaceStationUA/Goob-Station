@@ -45,8 +45,8 @@ entity-condition-guidebook-reagent-threshold = { $max ->
                     *[other] є від {NATURALFIXED($min, 2)}u до {NATURALFIXED($max, 2)}u {$reagent}
                  }
     }
-entity-condition-guidebook-mob-state-condition = моб перебуває у стані { $state }
-entity-condition-guidebook-job-condition = посада цілі - { $job }
+entity-condition-guidebook-mob-state-condition = істота перебуває у стані { $state }
+entity-condition-guidebook-job-condition = посада цілі — { $job }
 entity-condition-guidebook-solution-temperature = температура розчину { $max ->
             [2147483648] щонайменше {NATURALFIXED($min, 2)}k
             *[other] { $min ->

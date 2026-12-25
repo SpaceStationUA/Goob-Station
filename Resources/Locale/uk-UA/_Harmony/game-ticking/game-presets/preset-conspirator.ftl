@@ -8,4 +8,4 @@ conspirator-objective = Метою змови було: [color=white]{$objective
 conspirator-identities = Змовники:
 conspirator-name = {$name}
 conspiracy-title = Змова
-conspiracy-description = Змова в дії!
+conspiracy-description = Змову розпочато!

@@ -1,1 +1,1 @@
-loadout-description-LoadoutCargoNeckGoliathCloak = Для найкращих з команди Утилізаторів.
+loadout-description-LoadoutCargoNeckGoliathCloak = Для найкращих у команді утилізаторів.

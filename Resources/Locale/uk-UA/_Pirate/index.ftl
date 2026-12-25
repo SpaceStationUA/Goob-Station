@@ -4,11 +4,11 @@ index-karma-label = KARMIC CONSEQUENCE: {$karma}
 index-pager-member-label = Належить: {$name}
 index-pager-unbound = Пристрій не має власника.
 index-pager-prescriptions-header = НАСТАНОВИ
-index-pager-no-prescriptions = Сьогодні тобі не були надіслано жодної Настанови.
+index-pager-no-prescriptions = Сьогодні тобі не надіслали жодної Настанови.
 index-pager-hint = Виконуй Настанови Індексу.
 
 # --- Pager claim / use ---
-index-pager-claim-success = Цей пристрій тепер повязаний з тобою, не загуби його.
+index-pager-claim-success = Цей пристрій тепер пов'язаний з тобою, не загуби його.
 index-pager-claim-fail = Лише гуманоїди можуть приєднатися до Індексу.
 index-pager-not-yours = Цей пейджер зв'язаний з іншим членом Індексу.
 

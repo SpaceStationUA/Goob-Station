@@ -11,5 +11,5 @@ war-declarator-boost-possible = Оголошення війни можливе
 war-declarator-boost-impossible = Оголошення війни неможливе
 war-declarator-boost-declared = Війну оголошено! Відправлення шатла тимчасово вимкнено
 war-declarator-boost-timer = Лишилося часу: {$time} хвилин.
-war-declarator-default-message = Оперативна група синдикатуоголосила про намір повністю знищити станцію за допомогою ядерного пристрою. Команда,зробіть усе щоб зупинити їх!
+war-declarator-default-message = Оперативна група Синдикату оголосила про намір повністю знищити станцію за допомогою ядерного пристрою. Екіпаже, зробіть усе, щоб зупинити їх!
 war-declarator-message-placeholder = Напишіть тут текст оголошення війни...

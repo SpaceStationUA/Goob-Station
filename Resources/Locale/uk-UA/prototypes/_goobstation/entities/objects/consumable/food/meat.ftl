@@ -6,5 +6,5 @@ ent-FoodMeatGondola = сире м'ясо гондоли
     .desc = Ти чудовисько.
 ent-FoodMeatGondolaCooked = стейк з гондоли
     .desc = Приготоване, жорстке м'ясо гондоли.
-ent-FoodMeatVoxFried = смажена ""курка""
+ent-FoodMeatVoxFried = смажена «курка»
     .desc = Соковитий шматок курячого м'яса... Я так думаю...

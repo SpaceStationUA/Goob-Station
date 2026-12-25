@@ -2,25 +2,25 @@
 
 ## Загальні помилки команд
 
-cmd-invalid-arg-number-error = Невірна кількість аргументів.
-cmd-parse-failure-integer = {$arg} не є дійсним цілим числом.
-cmd-parse-failure-float = {$arg} не є дійсним числом з плаваючою комою.
-cmd-parse-failure-bool = {$arg} не є дійсним булевим значенням.
-cmd-parse-failure-uid = {$arg} не є дійсним UID сутності.
-cmd-parse-failure-mapid = {$arg} не є дійсним MapId.
-cmd-parse-failure-grid = {$arg} не є дійсною сіткою.
+cmd-invalid-arg-number-error = Неправильна кількість аргументів.
+cmd-parse-failure-integer = {$arg} не є коректним цілим числом.
+cmd-parse-failure-float = {$arg} не є коректним числом із рухомою комою.
+cmd-parse-failure-bool = {$arg} не є коректним булевим значенням.
+cmd-parse-failure-uid = {$arg} не є коректним UID сутності.
+cmd-parse-failure-mapid = {$arg} не є коректним MapId.
+cmd-parse-failure-grid = {$arg} не є коректною сіткою.
 cmd-parse-failure-entity-exist = UID {$arg} не відповідає існуючій сутності.
 cmd-parse-failure-session = Немає сесії з ім'ям користувача: {$username}
 cmd-error-file-not-found = Не вдалося знайти файл: {$file}.
 cmd-error-dir-not-found = Не вдалося знайти каталог: {$dir}.
-cmd-failure-no-attached-entity = Немає сутності, прикріпленої до цієї оболонки
+cmd-failure-no-attached-entity = До цієї оболонки не прикріплено сутність.
 cmd-help-desc = Відобразити загальну довідку або довідку для конкретної команди
 cmd-help-help = Використання: help [назва команди]
     Якщо назва команди не вказана, відображається загальна довідка. Якщо назва команди вказана, відображається довідка для цієї команди.
 cmd-help-no-args = Щоб відобразити довідку для конкретної команди, напишіть 'help <команда>'. Щоб переглянути всі доступні команди, напишіть 'list'. Щоб шукати команди, використовуйте 'list <фільтр>'
 cmd-help-unknown = Невідома команда: { $command }
 cmd-help-top = { $command } - { $description }
-cmd-help-invalid-args = Невірна кількість аргументів.
+cmd-help-invalid-args = Неправильна кількість аргументів.
 cmd-help-arg-cmdname = [назва команди]
 cmd-cvar-desc = Отримує або встановлює CVar.
 cmd-cvar-help = Використання: cvar <назва | ?> [значення]
@@ -29,29 +29,29 @@ cmd-cvar-help = Використання: cvar <назва | ?> [значенн�
     Використовуйте 'cvar ?', щоб отримати список усіх зареєстрованих CVar.
 cmd-cvar-invalid-args = Необхідно надати один або два аргументи.
 cmd-cvar-not-registered = CVar '{ $cvar }' не зареєстровано. Використовуйте 'cvar ?', щоб отримати список усіх зареєстрованих CVar.
-cmd-cvar-parse-error = Вхідне значення має невірний формат для типу { $type }
+cmd-cvar-parse-error = Вхідне значення має неправильний формат для типу { $type }.
 cmd-cvar-compl-list = Список доступних CVars
 cmd-cvar-arg-name = <назва | ?>
 cmd-cvar-value-hidden = <значення приховано>
-cmd-list-desc = Перераховує доступні команди з необов'язковим фільтром пошуку
+cmd-list-desc = Перелічує доступні команди з необов'язковим фільтром пошуку.
 cmd-list-help = Використання: list [фільтр]
     Перераховує всі доступні команди. Якщо вказано аргумент, він буде використовуватися для фільтрації команд за назвою.
 cmd-list-arg-filter = [фільтр]
 cmd-remoteexec-desc = Виконує команди на стороні сервера
 cmd-remoteexec-help = Використання: > <команда> [аргумент] [аргумент] [аргумент...]
-    Виконує команду на сервері. Це необхідно, якщо команда з такою ж назвою існує на клієнті, оскільки просте виконання команди спочатку запустить клієнтську команду
-cmd-gc-desc = Запустити GC (Збирач сміття)
-cmd-gc-help = Використання: gc [покоління]
+    Виконує команду на сервері. Це потрібно, якщо однойменна команда існує на клієнті, оскільки звичайний виклик спочатку запустить клієнтську команду.
+cmd-gc-desc = Запускає збирання сміття (GC).
+cmd-gc-help = Використання: {$command} [покоління]
     Використовує GC.Collect() для запуску збирача сміття.
     Якщо надано аргумент, він розбирається як номер покоління GC, і використовується GC.Collect(int).
-    Використовуйте команду 'gfc' для повного збирання сміття з ущільненням LOH.
+    Використовуйте команду 'gcf' для повного збирання сміття з ущільненням LOH.
 cmd-gc-failed-parse = Не вдалося розібрати аргумент.
 cmd-gc-arg-generation = [покоління]
-cmd-gcf-desc = Запустити GC повністю, з ущільненням LOH і всього іншого.
+cmd-gcf-desc = Запускає повне збирання сміття (GC), зокрема з ущільненням LOH.
 cmd-gcf-help = Використання: gcf
     Виконує повне GC.Collect(2, GCCollectionMode.Forced, true, true), а також ущільнює LOH.
     Це, ймовірно, заблокує систему на сотні мілісекунд, будьте обережні
-cmd-gc_mode-desc = Змінити/Прочитати режим затримки GC
+cmd-gc_mode-desc = Змінює або показує режим затримки GC.
 cmd-gc_mode-help = Використання: gc_mode [тип]
     Якщо аргумент не надано, повертає поточний режим затримки GC.
     Якщо аргумент передано, він розбирається як GCLatencyMode і встановлюється як режим затримки GC.
@@ -66,16 +66,16 @@ cmd-mem-desc = Виводить інформацію про керовану п�
 cmd-mem-help = Використання: mem
 cmd-mem-report = Розмір купи: { TOSTRING($heapSize, "N0") }
     Загалом виділено: { TOSTRING($totalAllocated, "N0") }
-cmd-physics-overlay = {$overlay} не є розпізнаним накладенням
+cmd-physics-overlay = {$overlay} не є відомим оверлеєм.
 cmd-lsasm-desc = Перераховує завантажені збірки за контекстом завантаження
 cmd-lsasm-help = Використання: lsasm
-cmd-exec-desc = Виконує файл скрипта з директорії користувача гри, доступної для запису
+cmd-exec-desc = Виконує файл сценарію з доступного для запису каталогу користувача гри.
 cmd-exec-help = Використання: exec <назваФайлу>
     Кожен рядок у файлі виконується як окрема команда, якщо він не починається з #
 cmd-exec-arg-filename = <назваФайлу>
 cmd-dump_net_comps-desc = Друкує таблицю мережевих компонентів.
-cmd-dump_net_comps-help = Використання: dump_net-comps
-cmd-dump_net_comps-error-writeable = Реєстрація все ще доступна для запису, мережеві ідентифікатори не були згенеровані.
+cmd-dump_net_comps-help = Використання: {$command}
+cmd-dump_net_comps-error-writeable = Реєстр ще доступний для запису, тому мережеві ідентифікатори не згенеровано.
 cmd-dump_net_comps-header = Реєстрації мережевих компонентів:
 cmd-dump_event_tables-desc = Друкує таблиці спрямованих подій для сутності.
 cmd-dump_event_tables-help = Використання: dump_event_tables <uid сутності>
@@ -91,28 +91,28 @@ cmd-monitor-invalid-name = Недійсна назва монітора
 cmd-monitor-arg-count = Відсутній аргумент монітора
 cmd-monitor-minus-all-hint = Приховує всі монітори
 cmd-monitor-plus-all-hint = Показує всі монітори
-cmd-set-ambient-light-desc = Дозволяє встановити навколишнє освітлення для вказаної карти в SRGB.
+cmd-set-ambient-light-desc = Дає змогу встановити навколишнє освітлення вказаної карти в sRGB.
 cmd-set-ambient-light-help = setambientlight [id карти] [r g b a]
 cmd-set-ambient-light-parse = Не вдалося розібрати аргументи як байтові значення для кольору
-cmd-savemap-desc = Серіалізує карту на диск. Не зберігатиме карту після ініціалізації, якщо не змусити.
+cmd-savemap-desc = Серіалізує карту на диск. Не зберігає ініціалізовану карту без примусового збереження.
 cmd-savemap-help = savemap <ID карти> <Шлях> [force]
 cmd-savemap-not-exist = Цільова карта не існує.
 cmd-savemap-init-warning = Спроба зберегти карту після ініціалізації без примусового збереження.
-cmd-savemap-attempt = Спроба зберегти карту {$mapId} до {$path}.
+cmd-savemap-attempt = Спроба зберегти карту {$mapId} за шляхом {$path}.
 cmd-savemap-success = Карту успішно збережено.
 cmd-hint-savemap-id = <MapID>
 cmd-hint-savemap-path = <Шлях>
 cmd-hint-savemap-force = [bool]
 cmd-loadmap-desc = Завантажує карту з диска в гру.
 cmd-loadmap-help = loadmap <ID карти> <Шлях> [x] [y] [rotation] [consistentUids]
-cmd-loadmap-nullspace = Ви не можете завантажити в карту 0.
+cmd-loadmap-nullspace = Не можна завантажити карту в нульовий простір (карта 0).
 cmd-loadmap-exists = Карта {$mapId} вже існує.
 cmd-loadmap-success = Карту {$mapId} було завантажено з {$path}.
 cmd-loadmap-error = Сталася помилка під час завантаження карти з {$path}.
 cmd-hint-loadmap-x-position = [x-позиція]
 cmd-hint-loadmap-y-position = [y-позиція]
 cmd-hint-loadmap-rotation = [обертання]
-cmd-hint-loadmap-uids = [float]
+cmd-hint-loadmap-uids = [bool]
 cmd-hint-savebp-id = <ID сутності сітки>
 cmd-ldrsc-desc = Попередньо кешує ресурс.
 cmd-ldrsc-help = Використання: ldrsc <шлях> <тип>
@@ -120,35 +120,35 @@ cmd-rldrsc-desc = Перезавантажує ресурс.
 cmd-rldrsc-help = Використання: rldrsc <шлях> <тип>
 cmd-gridtc-desc = Отримує кількість плиток сітки.
 cmd-gridtc-help = Використання: gridtc <id сітки>
-cmd-guidump-desc = Зберегти дерево GUI у /guidump.txt в даних користувача.
+cmd-guidump-desc = Зберігає дерево GUI у файл /guidump.txt у даних користувача.
 cmd-guidump-help = Використання: guidump
-cmd-uitest-desc = Відкрити фіктивне вікно для тестування UI
+cmd-uitest-desc = Відкриває тестове вікно для перевірки інтерфейсу.
 cmd-uitest-help = Використання: uitest
-cmd-uitest2-desc = Відкриває вікно ОС для тестування елементів керування UI
+cmd-uitest2-desc = Відкриває вікно ОС для тестування елементів інтерфейсу.
 cmd-uitest2-help = Використання: uitest2 <вкладка>
 cmd-uitest2-arg-tab = <вкладка>
-cmd-uitest2-error-args = Очікувався щонайбільше один аргумент
+cmd-uitest2-error-args = Очікувався щонайбільше один аргумент.
 cmd-uitest2-error-tab = Недійсна вкладка: '{$value}'
 cmd-uitest2-title = UITest2
-cmd-setclipboard-desc = Встановлює системний буфер обміну
+cmd-setclipboard-desc = Задає вміст системного буфера обміну.
 cmd-setclipboard-help = Використання: setclipboard <текст>
-cmd-getclipboard-desc = Отримує системний буфер обміну
-cmd-getclipboard-help = Використання: Getclipboard
-cmd-togglelight-desc = Перемикає рендеринг світла.
+cmd-getclipboard-desc = Отримує вміст системного буфера обміну.
+cmd-getclipboard-help = Використання: {$command}
+cmd-togglelight-desc = Перемикає відображення світла.
 cmd-togglelight-help = Використання: togglelight
 cmd-togglefov-desc = Перемикає поле зору для клієнта.
 cmd-togglefov-help = Використання: togglefov
 cmd-togglehardfov-desc = Перемикає жорстке поле зору для клієнта. (для налагодження space-station-14#2353)
 cmd-togglehardfov-help = Використання: togglehardfov
-cmd-toggleshadows-desc = Перемикає рендеринг тіней.
+cmd-toggleshadows-desc = Перемикає відображення тіней.
 cmd-toggleshadows-help = Використання: toggleshadows
-cmd-togglelightbuf-desc = Перемикає рендеринг освітлення. Це включає тіні, але не поле зору.
+cmd-togglelightbuf-desc = Перемикає відображення освітлення, зокрема тіней, але не поля зору.
 cmd-togglelightbuf-help = Використання: togglelightbuf
 cmd-chunkinfo-desc = Отримує інформацію про чанк під курсором миші.
 cmd-chunkinfo-help = Використання: chunkinfo
 cmd-rldshader-desc = Перезавантажує всі шейдери.
 cmd-rldshader-help = Використання: rldshader
-cmd-cldbglyr-desc = Перемкнути шари налагодження поля зору та світла.
+cmd-cldbglyr-desc = Перемикає шари налагодження поля зору та світла.
 cmd-cldbglyr-help = Використання: cldbglyr <шар>: Перемкнути <шар>
     cldbglyr: Вимкнути всі шари
 cmd-key-info-desc = Інформація про клавішу.
@@ -159,9 +159,9 @@ cmd-bind-desc = Прив'язує комбінацію клавіш до ком�
 cmd-bind-help = Використання: bind { cmd-bind-arg-key } { cmd-bind-arg-mode } { cmd-bind-arg-command }
     Зауважте, що це НЕ зберігає прив'язки автоматично.
     Використовуйте команду 'svbind', щоб зберегти конфігурацію прив'язок.
-cmd-bind-arg-key = <НазваКлавіші>
-cmd-bind-arg-mode = <РежимПрив'язки>
-cmd-bind-arg-command = <КомандаВводу>
+cmd-bind-arg-key = <назва клавіші>
+cmd-bind-arg-mode = <режим прив'язки>
+cmd-bind-arg-command = <команда введення>
 cmd-net-draw-interp-desc = Перемикає налагоджувальне відображення мережевої інтерполяції.
 cmd-net-draw-interp-help = Використання: net_draw_interp
 cmd-net-watch-ent-desc = Виводить усі мережеві оновлення для EntityId у консоль.
@@ -176,27 +176,27 @@ cmd-cls-desc = Очищує консоль.
 cmd-cls-help = Очищує консоль налагодження від усіх повідомлень.
 cmd-sendgarbage-desc = Надсилає сміття на сервер.
 cmd-sendgarbage-help = Сервер відповість 'no u'
-cmd-loadgrid-desc = Завантажує грід із файлу на існуючу мапу.
+cmd-loadgrid-desc = Завантажує сітку з файлу на наявну карту.
 cmd-loadgrid-help = loadgrid <ID_Мапи> <Шлях> [x y] [обертання] [storeUids]
 cmd-loc-desc = Виводить абсолютне місцезнаходження сутності гравця в консоль.
 cmd-loc-help = loc
-cmd-tpgrid-desc = Телепортує грід у нове місце.
+cmd-tpgrid-desc = Телепортує сітку в нове місце.
 cmd-tpgrid-help = tpgrid <ID_гріду> <X> <Y> [<ID_Мапи>]
-cmd-rmgrid-desc = Видаляє грід з мапи. Ви не можете видалити стандартний грід.
+cmd-rmgrid-desc = Видаляє сітку з карти. Не можна видалити стандартну сітку.
 cmd-rmgrid-help = rmgrid <ID_гріду>
-cmd-mapinit-desc = Запускає ініціалізацію мапи.
+cmd-mapinit-desc = Запускає ініціалізацію карти.
 cmd-mapinit-help = mapinit <ID_мапи>
-cmd-lsmap-desc = Виводить список мап.
+cmd-lsmap-desc = Виводить список карт.
 cmd-lsmap-help = lsmap
-cmd-lsgrid-desc = Виводить список грідів.
+cmd-lsgrid-desc = Виводить список сіток.
 cmd-lsgrid-help = lsgrid
-cmd-addmap-desc = Додає нову порожню мапу до раунду. Якщо ID мапи вже існує, ця команда нічого не робить.
+cmd-addmap-desc = Додає нову порожню карту до раунду. Якщо ID карти вже існує, команда нічого не робить.
 cmd-addmap-help = addmap <ID_мапи> [pre-init]
-cmd-rmmap-desc = Видаляє мапу зі світу. Ви не можете видалити нуль-простір.
+cmd-rmmap-desc = Видаляє карту зі світу. Не можна видалити нульовий простір.
 cmd-rmmap-help = rmmap <ID_мапи>
-cmd-savegrid-desc = Серіалізує грід на диск.
+cmd-savegrid-desc = Серіалізує сітку на диск.
 cmd-savegrid-help = savegrid <ID_гріду> <Шлях>
-cmd-testbed-desc = Завантажує тестовий стенд фізики на вказану мапу.
+cmd-testbed-desc = Завантажує фізичний тестовий стенд на вказану карту.
 cmd-testbed-help = testbed <id_мапи> <тест>
 
 ## Команда 'flushcookies'
@@ -215,35 +215,35 @@ cmd-addcompc-help = addcompc <uid> <назва_компонента>
 cmd-rmcomp-desc = Видаляє компонент із сутності.
 cmd-rmcomp-help = rmcomp <uid> <назва_компонента>
 cmd-rmcompc-desc = Видаляє компонент із сутності на клієнті.
-cmd-rmcompc-help = rmcomp <uid> <назва_компонента>
+cmd-rmcompc-help = Використання: {$command} <uid> <назва_компонента>
 
 ## Команда 'addview'
 cmd-addview-desc = Дозволяє підписатися на перегляд сутності для цілей налагодження.
 cmd-addview-help = addview <entityUid>
 cmd-addviewc-desc = Дозволяє підписатися на перегляд сутності для цілей налагодження.
-cmd-addviewc-help = addview <entityUid>
+cmd-addviewc-help = Використання: {$command} <entityUid>
 
 ## Команда 'removeview'
 cmd-removeview-desc = Дозволяє відписатися від перегляду сутності для цілей налагодження.
 cmd-removeview-help = removeview <entityUid>
 
 ## Команда 'loglevel'
-cmd-loglevel-desc = Змінює рівень логування для вказаного sawmill.
-cmd-loglevel-help = Використання: loglevel <sawmill> <level>
-      sawmill: Префікс мітки для повідомлень логу. Це те, для чого ви встановлюєте рівень.
-      level: Рівень логування. Має відповідати одному зі значень переліку LogLevel.
-cmd-testlog-desc = Записує тестовий лог у sawmill.
-cmd-testlog-help = Використання: testlog <sawmill> <level> <message>
-    sawmill: Префікс мітки для повідомлення, що логується.
+cmd-loglevel-desc = Змінює рівень журналювання для вказаного sawmill.
+cmd-loglevel-help = Використання: {$command} <sawmill> <level>
+      sawmill: Префікс мітки для повідомлень журналу. Для нього встановлюється рівень.
+      level: Рівень журналювання. Має відповідати одному зі значень переліку LogLevel.
+cmd-testlog-desc = Записує тестове повідомлення журналу в sawmill.
+cmd-testlog-help = Використання: {$command} <sawmill> <level> <message>
+    sawmill: Префікс мітки для повідомлення журналу.
     level: Рівень логування. Має відповідати одному зі значень переліку LogLevel.
-    message: Повідомлення, яке буде залоговано. Візьміть його в подвійні лапки, якщо хочете використовувати пробіли.
+    message: Повідомлення для журналу. Візьміть його в подвійні лапки, якщо воно містить пробіли.
 
 ## Команда 'vv'
 cmd-showvelocities-desc = Показує вашу кутову та лінійну швидкості.
 cmd-showvelocities-help = Використання: showvelocities
 
 ## Команда 'setinputcontext'
-cmd-setinputcontext-desc = Встановлює активний контекст вводу.
+cmd-setinputcontext-desc = Встановлює активний контекст введення.
 cmd-setinputcontext-help = Використання: setinputcontext <контекст>
 
 ## Команда 'forall'
@@ -276,11 +276,11 @@ cmd-tpto-victim-hint = сутність для телепортації (NetEnti
 cmd-tpto-parse-error = Неможливо визначити сутність або гравця: {$str}
 cmd-listplayers-desc = Виводить список усіх підключених гравців.
 cmd-listplayers-help = listplayers
-cmd-kick-desc = Викидає підключеного гравця з сервера, відключаючи його.
+cmd-kick-desc = Від'єднує підключеного гравця від сервера.
 cmd-kick-help = kick <ІндексГравця> [<Причина>]
 
 # Команда Spin
-cmd-spin-desc = Змушує сутність обертатися. За замовчуванням сутність — батьківський об'єкт гравця.
+cmd-spin-desc = Змушує сутність обертатися. За замовчуванням це батьківська сутність прикріпленого гравця.
 cmd-spin-help = spin швидкість [опір] [entityUid]
 
 # Команда локалізації
@@ -292,26 +292,26 @@ cmd-spawn-desc = Створює сутність певного типу.
 cmd-spawn-help = spawn <прототип> АБО spawn <прототип> <відносний ID сутності> АБО spawn <прототип> <x> <y>
 cmd-cspawn-desc = Створює клієнтську сутність певного типу біля ваших ніг.
 cmd-cspawn-help = cspawn <тип сутності>
-cmd-scale-desc = Наївно збільшує або зменшує розмір сутності.
+cmd-scale-desc = Збільшує або зменшує масштаб сутності простим способом.
 cmd-scale-help = scale <entityUid> <число>
-cmd-dumpentities-desc = Вивести список сутностей.
+cmd-dumpentities-desc = Виводить список сутностей.
 cmd-dumpentities-help = Виводить список сутностей з їх UID та прототипами.
 cmd-getcomponentregistration-desc = Отримує інформацію про реєстрацію компонента.
 cmd-getcomponentregistration-help = Використання: getcomponentregistration <назва_компонента>
 cmd-showrays-desc = Перемикає налагоджувальне відображення променів фізики. Необхідно вказати ціле число для <часу_життя_променя>.
 cmd-showrays-help = Використання: showrays <час_життя_променя>
-cmd-disconnect-desc = Негайно відключитися від сервера і повернутися в головне меню.
+cmd-disconnect-desc = Негайно від'єднується від сервера й повертається до головного меню.
 cmd-disconnect-help = Використання: disconnect
 cmd-entfo-desc = Відображає детальну діагностику для сутності.
 cmd-entfo-help = Використання: entfo <uid_сутності>
     UID сутності може мати префікс 'c', щоб перетворити його на UID клієнтської сутності.
-cmd-fuck-desc = Викликає виняток
+cmd-fuck-desc = Викликає виняток.
 cmd-fuck-help = Використання: fuck
-cmd-showpos-desc = Показати позицію всіх сутностей на екрані.
+cmd-showpos-desc = Показує позиції всіх сутностей на екрані.
 cmd-showpos-help = Використання: showpos
 cmd-sggcell-desc = Виводить список сутностей у клітинці сітки прив'язки.
 cmd-sggcell-help = Використання: sggcell <ID_гріду> <vector2i>\nЦей параметр vector2i має формат x<int>,y<int>.
-cmd-overrideplayername-desc = Змінює ім'я, що використовується при спробі підключення до сервера.
+cmd-overrideplayername-desc = Змінює ім'я, яке використовується під час підключення до сервера.
 cmd-overrideplayername-help = Використання: overrideplayername <ім'я>
 cmd-showanchored-desc = Показує закріплені сутності на певній плитці
 cmd-showanchored-help = Використання: showanchored
@@ -323,14 +323,16 @@ cmd-lightbb-desc = Перемикає відображення обмежува�
 cmd-lightbb-help = Використання: lightbb
 cmd-monitorinfo-desc = Інформація про монітори
 cmd-monitorinfo-help = Використання: monitorinfo <id>
-cmd-setmonitor-desc = Встановити монітор
+cmd-setmonitor-desc = Встановлює монітор.
 cmd-setmonitor-help = Використання: setmonitor <id>
 cmd-physics-desc = Показує налагоджувальний оверлей фізики. Аргумент вказує оверлей.
 cmd-physics-help = Використання: physics <aabbs / com / contactnormals / contactpoints / distance / joints / shapeinfo / shapes>
 cmd-hardquit-desc = Миттєво закриває ігровий клієнт.
-cmd-hardquit-help = Миттєво закриває ігровий клієнт, не залишаючи слідів. Без прощання з сервером.
+cmd-hardquit-help = Використання: {$command}
+    Миттєво закриває ігровий клієнт без сповіщення сервера.
 cmd-quit-desc = Коректно закриває ігровий клієнт.
-cmd-quit-help = Правильно закриває ігровий клієнт, сповіщаючи підключений сервер і т.д.
+cmd-quit-help = Використання: {$command}
+    Коректно закриває ігровий клієнт і сповіщає про це сервер.
 cmd-csi-desc = Відкриває інтерактивну консоль C#.
 cmd-csi-help = Використання: csi
 cmd-scsi-desc = Відкриває інтерактивну консоль C# на сервері.
@@ -339,7 +341,7 @@ cmd-watch-desc = Відкриває вікно спостереження за �
 cmd-watch-help = Використання: watch
 cmd-showspritebb-desc = Перемикає відображення меж спрайтів
 cmd-showspritebb-help = Використання: showspritebb
-cmd-togglelookup-desc = Показує / приховує межі пошуку сутностей через оверлей.
+cmd-togglelookup-desc = Показує або приховує оверлей меж пошуку сутностей.
 cmd-togglelookup-help = Використання: togglelookup
 cmd-net_entityreport-desc = Перемикає панель звітів про мережеві сутності.
 cmd-net_entityreport-help = Використання: net_entityreport
@@ -355,53 +357,97 @@ cmd-vram-desc = Відображає статистику використанн
 cmd-vram-help = Використання: vram
 cmd-showislands-desc = Показує поточні фізичні тіла, задіяні в кожному фізичному острові.
 cmd-showislands-help = Використання: showislands
-cmd-showgridnodes-desc = Показує вузли для цілей розділення гріду.
+cmd-showgridnodes-desc = Показує вузли для налагодження поділу сітки.
 cmd-showgridnodes-help = Використання: showgridnodes
-cmd-profsnap-desc = Зробити знімок профілювання.
+cmd-profsnap-desc = Робить знімок профілювання.
 cmd-profsnap-help = Використання: profsnap
 cmd-devwindow-desc = Вікно розробника
 cmd-devwindow-help = Використання: devwindow
 cmd-scene-desc = Негайно змінює сцену/стан інтерфейсу.
 cmd-scene-help = Використання: scene <назва_класу>
-cmd-szr_stats-desc = Повідомити статистику серіалізатора.
+cmd-szr_stats-desc = Виводить статистику серіалізатора.
 cmd-szr_stats-help = Використання: szr_stats
 cmd-hwid-desc = Повертає поточний HWID (HardWare ID).
 cmd-hwid-help = Використання: hwid
-cmd-vvread-desc = Отримати значення шляху за допомогою VV (Перегляд Змінних)
+cmd-vvread-desc = Отримує значення за шляхом за допомогою VV (перегляд змінних).
 cmd-vvread-help = Використання: vvread <шлях>
-cmd-vvwrite-desc = Змінити значення шляху за допомогою VV (Перегляд Змінних).
+cmd-vvwrite-desc = Змінює значення за шляхом за допомогою VV (перегляд змінних).
 cmd-vvwrite-help = Використання: vvwrite <шлях>
-cmd-vv-desc = Відкриває Перегляд Змінних.
+cmd-vv-desc = Відкриває перегляд змінних.
 cmd-vv-help = Використання: vv <ID сутності|назва інтерфейсу IoC|назва інтерфейсу SIoC>
 
 ## Команда 'showvelocities'
-cmd-vvinvoke-desc = Викликати/Запустити шлях з аргументами за допомогою VV.
+cmd-vvinvoke-desc = Викликає метод за шляхом з аргументами за допомогою VV.
 cmd-vvinvoke-help = Використання: vvinvoke <шлях> [аргументи...]
-cmd-dump_dependency_injectors-desc = Вивести кеш інжектора залежностей IoCManager.
+cmd-dump_dependency_injectors-desc = Виводить кеш інжектора залежностей IoCManager.
 cmd-dump_dependency_injectors-help = Використання: dump_dependency_injectors
 cmd-dump_dependency_injectors-total-count = Загальна кількість: { $total }
-cmd-dump_netserializer_type_map-desc = Вивести карту типів NetSerializer та хеш серіалізатора.
+cmd-dump_netserializer_type_map-desc = Виводить карту типів NetSerializer та хеш серіалізатора.
 cmd-dump_netserializer_type_map-help = Використання: dump_netserializer_type_map
-cmd-hub_advertise_now-desc = Негайно оголосити на головний сервер хабу
+cmd-hub_advertise_now-desc = Негайно надсилає оголошення головному серверу хаба.
 cmd-hub_advertise_now-help = Використання: hub_advertise_now
-cmd-echo-desc = Повертає аргументи в консоль
+cmd-echo-desc = Виводить аргументи в консоль.
 cmd-echo-help = Використання: echo "<повідомлення>"
 
 ## Команда 'vfs_ls'
-cmd-vfs_ls-desc = Вивести вміст каталогу у VFS.
-cmd-vfs_ls-help = Використання: vfs_list <шлях>
+cmd-vfs_ls-desc = Виводить вміст каталогу у VFS.
+cmd-vfs_ls-help = Використання: {$command} <шлях>
     Приклад:
-    vfs_list /Assemblies
+    vfs_ls /Assemblies
 cmd-vfs_ls-err-args = Потрібен рівно 1 аргумент.
 cmd-vfs_ls-hint-path = <шлях>
-cmd-reloadtiletextures-desc = Перезавантажує атлас текстур плиток, щоб дозволити гаряче перезавантаження спрайтів плиток
+cmd-reloadtiletextures-desc = Перезавантажує атлас текстур плиток для гарячого перезавантаження їхніх спрайтів.
 cmd-reloadtiletextures-help = Використання: reloadtiletextures
-cmd-audio_length-desc = Показує тривалість аудіофайлу
+cmd-audio_length-desc = Показує тривалість аудіофайлу.
 cmd-audio_length-help = Використання: audio_length { cmd-audio_length-arg-file-name }
 cmd-audio_length-arg-file-name = <назва файлу>
 
 ## PVS
-cmd-pvs-override-info-desc = Виводить інформацію про будь-які перевизначення PVS, пов'язані з сутністю.
+cmd-pvs-override-info-desc = Виводить інформацію про перевизначення PVS, пов'язані із сутністю.
 cmd-pvs-override-info-empty = Сутність {$nuid} не має перевизначень PVS.
 cmd-pvs-override-info-global = Сутність {$nuid} має глобальне перевизначення.
 cmd-pvs-override-info-clients = Сутність {$nuid} має перевизначення сесії для {$clients}.
+
+cmd-hint-float = [float]
+cmd-parse-failure-enum = {$arg} не є значенням переліку {$enum}.
+cmd-parse-failure-cultureinfo = «{$arg}» не є коректним CultureInfo.
+cmd-parse-failure-session-guid = Немає сесії з GUID: {$guid}
+cmd-cvar_subs-desc = Перелічує підписки OnValueChanged для CVar.
+cmd-cvar_subs-help = Використання: {$command} <назва>
+cmd-cvar_subs-invalid-args = Потрібен рівно один аргумент.
+cmd-cvar_subs-arg-name = <назва>
+cmd-list-heading = Б НАЗВА                           ОПИС{"\u000A"}------------------------------------------{"\u000A"}
+cmd-savemap-error = Не вдалося зберегти карту! Докладніше див. журнал сервера.
+cmd-chunkentities-desc = Перелічує чанкові сутності у видимій області клієнта або в заданому радіусі.
+cmd-chunkentities-help = Використання: {$command} [<коренева сутність> <x> <y> <радіус>]
+cmd-chunkentities-error-invalid-root = Недійсна коренева сутність: {$root}
+cmd-chunkentities-error-parse = x, y і радіус мають бути числами.
+cmd-chunkentities-error-nullspace = Поточна камера перебуває в нульовому просторі.
+cmd-chunkentities-error-no-map = Немає сутності карти для поточної карти камери {$map}.
+cmd-chunkentities-range-header = Чанкові сутності {$root} навколо ({$x}, {$y}) у радіусі {$range}:
+cmd-chunkentities-viewport-header = Чанкові сутності у видимій області клієнта на карті {$map} ({$viewport}):
+cmd-chunkentities-total = Усього: {$count}
+cmd-chunkentities-root-count = Корінь {$root}: {$count}
+cmd-chunkentities-entry = {$netEntity} uid={$uid} root={$root} chunk={$chunk} comps={$componentCount} {$name}
+cmd-chunkentities-arg-root = <коренева сутність>
+cmd-chunkentities-arg-x = <x>
+cmd-chunkentities-arg-y = <y>
+cmd-chunkentities-arg-range = <радіус>
+cmd-pausemap-desc = Призупиняє карту разом з усією симуляцією на ній.
+cmd-pausemap-help = Використання: pausemap <ID карти>
+cmd-unpausemap-desc = Відновлює карту разом з усією симуляцією на ній.
+cmd-unpausemap-help = Використання: unpausemap <ID карти>
+cmd-querymappaused-desc = Перевіряє, чи призупинено карту.
+cmd-querymappaused-help = Використання: querymappaused <ID карти>
+cmd-shutdown-hint-1 = Причина
+cmd-showrot-desc = Показує кут обертання всіх сутностей на екрані.
+cmd-showrot-help = Використання: {$command}
+cmd-showvel-desc = Показує локальну швидкість усіх сутностей на екрані.
+cmd-showvel-help = Використання: {$command}
+cmd-showangvel-desc = Показує кутову швидкість усіх сутностей на екрані.
+cmd-showangvel-help = Використання: {$command}
+cmd-localization_set_culture-desc = Задає DefaultCulture для LocalizationManager клієнта.
+cmd-localization_set_culture-help = Використання: {$command} <код культури>
+cmd-localization_set_culture-culture-name = <код культури>
+cmd-localization_set_culture-changed = Локалізацію змінено на { $code } ({ $nativeName } / { $englishName })
+cmd-addmap-hint-2 = runMapInit [true / false]

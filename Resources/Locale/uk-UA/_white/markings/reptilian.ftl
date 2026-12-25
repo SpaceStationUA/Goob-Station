@@ -6,16 +6,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # HEAD
-marking-LizardHeadGuilmon = Ящір, гільмон
-marking-LizardHeadGuilmon-guilmon = Основне
-marking-LizardShoutEasternDragon = Ящір, східний дракон
+marking-LizardHeadGuilmon = Гільмон унаті
+marking-LizardHeadGuilmon-guilmon = Основний
+marking-LizardShoutEasternDragon = Східний дракон унаті
 marking-LizardShoutEasternDragon-eastern_dragon = Зовнішній
 marking-LizardShoutEasternDragon-eastern_dragon_overlay = Внутрішній
-marking-LizardShoutEasternDragonUsiki = Ящір, східний дракон (вуса)
+marking-LizardShoutEasternDragonUsiki = Східний дракон унаті (вуса)
 marking-LizardShoutEasternDragonUsiki-eastern_dragon = Зовнішній
 marking-LizardShoutEasternDragonUsiki-eastern_dragon_overlay = Внутрішній
 marking-LizardShoutEasternDragonUsiki-eastern_dragon_usiki = Вуса
-marking-LizardHeadCobraHood = Ящір, капюшон з вухами (Кобра)
+marking-LizardHeadCobraHood = Капюшон кобри з вухами
 marking-LizardHeadCobraHood-cobra_hood_with_ears = Зовнішній
 marking-LizardHeadCobraHood-cobra_hood_with_ears_overlay = Внутрішній
 marking-LizardHornsCurled-horns_curled_l = Лівий ріг
@@ -38,28 +38,28 @@ marking-LizardHornsBighorn-horns_bighorn_l = Лівий ріг
 marking-LizardHornsBighorn-horns_bighorn_r = Правий ріг
 
 # ХВОСТИ
-marking-SnakeLargeTail = Ящір, великий зміїний хвіст
+marking-SnakeLargeTail = Великий зміїний хвіст
 marking-SnakeLargeTail-tail_snakelarge = Внутрішній
 marking-SnakeLargeTail-tail_snakelarge_overlay = Зовнішній
 
 # ШИПИ
-marking-LizardChestSpinesAquatic = Ящір, груди, шипи (водяні)
+marking-LizardChestSpinesAquatic = Водні шипи на грудях
 marking-LizardChestSpinesAquatic-spines_aquatic = Шипи
-marking-LizardChestSpinesAquaticWithoutTail = Ящір, груди, шипи (водяні, без хвоста)
+marking-LizardChestSpinesAquaticWithoutTail = Водні шипи (без хвоста)
 marking-LizardChestSpinesAquaticWithoutTail-spines_aquatic = Шипи
-marking-LizardChestSpinesLong = Ящір, груди, шипи (довгі)
+marking-LizardChestSpinesLong = Довгі шипи на грудях
 marking-LizardChestSpinesLong-spines_long = Шипи
-marking-LizardChestSpinesLongWithoutTail = Ящір, груди, шипи (довгі, без хвоста)
+marking-LizardChestSpinesLongWithoutTail = Довгі шипи (без хвоста)
 marking-LizardChestSpinesLongWithoutTail-spines_long = Шипи
-marking-LizardChestSpinesLongMembrane = Ящір, груди, шипи (довгі, перетинка)
-marking-LizardChestSpinesLongMembrane-spines_longmembrane = шипи
-marking-LizardChestSpinesLongMembraneWithoutTail = Ящір, груди, шипи (довгі, перетинка, без хвоста)
-marking-LizardChestSpinesLongMembraneWithoutTail-spines_longmembrane = шипи
-marking-LizardChestSpinesShort = Ящір, груди, шипи (короткі)
+marking-LizardChestSpinesLongMembrane = Довгі шипи з перетинкою
+marking-LizardChestSpinesLongMembrane-spines_longmembrane = Шипи
+marking-LizardChestSpinesLongMembraneWithoutTail = Довгі шипи з перетинкою, без хвоста
+marking-LizardChestSpinesLongMembraneWithoutTail-spines_longmembrane = Шипи
+marking-LizardChestSpinesShort = Короткі шипи на грудях
 marking-LizardChestSpinesShort-spines_short = Шипи
-marking-LizardChestSpinesShortWithoutTail = Ящір, груди, шипи (короткі, без хвоста)
+marking-LizardChestSpinesShortWithoutTail = Короткі шипи (без хвоста)
 marking-LizardChestSpinesShortWithoutTail-spines_short = Шипи
-marking-LizardChestSpinesShortMembrane = Ящір, груди, шипи (короткі, перетинка)
+marking-LizardChestSpinesShortMembrane = Короткі шипи з перетинкою
 marking-LizardChestSpinesShortMembrane-spines_short = Шипи
-marking-LizardChestSpinesShortMembraneWithoutTail = Ящір, груди, шипи (короткі, перетинка, без хвоста)
+marking-LizardChestSpinesShortMembraneWithoutTail = Короткі шипи (перетинка, без хвоста)
 marking-LizardChestSpinesShortMembraneWithoutTail-spines_short = Шипи

@@ -1,4 +1,4 @@
-ent-ClothingHeadsetInterdyne = Наушник персоналу Інтердайну
+ent-ClothingHeadsetInterdyne = гарнітура персоналу Інтердайну
     .desc = Гарнітура Інтердайну.
-ent-ClothingHeadsetInterdyneCommand = Наушник керівництва Інтердайну
+ent-ClothingHeadsetInterdyneCommand = гарнітура керівництва Інтердайну
     .desc = Гарнітура Інтердайну.

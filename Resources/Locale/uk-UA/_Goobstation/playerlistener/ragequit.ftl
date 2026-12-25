@@ -4,5 +4,5 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-rage-quit-notify = {$player} люто вийшов з гри.
-rage-quit-notify-discord = Раунд {$round}@{$time}: {$player} люто вийшов з гри.
+rage-quit-notify = {$player} у гніві вийшов із гри.
+rage-quit-notify-discord = Раунд {$round}@{$time}: {$player} у гніві вийшов із гри.

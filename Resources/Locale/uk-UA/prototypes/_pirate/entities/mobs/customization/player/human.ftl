@@ -1,1 +1,1 @@
-ent-MobHumanMage = Маг.
+ent-MobHumanMage = Маг

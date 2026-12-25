@@ -1,8 +1,8 @@
 marking-HumanHairClassicHair = Класична зачіска
-marking-HumanHairManbun2 = Булочка (Manbun 2)
-marking-HumanHairShavedSide = Голений бік
+marking-HumanHairManbun2 = Чоловічий пучок 2
+marking-HumanHairShavedSide = Поголений бік
 marking-HumanHairShorthair8 = Коротке волосся 8
-marking-HumanHairHightight = Високо і Щільно
-marking-HumanHairLoosebun = Вільний Пучок
+marking-HumanHairHightight = Висока коротка стрижка
+marking-HumanHairLoosebun = Вільний пучок
 marking-HumanHairCiacombover = Зачіска ЦРУ
-marking-HumanHairStubbleshave = Гоління Щетини
+marking-HumanHairStubbleshave = Коротка щетина

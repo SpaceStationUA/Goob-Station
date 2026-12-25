@@ -4,4 +4,4 @@
 
 cmd-showambient-desc = Показує всі AmbientSoundComponents у полі зору.
 cmd-showambient-help = Використання: showambient
-cmd-showambient-status = Накладення навколишнього звуку встановлено на {$status}.
+cmd-showambient-status = Стан оверлею навколишнього звуку: {$status}.

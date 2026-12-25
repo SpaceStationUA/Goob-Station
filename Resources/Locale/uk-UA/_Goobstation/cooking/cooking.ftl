@@ -4,7 +4,7 @@ food-prep-verb = Приготувати їжу
 food-prep-nothing = Із того, що є на дошці, нічого не приготувати.
 food-prep-start = Ви починаєте готувати {$result}.
 food-prep-missing = Частина інгредієнтів зникла.
-food-prep-done = Ви готуєте {THE($result)}.
+food-prep-done = Ви приготували {THE($result)}.
 
 ## Кухонне приладдя
 cooking-appliance-full = {CAPITALIZE(THE($appliance))} — усередині вже немає місця.
@@ -138,15 +138,15 @@ coffeemaker-take = Взяти {$item}
 coffeemaker-busy = Кава вже заварюється.
 coffeemaker-unpowered = Немає живлення.
 coffeemaker-no-cartridge = У кавоварці немає кавового картриджа.
-coffeemaker-cartridge-empty = Картридж вичерпано.
+coffeemaker-cartridge-empty = Картридж порожній.
 coffeemaker-no-pot = У кавоварці немає кавника.
 coffeemaker-pot-full = Кавник уже повний.
 coffeemaker-stock-full = Більше сюди не вміститься.
 coffeemaker-examine-cartridge = У картриджі залишилося заварювань: [color=yellow]{$charges}[/color].
-coffeemaker-examine-stock = У запасі [color=yellow]{$count}[/color] × {$item}.
+coffeemaker-examine-stock = У запасі: [color=yellow]{$count}[/color] × {$item}.
 coffeemaker-slot-pot = Кавник
 coffeemaker-slot-cartridge = Картридж
-coffee-cartridge-examine = Залишок заварювань — [color=yellow]{$charges}[/color].
+coffee-cartridge-examine = Залишилося заварювань: [color=yellow]{$charges}[/color].
 
 ## Довідник
 guidebook-meal-ingredients-header = Інгредієнти

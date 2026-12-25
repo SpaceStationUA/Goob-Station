@@ -1,5 +1,5 @@
 flavor-complex-jaegermister = як чорна лакриця
-flavor-complex-blood-moon = як спогад, давно забутий.
+flavor-complex-blood-moon = як давно забутий спогад
 flavor-complex-jaegerbomb = як фруктовий неспокій
 flavor-complex-jaegerita = як помаранчевий колір
 flavor-complex-surfer = як океанський бриз на обличчі
@@ -7,7 +7,7 @@ flavor-complex-surfer-on-acid = як ліс за деревами
 flavor-complex-fizzball = як свіжа чорна лакриця
 flavor-complex-tuxedo-sunset = як склянка, що падає зі стільниці
 flavor-complex-inside-scoop = як соковита історія для розповіді
-flavor-complex-fizzball-float = гірке І солодке
+flavor-complex-fizzball-float = гірке Й солодке
 flavor-complex-chartruse = як м'ятний лимонад
 flavor-complex-death-flip = як стрибок з офісного стільця
 flavor-complex-bloody-jaeger = як томатний фруктовий салат

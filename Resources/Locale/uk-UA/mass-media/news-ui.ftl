@@ -1,6 +1,6 @@
 news-read-ui-next-text = ▶
 news-read-ui-prev-text = ◀
-news-read-ui-next-tooltip = Далі
+news-read-ui-next-tooltip = Наступна
 news-read-ui-prev-tooltip = Попередня
 news-read-ui-default-title = Новини станції
 news-read-ui-not-found-text = Не знайдено жодної статті
@@ -24,8 +24,8 @@ news-write-ui-new-article = Нова стаття
 news-write-ui-article-name-label = Заголовок:
 news-write-no-access-popup = Немає доступу
 news-writer-text-length-exceeded = Текст перевищує максимальну довжину
-news-write-ui-richtext-tooltip = Статті новин підтримують розширений текст
-    Підтримуються наступні теги розгорнутого тексту:
+news-write-ui-richtext-tooltip = Статті новин підтримують форматування тексту.
+    Підтримуються такі теги:
     {"[color=Gray][bullet/]heading \\[size=1-3\\]"}
     {"[bullet/]bold"}
     {"[bullet/]italic"}
@@ -34,4 +34,4 @@ news-write-ui-richtext-tooltip = Статті новин підтримують 
     {"[bullet/]bullet[/color]"}
 news-pda-notification-header = Нова стаття в новинах
 news-write-ui-save-text = Зберегти
-news-publish-admin-announcement = {$actor} опублікував новинну статтю "{$title}" автора {$author}
+news-publish-admin-announcement = {$actor} опублікував статтю «{$title}» автора {$author}

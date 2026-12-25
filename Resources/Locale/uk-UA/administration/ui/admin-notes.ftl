@@ -1,36 +1,36 @@
 # UI
 admin-notes-title = Примітки для {$player}
-admin-notes-new-note = Нова записка
+admin-notes-new-note = Нова нотатка
 admin-notes-show-more = Показати більше
 admin-notes-for = Примітка для: {$player}
 admin-notes-id = Ідентифікатор: {$id}
 admin-notes-type = Тип: {$type}
 admin-notes-severity = Серйозність: {$severity}
-admin-notes-secret = Секрет
-admin-notes-notsecret = Не секрет
-admin-notes-expires = Закінчується: {$expires}
-admin-notes-expires-never = Не закінчується
+admin-notes-secret = Прихована
+admin-notes-notsecret = Видима
+admin-notes-expires = Термін дії до: {$expires}
+admin-notes-expires-never = Безстроково
 admin-notes-edited-never = Ніколи
 admin-notes-round-id = ID раунду: {$id}
 admin-notes-round-id-unknown = ID раунду: Невідомий
-admin-notes-created-by = Створено {$author}
-admin-notes-created-at = Створено о: {$date}
-admin-notes-last-edited-by = Останній раз відредаговано: {$author}
-admin-notes-last-edited-at = Востаннє відредаговано о: {$date}
+admin-notes-created-by = Автор: {$author}
+admin-notes-created-at = Створено: {$date}
+admin-notes-last-edited-by = Останнє редагування: {$author}
+admin-notes-last-edited-at = Востаннє редаговано: {$date}
 admin-notes-edit = Редагувати
 admin-notes-delete = Видалити
 admin-notes-hide = Приховати
 admin-notes-delete-confirm = Підтвердити видалення
-admin-notes-edited = Останнє редагування {$author} о {$date}
-admin-notes-unbanned = Видалено {$admin} о {$date}
+admin-notes-edited = Останнє редагування — {$author}, {$date}
+admin-notes-unbanned = Бан знято: {$admin}, {$date}
 admin-notes-message-desc = [color=white]Ви отримали { $count ->
     [1] повідомлення від адміністратора
     *[other] повідомлень від адміністратора
 } з часу останньої гри на цьому сервері[/color]
-admin-notes-message-admin = З [bold]{ $admin }[/bold], записаного на { TOSTRING($date, "f") }:
-admin-notes-message-wait = Кнопка "Прийняти" буде активована через {$time} секунд.
-admin-notes-message-accept = Звільнити назавжди
-admin-notes-message-dismiss = Звільнити поки що
+admin-notes-message-admin = Від [bold]{ $admin }[/bold], написано { TOSTRING($date, "f") }:
+admin-notes-message-wait = Кнопка підтвердження стане активною через {$time} секунд.
+admin-notes-message-accept = Закрити назавжди
+admin-notes-message-dismiss = Закрити наразі
 admin-notes-message-seen = Прочитано
 admin-notes-banned-from = Забанений на
 admin-notes-the-server = сервері
@@ -42,30 +42,30 @@ admin-notes-minutes = {$minutes} хвилин
 # Note editor UI
 admin-note-editor-title-new = Створення нової примітки для {$player}
 admin-note-editor-title-existing = Примітка №{$id} · {$player} · автор {$author}
-admin-note-editor-pop-out = Виходь
-admin-note-editor-secret = Таємниця?
+admin-note-editor-pop-out = Окреме вікно
+admin-note-editor-secret = Приховати?
 admin-note-editor-secret-tooltip = Якщо позначити цю опцію, нотатка буде невидимою для гравця
 admin-note-editor-type-note = Примітка
 admin-note-editor-type-message = Повідомлення
 admin-note-editor-type-watchlist = Список спостереження
-admin-note-editor-type-server-ban = Серверний Бан
-admin-note-editor-type-role-ban = Рольовий Бан
+admin-note-editor-type-server-ban = Серверний бан
+admin-note-editor-type-role-ban = Рольовий бан
 admin-note-editor-severity-select = Вибрати
-admin-note-editor-severity-none = Ні
+admin-note-editor-severity-none = Немає
 admin-note-editor-severity-low = Низький
 admin-note-editor-severity-medium = Середній
 admin-note-editor-severity-high = Високий
 admin-note-editor-expiry-checkbox = Назавжди?
-admin-note-editor-expiry-checkbox-tooltip = Натисніть тут, щоб термін дії був не назавжди
-admin-note-editor-expiry-label = Термін дії закінчується:
-admin-note-editor-expiry-label-params = Термін дії закінчується {$date} (в {$expiresIn})
-admin-note-editor-expiry-label-expired = Закінчився
-admin-note-editor-expiry-placeholder = Введіть дату закінчення терміну дії (рррр-ММ-дд ЧЧ:мм:сс)
+admin-note-editor-expiry-checkbox-tooltip = Позначте, щоб установити термін дії
+admin-note-editor-expiry-label = Діє до:
+admin-note-editor-expiry-label-params = Діє до {$date} (ще {$expiresIn})
+admin-note-editor-expiry-label-expired = Термін минув
+admin-note-editor-expiry-placeholder = Дата завершення (рррр-ММ-дд ЧЧ:мм:сс)
 admin-note-editor-submit = Надіслати
 admin-note-editor-submit-confirm = Ви впевнені?
 
 # Verb
-admin-notes-verb-text = Відкрити Примітки Адміністратора
+admin-notes-verb-text = Відкрити примітки адміністратора
 
 # Список спостереження та вхід в систему
 admin-notes-watchlist = Список спостереження для {$player}: {$message}

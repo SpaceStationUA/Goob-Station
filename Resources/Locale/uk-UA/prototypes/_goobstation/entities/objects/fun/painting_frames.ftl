@@ -9,6 +9,6 @@ ent-PaintingFrameIron = залізна рамка для картини
 ent-PaintingFrameNecropolis = некропольська рамка для картини
 ent-PaintingFrameRainbow = райдужна рамка для картини
 ent-PaintingFrameSilver = срібна рамка для картини
-ent-PaintingFrameSupermatter = надматеріальна рамка для картини
+ent-PaintingFrameSupermatter = рамка із суперматерії
     .desc = Застосуйте до завершеної картини, щоб вставити її в рамку. Ледь чутно гуде.
 ent-PaintingFrameWood = дерев’яна рамка для картини

@@ -1,6 +1,6 @@
 comp-kitchen-spike-deny-collect = На { CAPITALIZE($this) } вже щось є, спочатку закінчіть збирати м'ясо!
 comp-kitchen-spike-deny-butcher = { CAPITALIZE($victim) } не може бути патране на { $this }.
-comp-kitchen-spike-deny-butcher-knife = { CAPITALIZE($victim) } не можна патрати на { $this }, потрібно зарізати ножем.
+comp-kitchen-spike-deny-butcher-knife = { CAPITALIZE($victim) } не можна патрати на { $this }, потрібно скористатися ножем.
 comp-kitchen-spike-deny-not-dead = { CAPITALIZE(THE($victim)) } не можна патрати. Ціль ще жива!
 comp-kitchen-spike-begin-hook-victim = { $user } починає чіпляти вас на { $this }!
 comp-kitchen-spike-begin-hook-self = Ви починаєте чіпляти себе на { THE($hook) }!
@@ -33,5 +33,5 @@ comp-kitchen-spike-begin-butcher = { CAPITALIZE(THE($user)) } починає о�
 comp-kitchen-spike-butcher-self = Ви обробили { THE($victim) }!
 comp-kitchen-spike-butcher = { CAPITALIZE(THE($user)) } обробив { THE($victim) }!
 comp-kitchen-spike-unhook-verb = Зняти з гака
-comp-kitchen-spike-hooked = [color=red]{ CAPITALIZE(THE($victim)) } на цьому шипі![/color]
+comp-kitchen-spike-hooked = [color=red]{ CAPITALIZE(THE($victim)) } на цьому гаку![/color]
 comp-kitchen-spike-victim-examine = [color=orange]{ CAPITALIZE(SUBJECT($target)) } виглядає доволі худорлявим.[/color]

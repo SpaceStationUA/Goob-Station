@@ -1,43 +1,43 @@
 ### Торс
 marking-VulpBellyFox-belly_full = Живіт
 marking-VulpBellyFFox-belly_fox-female = Живіт
-marking-VulpBellyFFox = Живіт (Лисячий)
+marking-VulpBellyFFox = Живіт (лисячий)
 marking-VulpBellyFFull-belly_full-female = Живіт
-marking-VulpBellyFFull = Живіт (Суцільний)
+marking-VulpBellyFFull = Живіт (суцільний)
 
 ### Хвости
 marking-VulpTailFox-fox-inner = Внутрішня частина
 marking-VulpTail-vulp-tip = Кінчик
 marking-VulpTailFade-vulp = Хвіст
 marking-VulpTailFade-vulp-fade = Градієнт
-marking-VulpTailFade = Стандартний (Градієнт)
+marking-VulpTailFade = Стандартний (градієнт)
 
 ### Вуха
 marking-VulpEarFennecBig-fennec = Вуха
 marking-VulpEarFennecBig-fennec-inner = Внутрішня частина
-marking-VulpEarFennecBig = Фенек (Великі)
+marking-VulpEarFennecBig = Фенек (великі)
 marking-VulpEarSharp-sharp = Вуха
 marking-VulpEarSharp-sharp-inner = Внутрішня частина
 marking-VulpEarSharpSmall-sharp_small = Вуха
 marking-VulpEarSharpSmall-sharp_small-inner = Внутрішня частина
-marking-VulpEarSharpSmall = Гострі (Маленькі)
+marking-VulpEarSharpSmall = Гострі (маленькі)
 marking-VulpEarSmall-small = Вуха
 marking-VulpEarSmall-small-inner = Внутрішня частина
 marking-VulpEarSmall = Маленькі
 
 ### Руки
 marking-VulpFadedArmLeft-l_faded = Забарвлення
-marking-VulpFadedArmLeft = Забарвлення (Градієнтне)
+marking-VulpFadedArmLeft = Забарвлення (градієнтне)
 marking-VulpFadedArmRight-r_faded = Забарвлення
-marking-VulpFadedArmRight = Забарвлення (Градієнтне)
+marking-VulpFadedArmRight = Забарвлення (градієнтне)
 marking-VulpPointCrestArmLeft-l_point_crest = Забарвлення
-marking-VulpPointCrestArmLeft = Забарвлення (Хвилясте)
+marking-VulpPointCrestArmLeft = Забарвлення (хвилясте)
 marking-VulpPointCrestArmRight-r_point_crest = Забарвлення
-marking-VulpPointCrestArmRight = Забарвлення (Хвилясте)
+marking-VulpPointCrestArmRight = Забарвлення (хвилясте)
 marking-VulpSharpArmLeft-l_point_sharp = Забарвлення
-marking-VulpSharpArmLeft = Забарвлення (Гостре)
+marking-VulpSharpArmLeft = Забарвлення (гостре)
 marking-VulpSharpArmRight-r_point_sharp = Забарвлення
-marking-VulpSharpArmRight = Забарвлення (Гостре)
+marking-VulpSharpArmRight = Забарвлення (гостре)
 
 ### Кисті рук
 marking-VulpPointHandLeft-l_point = Забарвлення
@@ -47,17 +47,17 @@ marking-VulpPointHandRight = Забарвлення лап
 
 ### Ноги
 marking-VulpFadedLegLeft-l_faded = Забарвлення
-marking-VulpFadedLegLeft = Забарвлення (Градієнтне)
+marking-VulpFadedLegLeft = Забарвлення (градієнтне)
 marking-VulpFadedLegRight-r_faded = Забарвлення
-marking-VulpFadedLegRight = Забарвлення (Градієнтне)
+marking-VulpFadedLegRight = Забарвлення (градієнтне)
 marking-VulpPointCrestLegLeft-l_point_crest = Забарвлення
-marking-VulpPointCrestLegLeft = Забарвлення (Хвилясте)
+marking-VulpPointCrestLegLeft = Забарвлення (хвилясте)
 marking-VulpPointCrestLegRight-r_point_crest = Забарвлення
-marking-VulpPointCrestLegRight = Забарвлення (Хвилясте)
+marking-VulpPointCrestLegRight = Забарвлення (хвилясте)
 marking-VulpPointSharpLegLeft-l_point_sharp = Забарвлення
-marking-VulpPointSharpLegLeft = Забарвлення (Гостре)
+marking-VulpPointSharpLegLeft = Забарвлення (гостре)
 marking-VulpPointSharpLegRight-r_point_sharp = Забарвлення
-marking-VulpPointSharpLegRight = Забарвлення (Гостре)
+marking-VulpPointSharpLegRight = Забарвлення (гостре)
 marking-VulpSpottedLegLeft-l_spotted-1 = Верхня пляма
 marking-VulpSpottedLegLeft-l_spotted-2 = Нижня пляма
 marking-VulpSpottedLegLeft = Плями

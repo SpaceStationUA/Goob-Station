@@ -1,6 +1,6 @@
 ent-CrateSyndicate = Ящик Синдикату
     .desc = Темно-сталевий ящик з червоними смугами та буквою S на передній панелі.
 ent-CrateSyndicateSurplusBundle = Ящик надлишків Синдикату
-    .desc = Містить 50 телекристалів вартістю абсолютно випадкових предметів Синдикату. Це може бути як марний мотлох, так і щось дуже корисне.
-ent-CrateSyndicateSuperSurplusBundle = Супер ящик надлишків Синдикату
-    .desc = Містить 125 телекристалів вартістю абсолютно випадкових предметів Синдикату.
+    .desc = { uplink-surplus-bundle-desc }
+ent-CrateSyndicateSuperSurplusBundle = Суперящик надлишків Синдикату
+    .desc = { uplink-super-surplus-bundle-desc }

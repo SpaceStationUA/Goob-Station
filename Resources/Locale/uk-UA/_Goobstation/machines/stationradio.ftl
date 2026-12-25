@@ -1,9 +1,9 @@
 signal-port-name-vinyl-player = Вихід програвача платівок
-signal-port-description-vinyl-player = Музичний вихід програвача платівок, під’єднайте до ріґу.
-signal-port-name-radio-rig = Вхід радіо-ріґу
-signal-port-description-radio-rig = Вхід радіо-ріґу: під’єднайте сюди програвач платівок, а потім під’єднайте ріґ до радіосервера.
+signal-port-description-vinyl-player = Музичний вихід програвача платівок. Під'єднайте до радіообладнання.
+signal-port-name-radio-rig = Вхід радіообладнання
+signal-port-description-radio-rig = Вхід радіообладнання: під'єднайте сюди програвач платівок, а потім радіообладнання до радіосервера.
 signal-port-name-radio-server = Вхід сервера
-signal-port-description-radio-server = Вхід радіосервера: під’єднайте сюди радіо-ріґ, щоб транслювати музику по станції!
-vinyl-popout-no-station = Трансляція доступна лише на станції!
-vinyl-popout-no-power = Програвач не має живлення!
-vinyl-popout-no-radio-connection = Програвач не має зв’язку з радіосервером!
+signal-port-description-radio-server = Вхід радіосервера: під'єднайте сюди радіообладнання, щоб транслювати музику по всій станції!
+vinyl-popout-no-station = Платівку викинуто: трансляція доступна лише на станції!
+vinyl-popout-no-power = Платівку викинуто: програвач не має живлення!
+vinyl-popout-no-radio-connection = Платівку викинуто: програвач не під'єднано до радіосистеми!

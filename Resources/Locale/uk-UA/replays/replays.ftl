@@ -1,37 +1,37 @@
 # Loading Screen
 
 replay-loading = Завантаження ({$cur}/{$total})
-replay-loading-reading = Читання Файлів
-replay-loading-processing = Обробка Файлів
-replay-loading-spawning = Створення Сутностей
-replay-loading-initializing = Ініціалізація Сутностей
-replay-loading-starting = Стартування Сутностей
-replay-loading-failed = Помилка при завантаженні повторення:
+replay-loading-reading = Читання файлів
+replay-loading-processing = Обробка файлів
+replay-loading-spawning = Створення сутностей
+replay-loading-initializing = Ініціалізація сутностей
+replay-loading-starting = Запуск сутностей
+replay-loading-failed = Не вдалося завантажити повтор. Помилка:
                         {$reason}
 
 # Main Menu
-replay-menu-subtext = Клієнт Повтору
-replay-menu-load = Завантажити Вибраний Повтор
-replay-menu-select = Вибрати Повтор
-replay-menu-open = Відкрити Папку Повторів
-replay-menu-none = Не Знайдено Повторів.
+replay-menu-subtext = Клієнт повторів
+replay-menu-load = Завантажити повтор
+replay-menu-select = Вибрати повтор
+replay-menu-open = Відкрити папку повторів
+replay-menu-none = Повторів не знайдено.
 
 # Main Menu Info Box
-replay-info-title = Інформація Повтору
-replay-info-none-selected = Не вибрано повтору
-replay-info-invalid = [color=red]Вибрано невірний повтор[/color]
+replay-info-title = Інформація про повтор
+replay-info-none-selected = Повтор не вибрано
+replay-info-invalid = [color=red]Вибрано недійсний повтор[/color]
 replay-info-info = {"["}color=gray]Вибрано:[/color]  {$name} ({$file})
                    {"["}color=gray]Час:[/color]   {$time}
-                   {"["}color=gray]ID Раунду:[/color]   {$roundId}
+                   {"["}color=gray]ID раунду:[/color]   {$roundId}
                    {"["}color=gray]Тривалість:[/color]   {$duration}
-                   {"["}color=gray]ForkId:[/color]   {$forkId}
+                   {"["}color=gray]ID форка:[/color]   {$forkId}
                    {"["}color=gray]Версія:[/color]   {$version}
                    {"["}color=gray]Рушій:[/color]   {$engVersion}
-                   {"["}color=gray]Type Hash:[/color]   {$hash}
-                   {"["}color=gray]Comp Hash:[/color]   {$compHash}
+                   {"["}color=gray]Хеш типу:[/color]   {$hash}
+                   {"["}color=gray]Хеш компонентів:[/color]   {$compHash}
 
 # Replay selection window
-replay-menu-select-title = Вибрати Повтор
+replay-menu-select-title = Вибрати повтор
 
 # Replay related verbs
 replay-verb-spectate = Спостерігати
@@ -40,7 +40,7 @@ replay-verb-spectate = Спостерігати
 cmd-replay-spectate-help = replay_spectate [необов'язкова сутність]
 cmd-replay-spectate-desc = Приєднує або від'єднує локального гравця до заданого uid сутності.
 cmd-replay-spectate-hint = Необов'язковий EntityUid
-replay-loading-retry = Спробуйте навантаження з більшою толерантністю до винятків - МОЖЕ ВИНИКНУТИ БАГ!
+replay-loading-retry = Спробувати завантаження з ігноруванням більшої кількості винятків — МОЖЛИВІ ПОМИЛКИ!
 
 # Головне меню
 replay-loading-cancel = Скасувати

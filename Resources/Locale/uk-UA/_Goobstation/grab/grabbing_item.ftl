@@ -4,4 +4,4 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-grabbing-item-attack-fail = Неможливо атакувати, використовуючи {$item}, активно тримаючи {$grabbed}!
+grabbing-item-attack-fail = Неможливо атакувати, предметом {$item}, поки ви тримаєте {$grabbed}!

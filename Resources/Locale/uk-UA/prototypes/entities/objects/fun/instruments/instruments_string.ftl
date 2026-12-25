@@ -17,4 +17,4 @@ ent-RockGuitarInstrument = рок-гітара
 ent-ViolaInstrument = альт
     .desc = Як скрипка, тільки гірше.
 ent-ViolinInstrument = скрипка
-    .desc = Улюбленець музичних віртуозів і блюграсс-бендів.
+    .desc = Улюбленець музичних віртуозів і гуртів блюграсу.

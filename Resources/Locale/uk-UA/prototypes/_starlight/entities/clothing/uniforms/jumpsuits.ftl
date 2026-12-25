@@ -1,2 +1,2 @@
-ent-ClothingUniformJumpsuitAtmosSyndie = Атмосферний комбінезон синдиката
+ent-ClothingUniformJumpsuitAtmosSyndie = атмосферний комбінезон Синдикату
     .desc = { ent-ClothingUniformJumpsuitAtmos.desc }

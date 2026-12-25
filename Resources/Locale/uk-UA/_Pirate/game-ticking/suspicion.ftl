@@ -2,7 +2,7 @@
 
 pirate-ttt-briefing-traitor = Ви — [bold]зрадник[/bold]. Усуньте мирних і детективів. Союзників видно за позначкою, а зв’язатися з ними можна через канал Синдикату.
 pirate-ttt-briefing-innocent = Ви — [bold]мирний[/bold]. Знайдіть зрадників. Оглядайте тіла зблизька, щоб підтвердити роль загиблого.
-pirate-ttt-briefing-detective = Ви — [bold]детектив[/bold]. Захищайте мирних. Огляд тіла зрадника поповнює ваш аплінк.
+pirate-ttt-briefing-detective = Ви — [bold]детектив[/bold]. Захищайте мирних. Огляд тіла зрадника поповнює баланс вашого аплінка.
 pirate-ttt-briefing-jester = Ви — [bold]блазень[/bold]. Спровокуйте мирного або детектива вбити вас. Загибель від руки зрадника не приносить перемоги.
 pirate-ttt-briefing-wildcard = Ви отримали особливу роль. Перевірте свою мету в інформації про персонажа.
 roles-antag-suspicion-traitor-name = Зрадник
@@ -59,20 +59,20 @@ station-beacon-civilian-dock = Цивільний док
 station-beacon-fuel-room = Паливний відсік
 
 uplink-carp-box-name = Коробка зневоднених коропів
-uplink-carp-box-desc = Усередині четверо зневоднених коропів. Запропонуйте друзям їх погладити.
+uplink-carp-box-desc = Усередині чотири зневоднені коропи. Запропонуйте друзям їх погладити.
 uplink-disruptive-throwable-name = Набір гранат прикриття
-uplink-disruptive-throwable-desc = Світлошумова, димова та жальна гранати. Допоможуть відірватися від переслідувачів.
+uplink-disruptive-throwable-desc = Світлошумова, димова та травматична гранати. Допоможуть відірватися від переслідувачів.
 uplink-exploding-syndicate-bomb-SSS-desc = Закріплена бомба з таймером від 90 секунд. Перші 30 секунд після активації вона мовчить.
 uplink-armour-upgrade-name = Набір посилення броні
 uplink-armour-upgrade-desc = Застосуйте до броні, щоб посилити захист. Якщо броня надягнена, вона впаде на підлогу.
 uplink-zipties-name = Пластикові стяжки
 uplink-zipties-desc = Міцні одноразові стяжки, якими можна зв’язати руки.
-uplink-homerun-bat-name = Бита для хоум-рану
+uplink-homerun-bat-name = Бита для хоумрану
 uplink-homerun-bat-desc = Відкидає ціль і ламається після чотирьох ударів.
 uplink-defibrillator-name = Одноразовий дефібрилятор
 uplink-defibrillator-desc = Дозволяє один раз реанімувати учасника раунду.
 uplink-one-shot-knife-name = Метальний ніж
-uplink-one-shot-knife-desc = Що довше ніж летить, то більше завдає шкоди, аж до 100. Після влучання руйнується.
+uplink-one-shot-knife-desc = Що довше летить ніж, то більше шкоди він завдає, аж до 100. Після влучання руйнується.
 uplink-mango-name = Манго
 uplink-mango-desc = Стигле манго.
 ent-SusTraitorUplinkImplant = імплант аплінка зрадника

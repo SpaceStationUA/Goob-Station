@@ -1,5 +1,5 @@
-ent-ActionToggleSpeedBoots = Перемкнути Швидкісні Черевики
-    .desc = Увімкнення та вимкнення швидкості черевиків.
+ent-ActionToggleSpeedBoots = Перемкнути швидкісні черевики
+    .desc = Вмикає та вимикає швидкісні черевики.
 ent-ClothingShoeSlippersLizard = плюшеві капці-ящірки
     .desc = Чарівна пара капців, що нагадують ящірку. Поєднайте їх з іншим зеленим одягом, і ви будете найкрутішим членом екіпажу на станції!
 ent-ClothingShoesBootsJump = стрибучі черевики
@@ -11,7 +11,7 @@ ent-ClothingShoesBootsSpeed = швидкісні черевики
 ent-ClothingShoesDameDane = взуття якудза
     .desc = Нарешті...
 ent-ClothingShoesFlippers = ласти
-    .desc = Пара гумових ласт, які покращують здатність плавати при носінні.
+    .desc = Пара гумових ласт, які допомагають краще плавати.
 ent-ClothingShoesLeather = шкіряне взуття
     .desc = Дуже стильні черевики, виготовлені з тонкої шкіри.
 ent-ClothingShoesSlippers = капці

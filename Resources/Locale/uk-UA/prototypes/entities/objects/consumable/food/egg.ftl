@@ -1,5 +1,5 @@
 ent-Eggshells = яєчна шкаралупа
-    .desc = Ти пройдешся по ним, друже.
+    .desc = Пройдешся по ній, друже.
 ent-FoodEgg = яйце
     .desc = { ent-FoodEggBase.desc }
 ent-FoodEggBase = { ent-BaseItem }

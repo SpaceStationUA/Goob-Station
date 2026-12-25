@@ -1,5 +1,5 @@
 # Contrary to a popular belief, crabs do not actually possess much of an intelligence, if any at all.
-bark-crab-1 = Кіготь!
+bark-crab-1 = Клешня!
 bark-crab-2 = Клац, клац, клац
 bark-crab-3 = Клацання клацання клацання
 bark-crab-4 = Клац, клац, клац

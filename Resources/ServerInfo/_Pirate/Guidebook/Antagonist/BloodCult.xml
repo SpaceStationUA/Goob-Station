@@ -15,39 +15,39 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR MIT
 Культисти крові діють спільно, викрадають і навертають екіпаж, готують ритуальні руни та зрештою проривають завісу, щоб привести Нар'Сі на станцію.
 
   <Box>
-    <GuideEntityEmbed Entity="TearVeilRune" Caption="Сигіл Нар'Сі"/>
+    <GuideEntityEmbed Entity="TearVeilRune" Caption="Руна розриву завіси"/>
   </Box>
 
 ## Основні здібності
 
   <Box>
-    <GuideEntityEmbed Entity="ActionCultistCommune" Caption="Причастя"/>
-    <GuideEntityEmbed Entity="ActionCultistStudyVeil" Caption="Вивчити завісу"/>
+    <GuideEntityEmbed Entity="ActionCultistCommune" Caption="Спілкування"/>
+    <GuideEntityEmbed Entity="ActionCultistStudyVeil" Caption="Дослідити завісу"/>
     <GuideEntityEmbed Entity="ActionCultistSpellsSelect" Caption="Підготувати закляття"/>
   </Box>
 
-[bold]Причастя[/bold] дає змогу говорити з іншими культистами на будь-якій відстані, але вимовлена фраза може видати вас поруч з екіпажем. [bold]Вивчити завісу[/bold] показує вказівки Геометрині. [bold]Підготувати закляття[/bold] вирізає на тілі один кривавий знак; на руні посилення можна мати більше заклять.
+[bold]Спілкування[/bold] дає змогу говорити з іншими культистами на будь-якій відстані, але вимовлена фраза може видати вас поруч з екіпажем. [bold]Дослідити завісу[/bold] показує вказівки Геометрині. [bold]Підготувати закляття[/bold] вирізає на тілі один кривавий знак; на руні посилення можна мати більше заклять.
 
 ## Руни
 
   <Box>
     <GuideEntityEmbed Entity="OfferingRune" Caption="Навернення"/>
     <GuideEntityEmbed Entity="EmpoweringRune" Caption="Посилення"/>
-    <GuideEntityEmbed Entity="ReviveRune" Caption="Відродження"/>
+    <GuideEntityEmbed Entity="ReviveRune" Caption="Воскресіння"/>
     <GuideEntityEmbed Entity="BarrierRune" Caption="Бар'єр"/>
     <GuideEntityEmbed Entity="BloodBoilRune" Caption="Кипіння крові"/>
-    <GuideEntityEmbed Entity="SummoningRune" Caption="Заклик"/>
+    <GuideEntityEmbed Entity="SummoningRune" Caption="Прикликання"/>
     <GuideEntityEmbed Entity="TeleportRune" Caption="Телепортація"/>
   </Box>
 
-Руни кресляться кинджалом культу вашою кров'ю. Руна жертви навертає слабких духом і може розбивати ментальний захист після пробудження Нар'Сі. Руна посилення пришвидшує підготовку заклять. Руна відродження повертає мертвих за ціну крові. Бар'єрна руна створює тимчасові стіни, а руна заклику матеріалізує споруди та слуг культу.
+Руни кресляться кинджалом культу вашою кров'ю. Руна навернення навертає слабких духом і може розбивати ментальний захист після пробудження Нар'Сі. Руна посилення пришвидшує підготовку заклять. Руна воскресіння повертає мертвих до життя ціною крові. Бар'єрна руна створює тимчасові стіни, а руна прикликання матеріалізує споруди та слуг культу.
 
 [bold]Кипіння крові[/bold] потребує трьох живих культистів або конструктів поруч. Ритуал ранить учасників, підпалює та атакує до трьох живих ворогів у полі зору. [bold]Руни телепортації[/bold] отримують назву після створення; активуйте одну з них, щоб перенести всіх гуманоїдів на руні до іншої руни на тій самій мапі.
 
 ## Закляття та інструменти
 
   <Box>
-    <GuideEntityEmbed Entity="CultDaggerCurved" Caption="Кинджал культу"/>
+    <GuideEntityEmbed Entity="CultDaggerCurved" Caption="Культовий кинджал"/>
     <GuideEntityEmbed Entity="CultPylon" Caption="Пілон"/>
     <GuideEntityEmbed Entity="CultJuggernautShell" Caption="Оболонка джагернаута"/>
     <GuideEntityEmbed Entity="CultAltar" Caption="Вівтар"/>
@@ -57,11 +57,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR MIT
 
 Кинджал потрібен для бою та креслення рун. Криваві закляття допомагають отримати новий кинджал, приспати жертву або перетворити метал, скло й пласталь на рунічні матеріали. Пілони лікують культистів і зменшують прогрес очищення, тому база культу має бути захищеною.
 
-З трьох листів рунічної сталі культист може спорудити вівтар, кузню або архіви. Після створення предмета кожна споруда відновлює силу чотири хвилини. Вівтар створює малі оболонки й точила, кузня - зброю та обладунки, а архіви - допоміжні реліквії. Проклята куля з архівів затримує аварійний шатл на три хвилини; культ може зробити це не більш як тричі за раунд.
+З трьох листів рунічної сталі культист може спорудити вівтар, кузню або архіви. Після створення предмета кожна споруда відновлює силу чотири хвилини. Вівтар створює малі оболонки й точила, кузня — зброю та обладунки, а архіви — допоміжні реліквії. Проклята куля з архівів затримує аварійний шатл на три хвилини; культ може зробити це не більш як тричі за раунд.
 
   <Box>
     <GuideEntityEmbed Entity="MirrorShieldBloodCult" Caption="Дзеркальний щит"/>
-    <GuideEntityEmbed Entity="EldritchLongsword" Caption="Потойбічний меч"/>
+    <GuideEntityEmbed Entity="EldritchLongsword" Caption="Потойбічний довгий меч"/>
     <GuideEntityEmbed Entity="ShuttleCurse" Caption="Проклята куля"/>
     <GuideEntityEmbed Entity="VeilShifter" Caption="Зміщувач завіси"/>
     <GuideEntityEmbed Entity="VoidTorch" Caption="Смолоскип порожнечі"/>
