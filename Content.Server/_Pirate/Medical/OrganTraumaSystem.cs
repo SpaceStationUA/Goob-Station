@@ -24,7 +24,8 @@ public sealed class OrganTraumaSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<OrganComponent, OrganRemovedEvent>(OnRemoved);
-        SubscribeLocalEvent<OrganComponent, OrganAddedToBodyEvent>(OnInserted, after: [typeof(BrainSystem)]);
+        SubscribeLocalEvent<OrganComponent, OrganAddedEvent>(OnInserted);
+        SubscribeLocalEvent<OrganDeathTraumaComponent, OrganAddedToBodyEvent>(OnAddedToBody, after: [typeof(BrainSystem)]);
     }
 
     private void OnRemoved(Entity<OrganComponent> organ, ref OrganRemovedEvent args)
@@ -48,22 +49,26 @@ public sealed class OrganTraumaSystem : EntitySystem
         }
     }
 
-    private void OnInserted(Entity<OrganComponent> organ, ref OrganAddedToBodyEvent args)
+    private void OnAddedToBody(Entity<OrganDeathTraumaComponent> death, ref OrganAddedToBodyEvent args)
     {
-        if (organ.Comp.OrganIntegrity >= organ.Comp.IntegrityCap
+        if (!TryComp<OrganComponent>(death, out var organ)
+            || organ.OrganSeverity != OrganSeverity.Destroyed
             || !TryComp<WoundableComponent>(args.Part, out var part))
             return;
 
-        if (organ.Comp.OrganSeverity == OrganSeverity.Destroyed
-            && TryComp<OrganDeathTraumaComponent>(organ, out var death))
-        {
-            // Reattaching a whole head can preserve the original trauma without raising TraumaInducedEvent again.
-            if (death.Trauma == TraumaSystem.Braindeath)
-                EnsureComp<DebrainedComponent>(args.Body);
+        // Reattaching a whole head can preserve the original trauma without raising TraumaInducedEvent again.
+        if (death.Comp.Trauma == TraumaSystem.Braindeath)
+            EnsureComp<DebrainedComponent>(args.Body);
 
-            _trauma.TryInflictOrganTrauma((args.Part, part), organ, death.Trauma, organ.Comp.IntegrityCap);
+        _trauma.TryInflictOrganTrauma((args.Part, part), death, death.Comp.Trauma, organ.IntegrityCap);
+    }
+
+    private void OnInserted(Entity<OrganComponent> organ, ref OrganAddedEvent args)
+    {
+        if (organ.Comp.OrganIntegrity >= organ.Comp.IntegrityCap
+            || organ.Comp.OrganSeverity == OrganSeverity.Destroyed
+            || !TryComp<WoundableComponent>(args.Part, out var part))
             return;
-        }
 
         var modifiers = organ.Comp.IntegrityModifiers;
         if (!modifiers.TryGetValue((TraumaSystem.OrganWoundDamage, organ.Owner), out var damage)
