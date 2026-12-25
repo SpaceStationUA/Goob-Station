@@ -618,7 +618,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (TryComp<MindComponent>(session.Mind, out var mind) && mind.VisitingEntity == session.Avatar)
             _mind.UnVisit(session.Mind, mind);
 
-        if (standby && !_completed && !ShuttingDown && IsAvailable(session.Avatar) && _mobState.IsAlive(session.Avatar) &&
+        if (standby && !_completed && IsAvailable(session.Avatar) && _mobState.IsAlive(session.Avatar) &&
             Transform(session.Avatar).GridUid == _grid && !HasComp<PolymorphedEntityComponent>(session.Avatar))
         {
             RemComp<PirateBitrunningAvatarComponent>(session.Avatar);

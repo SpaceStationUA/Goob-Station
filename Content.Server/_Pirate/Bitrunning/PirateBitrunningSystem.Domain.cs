@@ -273,7 +273,8 @@ public sealed partial class PirateBitrunningSystem
 
         if (!EntityQueryEnumerator<PirateBitrunningSessionComponent>().MoveNext(out _, out _))
         {
-            if (_completed || ShuttingDown || now >= _idleDeadline)
+            // Once a shutdown has begun it remains interruptible, even if every runner leaves.
+            if (_completed || now >= _idleDeadline)
                 UnloadDomain();
             return;
         }

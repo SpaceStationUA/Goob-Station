@@ -65,13 +65,13 @@ public sealed partial class PirateBitrunningSystem
             return;
 
         args.Handled = true;
-        _shutdownDoAfter = null;
         if (args.Cancelled || !HasComp<ActorComponent>(args.User) || !_access.IsAllowed(args.User, ent.Owner))
         {
             ShutdownInterrupted(ent.Owner);
             return;
         }
 
+        _shutdownDoAfter = null;
         PowerDown(ent.Owner);
     }
 
