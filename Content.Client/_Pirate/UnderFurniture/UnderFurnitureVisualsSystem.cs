@@ -96,11 +96,12 @@ public sealed class UnderFurnitureVisualsSystem : EntitySystem
 
         _lookingUnder = lookingUnder;
 
-        // Detached items are paused and may re-enter PVS without a new ComponentStartup.
-        var items = AllEntityQuery<UnderFurnitureComponent, SpriteComponent>();
-        while (items.MoveNext(out var uid, out _, out var sprite))
+        // Not a component query: that skips detached items, or finds marks whose removal is still
+        // pending during prediction, and hiding those again would leave the item stuck under furniture.
+        foreach (var uid in _originalDepth.Keys)
         {
-            _sprite.SetDrawDepth((uid, sprite), _lookingUnder ? RevealedDepth : HiddenDepth);
+            if (TryComp<SpriteComponent>(uid, out var sprite))
+                _sprite.SetDrawDepth((uid, sprite), _lookingUnder ? RevealedDepth : HiddenDepth);
         }
 
         if (_lookingUnder)
