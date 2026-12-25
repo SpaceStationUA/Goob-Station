@@ -11,6 +11,7 @@ namespace Content.Server.Lathe;
 public sealed class LatheProducingSystem : EntitySystem
 {
     [Dependency] private readonly SharedPowerStateSystem _powerState = default!;
+    [Dependency] private readonly Content.Server._Pirate.Audio.SequencedSoundLoopSystem _soundLoop = default!; // Pirate
 
     public override void Initialize()
     {
@@ -25,10 +26,12 @@ public sealed class LatheProducingSystem : EntitySystem
         // use the Try variant of this here
         // or else you get trolled by AllComponentsOneToOneDeleteTest
         _powerState.TrySetWorkingState(ent.Owner, false);
+        _soundLoop.StopLoop(ent.Owner); // Pirate
     }
 
     private void OnComponentStartup(Entity<LatheProducingComponent> ent, ref ComponentStartup args)
     {
         _powerState.TrySetWorkingState(ent.Owner, true);
+        _soundLoop.StartLoop(ent.Owner); // Pirate
     }
 }
