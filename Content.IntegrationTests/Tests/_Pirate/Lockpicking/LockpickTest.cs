@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server._Pirate.Lockpicking;
 using Content.Server.Radio;
@@ -72,6 +73,7 @@ public sealed class LockpickTest : InteractionTest
     [TestCase(Electronic, "LockerWarden")]
     [TestCase(Electronic, "GunSafeBaseSecure")]
     [TestCase(Electronic, "CrateWeaponSecure")]
+    [TestCase(Electronic, "CrateParticleDecelerators")]
     [TestCase(Electronic, "LockerSyndicatePersonal")]
     public async Task TooComplexLockIsNotPicked(string lockpick, string locker)
     {
@@ -101,6 +103,29 @@ public sealed class LockpickTest : InteractionTest
         Assert.That(IsTargetLocked());
         Assert.That(SEntMan.EntityExists(pick));
         Assert.That(SEntMan.HasComponent<ActiveLockpickComponent>(pick), Is.False);
+    }
+
+    [Test]
+    public async Task OneLockpickCannotPickTwoLocksAtOnce()
+    {
+        await SpawnTarget("LockerHeadOfPersonnel");
+        var first = STarget!.Value;
+        var pick = await HoldLockpick(Electronic, 1f);
+        await Interact(awaitDoAfters: false);
+        Assert.That(ActiveDoAfters.Count(), Is.EqualTo(1));
+
+        var coords = SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(0, 1));
+        await SpawnTarget("LockerHeadOfPersonnel", SEntMan.GetNetCoordinates(coords));
+        Assert.That(STarget, Is.Not.EqualTo(first));
+
+        for (var i = 0; i < 2; i++)
+        {
+            await Interact(awaitDoAfters: false);
+            await RunTicks(5);
+            Assert.That(ActiveDoAfters.Count(), Is.LessThanOrEqualTo(1));
+            Assert.That(SEntMan.HasComponent<ActiveLockpickComponent>(pick), Is.EqualTo(ActiveDoAfters.Any()),
+                "a lock must not be picked silently");
+        }
     }
 
     [TestCase("LockerHeadOfSecurity", 40)]

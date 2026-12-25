@@ -82,6 +82,8 @@ public sealed class LockpickSystem : EntitySystem
             BreakOnMove = true,
             BreakOnDamage = true,
             NeedHand = true,
+            // One lockpick works on one lock at a time, whichever lock it is.
+            DuplicateCondition = DuplicateConditions.SameTool | DuplicateConditions.SameEvent,
         };
 
         if (!_doAfter.TryStartDoAfter(doAfter, out var id))
