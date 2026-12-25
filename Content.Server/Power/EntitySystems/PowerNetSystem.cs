@@ -20,7 +20,7 @@ namespace Content.Server.Power.EntitySystems
     ///     Manages power networks, power state, and all power components.
     /// </summary>
     [UsedImplicitly]
-    public sealed class PowerNetSystem : SharedPowerNetSystem
+    public sealed partial class PowerNetSystem : SharedPowerNetSystem
     {
         [Dependency] private readonly AppearanceSystem _appearance = default!;
         [Dependency] private readonly PowerNetConnectorSystem _powerNetConnector = default!;
@@ -53,6 +53,8 @@ namespace Content.Server.Power.EntitySystems
             SubscribeLocalEvent<ApcPowerReceiverComponent, ComponentRemove>(ApcPowerReceiverRemove);
             SubscribeLocalEvent<ApcPowerReceiverComponent, EntityPausedEvent>(ApcPowerReceiverPaused);
             SubscribeLocalEvent<ApcPowerReceiverComponent, EntityUnpausedEvent>(ApcPowerReceiverUnpaused);
+            SubscribeLocalEvent<ApcPowerReceiverBatteryComponent, ComponentStartup>(ApcPowerReceiverBatteryStartup);
+            SubscribeLocalEvent<ApcPowerReceiverBatteryComponent, ComponentShutdown>(ApcPowerReceiverBatteryShutdown);
 
             SubscribeLocalEvent<PowerNetworkBatteryComponent, ComponentInit>(BatteryInit);
             SubscribeLocalEvent<PowerNetworkBatteryComponent, ComponentShutdown>(BatteryShutdown);
@@ -70,6 +72,8 @@ namespace Content.Server.Power.EntitySystems
             SubscribeLocalEvent<PowerSupplierComponent, EntityUnpausedEvent>(PowerSupplierUnpaused);
 
             Subs.CVar(_cfg, CCVars.DebugPow3rDisableParallel, DebugPow3rDisableParallelChanged);
+            Subs.CVar(_cfg, PowerNativeCVars.PowerNative, OnPowerNativeModeChanged, true);
+            Subs.CVar(_cfg, PowerNativeCVars.PowerNativeLib, OnPowerNativeLibChanged);
         }
 
         private void DebugPow3rDisableParallelChanged(bool val)
@@ -85,12 +89,41 @@ namespace Content.Server.Power.EntitySystems
         private void ApcPowerReceiverInit(EntityUid uid, ApcPowerReceiverComponent component, ComponentInit args)
         {
             AllocLoad(component.NetworkLoad);
+            var slot = component.NetworkLoad.Id.Index;
+            EnsureLoadOwnerCapacity(slot + 1);
+            _loadOwnerUid[slot] = uid;
+            _loadApcComp[slot] = component;
+            _loadConsumerComp[slot] = null;
+            _internalBatDirty = true;
         }
 
         private void ApcPowerReceiverShutdown(EntityUid uid, ApcPowerReceiverComponent component,
             ref ComponentShutdown args)
         {
+            var slot = component.NetworkLoad.Id.Index;
+            if ((uint)slot < (uint)_loadOwnerUid.Length)
+            {
+                _loadOwnerUid[slot] = default;
+                _loadApcComp[slot] = null;
+                _loadConsumerComp[slot] = null;
+            }
+            _internalBatDirty = true;
+            component.NetworkLoad.Unbind();
             _powerState.Loads.Free(component.NetworkLoad.Id);
+        }
+
+        private void ApcPowerReceiverBatteryStartup(EntityUid uid, ApcPowerReceiverBatteryComponent component,
+            ref ComponentStartup args)
+        {
+            _internalBatDirty = true;
+        }
+
+        private void ApcPowerReceiverBatteryShutdown(EntityUid uid, ApcPowerReceiverBatteryComponent component,
+            ref ComponentShutdown args)
+        {
+            _internalBatDirty = true;
+            if (TryComp<ApcPowerReceiverComponent>(uid, out var receiver))
+                receiver.NetworkLoad.MarkDirty();
         }
 
         private void ApcPowerReceiverRemove(EntityUid uid, ApcPowerReceiverComponent component, ComponentRemove args)
@@ -112,15 +145,29 @@ namespace Content.Server.Power.EntitySystems
             ref EntityUnpausedEvent args)
         {
             component.NetworkLoad.Paused = false;
+            component.NetworkLoad.MarkDirty();
         }
 
         private void BatteryInit(EntityUid uid, PowerNetworkBatteryComponent component, ComponentInit args)
         {
             AllocBattery(component.NetworkBattery);
+            var slot = component.NetworkBattery.Id.Index;
+            EnsureBatteryOwnerCapacity(slot + 1);
+            _batOwnerUid[slot] = uid;
+            _batComp[slot] = component;
+            _battery.MarkSyncListDirty();
         }
 
         private void BatteryShutdown(EntityUid uid, PowerNetworkBatteryComponent component, ref ComponentShutdown args)
         {
+            var slot = component.NetworkBattery.Id.Index;
+            if ((uint)slot < (uint)_batOwnerUid.Length)
+            {
+                _batOwnerUid[slot] = default;
+                _batComp[slot] = null;
+            }
+            _battery.MarkSyncListDirty();
+            component.NetworkBattery.Unbind();
             _powerState.Batteries.Free(component.NetworkBattery.Id);
         }
 
@@ -132,16 +179,30 @@ namespace Content.Server.Power.EntitySystems
         private static void BatteryUnpaused(EntityUid uid, PowerNetworkBatteryComponent component, ref EntityUnpausedEvent args)
         {
             component.NetworkBattery.Paused = false;
+            component.NetworkBattery.MarkSupplyDirty();
         }
 
         private void PowerConsumerInit(EntityUid uid, PowerConsumerComponent component, ComponentInit args)
         {
             _powerNetConnector.BaseNetConnectorInit(component);
             AllocLoad(component.NetworkLoad);
+            var slot = component.NetworkLoad.Id.Index;
+            EnsureLoadOwnerCapacity(slot + 1);
+            _loadOwnerUid[slot] = uid;
+            _loadApcComp[slot] = null;
+            _loadConsumerComp[slot] = component;
         }
 
         private void PowerConsumerShutdown(EntityUid uid, PowerConsumerComponent component, ref ComponentShutdown args)
         {
+            var slot = component.NetworkLoad.Id.Index;
+            if ((uint)slot < (uint)_loadOwnerUid.Length)
+            {
+                _loadOwnerUid[slot] = default;
+                _loadApcComp[slot] = null;
+                _loadConsumerComp[slot] = null;
+            }
+            component.NetworkLoad.Unbind();
             _powerState.Loads.Free(component.NetworkLoad.Id);
         }
 
@@ -153,6 +214,7 @@ namespace Content.Server.Power.EntitySystems
         private static void PowerConsumerUnpaused(EntityUid uid, PowerConsumerComponent component, ref EntityUnpausedEvent args)
         {
             component.NetworkLoad.Paused = false;
+            component.NetworkLoad.MarkDirty();
         }
 
         private void PowerSupplierInit(EntityUid uid, PowerSupplierComponent component, ComponentInit args)
@@ -163,6 +225,7 @@ namespace Content.Server.Power.EntitySystems
 
         private void PowerSupplierShutdown(EntityUid uid, PowerSupplierComponent component, ref ComponentShutdown args)
         {
+            component.NetworkSupply.Unbind();
             _powerState.Supplies.Free(component.NetworkSupply.Id);
         }
 
@@ -180,36 +243,44 @@ namespace Content.Server.Power.EntitySystems
         {
             AllocNetwork(powerNet.NetworkNode);
             _powerState.GroupedNets = null;
+            _powerState.SoA.TopologyDirty = true;
         }
 
         public void DestroyPowerNet(PowerNet powerNet)
         {
+            powerNet.NetworkNode.Unbind();
             _powerState.Networks.Free(powerNet.NetworkNode.Id);
             _powerState.GroupedNets = null;
+            _powerState.SoA.TopologyDirty = true;
         }
 
         public void QueueReconnectPowerNet(PowerNet powerNet)
         {
             _powerNetReconnectQueue.Add(powerNet);
             _powerState.GroupedNets = null;
+            _powerState.SoA.TopologyDirty = true;
         }
 
         public void InitApcNet(ApcNet apcNet)
         {
             AllocNetwork(apcNet.NetworkNode);
             _powerState.GroupedNets = null;
+            _powerState.SoA.TopologyDirty = true;
         }
 
         public void DestroyApcNet(ApcNet apcNet)
         {
+            apcNet.NetworkNode.Unbind();
             _powerState.Networks.Free(apcNet.NetworkNode.Id);
             _powerState.GroupedNets = null;
+            _powerState.SoA.TopologyDirty = true;
         }
 
         public void QueueReconnectApcNet(ApcNet apcNet)
         {
             _apcNetReconnectQueue.Add(apcNet);
             _powerState.GroupedNets = null;
+            _powerState.SoA.TopologyDirty = true;
         }
 
         public PowerStatistics GetStatistics()
@@ -286,8 +357,30 @@ namespace Content.Server.Power.EntitySystems
             // Synchronize batteries
             RaiseLocalEvent(new NetworkBatteryPreSync());
 
+            if (_nativeMode == 2 && TryRunBloodSolver(frameTime))
+            {
+                RaiseLocalEvent(new NetworkBatteryPostSync());
+                UpdateApcPowerReceiverDirty(frameTime);
+                UpdatePowerConsumerDirty();
+                UpdateNetworkBatteryDirty();
+                return;
+            }
+
+            if (_nativeMode == 3)
+            {
+                RunCSharpSoATick(frameTime);
+                RaiseLocalEvent(new NetworkBatteryPostSync());
+                UpdateApcPowerReceiverDirty(frameTime);
+                UpdatePowerConsumerDirty();
+                UpdateNetworkBatteryDirty();
+                return;
+            }
+
             // Run power solver.
-            _solver.Tick(frameTime, _powerState, _parMan);
+            if (_nativeMode == 1)
+                RunShadowTick(frameTime);
+            else
+                _solver.Tick(frameTime, _powerState, _parMan);
 
             // Synchronize batteries, the other way around.
             RaiseLocalEvent(new NetworkBatteryPostSync());
@@ -445,21 +538,25 @@ namespace Content.Server.Power.EntitySystems
         private void AllocLoad(PowerState.Load load)
         {
             _powerState.Loads.Allocate(out load.Id) = load;
+            load.Bind(_powerState.SoA, load.Id.Index);
         }
 
         private void AllocSupply(PowerState.Supply supply)
         {
             _powerState.Supplies.Allocate(out supply.Id) = supply;
+            supply.Bind(_powerState.SoA, supply.Id.Index);
         }
 
         private void AllocBattery(PowerState.Battery battery)
         {
             _powerState.Batteries.Allocate(out battery.Id) = battery;
+            battery.Bind(_powerState.SoA, battery.Id.Index);
         }
 
         private void AllocNetwork(PowerState.Network network)
         {
             _powerState.Networks.Allocate(out network.Id) = network;
+            network.Bind(_powerState.SoA, network.Id.Index);
         }
 
         private void DoReconnectApcNet(ApcNet net)
@@ -490,6 +587,8 @@ namespace Content.Server.Power.EntitySystems
                 netNode.BatterySupplies.Add(netBattery.NetworkBattery.Id);
                 netBattery.NetworkBattery.LinkedNetworkDischarging = netNode.Id;
             }
+
+            _powerState.SoA.TopologyDirty = true;
         }
 
         private void DoReconnectPowerNet(PowerNet net)
@@ -518,6 +617,8 @@ namespace Content.Server.Power.EntitySystems
                 netNode.BatterySupplies.Add(battery.NetworkBattery.Id);
                 battery.NetworkBattery.LinkedNetworkDischarging = netNode.Id;
             }
+
+            _powerState.SoA.TopologyDirty = true;
         }
 
         private void DoReconnectBasePowerNet<TNetType>(BasePowerNet<TNetType> net, PowerState.Network netNode)
