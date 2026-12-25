@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Nova Sector ancient_milsim/keycards.dm. Keep simulated credentials separate from station access.
+
+- type: accessLevel
+  id: PirateBitrunningReward
+  name: pirate-bitrunning-access-reward
+
+- type: accessLevel
+  id: PirateBitrunningTunnel
+  name: pirate-bitrunning-access-tunnel
+
+- type: entity
+  parent: IDCardStandard
+  id: PirateBitrunningRewardCard
+  name: reward room keycard
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - state: idpassenger
+      color: "#ffcc22"
+  - type: Access
+    tags: [ PirateBitrunningReward ]
+
+- type: entity
+  parent: IDCardStandard
+  id: PirateBitrunningTunnelCard
+  name: exit tunnel keycard
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - state: idpassenger
+      color: "#5cc3ff"
+  - type: Access
+    tags: [ PirateBitrunningTunnel ]
+
+- type: entity
+  parent: DoorElectronics
+  id: PirateBitrunningRewardElectronics
+  suffix: Bitrunning, reward room
+  components:
+  - type: AccessReader
+    access: [[PirateBitrunningReward]]
+
+- type: entity
+  parent: DoorElectronics
+  id: PirateBitrunningTunnelElectronics
+  suffix: Bitrunning, exit tunnel
+  components:
+  - type: AccessReader
+    access: [[PirateBitrunningTunnel]]
+
+- type: entity
+  parent: AirlockCargo
+  id: PirateBitrunningRewardDoor
+  name: reward room
+  components:
+  - type: ApcPowerReceiver
+    needsPower: false
+  - type: ContainerFill
+    containers:
+      board: [ PirateBitrunningRewardElectronics ]
+
+- type: entity
+  parent: AirlockCommand
+  id: PirateBitrunningTunnelDoor
+  name: exit tunnel
+  components:
+  - type: ApcPowerReceiver
+    needsPower: false
+  - type: ContainerFill
+    containers:
+      board: [ PirateBitrunningTunnelElectronics ]
+
+# The engagement barrier blocks sight and movement, without partitioning the atmosphere.
+- type: entity
+  id: PirateBitrunningScenarioBarrier
+  name: fog of war
+  description: Use the engagement control to drop this barrier.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PirateBitrunningScenarioBarrier
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    sprite: Structures/Walls/plastitanium.rsi
+    state: full
+    color: "#668AC8"
+    drawdepth: Walls
+  - type: Occluder
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+
+- type: entity
+  id: PirateBitrunningScenarioSwitch
+  name: engagement control
+  description: Permanently removes the fog of war from this simulation.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PirateBitrunningScenarioSwitch
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: Structures/Wallmounts/switch.rsi
+    state: "on"
+    drawdepth: SmallObjects
+
+- type: entity
+  id: PirateBitrunningHealthStation
+  name: N-URSEI automated medical suite
+  description: Scan yourself, use the interaction menu for treatment, or insert an empty medipen.
+  components:
+  - type: PirateBitrunningHealthStation
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/health_station.rsi
+    layers:
+    - state: health_station
+    - state: health_station_light
+      shader: unshaded
+  - type: UserInterface
+    interfaces:
+      enum.HealthAnalyzerUiKey.Key:
+        type: HealthAnalyzerBoundUserInterface
+  - type: ItemToggle
+    onUse: false
+  - type: HealthAnalyzer

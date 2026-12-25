@@ -1,0 +1,235 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# /tg/station and Nova Sector virtual domains. Weapons use the local ammunition families.
+
+- type: startingGear
+  parent: PirateBitrunnerAvatarGear
+  id: PirateBitrunnerAbductorGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitAbductor
+    gloves: ClothingHandsGlovesFingerless
+    shoes: ClothingShoesBootsJack
+    back: ClothingBackpackAbductor
+
+- type: startingGear
+  parent: PirateBitrunnerAvatarGear
+  id: PirateBitrunnerPsykerGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitAbductor
+    outerClothing: ClothingOuterCoatMNKBlackTopCoat
+    shoes: ClothingShoesBootsJack
+    ears: ClothingHeadsetGrey
+
+- type: startingGear
+  id: PirateBitrunnerIslandGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitTshirtJeans
+    shoes: ClothingShoesSandals
+    back: ClothingBackpack
+    pocket1: MagazinePistol
+    pocket2: MagazinePistol
+  inhand:
+  - WeaponPistolMk58
+  storage:
+    back:
+    - Gauze
+
+- type: startingGear
+  id: PirateBitrunnerMilsimGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMercenary
+    mask: ClothingMaskNeckGaiter
+    gloves: ClothingHandsGlovesMercFingerless
+    shoes: ClothingShoesBootsMerc
+    back: ClothingBackpack
+    ears: ClothingHeadsetGrey
+    pocket1: FlashlightSeclite
+    pocket2: Gauze
+  inhand:
+  - WeaponRifleLecter
+  storage:
+    back:
+    - MagazineRifle
+    - MagazineRifle
+    - MedkitFilled
+
+- type: startingGear
+  id: PirateBitrunningAbductorAgentGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitAbductor
+    head: ClothingHeadHelmetAbductor
+    outerClothing: ClothingOuterArmorAbductor
+    shoes: ClothingShoesBootsJack
+  inhand:
+  - WeaponLaserGun
+
+- type: entity
+  parent: MobSyndicateFootsoldier
+  id: PirateBitrunningAbductorAgent
+  name: virtual abductor
+  components:
+  - type: Loadout
+    prototypes: [ PirateBitrunningAbductorAgentGear ]
+
+- type: startingGear
+  id: PirateBitrunningPirateGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitPirate
+    head: ClothingHeadHatPirate
+    outerClothing: ClothingOuterCoatPirate
+    shoes: ClothingShoesBootsLaceup
+  inhand:
+  - Cutlass
+
+- type: startingGear
+  parent: PirateBitrunningPirateGear
+  id: PirateBitrunningBuccaneerGear
+  inhand:
+  - WeaponPistolFlintlock
+
+- type: entity
+  parent: MobSyndicateFootsoldier
+  id: PirateBitrunningPirate
+  name: virtual pirate
+  components:
+  - type: Loadout
+    prototypes: [ PirateBitrunningPirateGear ]
+
+- type: entity
+  parent: PirateBitrunningPirate
+  id: PirateBitrunningBuccaneer
+  components:
+  - type: Loadout
+    prototypes: [ PirateBitrunningBuccaneerGear ]
+
+- type: entity
+  parent: PirateBitrunningBuccaneer
+  id: PirateBitrunningPirateGhost
+  components:
+  - type: PirateBitrunningThreatOffer
+  - type: GhostRole
+    name: pirate-bitrunning-ghost-pirate
+    description: pirate-bitrunning-ghost-pirate-desc
+    rules: pirate-bitrunning-ghost-scenario-rules
+
+# The ruin soldiers' normal PDA grants real Syndicate access. Simulated guards do not need it.
+- type: startingGear
+  id: PirateBitrunningSyndicateGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitOperative
+    head: ClothingHeadHelmetSwatSyndicate
+    outerClothing: ClothingOuterArmorBasic
+    mask: ClothingMaskGasSyndicate
+    shoes: ClothingShoesBootsCombat
+    pocket1: MagazinePistolSubMachineGun
+  inhand:
+  - WeaponSubMachineGunC20r
+
+- type: entity
+  parent: MobSyndicateFootsoldier
+  id: PirateBitrunningSyndicate
+  name: virtual Cybersun operative
+  components:
+  - type: Loadout
+    prototypes: [ PirateBitrunningSyndicateGear ]
+
+- type: entity
+  parent: PirateBitrunningSyndicate
+  id: PirateBitrunningSyndicateGhost
+  components:
+  - type: PirateBitrunningThreatOffer
+  - type: GhostRole
+    name: pirate-bitrunning-ghost-syndicate
+    description: pirate-bitrunning-ghost-syndicate-desc
+    rules: pirate-bitrunning-ghost-scenario-rules
+
+- type: entity
+  parent: BaseWeaponEnergyTurret
+  id: PirateBitrunningSyndicateTurret
+  components:
+  - type: NpcFactionMember
+    factions:
+    - Syndicate
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: MobMimic
+  id: PirateBitrunningMimic
+  name: secure crate
+  description: A secure storage crate.
+  components:
+  - type: Icon
+    sprite: Structures/Storage/Crates/secure.rsi
+    state: icon
+  - type: Sprite
+    sprite: Structures/Storage/Crates/secure.rsi
+    state: icon
+  - type: HTN
+    rootTask:
+      task: SimpleHostileCompound
+    blackboard:
+      VisionRadius: !type:Single 2
+      AggroVisionRadius: !type:Single 4
+
+# Isolate simulated zombies from the station's infection and game rules.
+- type: entity
+  parent: MobFleshJared
+  id: PirateBitrunningZombie
+  name: virtual zombie
+  description: A decaying shape shuffles towards you.
+
+- type: entity
+  parent: MobSyndicateFootsoldier
+  id: PirateBitrunningIslander
+  name: armed islander
+  components:
+  - type: PirateBitrunningBrawlTarget
+  - type: Loadout
+    prototypes: [ PirateBitrunnerIslandGear ]
+
+- type: entity
+  parent: PirateBitrunningIslander
+  id: PirateBitrunningIslanderGhost
+  components:
+  - type: PirateBitrunningThreatOffer
+  - type: GhostRole
+    name: pirate-bitrunning-ghost-islander
+    description: pirate-bitrunning-ghost-islander-desc
+    rules: pirate-bitrunning-ghost-scenario-rules
+
+- type: startingGear
+  id: PirateBitrunningSoldierGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMilitaryTurtleneckMercenary
+    head: ClothingHeadHelmetMerc
+    outerClothing: ClothingOuterVestWebMerc
+    gloves: ClothingHandsGlovesFingerless
+    shoes: ClothingShoesBootsCombat
+    mask: ClothingMaskNeckGaiterOlive
+    belt: ClothingBeltMilitaryWebbing
+    back: ClothingBackpack
+  inhand:
+  - WeaponRifleAk
+  storage:
+    back:
+    - MagazineLightRifle
+    - MagazineLightRifle
+    - Gauze
+
+- type: entity
+  parent: MobSyndicateFootsoldier
+  id: PirateBitrunningSoldier
+  name: virtual Coalition operative
+  components:
+  - type: Loadout
+    prototypes: [ PirateBitrunningSoldierGear ]
+
+- type: entity
+  parent: PirateBitrunningSoldier
+  id: PirateBitrunningSoldierGhost
+  components:
+  - type: PirateBitrunningThreatOffer
+  - type: GhostRole
+    name: pirate-bitrunning-ghost-soldier
+    description: pirate-bitrunning-ghost-soldier-desc
+    rules: pirate-bitrunning-ghost-scenario-rules

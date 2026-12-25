@@ -155,6 +155,9 @@ public sealed partial class PirateGondolaCrateComponent : Component;
 [RegisterComponent]
 public sealed partial class PirateQuantumServerComponent : Component
 {
+    public int Scanner = 1;
+    public int Capacitor = 1;
+    public int Servos = 2;
 }
 
 [RegisterComponent]
@@ -189,3 +192,6 @@ public sealed partial class PirateCyberspaceTransitionComponent : Component
 
     public TimeSpan EndTime;
 }
+
+[RegisterComponent, NetworkedComponent]
+public sealed partial class PirateBitrunningEcholocationComponent : Component;

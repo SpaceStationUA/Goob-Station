@@ -75,3 +75,11 @@
   params:
     progress: 0.0
     returning: 0.0
+
+- type: shader
+  id: PirateBitrunningEcholocation
+  kind: source
+  path: "/Textures/_Pirate/Shaders/bitrunning_echo.swsl"
+  params:
+    viewSize: 0,0
+    hearing: 1.0
