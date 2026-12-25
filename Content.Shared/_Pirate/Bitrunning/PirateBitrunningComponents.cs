@@ -132,6 +132,10 @@ public sealed partial class PirateBitrunningAvatarComponent : Component
     public EntityUid OwnerBody;
 }
 
+// Used by boss targeting and the predicted ally filter for lesser missiles.
+[RegisterComponent, NetworkedComponent]
+public sealed partial class PirateBitrunningCombatantComponent : Component;
+
 // Pods only need updates during entry, a session or ejection.
 [RegisterComponent]
 public sealed partial class PirateActiveNetpodComponent : Component;

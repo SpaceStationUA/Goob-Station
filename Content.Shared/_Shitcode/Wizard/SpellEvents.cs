@@ -69,6 +69,9 @@ public sealed partial class MimeMalaiseEvent : EntityTargetActionEvent
 
 public sealed partial class MagicMissileEvent : InstantActionEvent
 {
+    [DataField] // Pirate: individual spells may exclude allies.
+    public EntityWhitelist? Blacklist;
+
     [DataField]
     public EntProtoId Proto = "ProjectileMagicMissile";
 

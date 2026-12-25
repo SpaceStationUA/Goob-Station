@@ -431,8 +431,13 @@
   parent: ActionMagicMissile
   id: ActionPirateBitrunnerMissiles
   name: Lesser Magic Missiles
-  description: Shoot homing missiles at nearby enemies.
+  description: Fire homing stamina missiles at nearby enemies. Domain bosses are immune.
   components:
+  - type: InstantAction
+    event: !type:MagicMissileEvent
+      proto: ProjectileMagicMissileLesser
+      blacklist:
+        components: [ PirateBitrunningCombatant ]
   - type: Magic
     requiresClothes: false
     requiresSpeech: false
