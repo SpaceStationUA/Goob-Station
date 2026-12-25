@@ -70,6 +70,14 @@ public sealed class BitrunningPointsTest
             Buy(0);
             Assert.That(shop.GetBalance(vendor, pilot), Is.EqualTo(750u));
             power.Powered = true;
+            Assert.That(PirateBitrunnerCargoOrderMessage.Price(750), Is.EqualTo(488u));
+            var request = new PirateBitrunnerCargoOrderMessage(0)
+            {
+                Actor = pilot,
+                UiKey = VendingMachineUiKey.Key,
+            };
+            em.EventBus.RaiseLocalEvent(vendor, request);
+            Assert.That(shop.GetBalance(vendor, pilot), Is.EqualTo(750u), "No trade station to receive the order.");
             Buy(0);
             Assert.That(shop.GetBalance(vendor, pilot), Is.Zero);
         });

@@ -161,7 +161,7 @@
   - type: UserInterface
     interfaces:
       enum.VendingMachineUiKey.Key:
-        type: ShopVendorBoundUserInterface
+        type: PirateBitrunnerVendorBoundUserInterface
       enum.WiresUiKey.Key:
         type: WiresBoundUserInterface
   - type: Wires

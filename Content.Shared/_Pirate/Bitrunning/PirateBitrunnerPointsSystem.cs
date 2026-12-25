@@ -6,11 +6,23 @@ using Content.Shared.Access.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Robust.Shared.GameStates;
+using Robust.Shared.Serialization;
+using Robust.Shared.Timing;
 
 namespace Content.Shared._Pirate.Bitrunning;
 
 [RegisterComponent, NetworkedComponent]
-public sealed partial class PirateBitrunnerPointsVendorComponent : Component;
+public sealed partial class PirateBitrunnerPointsVendorComponent : Component
+{
+    public TimeSpan NextOrder;
+}
+
+[Serializable, NetSerializable]
+public sealed class PirateBitrunnerCargoOrderMessage(int index) : BoundUserInterfaceMessage
+{
+    public readonly int Index = index;
+    public static uint Price(uint cost) => (cost * 65 + 50) / 100;
+}
 
 // The ID gives access to the personal balance. Replacing a card must not lose or transfer the pilot's points.
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
@@ -22,6 +34,7 @@ public sealed partial class PirateBitrunnerPointsComponent : Component
 
 public sealed class PirateBitrunnerPointsSystem : EntitySystem
 {
+    [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly InventorySystem _inventory = default!;
     [Dependency] private readonly SharedIdCardSystem _idCards = default!;
     [Dependency] private readonly SharedSubdermalIdCardSystem _implants = default!;
@@ -54,14 +67,30 @@ public sealed class PirateBitrunnerPointsSystem : EntitySystem
             args.Balance = account.Balance;
     }
 
+    public bool TryGetAccount(EntityUid user, out Entity<PirateBitrunnerPointsComponent> account)
+    {
+        account = default;
+        if (!TryGetPilot(user, out var pilot) || !TryComp<PirateBitrunnerPointsComponent>(pilot, out var points))
+            return false;
+        account = (pilot, points);
+        return true;
+    }
+
+    public void Charge(Entity<PirateBitrunnerPointsVendorComponent> vendor,
+        Entity<PirateBitrunnerPointsComponent> account, uint cost)
+    {
+        account.Comp.Balance -= cost;
+        Dirty(account);
+        vendor.Comp.NextOrder = _timing.CurTime + TimeSpan.FromSeconds(10);
+    }
+
     private void OnPurchase(Entity<PirateBitrunnerPointsVendorComponent> ent, ref ShopVendorPurchaseEvent args)
     {
-        if (args.Paid || !TryGetPilot(args.User, out var pilot) ||
-            !TryComp<PirateBitrunnerPointsComponent>(pilot, out var account) || account.Balance < args.Cost)
+        if (args.Paid || _timing.CurTime < ent.Comp.NextOrder ||
+            !TryGetAccount(args.User, out var account) || account.Comp.Balance < args.Cost)
             return;
 
-        account.Balance -= args.Cost;
-        Dirty(pilot, account);
+        Charge(ent, account, args.Cost);
         args.Paid = true;
     }
 
