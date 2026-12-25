@@ -14,6 +14,7 @@ using Robust.Shared;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 
 namespace Content.IntegrationTests.Tests._Pirate.UnderFurniture;
 
@@ -418,6 +419,33 @@ public sealed class UnderFurnitureTest : InteractionTest
         await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
         await RunTicks(5);
         Assert.That(await InContextMenu(item));
+    }
+
+    // A removed mark lingers while the client re-predicts, and the view must not hide the item again through it.
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    public async Task SwitchingViewWhilePickingUpKeepsDrawDepth(int ticksBetween)
+    {
+        await SpawnTarget("Table");
+        var item = await PlaceInHands("Crowbar");
+        await RunTicks(5);
+        var sprite = CEntMan.GetComponent<SpriteComponent>(ToClient(item));
+        var depth = sprite.DrawDepth;
+        await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+        await PressKey(ContentKeyFunctions.PlaceUnderFurniture);
+        await RunTicks(10);
+        Assert.That(sprite.DrawDepth, Is.Not.EqualTo(depth));
+
+        await SetKey(EngineKeyFunctions.Use, BoundKeyState.Down, cursorEntity: item);
+        await SetKey(EngineKeyFunctions.Use, BoundKeyState.Up, cursorEntity: item);
+        await RunTicks(ticksBetween);
+        await PressKey(ContentKeyFunctions.ToggleUnderFurnitureView);
+        await RunTicks(10);
+
+        Assert.That(HandSys.GetActiveItem((SPlayer, Hands)), Is.EqualTo(ToServer(item)));
+        Assert.That(CEntMan.HasComponent<LookingUnderFurnitureComponent>(CPlayer), Is.False);
+        Assert.That(sprite.DrawDepth, Is.EqualTo(depth));
     }
 
     private async Task<bool> InContextMenu(NetEntity item)
