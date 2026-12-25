@@ -1796,7 +1796,7 @@
     - FoodPeaPod
   mutationPrototypes:
     - laughinPea
-    - Peanut # Pirate ranching
+    - peanut # Pirate ranching
   lifespan: 25
   growthStages: 3
   maturation: 8
