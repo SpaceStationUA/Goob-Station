@@ -805,12 +805,29 @@ public sealed class GhostRespawnLobbyTests
         }
 
         const string crewText = "A scar on the left cheek.";
+        const string cloneText = "A birthmark on the neck.";
         const string roleText = "A tattoo on the right arm.";
+        EntityUid clone = default;
         await EditDescription(crewText);
         await server.WaitAssertion(() =>
         {
             Assert.That(info.GetPhysicalDescription(crew), Is.EqualTo(crewText));
             Assert.That(ticker.GetPlayerProfile(session).PhysicalDescription, Is.EqualTo(crewText));
+
+            var minds = server.System<MindSystem>();
+            Assert.That(minds.TryGetMind(crew, out var mindId, out _), Is.True);
+            var entities = server.EntMan;
+            clone = entities.SpawnEntity("MobHuman", entities.GetComponent<TransformComponent>(crew).Coordinates);
+            minds.TransferTo(mindId, clone, ghostCheckOverride: true);
+            var ev = new TransferredToCloneEvent(clone);
+            entities.EventBus.RaiseLocalEvent(crew, ref ev);
+        });
+        await pair.RunTicksSync(10);
+        await EditDescription(cloneText);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(info.GetPhysicalDescription(clone), Is.EqualTo(cloneText));
+            Assert.That(ticker.GetPlayerProfile(session).PhysicalDescription, Is.EqualTo(cloneText));
         });
 
         await Ghost(pair);
@@ -828,7 +845,8 @@ public sealed class GhostRespawnLobbyTests
         {
             Assert.That(info.GetPhysicalDescription(session.AttachedEntity!.Value), Is.EqualTo(roleText));
             Assert.That(info.GetPhysicalDescription(crew), Is.EqualTo(crewText));
-            Assert.That(ticker.GetPlayerProfile(session).PhysicalDescription, Is.EqualTo(crewText));
+            Assert.That(info.GetPhysicalDescription(clone), Is.EqualTo(cloneText));
+            Assert.That(ticker.GetPlayerProfile(session).PhysicalDescription, Is.EqualTo(cloneText));
         });
         await pair.CleanReturnAsync();
     }
