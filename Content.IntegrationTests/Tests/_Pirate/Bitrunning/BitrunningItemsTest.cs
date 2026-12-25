@@ -5,6 +5,7 @@ using Content.Server._Pirate.Bitrunning;
 using Content.Server.Cargo.Components;
 using Content.Server.NPC.Components;
 using Content.Shared._Pirate.Bitrunning;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Actions;
@@ -65,11 +66,17 @@ public sealed class BitrunningItemsTest
         {
             patient = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             station = em.SpawnAttachedTo("PirateBitrunningHealthStation", map.GridCoords);
+            // Blunt starts bleeding at 8 and can inflict random bone trauma from 12.
             server.System<DamageableSystem>().TryChangeDamage(patient,
-                new DamageSpecifier { DamageDict = { ["Blunt"] = 20 } },
+                new DamageSpecifier { DamageDict = { ["Blunt"] = 10 } },
                 ignoreResistances: true, targetPart: TargetBodyPart.LeftArm, canMiss: false);
             before = Injury();
             Assert.That(before, Is.Positive);
+            if (treatment == "pirate-bitrunning-health-wound")
+            {
+                Assert.That(server.System<WoundSystem>().TryGetAllOwnerWounds(patient, out var wounds), Is.True);
+                Assert.That(em.GetComponent<BleedInflicterComponent>(wounds.Single().Owner).IsBleeding, Is.True);
+            }
             var health = server.System<PirateBitrunningSystem>().HealthPercent(patient,
                 em.GetComponent<DamageableComponent>(patient));
             Assert.That(health, Is.EqualTo(100f), "An injured arm does not bring a human closer to critical condition.");

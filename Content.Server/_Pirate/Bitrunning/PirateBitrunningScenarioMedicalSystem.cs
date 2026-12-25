@@ -5,9 +5,9 @@ using Content.Server.Medical.Components;
 using Content.Server.Popups;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared._Shitmed.Damage;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
 using Content.Shared._Shitmed.Targeting;
-using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
@@ -35,7 +35,6 @@ public sealed partial class PirateBitrunningScenarioMedicalSystem : EntitySystem
 {
     [Dependency] private readonly WoundSystem _wounds = default!;
     [Dependency] private readonly DamageableSystem _damage = default!;
-    [Dependency] private readonly SharedBloodstreamSystem _blood = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly HealthAnalyzerSystem _health = default!;
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
@@ -168,8 +167,6 @@ public sealed partial class PirateBitrunningScenarioMedicalSystem : EntitySystem
         {
             if (!TreatWound(args.User))
                 return;
-
-            _blood.TryModifyBleedAmount(args.User, -10f);
         }
         else
         {
@@ -201,10 +198,14 @@ public sealed partial class PirateBitrunningScenarioMedicalSystem : EntitySystem
         if (!_wounds.TryGetAllOwnerWounds(patient, out var wounds))
             return false;
 
-        foreach (var (_, wound) in wounds)
+        foreach (var (uid, wound) in wounds)
         {
-            if (_wounds.TryHealWoundsOnWoundable(wound.HoldingWoundable, wound.WoundSeverityPoint,
-                    wound.DamageType, out var healed) && healed > 0)
+            // Active bleeding blocks wound healing. Treat the affected part first and respect trauma limits.
+            var part = wound.HoldingWoundable;
+            var stoppedBleeding = TryComp<BleedInflicterComponent>(uid, out var bleed) && bleed.IsBleeding &&
+                                  _wounds.TryHaltAllBleeding(part);
+            if (_wounds.TryHealWoundsOnWoundable(part, wound.WoundSeverityPoint, wound.DamageType, out _) ||
+                stoppedBleeding)
                 return true;
         }
 
