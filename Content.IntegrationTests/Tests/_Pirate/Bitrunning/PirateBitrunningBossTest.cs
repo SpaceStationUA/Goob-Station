@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server._Pirate.Bitrunning;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 
@@ -40,6 +43,24 @@ public sealed class PirateBitrunningBossTest
 
                 Assert.That(objectives.InitializeDomain(domain, map.Grid.Owner, cache), Is.True, domain);
                 Assert.That(thresholds.GetThresholdForState(boss, MobState.Dead).Float(), Is.EqualTo(health), domain);
+                if (domain == "colossus")
+                {
+                    bool Blocked(int distance)
+                    {
+                        for (var x = 1; x <= distance; x++)
+                            server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+                        var position = new EntityCoordinates(map.Grid.Owner, distance + 0.5f, 0.5f);
+                        var shooter = em.SpawnAttachedTo(null, position);
+                        em.EnsureComponent<PirateBitrunningCombatantComponent>(shooter);
+                        var hit = new BeforeDamageChangedEvent(new DamageSpecifier { DamageDict = { ["Piercing"] = 5 } }, shooter);
+                        em.EventBus.RaiseLocalEvent(boss, ref hit);
+                        return hit.Cancelled;
+                    }
+
+                    Assert.That(Blocked(16), Is.False);
+                    Assert.That(Blocked(17), Is.True);
+                }
+
                 var other = name == "Wendigo" ? "AshDrake" : "Wendigo";
                 mobs.ChangeMobState(em.SpawnAttachedTo($"PirateBitrunningBoss{other}", center), MobState.Dead);
                 Assert.That(objectives.CanDeliver(cache), Is.False, domain);

@@ -229,7 +229,7 @@ public sealed partial class PirateBitrunningBossSystem
         return new Vector2(direction.X * cos - direction.Y * sin, direction.X * sin + direction.Y * cos);
     }
 
-    private Vector2i[] Rays(Vector2 origin, Vector2 direction, int count, float spacing, float length = 16)
+    private Vector2i[] Rays(Vector2 origin, Vector2 direction, int count, float spacing, float length = CombatRange)
     {
         var start = count % 2 == 0 ? 0 : -count / 2;
         for (var i = start; i < start + count; i++)

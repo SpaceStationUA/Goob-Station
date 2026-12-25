@@ -39,6 +39,7 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
     [Dependency] private readonly SharedMapSystem _map = default!;
     [Dependency] private readonly SharedAudioSystem _audio = default!;
 
+    private const float CombatRange = 16f;
     private static readonly TimeSpan ActiveInterval = TimeSpan.FromSeconds(0.1);
     private static readonly TimeSpan IdleInterval = TimeSpan.FromSeconds(0.5);
     private static readonly SoundSpecifier FireSound = new SoundPathSpecifier("/Audio/Magic/fireball.ogg");
@@ -85,7 +86,9 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
             return;
 
         ent.Comp.Shelter ??= FindShelter(ent.Comp.Grid);
-        if (InShelter(ent.Comp, Transform(attacker).LocalPosition))
+        var origin = Transform(attacker);
+        if (origin.ParentUid != ent.Comp.Grid || InShelter(ent.Comp, origin.LocalPosition) ||
+            Vector2.DistanceSquared(origin.LocalPosition, Transform(ent).LocalPosition) > CombatRange * CombatRange)
             args.Cancelled = true;
     }
 
@@ -191,7 +194,7 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
     {
         _avatars.Clear();
         EntityUid? closest = null;
-        var best = 16f * 16f;
+        var best = float.PositiveInfinity;
         var query = EntityQueryEnumerator<PirateBitrunningCombatantComponent, TransformComponent>();
         while (query.MoveNext(out var avatar, out _, out var transform))
         {
@@ -200,7 +203,7 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
                 continue;
 
             var distance = Vector2.DistanceSquared(origin, transform.LocalPosition);
-            if (distance > 16f * 16f || !_interaction.InRangeUnobstructed(uid, avatar, 16f, overlapCheck: false))
+            if (distance > CombatRange * CombatRange || !_interaction.InRangeUnobstructed(uid, avatar, CombatRange, overlapCheck: false))
                 continue;
 
             _avatars.Add(avatar);
