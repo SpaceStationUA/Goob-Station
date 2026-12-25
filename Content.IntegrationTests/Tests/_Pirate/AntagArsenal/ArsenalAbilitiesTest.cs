@@ -13,6 +13,7 @@ using Content.Shared.Mind;
 using Content.Shared.Movement.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.StatusEffectNew;
+using Content.Shared.Temperature.Components;
 using Content.Shared.Trigger.Systems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Wieldable;
@@ -152,6 +153,7 @@ public sealed class ArsenalAbilitiesTest
             var skates = entities.SpawnAttachedTo("ClothingShoesSkatesSyndicate", map.GridCoords);
             Assert.That(inventory.TryEquip(listener, skates, "shoes", force: true), Is.True);
             speed = entities.GetComponent<MovementSpeedModifierComponent>(listener).CurrentSprintSpeed;
+            TestContext.Progress.WriteLine($"[arsenal-speed-diagnostic] before: speed={speed:R}, temperature={entities.GetComponent<TemperatureComponent>(listener).CurrentTemperature:R} K");
         });
         await pair.RunSeconds(3.2f);
         await server.WaitAssertion(() =>
@@ -161,6 +163,7 @@ public sealed class ArsenalAbilitiesTest
             Assert.That(status.HasStatusEffect(spectator, "StatusEffectShredder"), Is.False);
             Assert.That(status.HasStatusEffect(distant, "StatusEffectShredder"), Is.False);
             var movement = entities.GetComponent<MovementSpeedModifierComponent>(listener);
+            TestContext.Progress.WriteLine($"[arsenal-speed-diagnostic] after: speed={movement.CurrentSprintSpeed:R}, temperature={entities.GetComponent<TemperatureComponent>(listener).CurrentTemperature:R} K, guitar-buff={status.HasStatusEffect(listener, "StatusEffectShredder")}");
             Assert.That(movement.CurrentSprintSpeed, Is.EqualTo(speed * 1.1f).Within(0.001f));
             Assert.That(inventory.TryUnequip(listener, "ears", force: true), Is.True);
         });
