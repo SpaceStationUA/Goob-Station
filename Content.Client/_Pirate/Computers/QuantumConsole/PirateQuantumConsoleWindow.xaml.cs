@@ -107,8 +107,15 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         BroadcastCheck.ToolTip = Loc.GetString("pirate-quantum-console-broadcast-tooltip");
         BroadcastCheck.OnToggled += args =>
         {
-            if (!_updating && _state is { Monitor: false })
-                OnToggleBroadcast?.Invoke(args.Pressed);
+            if (_updating || _state is not { Monitor: false } current)
+                return;
+
+            // Keep the server's value until the change passes its broadcast cooldown.
+            var requested = args.Pressed;
+            _updating = true;
+            BroadcastCheck.Pressed = current.Broadcast;
+            _updating = false;
+            OnToggleBroadcast?.Invoke(requested);
         };
 
         PointsLabel.FontOverride = _titleFont;

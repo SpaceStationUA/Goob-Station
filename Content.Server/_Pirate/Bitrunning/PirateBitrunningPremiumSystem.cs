@@ -144,7 +144,8 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
             if (!_mob.IsAlive(target) || target == args.User || _factions.IsEntityFriendly(args.User, target))
                 continue;
 
-            var detonate = HasComp<DamageMarkerComponent>(target) || MarkHit(ent.Comp, target);
+            var detonate = TryComp<DamageMarkerComponent>(target, out var marker) && marker.Marker == args.Weapon ||
+                MarkHit(ent.Comp, target);
             if (ent.Comp.Effect == PirateBitrunningUpgrade.DemonClaws)
             {
                 var multiplier = detonate ? 5 : 1;

@@ -247,12 +247,16 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
 
     private void OnToggleBroadcast(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleBroadcastMessage args)
     {
-        if (ent.Comp.Monitor || ent.Comp.Broadcast == args.Enabled || !CanUse(ent, args.Actor))
+        if (ent.Comp.Monitor || ent.Comp.Broadcast == args.Enabled || _timing.CurTime < ent.Comp.NextBroadcast ||
+            !CanUse(ent, args.Actor))
             return;
 
         ent.Comp.Broadcast = args.Enabled;
         if (_bitrunning.ActiveConsole == ent.Owner)
+        {
+            ent.Comp.NextBroadcast = _timing.CurTime + TimeSpan.FromSeconds(5);
             UpdateAllConsoles();
+        }
         else
             UpdateConsole(ent);
     }

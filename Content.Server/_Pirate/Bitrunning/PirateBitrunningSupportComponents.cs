@@ -56,6 +56,7 @@ public sealed partial class PirateBitrunningThreatActorComponent : Component
     public EntityUid? Forge;
     public EntityUid? Goal;
     public DoAfterId? Breach;
+    public bool BlocksObjectives => Role != PirateBitrunningThreatRole.Helper;
     public bool Glitch => Role is PirateBitrunningThreatRole.CyberPolice
         or PirateBitrunningThreatRole.CyberTac or PirateBitrunningThreatRole.Netguardian;
 }

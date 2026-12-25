@@ -11,6 +11,7 @@ using Content.Server.Station.Systems;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
+using Content.Shared.Item;
 using Content.Shared.Mobs;
 using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.NPC.Systems;
@@ -38,6 +39,7 @@ public sealed partial class PirateBitrunningThreatSystem
         SubscribeLocalEvent<PirateBitrunningThreatActorComponent, MobStateChangedEvent>(OnStateChanged);
         SubscribeLocalEvent<PirateBitrunningThreatActorComponent, BeforeBrainRemovedEvent>(OnBrainRemoved);
         SubscribeLocalEvent<PirateBitrunningThreatActorComponent, BeforeBrainAddedEvent>(OnBrainAdded);
+        SubscribeLocalEvent<PirateBitrunningThreatActorComponent, PickupAttemptEvent>(OnPickupAttempt);
         SubscribeLocalEvent<PirateBitrunningThreatActorComponent, PullAttemptEvent>(OnPull);
         SubscribeLocalEvent<PirateBitrunningThreatActorComponent, PreventCollideEvent>(OnCollide);
         SubscribeLocalEvent<PirateBitrunningThreatActorComponent, PolymorphedEvent>(OnPolymorph);
@@ -239,15 +241,24 @@ public sealed partial class PirateBitrunningThreatSystem
     private void OnBrainAdded(Entity<PirateBitrunningThreatActorComponent> ent, ref BeforeBrainAddedEvent args)
         => args.Blocked = true;
 
+    private bool IsObjective(EntityUid uid)
+        => HasComp<PirateBitrunningCrateComponent>(uid) || HasComp<PirateBitrunningCuriosityComponent>(uid);
+
+    private void OnPickupAttempt(Entity<PirateBitrunningThreatActorComponent> ent, ref PickupAttemptEvent args)
+    {
+        if (ent.Comp.BlocksObjectives && IsObjective(args.Item))
+            args.Cancel();
+    }
+
     private void OnPull(Entity<PirateBitrunningThreatActorComponent> ent, ref PullAttemptEvent args)
     {
-        if (ent.Comp.Glitch && args.PullerUid == ent.Owner && HasComp<PirateBitrunningCrateComponent>(args.PulledUid))
+        if (ent.Comp.BlocksObjectives && args.PullerUid == ent.Owner && IsObjective(args.PulledUid))
             args.Cancelled = true;
     }
 
     private void OnCollide(Entity<PirateBitrunningThreatActorComponent> ent, ref PreventCollideEvent args)
     {
-        if (ent.Comp.Glitch && HasComp<PirateBitrunningCrateComponent>(args.OtherEntity))
+        if (ent.Comp.BlocksObjectives && IsObjective(args.OtherEntity))
             args.Cancelled = true;
     }
 }

@@ -33,7 +33,8 @@ public sealed partial class PirateBitrunningScenarioSystem : EntitySystem
 
     private void OnActivate(Entity<PirateBitrunningScenarioSwitchComponent> ent, ref ActivateInWorldEvent args)
     {
-        if (args.Handled || !args.Complex || Transform(ent).GridUid is not { } grid)
+        if (args.Handled || !args.Complex || Transform(ent).GridUid is not { } grid ||
+            TryComp<PirateBitrunningThreatActorComponent>(args.User, out var actor) && actor.BlocksObjectives)
             return;
 
         args.Handled = true;

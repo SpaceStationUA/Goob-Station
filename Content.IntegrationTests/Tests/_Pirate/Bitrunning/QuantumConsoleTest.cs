@@ -80,6 +80,9 @@ public sealed class QuantumConsoleTest
             Send(first, new PirateQuantumConsoleBroadcastMessage(true));
             Assert.That(State(monitor).ActiveDomain, Is.EqualTo("gondola_asteroid"));
             Send(first, new PirateQuantumConsoleBroadcastMessage(false));
+            Assert.That(State(monitor).ActiveDomain, Is.EqualTo("gondola_asteroid"), "Active broadcast cooldown");
+            em.GetComponent<PirateQuantumConsoleComponent>(first).NextBroadcast = TimeSpan.Zero;
+            Send(first, new PirateQuantumConsoleBroadcastMessage(false));
             Assert.That(State(monitor).ActiveDomain, Is.Null);
 
             em.GetComponent<PirateQuantumServerComponent>(relay).Stars = 1;

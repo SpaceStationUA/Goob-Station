@@ -22,6 +22,7 @@ public sealed partial class PirateQuantumConsoleComponent : Component
     public bool Randomized;
     public bool Completed;
     public TimeSpan NextRefresh;
+    public TimeSpan NextBroadcast;
 }
 
 [Serializable, NetSerializable]

@@ -48,6 +48,9 @@
   - type: ItemUpgrade
     name: ent-PirateBitrunnerRepeater
     uniqueGroup: bitrunner-repeater
+  # A follow-up hit recharges in 0.75 s. The gun's own 0.8 Hz firing limit must allow it.
+  - type: GunUpgradeFireRate
+    coefficient: 1.667
   - type: PirateBitrunningPremium
     effect: Repeater
 
