@@ -20,9 +20,7 @@ public sealed class PirateBitrunningLinkSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PirateByteforgeComponent, MapInitEvent>(OnForgeInit);
-        SubscribeLocalEvent<PirateByteforgeComponent, ComponentShutdown>(OnForgeShutdown);
         SubscribeLocalEvent<PirateByteforgeComponent, MoveEvent>(OnForgeMoved);
-        SubscribeLocalEvent<PirateQuantumServerComponent, MoveEvent>(OnServerMoved);
     }
 
     internal static bool ChangedTile(in MoveEvent args)
@@ -31,18 +29,11 @@ public sealed class PirateBitrunningLinkSystem : EntitySystem
     private void OnForgeInit(Entity<PirateByteforgeComponent> ent, ref MapInitEvent args)
         => _cachedServer = null;
 
-    private void OnForgeShutdown(Entity<PirateByteforgeComponent> ent, ref ComponentShutdown args)
-        => _cachedServer = null;
+    internal void InvalidateForges() => _cachedServer = null;
 
     private void OnForgeMoved(Entity<PirateByteforgeComponent> ent, ref MoveEvent args)
     {
         if (ChangedTile(args))
-            _cachedServer = null;
-    }
-
-    private void OnServerMoved(Entity<PirateQuantumServerComponent> ent, ref MoveEvent args)
-    {
-        if (_cachedServer == ent.Owner && ChangedTile(args))
             _cachedServer = null;
     }
 

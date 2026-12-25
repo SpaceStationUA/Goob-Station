@@ -108,7 +108,10 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
     private void OnServerMoved(Entity<PirateQuantumServerComponent> ent, ref MoveEvent args)
     {
         if (LifeStage(ent) == EntityLifeStage.MapInitialized && PirateBitrunningLinkSystem.ChangedTile(args))
+        {
+            _links.InvalidateForges();
             UpdateAllConnections();
+        }
     }
 
     private void UpdateAllConnections(EntityUid? shuttingDown = null)

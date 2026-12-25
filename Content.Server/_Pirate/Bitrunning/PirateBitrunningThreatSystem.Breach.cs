@@ -181,7 +181,10 @@ public sealed partial class PirateBitrunningThreatSystem
         => SetForgePower(ent.Owner, args.Powered);
 
     private void OnForgeLost(Entity<PirateByteforgeComponent> ent, ref ComponentShutdown args)
-        => SetForgePower(ent.Owner, false);
+    {
+        _links.InvalidateForges();
+        SetForgePower(ent.Owner, false);
+    }
 
     private void SetForgePower(EntityUid forge, bool powered)
     {
