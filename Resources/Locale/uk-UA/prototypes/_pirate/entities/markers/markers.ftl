@@ -1,2 +1,2 @@
 ent-MarkerMercSpawn = маркер появи найманця
-ent-MarkerSpecialforce = маркер спавну спецпризначенців
+ent-MarkerSpecialforce = маркер появи спецпризначенців
