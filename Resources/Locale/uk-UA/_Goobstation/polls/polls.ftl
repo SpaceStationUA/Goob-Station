@@ -40,3 +40,8 @@ poll-control-seen-by = { $count ->
     [few] Переглянули {$count} гравці
    *[other] Переглянули {$count} гравців
 }
+
+poll-voting-window-active-closed-count = Активні: {$active}, завершені: {$closed}
+poll-control-multiple-choice = Кілька варіантів
+poll-control-vote = Голосувати
+poll-control-vote-count = Голоси: {$count} ({$percentage}%)

@@ -1,5 +1,5 @@
 # UI
-pirate-modsuit-ui-title = Контролер МОД-костюма
+pirate-modsuit-ui-title = Контролер MOD-костюма
 pirate-modsuit-ui-activate = АКТИВУВАТИ
 pirate-modsuit-ui-deactivate = ДЕАКТИВУВАТИ
 pirate-modsuit-ui-no-core = НЕМАЄ ЯДРА
@@ -16,27 +16,27 @@ modsuit-ui-battery-present = Є
 modsuit-ui-no-battery = НЕМАЄ
 modsuit-ui-not-worn = Не вдягнено
 modsuit-ui-power-draw = Споживання
-modsuit-ui-power-draw-value = {$power} Вт/с
+modsuit-ui-power-draw-value = {$power} Вт
 modsuit-ui-remaining-time = Залишилося часу
 modsuit-ui-time-core = [ЯДРО]
-modsuit-ui-time-hours = INFO:{$hours}г {$minutes}хв
-modsuit-ui-time-minutes = INFO:{$minutes}хв {$seconds}с
-modsuit-ui-time-extensive = INFO:{$hours}г+
-modsuit-ui-time-critical = CRIT:{$seconds}с
+modsuit-ui-time-hours = INFO:{$hours} год {$minutes} хв
+modsuit-ui-time-minutes = INFO:{$minutes} хв {$seconds} с
+modsuit-ui-time-extensive = INFO:{$hours} год+
+modsuit-ui-time-critical = CRIT:{$seconds} с
 modsuit-ui-time-infinite = INFO:НЕСКІНЧЕННО
-modsuit-ui-time-depleted = WARN:ВИСНАЖЕНО
+modsuit-ui-time-depleted = WARN:РОЗРЯДЖЕНО
 modsuit-ui-infinity-core = !ERR:Н/Д
 modsuit-ui-power-draw-error = !ERR:DIV/0
-modsuit-ui-no-power-usage = Пасивно НЕ споживає енергію
+modsuit-ui-no-power-usage = Пасивно енергії не споживає
 modsuit-ui-power-usage = Споживає {$power} Вт
-modsuit-ui-power-instance-usage = За використання споживає {$power} Вт
-modsuit-ui-os-footer = МОД-костюм#ОС ™ v2.5
+modsuit-ui-power-instance-usage = За використання: {$power} Вт
+modsuit-ui-os-footer = MOD-костюм#ОС ™ v2.5
 modsuit-ui-no-parts = Частини не встановлено
 modsuit-tab-modules = МОДУЛІ
 modsuit-tab-parts = ЧАСТИНИ
 modsuit-light-ui-title = Налаштування модуля освітлення
 modsuit-light-ui-color = Колір світла
-modsuit-light-ui-multicoloured = Різноколірний режим
+modsuit-light-ui-multicoloured = Багатоколірний режим
 modsuit-light-ui-confirm = Підтвердити
 
 # Suit parts
@@ -60,7 +60,7 @@ modsuit-module-permanent = Цей модуль неможливо вилучит
 modsuit-module-blacklist-conflict = Цей модуль неможливо встановити на костюм.
 modsuit-module-proto-conflict = Такий самий модуль уже встановлено.
 modsuit-module-tag-conflict = Модуль із такою функцією вже встановлено.
-modsuit-module-requires-part = Цей модуль потребує встановленої частини "{$part}".
+modsuit-module-requires-part = Цей модуль потребує встановленої частини «{$part}».
 modsuit-cant-install = Неможливо встановити цей модуль.
 modsuit-install-failed = Не вдалося встановити модуль.
 modsuit-not-active = Костюм неактивний.
@@ -147,7 +147,7 @@ ent-ActivatePaperDispenserModuleAction = [color=#58c4e8]Активувати д�
 ent-ActivateBurgerDispenserModuleAction = [color=#58c4e8]Активувати диспенсер бургерів[/color]
     .desc = Створює їстівний бургер з енергії костюма. Результат може відрізнятися.
 ent-ActivateTanningModuleAction = [color=#58c4e8]Активувати засмагу[/color]
-    .desc = Вмикає ультрафіолетові лампи для безпечної засмаги. Наявність функції "рак шкіри" не доведено.
+    .desc = Вмикає ультрафіолетові лампи для безпечної засмаги. Наявність функції «рак шкіри» не доведено.
 ent-ToggleJetpackModuleAction = [color=#58c4e8]Перемкнути джетпак[/color]
     .desc = Вмикає або вимикає іонний джетпак костюма, що дозволяє рухатися поза станцією.
 ent-OpenGpsModuleAction = [color=#58c4e8]Відкрити GPS[/color]
@@ -183,14 +183,14 @@ research-technology-adv-industrial-modifier = Просунуті промисл�
 research-technology-gidravlik = Гідравлічні системи
 research-technology-medical-modifier = Медичні модифікації
 uplink-syndie-noslip-module-name = модуль захисту від ковзання
-uplink-syndie-noslip-module-desc = Секретний прототип Cybersun Industries, що забезпечує ідеальне зчеплення з поверхнею без споживання енергії та магнітної сигнатури.
+uplink-syndie-noslip-module-desc = Секретний прототип Cybersun Industries, що забезпечує ідеальне зчеплення з поверхнею без споживання енергії та магнітного сліду.
 uplink-syndie-plate-compression-name = модуль стиснення бронепластин
 uplink-syndie-plate-compression-desc = Експериментальний модуль, що стискає бронепластини та дає змогу пролазити крізь вентиляцію. Під час роботи костюм неможливо зняти.
 uplink-syndie-energy-shield-module-name = модуль енергетичного щита Mk. II
-uplink-syndie-energy-shield-module-desc = Зменшена версія корабельного дефлекторного щита, з подвоєним резервуаром. Гасить лише атаки, що не обходять щит, доки не вичерпає заряд.
-uplink-syndie-modsuit-name = попередньо зібраний MOD-костюм Синдикату
+uplink-syndie-energy-shield-module-desc = Зменшена версія корабельного дефлекторного щита, з подвоєним запасом енергії. Гасить лише атаки, що не обходять щит, доки не вичерпає заряд.
+uplink-syndie-modsuit-name = зібраний MOD-костюм Синдикату
 uplink-syndie-modsuit-desc = Набір із бойовим MOD-костюмом Gorlex Marauders, батареєю надвисокої ємності, штатними модулями та спорядженням для роботи у вакуумі.
-uplink-elite-modsuit-name = попередньо зібраний елітний MOD-костюм Синдикату
+uplink-elite-modsuit-name = зібр. елітний MOD-костюм Синдикату
 uplink-elite-modsuit-desc = Набір з елітним MOD-костюмом Cybersun Industries: не сповільнює, краще захищає від жару, радіації та вибухів. Має нічне бачення, захист від спалахів і вдосконалені магнітні чоботи.
 uplink-syndie-holster-module-name = модуль кобури MOD-костюма
 uplink-syndie-holster-module-desc = Вбудована кобура для швидкого приховування та діставання більшості видів балістичної зброї.

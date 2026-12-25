@@ -10,7 +10,7 @@ paint-window-undo = Скасувати останній штрих (Ctrl+Z)
 paint-window-finish = Завершити
 paint-window-title-placeholder = Назва
 paint-window-finish-button = Завершити й підписати
-paint-window-finish-confirm = Підписати? Змінити картину вже не вдасться.
+paint-window-finish-confirm = Підписати? Потім не змінити.
 paint-window-finished = [bold]{$title}[/bold]
     Автор: {$artist}
 paint-tool-brush = Пензель

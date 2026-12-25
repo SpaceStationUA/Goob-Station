@@ -4,4 +4,4 @@ ent-SyndicateDropPad = блюспейс-платформа запуску
 ent-SyndicateDropPadMachineCircuitboard = машинна плата блюспейс-платформи запуску
     .desc = Друкована машинна плата для блюспейс-платформи запуску.
 signal-port-name-syndicate-drop-pad = платформа запуску
-signal-port-description-syndicate-drop-pad = З'єднує блюспейс-платформу запуску з консоллю відправлення тайників.
+signal-port-description-syndicate-drop-pad = З'єднує блюспейс-платформу запуску з консоллю відправлення схованок.

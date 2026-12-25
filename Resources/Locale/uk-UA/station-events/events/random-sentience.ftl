@@ -17,12 +17,12 @@ random-sentience-event-strength-7 = низький
 random-sentience-event-strength-8 = ШІ
 
 ## Announcement text
-station-event-random-sentience-announcement = На основі { $data }, ми вважаємо, що деякі { $amount ->
+station-event-random-sentience-announcement = На підставі { $data } ми вважаємо, що деякі { $amount ->
     [1] { $kind1 }
     [2] { $kind1 } і { $kind2 }
-    [3] { $kind1 }, { $kind2 }, і { $kind3 }
-    *[other] { $kind1 }, { $kind2 }, { $kind3 }, ітд.
-} об'єкти розвинули рівень інтелекту типу: { $strength }, і можливість до комунікації.
+    [3] { $kind1 }, { $kind2 } і { $kind3 }
+    *[other] { $kind1 }, { $kind2 }, { $kind3 } тощо
+} об'єкти розвинули рівень інтелекту типу «{ $strength }» і здатність спілкуватися.
 
 ## Ghost role description
 station-event-random-sentience-role-description = Ви - розумна { $name }, що отримала життя завдяки космічній магії.

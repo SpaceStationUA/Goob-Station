@@ -211,7 +211,7 @@ public sealed partial class MalfAiBorgsWindow : FancyWindow
         if (isCritical)
         {
             // Critical state - show "CRIT" with flashing animation between green and white
-            healthText.Text = "CRIT";
+            healthText.Text = Loc.GetString("malf-borgs-health-critical-short");
 
             // Add to tracking list for continuous flashing updates
             _criticalLabels.Add(healthText);
@@ -302,7 +302,7 @@ public sealed partial class MalfAiBorgsWindow : FancyWindow
 
                 var updateBtn = new Button
                 {
-                    Text = "Manage laws",
+                    Text = Loc.GetString("malf-borgs-manage-laws"),
                     MinWidth = 110
                 };
                 // Font, color, and transparent background now handled by stylesheet
@@ -312,7 +312,7 @@ public sealed partial class MalfAiBorgsWindow : FancyWindow
                 // Sync to master toggle
                 var syncToggle = new CheckBox
                 {
-                    Text = "Sync to master",
+                    Text = Loc.GetString("malf-borgs-sync-master"),
                     Pressed = entry.Synced,
                     MinWidth = 110
                 };
@@ -340,7 +340,7 @@ public sealed partial class MalfAiBorgsWindow : FancyWindow
 
                 var warpBtn = new Button
                 {
-                    Text = "Warp",
+                    Text = Loc.GetString("malf-borgs-warp"),
                     MinWidth = 110
                 };
                 // Font, color, and transparent background now handled by stylesheet

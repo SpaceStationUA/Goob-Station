@@ -1,1 +1,1 @@
-diona-hurt-by-herbicide-popup = Хімічна речовина в’яне частину вашої зелені!
+diona-hurt-by-herbicide-popup = Від хімічної речовини частина вашої зелені в'яне!

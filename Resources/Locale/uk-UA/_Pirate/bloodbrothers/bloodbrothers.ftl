@@ -4,7 +4,7 @@ roles-antag-blood-brother-objective = Співпрацюйте зі своїм �
 role-subtype-blood-brother = Кровна клятва
 guide-entry-blood-brothers = Кровна клятва
 admin-verb-make-blood-brother = Зробити ціль учасником кровної клятви.
-admin-verb-text-make-blood-brother = Зробити Кровною Клятвою
+admin-verb-text-make-blood-brother = Долучити до кровної клятви
 blood-brothers-round-end-agent-name = кровна клятва
 objective-issuer-blood-brother = [color=mediumvioletred]Кровна клятва[/color]
 blood-brother-round-end-no-mind = [color=white]{CAPITALIZE($name)}[/color] ([color=gray]{$username}[/color]) був пов'язаний кровною клятвою з [color=white]{$brotherName}[/color].
@@ -29,13 +29,13 @@ blood-brother-convert-failed-dead = {CAPITALIZE(THE($converted))} мертвий
 blood-brother-convert-failed-preference = свідомість {THE($converted)} не піддається наверненню
 blood-brother-convert-convertible = {CAPITALIZE(THE($converted))} піддається наверненню
 blood-brother-conversion-popup = {CAPITALIZE(THE($converter))} міцно хапає {THE($converted)} і вирізає глибокі символи на руках.
-objective-condition-blood-brother-progress-title = Переконайтеся, що ваш побратим {$targetName}, {CAPITALIZE($job)} виконає принаймні половину своїх цілей.
+objective-condition-blood-brother-progress-title = Переконайтеся, що ваш побратим {$targetName}, {CAPITALIZE($job)}, виконає принаймні половину своїх цілей.
 objective-condition-blood-brother-escape-title = Втечіть до Центкому живими й не скутими разом із вашим побратимом {$targetName}, {CAPITALIZE($job)}.
-objective-condition-blood-brother-survive-title = Переконайтеся, що ви і ваш побратим {$targetName}, {CAPITALIZE($job)} виживете.
+objective-condition-blood-brother-survive-title = Переконайтеся, що ви й ваш побратим {$targetName}, {CAPITALIZE($job)}, виживете.
 ent-BloodBrotherConvertedObjective = Допоможіть своєму побратиму.
     .desc = Допоможіть своєму побратиму виконати всі його цілі, чого б це не коштувало.
 ent-BloodBrotherEscapeShuttleObjective = Втечіть до Центкому живими й не скутими.
     .desc = Ви маєте втекти до Центрального командування живими й не скутими разом зі своїм побратимом.
 ent-BloodBrotherSurviveObjective = Виживіть.
-    .desc = Ви і ваш побратим маєте вижити. Втеча до Центкому не обов'язкова.
+    .desc = Ви і ваш побратим маєте вижити. Втеча до Центрального командування необов'язкова.
 steal-target-groups-access-configurator = конфігуратор доступу

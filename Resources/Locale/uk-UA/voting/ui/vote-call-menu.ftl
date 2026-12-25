@@ -9,7 +9,7 @@ ui-vote-create-title = Голосування
 ui-vote-create-button = Почати голосування
 
 # Timeout text if a standard vote type is currently on timeout
-ui-vote-type-timeout = Таке голосування вже нещодавно відбулося. Зачекайте: ({$remaining})
+ui-vote-type-timeout = Таке голосування вже було. Зачекайте: {$remaining}
 
 # Unavailable text if a vote type has been disabled manually.
 ui-vote-type-not-available = Цей тип голосування вимкнено.
@@ -24,19 +24,24 @@ ui-vote-type-votekick = Голосування за виключення
 
 # Причини голосування за виключення
 ui-vote-votekick-type-raiding = Рейдерство
-ui-vote-votekick-type-cheating = Чітерство
+ui-vote-votekick-type-cheating = Читерство
 ui-vote-votekick-type-spamming = Спам
 
 # Заголовок вікна меню створення голосування
 ui-vote-follow-button = Стежити за користувачем
 
 # Текст тайм-ауту, якщо стандартний тип голосування наразі на тайм-ауті.
-ui-vote-trusted-users-notice = Ця опція голосування доступна лише гравцям, які мають достатньо ігрового часу або перебувають у білому списку.
-  Крім того, ви повинні бути привидом протягом { $timeReq } секунд.
+ui-vote-trusted-users-notice =
+    Потрібен достатній ігровий час
+    або допуск із білого списку.
+    Ви також маєте бути привидом
+    протягом { $timeReq } с.
 
 # Попередження про те, щоб не зловживати певною опцією голосування.
-ui-vote-abuse-warning = Попередження!
-  Зловживання системою голосування за виключення може призвести до безстрокового бану!
+ui-vote-abuse-warning =
+    Увага! За зловживання голосуванням
+    за виключення можливий
+    безстроковий бан!
 
 # Хе-хе-хе
 cmd-votemenu-desc = Відкриває меню голосування.
