@@ -170,6 +170,7 @@ public sealed partial class PirateBitrunningThreatSystem
         }
 
         _actors.Remove(ent.Owner);
+        RemComp<PirateBitrunningTemporaryMindComponent>(actor.TemporaryMind);
         _mind.TransferTo(actor.TemporaryMind, replacement);
         QueueDel(ent.Owner);
         Notify(replacement, "pirate-bitrunner-threat-escaped");

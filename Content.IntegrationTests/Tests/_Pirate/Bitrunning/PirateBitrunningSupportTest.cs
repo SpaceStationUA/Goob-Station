@@ -2,6 +2,7 @@
 
 using System.Linq;
 using Content.Server._Pirate.Bitrunning;
+using Content.Server._Pirate.Ghost;
 using Content.Server.Ghost;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Mind;
@@ -101,9 +102,13 @@ public sealed class PirateBitrunningSupportTest
             messages.NextMessage[player.UserId] = server.Timing.CurTime + TimeSpan.FromSeconds(30);
             Assert.That(CanMessage(), Is.False);
 
+            var respawn = server.System<PirateGhostRespawnSystem>();
+            var before = respawn.GetDebugState(player.UserId);
+            Assert.That(before.TimerArmed, Is.EqualTo(!visiting));
             var accepted = new TakeGhostRoleEvent(player);
             em.EventBus.RaiseLocalEvent(offer.Value, ref accepted);
             Assert.That(accepted.TookRole, Is.True);
+            Assert.That(respawn.GetDebugState(player.UserId), Is.EqualTo(before));
             Assert.That(game.RemainingAvatars, Is.EqualTo(remaining));
             Assert.That(em.GetComponent<PirateBitrunningThreatMeterComponent>(relay).Score, Is.EqualTo(2));
             var helper = player.AttachedEntity!.Value;
@@ -121,6 +126,7 @@ public sealed class PirateBitrunningSupportTest
                 em.DeleteEntity(helper);
 
             game.UnloadDomain();
+            Assert.That(respawn.GetDebugState(player.UserId), Is.EqualTo(before));
             Assert.That(minds.TryGetMind(player.UserId, out var restored, out _), Is.True);
             Assert.That(restored, Is.EqualTo(previous.Owner));
             Assert.That(em.GetComponent<GhostComponent>(player.AttachedEntity!.Value).CanReturnToBody, Is.EqualTo(visiting));

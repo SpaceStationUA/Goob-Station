@@ -14,6 +14,7 @@
   id: PirateBitrunningRewardCard
   name: reward room keycard
   components:
+  - type: PirateBitrunningObjectiveKey
   - type: Sprite
     layers:
     - state: default
@@ -27,6 +28,7 @@
   id: PirateBitrunningTunnelCard
   name: exit tunnel keycard
   components:
+  - type: PirateBitrunningObjectiveKey
   - type: Sprite
     layers:
     - state: default

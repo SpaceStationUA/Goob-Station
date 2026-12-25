@@ -22,6 +22,12 @@ using Robust.Shared.Physics.Events;
 
 namespace Content.Server._Pirate.Bitrunning;
 
+[RegisterComponent, UnsavedComponent]
+public sealed partial class PirateBitrunningTemporaryMindComponent : Component;
+
+[RegisterComponent]
+public sealed partial class PirateBitrunningObjectiveKeyComponent : Component;
+
 public sealed partial class PirateBitrunningThreatSystem
 {
     [Dependency] private readonly SharedRoleSystem _mindRoles = default!;
@@ -71,6 +77,8 @@ public sealed partial class PirateBitrunningThreatSystem
         // Keep the old mind, including any claim on a revivable body. The ordinary ghost takeover
         // wipes that mind and is therefore unsuitable for temporary roles.
         var temporary = _mind.CreateMind(player.UserId, MetaData(mob).EntityName);
+        // MindAdded is raised before PolymorphedEvent can move the actor component to a new body.
+        AddComp<PirateBitrunningTemporaryMindComponent>(temporary.Owner);
         if (previous.VisitingEntity == observer)
             _mind.UnVisit(oldId.Value, previous);
         else
@@ -191,6 +199,9 @@ public sealed partial class PirateBitrunningThreatSystem
                 _ghost.SpawnGhost((actor.TemporaryMind, current));
         }
 
+        if (Available(actor.TemporaryMind))
+            RemComp<PirateBitrunningTemporaryMindComponent>(actor.TemporaryMind);
+
         if (!Available(uid))
             return;
 
@@ -247,7 +258,8 @@ public sealed partial class PirateBitrunningThreatSystem
         => args.Blocked = true;
 
     private bool IsObjective(EntityUid uid)
-        => HasComp<PirateBitrunningCrateComponent>(uid) || HasComp<PirateBitrunningCuriosityComponent>(uid);
+        => HasComp<PirateBitrunningCrateComponent>(uid) || HasComp<PirateBitrunningCuriosityComponent>(uid) ||
+           HasComp<PirateBitrunningObjectiveKeyComponent>(uid);
 
     private void OnPickupAttempt(Entity<PirateBitrunningThreatActorComponent> ent, ref PickupAttemptEvent args)
     {
