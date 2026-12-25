@@ -39,15 +39,17 @@ public sealed class EquipmentStainVisualsTest
 
             // Removing the vest shifts the empty eyes slot into its place in the stain pass.
             Assert.That(sprites.LayerMapTryGet((dog, sprite), "eyes", out var eyes, false), Is.True);
-            var vest = sprites.AddRsiLayer((dog, sprite), "equipped-OUTERCLOTHING-secdog",
+            const string vestState = "equipped-OUTERCLOTHING-secdog";
+            var vest = sprites.AddRsiLayer((dog, sprite), vestState,
                 new ResPath("_Pirate/Clothing/OuterClothing/Armor/duravest.rsi"), eyes);
             var visibleStains = sprite.AllLayers.OfType<SpriteComponent.Layer>()
                 .Where(layer => layer.Visible && layer.ShaderPrototype?.Id == "Stain");
             Refresh();
-            Assert.That(visibleStains.Any(layer => layer.State.Name == "equipped-OUTERCLOTHING-secdog"), Is.True);
+            Assert.That(visibleStains.Any(layer => layer.State.Name == vestState), Is.True);
 
             sprites.RemoveLayer((dog, sprite), vest);
             Refresh();
+            Assert.That(visibleStains.Any(layer => layer.State.Name == vestState), Is.False);
             Assert.That(visibleStains.Any(layer => layer.State.Name == "base"), Is.True);
             foreach (var layer in visibleStains)
             {
