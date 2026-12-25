@@ -1,27 +1,30 @@
 # Poll Voting Window
-poll-voting-window-title = Опитування Спільноти
-poll-voting-window-active-polls = Активні Опитування
+poll-voting-window-title = Опитування спільноти
+poll-voting-window-active-polls = Активні опитування
 poll-voting-window-refresh = Оновити
 poll-voting-window-loading = Завантаження опитувань...
 poll-voting-window-no-polls = Немає активних опитувань
 poll-voting-window-polls-count = {$count} {$count ->
     [one] активне опитування
+    [few] активні опитування
     *[other] активних опитувань
 }
 poll-voting-window-error = Помилка: {$error}
 
 # Керування Опитуваннями
-poll-control-created-by = Створив {$name}
+poll-control-created-by = Автор: {$name}
 poll-control-ends-in-days = Закінчується через {$days} {$days ->
     [one] день
+    [few] дні
     *[other] днів
 }
 poll-control-ends-in-hours = Закінчується через {$hours} {$hours ->
     [one] годину
+    [few] години
     *[other] годин
 }
 poll-control-ended = Завершено
-poll-control-no-end-time = Без терміну завершення
+poll-control-no-end-time = Без дати завершення
 poll-control-options = Варіанти:
 
 # Команди Опитувань

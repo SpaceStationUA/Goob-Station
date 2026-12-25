@@ -1,10 +1,10 @@
-ent-CEActionZLevelUp = Рух вгору
+ent-CEActionZLevelUp = Рух угору
     .desc = Переміститися на поверх вище.
-ent-CEActionZLevelDown = Рух вниз
+ent-CEActionZLevelDown = Рух униз
     .desc = Переміститися на поверх нижче.
-ent-CEActionWeightlessZLevelUp = Рух вгору
+ent-CEActionWeightlessZLevelUp = Рух угору
     .desc = Переміститися на поверх вище.
-ent-CEActionWeightlessZLevelDown = Рух вниз
+ent-CEActionWeightlessZLevelDown = Рух униз
     .desc = Переміститися на поверх нижче.
 ent-CEActionToggleLookUp = Подивитися вгору
     .desc = Ви піднімаєте голову й дивитеся в небо.

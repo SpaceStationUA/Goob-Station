@@ -10,7 +10,7 @@ discord-watchlist-connection-header = { $players ->
     } до {$serverName}
 discord-watchlist-connection-entry = - {$playerName} з повідомленням "{$message}"{ $expiry ->
         [0] {""}
-        *[other] {" "}(закінчується <t:{$expiry}:R>)
+        *[other] {" "}(термін дії спливає <t:{$expiry}:R>)
     }{ $otherWatchlists ->
         [0] {""}
         [one] {" "}і ще {$otherWatchlists} інший список спостереження

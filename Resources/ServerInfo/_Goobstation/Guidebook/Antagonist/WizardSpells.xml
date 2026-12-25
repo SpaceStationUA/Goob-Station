@@ -157,7 +157,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Вимкнути\nТехнологію
+        Вимкнути\nтехнологію
       </Box>
     </ColorBox>
     <ColorBox>
@@ -177,7 +177,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="2">
-        ЕМІ-імпульс на велику площу.
+        ЕМІ на велику площу.
       </Box>
     </ColorBox>
     <ColorBox>
@@ -307,7 +307,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Сліпота
+        Засліплення
       </Box>
     </ColorBox>
     <ColorBox>
@@ -487,7 +487,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Карти заклинань
+        Карти заклять
       </Box>
     </ColorBox>
     <ColorBox>
@@ -517,7 +517,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Таємний обстріл
+        Таємний шквал
       </Box>
     </ColorBox>
     <ColorBox>
@@ -547,7 +547,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Менший виклик зброї
+        Виклик менших рушниць
       </Box>
     </ColorBox>
     <ColorBox>
@@ -567,7 +567,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="2">
-        Дозволяє вам випустити нескінченний потік гвинтівок з ковзним затвором.
+        Дозволяє вам випустити нескінченний потік гвинтівок із ковзним затвором.
       </Box>
     </ColorBox>
     <ColorBox>
@@ -667,7 +667,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Телепортація
+        Телепорт
       </Box>
     </ColorBox>
     <ColorBox>
@@ -727,7 +727,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Менший виклик бджіл
+        Виклик менших бджіл
       </Box>
     </ColorBox>
     <ColorBox>
@@ -787,7 +787,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Кровопускаючий удар
+        Кровопускальний удар
       </Box>
     </ColorBox>
     <ColorBox>
@@ -817,7 +817,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Закликання Чууні
+        Інвокації Чууні
       </Box>
     </ColorBox>
     <ColorBox>
@@ -837,7 +837,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="2">
-        Замінює ваш капелюх чарівника на незнімну медичну пов'язку на око, яка все ще дозволяє вам творити заклинання у вашій мантії. Робить так, що всі заклинання вимагають спеціальних заклинань. Злегка зцілює після застосування заклинання.
+        Замінює ваш капелюх чарівника на незнімну медичну пов'язку на око, яка все ще дозволяє вам творити заклинання у вашій мантії. Після цього всі заклинання потребують спеціальних слів для їх виголошення. Злегка зцілює після застосування заклинання.
       </Box>
     </ColorBox>
     <ColorBox>
@@ -907,7 +907,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Кинута\nБлискавка
+        Кинута\nблискавка
       </Box>
     </ColorBox>
     <ColorBox>
@@ -937,7 +937,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Мерехтіння
+        Моргнути
       </Box>
     </ColorBox>
     <ColorBox>
@@ -967,7 +967,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Ефірний стрибок
+        Безтілесна прогулянка
       </Box>
     </ColorBox>
     <ColorBox>
@@ -997,7 +997,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Вогняна куля
+        Фаєрбол
       </Box>
     </ColorBox>
     <ColorBox>
@@ -1017,7 +1017,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="2">
-        Випускає вибухову вогняну кулю в місце натискання.
+        Випускає вибухову вогняну кулю у вибране місце.
       </Box>
     </ColorBox>
     <ColorBox>
@@ -1027,7 +1027,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Форма жезла
+        Поліморфний Стрижень
       </Box>
     </ColorBox>
     <ColorBox>
@@ -1117,7 +1117,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Обмін розумом
+        Обмін думками
       </Box>
     </ColorBox>
     <ColorBox>
@@ -1137,7 +1137,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="2">
-        Міняється розумом з вашою ціллю.
+        Міняє ваш розум місцями з розумом цілі.
       </Box>
     </ColorBox>
     <ColorBox>
@@ -1147,7 +1147,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Покарання
+        Кара
       </Box>
     </ColorBox>
     <ColorBox>
@@ -1177,7 +1177,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Стук
+        Відчинення
       </Box>
     </ColorBox>
     <ColorBox>
@@ -1207,7 +1207,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     </ColorBox>
     <ColorBox>
       <Box HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="2">
-        Рух по клітинках
+        Переміщення Плиток
       </Box>
     </ColorBox>
     <ColorBox>

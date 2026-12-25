@@ -1,5 +1,5 @@
 chaplain-recall-verb = Повернути
-chaplain-recall-nullrod-recalled = Ви повертаєте свій {$nullrod} собі в руки.
+chaplain-recall-nullrod-recalled = Ви повертаєте {$nullrod} собі в руки.
 chaplain-recall-hands-full = Ваші руки зайняті.
 chaplain-recall-no-nullrod = Спершу прив'яжіть свій стрижень.
 chaplain-recall-nullrod-gone = Ви більше не відчуваєте свій {$nullrod}.
