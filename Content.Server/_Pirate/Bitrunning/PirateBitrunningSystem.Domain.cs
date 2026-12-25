@@ -40,6 +40,7 @@ public sealed partial class PirateBitrunningSystem
     private int _nextSpawn;
     private TimeSpan _nextUpdate;
     private TimeSpan _idleDeadline;
+    private bool _forgeWarning;
     private TimeSpan? _shutdownAt;
     private bool _completed;
 
@@ -236,6 +237,7 @@ public sealed partial class PirateBitrunningSystem
         _grid = null;
         _shutdownAt = null;
         _completed = false;
+        _forgeWarning = false;
         _standby.Clear();
         _nextSpawn = 0;
         _spawns.Clear();
@@ -412,17 +414,18 @@ public sealed partial class PirateBitrunningSystem
              pullable.Puller is not { } puller || !HasComp<PirateBitrunningAvatarComponent>(puller)))
             return;
 
+        if (FindOutput(console) is not { } output)
+            return;
+
         _completed = comp.Completed = true;
         _shutdownAt = _timing.CurTime + TimeSpan.FromSeconds(30);
         server.Stars += _domain.Reward + (comp.Randomized ? 1 : 0);
         QueueDel(crate);
 
-        var output = FindOutput(console);
         var reward = SpawnAttachedTo(cache.DecryptedCrate, Transform(output).Coordinates);
         if (TryComp<PirateBitrunningRewardComponent>(reward, out var payout))
             RateRun(console, comp.Randomized, _domain, payout, Transform(output).Coordinates);
-        if (output != console)
-            FlickerByteforge(output);
+        FlickerByteforge(output);
 
         // Nova pays each connected runner for the base reward. The random bonus belongs to the console.
         var sessions = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
@@ -439,9 +442,9 @@ public sealed partial class PirateBitrunningSystem
         RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
     }
 
-    private EntityUid FindOutput(EntityUid console)
+    private EntityUid? FindOutput(EntityUid console)
     {
-        var output = console;
+        EntityUid? output = null;
         var nearest = float.PositiveInfinity;
         var position = _transform.GetWorldPosition(console);
         var forges = EntityQueryEnumerator<PirateByteforgeComponent>();
@@ -458,6 +461,9 @@ public sealed partial class PirateBitrunningSystem
             output = forge;
         }
 
+        if (output == null && !_forgeWarning)
+            NotifyAll("pirate-bitrunner-no-forge");
+        _forgeWarning = output == null;
         return output;
     }
 

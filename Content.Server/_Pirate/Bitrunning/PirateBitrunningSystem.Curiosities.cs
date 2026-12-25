@@ -55,12 +55,13 @@ public sealed partial class PirateBitrunningSystem
                 if (!InDomainRange(item, point, 0.75f))
                     continue;
 
+                if (FindOutput(console) is not { } output)
+                    return;
+
                 _curiosities.RemoveAt(i);
                 QueueDel(item);
-                var output = FindOutput(console);
                 SpawnAttachedTo(_random.PickAndTake(_secondaryLoot), Transform(output).Coordinates);
-                if (output != console)
-                    FlickerByteforge(output);
+                FlickerByteforge(output);
                 break;
             }
         }

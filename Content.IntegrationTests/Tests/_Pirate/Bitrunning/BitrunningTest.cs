@@ -71,6 +71,7 @@ public sealed class BitrunningTest
         var buckle = server.System<SharedBuckleSystem>();
         var domain = PirateQuantumConsoleDomainState.Domains.Single(d => d.Id == domainId);
         EntityUid user = default, avatar = default, console = default, mind = default, virtualMap = default, pod = default;
+        EntityUid forge = default;
 
         EntityCoordinates Tile(int x) => new(map.Grid.Owner, x + 0.5f, 0.5f);
 
@@ -93,6 +94,7 @@ public sealed class BitrunningTest
             var online = new PowerChangedEvent(true, 1);
             em.EventBus.RaiseLocalEvent(relay, ref online);
             console = Machine("PirateQuantumConsole", 1);
+            forge = Machine("PirateByteforge", 2);
             pod = Machine("PirateNetpod", 3);
             var config = em.GetComponent<PirateNetpodComponent>(pod);
             config.EnterDelay = config.ExitDelay = TimeSpan.Zero;
@@ -174,12 +176,25 @@ public sealed class BitrunningTest
                 .OrderBy(uid => em.GetComponent<TransformComponent>(uid).LocalPosition.X).First();
             var destination = em.GetComponent<TransformComponent>(goal).Coordinates;
             transform.SetCoordinates(crate, destination);
+            if (disconnect == "reconnect")
+                em.GetComponent<ApcPowerReceiverComponent>(forge).Powered = false;
             if (domainId == "gondola_asteroid")
             {
                 transform.SetCoordinates(avatar, destination.Offset(Vector2.UnitY));
                 Assert.That(server.System<PullingSystem>().TryStartPull(avatar, crate), Is.True);
             }
         });
+        if (disconnect == "reconnect")
+        {
+            await pair.RunTicksSync(12);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(em.AllEntityUids<PirateBitrunningRewardComponent>(), Is.Empty);
+                Assert.That(em.AllEntityUids<PirateBitrunningCrateComponent>(), Has.Length.EqualTo(1));
+                Assert.That(running.Grades, Is.Empty);
+                em.GetComponent<ApcPowerReceiverComponent>(forge).Powered = true;
+            });
+        }
         await pair.RunTicksSync(12);
 
         await server.WaitAssertion(() =>
