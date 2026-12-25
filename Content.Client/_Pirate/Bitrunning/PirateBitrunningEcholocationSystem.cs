@@ -16,6 +16,7 @@ public sealed class PirateBitrunningEcholocationSystem : EntitySystem
     [Dependency] private readonly IOverlayManager _overlays = default!;
     [Dependency] private readonly IPlayerManager _players = default!;
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
+    private static readonly ProtoId<ShaderPrototype> Echo = "PirateBitrunningEcholocation";
     private EcholocationOverlay? _overlay;
 
     public override void Initialize()
@@ -47,7 +48,7 @@ public sealed class PirateBitrunningEcholocationSystem : EntitySystem
         if (_overlay == null)
         {
             _overlay = new EcholocationOverlay(EntityManager,
-                _prototypes.Index<ShaderPrototype>("PirateBitrunningEcholocation").InstanceUnique());
+                _prototypes.Index(Echo).InstanceUnique());
             _overlays.AddOverlay(_overlay);
         }
         _overlay.Avatar = uid;

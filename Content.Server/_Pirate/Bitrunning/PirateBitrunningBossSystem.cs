@@ -244,7 +244,10 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
             foreach (var avatar in _avatars)
             {
                 // Re-evaluate the tile at impact. Crossing two rays never causes double damage.
-                if (TryComp<TransformComponent>(avatar, out var transform) && transform.ParentUid == boss.Grid &&
+                if (TerminatingOrDeleted(avatar))
+                    continue;
+                var transform = Transform(avatar);
+                if (transform.ParentUid == boss.Grid &&
                     HasComp<PirateBitrunningAvatarComponent>(avatar) &&
                     Array.IndexOf(strike.Warning.Tiles, Tile(transform.LocalPosition)) >= 0)
                     Hit(uid, avatar, strike.Warning.Effect, strike.Damage);

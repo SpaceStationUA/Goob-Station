@@ -154,7 +154,7 @@ public sealed partial class PirateBitrunningScenarioMedicalSystem : EntitySystem
         {
             if (args.Used is not { } pen || !IsEmptyPen(pen) ||
                 MetaData(pen).EntityPrototype is not { } prototype ||
-                !prototype.TryGetComponent<SolutionContainerManagerComponent>(out var manager, EntityManager.ComponentFactory) ||
+                !prototype.TryComp<SolutionContainerManagerComponent>(out var manager, EntityManager.ComponentFactory) ||
                 !_solutions.TryGetSolution(manager, "pen", out var initial) ||
                 !_solutions.TryGetSolution(pen, "pen", out var container) ||
                 !_solutions.TryAddSolution(container.Value, initial.Clone()))

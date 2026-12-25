@@ -121,7 +121,7 @@ public sealed class PirateBitrunningRewardSystem : EntitySystem
         {
             var stack = SpawnAttachedTo(ore, coords);
             var count = Math.Min(remaining, Math.Max(1, _stacks.GetMaxCount(stack)));
-            _stacks.SetCount(stack, count);
+            _stacks.SetCount((stack, Comp<StackComponent>(stack)), count);
             remaining -= count;
         }
     }
