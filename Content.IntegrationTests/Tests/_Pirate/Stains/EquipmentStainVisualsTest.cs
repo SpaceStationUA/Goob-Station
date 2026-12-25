@@ -6,7 +6,6 @@ using Robust.Client.GameObjects;
 using Robust.Client.Timing;
 using Robust.Shared.GameObjects;
 using Robust.Shared.GameStates;
-using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Utility;
 using StainState = Content.Goobstation.Shared.Stains.StainableComponent.StainableComponent_AutoState;
@@ -24,7 +23,8 @@ public sealed class EquipmentStainVisualsTest
         await client.WaitAssertion(() =>
         {
             var em = client.EntMan;
-            var dog = em.Spawn("MobSecDogLaika", MapCoordinates.Nullspace);
+            // MapInit would equip Laika's starting vest in addition to the layer under test.
+            var dog = em.Spawn("MobSecDogLaika", doMapInit: false);
             var sprite = em.GetComponent<SpriteComponent>(dog);
             var sprites = client.System<SpriteSystem>();
             var stain = em.EnsureComponent<StainableComponent>(dog);
@@ -47,7 +47,7 @@ public sealed class EquipmentStainVisualsTest
             Refresh();
             Assert.That(visibleStains.Any(layer => layer.State.Name == vestState), Is.True);
 
-            sprites.RemoveLayer((dog, sprite), vest);
+            Assert.That(sprites.RemoveLayer((dog, sprite), vest), Is.True);
             Refresh();
             Assert.That(visibleStains.Any(layer => layer.State.Name == vestState), Is.False);
             Assert.That(visibleStains.Any(layer => layer.State.Name == "base"), Is.True);
