@@ -17,7 +17,7 @@ guardian-entity-taking-damage = Ваш охоронець отримує пош�
 
 ## Попередження щодо здоров'я
 guardian-host-critical-warn = ВАШ ГОСПОДАР ПОРАНЕНИЙ!
-guardian-host-death-warn = ВАША ФОРМА ПІДДАЄТЬСЯ НЕБУТТЮ!
+guardian-host-death-warn = ВАША ФОРМА ЗНИКАЄ В НЕБУТТІ!
 guardian-death-warn = ВАШЕ ТІЛО ПРОНИЗУЄ СУБАТОМНИЙ БІЛЬ, КОЛИ ВОНО РОЗПАДАЄТЬСЯ!
 guardian-attack-host = Ви не можете нападати на свого господаря.
 guardian-inside-container = Немає місця, щоб випустити вашого вартового!

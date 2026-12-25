@@ -1,10 +1,10 @@
-ent-BlastDoor = вибухові двері
+ent-BlastDoor = противибухові двері
     .desc = На цьому написано "Вибуховий пристрій".
 ent-BlastDoorFrame = рама противибухових дверей
     .desc = На цьому написано "Вибуховий пристрій".
-ent-BlastDoorXeno = ксено-вибухові двері
+ent-BlastDoorXeno = ксено-противибухові двері
     .desc = Не втратьте руку!
-ent-BlastDoorXenoFrame = рама ксено-вибухових дверей
+ent-BlastDoorXenoFrame = рама ксено-противибухових дверей
     .desc = На ній написано: "ВИБУХОВИЙ ДОНҐЕР".
-ent-BlastDoorXenoborg = вибухові двері ксеноборга
+ent-BlastDoorXenoborg = противибухові двері ксеноборга
     .desc = Не втратьте голову!

@@ -1,4 +1,4 @@
-ent-SurveillanceCameraRouterBase = роутер для камери
+ent-SurveillanceCameraRouterBase = маршрутизатор камер
     .desc = Маршрутизатор камер спостереження. Він прокладає маршрути. Можливо.
 ent-SurveillanceCameraRouterCommand = маршрутизатор командних камер
     .desc = { ent-SurveillanceCameraRouterBase.desc }
