@@ -6,6 +6,8 @@ using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Access.Components;
 using Content.Shared.Power;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 
@@ -26,9 +28,10 @@ public sealed class QuantumConsoleTest
             var running = server.System<PirateBitrunningSystem>();
             const PirateQuantumConsoleUiKey key = PirateQuantumConsoleUiKey.Key;
 
-            EntityUid Machine(string prototype)
+            EntityUid Machine(string prototype, int x)
             {
-                var uid = em.SpawnAttachedTo(prototype, map.GridCoords);
+                server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+                var uid = em.SpawnAttachedTo(prototype, new EntityCoordinates(map.Grid.Owner, x + 0.5f, 0.5f));
                 var power = em.GetComponent<ApcPowerReceiverComponent>(uid);
                 power.NeedsPower = false;
                 power.Powered = true;
@@ -37,12 +40,14 @@ public sealed class QuantumConsoleTest
 
             var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, user);
-            var relay = Machine("PirateQuantumServer");
+            var relay = Machine("PirateQuantumServer", 0);
             var online = new PowerChangedEvent(true, 1);
             em.EventBus.RaiseLocalEvent(relay, ref online);
-            var first = Machine("PirateQuantumConsole");
-            var second = Machine("PirateQuantumConsole");
-            var monitor = Machine("PirateHostMonitor");
+            var first = Machine("PirateQuantumConsole", 1);
+            var second = Machine("PirateQuantumConsole", -1);
+            var monitor = Machine("PirateHostMonitor", 3);
+            var remote = Machine("PirateQuantumConsole", 2);
+            Assert.That(em.GetComponent<PirateQuantumConsoleComponent>(remote).Server, Is.Null);
 
             void Send<T>(EntityUid uid, T message) where T : BoundUserInterfaceMessage
             {
@@ -96,6 +101,22 @@ public sealed class QuantumConsoleTest
             Send(monitor, new PirateQuantumConsoleStopDomainMessage());
             Assert.That(running.ActiveConsole, Is.EqualTo(first));
             Assert.That(em.GetComponent<PirateQuantumConsoleComponent>(second).ActiveDomain, Is.Null);
+
+            // Keep a client connected while the operator tries to stop the active server.
+            var transform = server.System<SharedTransformSystem>();
+            server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(1, 1), map.Tile.Tile);
+            transform.SetCoordinates(user, new EntityCoordinates(map.Grid.Owner, 1.5f, 1.5f));
+            var client = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var session = em.AddComponent<PirateBitrunningSessionComponent>(client);
+            session.Console = first;
+            session.Avatar = client;
+            Send(first, new PirateQuantumConsoleStopDomainMessage());
+            Assert.That(State(first).ShuttingDown, Is.True);
+            ui.CloseUi(first, key, user);
+            Assert.That(running.ShuttingDown, Is.False);
+            Assert.That(running.ActiveConsole, Is.EqualTo(first));
+            em.RemoveComponent<PirateBitrunningSessionComponent>(client);
+            ui.OpenUi(first, key, user);
 
             em.GetComponent<ApcPowerReceiverComponent>(relay).Powered = false;
             var outage = new PowerChangedEvent(false, 0);

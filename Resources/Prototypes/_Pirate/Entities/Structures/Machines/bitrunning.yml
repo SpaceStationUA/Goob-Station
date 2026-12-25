@@ -29,6 +29,17 @@
     buckleOffset: "-0.0625,0"
     setVisible: true
   - type: PirateNetpod
+  - type: StasisBed
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [Destruction]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
 
 - type: entity
   id: PirateNetpodOverlay

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Numerics;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Pirate.Bitrunning;
@@ -25,6 +24,7 @@ public sealed partial class PirateBitrunningSystem
     [Dependency] private readonly AtmosphereSystem _atmos = default!;
 
     [Dependency] private readonly PirateBitrunningThreatSystem _threats = default!;
+    [Dependency] private readonly PirateBitrunningLinkSystem _links = default!;
 
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(3);
@@ -41,13 +41,12 @@ public sealed partial class PirateBitrunningSystem
     private TimeSpan _nextUpdate;
     private TimeSpan _idleDeadline;
     private bool _forgeWarning;
-    private TimeSpan? _shutdownAt;
+    private TimeSpan? _evacuateAt;
     private bool _completed;
 
     public EntityUid? ActiveConsole { get; private set; }
     public TimeSpan NextLoad { get; private set; }
     public int RemainingAvatars => _spawns.Count - _nextSpawn;
-    public bool ShuttingDown => _shutdownAt != null && !_completed;
 
     public bool EnsureMap(EntityUid console, PirateQuantumConsoleDomainState domain)
     {
@@ -117,7 +116,7 @@ public sealed partial class PirateBitrunningSystem
 
     private void OnSupport(Entity<PirateQuantumConsoleComponent> ent, ref PirateBitrunningSupportEvent args)
     {
-        if (ent.Owner != ActiveConsole || _shutdownAt != null)
+        if (ent.Owner != ActiveConsole || _completed || ShuttingDown)
             return;
 
         if (args.Anchor is { } marker)
@@ -138,16 +137,14 @@ public sealed partial class PirateBitrunningSystem
 
     private bool CanEnter(EntityUid pod)
     {
-        return _shutdownAt == null && ActiveConsole is { } console &&
-               TryComp<PirateQuantumConsoleComponent>(console, out var comp) && comp.Connected &&
-               this.IsPowered(console, EntityManager) && OnSameGrid(console, pod);
+        return !_completed && !ShuttingDown && ActiveConsole is { } console && IsLinkedPod(console, pod);
     }
 
-    private bool OnSameGrid(EntityUid first, EntityUid second)
+    private bool IsLinkedPod(EntityUid console, EntityUid pod)
     {
-        var a = Transform(first);
-        var b = Transform(second);
-        return a.GridUid == b.GridUid && a.MapID == b.MapID;
+        return TryComp<PirateQuantumConsoleComponent>(console, out var comp) && comp.Connected &&
+               this.IsPowered(console, EntityManager) && comp.Server is { } server && IsAvailable(server) &&
+               _links.InRange(server, pod);
     }
 
     private bool TryGetSpawn(out EntityCoordinates coordinates)
@@ -173,22 +170,6 @@ public sealed partial class PirateBitrunningSystem
         => _grid != null && IsAvailable(entity) && IsAvailable(marker) &&
            Transform(marker).GridUid == _grid && Transform(entity).GridUid == _grid &&
            _transform.InRange(entity, marker, radius);
-
-    public void RequestShutdown()
-    {
-        if (ActiveConsole == null || _shutdownAt != null)
-            return;
-
-        if (!EntityQueryEnumerator<PirateBitrunningSessionComponent>().MoveNext(out _, out _))
-        {
-            UnloadDomain();
-            return;
-        }
-
-        _shutdownAt = _timing.CurTime + TimeSpan.FromSeconds(20);
-        NotifyAll("pirate-bitrunner-domain-shutdown");
-        RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
-    }
 
     public void UnloadDomain()
     {
@@ -235,7 +216,8 @@ public sealed partial class PirateBitrunningSystem
         _domain = null;
         _map = null;
         _grid = null;
-        _shutdownAt = null;
+        ClearShutdown();
+        _evacuateAt = null;
         _completed = false;
         _forgeWarning = false;
         _standby.Clear();
@@ -279,15 +261,19 @@ public sealed partial class PirateBitrunningSystem
             return;
 
         if (!IsAvailable(console) || _grid is not { } grid || !IsAvailable(grid) ||
-            _map is not { } map || !IsAvailable(map) || now >= _shutdownAt)
+            _map is not { } map || !IsAvailable(map) || now >= _evacuateAt)
         {
             UnloadDomain();
             return;
         }
 
+        // Removing an operator can remove the DoAfter component without raising its event.
+        if (_shutdownDoAfter is { } pending && _doAfter.GetStatus(pending) == DoAfterStatus.Invalid)
+            ShutdownInterrupted(console);
+
         if (!EntityQueryEnumerator<PirateBitrunningSessionComponent>().MoveNext(out _, out _))
         {
-            if (_shutdownAt != null || now >= _idleDeadline)
+            if (_completed || ShuttingDown || now >= _idleDeadline)
                 UnloadDomain();
             return;
         }
@@ -356,7 +342,7 @@ public sealed partial class PirateBitrunningSystem
         if (!TryComp<PirateBitrunningSessionComponent>(owner, out var session) ||
             !IsAvailable(session.Avatar) || !_mobState.IsAlive(owner) || _mobState.IsDead(session.Avatar) ||
             !TryComp<MindComponent>(session.Mind, out var mind) || mind.VisitingEntity != session.Avatar ||
-            Transform(session.Avatar).MapUid != _map || !IsAvailable(session.Console) || !OnSameGrid(session.Console, ent.Owner))
+            Transform(session.Avatar).MapUid != _map || !IsAvailable(session.Console) || !IsLinkedPod(session.Console, ent.Owner))
         {
             ForceDisconnect(ent, owner);
             return;
@@ -417,8 +403,9 @@ public sealed partial class PirateBitrunningSystem
         if (FindOutput(console) is not { } output)
             return;
 
+        ClearShutdown();
         _completed = comp.Completed = true;
-        _shutdownAt = _timing.CurTime + TimeSpan.FromSeconds(30);
+        _evacuateAt = _timing.CurTime + TimeSpan.FromSeconds(30);
         server.Stars += _domain.Reward + (comp.Randomized ? 1 : 0);
         QueueDel(crate);
 
@@ -444,22 +431,10 @@ public sealed partial class PirateBitrunningSystem
 
     private EntityUid? FindOutput(EntityUid console)
     {
-        EntityUid? output = null;
-        var nearest = float.PositiveInfinity;
-        var position = _transform.GetWorldPosition(console);
-        var forges = EntityQueryEnumerator<PirateByteforgeComponent>();
-        while (forges.MoveNext(out var forge, out _))
-        {
-            if (!IsAvailable(forge) || !OnSameGrid(console, forge) || !this.IsPowered(forge, EntityManager))
-                continue;
-
-            var distance = Vector2.DistanceSquared(position, _transform.GetWorldPosition(forge));
-            if (distance >= nearest)
-                continue;
-
-            nearest = distance;
-            output = forge;
-        }
+        var output = TryComp<PirateQuantumConsoleComponent>(console, out var config) &&
+                     config.Server is { } server && IsAvailable(server)
+            ? _links.FindForge(server)
+            : null;
 
         if (output == null && !_forgeWarning)
             NotifyAll("pirate-bitrunner-no-forge");

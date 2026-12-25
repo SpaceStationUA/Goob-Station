@@ -633,7 +633,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
 
         row.AddChild(new ProgressBar
         {
-            MinValue = -100,
+            MinValue = 0,
             MaxValue = 100,
             Value = client.Health,
             MinWidth = 130,

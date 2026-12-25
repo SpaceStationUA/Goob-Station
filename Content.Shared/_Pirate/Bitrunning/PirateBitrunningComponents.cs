@@ -109,6 +109,9 @@ public sealed partial class PirateNetpodPriedDoAfterEvent : DoAfterEvent
 [Serializable, NetSerializable]
 public sealed partial class PirateBitrunnerExitDoAfterEvent : SimpleDoAfterEvent;
 
+[Serializable, NetSerializable]
+public sealed partial class PirateQuantumShutdownDoAfterEvent : SimpleDoAfterEvent;
+
 [RegisterComponent]
 public sealed partial class PirateBitrunningSessionComponent : Component
 {

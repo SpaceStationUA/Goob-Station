@@ -240,3 +240,23 @@
   - type: PointLight
     energy: -2
     radius: 3
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunningHostMeter
+  name: portable host monitor
+  description: Reports the physical health of the pilot linked to this avatar.
+  components:
+  - type: PirateBitrunningHostMeter
+  - type: Sprite
+    sprite: Objects/Specific/Medical/healthanalyzer.rsi
+    layers:
+    - state: icon
+    - state: analyzer
+      shader: unshaded
+  - type: Item
+    size: Tiny
+  - type: Clothing
+    slots:
+    - Belt
+    quickEquip: false

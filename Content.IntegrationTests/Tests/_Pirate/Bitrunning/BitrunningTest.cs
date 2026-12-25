@@ -16,18 +16,23 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Tag;
+using Content.Shared.Verbs;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Utility;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 
 [TestFixture]
 public sealed class BitrunningTest
 {
+    private static readonly ProtoId<TagPrototype> DoorBumpOpener = "DoorBumpOpener";
+
     [Test]
     public async Task AllDomainsHaveAnEntranceExitAndObjective()
     {
@@ -76,6 +81,9 @@ public sealed class BitrunningTest
 
         EntityCoordinates Tile(int x) => new(map.Grid.Owner, x + 0.5f, 0.5f);
 
+        Verb? SafeExit() => server.System<SharedVerbSystem>().GetLocalVerbs(avatar, avatar, typeof(Verb))
+            .SingleOrDefault(verb => verb.Text == Loc.GetString("pirate-bitrunner-domain-safe-exit"));
+
         EntityUid Machine(string id, int x)
         {
             var uid = em.SpawnAttachedTo(id, Tile(x));
@@ -88,7 +96,7 @@ public sealed class BitrunningTest
         await server.WaitAssertion(() =>
         {
             // A solid console or server on the same tile would push the occupant out of the pod.
-            for (var i = 1; i < 5; i++)
+            for (var i = 1; i <= 5; i++)
                 server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(i, 0), map.Tile.Tile);
 
             var relay = Machine("PirateQuantumServer", 0);
@@ -96,6 +104,7 @@ public sealed class BitrunningTest
             em.EventBus.RaiseLocalEvent(relay, ref online);
             console = Machine("PirateQuantumConsole", 1);
             forge = Machine("PirateByteforge", 2);
+            Machine("PirateByteforge", 5); // A remote forge cannot take over delivery during an outage.
             pod = Machine("PirateNetpod", 3);
             var config = em.GetComponent<PirateNetpodComponent>(pod);
             config.EnterDelay = config.ExitDelay = TimeSpan.Zero;
@@ -113,6 +122,8 @@ public sealed class BitrunningTest
             receiver.Powered = true;
             Assert.That(buckle.TryBuckle(user, user, pod), Is.True);
             avatar = em.GetComponent<PirateBitrunningSessionComponent>(user).Avatar;
+            Assert.That(server.System<InventorySystem>().TryGetSlotEntity(avatar, "belt", out var meter), Is.True);
+            Assert.That(em.HasComponent<PirateBitrunningHostMeterComponent>(meter!.Value), Is.True);
             Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
             virtualMap = em.GetComponent<TransformComponent>(avatar).MapUid!.Value;
             Assert.That(virtualMap, Is.Not.EqualTo(map.MapUid));
@@ -129,7 +140,7 @@ public sealed class BitrunningTest
                 });
                 Assert.That(gondola, Is.Not.Null);
                 avatar = gondola!.Value;
-                Assert.That(server.System<TagSystem>().HasTag(avatar, "DoorBumpOpener"), Is.True);
+                Assert.That(server.System<TagSystem>().HasTag(avatar, DoorBumpOpener), Is.True);
                 Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
                 Assert.That(minds.GetMind(user), Is.EqualTo(mind));
             }
@@ -146,6 +157,7 @@ public sealed class BitrunningTest
 
             if (disconnect == "reconnect")
             {
+                Assert.That(SafeExit(), Is.Null, "The runner must use the exit marker before winning.");
                 config.DisconnectFullHealthTime = config.DisconnectHealTime = TimeSpan.FromSeconds(0.1);
                 config.DisconnectStunTime = TimeSpan.FromSeconds(0.1);
                 var exit = em.AllEntityUids<PirateBitrunningExitMarkerComponent>().First();
@@ -226,6 +238,13 @@ public sealed class BitrunningTest
             }
             else if (disconnect == "delete")
                 em.DeleteEntity(avatar);
+            else if (disconnect == "reconnect")
+            {
+                var leave = SafeExit();
+                Assert.That(leave, Is.Not.Null);
+                leave!.Act!();
+                Assert.That(player.AttachedEntity, Is.EqualTo(user));
+            }
             else
             {
                 var exit = em.AllEntityUids<PirateBitrunningExitMarkerComponent>().First();

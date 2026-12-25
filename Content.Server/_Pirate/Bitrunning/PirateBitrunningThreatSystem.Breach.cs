@@ -20,6 +20,7 @@ public sealed partial class PirateBitrunningThreatSystem
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly MovementSpeedModifierSystem _speed = default!;
     [Dependency] private readonly MobThresholdSystem _thresholds = default!;
+    [Dependency] private readonly PirateBitrunningLinkSystem _links = default!;
 
     private TimeSpan _nextWarning;
 
@@ -68,7 +69,7 @@ public sealed partial class PirateBitrunningThreatSystem
         => actor.Glitch && InDomain(uid) && Controlled(uid, actor) && HasComp<ActorComponent>(uid) &&
            _mobState.IsAlive(uid) && actor.Goal is { } goal && OnGoal(uid, goal) &&
            actor.Forge is { } forge && HasComp<PirateByteforgeComponent>(forge) && OnStation(forge) &&
-           Jailbroken() && Active();
+           Jailbroken() && _server is { } server && _links.InRange(server, forge) && Active();
 
     private void UpdateBreach(EntityUid uid, PirateBitrunningThreatActorComponent actor)
     {
@@ -84,7 +85,7 @@ public sealed partial class PirateBitrunningThreatSystem
             return;
         }
 
-        if (!Jailbroken() || !HasComp<ActorComponent>(uid) || !_mobState.IsAlive(uid))
+        if (_server is not { } server || !Jailbroken() || !HasComp<ActorComponent>(uid) || !_mobState.IsAlive(uid))
             return;
 
         var pads = EntityQueryEnumerator<PirateBitrunningDeliveryPointComponent>();
@@ -93,19 +94,13 @@ public sealed partial class PirateBitrunningThreatSystem
             if (!OnGoal(uid, pad))
                 continue;
 
-            var forges = EntityQueryEnumerator<PirateByteforgeComponent>();
-            while (forges.MoveNext(out var forge, out _))
-            {
-                if (!OnStation(forge))
-                    continue;
-
-                actor.Goal = pad;
-                actor.Forge = forge;
-                if (CanBreach(uid, actor))
-                    StartBreach(uid, actor, forge);
-
+            if (_links.FindForge(server) is not { } forge)
                 return;
-            }
+
+            actor.Goal = pad;
+            actor.Forge = forge;
+            if (CanBreach(uid, actor))
+                StartBreach(uid, actor, forge);
 
             return;
         }

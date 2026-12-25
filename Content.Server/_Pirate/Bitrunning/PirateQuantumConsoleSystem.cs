@@ -23,9 +23,12 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly PirateBitrunningSystem _bitrunning = default!;
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly PirateBitrunningLinkSystem _links = default!;
 
     private const PirateQuantumConsoleUiKey Key = PirateQuantumConsoleUiKey.Key;
-    private readonly Dictionary<EntityUid, Entity<PirateQuantumServerComponent>> _servers = new();
+    private static readonly Vector2i[] Neighbours = [Vector2i.Up, Vector2i.Down, Vector2i.Left, Vector2i.Right];
+    private readonly Dictionary<(EntityUid Grid, Vector2i? Tile), Entity<PirateQuantumServerComponent>> _servers = new();
     private bool _healthChanged;
     private TimeSpan _nextHealthUpdate;
 
@@ -36,12 +39,12 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         SubscribeLocalEvent<PirateQuantumConsoleComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, MapInitEvent>(OnConsoleMapInit);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, ComponentShutdown>(OnConsoleShutdown);
-        SubscribeLocalEvent<PirateQuantumConsoleComponent, EntParentChangedMessage>(OnConsoleMoved);
+        SubscribeLocalEvent<PirateQuantumConsoleComponent, MoveEvent>(OnConsoleMoved);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, ActivatableUIOpenAttemptEvent>(OnUiOpenAttempt);
         SubscribeLocalEvent<PirateQuantumServerComponent, MapInitEvent>(OnServerMapInit);
         SubscribeLocalEvent<PirateQuantumServerComponent, ComponentShutdown>(OnServerShutdown);
         SubscribeLocalEvent<PirateQuantumServerComponent, PowerChangedEvent>(OnServerPowerChanged);
-        SubscribeLocalEvent<PirateQuantumServerComponent, EntParentChangedMessage>(OnServerMoved);
+        SubscribeLocalEvent<PirateQuantumServerComponent, MoveEvent>(OnServerMoved);
         SubscribeLocalEvent<PirateQuantumAvatarHealthChangedEvent>(OnAvatarDamaged);
         SubscribeLocalEvent<PirateQuantumConsoleUpdateEvent>(OnConsoleUpdateRequest);
         Subs.BuiEvents<PirateQuantumConsoleComponent>(Key, subs =>
@@ -83,9 +86,9 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
     private void OnConsoleShutdown(Entity<PirateQuantumConsoleComponent> ent, ref ComponentShutdown args)
         => StopDomain(ent);
 
-    private void OnConsoleMoved(Entity<PirateQuantumConsoleComponent> ent, ref EntParentChangedMessage args)
+    private void OnConsoleMoved(Entity<PirateQuantumConsoleComponent> ent, ref MoveEvent args)
     {
-        if (LifeStage(ent) != EntityLifeStage.MapInitialized)
+        if (LifeStage(ent) != EntityLifeStage.MapInitialized || !PirateBitrunningLinkSystem.ChangedTile(args))
             return;
 
         StopDomain(ent);
@@ -102,23 +105,27 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
     private void OnServerPowerChanged(Entity<PirateQuantumServerComponent> ent, ref PowerChangedEvent args)
         => UpdateAllConnections();
 
-    private void OnServerMoved(Entity<PirateQuantumServerComponent> ent, ref EntParentChangedMessage args)
+    private void OnServerMoved(Entity<PirateQuantumServerComponent> ent, ref MoveEvent args)
     {
-        if (LifeStage(ent) == EntityLifeStage.MapInitialized)
+        if (LifeStage(ent) == EntityLifeStage.MapInitialized && PirateBitrunningLinkSystem.ChangedTile(args))
             UpdateAllConnections();
     }
 
     private void UpdateAllConnections(EntityUid? shuttingDown = null)
     {
-        // Several consoles and monitors may share a grid. Resolve its servers once per topology change.
+        // Index the best server at each console position. Broadcast monitors can be anywhere on the same grid.
         _servers.Clear();
         var servers = AllEntityQuery<PirateQuantumServerComponent, TransformComponent>();
         while (servers.MoveNext(out var server, out var parts, out var xform))
         {
-            if (server != shuttingDown && xform.GridUid is { } grid && !TerminatingOrDeleted(server)
-                && this.IsPowered(server, EntityManager)
-                && (!_servers.TryGetValue(grid, out var other) || Rating(parts) > Rating(other.Comp)))
-                _servers[grid] = (server, parts);
+            if (server == shuttingDown || xform.GridUid is not { } grid || TerminatingOrDeleted(server) ||
+                EntityManager.IsQueuedForDeletion(server) || !this.IsPowered(server, EntityManager))
+                continue;
+
+            RegisterServer((grid, null), (server, parts));
+            var tile = _transform.GetGridOrMapTilePosition(server, xform);
+            foreach (var offset in Neighbours)
+                RegisterServer((grid, tile + offset), (server, parts));
         }
 
         var query = AllEntityQuery<PirateQuantumConsoleComponent>();
@@ -129,9 +136,17 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         }
     }
 
+    private void RegisterServer((EntityUid Grid, Vector2i? Tile) position, Entity<PirateQuantumServerComponent> server)
+    {
+        if (!_servers.TryGetValue(position, out var other) || Rating(server.Comp) > Rating(other.Comp))
+            _servers[position] = server;
+    }
+
     private void UpdateConnection(Entity<PirateQuantumConsoleComponent> ent, EntityUid? shuttingDown = null)
     {
-        EntityUid? selected = Transform(ent).GridUid is { } grid && _servers.TryGetValue(grid, out var server)
+        var xform = Transform(ent);
+        Vector2i? tile = ent.Comp.Monitor ? null : _transform.GetGridOrMapTilePosition(ent.Owner, xform);
+        EntityUid? selected = xform.GridUid is { } grid && _servers.TryGetValue((grid, tile), out var server)
             ? server.Owner : null;
         if (ent.Comp.Server == selected && ent.Comp.Connected == (selected != null))
             return;
@@ -141,7 +156,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         {
             if (ent.Comp.Server is { } current && current != shuttingDown && !TerminatingOrDeleted(current) &&
                 HasComp<PirateQuantumServerComponent>(current) &&
-                Transform(current).GridUid == Transform(ent).GridUid && this.IsPowered(current, EntityManager) &&
+                _links.Adjacent(current, ent.Owner) && this.IsPowered(current, EntityManager) &&
                 !EntityManager.IsQueuedForDeletion(current))
                 return;
             StopDomain(ent);
@@ -167,6 +182,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
 
     private void OnClosed(Entity<PirateQuantumConsoleComponent> ent, ref BoundUIClosedEvent args)
     {
+        _bitrunning.OnOperatorClosed(ent.Owner, args.Actor);
         if (!TerminatingOrDeleted(ent.Owner) && !_ui.IsUiOpen(ent.Owner, Key))
             _ui.SetUiState(ent.Owner, Key, null);
     }
@@ -273,7 +289,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
     private void OnStopDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleStopDomainMessage args)
     {
         if (!ent.Comp.Monitor && _bitrunning.ActiveConsole == ent.Owner && !_bitrunning.ShuttingDown && CanUse(ent, args.Actor))
-            _bitrunning.RequestShutdown();
+            _bitrunning.RequestShutdown(ent.Owner, args.Actor);
     }
 
     private void StopDomain(Entity<PirateQuantumConsoleComponent> ent)
@@ -381,7 +397,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
             state.Clients.Add(new PirateQuantumConsoleClientState(
                 monitor ? string.Empty : MetaData(owner).EntityName,
                 MetaData(avatar).EntityName,
-                Math.Clamp(100f - (damage?.TotalDamage.Float() ?? 0f), -100f, 100f),
+                _bitrunning.HealthPercent(avatar, damage) ?? 100f,
                 GetGroupDamage(damage, "Brute"),
                 GetGroupDamage(damage, "Burn"),
                 GetGroupDamage(damage, "Toxin"),

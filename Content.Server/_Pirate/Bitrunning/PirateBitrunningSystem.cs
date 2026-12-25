@@ -27,8 +27,11 @@ using Content.Shared.Flash;
 using Content.Shared.GameTicking;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
+using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Polymorph;
 using Content.Shared.Popups;
@@ -37,6 +40,7 @@ using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Shared.Tools;
 using Content.Shared.Tools.Systems;
+using Content.Shared.Verbs;
 using Robust.Server.Player;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -48,6 +52,9 @@ using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server._Pirate.Bitrunning;
+
+[RegisterComponent]
+public sealed partial class PirateBitrunningHostMeterComponent : Component;
 
 public sealed partial class PirateBitrunningSystem : EntitySystem
 {
@@ -78,7 +85,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     [Dependency] private readonly PirateBitrunnerDiskSystem _disks = default!;
     [Dependency] private readonly PolymorphSystem _polymorph = default!;
     [Dependency] private readonly MobThresholdSystem _threshold = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private readonly InventorySystem _inventory = default!;
 
     private static readonly ProtoId<ToolQualityPrototype> PryingQuality = "Prying";
     private static readonly ProtoId<DamageGroupPrototype>[] HealGroups = { "Brute", "Burn", "Toxin" };
@@ -101,6 +108,10 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PirateQuantumConsoleComponent, PirateBitrunningSupportEvent>(OnSupport);
+        SubscribeLocalEvent<PirateQuantumConsoleComponent, PirateQuantumShutdownDoAfterEvent>(OnShutdownDoAfter);
+        SubscribeLocalEvent<PirateBitrunningAvatarComponent, GetVerbsEvent<Verb>>(OnSafeExitVerbs);
+        SubscribeLocalEvent<PirateNetpodComponent, DamageChangedEvent>(OnPodDamage);
+        SubscribeLocalEvent<PirateBitrunningHostMeterComponent, UseInHandEvent>(OnHostCheck);
         SubscribeLocalEvent<PirateNetpodComponent, MapInitEvent>(OnNetpodMapInit);
         SubscribeLocalEvent<PirateNetpodComponent, ComponentShutdown>(OnNetpodShutdown);
         SubscribeLocalEvent<PirateNetpodComponent, StrapAttemptEvent>(OnStrapAttempt);
@@ -273,6 +284,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             _profiles.ApplyAppearance(user, avatar);
             _stationSpawning.EquipStartingGear(avatar, _domain.Gear);
             _profiles.ApplyWardrobe(user, avatar, _domain.Gear);
+            var meter = SpawnAttachedTo("PirateBitrunningHostMeter", spawn);
+            _inventory.TryEquip(avatar, meter, "belt", silent: true, force: true);
             _disks.LoadAvatarGear(user, avatar);
         }
 
@@ -453,6 +466,48 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         OpenPod(netpod);
     }
 
+    internal float? HealthPercent(EntityUid target, DamageableComponent? damage)
+    {
+        if (damage == null)
+            return null;
+
+        var maximum = TryComp<MobThresholdsComponent>(target, out var thresholds) &&
+                      _threshold.TryGetIncapThreshold(target, out var limit, thresholds) && limit.Value > 0
+            ? limit.Value.Float()
+            : 100f;
+        return Math.Clamp(100f * (1f - damage.TotalDamage.Float() / maximum), -100f, 100f);
+    }
+
+    private void OnHostCheck(Entity<PirateBitrunningHostMeterComponent> ent, ref UseInHandEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        args.Handled = true;
+        var user = args.User;
+        if (!TryComp<PirateBitrunningAvatarComponent>(user, out var avatar) ||
+            !TryComp<PirateBitrunningSessionComponent>(avatar.OwnerBody, out var session) ||
+            session.Ending || session.Avatar != user || !TryComp<DamageableComponent>(avatar.OwnerBody, out var body) ||
+            HealthPercent(avatar.OwnerBody, body) is not { } health)
+        {
+            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-host-lost"), user, user);
+            return;
+        }
+
+        var percent = (int) MathF.Round(health);
+        _popup.PopupEntity(Loc.GetString("pirate-bitrunner-host-health", ("health", percent)), user, user);
+    }
+
+    private void OnPodDamage(Entity<PirateNetpodComponent> ent, ref DamageChangedEvent args)
+    {
+        if (!args.DamageIncreased || args.DamageDelta == null || args.Damageable.TotalDamage < 150 ||
+            args.Damageable.TotalDamage - args.DamageDelta.GetTotal() >= 150 || ent.Comp.Occupant is not { } body ||
+            !TryComp<PirateBitrunningSessionComponent>(body, out var session) || session.Netpod != ent.Owner)
+            return;
+
+        NotifyAvatar(session.Avatar, "pirate-bitrunner-netpod-damaged");
+    }
+
     private void OnAvatarDamage(Entity<PirateBitrunningAvatarComponent> ent, ref DamageChangedEvent args)
     {
         RaiseLocalEvent(new PirateQuantumAvatarHealthChangedEvent());
@@ -480,6 +535,9 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             return;
         }
 
+        // The connection transmits pain, but a virtual hit cannot open a physical wound.
+        foreach (var type in injury.DamageDict.Keys)
+            injury.WoundSeverityMultipliers[type] = FixedPoint2.Zero;
         _damageable.TryChangeDamage(body, injury, ignoreResistances: true, ignoreGlobalModifiers: true);
     }
 
@@ -560,7 +618,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (TryComp<MindComponent>(session.Mind, out var mind) && mind.VisitingEntity == session.Avatar)
             _mind.UnVisit(session.Mind, mind);
 
-        if (standby && _shutdownAt == null && IsAvailable(session.Avatar) && _mobState.IsAlive(session.Avatar) &&
+        if (standby && !_completed && !ShuttingDown && IsAvailable(session.Avatar) && _mobState.IsAlive(session.Avatar) &&
             Transform(session.Avatar).GridUid == _grid && !HasComp<PolymorphedEntityComponent>(session.Avatar))
         {
             RemComp<PirateBitrunningAvatarComponent>(session.Avatar);
@@ -658,16 +716,11 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (!TryComp<DamageableComponent>(occupant, out var damage) || damage.TotalDamage <= FixedPoint2.Zero)
             return;
 
-        var heal = new DamageSpecifier();
         foreach (var groupId in HealGroups)
         {
-            var group = _proto.Index(groupId);
-            var amount = -(perSecond / group.DamageTypes.Count);
-            foreach (var type in group.DamageTypes)
-                heal.DamageDict[type] = FixedPoint2.New(amount);
+            if (damage.DamagePerGroup.TryGetValue(groupId, out var total) && total > 0)
+                _damageable.HealEvenly((occupant, damage), -FixedPoint2.New(perSecond), groupId);
         }
-
-        _damageable.TryChangeDamage(occupant, heal, ignoreResistances: true, interruptsDoAfters: false);
     }
 
     private void ApplyStaticVision(EntityUid uid, TimeSpan duration)
