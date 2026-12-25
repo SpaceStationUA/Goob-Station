@@ -5,4 +5,4 @@
         [hit] Влучання
        *[other] Невідомо
     }
-damage-popup-component-switched = Встановлено цільовий тип
+damage-popup-component-switched = Встановлено цільовий тип: { -damage-popup-component-type(setting: $setting) }
