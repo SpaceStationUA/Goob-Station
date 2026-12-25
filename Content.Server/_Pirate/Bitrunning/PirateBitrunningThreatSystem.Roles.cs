@@ -159,6 +159,10 @@ public sealed partial class PirateBitrunningThreatSystem
         => TryComp<MindComponent>(actor.TemporaryMind, out var mind) && mind.UserId == actor.User &&
            mind.OwnedEntity == uid && !mind.IsVisitingEntity;
 
+    internal bool IsActiveHelper(EntityUid uid)
+        => _actors.Contains(uid) && TryComp<PirateBitrunningThreatActorComponent>(uid, out var actor) &&
+           actor.Role == PirateBitrunningThreatRole.Helper && Controlled(uid, actor);
+
     private void ReturnPlayer(EntityUid uid)
     {
         if (!_actors.Remove(uid) || !TryComp<PirateBitrunningThreatActorComponent>(uid, out var actor))

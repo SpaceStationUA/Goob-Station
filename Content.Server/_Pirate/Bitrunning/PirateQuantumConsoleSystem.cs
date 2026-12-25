@@ -36,6 +36,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
     {
         base.Initialize();
         InitializeUpgrades();
+        InitializeCameras();
         SubscribeLocalEvent<PirateQuantumConsoleComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, MapInitEvent>(OnConsoleMapInit);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, ComponentShutdown>(OnConsoleShutdown);
@@ -56,6 +57,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
             subs.Event<PirateQuantumConsoleRandomizeMessage>(OnRandomizeDomain);
             subs.Event<PirateQuantumConsoleBroadcastMessage>(OnToggleBroadcast);
             subs.Event<PirateQuantumConsoleRefreshMessage>(OnRefresh);
+            subs.Event<PirateQuantumWatchMessage>(OnWatch);
         });
     }
 
@@ -84,7 +86,10 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         => UpdateConnection(ent);
 
     private void OnConsoleShutdown(Entity<PirateQuantumConsoleComponent> ent, ref ComponentShutdown args)
-        => StopDomain(ent);
+    {
+        StopDomain(ent);
+        StopMonitor(ent.Owner);
+    }
 
     private void OnConsoleMoved(Entity<PirateQuantumConsoleComponent> ent, ref MoveEvent args)
     {
@@ -185,6 +190,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
 
     private void OnClosed(Entity<PirateQuantumConsoleComponent> ent, ref BoundUIClosedEvent args)
     {
+        StopWatching(args.Actor, ent.Owner);
         _bitrunning.OnOperatorClosed(ent.Owner, args.Actor);
         if (!TerminatingOrDeleted(ent.Owner) && !_ui.IsUiOpen(ent.Owner, Key))
             _ui.SetUiState(ent.Owner, Key, null);
@@ -314,6 +320,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
 
     public override void Update(float frameTime)
     {
+        UpdateCameras();
         if (!_healthChanged || _timing.CurTime < _nextHealthUpdate)
             return;
 
@@ -325,7 +332,10 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
 
     private void UpdateAllConsoles(bool healthOnly = false)
     {
+        if (!healthOnly)
+            UpdateCameras();
         PirateQuantumConsoleState? broadcast = null;
+        PirateQuantumRosterMessage? roster = null;
         var query = EntityQueryEnumerator<PirateQuantumConsoleComponent, ActiveUserInterfaceComponent>();
         while (query.MoveNext(out var uid, out var comp, out _))
         {
@@ -334,11 +344,13 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
 
             if (comp.Monitor && TryGetBroadcast(uid, out var source))
             {
-                broadcast ??= BuildState(source, true);
-                _ui.SetUiState(uid, Key, broadcast);
+                roster ??= BuildRoster(source.Owner, true);
+                if (!healthOnly)
+                    _ui.SetUiState(uid, Key, broadcast ??= BuildState(source, true));
+                _ui.ServerSendUiMessage(uid, Key, roster);
             }
             else if (!healthOnly || _bitrunning.ActiveConsole == uid)
-                UpdateConsole((uid, comp));
+                UpdateConsole((uid, comp), healthOnly);
         }
     }
 
@@ -353,10 +365,21 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         return true;
     }
 
-    private void UpdateConsole(Entity<PirateQuantumConsoleComponent> ent)
+    private void UpdateConsole(Entity<PirateQuantumConsoleComponent> ent, bool healthOnly = false)
     {
         var source = ent.Comp.Monitor && TryGetBroadcast(ent.Owner, out var host) ? host : ent;
-        _ui.SetUiState(ent.Owner, Key, BuildState(source, ent.Comp.Monitor));
+        if (!healthOnly)
+            _ui.SetUiState(ent.Owner, Key, BuildState(source, ent.Comp.Monitor));
+
+        if (source.Owner != _bitrunning.ActiveConsole)
+            return;
+
+        var roster = BuildRoster(source.Owner, ent.Comp.Monitor);
+        foreach (var viewer in _ui.GetActors(ent.Owner, Key))
+        {
+            if (ent.Comp.Monitor || _access.IsAllowed(viewer, ent.Owner))
+                _ui.ServerSendUiMessage(ent.Owner, Key, roster, viewer);
+        }
     }
 
     private PirateQuantumConsoleState BuildState(Entity<PirateQuantumConsoleComponent> source, bool monitor)
@@ -389,25 +412,47 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         state.ShuttingDown = _bitrunning.ShuttingDown;
         state.RemainingAvatars = _bitrunning.RemainingAvatars;
 
+        return state;
+    }
+
+    private PirateQuantumRosterMessage BuildRoster(EntityUid console, bool monitor)
+    {
+        var roster = new PirateQuantumRosterMessage();
         var clients = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
         while (clients.MoveNext(out var owner, out var session))
         {
             var avatar = session.Avatar;
-            if (session.Ending || session.Console != source.Owner || TerminatingOrDeleted(avatar))
+            if (session.Ending || session.Console != console || TerminatingOrDeleted(avatar))
                 continue;
 
+            AddClient(avatar, monitor ? string.Empty : MetaData(owner).EntityName);
+        }
+
+        if (monitor)
+        {
+            var actors = EntityQueryEnumerator<PirateBitrunningThreatActorComponent>();
+            while (actors.MoveNext(out var helper, out var role))
+            {
+                if (role.Role == PirateBitrunningThreatRole.Helper && _bitrunning.IsActiveHelper(helper))
+                    AddClient(helper, string.Empty);
+            }
+        }
+
+        return roster;
+
+        void AddClient(EntityUid avatar, string pilot)
+        {
             TryComp<DamageableComponent>(avatar, out var damage);
-            state.Clients.Add(new PirateQuantumConsoleClientState(
-                monitor ? string.Empty : MetaData(owner).EntityName,
+            roster.Clients.Add(new PirateQuantumConsoleClientState(
+                pilot,
                 MetaData(avatar).EntityName,
                 _bitrunning.HealthPercent(avatar, damage) ?? 100f,
                 GetGroupDamage(damage, "Brute"),
                 GetGroupDamage(damage, "Burn"),
                 GetGroupDamage(damage, "Toxin"),
-                GetGroupDamage(damage, "Airloss")));
+                GetGroupDamage(damage, "Airloss"),
+                monitor && _bitrunning.CanBroadcastAvatar(avatar) ? GetNetEntity(avatar) : null));
         }
-
-        return state;
     }
 
     private static float GetGroupDamage(DamageableComponent? damage, string group)

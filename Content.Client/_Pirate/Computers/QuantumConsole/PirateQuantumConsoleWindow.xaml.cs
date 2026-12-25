@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._Pirate.Lobby.UI.Loadouts;
+using Content.Client.Eye;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Pirate.Bitrunning;
@@ -12,6 +13,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.IoC;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.Computers.QuantumConsole;
 
@@ -23,6 +25,11 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
     public event Action? OnRandomize;
     public event Action? OnRefresh;
     public event Action<bool>? OnToggleBroadcast;
+    public event Action<NetEntity?>? OnWatch;
+
+    [Dependency] private readonly IEntityManager _entities = default!;
+    private NetEntity? _camera;
+    private EntityUid? _activeEye;
 
     private static readonly Color Bg = Color.FromHex("#15161A");
     private static readonly Color PanelBg = Color.FromHex("#1D1F24");
@@ -72,6 +79,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
     private readonly ConsoleButton _stopButton;
 
     private PirateQuantumConsoleState? _state;
+    private List<PirateQuantumConsoleClientState> _clients = new();
     private int _selectedTab;
     private string? _expandedDomainId;
     private bool _expandFirstPending = true;
@@ -82,6 +90,8 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
     {
         IoCManager.InjectDependencies(this);
         RobustXamlLoader.Load(this);
+        CameraView.ViewportSize = new Vector2i(384, 256);
+        StopCamera.OnPressed += _ => OnWatch?.Invoke(null);
 
         var cache = IoCManager.Resolve<IResourceCache>();
         _titleFont = cache.NotoStack(variation: "Bold", size: 19);
@@ -225,9 +235,21 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             }
         }
 
-        if (previous == null || !previous.Clients.SequenceEqual(state.Clients))
+        if (state.ActiveDomain == null)
+            _clients.Clear();
+        if (previous == null || state.ActiveDomain == null)
             RebuildClients();
 
+        UpdateStatus();
+    }
+
+    public void UpdateRoster(PirateQuantumRosterMessage roster)
+    {
+        if (_clients.SequenceEqual(roster.Clients))
+            return;
+
+        _clients = roster.Clients;
+        RebuildClients();
         UpdateStatus();
     }
 
@@ -544,13 +566,53 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         return metric;
     }
 
+    protected override void ExitedTree()
+    {
+        SetCamera(null, string.Empty);
+        base.ExitedTree();
+    }
+
+    public void SetCamera(NetEntity? camera, string avatar)
+    {
+        if (_activeEye is { } eye)
+            _entities.System<EyeLerpingSystem>().RemoveEye(eye);
+
+        _activeEye = null;
+        _camera = camera;
+        CameraView.Eye = null;
+        CameraView.Visible = false;
+        ConnectingCamera.Visible = true;
+        CameraPanel.Visible = camera != null;
+        if (camera == null)
+            return;
+
+        CameraTitle.Text = Loc.GetString("pirate-quantum-camera-title", ("avatar", avatar));
+        if (Height < 580)
+            SetSize = new Vector2(Math.Max(Width, 680), 620);
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        // The private BUI reply can arrive before the remote eye's first PVS update.
+        if (_camera is not { } camera || _activeEye != null ||
+            !_entities.TryGetEntity(camera, out var uid) || !_entities.TryGetComponent<EyeComponent>(uid, out var eye))
+            return;
+
+        _entities.System<EyeLerpingSystem>().AddEye(uid.Value, eye);
+        _activeEye = uid;
+        CameraView.Eye = eye.Eye;
+        CameraView.Visible = true;
+        ConnectingCamera.Visible = false;
+    }
+
     private void RebuildClients()
     {
         ClientsList.RemoveAllChildren();
         if (_state == null)
             return;
 
-        if (_state.Clients.Count == 0)
+        if (_clients.Count == 0)
         {
             ClientsList.AddChild(new Label
             {
@@ -561,7 +623,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             return;
         }
 
-        foreach (var client in _state.Clients)
+        foreach (var client in _clients)
             ClientsList.AddChild(BuildClientRow(client));
     }
 
@@ -653,6 +715,13 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             VerticalAlignment = Control.VAlignment.Center,
         });
 
+        if (client.CameraTarget is { } target)
+        {
+            row.AddChild(new ConsoleButton(
+                Loc.GetString("pirate-quantum-camera-watch"), null, BtnNormal, Color.White,
+                () => OnWatch?.Invoke(target), BtnDisabled, BtnHover, TextDisabled, _smallFont));
+        }
+
         panel.AddChild(row);
         return panel;
     }
@@ -685,8 +754,8 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
 
         ActiveLabel.Text = status;
         OccupantsLabel.Text = _state.ActiveDomain != null && !_state.Completed && !_state.ShuttingDown
-            ? Loc.GetString("pirate-quantum-console-attempts", ("count", _state.Clients.Count), ("remaining", _state.RemainingAvatars))
-            : Loc.GetString("pirate-quantum-console-client-count", ("count", _state.Clients.Count));
+            ? Loc.GetString("pirate-quantum-console-attempts", ("count", _clients.Count), ("remaining", _state.RemainingAvatars))
+            : Loc.GetString("pirate-quantum-console-client-count", ("count", _clients.Count));
         _stopButton.SetDisabled(_state.ActiveDomain == null || _state.ShuttingDown || _state.Completed);
     }
 

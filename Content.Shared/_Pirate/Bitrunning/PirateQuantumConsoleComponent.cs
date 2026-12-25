@@ -81,7 +81,20 @@ public sealed record PirateQuantumConsoleDomainState(
 
 [Serializable, NetSerializable]
 public sealed record PirateQuantumConsoleClientState(string Pilot, string Avatar, float Health,
-    float Brute, float Burn, float Toxin, float Oxy);
+    float Brute, float Burn, float Toxin, float Oxy, NetEntity? CameraTarget);
+
+[Serializable, NetSerializable]
+public sealed class PirateQuantumWatchMessage(NetEntity? avatar) : BoundUserInterfaceMessage
+{
+    public readonly NetEntity? Avatar = avatar;
+}
+
+[Serializable, NetSerializable]
+public sealed class PirateQuantumCameraMessage(NetEntity? camera, string avatar = "") : BoundUserInterfaceMessage
+{
+    public readonly NetEntity? Camera = camera;
+    public readonly string Avatar = avatar;
+}
 
 [Serializable, NetSerializable]
 public sealed class PirateQuantumConsoleState : BoundUserInterfaceState
@@ -97,7 +110,13 @@ public sealed class PirateQuantumConsoleState : BoundUserInterfaceState
     public int RemainingAvatars;
     public int Scanner = 1;
     public Dictionary<string, string> Grades = new();
-    public List<PirateQuantumConsoleClientState> Clients = new();
+}
+
+// UI states are replicated to nearby clients. Only actual viewers receive the roster.
+[Serializable, NetSerializable]
+public sealed class PirateQuantumRosterMessage : BoundUserInterfaceMessage
+{
+    public readonly List<PirateQuantumConsoleClientState> Clients = new();
 }
 
 [Serializable, NetSerializable]

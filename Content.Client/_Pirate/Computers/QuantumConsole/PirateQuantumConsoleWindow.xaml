@@ -1,6 +1,7 @@
 <controls:FancyWindow xmlns="https://spacestation14.io"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+    xmlns:viewport="clr-namespace:Content.Client.Viewport"
     x:Class="Content.Client._Pirate.Computers.QuantumConsole.PirateQuantumConsoleWindow"
     Title="{Loc 'pirate-quantum-console-title'}"
     MinSize="740 620"
@@ -32,6 +33,16 @@
                     <BoxContainer Name="DomainList" Orientation="Vertical" SeparationOverride="4" HorizontalExpand="True" Margin="0 0 4 0" />
                 </ScrollContainer>
             </PanelContainer>
+            <BoxContainer Name="CameraPanel" Orientation="Vertical" Visible="False" SeparationOverride="4" MouseFilter="Stop">
+                <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                    <Label Name="CameraTitle" HorizontalExpand="True" ClipText="True" VerticalAlignment="Center" />
+                    <Button Name="StopCamera" Text="{Loc 'pirate-quantum-camera-stop'}" />
+                </BoxContainer>
+                <PanelContainer HorizontalAlignment="Center" SetSize="384 256">
+                    <Label Name="ConnectingCamera" Text="{Loc 'pirate-quantum-camera-connecting'}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <viewport:ScalingViewport Name="CameraView" Visible="False" MouseFilter="Ignore" />
+                </PanelContainer>
+            </BoxContainer>
             <PanelContainer Name="ClientsPanel">
                 <BoxContainer Orientation="Vertical" SeparationOverride="6">
                     <BoxContainer Orientation="Horizontal" SeparationOverride="8">
