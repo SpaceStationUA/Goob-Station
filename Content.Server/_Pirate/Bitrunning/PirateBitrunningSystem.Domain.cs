@@ -87,7 +87,8 @@ public sealed partial class PirateBitrunningSystem
         light.AmbientLightColor = Color.FromSrgb(Color.FromHex("#92A6B8"));
         Dirty(map.Value.Owner, light);
 
-        if (!_objectives.InitializeDomain(domain.Id, grid.Value.Owner, _crates[0]))
+        if (domain.Id == "psyker_shuffle" && !ShuffleCache(_crates[0]) ||
+            !_objectives.InitializeDomain(domain.Id, grid.Value.Owner, _crates[0]))
         {
             ClearMap();
             return false;

@@ -172,9 +172,23 @@
     needsPower: false
 
 - type: entity
+  parent: PirateLootCrateEncryptedTier5
+  id: PirateBitrunningShuffleCache
+  name: unidentified crate
+  description: This feels like the crate we're looking for!
+  components:
+  - type: Icon
+    sprite: Structures/Storage/Crates/secure.rsi
+    state: icon
+  - type: Sprite
+    sprite: Structures/Storage/Crates/secure.rsi
+    layers:
+    - state: icon
+
+- type: entity
   parent: MobMimic
   id: PirateBitrunningMimic
-  name: secure crate
+  name: unidentified crate
   description: A secure storage crate.
   components:
   - type: Icon

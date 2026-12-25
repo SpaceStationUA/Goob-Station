@@ -8,11 +8,40 @@ namespace Content.Server._Pirate.Bitrunning;
 [RegisterComponent]
 public sealed partial class PirateBitrunningCuriosityComponent : Component;
 
+[RegisterComponent]
+public sealed partial class PirateBitrunningShuffleCrateComponent : Component;
+
 public sealed partial class PirateBitrunningSystem
 {
     [Dependency] private readonly IRobustRandom _random = default!;
     private readonly List<EntityUid> _curiosities = new();
     private readonly List<EntProtoId> _secondaryLoot = new();
+
+    // Nova's crate_replacer only swaps with warehouse crates. Leave the safehouse and mimics in place.
+    private bool ShuffleCache(EntityUid cache)
+    {
+        var name = Loc.GetString("pirate-bitrunning-unidentified-crate");
+        var count = 0;
+        EntityUid? chosen = null;
+        var crates = EntityQueryEnumerator<PirateBitrunningShuffleCrateComponent, TransformComponent>();
+        while (crates.MoveNext(out var uid, out _, out var transform))
+        {
+            if (transform.GridUid != _grid)
+                continue;
+
+            _metaData.SetEntityName(uid, name);
+            if (_random.Next(++count) == 0)
+                chosen = uid;
+        }
+
+        if (chosen is not { } other)
+            return false;
+
+        var original = Transform(cache).Coordinates;
+        _transform.SetCoordinates(cache, Transform(other).Coordinates);
+        _transform.SetCoordinates(other, original);
+        return true;
+    }
 
     private void SetCuriosityRewards(string domain)
     {
