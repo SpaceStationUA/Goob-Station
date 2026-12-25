@@ -48,6 +48,13 @@ namespace Content.Benchmarks
                 return;
             }
 
+            if (args.Length > 0 && args[0] == "--quick-atmos")
+            {
+                var map = args.Length > 1 ? args[1] : "box";
+                AtmosQuickBench.RunAsync(map).GetAwaiter().GetResult();
+                return;
+            }
+
 #if DEBUG
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine("\nWARNING: YOU ARE RUNNING A DEBUG BUILD, USE A RELEASE BUILD FOR AN ACCURATE BENCHMARK");

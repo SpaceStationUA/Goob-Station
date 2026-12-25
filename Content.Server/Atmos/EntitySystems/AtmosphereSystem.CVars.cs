@@ -74,6 +74,8 @@ namespace Content.Server.Atmos.EntitySystems
             Subs.CVar(_cfg, CCVars.DeltaPressureParallelToProcessPerIteration, value => DeltaPressureParallelProcessPerIteration = value, true);
             Subs.CVar(_cfg, CCVars.DeltaPressureParallelBatchSize, value => DeltaPressureParallelBatchSize = value, true);
             Subs.CVar(_cfg, GoobCVars.AtmosHumanoidThrowMultiplier, value => HumanoidThrowMultiplier = value, true);
+            Subs.CVar(_cfg, AtmosNativeCVars.AtmosNative, OnAtmosNativeModeChanged, true);
+            Subs.CVar(_cfg, AtmosNativeCVars.AtmosNativeLib, OnAtmosNativeLibChanged, true);
         }
     }
 }

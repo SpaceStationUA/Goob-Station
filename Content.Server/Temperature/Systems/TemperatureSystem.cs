@@ -4,7 +4,9 @@ using System.Linq;
 using Content.Goobstation.Common.Temperature.Components;
 using Content.Server._Goobstation.Wizard.Systems;
 using Content.Server.Administration.Logs;
+using Content.Server.Atmos;
 using Content.Server.Atmos.EntitySystems;
+using Robust.Shared.Configuration;
 using Content.Server.Temperature.Components;
 using Content.Shared._DV.CosmicCult.Components; // DeltaV
 using Content.Shared._Goobstation.Wizard.Spellblade;
@@ -27,6 +29,9 @@ namespace Content.Server.Temperature.Systems;
 public sealed partial class TemperatureSystem : SharedTemperatureSystem
 {
     [Dependency] private readonly AtmosphereSystem _atmosphere = default!;
+    [Dependency] private readonly IConfigurationManager _cfg = default!;
+
+    private bool _fastAtmos;
 
     private EntityQuery<TemperatureImmunityComponent> _immuneQuery; // DeltaV
 
@@ -50,6 +55,7 @@ public sealed partial class TemperatureSystem : SharedTemperatureSystem
         SubscribeLocalEvent<TemperatureComponent, GetCurrentTemperatureEvent>(OnGetCurrentTemperature); // Goob edit
 
         _immuneQuery = GetEntityQuery<TemperatureImmunityComponent>(); // DeltaV
+        Subs.CVar(_cfg, AtmosNativeCVars.AtmosNative, val => _fastAtmos = val != 0, true);
 
         InitializeDamage();
     }
@@ -123,7 +129,7 @@ public sealed partial class TemperatureSystem : SharedTemperatureSystem
         if (!TemperatureQuery.Resolve(uid, ref temperature, false))
             return;
 
-        if (!ignoreHeatResistance)
+        if (!ignoreHeatResistance && !(_fastAtmos && heatAmount == 0f))
         {
             var ev = new ModifyChangedTemperatureEvent(heatAmount, uid); // Goobstation
             RaiseLocalEvent(uid, ev);
@@ -147,13 +153,27 @@ public sealed partial class TemperatureSystem : SharedTemperatureSystem
 
         float delta = newTemp - lastTemp;
 
-        var attemptEv = new TemperatureChangeAttemptEvent(newTemp, lastTemp, delta);
-        RaiseLocalEvent(uid, attemptEv);
-        if (attemptEv.Cancelled)
-            return;
+        if (!(_fastAtmos && delta == 0f))
+        {
+            var attemptEv = new TemperatureChangeAttemptEvent(newTemp, lastTemp, delta);
+            RaiseLocalEvent(uid, attemptEv);
+            if (attemptEv.Cancelled)
+                return;
+        }
 
         temperature.CurrentTemperature = newTemp;
         // Goobstation end
+
+        if (_fastAtmos && delta == 0f)
+        {
+            if (!_tempDamageQuery.TryComp(uid, out var td)
+                || (!td.TakingDamage
+                    && newTemp > (td.ParentColdDamageThreshold ?? td.ColdDamageThreshold)
+                    && newTemp < (td.ParentHeatDamageThreshold ?? td.HeatDamageThreshold)))
+            {
+                return;
+            }
+        }
 
         RaiseLocalEvent(uid, new OnTemperatureChangeEvent(temperature.CurrentTemperature, lastTemp, delta), broadcast: true);
     }
@@ -164,6 +184,12 @@ public sealed partial class TemperatureSystem : SharedTemperatureSystem
 
         if (transform.MapUid == null)
             return;
+
+        if (_fastAtmos && args.GasMixture.Temperature == temperature.CurrentTemperature)
+        {
+            ChangeHeat(uid, 0f, temperature: temperature);
+            return;
+        }
 
         var temperatureDelta = args.GasMixture.Temperature - temperature.CurrentTemperature;
         var airHeatCapacity = _atmosphere.GetHeatCapacity(args.GasMixture, false);

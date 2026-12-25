@@ -67,6 +67,7 @@ public sealed partial class AtmosphereSystem
         // one central place instead of manually removing it everywhere.
         if (!tile.Hotspot.Valid)
         {
+            tile.BurntDecalCount = 0;
             gridAtmosphere.HotspotTiles.Remove(tile);
             return;
         }
@@ -93,6 +94,7 @@ public sealed partial class AtmosphereSystem
             tile.Air.GetMoles(Gas.Plasma) < 0.5f && tile.Air.GetMoles(Gas.Tritium) < 0.5f)
         {
             tile.Hotspot = new Hotspot();
+            tile.BurntDecalCount = 0;
             InvalidateVisuals(ent, tile);
             return;
         }
@@ -108,30 +110,39 @@ public sealed partial class AtmosphereSystem
             var gridUid = ent.Owner;
             var tilePos = tile.GridIndices;
 
-            // Get the existing decals on the tile
-            var tileDecals = _decalSystem.GetDecalsInRange(gridUid, tilePos);
-
-            // Count the burnt decals on the tile
-            var tileBurntDecals = 0;
-
-            foreach (var set in tileDecals)
+            // Get the existing decals on the tile (skip once fast path cached 4 burnt decals).
+            if (!FastAtmos || tile.BurntDecalCount < 4)
             {
-                if (Array.IndexOf(_burntDecals, set.Decal.Id) == -1)
-                    continue;
+                var tileDecals = _decalSystem.GetDecalsInRange(gridUid, tilePos);
 
-                tileBurntDecals++;
+                // Count the burnt decals on the tile
+                var tileBurntDecals = 0;
 
-                if (tileBurntDecals > 4)
-                    break;
-            }
+                foreach (var set in tileDecals)
+                {
+                    if (Array.IndexOf(_burntDecals, set.Decal.Id) == -1)
+                        continue;
 
-            // Add a random burned decal to the tile only if there are less than 4 of them
-            if (tileBurntDecals < 4)
-            {
-                _decalSystem.TryAddDecal(_burntDecals[_random.Next(_burntDecals.Length)],
-                    new EntityCoordinates(gridUid, tilePos),
-                    out _,
-                    cleanable: true);
+                    tileBurntDecals++;
+
+                    if (tileBurntDecals > 4)
+                        break;
+                }
+
+                // Add a random burned decal to the tile only if there are less than 4 of them
+                if (tileBurntDecals < 4)
+                {
+                    _decalSystem.TryAddDecal(_burntDecals[_random.Next(_burntDecals.Length)],
+                        new EntityCoordinates(gridUid, tilePos),
+                        out _,
+                        cleanable: true);
+                    if (FastAtmos)
+                        tile.BurntDecalCount = (byte)Math.Min(tileBurntDecals + 1, 4);
+                }
+                else if (FastAtmos)
+                {
+                    tile.BurntDecalCount = 4;
+                }
             }
 
             if (tile.Air.Temperature > Atmospherics.FireMinimumTemperatureToSpread)
@@ -270,7 +281,16 @@ public sealed partial class AtmosphereSystem
         // Otherwise, pull out a fraction of the tile's air (the current hotspot volume) to perform reactions on.
         else
         {
-            var affected = tile.Air.RemoveVolume(tile.Hotspot.Volume);
+            GasMixture affected;
+            if (FastAtmos)
+            {
+                affected = GetHotspotScratch(tile.Air.Volume, tile.Hotspot.Temperature);
+                ExtractVolumeToScratch(tile.Air, tile.Hotspot.Volume, affected);
+            }
+            else
+            {
+                affected = tile.Air.RemoveVolume(tile.Hotspot.Volume);
+            }
             affected.Temperature = tile.Hotspot.Temperature;
             React(affected, tile);
             tile.Hotspot.Temperature = affected.Temperature;

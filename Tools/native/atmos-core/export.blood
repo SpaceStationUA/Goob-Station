@@ -1,0 +1,28 @@
+namespace atmos_core
+
+/// C ABI: evaluates DeltaPressure candidates across a flat array of wall/window entries.
+/// Returns 0 on success, -1 on invalid arguments/bounds (with zero mutations on error).
+@export("atmos_core_delta_pressure")
+pub fn delta_pressure_abi(args_ptr: u64) -> i32 {
+    provide { std.Unsafe } {
+        delta_pressure_impl(args_ptr)
+    }
+}
+
+/// C ABI: processes a packed batch of LINDA active tiles and emits reaction/group/modification outputs.
+/// Returns 0 on success, -1 on invalid arguments/bounds (with zero mutations on error).
+@export("atmos_core_linda_step")
+pub fn linda_step_abi(args_ptr: u64) -> i32 {
+    provide { std.Unsafe } {
+        linda_step_impl(args_ptr)
+    }
+}
+
+/// C ABI: runs Monstermos EqualizePressureInZone on a flat zone of up to 200 tiles.
+/// Returns 0 on success, -1 on invalid arguments/bounds (with zero mutations on error).
+@export("atmos_core_equalize_zone")
+pub fn equalize_zone_abi(args_ptr: u64) -> i32 {
+    provide { std.Unsafe } {
+        equalize_zone_impl(args_ptr)
+    }
+}

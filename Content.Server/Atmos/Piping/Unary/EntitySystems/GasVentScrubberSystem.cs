@@ -69,18 +69,31 @@ namespace Content.Server.Atmos.Piping.Unary.EntitySystems
                 return;
 
             var position = _transformSystem.GetGridTilePositionOrDefault(uid);
-            var environment = _atmosphereSystem.GetTileMixture(grid, args.Map, position, true);
+            var fast = _atmosphereSystem.FastAtmos;
+            var environment = _atmosphereSystem.GetTileMixture(grid, args.Map, position, !fast);
 
-            Scrub(timeDelta, scrubber, environment, outlet);
+            if (fast)
+            {
+                ScrubInternal(timeDelta, scrubber.TransferRate * _atmosphereSystem.PumpSpeedup(), scrubber.PumpDirection, scrubber.FilterGases, environment, outlet.Air, out var moved);
+                if (moved)
+                    _atmosphereSystem.ExciteTile(grid, position);
+            }
+            else
+            {
+                Scrub(timeDelta, scrubber, environment, outlet);
+            }
 
             if (!scrubber.WideNet)
                 return;
 
             // Scrub adjacent tiles too.
-            var enumerator = _atmosphereSystem.GetAdjacentTileMixtures(grid, position, false, true);
+            var enumerator = _atmosphereSystem.GetAdjacentTileMixtures(grid, position, false, !fast);
             while (enumerator.MoveNext(out var adjacent))
             {
-                Scrub(timeDelta, scrubber, adjacent, outlet);
+                if (fast)
+                    ScrubInternal(timeDelta, scrubber.TransferRate * _atmosphereSystem.PumpSpeedup(), scrubber.PumpDirection, scrubber.FilterGases, adjacent, outlet.Air, out _);
+                else
+                    Scrub(timeDelta, scrubber, adjacent, outlet);
             }
         }
 
@@ -95,11 +108,30 @@ namespace Content.Server.Atmos.Piping.Unary.EntitySystems
             Scrub(timeDelta, scrubber.TransferRate*_atmosphereSystem.PumpSpeedup(), scrubber.PumpDirection, scrubber.FilterGases, tile, outlet.Air);
         }
 
+        private bool ScrubInternal(float timeDelta, float transferRate, ScrubberPumpDirection mode, HashSet<Gas> filterGases, GasMixture? tile, GasMixture destination, out bool moved)
+        {
+            moved = false;
+            if (tile == null || destination.Pressure >= 50 * Atmospherics.OneAtmosphere)
+                return false;
+
+            var ratio = MathF.Min(1f, timeDelta * transferRate / tile.Volume);
+            return _atmosphereSystem.ScrubDirectWithMoved(
+                tile,
+                destination,
+                ratio,
+                filterGases,
+                mode == ScrubberPumpDirection.Siphoning,
+                out moved);
+        }
+
         /// <summary>
         /// True if we were able to scrub, false if we were not.
         /// </summary>
         public bool Scrub(float timeDelta, float transferRate, ScrubberPumpDirection mode, HashSet<Gas> filterGases, GasMixture? tile, GasMixture destination)
         {
+            if (_atmosphereSystem.FastAtmos)
+                return ScrubInternal(timeDelta, transferRate, mode, filterGases, tile, destination, out _);
+
             // Cannot scrub if tile is null or air-blocked.
             if (tile == null
                 || destination.Pressure >= 50 * Atmospherics.OneAtmosphere) // Cannot scrub if pressure too high.

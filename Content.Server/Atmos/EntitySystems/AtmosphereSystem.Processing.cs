@@ -68,6 +68,8 @@ namespace Content.Server.Atmos.EntitySystems
 
             if (!atmosphere.ProcessingPaused)
             {
+                if (atmosphere.InvalidatedCoords.Count > 0)
+                    atmosphere.DeltaPressureCacheDirty = true;
                 atmosphere.CurrentRunInvalidatedTiles.Clear();
                 atmosphere.CurrentRunInvalidatedTiles.EnsureCapacity(atmosphere.InvalidatedCoords.Count);
                 foreach (var indices in atmosphere.InvalidatedCoords)
@@ -84,6 +86,9 @@ namespace Content.Server.Atmos.EntitySystems
                 if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
                     return false;
             }
+
+            if (atmosphere.CurrentRunInvalidatedTiles.Count > 0)
+                atmosphere.DeltaPressureCacheDirty = true;
 
             var number = 0;
             while (atmosphere.CurrentRunInvalidatedTiles.TryDequeue(out var tile))
@@ -312,7 +317,16 @@ namespace Content.Server.Atmos.EntitySystems
             }
         }
 
-        private bool ProcessTileEqualize(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+        private bool ProcessTileEqualize(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent) =>
+            _nativeMode switch
+            {
+                1 => ProcessTileEqualizeShadow(ent),
+                2 => ProcessTileEqualizeNative(ent, useBlood: true),
+                3 => ProcessTileEqualizeNative(ent, useBlood: false),
+                _ => ProcessTileEqualizeBaseline(ent),
+            };
+
+        private bool ProcessTileEqualizeBaseline(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
         {
             var atmosphere = ent.Comp1;
             if (!atmosphere.ProcessingPaused)
@@ -338,6 +352,16 @@ namespace Content.Server.Atmos.EntitySystems
         }
 
         private bool ProcessActiveTiles(
+            Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent) =>
+            _nativeMode switch
+            {
+                1 => ProcessActiveTilesShadow(ent),
+                2 => ProcessActiveTilesNative(ent, useBlood: true),
+                3 => ProcessActiveTilesNative(ent, useBlood: false),
+                _ => ProcessActiveTilesBaseline(ent),
+            };
+
+        private bool ProcessActiveTilesBaseline(
             Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
         {
             var atmosphere = ent.Comp1;
@@ -494,7 +518,16 @@ namespace Content.Server.Atmos.EntitySystems
         /// </summary>
         /// <returns>True if we've finished processing all entities that required processing this run,
         /// otherwise, false.</returns>
-        private bool ProcessDeltaPressure(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+        private bool ProcessDeltaPressure(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent) =>
+            _nativeMode switch
+            {
+                1 => ProcessDeltaPressureShadow(ent),
+                2 => ProcessDeltaPressureNative(ent, useBlood: true),
+                3 => ProcessDeltaPressureNative(ent, useBlood: false),
+                _ => ProcessDeltaPressureBaseline(ent),
+            };
+
+        private bool ProcessDeltaPressureBaseline(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
         {
             var atmosphere = ent.Comp1;
             var count = atmosphere.DeltaPressureEntities.Count;

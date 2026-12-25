@@ -1,0 +1,5 @@
+Package {
+    name: "atmos_core"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["atmos_core_*"] }
+}

@@ -639,6 +639,7 @@ public partial class AtmosphereSystem
 
         ent.Comp.GridUid = grid.Owner;
         ent.Comp.InProcessingList = true;
+        grid.Comp.DeltaPressureCacheDirty = true;
 
         return true;
     }
@@ -678,6 +679,7 @@ public partial class AtmosphereSystem
 
         ent.Comp.InProcessingList = false;
         ent.Comp.GridUid = null;
+        grid.Comp.DeltaPressureCacheDirty = true;
         return true;
     }
 

@@ -133,5 +133,8 @@ namespace Content.Server.Atmos.Components
 
         [ViewVariables]
         public AtmosphereProcessingState State { get; set; } = AtmosphereProcessingState.Revalidate;
+
+        internal bool DeltaPressureCacheDirty = true;
+        internal object? DeltaPressureCache;
     }
 }

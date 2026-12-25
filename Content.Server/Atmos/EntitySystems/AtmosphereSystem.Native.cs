@@ -1,0 +1,1972 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#nullable enable
+using System.IO;
+using System.Runtime.InteropServices;
+using Content.Server.Atmos.Components;
+using Content.Shared.Atmos;
+using Content.Shared.Atmos.Components;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Random;
+
+namespace Content.Server.Atmos.EntitySystems;
+
+public sealed partial class AtmosphereSystem
+{
+    private const uint ExpectedAtmosCoreAbi = 1;
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate uint AtmosCoreAbiVersionDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int AtmosCoreDeltaPressureDelegate(ref RawDeltaPressureArgs args);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int AtmosCoreLindaStepDelegate(ref RawLindaArgs args);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int AtmosCoreEqualizeZoneDelegate(ref RawMonstermosArgs args);
+
+    private readonly object _nativeInitLock = new();
+    private bool _nativeInitAttempted;
+    private bool _nativeAvailable;
+    private nint _nativeLib;
+    private AtmosCoreDeltaPressureDelegate? _nativeDeltaPressure;
+    private AtmosCoreLindaStepDelegate? _nativeLindaStep;
+    private AtmosCoreEqualizeZoneDelegate? _nativeEqualizeZone;
+    private bool _nativeFailureLogged;
+
+    private int _nativeMode;
+    private long _nativeLindaRuns;
+    private long _nativeMonstermosRuns;
+    private long _nativeDeltaPressureRuns;
+    private long _csharpSoALindaRuns;
+    private long _csharpSoAMonstermosRuns;
+    private long _csharpSoADeltaPressureRuns;
+    private long _nativeShadowChecks;
+    private long _nativeShadowMismatches;
+    private float _nativeShadowMaxDiff;
+    private long _nativeFallbacks;
+
+    private readonly LindaSoABuffers _lindaBuffers = new();
+    private readonly LindaSoABuffers _shadowLindaBuffers = new();
+    private readonly MonstermosSoABuffers _monstermosBuffers = new();
+    private readonly MonstermosSoABuffers _shadowMonstermosBuffers = new();
+    private int _reactionCount;
+
+    private int _tilePackStamp;
+    private TileAtmosphere[] _lindaSlotTiles = new TileAtmosphere[256];
+    private ExcitedGroup?[] _lindaSlotGroups = new ExcitedGroup?[64];
+    private readonly Dictionary<ExcitedGroup, int> _lindaGroupMap = new(64);
+    private readonly TileAtmosphere[] _monstermosZoneTiles = new TileAtmosphere[Atmospherics.MonstermosTileLimit];
+    private readonly TileAtmosphere[] _shadowMonstermosZoneTiles = new TileAtmosphere[Atmospherics.MonstermosTileLimit];
+    private GasMixture? _hotspotScratch;
+
+    internal bool FastAtmos => _nativeMode != 0;
+    internal int NativeMode => _nativeMode;
+    internal bool NativeAvailable => _nativeAvailable;
+    internal long NativeLindaRuns => _nativeLindaRuns;
+    internal long NativeMonstermosRuns => _nativeMonstermosRuns;
+    internal long NativeDeltaPressureRuns => _nativeDeltaPressureRuns;
+    internal long CSharpSoALindaRuns => _csharpSoALindaRuns;
+    internal long CSharpSoAMonstermosRuns => _csharpSoAMonstermosRuns;
+    internal long CSharpSoADeltaPressureRuns => _csharpSoADeltaPressureRuns;
+    internal long NativeShadowChecks => _nativeShadowChecks;
+    internal long NativeShadowMismatches => _nativeShadowMismatches;
+    internal float NativeShadowMaxDiff => _nativeShadowMaxDiff;
+    internal long NativeFallbacks => _nativeFallbacks;
+
+    internal void SetNativeForTests(
+        AtmosCoreDeltaPressureDelegate? deltaPressure,
+        AtmosCoreLindaStepDelegate? lindaStep,
+        AtmosCoreEqualizeZoneDelegate? equalizeZone)
+    {
+        lock (_nativeInitLock)
+        {
+            _nativeDeltaPressure = deltaPressure;
+            _nativeLindaStep = lindaStep;
+            _nativeEqualizeZone = equalizeZone;
+            _nativeAvailable = deltaPressure != null && lindaStep != null && equalizeZone != null;
+            _nativeInitAttempted = true;
+            _nativeFailureLogged = false;
+        }
+    }
+
+    internal void ResetNativeForTests()
+    {
+        lock (_nativeInitLock)
+        {
+            _nativeAvailable = false;
+            _nativeInitAttempted = false;
+            _nativeDeltaPressure = null;
+            _nativeLindaStep = null;
+            _nativeEqualizeZone = null;
+            _nativeFailureLogged = false;
+            _nativeLindaRuns = 0;
+            _nativeMonstermosRuns = 0;
+            _nativeDeltaPressureRuns = 0;
+            _csharpSoALindaRuns = 0;
+            _csharpSoAMonstermosRuns = 0;
+            _csharpSoADeltaPressureRuns = 0;
+            _nativeShadowChecks = 0;
+            _nativeShadowMismatches = 0;
+            _nativeShadowMaxDiff = 0f;
+            _nativeFallbacks = 0;
+        }
+    }
+
+    private void OnAtmosNativeModeChanged(int mode)
+    {
+        _nativeMode = mode;
+        ResetNativeInit();
+    }
+
+    private void OnAtmosNativeLibChanged(string _) => ResetNativeInit();
+
+    private void ResetNativeInit()
+    {
+        lock (_nativeInitLock)
+        {
+            if (!_nativeAvailable)
+                _nativeInitAttempted = false;
+            _nativeFailureLogged = false;
+        }
+    }
+
+    private int NextTilePackStamp()
+    {
+        _tilePackStamp++;
+        if (_tilePackStamp <= 0)
+        {
+            _tilePackStamp = 1;
+            var query = EntityQueryEnumerator<GridAtmosphereComponent>();
+            while (query.MoveNext(out var ga))
+            {
+                foreach (var tile in ga.Tiles.Values)
+                    tile.NativeStamp = 0;
+            }
+        }
+        return _tilePackStamp;
+    }
+
+    private void EnsureLindaTileObjCapacity(int needed)
+    {
+        if (needed <= _lindaSlotTiles.Length)
+            return;
+        var cap = AtmosSoAMem.NextCap(_lindaSlotTiles.Length, needed, 256);
+        Array.Resize(ref _lindaSlotTiles, cap);
+    }
+
+    private void EnsureLindaGroupObjCapacity(int needed)
+    {
+        if (needed <= _lindaSlotGroups.Length)
+            return;
+        var cap = AtmosSoAMem.NextCap(_lindaSlotGroups.Length, needed, 64);
+        Array.Resize(ref _lindaSlotGroups, cap);
+    }
+
+    private string ResolveNativeLibraryPath()
+    {
+        var configured = _cfg.GetCVar(AtmosNativeCVars.AtmosNativeLib);
+        if (!string.IsNullOrWhiteSpace(configured))
+            return configured;
+
+        var env = Environment.GetEnvironmentVariable("ATMOS_CORE_LIB");
+        if (!string.IsNullOrWhiteSpace(env))
+            return env;
+
+        var fileName = OperatingSystem.IsMacOS() ? "libatmos_core.dylib" : "libatmos_core.so";
+        var besideAssembly = Path.Combine(AppContext.BaseDirectory, fileName);
+        if (File.Exists(besideAssembly))
+            return besideAssembly;
+
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        for (var i = 0; i < 6 && dir != null; i++)
+        {
+            var candidate = Path.Combine(dir.FullName, "Tools", "native", "atmos-core", fileName);
+            if (File.Exists(candidate))
+                return candidate;
+            dir = dir.Parent;
+        }
+
+        return string.Empty;
+    }
+
+    private bool EnsureNativeLoaded()
+    {
+        if (_nativeAvailable && _nativeDeltaPressure != null && _nativeLindaStep != null && _nativeEqualizeZone != null)
+            return true;
+
+        lock (_nativeInitLock)
+        {
+            if (_nativeAvailable && _nativeDeltaPressure != null && _nativeLindaStep != null && _nativeEqualizeZone != null)
+                return true;
+            if (_nativeInitAttempted)
+                return false;
+
+            _nativeInitAttempted = true;
+            var path = ResolveNativeLibraryPath();
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                Log.Warning("atmos.native is enabled, but libatmos_core could not be found (atmos.native_lib / ATMOS_CORE_LIB).");
+                return false;
+            }
+
+            if (!NativeLibrary.TryLoad(path, out var handle))
+            {
+                Log.Error($"Failed to load native Atmos library from '{path}'.");
+                return false;
+            }
+
+            if (!NativeLibrary.TryGetExport(handle, "atmos_core_abi_version", out var versionPtr)
+                || !NativeLibrary.TryGetExport(handle, "atmos_core_delta_pressure", out var dpPtr)
+                || !NativeLibrary.TryGetExport(handle, "atmos_core_linda_step", out var lindaPtr)
+                || !NativeLibrary.TryGetExport(handle, "atmos_core_equalize_zone", out var eqPtr))
+            {
+                Log.Error($"Native Atmos library '{path}' is missing required exports (atmos_core_abi_version / atmos_core_delta_pressure / atmos_core_linda_step / atmos_core_equalize_zone).");
+                NativeLibrary.Free(handle);
+                return false;
+            }
+
+            var abiFn = Marshal.GetDelegateForFunctionPointer<AtmosCoreAbiVersionDelegate>(versionPtr);
+            var abi = abiFn();
+            if (abi != ExpectedAtmosCoreAbi)
+            {
+                Log.Error($"Native Atmos library '{path}' ABI version mismatch: got {abi}, expected {ExpectedAtmosCoreAbi}.");
+                NativeLibrary.Free(handle);
+                return false;
+            }
+
+            _nativeLib = handle;
+            _nativeDeltaPressure = Marshal.GetDelegateForFunctionPointer<AtmosCoreDeltaPressureDelegate>(dpPtr);
+            _nativeLindaStep = Marshal.GetDelegateForFunctionPointer<AtmosCoreLindaStepDelegate>(lindaPtr);
+            _nativeEqualizeZone = Marshal.GetDelegateForFunctionPointer<AtmosCoreEqualizeZoneDelegate>(eqPtr);
+            _nativeAvailable = true;
+            Log.Info($"Loaded native Atmos library '{path}' (ABI {abi}).");
+            return true;
+        }
+    }
+
+    private void RebuildReactionFilters()
+    {
+        var gasCount = Math.Min(AtmosSoAFlags.GasCount, GasSpecificHeats.Length);
+        Array.Clear(_lindaBuffers.SpecificHeats);
+        Array.Clear(_shadowLindaBuffers.SpecificHeats);
+        Array.Clear(_monstermosBuffers.SpecificHeats);
+        Array.Clear(_shadowMonstermosBuffers.SpecificHeats);
+
+        for (var g = 0; g < gasCount; g++)
+        {
+            var sh = GasSpecificHeats[g];
+            _lindaBuffers.SpecificHeats[g] = sh;
+            _shadowLindaBuffers.SpecificHeats[g] = sh;
+            _monstermosBuffers.SpecificHeats[g] = sh;
+            _shadowMonstermosBuffers.SpecificHeats[g] = sh;
+        }
+
+        var count = _gasReactions.Length;
+        _reactionCount = count;
+        _lindaBuffers.EnsureReactionCapacity(Math.Max(1, count));
+        _shadowLindaBuffers.EnsureReactionCapacity(Math.Max(1, count));
+
+        for (var r = 0; r < count; r++)
+        {
+            var proto = _gasReactions[r];
+            var hdr = new RawReactionHeader
+            {
+                MinTemp = proto.MinimumTemperatureRequirement,
+                MaxTemp = proto.MaximumTemperatureRequirement,
+                MinEnergy = proto.MinimumEnergyRequirement,
+                Pad = 0,
+            };
+            _lindaBuffers.Reactions[r] = hdr;
+            _shadowLindaBuffers.Reactions[r] = hdr;
+
+            var rb = r * AtmosSoAFlags.GasStride;
+            var reqLen = Math.Min(AtmosSoAFlags.GasCount, proto.MinimumRequirements.Length);
+            for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+            {
+                var req = g < reqLen ? proto.MinimumRequirements[g] : 0f;
+                _lindaBuffers.ReactionMinReqs[rb + g] = req;
+                _shadowLindaBuffers.ReactionMinReqs[rb + g] = req;
+            }
+        }
+    }
+
+    internal void ArchiveReuse(TileAtmosphere tile, int fireCount)
+    {
+        if (tile.Air != null)
+        {
+            if (tile.AirArchived == null)
+                tile.AirArchived = new GasMixture(tile.Air);
+            else
+                tile.AirArchived.CopyFrom(tile.Air);
+        }
+
+        tile.ArchivedCycle = fireCount;
+    }
+
+    internal GasMixture GetHotspotScratch(float volume, float temperature)
+    {
+        var scratch = _hotspotScratch;
+        if (scratch == null)
+        {
+            scratch = new GasMixture(volume) { Temperature = temperature };
+            _hotspotScratch = scratch;
+            return scratch;
+        }
+
+        scratch.Volume = volume;
+        scratch.Temperature = temperature;
+        Array.Clear(scratch.Moles);
+        scratch.ReactionResults[0] = 0f;
+        return scratch;
+    }
+
+    internal float TransferMoles(GasMixture source, GasMixture? destination, float amount)
+    {
+        var totalMoles = source.TotalMoles;
+        if (totalMoles <= 0f)
+            return 0f;
+        return TransferRatio(source, destination, amount / totalMoles);
+    }
+
+    internal float TransferRatio(GasMixture source, GasMixture? destination, float ratio)
+    {
+        if (ratio <= 0f || float.IsNaN(ratio))
+            return 0f;
+        if (ratio > 1f)
+            ratio = 1f;
+
+        Span<float> removed = stackalloc float[AtmosSoAFlags.GasStride];
+        var srcMoles = source.Moles;
+        var sImm = source.Immutable;
+        var totalRemoved = 0f;
+        var remHc = 0f;
+        var gasLimit = Math.Min(AtmosSoAFlags.GasCount, GasSpecificHeats.Length);
+
+        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+        {
+            var cur = srcMoles[g];
+            var rem = cur * ratio;
+            if (!sImm)
+            {
+                var left = cur - rem;
+                if (left < Atmospherics.GasMinMoles || float.IsNaN(left))
+                    left = 0f;
+                srcMoles[g] = left;
+            }
+            if (rem < Atmospherics.GasMinMoles || float.IsNaN(rem))
+                rem = 0f;
+            removed[g] = rem;
+            totalRemoved += rem;
+            if (g < gasLimit)
+                remHc += rem * GasSpecificHeats[g];
+        }
+
+        if (destination != null && !destination.Immutable)
+        {
+            var srcT = source.Temperature;
+            var dstT = destination.Temperature;
+            if (MathF.Abs(dstT - srcT) > Atmospherics.MinimumTemperatureDeltaToConsider)
+            {
+                var dstHc = GetHeatCapacity(destination);
+                var giverHc = MathF.Max(remHc, Atmospherics.MinimumHeatCapacity);
+                var combinedHc = dstHc + giverHc;
+                if (combinedHc > Atmospherics.MinimumHeatCapacity)
+                    destination.Temperature = (srcT * giverHc + dstT * dstHc) / combinedHc;
+            }
+
+            var dstMoles = destination.Moles;
+            for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                dstMoles[g] += removed[g];
+        }
+
+        return totalRemoved;
+    }
+
+    internal void MergeSpanInto(GasMixture destination, ReadOnlySpan<float> giverMoles, float giverTemp)
+    {
+        if (destination.Immutable)
+            return;
+
+        var dstT = destination.Temperature;
+        if (MathF.Abs(dstT - giverTemp) > Atmospherics.MinimumTemperatureDeltaToConsider)
+        {
+            var dstHc = GetHeatCapacity(destination);
+            var giverHc = 0f;
+            var gasLimit = Math.Min(AtmosSoAFlags.GasCount, GasSpecificHeats.Length);
+            for (var g = 0; g < gasLimit; g++)
+                giverHc += giverMoles[g] * GasSpecificHeats[g];
+            giverHc = MathF.Max(giverHc, Atmospherics.MinimumHeatCapacity);
+            var combinedHc = dstHc + giverHc;
+            if (combinedHc > Atmospherics.MinimumHeatCapacity)
+                destination.Temperature = (giverTemp * giverHc + dstT * dstHc) / combinedHc;
+        }
+
+        var dstMoles = destination.Moles;
+        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+            dstMoles[g] += giverMoles[g];
+    }
+
+    internal bool ScrubDirect(GasMixture source, GasMixture destination, float ratio, HashSet<Gas> filterGases, bool siphon)
+    {
+        if (ratio <= 0f || float.IsNaN(ratio))
+            return false;
+        if (ratio > 1f)
+            ratio = 1f;
+
+        Span<float> removed = stackalloc float[AtmosSoAFlags.GasStride];
+        var srcMoles = source.Moles;
+        var sImm = source.Immutable;
+        var srcT = source.Temperature;
+        var totalRemoved = 0f;
+
+        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+        {
+            var cur = srcMoles[g];
+            var rem = cur * ratio;
+            if (!sImm)
+            {
+                var left = cur - rem;
+                if (left < Atmospherics.GasMinMoles || float.IsNaN(left))
+                    left = 0f;
+                srcMoles[g] = left;
+            }
+            if (rem < Atmospherics.GasMinMoles || float.IsNaN(rem))
+                rem = 0f;
+            removed[g] = rem;
+            totalRemoved += rem;
+        }
+
+        if (MathHelper.CloseToPercent(totalRemoved, 0f))
+            return false;
+
+        if (siphon)
+        {
+            MergeSpanInto(destination, removed, srcT);
+        }
+        else
+        {
+            Span<float> scrubbed = stackalloc float[AtmosSoAFlags.GasStride];
+            foreach (var gas in filterGases)
+            {
+                var id = (int)gas;
+                scrubbed[id] += removed[id];
+                removed[id] = 0f;
+            }
+
+            MergeSpanInto(destination, scrubbed, srcT);
+            MergeSpanInto(source, removed, srcT);
+        }
+
+        return true;
+    }
+
+    internal bool EqualizePassiveVent(GasMixture inlet, GasMixture env)
+    {
+        var inletVol = inlet.Volume;
+        var envVol = env.Volume;
+        var totalVol = inletVol + envVol;
+        if (totalVol <= 0f)
+            return false;
+
+        var inletT = inlet.Temperature;
+        var envT = env.Temperature;
+        var gasLimit = Math.Min(AtmosSoAFlags.GasCount, GasSpecificHeats.Length);
+
+        Span<float> mergeBuf = stackalloc float[AtmosSoAFlags.GasStride];
+        var mergeTemp = Atmospherics.TCMB;
+        var mergeHc = Atmospherics.MinimumHeatCapacity;
+        var anyGas = false;
+
+        // Remove ratio 1 from inlet and merge into mergeBuf.
+        {
+            var m = inlet.Moles;
+            var imm = inlet.Immutable;
+            var giverHc = 0f;
+            for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+            {
+                var cur = m[g];
+                var rem = (cur < Atmospherics.GasMinMoles || float.IsNaN(cur)) ? 0f : cur;
+                if (!imm)
+                    m[g] = 0f;
+                mergeBuf[g] = rem;
+                if (rem > 0f)
+                    anyGas = true;
+                if (g < gasLimit)
+                    giverHc += rem * GasSpecificHeats[g];
+            }
+            giverHc = MathF.Max(giverHc, Atmospherics.MinimumHeatCapacity);
+            if (MathF.Abs(mergeTemp - inletT) > Atmospherics.MinimumTemperatureDeltaToConsider)
+            {
+                var combinedHc = mergeHc + giverHc;
+                if (combinedHc > Atmospherics.MinimumHeatCapacity)
+                    mergeTemp = (inletT * giverHc + mergeTemp * mergeHc) / combinedHc;
+            }
+            mergeHc = 0f;
+            for (var g = 0; g < gasLimit; g++)
+                mergeHc += mergeBuf[g] * GasSpecificHeats[g];
+            mergeHc = MathF.Max(mergeHc, Atmospherics.MinimumHeatCapacity);
+        }
+
+        // Remove ratio 1 from env and merge into mergeBuf.
+        {
+            var m = env.Moles;
+            var imm = env.Immutable;
+            var giverHc = 0f;
+            Span<float> envRem = stackalloc float[AtmosSoAFlags.GasStride];
+            for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+            {
+                var cur = m[g];
+                var rem = (cur < Atmospherics.GasMinMoles || float.IsNaN(cur)) ? 0f : cur;
+                if (!imm)
+                    m[g] = 0f;
+                envRem[g] = rem;
+                if (rem > 0f)
+                    anyGas = true;
+                if (g < gasLimit)
+                    giverHc += rem * GasSpecificHeats[g];
+            }
+            giverHc = MathF.Max(giverHc, Atmospherics.MinimumHeatCapacity);
+            if (MathF.Abs(mergeTemp - envT) > Atmospherics.MinimumTemperatureDeltaToConsider)
+            {
+                var combinedHc = mergeHc + giverHc;
+                if (combinedHc > Atmospherics.MinimumHeatCapacity)
+                    mergeTemp = (envT * giverHc + mergeTemp * mergeHc) / combinedHc;
+            }
+            for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                mergeBuf[g] += envRem[g];
+        }
+
+        var inletRatio = Math.Clamp(inletVol / totalVol, 0f, 1f);
+        Span<float> toInlet = stackalloc float[AtmosSoAFlags.GasStride];
+        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+        {
+            var cur = mergeBuf[g];
+            var rem = cur * inletRatio;
+            var left = cur - rem;
+            if (left < Atmospherics.GasMinMoles || float.IsNaN(left))
+                left = 0f;
+            if (rem < Atmospherics.GasMinMoles || float.IsNaN(rem))
+                rem = 0f;
+            toInlet[g] = rem;
+            mergeBuf[g] = left;
+        }
+
+        MergeSpanInto(inlet, toInlet, mergeTemp);
+        MergeSpanInto(env, mergeBuf, mergeTemp);
+        return anyGas;
+    }
+
+    internal bool ScrubDirectWithMoved(
+        GasMixture source,
+        GasMixture destination,
+        float ratio,
+        HashSet<Gas> filterGases,
+        bool siphon,
+        out bool moved)
+    {
+        moved = false;
+        if (ratio <= 0f || float.IsNaN(ratio))
+            return false;
+        if (ratio > 1f)
+            ratio = 1f;
+
+        if (!siphon)
+        {
+            var hasFiltered = false;
+            var srcMoles = source.Moles;
+            foreach (var gas in filterGases)
+            {
+                if (srcMoles[(int)gas] * ratio >= Atmospherics.GasMinMoles)
+                {
+                    hasFiltered = true;
+                    break;
+                }
+            }
+
+            if (!hasFiltered)
+                return !MathHelper.CloseToPercent(source.TotalMoles * ratio, 0f);
+        }
+
+        var ok = ScrubDirect(source, destination, ratio, filterGases, siphon);
+        moved = ok;
+        return ok;
+    }
+
+    internal bool ExtractVolumeToScratch(GasMixture source, float volume, GasMixture scratch)
+    {
+        scratch.Volume = source.Volume;
+        scratch.ReactionResults[0] = 0f;
+        var ratio = source.Volume > 0f ? volume / source.Volume : 0f;
+        if (ratio <= 0f || float.IsNaN(ratio))
+        {
+            Array.Clear(scratch.Moles);
+            return false;
+        }
+        if (ratio > 1f)
+            ratio = 1f;
+
+        var srcMoles = source.Moles;
+        var dstMoles = scratch.Moles;
+        var sImm = source.Immutable;
+        var any = false;
+        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+        {
+            var cur = srcMoles[g];
+            var rem = cur * ratio;
+            if (!sImm)
+            {
+                var left = cur - rem;
+                if (left < Atmospherics.GasMinMoles || float.IsNaN(left))
+                    left = 0f;
+                srcMoles[g] = left;
+            }
+            if (rem < Atmospherics.GasMinMoles || float.IsNaN(rem))
+                rem = 0f;
+            dstMoles[g] = rem;
+            if (rem > 0f)
+                any = true;
+        }
+        return any;
+    }
+
+    internal void ExciteContainingTile(
+        EntityUid uid,
+        Entity<GridAtmosphereComponent?, GasTileOverlayComponent?>? grid)
+    {
+        var pos = _transformSystem.GetGridTilePositionOrDefault(uid);
+        ExciteTile(grid, pos);
+    }
+
+    internal bool HasZAtmosCandidates => _zAtmosVerticalTransferTileRefs.Count > 0;
+
+    internal void ExciteTile(
+        Entity<GridAtmosphereComponent?, GasTileOverlayComponent?>? grid,
+        Vector2i tilePos)
+    {
+        if (grid is { } gridEnt
+            && _atmosQuery.Resolve(gridEnt, ref gridEnt.Comp1, false)
+            && gridEnt.Comp1.Tiles.TryGetValue(tilePos, out var tile))
+        {
+            AddActiveTile(gridEnt.Comp1, tile);
+            InvalidateVisuals((gridEnt.Owner, gridEnt.Comp2), tilePos);
+        }
+    }
+
+    private void PackLindaBatch(
+        LindaSoABuffers buf,
+        GridAtmosphereComponent atmosphere,
+        out int tileCount,
+        out int activeCount,
+        out int initialGroupCount,
+        out int maxGroups)
+    {
+        var stamp = NextTilePackStamp();
+        activeCount = atmosphere.ActiveTiles.Count;
+        var localTileCount = 0;
+        var localGroupCount = 0;
+        _lindaGroupMap.Clear();
+
+        var estTiles = Math.Max(activeCount * 5, 16);
+        buf.EnsureTileCapacity(estTiles);
+        EnsureLindaTileObjCapacity(estTiles);
+
+        int AssignSlot(TileAtmosphere t)
+        {
+            if (t.NativeStamp == stamp)
+                return t.NativeSlot;
+
+            var s = localTileCount++;
+            buf.EnsureTileCapacity(localTileCount);
+            EnsureLindaTileObjCapacity(localTileCount);
+            t.NativeStamp = stamp;
+            t.NativeSlot = s;
+            _lindaSlotTiles[s] = t;
+
+            var air = t.Air;
+            byte flags = 0;
+            if (t.Space)
+                flags |= AtmosSoAFlags.TileSpace;
+            if (t.Excited)
+                flags |= AtmosSoAFlags.TileExcited;
+
+            var mBase = s * AtmosSoAFlags.GasStride;
+            if (air != null)
+            {
+                flags |= AtmosSoAFlags.TileHasAir;
+                if (air.Immutable)
+                    flags |= AtmosSoAFlags.TileImmutable;
+
+                var m = air.Moles;
+                for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                    buf.Moles[mBase + g] = m[g];
+                buf.Temp[s] = air.Temperature;
+                buf.Vol[s] = air.Volume;
+
+                var arch = t.AirArchived;
+                if (arch != null)
+                {
+                    var am = arch.Moles;
+                    for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                        buf.ArchivedMoles[mBase + g] = am[g];
+                    buf.ArchivedTemp[s] = arch.Temperature;
+                }
+                else
+                {
+                    for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                        buf.ArchivedMoles[mBase + g] = 0f;
+                    buf.ArchivedTemp[s] = Atmospherics.TCMB;
+                }
+            }
+            else
+            {
+                for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                {
+                    buf.Moles[mBase + g] = 0f;
+                    buf.ArchivedMoles[mBase + g] = 0f;
+                }
+                buf.Temp[s] = Atmospherics.TCMB;
+                buf.ArchivedTemp[s] = Atmospherics.TCMB;
+                buf.Vol[s] = Atmospherics.CellVolume;
+            }
+
+            buf.TileFlags[s] = flags;
+            buf.AdjBits[s] = (byte)t.AdjacentBits;
+            buf.CurrentCycle[s] = t.CurrentCycle;
+            buf.ArchivedCycle[s] = t.ArchivedCycle;
+            buf.LastShare[s] = t.LastShare;
+            buf.PressureDiff[s] = t.PressureDifference;
+            buf.PressureDir[s] = (byte)t.PressureDirection;
+
+            var eg = t.ExcitedGroup;
+            if (eg != null && !eg.Disposed)
+            {
+                if (!_lindaGroupMap.TryGetValue(eg, out var gid))
+                {
+                    gid = localGroupCount++;
+                    _lindaGroupMap[eg] = gid;
+                    EnsureLindaGroupObjCapacity(localGroupCount);
+                    _lindaSlotGroups[gid] = eg;
+                }
+                buf.GroupId[s] = gid;
+            }
+            else
+            {
+                buf.GroupId[s] = -1;
+            }
+
+            var ab = s * 4;
+            buf.AdjSlots[ab + 0] = AtmosSoAFlags.InvalidSlot;
+            buf.AdjSlots[ab + 1] = AtmosSoAFlags.InvalidSlot;
+            buf.AdjSlots[ab + 2] = AtmosSoAFlags.InvalidSlot;
+            buf.AdjSlots[ab + 3] = AtmosSoAFlags.InvalidSlot;
+            return s;
+        }
+
+        // First assign active tiles so their slots are dense at 0..activeCount-1.
+        var aIdx = 0;
+        foreach (var tile in atmosphere.ActiveTiles)
+        {
+            var slot = AssignSlot(tile);
+            buf.ActiveSlots[aIdx++] = (uint)slot;
+        }
+
+        // Assign neighbors for every active tile (slot indices 0..activeCount-1).
+        for (var i = 0; i < activeCount; i++)
+        {
+            var slot = (int)buf.ActiveSlots[i];
+            var tile = _lindaSlotTiles[slot];
+            var adjBits = (byte)tile.AdjacentBits;
+            var ab = slot * 4;
+            for (var d = 0; d < 4; d++)
+            {
+                if ((adjBits & (1 << d)) == 0)
+                    continue;
+                var nb = tile.AdjacentTiles[d];
+                if (nb == null)
+                    continue;
+                buf.AdjSlots[ab + d] = (uint)AssignSlot(nb);
+            }
+        }
+
+        tileCount = localTileCount;
+        initialGroupCount = localGroupCount;
+        maxGroups = initialGroupCount + tileCount;
+        buf.EnsureGroupCapacity(Math.Max(1, maxGroups));
+        EnsureLindaGroupObjCapacity(Math.Max(1, maxGroups));
+
+        for (var g = 0; g < initialGroupCount; g++)
+        {
+            buf.GroupParent[g] = g;
+            buf.GroupSize[g] = _lindaSlotGroups[g]!.Tiles.Count;
+            buf.GroupFlags[g] = 0;
+        }
+    }
+
+    private static int FindLindaGroupRoot(int[] parent, int id)
+    {
+        if (id < 0)
+            return -1;
+        var cur = id;
+        while (parent[cur] != cur)
+            cur = parent[cur];
+        return cur;
+    }
+
+    private bool ProcessActiveTilesNative(
+        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
+        bool useBlood)
+    {
+        var atmosphere = ent.Comp1;
+        if (atmosphere.ProcessingPaused || HasZAtmosCandidates)
+            return ProcessActiveTilesBaseline(ent);
+
+        if (atmosphere.ActiveTiles.Count == 0)
+            return true;
+
+        if (useBlood && (!EnsureNativeLoaded() || _nativeLindaStep == null))
+        {
+            _nativeFallbacks++;
+            return ProcessActiveTilesBaseline(ent);
+        }
+
+        var buf = _lindaBuffers;
+        PackLindaBatch(buf, atmosphere, out var tileCount, out var activeCount, out var initialGroupCount, out var maxGroups);
+
+        var fireCount = atmosphere.UpdateCounter;
+        if (useBlood)
+        {
+            var args = buf.BuildArgs(
+                tileCount,
+                activeCount,
+                initialGroupCount,
+                maxGroups,
+                _reactionCount,
+                fireCount,
+                MonstermosEqualization,
+                ExcitedGroups,
+                Superconduction,
+                validateIndices: true);
+            var rc = _nativeLindaStep!(ref args);
+            if (rc != 0)
+            {
+                _nativeFallbacks++;
+                if (!_nativeFailureLogged)
+                {
+                    _nativeFailureLogged = true;
+                    Log.Error($"atmos_core_linda_step returned {rc}; falling back to C# baseline.");
+                }
+                return ProcessActiveTilesBaseline(ent);
+            }
+            _nativeLindaRuns++;
+        }
+        else
+        {
+            AtmosSoASolver.LindaStep(
+                buf,
+                tileCount,
+                activeCount,
+                initialGroupCount,
+                maxGroups,
+                _reactionCount,
+                fireCount,
+                MonstermosEqualization,
+                ExcitedGroups,
+                Superconduction);
+            _csharpSoALindaRuns++;
+        }
+
+        var reactCount = (int)buf.OutCounts[1];
+        var newGroups = (int)buf.OutCounts[2];
+        var totalGroups = initialGroupCount + newGroups;
+
+        // 1. Scatter modified tile gases, temps, cycles, lastShare, and optional pressure diffs.
+        for (var s = 0; s < tileCount; s++)
+        {
+            var tf = buf.TileFlags[s];
+            var tile = _lindaSlotTiles[s];
+            if ((tf & AtmosSoAFlags.TileModified) != 0)
+            {
+                var air = tile.Air;
+                if (air != null)
+                {
+                    var mBase = s * AtmosSoAFlags.GasStride;
+                    if (!air.Immutable)
+                    {
+                        var m = air.Moles;
+                        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                            m[g] = buf.Moles[mBase + g];
+                        air.Temperature = buf.Temp[s];
+                    }
+
+                    if (buf.ArchivedCycle[s] == fireCount)
+                    {
+                        var arch = tile.AirArchived;
+                        if (arch == null)
+                        {
+                            arch = new GasMixture(air.Volume);
+                            tile.AirArchived = arch;
+                        }
+                        else
+                        {
+                            arch.Volume = air.Volume;
+                        }
+                        var am = arch.Moles;
+                        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                            am[g] = buf.ArchivedMoles[mBase + g];
+                        arch.Temperature = buf.ArchivedTemp[s];
+                        tile.ArchivedCycle = buf.ArchivedCycle[s];
+                    }
+                }
+
+                tile.CurrentCycle = buf.CurrentCycle[s];
+                tile.LastShare = buf.LastShare[s];
+            }
+
+            if (!MonstermosEqualization && buf.PressureDir[s] != 0 && buf.PressureDiff[s] != tile.PressureDifference)
+            {
+                ConsiderPressureDifference(atmosphere, tile, (AtmosDirection)buf.PressureDir[s], buf.PressureDiff[s]);
+            }
+            else if (!MonstermosEqualization && buf.PressureDir[s] != 0 && !atmosphere.HighPressureDelta.Contains(tile))
+            {
+                atmosphere.HighPressureDelta.Add(tile);
+            }
+        }
+
+        // 2. Sync excited groups (create new, merge existing, assign tiles, apply cooldown resets).
+        if (ExcitedGroups)
+        {
+            for (var g = initialGroupCount; g < totalGroups; g++)
+            {
+                if ((buf.GroupFlags[g] & AtmosSoAFlags.GroupMerged) != 0)
+                {
+                    _lindaSlotGroups[g] = null;
+                    continue;
+                }
+                var root = FindLindaGroupRoot(buf.GroupParent, g);
+                if (root == g)
+                {
+                    var eg = new ExcitedGroup();
+                    atmosphere.ExcitedGroups.Add(eg);
+                    _lindaSlotGroups[g] = eg;
+                }
+            }
+
+            for (var g = 0; g < initialGroupCount; g++)
+            {
+                if ((buf.GroupFlags[g] & AtmosSoAFlags.GroupMerged) == 0)
+                    continue;
+                var root = FindLindaGroupRoot(buf.GroupParent, g);
+                var winGrp = _lindaSlotGroups[root];
+                var loseGrp = _lindaSlotGroups[g];
+                if (winGrp == null || loseGrp == null || winGrp == loseGrp || loseGrp.Disposed || winGrp.Disposed)
+                    continue;
+                foreach (var gt in loseGrp.Tiles)
+                {
+                    gt.ExcitedGroup = winGrp;
+                    winGrp.Tiles.Add(gt);
+                }
+                loseGrp.Tiles.Clear();
+                ExcitedGroupDispose(atmosphere, loseGrp);
+                ExcitedGroupResetCooldowns(winGrp);
+            }
+
+            for (var s = 0; s < tileCount; s++)
+            {
+                var tile = _lindaSlotTiles[s];
+                var tf = buf.TileFlags[s];
+                if ((tf & AtmosSoAFlags.TileActivated) != 0)
+                    AddActiveTile(atmosphere, tile);
+
+                var gid = buf.GroupId[s];
+                if (gid >= 0 && tile.ExcitedGroup == null)
+                {
+                    var root = FindLindaGroupRoot(buf.GroupParent, gid);
+                    var grp = _lindaSlotGroups[root];
+                    if (grp != null && !grp.Disposed)
+                        ExcitedGroupAddTile(grp, tile);
+                }
+            }
+
+            for (var g = 0; g < totalGroups; g++)
+            {
+                if ((buf.GroupFlags[g] & AtmosSoAFlags.GroupMerged) != 0)
+                    continue;
+                var grp = _lindaSlotGroups[g];
+                if (grp == null || grp.Disposed)
+                    continue;
+                var gf = buf.GroupFlags[g];
+                if ((gf & AtmosSoAFlags.GroupResetCooldowns) != 0)
+                    ExcitedGroupResetCooldowns(grp);
+                else if ((gf & AtmosSoAFlags.GroupResetDismantle) != 0)
+                    grp.DismantleCooldown = 0;
+            }
+        }
+        else
+        {
+            for (var s = 0; s < tileCount; s++)
+            {
+                if ((buf.TileFlags[s] & AtmosSoAFlags.TileActivated) != 0)
+                    AddActiveTile(atmosphere, _lindaSlotTiles[s]);
+            }
+        }
+
+        // 3. Run C# reactions only for candidate tiles emitted by the native dynamic pre-filter.
+        for (var i = 0; i < reactCount; i++)
+        {
+            var slot = (int)buf.OutReactTiles[i];
+            var tile = _lindaSlotTiles[slot];
+            if (tile.Air != null)
+                React(tile.Air, tile);
+        }
+
+        // 4. Visual invalidation, superconductivity check, and deactivation for active tiles.
+        for (var i = 0; i < activeCount; i++)
+        {
+            var s = (int)buf.ActiveSlots[i];
+            var tile = _lindaSlotTiles[s];
+            if (tile.Air == null)
+            {
+                RemoveActiveTile(atmosphere, tile);
+                continue;
+            }
+
+            InvalidateVisuals(ent, tile);
+
+            var remove = true;
+            if (tile.Air.Temperature > Atmospherics.MinimumTemperatureStartSuperConduction)
+            {
+                if (ConsiderSuperconductivity(atmosphere, tile, true))
+                    remove = false;
+            }
+
+            if (ExcitedGroups && tile.ExcitedGroup == null && remove)
+                RemoveActiveTile(atmosphere, tile);
+        }
+
+        return true;
+    }
+
+    private bool ProcessActiveTilesShadow(
+        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+    {
+        var atmosphere = ent.Comp1;
+        if (atmosphere.ProcessingPaused || HasZAtmosCandidates || atmosphere.ActiveTiles.Count == 0)
+            return ProcessActiveTilesBaseline(ent);
+
+        if (!EnsureNativeLoaded() || _nativeLindaStep == null)
+        {
+            _nativeFallbacks++;
+            return ProcessActiveTilesBaseline(ent);
+        }
+
+        var shadow = _shadowLindaBuffers;
+        PackLindaBatch(shadow, atmosphere, out var tileCount, out var activeCount, out var initialGroupCount, out var maxGroups);
+        var fireCount = atmosphere.UpdateCounter;
+
+        // Run baseline C# LINDA.
+        var ok = ProcessActiveTilesBaseline(ent);
+        if (!ok)
+            return false;
+
+        var args = shadow.BuildArgs(
+            tileCount,
+            activeCount,
+            initialGroupCount,
+            maxGroups,
+            _reactionCount,
+            fireCount,
+            MonstermosEqualization,
+            ExcitedGroups,
+            Superconduction,
+            validateIndices: true);
+        var rc = _nativeLindaStep!(ref args);
+        _nativeShadowChecks++;
+        if (rc != 0)
+        {
+            _nativeShadowMismatches++;
+            Log.Error($"Atmos LINDA shadow failed with native rc={rc}.");
+            return true;
+        }
+
+        // Collect reacting slots and skip them (and their neighbors when reactions occurred)
+        // because C# baseline executes React() inline before later tiles share in the same tick.
+        var anyReact = shadow.OutCounts[1] > 0;
+        var mismatch = false;
+        string? detail = null;
+        var maxDiff = _nativeShadowMaxDiff;
+
+        void CheckVal(int slot, string field, float expected, float actual)
+        {
+            if (expected == actual || (float.IsNaN(expected) && float.IsNaN(actual)))
+                return;
+            var diff = MathF.Abs(expected - actual);
+            if (diff > maxDiff)
+                maxDiff = diff;
+            var tol = MathF.Max(1e-3f, 1e-4f * MathF.Max(MathF.Abs(expected), MathF.Abs(actual)));
+            if (diff > tol && !mismatch)
+            {
+                mismatch = true;
+                detail = $"LINDA slot[{slot}].{field}: expected={expected:G9}, actual={actual:G9}, diff={diff:G9}";
+            }
+        }
+
+        if (!anyReact)
+        {
+            for (var s = 0; s < tileCount; s++)
+            {
+                var tile = _lindaSlotTiles[s];
+                var air = tile.Air;
+                if (air == null || (shadow.TileFlags[s] & AtmosSoAFlags.TileHasAir) == 0)
+                    continue;
+                if (air.Immutable)
+                    continue;
+                var mBase = s * AtmosSoAFlags.GasStride;
+                for (var g = 0; g < AtmosSoAFlags.GasCount; g++)
+                    CheckVal(s, $"Moles[{g}]", air.Moles[g], shadow.Moles[mBase + g]);
+                CheckVal(s, "Temp", air.Temperature, shadow.Temp[s]);
+                CheckVal(s, "LastShare", tile.LastShare, shadow.LastShare[s]);
+            }
+        }
+
+        _nativeShadowMaxDiff = maxDiff;
+        if (mismatch)
+        {
+            _nativeShadowMismatches++;
+            Log.Error($"Atmos LINDA shadow mismatch #{_nativeShadowMismatches}: {detail}");
+        }
+
+        return true;
+    }
+
+    private int PackMonstermosZone(
+        MonstermosSoABuffers buf,
+        TileAtmosphere[] zoneTiles,
+        int tc)
+    {
+        var stamp = NextTilePackStamp();
+        for (var i = 0; i < tc; i++)
+        {
+            var t = zoneTiles[i];
+            t.NativeStamp = stamp;
+            t.NativeSlot = i;
+
+            var air = t.Air!;
+            var mBase = i * AtmosSoAFlags.GasStride;
+            var m = air.Moles;
+            for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                buf.Moles[mBase + g] = m[g];
+            buf.Temp[i] = air.Temperature;
+            buf.Vol[i] = air.Volume;
+
+            byte flags = AtmosSoAFlags.TileHasAir;
+            if (air.Immutable)
+                flags |= AtmosSoAFlags.TileImmutable;
+            if (t.Space)
+                flags |= AtmosSoAFlags.TileSpace;
+            buf.TileFlags[i] = flags;
+            buf.AdjBits[i] = (byte)t.AdjacentBits;
+        }
+
+        for (var i = 0; i < tc; i++)
+        {
+            var t = zoneTiles[i];
+            var ab = i * 4;
+            for (var d = 0; d < 4; d++)
+            {
+                var nb = EqualizationNeighbor(t, d);
+                buf.AdjSlots[ab + d] = nb != null && nb.NativeStamp == stamp
+                    ? (uint)nb.NativeSlot
+                    : AtmosSoAFlags.InvalidSlot;
+            }
+        }
+
+        return stamp;
+    }
+
+    private bool ProcessTileEqualizeNative(
+        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
+        bool useBlood)
+    {
+        var atmosphere = ent.Comp1;
+        if (useBlood && (!EnsureNativeLoaded() || _nativeEqualizeZone == null))
+        {
+            _nativeFallbacks++;
+            return ProcessTileEqualizeBaseline(ent);
+        }
+
+        if (!atmosphere.ProcessingPaused)
+            QueueRunTiles(atmosphere.CurrentRunTiles, atmosphere.ActiveTiles);
+        var cycleNum = atmosphere.UpdateCounter;
+        var buf = _monstermosBuffers;
+        var number = 0;
+
+        while (atmosphere.CurrentRunTiles.TryDequeue(out var tile))
+        {
+            if (tile.Air != null && tile.MonstermosInfo.LastCycle < cycleNum)
+            {
+                tile.MonstermosInfo = new MonstermosInfo();
+                var startingMoles = tile.Air.TotalMoles;
+                var runAtmos = false;
+
+                for (var i = 0; i < Atmospherics.Directions; i++)
+                {
+                    var direction = (AtmosDirection)(1 << i);
+                    if (!tile.AdjacentBits.IsFlagSet(direction))
+                        continue;
+                    var other = EqualizationNeighbor(tile, i);
+                    if (other?.Air == null)
+                        continue;
+                    if (MathF.Abs(other.Air.TotalMoles - startingMoles) > Atmospherics.MinimumMolesDeltaToMove)
+                    {
+                        runAtmos = true;
+                        break;
+                    }
+                }
+
+                if (!runAtmos)
+                {
+                    tile.MonstermosInfo.LastCycle = cycleNum;
+                }
+                else
+                {
+                    var queueCycle = ++atmosphere.EqualizationQueueCycleControl;
+                    _equalizeTiles[0] = tile;
+                    tile.MonstermosInfo.LastQueueCycle = queueCycle;
+                    var tileCount = 1;
+                    var depressurized = false;
+
+                    for (var i = 0; i < tileCount; i++)
+                    {
+                        if (i > Atmospherics.MonstermosHardTileLimit)
+                            break;
+                        var exploring = _equalizeTiles[i]!;
+
+                        for (var j = 0; j < Atmospherics.Directions; j++)
+                        {
+                            var direction = (AtmosDirection)(1 << j);
+                            if (!exploring.AdjacentBits.IsFlagSet(direction))
+                                continue;
+                            var adj = EqualizationNeighbor(exploring, j);
+                            if (adj?.Air == null || adj.MonstermosInfo.LastQueueCycle == queueCycle)
+                                continue;
+                            adj.MonstermosInfo = new MonstermosInfo { LastQueueCycle = queueCycle };
+
+                            if (tileCount < Atmospherics.MonstermosHardTileLimit)
+                                _equalizeTiles[tileCount++] = adj;
+
+                            if (adj.Space && MonstermosDepressurization)
+                            {
+                                Array.Clear(_equalizeTiles, 0, tileCount);
+                                ExplosivelyDepressurize(ent, tile, cycleNum);
+                                depressurized = true;
+                                break;
+                            }
+                        }
+
+                        if (depressurized)
+                            break;
+                    }
+
+                    if (!depressurized)
+                    {
+                        if (tileCount > Atmospherics.MonstermosTileLimit)
+                        {
+                            for (var i = Atmospherics.MonstermosTileLimit; i < tileCount; i++)
+                            {
+                                var otherTile = _equalizeTiles[i];
+                                if (otherTile != null)
+                                    otherTile.MonstermosInfo.LastQueueCycle = 0;
+                            }
+                            Array.Clear(_equalizeTiles, Atmospherics.MonstermosTileLimit, tileCount - Atmospherics.MonstermosTileLimit);
+                            tileCount = Atmospherics.MonstermosTileLimit;
+                        }
+
+                        for (var i = 0; i < tileCount; i++)
+                        {
+                            var zt = _equalizeTiles[i]!;
+                            _monstermosZoneTiles[i] = zt;
+                            zt.MonstermosInfo.LastCycle = cycleNum;
+                        }
+                        Array.Clear(_equalizeTiles, 0, tileCount);
+
+                        PackMonstermosZone(buf, _monstermosZoneTiles, tileCount);
+
+                        if (useBlood)
+                        {
+                            var args = buf.BuildArgs(tileCount, validateIndices: true);
+                            var rc = _nativeEqualizeZone!(ref args);
+                            if (rc != 0)
+                            {
+                                _nativeFallbacks++;
+                                if (!_nativeFailureLogged)
+                                {
+                                    _nativeFailureLogged = true;
+                                    Log.Error($"atmos_core_equalize_zone returned {rc}; falling back to C# baseline.");
+                                }
+                                for (var ri = 0; ri < tileCount; ri++)
+                                    _monstermosZoneTiles[ri].MonstermosInfo.LastCycle = cycleNum - 1;
+                                EqualizePressureInZone(ent, tile, cycleNum);
+                                return ProcessTileEqualizeBaseline(ent);
+                            }
+                            _nativeMonstermosRuns++;
+                        }
+                        else
+                        {
+                            AtmosSoASolver.EqualizeZone(buf, tileCount);
+                            _csharpSoAMonstermosRuns++;
+                        }
+
+                        for (var i = 0; i < tileCount; i++)
+                        {
+                            var zt = _monstermosZoneTiles[i];
+                            if ((buf.TileFlags[i] & AtmosSoAFlags.TileModified) != 0)
+                            {
+                                var air = zt.Air!;
+                                if (!air.Immutable)
+                                {
+                                    var mBase = i * AtmosSoAFlags.GasStride;
+                                    var m = air.Moles;
+                                    for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                                        m[g] = buf.Moles[mBase + g];
+                                    air.Temperature = buf.Temp[i];
+                                }
+                                InvalidateVisuals(ent, zt);
+                            }
+
+                            if (buf.PressureDir[i] != 0)
+                                ConsiderPressureDifference(atmosphere, zt, (AtmosDirection)buf.PressureDir[i], buf.PressureDiff[i]);
+                        }
+
+                        for (var i = 0; i < tileCount; i++)
+                        {
+                            var otherTile = _monstermosZoneTiles[i];
+                            for (var j = 0; j < Atmospherics.Directions; j++)
+                            {
+                                var direction = (AtmosDirection)(1 << j);
+                                if (!otherTile.AdjacentBits.IsFlagSet(direction))
+                                    continue;
+                                var otherTile2 = EqualizationNeighbor(otherTile, j);
+                                if (otherTile2 == null)
+                                    continue;
+                                if (otherTile2.Air != null && CompareExchange(otherTile2, tile) == GasCompareResult.NoExchange)
+                                    continue;
+                                AddActiveTile(atmosphere, otherTile2);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (number++ < LagCheckIterations)
+                continue;
+            number = 0;
+            if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
+                return false;
+        }
+
+        return true;
+    }
+
+    private bool ProcessTileEqualizeShadow(
+        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+    {
+        var atmosphere = ent.Comp1;
+        if (!EnsureNativeLoaded() || _nativeEqualizeZone == null)
+        {
+            _nativeFallbacks++;
+            return ProcessTileEqualizeBaseline(ent);
+        }
+
+        if (!atmosphere.ProcessingPaused)
+            QueueRunTiles(atmosphere.CurrentRunTiles, atmosphere.ActiveTiles);
+        var cycleNum = atmosphere.UpdateCounter;
+        var shadow = _shadowMonstermosBuffers;
+        var number = 0;
+        Span<float> preMolesBuf = stackalloc float[Atmospherics.MonstermosTileLimit];
+        Span<float> expGas = stackalloc float[AtmosSoAFlags.GasCount];
+        Span<float> actGas = stackalloc float[AtmosSoAFlags.GasCount];
+
+        while (atmosphere.CurrentRunTiles.TryDequeue(out var tile))
+        {
+            var canShadow = false;
+            var tc = 0;
+            var didFastSort = false;
+            var hasSortTies = false;
+            var minPreTemp = Atmospherics.TCMB;
+            var maxPreTemp = Atmospherics.TCMB;
+            if (tile.Air != null && tile.MonstermosInfo.LastCycle < cycleNum)
+            {
+                var startMoles = tile.Air.TotalMoles;
+                var run = false;
+                for (var i = 0; i < Atmospherics.Directions; i++)
+                {
+                    if (!tile.AdjacentBits.IsFlagSet((AtmosDirection)(1 << i)))
+                        continue;
+                    var other = EqualizationNeighbor(tile, i);
+                    if (other?.Air != null && MathF.Abs(other.Air.TotalMoles - startMoles) > Atmospherics.MinimumMolesDeltaToMove)
+                    {
+                        run = true;
+                        break;
+                    }
+                }
+
+                if (run)
+                {
+                    // Snapshot zone topology + pre-state before baseline mutates it.
+                    var visited = new HashSet<TileAtmosphere> { tile };
+                    var q = new List<TileAtmosphere>(64) { tile };
+                    var touchesSpace = false;
+                    for (var qi = 0; qi < q.Count; qi++)
+                    {
+                        if (qi > Atmospherics.MonstermosHardTileLimit)
+                            break;
+                        var cur = q[qi];
+                        for (var j = 0; j < Atmospherics.Directions; j++)
+                        {
+                            var adj = EqualizationNeighbor(cur, j);
+                            if (adj?.Air == null || !visited.Add(adj))
+                                continue;
+                            if (q.Count < Atmospherics.MonstermosHardTileLimit)
+                                q.Add(adj);
+                            if (adj.Space && MonstermosDepressurization)
+                            {
+                                touchesSpace = true;
+                                break;
+                            }
+                        }
+                        if (touchesSpace)
+                            break;
+                    }
+
+                    if (!touchesSpace)
+                    {
+                        tc = Math.Min(q.Count, Atmospherics.MonstermosTileLimit);
+                        for (var i = 0; i < tc; i++)
+                            _shadowMonstermosZoneTiles[i] = q[i];
+                        PackMonstermosZone(shadow, _shadowMonstermosZoneTiles, tc);
+
+                        // Detect whether the fast-pass unstable sort runs with equal-MoleDelta ties.
+                        var preMoles = preMolesBuf[..tc];
+                        var sumMoles = 0f;
+                        minPreTemp = float.PositiveInfinity;
+                        maxPreTemp = float.NegativeInfinity;
+                        for (var i = 0; i < tc; i++)
+                        {
+                            var mBase = i * AtmosSoAFlags.GasStride;
+                            var tm = 0f;
+                            for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
+                                tm += shadow.Moles[mBase + g];
+                            preMoles[i] = tm;
+                            sumMoles += tm;
+                            var pt = shadow.Temp[i];
+                            if (pt < minPreTemp)
+                                minPreTemp = pt;
+                            if (pt > maxPreTemp)
+                                maxPreTemp = pt;
+                        }
+                        var avgMoles = sumMoles / tc;
+                        var giverLen = 0;
+                        for (var i = 0; i < tc; i++)
+                        {
+                            if (preMoles[i] > avgMoles)
+                                giverLen++;
+                        }
+                        var takerLen = tc - giverLen;
+                        didFastSort = (giverLen >= 31 || (1L << giverLen) > tc)
+                                      && (takerLen >= 31 || (1L << takerLen) > tc);
+                        if (didFastSort)
+                        {
+                            preMoles.Sort();
+                            for (var k = 1; k < tc; k++)
+                            {
+                                if (preMoles[k] == preMoles[k - 1])
+                                {
+                                    hasSortTies = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        canShadow = true;
+                    }
+                }
+            }
+
+            EqualizePressureInZone(ent, tile, cycleNum);
+
+            if (canShadow)
+            {
+                var args = shadow.BuildArgs(tc, validateIndices: true);
+                var rc = _nativeEqualizeZone!(ref args);
+                _nativeShadowChecks++;
+                if (rc != 0)
+                {
+                    _nativeShadowMismatches++;
+                    Log.Error($"Atmos Monstermos shadow failed with native rc={rc}.");
+                }
+                else
+                {
+                    var mismatch = false;
+                    string? detail = null;
+                    var maxDiff = _nativeShadowMaxDiff;
+                    if (!didFastSort || !hasSortTies)
+                    {
+                        for (var i = 0; i < tc; i++)
+                        {
+                            var zt = _shadowMonstermosZoneTiles[i];
+                            var air = zt.Air!;
+                            if (air.Immutable)
+                                continue;
+                            var mBase = i * AtmosSoAFlags.GasStride;
+                            for (var g = 0; g < AtmosSoAFlags.GasCount; g++)
+                            {
+                                var exp = air.Moles[g];
+                                var act = shadow.Moles[mBase + g];
+                                var diff = MathF.Abs(exp - act);
+                                if (diff > maxDiff)
+                                    maxDiff = diff;
+                                var tol = MathF.Max(1e-3f, 1e-4f * MathF.Max(MathF.Abs(exp), MathF.Abs(act)));
+                                if (diff > tol && !mismatch)
+                                {
+                                    mismatch = true;
+                                    detail = $"Monstermos slot[{i}].Moles[{g}]: expected={exp:G9}, actual={act:G9}, diff={diff:G9}";
+                                }
+                            }
+                            {
+                                var exp = air.Temperature;
+                                var act = shadow.Temp[i];
+                                var diff = MathF.Abs(exp - act);
+                                if (diff > maxDiff)
+                                    maxDiff = diff;
+                                var tol = MathF.Max(1e-2f, 1e-4f * MathF.Max(MathF.Abs(exp), MathF.Abs(act)));
+                                if (diff > tol && !mismatch)
+                                {
+                                    mismatch = true;
+                                    detail = $"Monstermos slot[{i}].Temp: expected={exp:G9}, actual={act:G9}, diff={diff:G9}";
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // Array.Sort (IntroSort) and heapsort_by_delta can break equal-MoleDelta ties into different
+                        // fast-pass DAGs and FinalizeEq cycle-break points, so tied fast-pass zones verify strict
+                        // zone-wide mass/per-gas/energy conservation plus per-tile physical bounds instead of per-tile equality.
+                        expGas.Clear();
+                        actGas.Clear();
+                        var expEnergy = 0f;
+                        var actEnergy = 0f;
+                        var expTotalZone = 0f;
+                        var actTotalZone = 0f;
+                        var tMin = MathF.Min(minPreTemp, Atmospherics.TCMB) - 1e-2f;
+                        var tMax = MathF.Max(maxPreTemp, Atmospherics.TCMB) + 1e-2f;
+                        var gasLimit = Math.Min(AtmosSoAFlags.GasCount, GasSpecificHeats.Length);
+
+                        for (var i = 0; i < tc; i++)
+                        {
+                            var zt = _shadowMonstermosZoneTiles[i];
+                            var air = zt.Air!;
+                            if (air.Immutable)
+                                continue;
+                            var mBase = i * AtmosSoAFlags.GasStride;
+                            var expTm = 0f;
+                            var actTm = 0f;
+                            var expHc = 0f;
+                            var actHc = 0f;
+                            for (var g = 0; g < AtmosSoAFlags.GasCount; g++)
+                            {
+                                var em = air.Moles[g];
+                                var am = shadow.Moles[mBase + g];
+                                if ((!float.IsFinite(am) || am < 0f) && !mismatch)
+                                {
+                                    mismatch = true;
+                                    detail = $"Monstermos(tie) slot[{i}].Moles[{g}] invalid={am:G9}";
+                                }
+                                expGas[g] += em;
+                                actGas[g] += am;
+                                expTm += em;
+                                actTm += am;
+                                if (g < gasLimit)
+                                {
+                                    expHc += em * GasSpecificHeats[g];
+                                    actHc += am * GasSpecificHeats[g];
+                                }
+                            }
+                            for (var g = AtmosSoAFlags.GasCount; g < AtmosSoAFlags.GasStride; g++)
+                            {
+                                var am = shadow.Moles[mBase + g];
+                                if ((!float.IsFinite(am) || am < 0f) && !mismatch)
+                                {
+                                    mismatch = true;
+                                    detail = $"Monstermos(tie) slot[{i}].Moles[{g}] invalid={am:G9}";
+                                }
+                                expTm += air.Moles[g];
+                                actTm += am;
+                            }
+
+                            var at = shadow.Temp[i];
+                            if ((!float.IsFinite(at) || at < tMin || at > tMax) && !mismatch)
+                            {
+                                mismatch = true;
+                                detail = $"Monstermos(tie) slot[{i}].Temp out-of-range={at:G9}, bounds=[{tMin:G9}, {tMax:G9}]";
+                            }
+
+                            expTotalZone += expTm;
+                            actTotalZone += actTm;
+
+                            expEnergy += air.Temperature * MathF.Max(expHc, Atmospherics.MinimumHeatCapacity);
+                            actEnergy += at * MathF.Max(actHc, Atmospherics.MinimumHeatCapacity);
+                        }
+
+                        var zDiff = MathF.Abs(expTotalZone - actTotalZone);
+                        if (zDiff > maxDiff)
+                            maxDiff = zDiff;
+                        var zTol = MathF.Max(1e-2f, 1e-4f * MathF.Max(MathF.Abs(expTotalZone), MathF.Abs(actTotalZone)));
+                        if (zDiff > zTol && !mismatch)
+                        {
+                            mismatch = true;
+                            detail = $"Monstermos(tie) zone.TotalMoles: expected={expTotalZone:G9}, actual={actTotalZone:G9}, diff={zDiff:G9}";
+                        }
+
+                        for (var g = 0; g < AtmosSoAFlags.GasCount; g++)
+                        {
+                            var gDiff = MathF.Abs(expGas[g] - actGas[g]);
+                            if (gDiff > maxDiff)
+                                maxDiff = gDiff;
+                            var gTol = MathF.Max(1e-2f, 1e-4f * MathF.Max(MathF.Abs(expGas[g]), MathF.Abs(actGas[g])));
+                            if (gDiff > gTol && !mismatch)
+                            {
+                                mismatch = true;
+                                detail = $"Monstermos(tie) zone.Moles[{g}]: expected={expGas[g]:G9}, actual={actGas[g]:G9}, diff={gDiff:G9}";
+                            }
+                        }
+
+                        var eDiff = MathF.Abs(expEnergy - actEnergy);
+                        var eTol = MathF.Max(1.0f, 1e-3f * MathF.Max(MathF.Abs(expEnergy), MathF.Abs(actEnergy)));
+                        if (eDiff > eTol && !mismatch)
+                        {
+                            mismatch = true;
+                            detail = $"Monstermos(tie) zone.Energy: expected={expEnergy:G9}, actual={actEnergy:G9}, diff={eDiff:G9}";
+                        }
+                    }
+                    _nativeShadowMaxDiff = maxDiff;
+                    if (mismatch)
+                    {
+                        _nativeShadowMismatches++;
+                        Log.Error($"Atmos Monstermos shadow mismatch #{_nativeShadowMismatches}: {detail}");
+                    }
+                }
+            }
+
+            if (number++ < LagCheckIterations)
+                continue;
+            number = 0;
+            if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
+                return false;
+        }
+
+        return true;
+    }
+
+    private sealed class AtmosDeltaPressureCache
+    {
+        public int EntityCount;
+        public Entity<DeltaPressureComponent>[] Entities = [];
+        public AirtightComponent[] Airtights = [];
+        public TileAtmosphere?[] UniqueTiles = [];
+        public readonly DeltaPressureSoABuffers Buffers = new();
+    }
+
+    private AtmosDeltaPressureCache EnsureDeltaPressureCache(GridAtmosphereComponent atmosphere)
+    {
+        var list = atmosphere.DeltaPressureEntities;
+        var count = list.Count;
+        var cache = atmosphere.DeltaPressureCache as AtmosDeltaPressureCache;
+
+        if (!atmosphere.DeltaPressureCacheDirty && cache != null && cache.EntityCount == count)
+            return cache;
+
+        cache ??= new AtmosDeltaPressureCache();
+        atmosphere.DeltaPressureCache = cache;
+        atmosphere.DeltaPressureCacheDirty = false;
+        cache.EntityCount = count;
+
+        if (cache.Entities.Length < count)
+        {
+            var cap = AtmosSoAMem.NextCap(cache.Entities.Length, count, 64);
+            cache.Entities = new Entity<DeltaPressureComponent>[cap];
+            cache.Airtights = new AirtightComponent[cap];
+        }
+
+        cache.Buffers.EnsureEntryCapacity(Math.Max(1, count));
+        var stamp = NextTilePackStamp();
+        var uniqueList = new List<TileAtmosphere>(Math.Max(count, 16));
+
+        uint SlotOf(TileAtmosphere? t)
+        {
+            if (t == null)
+                return AtmosSoAFlags.InvalidSlot;
+            if (t.NativeStamp == stamp)
+                return (uint)t.NativeSlot;
+            var s = uniqueList.Count;
+            t.NativeStamp = stamp;
+            t.NativeSlot = s;
+            uniqueList.Add(t);
+            return (uint)s;
+        }
+
+        var tiles = atmosphere.Tiles;
+        var entries = cache.Buffers.Entries;
+        for (var i = 0; i < count; i++)
+        {
+            var ent = list[i];
+            var airtight = _airtightQuery.Comp(ent);
+            cache.Entities[i] = ent;
+            cache.Airtights[i] = airtight;
+
+            var pos = airtight.LastPosition.Tile;
+            var t0 = SlotOf(tiles.GetValueOrDefault(pos.Offset(AtmosDirection.North)));
+            var t1 = SlotOf(tiles.GetValueOrDefault(pos.Offset(AtmosDirection.South)));
+            var t2 = SlotOf(tiles.GetValueOrDefault(pos.Offset(AtmosDirection.East)));
+            var t3 = SlotOf(tiles.GetValueOrDefault(pos.Offset(AtmosDirection.West)));
+            var center = airtight.NoAirWhenFullyAirBlocked
+                ? AtmosSoAFlags.InvalidSlot
+                : SlotOf(tiles.GetValueOrDefault(pos));
+
+            entries[i] = new RawDeltaPressureEntry
+            {
+                T0 = t0,
+                T1 = t1,
+                T2 = t2,
+                T3 = t3,
+                CenterSlot = center,
+                MinPressure = ent.Comp.MinPressure,
+                MinPressureDelta = ent.Comp.MinPressureDelta,
+                EntityIndex = (uint)i,
+                AirBlockedDir = (byte)airtight.AirBlockedDirection,
+                NoAirWhenBlocked = airtight.NoAirWhenFullyAirBlocked ? (byte)1 : (byte)0,
+                IsTakingDamage = ent.Comp.IsTakingDamage ? (byte)1 : (byte)0,
+                Pad = 0,
+            };
+        }
+
+        cache.UniqueTiles = uniqueList.ToArray();
+        cache.Buffers.EnsureTileCapacity(Math.Max(1, cache.UniqueTiles.Length));
+        cache.Buffers.IndicesValidated = false;
+        return cache;
+    }
+
+    private static void FillDeltaPressureTiles(AtmosDeltaPressureCache cache)
+    {
+        var tiles = cache.UniqueTiles;
+        var pressures = cache.Buffers.TilePressures;
+        for (var i = 0; i < tiles.Length; i++)
+        {
+            var air = tiles[i]?.Air;
+            if (air == null || air.Volume <= 0f)
+                pressures[i] = 0f;
+            else
+                pressures[i] = air.TotalMoles * Atmospherics.R * air.Temperature / air.Volume;
+        }
+
+        // Sync dynamic IsTakingDamage state (mutated by baseline/shadow or across live mode switches without tile invalidation).
+        var entities = cache.Entities;
+        var entries = cache.Buffers.Entries;
+        var entityCount = cache.EntityCount;
+        for (var i = 0; i < entityCount; i++)
+            entries[i].IsTakingDamage = entities[i].Comp.IsTakingDamage ? (byte)1 : (byte)0;
+    }
+
+    private bool ProcessDeltaPressureNative(
+        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
+        bool useBlood)
+    {
+        var atmosphere = ent.Comp1;
+        var count = atmosphere.DeltaPressureEntities.Count;
+        if (count == 0)
+        {
+            atmosphere.DeltaPressureCursor = 0;
+            return true;
+        }
+
+        if (useBlood && (!EnsureNativeLoaded() || _nativeDeltaPressure == null))
+        {
+            _nativeFallbacks++;
+            return ProcessDeltaPressureBaseline(ent);
+        }
+
+        var cache = EnsureDeltaPressureCache(atmosphere);
+        FillDeltaPressureTiles(cache);
+        var buf = cache.Buffers;
+
+        if (useBlood)
+        {
+            var args = buf.BuildArgs(cache.UniqueTiles.Length, count, forceValidate: false);
+            var rc = _nativeDeltaPressure!(ref args);
+            if (rc != 0)
+            {
+                _nativeFallbacks++;
+                if (!_nativeFailureLogged)
+                {
+                    _nativeFailureLogged = true;
+                    Log.Error($"atmos_core_delta_pressure returned {rc}; falling back to C# baseline.");
+                }
+                return ProcessDeltaPressureBaseline(ent);
+            }
+            buf.IndicesValidated = true;
+            _nativeDeltaPressureRuns++;
+        }
+        else
+        {
+            AtmosSoASolver.DeltaPressure(buf, count);
+            _csharpSoADeltaPressureRuns++;
+        }
+
+        var outCount = (int)buf.OutCount[0];
+        var outCands = buf.OutCandidates;
+        var entities = cache.Entities;
+        var entries = buf.Entries;
+
+        for (var i = 0; i < outCount; i++)
+        {
+            ref readonly var c = ref outCands[i];
+            var idx = (int)c.EntityIndex;
+            var dpEnt = entities[idx];
+            if (!_random.Prob(dpEnt.Comp.RandomDamageChance))
+                continue;
+
+            if (c.MaxPressure > dpEnt.Comp.MinPressure || c.MaxDelta > dpEnt.Comp.MinPressureDelta)
+                PerformDamage(dpEnt, c.MaxPressure, c.MaxDelta);
+            else
+                SetIsTakingDamageState(dpEnt, false);
+
+            entries[idx].IsTakingDamage = dpEnt.Comp.IsTakingDamage ? (byte)1 : (byte)0;
+        }
+
+        atmosphere.DeltaPressureCursor = 0;
+        return true;
+    }
+
+    private bool ProcessDeltaPressureShadow(
+        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+    {
+        var atmosphere = ent.Comp1;
+        var count = atmosphere.DeltaPressureEntities.Count;
+        if (count == 0)
+            return ProcessDeltaPressureBaseline(ent);
+
+        if (!EnsureNativeLoaded() || _nativeDeltaPressure == null)
+        {
+            _nativeFallbacks++;
+            return ProcessDeltaPressureBaseline(ent);
+        }
+
+        var cache = EnsureDeltaPressureCache(atmosphere);
+        FillDeltaPressureTiles(cache);
+        var buf = cache.Buffers;
+        var args = buf.BuildArgs(cache.UniqueTiles.Length, count, forceValidate: true);
+        var rc = _nativeDeltaPressure!(ref args);
+        _nativeShadowChecks++;
+        if (rc != 0)
+        {
+            _nativeShadowMismatches++;
+            Log.Error($"Atmos DeltaPressure shadow failed with native rc={rc}.");
+            return ProcessDeltaPressureBaseline(ent);
+        }
+
+        // Cross-check Blood output against C# scalar baseline formula before baseline mutates damage states.
+        var outCount = (int)buf.OutCount[0];
+        var outCands = buf.OutCandidates;
+        var tiles = atmosphere.Tiles;
+        var mismatch = false;
+        string? detail = null;
+        var maxDiff = _nativeShadowMaxDiff;
+
+        Span<float> p = stackalloc float[4];
+        var matched = new bool[count];
+        for (var i = 0; i < outCount; i++)
+        {
+            ref readonly var c = ref outCands[i];
+            var idx = (int)c.EntityIndex;
+            matched[idx] = true;
+            var dpEnt = cache.Entities[idx];
+            var airtight = cache.Airtights[idx];
+            var pos = airtight.LastPosition.Tile;
+
+            for (var d = 0; d < 4; d++)
+            {
+                var t = tiles.GetValueOrDefault(pos.Offset((AtmosDirection)(1 << d)));
+                p[d] = t?.Air is { Volume: > 0f } mix ? mix.Pressure : 0f;
+            }
+            if (!airtight.NoAirWhenFullyAirBlocked)
+            {
+                var cp = tiles.GetValueOrDefault(pos)?.Air?.Pressure ?? 0f;
+                for (var d = 0; d < 4; d++)
+                {
+                    if (!airtight.AirBlockedDirection.HasFlag((AtmosDirection)(1 << d)))
+                        p[d] = cp;
+                }
+            }
+
+            var expMaxP = MathF.Max(MathF.Max(p[0], p[2]), MathF.Max(p[1], p[3]));
+            var expMaxD = MathF.Max(MathF.Abs(p[0] - p[2]), MathF.Abs(p[1] - p[3]));
+            var dp = MathF.Max(MathF.Abs(expMaxP - c.MaxPressure), MathF.Abs(expMaxD - c.MaxDelta));
+            if (dp > maxDiff)
+                maxDiff = dp;
+            var tol = MathF.Max(1e-2f, 1e-4f * MathF.Max(MathF.Abs(expMaxP), MathF.Abs(expMaxD)));
+            if (dp > tol && !mismatch)
+            {
+                mismatch = true;
+                detail = $"DeltaPressure[{idx}]: exp=({expMaxP:G9},{expMaxD:G9}) act=({c.MaxPressure:G9},{c.MaxDelta:G9})";
+            }
+        }
+
+        // Verify no omitted entity should have fired.
+        if (!mismatch)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                if (matched[i])
+                    continue;
+                var dpEnt = cache.Entities[i];
+                var airtight = cache.Airtights[i];
+                var pos = airtight.LastPosition.Tile;
+                for (var d = 0; d < 4; d++)
+                {
+                    var t = tiles.GetValueOrDefault(pos.Offset((AtmosDirection)(1 << d)));
+                    p[d] = t?.Air is { Volume: > 0f } mix ? mix.Pressure : 0f;
+                }
+                if (!airtight.NoAirWhenFullyAirBlocked)
+                {
+                    var cp = tiles.GetValueOrDefault(pos)?.Air?.Pressure ?? 0f;
+                    for (var d = 0; d < 4; d++)
+                    {
+                        if (!airtight.AirBlockedDirection.HasFlag((AtmosDirection)(1 << d)))
+                            p[d] = cp;
+                    }
+                }
+                var expMaxP = MathF.Max(MathF.Max(p[0], p[2]), MathF.Max(p[1], p[3]));
+                var expMaxD = MathF.Max(MathF.Abs(p[0] - p[2]), MathF.Abs(p[1] - p[3]));
+                if (expMaxP > dpEnt.Comp.MinPressure || expMaxD > dpEnt.Comp.MinPressureDelta || dpEnt.Comp.IsTakingDamage)
+                {
+                    mismatch = true;
+                    detail = $"DeltaPressure[{i}] omitted by native: exp=({expMaxP:G9},{expMaxD:G9}) min=({dpEnt.Comp.MinPressure:G9},{dpEnt.Comp.MinPressureDelta:G9}) dmg={dpEnt.Comp.IsTakingDamage}";
+                    break;
+                }
+            }
+        }
+
+        _nativeShadowMaxDiff = maxDiff;
+        if (mismatch)
+        {
+            _nativeShadowMismatches++;
+            Log.Error($"Atmos DeltaPressure shadow mismatch #{_nativeShadowMismatches}: {detail}");
+        }
+
+        return ProcessDeltaPressureBaseline(ent);
+    }
+}
