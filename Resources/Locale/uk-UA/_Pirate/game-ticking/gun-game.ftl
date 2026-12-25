@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 gun-game-title = Перегони озброєнь
-gun-game-description = Кожне зараховане вбивство видає наступний комплект зброї. Перемагає той, хто першим пройде всі комплекти.
+gun-game-description = За кожне зараховане вбивство ви отримуєте наступний комплект зброї. Перемагає той, хто першим пройде всі комплекти.
 gun-game-scoreboard-winner = Перемагає [color=orange]{ $player }[/color]!
 gun-game-scoreboard-header = [bold]Таблиця результатів[/bold]
 gun-game-scoreboard-list-entry = { $place }. [bold][color=orange]{ $name }[/color][/bold] — залишилося комплектів: { $weaponsLeft }. Остання зброя — [bold][color=orange]{ $weapon }[/color][/bold].
