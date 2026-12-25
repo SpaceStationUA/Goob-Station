@@ -1,9 +1,9 @@
-ent-ClothingNeckBronzeheart = медаль "Бронзове серце
+ent-ClothingNeckBronzeheart = медаль «Бронзове серце»
     .desc = Надається членам екіпажу за зразкову хоробрість перед обличчям небезпеки.
 ent-ClothingNeckCargomedal = вантажна медаль
     .desc = Вручається за найкращу роботу у вантажному відділі.
 ent-ClothingNeckClownmedal = медаль клоуна
-    .desc = Нагороджується за найкращий жарт у всесвіті. ГОНК!
+    .desc = Вручається за найкращий жарт у всесвіті. ГОНК!
 ent-ClothingNeckEngineermedal = інженерна медаль
     .desc = Вручається за найкращу роботу в інженерному відділі.
 ent-ClothingNeckGoldmedal = золота медаль за командну роботу
