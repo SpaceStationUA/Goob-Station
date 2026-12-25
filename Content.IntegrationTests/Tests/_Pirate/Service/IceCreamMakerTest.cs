@@ -26,6 +26,7 @@ public sealed class IceCreamMakerTest
         var cooking = server.System<MicrowaveSystem>();
         var solutions = server.System<SharedSolutionContainerSystem>();
 
+        EntityUid glass = default, ice = default, cocoa = default, banana = default, berries = default;
         await server.WaitAssertion(() =>
         {
             var crate = em.SpawnEntity("CrateServiceIceCreamMakerStarter", map.GridCoords);
@@ -38,27 +39,30 @@ public sealed class IceCreamMakerTest
             var maker = em.SpawnEntity("IceCreamMaker", map.GridCoords);
             var device = em.GetComponent<MicrowaveComponent>(maker);
             var power = em.GetComponent<ApcPowerReceiverComponent>(maker);
-            var glass = Find("DrinkGlass");
-            var ice = Find("JugIceCream");
-            var cocoa = Find("JugCocoaPowder");
-            var banana = em.SpawnEntity("FoodBanana", map.GridCoords);
-            var berries = Find("FoodBerries");
+            glass = Find("DrinkGlass");
+            ice = Find("JugIceCream");
+            cocoa = Find("JugCocoaPowder");
+            banana = em.SpawnEntity("FoodBanana", map.GridCoords);
+            berries = Find("FoodBerries");
             foreach (var item in new[] { glass, ice, cocoa, banana, berries })
                 Assert.That(containers.Insert(item, device.Storage), Is.True);
 
             power.Powered = false;
             cooking.StartCooking((maker, device), null);
             Assert.That(em.HasComponent<ActiveMicrowaveComponent>(maker), Is.False);
+            power.NeedsPower = false;
             power.Powered = true;
             cooking.StartCooking((maker, device), null);
             var active = em.GetComponent<ActiveMicrowaveComponent>(maker);
             Assert.That(active.PortionedRecipe?.Recipe.Id, Is.EqualTo("RecipeBananaSplitIceCream"));
             Assert.That(active.TotalTime, Is.EqualTo(5f));
             Assert.That(power.Load, Is.EqualTo(300f));
-            cooking.Update(0);
-            Assert.That(em.Deleted(glass), Is.False);
-            active.CookTimeEnd = TimeSpan.MinValue;
-            cooking.Update(0);
+        });
+        await server.WaitRunTicks(server.Timing.TickRate * 4);
+        await server.WaitAssertion(() => Assert.That(em.Deleted(glass), Is.False));
+        await server.WaitRunTicks(server.Timing.TickRate * 2);
+        await server.WaitAssertion(() =>
+        {
             Assert.That(em.Deleted(glass) && em.Deleted(banana) && em.Deleted(berries), Is.True);
             Assert.That(solutions.GetTotalPrototypeQuantity(ice, "IceCream").Float(), Is.EqualTo(230f));
             Assert.That(solutions.GetTotalPrototypeQuantity(cocoa, "CocoaPowder").Float(), Is.EqualTo(235f));

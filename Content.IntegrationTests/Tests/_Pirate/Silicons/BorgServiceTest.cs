@@ -20,6 +20,7 @@ using Content.Shared.PowerCell.Components;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.UserInterface;
 using Content.Shared.VendingMachines;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Pirate.Silicons;
@@ -230,8 +231,18 @@ public sealed class BorgServiceTest : InteractionTest
         });
 
         var second = await Spawn("FoodDough", PlayerCoords);
-        await Server.WaitPost(() => oven.Capacity = 1);
+        await Server.WaitAssertion(() =>
+        {
+            var containers = Server.System<SharedContainerSystem>();
+            for (var i = oven.Storage.Count; i < oven.Capacity; i++)
+            {
+                var filler = SEntMan.SpawnEntity("FoodDough", SEntMan.GetCoordinates(counter));
+                Assert.That(containers.Insert(filler, oven.Storage), Is.True);
+            }
+        });
         await DragDrop(second, microwave);
-        Assert.That(oven.Storage.ContainedEntities, Is.EquivalentTo(new[] { ToServer(dough) }));
+        Assert.That(oven.Storage.Count, Is.EqualTo(oven.Capacity));
+        Assert.That(oven.Storage.ContainedEntities, Does.Contain(ToServer(dough)));
+        Assert.That(oven.Storage.ContainedEntities, Does.Not.Contain(ToServer(second)));
     }
 }
