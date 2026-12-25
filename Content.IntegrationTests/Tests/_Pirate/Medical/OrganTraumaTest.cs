@@ -2,6 +2,7 @@
 
 using System.Linq;
 using Content.Server._Shitmed.Medical.Surgery;
+using Content.Shared._Shitmed.Body.Organ;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Steps;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
@@ -92,6 +93,39 @@ public sealed class OrganTraumaTest
             Assert.That(organ.OrganIntegrity, Is.EqualTo(organ.IntegrityCap));
             Assert.That(NeedsTreatment(), Is.False);
             entities.DeleteEntity(human);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TransplantedDeadBrainStillRequiresBrainRepair()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var body = server.System<SharedBodySystem>();
+            var trauma = server.System<TraumaSystem>();
+            var surgery = server.System<SurgerySystem>();
+            var patient = entities.SpawnEntity("MobHuman", MapCoordinates.Nullspace);
+            var head = body.GetBodyChildrenOfType(patient, BodyPartType.Head).Single().Id;
+            var (brain, organ) = body.GetPartOrgans(head).Single(o => o.Component.SlotId == "brain");
+            Assert.That(trauma.TrySetOrganDamageModifier(brain, organ.IntegrityCap, patient, "TestDamage"), Is.True);
+            Assert.That(trauma.HasWoundableTrauma(head, TraumaSystem.Braindeath), Is.True);
+            Assert.That(body.RemoveOrgan(brain), Is.True);
+            Assert.That(trauma.HasWoundableTrauma(head, TraumaSystem.Braindeath), Is.False);
+            Assert.That(body.InsertOrgan(head, brain, organ.SlotId), Is.True);
+            Assert.That(entities.HasComponent<DebrainedComponent>(patient), Is.True);
+            Assert.That(trauma.HasWoundableTrauma(head, TraumaSystem.Braindeath), Is.True);
+
+            var procedure = surgery.GetSingleton("SurgeryRepairBrainDamage")!.Value;
+            var step = surgery.GetSingleton("SurgeryStepRepairBrain")!.Value;
+            var repair = new SurgeryStepEvent(patient, patient, head, patient, procedure, step, false);
+            entities.EventBus.RaiseLocalEvent(step, ref repair);
+            Assert.That(organ.OrganIntegrity, Is.EqualTo(organ.IntegrityCap));
+            Assert.That(entities.HasComponent<DebrainedComponent>(patient), Is.False);
+            entities.DeleteEntity(patient);
         });
         await pair.CleanReturnAsync();
     }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Shitmed.Body.Organ;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
@@ -56,6 +57,10 @@ public sealed class OrganTraumaSystem : EntitySystem
         if (organ.Comp.OrganSeverity == OrganSeverity.Destroyed
             && TryComp<OrganDeathTraumaComponent>(organ, out var death))
         {
+            // Reattaching a whole head can preserve the original trauma without raising TraumaInducedEvent again.
+            if (death.Trauma == TraumaSystem.Braindeath)
+                EnsureComp<DebrainedComponent>(args.Body);
+
             _trauma.TryInflictOrganTrauma((args.Part, part), organ, death.Trauma, organ.Comp.IntegrityCap);
             return;
         }

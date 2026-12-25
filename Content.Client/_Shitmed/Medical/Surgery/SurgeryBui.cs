@@ -404,7 +404,8 @@ public sealed class SurgeryBui : BoundUserInterface
                          && surgeryComp.CanOperate;
         // Pirate: use the same treatment progress as the server, including prerequisites.
         if (State is not SurgeryBuiState state
-            || !state.Choices.TryGetValue(_entities.GetNetEntity(_part.Value), out var progress))
+            || !_entities.TryGetNetEntity(_part, out var netPart)
+            || !state.Choices.TryGetValue(netPart.Value, out var progress))
             return;
 
         var next = canOperate

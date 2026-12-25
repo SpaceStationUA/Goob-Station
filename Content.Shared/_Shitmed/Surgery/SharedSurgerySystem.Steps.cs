@@ -297,7 +297,9 @@ public abstract partial class SharedSurgerySystem
         if (targetPart != default)
         {
             // We reward players for properly affixing the parts by healing a little bit of damage, and enabling the part temporarily.
-            _wounds.TryHealWoundsOnWoundable(targetPart.Id, 12f, out _, damageGroup: _prototypes.Index<DamageGroupPrototype>("Brute"));
+            // Pirate: some animal parts can be attached but do not use the wound system.
+            if (TryComp<WoundableComponent>(targetPart.Id, out var woundable))
+                _wounds.TryHealWoundsOnWoundable(targetPart.Id, 12f, out _, woundable, _prototypes.Index<DamageGroupPrototype>("Brute"));
             RemComp<BodyPartReattachedComponent>(targetPart.Id);
         }
     }
@@ -520,13 +522,17 @@ public abstract partial class SharedSurgerySystem
 
     private void OnTraumaTreatmentStep(Entity<SurgeryTraumaTreatmentStepComponent> ent, ref SurgeryStepEvent args)
     {
+        // Pirate: only the server removes traumas from their wound containers.
+        if (_net.IsClient)
+            return;
+
         var healAmount = ent.Comp.Amount;
         var traumaType = ent.Comp.TraumaType;
 
         if (traumaType == TraumaSystem.OrganDamage)
         {
             // Pirate: spend one healing budget on the selected part's actual organ wounds.
-            if (_net.IsClient || !_trauma.TryGetWoundableTrauma(args.Part, out var injuries, traumaType))
+            if (!_trauma.TryGetWoundableTrauma(args.Part, out var injuries, traumaType))
                 return;
 
             foreach (var injury in injuries)
@@ -602,7 +608,7 @@ public abstract partial class SharedSurgerySystem
 
     private void OnExtractTraumaStep(Entity<SurgeryTraumaExtractStepComponent> ent, ref SurgeryStepEvent args)
     {
-        if (_trauma.TryGetSurgicallyTreatableTraumas(args.Part, out var traumas))
+        if (_net.IsServer && _trauma.TryGetSurgicallyTreatableTraumas(args.Part, out var traumas)) // Pirate
             foreach (var trauma in traumas)
                 _trauma.RemoveTrauma(trauma);
     }

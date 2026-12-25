@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.Shared.FixedPoint;
 using Content.Server._Shitmed.Medical.Surgery;
+using Content.Server._Shitmed.Medical.Trauma;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Conditions;
 using Content.Shared._Shitmed.Medical.Surgery.Pain.Components;
@@ -126,6 +127,41 @@ public sealed class SurgeryRegressionTest
             Assert.That(ui.TryGetUiState<SurgeryBuiState>(patient, SurgeryUIKey.Key, out var state), Is.True);
             return state!;
         }
+    }
+
+    [Test]
+    public async Task LeftFootShrapnelCanBeExtractedAndStopsConstantBleeding()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnEntity("MobHuman", MapCoordinates.Nullspace);
+            var foot = server.System<SharedBodySystem>()
+                .GetBodyChildrenOfType(patient, BodyPartType.Foot, symmetry: BodyPartSymmetry.Left).Single().Id;
+            var trauma = server.System<TraumaSystem>();
+            var surgery = server.System<SurgerySystem>();
+            var procedure = surgery.GetSingleton("SurgeryExtractForeignBody")!.Value;
+            var step = surgery.GetSingleton("SurgeryStepExtractForeignBody")!.Value;
+            var woundable = entities.GetComponent<WoundableComponent>(foot);
+            Assert.That(trauma.TryInflictTrauma((foot, woundable), "Shrapnel", 40), Is.True);
+            Assert.That(entities.HasComponent<ConstantBleedComponent>(patient), Is.True);
+            entities.EnsureComponent<IncisionOpenComponent>(foot);
+            entities.EnsureComponent<SkinRetractedComponent>(foot);
+
+            var valid = new SurgeryValidEvent(patient, foot);
+            entities.EventBus.RaiseLocalEvent(procedure, ref valid);
+            Assert.That(valid.Cancelled, Is.False);
+            Assert.That(surgery.GetNextStep(patient, foot, procedure, patient)?.Step, Is.Zero);
+            var extract = new SurgeryStepEvent(patient, patient, foot, patient, procedure, step, false);
+            entities.EventBus.RaiseLocalEvent(step, ref extract);
+            Assert.That(trauma.HasWoundableTrauma(foot, "Shrapnel"), Is.False);
+            Assert.That(entities.HasComponent<ConstantBleedComponent>(patient), Is.False);
+            Assert.That(surgery.GetNextStep(patient, foot, procedure, patient), Is.Null);
+            entities.DeleteEntity(patient);
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]
