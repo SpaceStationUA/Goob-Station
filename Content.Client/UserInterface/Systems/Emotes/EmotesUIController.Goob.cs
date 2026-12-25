@@ -5,6 +5,7 @@ using Content.Client.Popups;
 using Content.Client.UserInterface.Controls;
 using Content.Goobstation.Common.Emoting;
 using Content.Goobstation.Shared.Emoting.Interactions;
+using Content.Shared._Pirate.Emotes; // Pirate
 using Content.Shared.IdentityManagement;
 using Robust.Client.Input;
 using Robust.Client.State;
@@ -119,7 +120,8 @@ public sealed partial class EmotesUIController
                 return candidate;
         }
 
-        return fallback;
+        // Pirate: don't build a target icon or tooltip for a hidden fallback.
+        return fallback is { } uid && EntityManager.System<EmoteTargetSystem>().CanTarget(player, uid) ? uid : null;
     }
 
     private static IViewportControl? FindViewport(Control? control)

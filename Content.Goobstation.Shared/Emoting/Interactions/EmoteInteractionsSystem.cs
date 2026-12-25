@@ -1,4 +1,5 @@
 using Content.Goobstation.Common.Emoting;
+using Content.Shared._Pirate.Emotes; // Pirate
 using Content.Shared.ActionBlocker;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.Components;
@@ -11,10 +12,12 @@ public sealed partial class EmoteInteractionsSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private readonly EmoteTargetSystem _targets = default!; // Pirate
 
     public List<EmoteInteraction> GetInteractions(EntityUid user, EntityUid target)
     {
-        if (TerminatingOrDeleted(user) || TerminatingOrDeleted(target) || HasComp<GhostComponent>(user))
+        // Pirate: don't expose or execute interactions through opaque walls.
+        if (TerminatingOrDeleted(user) || HasComp<GhostComponent>(user) || !_targets.CanTarget(user, target))
             return new List<EmoteInteraction>();
 
         _interaction.TryGetUsedEntity(user, out var used);
