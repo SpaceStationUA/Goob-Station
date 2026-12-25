@@ -1,0 +1,593 @@
+namespace path_core
+
+fn f32_abs(x: f32) -> f32 {
+    if x < 0.0f32 { -x } else { x }
+}
+
+/// Exact mirror of PathfindingSystem.OctileDistance for same-grid centers.
+pub fn octile_distance(ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
+    let dx = f32_abs(ax - bx)
+    let dy = f32_abs(ay - by)
+    let min_d = if dx < dy { dx } else { dy }
+    dx + dy + (1.41f32 - 2.0f32) * min_d
+}
+
+/// Exact mirror of PathfindingSystem.GetTileCost modifier selection (PathfindingSystem.Common.cs:43-86).
+pub fn tile_modifier(
+    end_flags: u16,
+    end_layer: i32,
+    end_mask: i32,
+    end_damage: f32,
+    req_layer: i32,
+    req_mask: i32,
+    req_flags: u32,
+) -> f32 {
+    let modifier = 1.0f32
+
+    if (end_flags & FLAG_SPACE) != 0u16 {
+        return 0.0f32
+    }
+
+    if ((req_layer.to_u32() & end_mask.to_u32()) != 0u32)
+        || ((req_mask.to_u32() & end_layer.to_u32()) != 0u32) {
+        let is_door = (end_flags & FLAG_DOOR) != 0u16
+        let is_access = (end_flags & FLAG_ACCESS) != 0u16
+        let is_climb = (end_flags & FLAG_CLIMB) != 0u16
+
+        // Door we should be able to open.
+        if is_door && !is_access && ((req_flags & REQ_INTERACT) != 0u32) {
+            return modifier + 0.5f32
+        }
+        // Door we can force open one way or another.
+        if is_door && is_access && ((req_flags & REQ_PRYING) != 0u32) {
+            return modifier + 10.0f32
+        }
+        if ((req_flags & REQ_SMASHING) != 0u32) && end_damage > 0.0f32 {
+            return modifier + 10.0f32 + end_damage / 100.0f32
+        }
+        if is_climb && ((req_flags & REQ_CLIMBING) != 0u32) {
+            return modifier + 0.5f32
+        }
+        return 0.0f32
+    }
+
+    modifier
+}
+
+fn tile_cost(
+    start_id: u64,
+    end_id: u64,
+    center_x: std.ffi.Ptr<f32>,
+    center_y: std.ffi.Ptr<f32>,
+    node_flags: std.ffi.Ptr<u16>,
+    node_layer: std.ffi.Ptr<i32>,
+    node_mask: std.ffi.Ptr<i32>,
+    node_damage: std.ffi.Ptr<f32>,
+    req_layer: i32,
+    req_mask: i32,
+    req_flags: u32,
+) -> f32 needs { std.Unsafe } {
+    let modifier = tile_modifier(
+        node_flags.read_at(end_id),
+        node_layer.read_at(end_id),
+        node_mask.read_at(end_id),
+        node_damage.read_at(end_id),
+        req_layer,
+        req_mask,
+        req_flags,
+    )
+    if modifier == 0.0f32 {
+        return 0.0f32
+    }
+    modifier * octile_distance(
+        center_x.read_at(end_id),
+        center_y.read_at(end_id),
+        center_x.read_at(start_id),
+        center_y.read_at(start_id),
+    )
+}
+
+/// Header validation. Performs zero writes to scratch or output buffers.
+fn validate_args(a: RawPathArgs, is_bfs: bool) -> bool {
+    if a.center_x_ptr == 0u64
+        || a.center_y_ptr == 0u64
+        || a.node_flags_ptr == 0u64
+        || a.node_layer_ptr == 0u64
+        || a.node_mask_ptr == 0u64
+        || a.node_damage_ptr == 0u64
+        || a.neighbor_count_ptr == 0u64
+        || a.neighbors_ptr == 0u64
+        || a.stamp_ptr == 0u64
+        || a.g_score_ptr == 0u64
+        || a.came_from_ptr == 0u64
+        || a.heap_f_ptr == 0u64
+        || a.heap_node_ptr == 0u64
+        || a.out_route_ptr == 0u64
+        || a.out_counts_ptr == 0u64 {
+        return false
+    }
+
+    if a.node_count == 0u32
+        || a.neighbor_stride == 0u32
+        || a.heap_cap == 0u32
+        || a.out_route_cap == 0u32
+        || a.current_stamp <= 0i32 {
+        return false
+    }
+
+    if is_bfs {
+        if a.visited_cap == 0u32 || a.visited_ptr == 0u64 {
+            return false
+        }
+    }
+
+    if a.start_node < 0i32 || a.start_node.to_u64() >= a.node_count.to_u64() {
+        return false
+    }
+
+    if !is_bfs {
+        if a.end_node < 0i32 || a.end_node.to_u64() >= a.node_count.to_u64() {
+            return false
+        }
+    }
+
+    true
+}
+
+fn write_no_path(
+    out_counts: std.ffi.MutPtr<i32>,
+    expanded: u64,
+) -> i32 needs { std.Unsafe } {
+    out_counts.write_at(0u64, 0i32)
+    out_counts.write_at(1u64, expanded.to_i32())
+    out_counts.write_at(2u64, 0i32)
+    out_counts.write_at(3u64, -1i32)
+    STATUS_NO_PATH
+}
+
+/// Binary min-heap push keyed by f. Returns the new heap length.
+fn heap_push(
+    heap_f: std.ffi.MutPtr<f32>,
+    heap_node: std.ffi.MutPtr<i32>,
+    heap_len: u64,
+    f: f32,
+    node: i32,
+) -> u64 needs { std.Unsafe } {
+    let idx = heap_len
+    heap_f.write_at(idx, f)
+    heap_node.write_at(idx, node)
+    let new_len = heap_len + 1u64
+    let i = idx
+    while i > 0u64 {
+        let parent = (i - 1u64) / 2u64
+        let cf = heap_f.read_at(i)
+        let pf = heap_f.read_at(parent)
+        if cf < pf {
+            let cn = heap_node.read_at(i)
+            let pn = heap_node.read_at(parent)
+            heap_f.write_at(parent, cf)
+            heap_node.write_at(parent, cn)
+            heap_f.write_at(i, pf)
+            heap_node.write_at(i, pn)
+            i = parent
+        } else {
+            break
+        }
+    }
+    new_len
+}
+
+/// Binary min-heap pop. Returns (f, node, new_heap_len).
+fn heap_pop(
+    heap_f: std.ffi.MutPtr<f32>,
+    heap_node: std.ffi.MutPtr<i32>,
+    heap_len: u64,
+) -> (f32, i32, u64) needs { std.Unsafe } {
+    let top_f = heap_f.read_at(0u64)
+    let top_node = heap_node.read_at(0u64)
+    let new_len = heap_len - 1u64
+
+    if new_len > 0u64 {
+        let last_f = heap_f.read_at(new_len)
+        let last_n = heap_node.read_at(new_len)
+        let i = 0u64
+        while i * 2u64 + 1u64 < new_len {
+            let left = i * 2u64 + 1u64
+            let right = left + 1u64
+            let smallest = left
+            if right < new_len && heap_f.read_at(right) < heap_f.read_at(left) {
+                smallest = right
+            }
+            if heap_f.read_at(smallest) < last_f {
+                heap_f.write_at(i, heap_f.read_at(smallest))
+                heap_node.write_at(i, heap_node.read_at(smallest))
+                i = smallest
+            } else {
+                break
+            }
+        }
+        heap_f.write_at(i, last_f)
+        heap_node.write_at(i, last_n)
+    }
+
+    (top_f, top_node, new_len)
+}
+
+fn reconstruct_route(
+    target: i32,
+    came_from: std.ffi.MutPtr<i32>,
+    out_route: std.ffi.MutPtr<i32>,
+    out_route_cap: u64,
+    node_count: u64,
+) -> i32 needs { std.Unsafe } {
+    let route_len = 0u64
+    let walk = target
+    while walk != -1i32 {
+        if route_len >= out_route_cap || route_len >= node_count {
+            return -1i32
+        }
+        out_route.write_at(route_len, walk)
+        route_len = route_len + 1u64
+        walk = came_from.read_at(walk.to_u64())
+    }
+
+    let i = 0u64
+    while i < route_len / 2u64 {
+        let j = route_len - 1u64 - i
+        let tmp = out_route.read_at(i)
+        out_route.write_at(i, out_route.read_at(j))
+        out_route.write_at(j, tmp)
+        i = i + 1u64
+    }
+
+    route_len.to_i32()
+}
+
+/// A* solver mirroring PathfindingSystem.AStar.cs with flat graph arrays.
+/// Returns STATUS_PATH (0), STATUS_NO_PATH (1), STATUS_FALLBACK (2), or STATUS_INVALID_ARGS (-1).
+pub fn astar_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return STATUS_INVALID_ARGS
+    }
+    let a = std.ffi.Ptr.from_raw<RawPathArgs>(args_ptr).read()
+    if !validate_args(a, false) {
+        return STATUS_INVALID_ARGS
+    }
+
+    let center_x = std.ffi.Ptr.from_raw<f32>(a.center_x_ptr)
+    let center_y = std.ffi.Ptr.from_raw<f32>(a.center_y_ptr)
+    let node_flags = std.ffi.Ptr.from_raw<u16>(a.node_flags_ptr)
+    let node_layer = std.ffi.Ptr.from_raw<i32>(a.node_layer_ptr)
+    let node_mask = std.ffi.Ptr.from_raw<i32>(a.node_mask_ptr)
+    let node_damage = std.ffi.Ptr.from_raw<f32>(a.node_damage_ptr)
+    let neighbor_count = std.ffi.Ptr.from_raw<i32>(a.neighbor_count_ptr)
+    let neighbors = std.ffi.Ptr.from_raw<i32>(a.neighbors_ptr)
+
+    let stamp = std.ffi.MutPtr.from_raw<i32>(a.stamp_ptr)
+    let g_score = std.ffi.MutPtr.from_raw<f32>(a.g_score_ptr)
+    let came_from = std.ffi.MutPtr.from_raw<i32>(a.came_from_ptr)
+    let heap_f = std.ffi.MutPtr.from_raw<f32>(a.heap_f_ptr)
+    let heap_node = std.ffi.MutPtr.from_raw<i32>(a.heap_node_ptr)
+    let out_route = std.ffi.MutPtr.from_raw<i32>(a.out_route_ptr)
+    let out_counts = std.ffi.MutPtr.from_raw<i32>(a.out_counts_ptr)
+
+    let start_u64 = a.start_node.to_u64()
+    let end_u64 = a.end_node.to_u64()
+    let start_flags = node_flags.read_at(start_u64)
+    if (start_flags & FLAG_INVALID) != 0u16 {
+        out_counts.write_at(0u64, 0i32)
+        out_counts.write_at(1u64, 0i32)
+        out_counts.write_at(2u64, 0i32)
+        out_counts.write_at(3u64, -1i32)
+        return STATUS_NO_PATH
+    }
+    let end_flags = node_flags.read_at(end_u64)
+    if (end_flags & FLAG_INVALID) != 0u16 {
+        out_counts.write_at(0u64, 0i32)
+        out_counts.write_at(1u64, 0i32)
+        out_counts.write_at(2u64, 0i32)
+        out_counts.write_at(3u64, -1i32)
+        return STATUS_NO_PATH
+    }
+    if (start_flags & NATIVE_FLAG_SENTINELS) != 0u16 {
+        return STATUS_FALLBACK
+    }
+    if (end_flags & NATIVE_FLAG_SENTINELS) != 0u16 {
+        return STATUS_FALLBACK
+    }
+
+    let validate = (a.solve_flags & SOLVE_FLAG_VALIDATE_INDICES) != 0u32
+    let node_count_u64 = a.node_count.to_u64()
+    let stride_u64 = a.neighbor_stride.to_u64()
+    let heap_cap_u64 = a.heap_cap.to_u64()
+    let node_limit_u64 = a.node_limit.to_u64()
+    let stamp_val = a.current_stamp
+    let heuristic_scale = 1.0f32 + 1.0f32 / 1000.0f32
+    let end_cx = center_x.read_at(end_u64)
+    let end_cy = center_y.read_at(end_u64)
+
+    stamp.write_at(start_u64, stamp_val)
+    g_score.write_at(start_u64, 0.0f32)
+    came_from.write_at(start_u64, -1i32)
+    let heap_len = 0u64
+    heap_len = heap_push(heap_f, heap_node, heap_len, 0.0f32, a.start_node)
+
+    let expanded = 0u64
+    let arrived = false
+    let current_node = a.start_node
+
+    while heap_len > 0u64 && expanded < node_limit_u64 {
+        let popped = heap_pop(heap_f, heap_node, heap_len)
+        heap_len = popped.2
+        current_node = popped.1
+        expanded = expanded + 1u64
+
+        let cur_u64 = current_node.to_u64()
+        let cx = center_x.read_at(cur_u64)
+        let cy = center_y.read_at(cur_u64)
+        let ex = cx - a.end_x
+        let ey = cy - a.end_y
+        let in_distance = a.distance_sq > 0.0f32 && (ex * ex + ey * ey) <= a.distance_sq
+        if in_distance || current_node == a.end_node {
+            arrived = true
+            break
+        }
+
+        let cur_flags = node_flags.read_at(cur_u64)
+        if (cur_flags & NATIVE_FLAG_SENTINELS) != 0u16 {
+            return STATUS_FALLBACK
+        }
+
+        let nb_count = neighbor_count.read_at(cur_u64)
+        if nb_count < 0i32 || nb_count.to_u32() > a.neighbor_stride {
+            if validate {
+                return STATUS_INVALID_ARGS
+            }
+            return STATUS_FALLBACK
+        }
+
+        let current_g = g_score.read_at(cur_u64)
+        let row = cur_u64 * stride_u64
+        let nb_n = nb_count.to_u64()
+        for k in 0..nb_n {
+            let nb = neighbors.read_at(row + k)
+            if nb < 0i32 || nb.to_u64() >= node_count_u64 {
+                if validate {
+                    return STATUS_INVALID_ARGS
+                }
+                return STATUS_FALLBACK
+            }
+            let nb_u64 = nb.to_u64()
+            let nb_flags = node_flags.read_at(nb_u64)
+            if (nb_flags & FLAG_INVALID) != 0u16 {
+                continue
+            }
+
+            let tc = tile_cost(
+                cur_u64,
+                nb_u64,
+                center_x,
+                center_y,
+                node_flags,
+                node_layer,
+                node_mask,
+                node_damage,
+                a.req_layer,
+                a.req_mask,
+                a.req_flags,
+            )
+            if tc == 0.0f32 {
+                continue
+            }
+
+            let g = current_g + tc
+            if stamp.read_at(nb_u64) == stamp_val && g >= g_score.read_at(nb_u64) {
+                continue
+            }
+
+            stamp.write_at(nb_u64, stamp_val)
+            g_score.write_at(nb_u64, g)
+            came_from.write_at(nb_u64, current_node)
+
+            let h = octile_distance(
+                end_cx,
+                end_cy,
+                center_x.read_at(nb_u64),
+                center_y.read_at(nb_u64),
+            ) * heuristic_scale
+            if heap_len >= heap_cap_u64 {
+                return STATUS_FALLBACK
+            }
+            heap_len = heap_push(heap_f, heap_node, heap_len, g + h, nb)
+        }
+    }
+
+    if !arrived {
+        return write_no_path(out_counts, expanded)
+    }
+
+    let route_len = reconstruct_route(
+        current_node,
+        came_from,
+        out_route,
+        a.out_route_cap.to_u64(),
+        node_count_u64,
+    )
+    if route_len < 0i32 {
+        return STATUS_FALLBACK
+    }
+
+    out_counts.write_at(0u64, route_len)
+    out_counts.write_at(1u64, expanded.to_i32())
+    out_counts.write_at(2u64, 0i32)
+    out_counts.write_at(3u64, current_node)
+    STATUS_PATH
+}
+
+/// Weighted BFS solver mirroring PathfindingSystem.BFS.cs with flat graph arrays.
+/// Returns STATUS_PATH (0), STATUS_NO_PATH (1), STATUS_FALLBACK (2), or STATUS_INVALID_ARGS (-1).
+pub fn bfs_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return STATUS_INVALID_ARGS
+    }
+    let a = std.ffi.Ptr.from_raw<RawPathArgs>(args_ptr).read()
+    if !validate_args(a, true) {
+        return STATUS_INVALID_ARGS
+    }
+
+    let center_x = std.ffi.Ptr.from_raw<f32>(a.center_x_ptr)
+    let center_y = std.ffi.Ptr.from_raw<f32>(a.center_y_ptr)
+    let node_flags = std.ffi.Ptr.from_raw<u16>(a.node_flags_ptr)
+    let node_layer = std.ffi.Ptr.from_raw<i32>(a.node_layer_ptr)
+    let node_mask = std.ffi.Ptr.from_raw<i32>(a.node_mask_ptr)
+    let node_damage = std.ffi.Ptr.from_raw<f32>(a.node_damage_ptr)
+    let neighbor_count = std.ffi.Ptr.from_raw<i32>(a.neighbor_count_ptr)
+    let neighbors = std.ffi.Ptr.from_raw<i32>(a.neighbors_ptr)
+
+    let stamp = std.ffi.MutPtr.from_raw<i32>(a.stamp_ptr)
+    let g_score = std.ffi.MutPtr.from_raw<f32>(a.g_score_ptr)
+    let came_from = std.ffi.MutPtr.from_raw<i32>(a.came_from_ptr)
+    let heap_f = std.ffi.MutPtr.from_raw<f32>(a.heap_f_ptr)
+    let heap_node = std.ffi.MutPtr.from_raw<i32>(a.heap_node_ptr)
+    let visited = std.ffi.MutPtr.from_raw<i32>(a.visited_ptr)
+    let out_route = std.ffi.MutPtr.from_raw<i32>(a.out_route_ptr)
+    let out_counts = std.ffi.MutPtr.from_raw<i32>(a.out_counts_ptr)
+
+    let start_u64 = a.start_node.to_u64()
+    let start_flags = node_flags.read_at(start_u64)
+    if (start_flags & FLAG_INVALID) != 0u16 {
+        out_counts.write_at(0u64, 0i32)
+        out_counts.write_at(1u64, 0i32)
+        out_counts.write_at(2u64, 0i32)
+        out_counts.write_at(3u64, -1i32)
+        return STATUS_NO_PATH
+    }
+    if (start_flags & NATIVE_FLAG_SENTINELS) != 0u16 {
+        return STATUS_FALLBACK
+    }
+
+    let validate = (a.solve_flags & SOLVE_FLAG_VALIDATE_INDICES) != 0u32
+    let node_count_u64 = a.node_count.to_u64()
+    let stride_u64 = a.neighbor_stride.to_u64()
+    let heap_cap_u64 = a.heap_cap.to_u64()
+    let visited_cap_u64 = a.visited_cap.to_u64()
+    let node_limit_u64 = a.node_limit.to_u64()
+    let stamp_val = a.current_stamp
+
+    stamp.write_at(start_u64, stamp_val)
+    g_score.write_at(start_u64, 0.0f32)
+    came_from.write_at(start_u64, -1i32)
+
+    let visited_count = 0u64
+    if visited_count >= visited_cap_u64 {
+        return STATUS_FALLBACK
+    }
+    visited.write_at(visited_count, a.start_node)
+    visited_count = visited_count + 1u64
+
+    let heap_len = 0u64
+    heap_len = heap_push(heap_f, heap_node, heap_len, 0.0f32, a.start_node)
+
+    let expanded = 0u64
+    while heap_len > 0u64 && expanded < node_limit_u64 {
+        let popped = heap_pop(heap_f, heap_node, heap_len)
+        heap_len = popped.2
+        let current_node = popped.1
+        expanded = expanded + 1u64
+
+        let cur_u64 = current_node.to_u64()
+        let cur_flags = node_flags.read_at(cur_u64)
+        if (cur_flags & NATIVE_FLAG_SENTINELS) != 0u16 {
+            return STATUS_FALLBACK
+        }
+
+        let nb_count = neighbor_count.read_at(cur_u64)
+        if nb_count < 0i32 || nb_count.to_u32() > a.neighbor_stride {
+            if validate {
+                return STATUS_INVALID_ARGS
+            }
+            return STATUS_FALLBACK
+        }
+
+        let current_g = g_score.read_at(cur_u64)
+        let row = cur_u64 * stride_u64
+        let nb_n = nb_count.to_u64()
+        for k in 0..nb_n {
+            let nb = neighbors.read_at(row + k)
+            if nb < 0i32 || nb.to_u64() >= node_count_u64 {
+                if validate {
+                    return STATUS_INVALID_ARGS
+                }
+                return STATUS_FALLBACK
+            }
+            let nb_u64 = nb.to_u64()
+            let nb_flags = node_flags.read_at(nb_u64)
+            if (nb_flags & FLAG_INVALID) != 0u16 {
+                continue
+            }
+
+            let tc = tile_cost(
+                cur_u64,
+                nb_u64,
+                center_x,
+                center_y,
+                node_flags,
+                node_layer,
+                node_mask,
+                node_damage,
+                a.req_layer,
+                a.req_mask,
+                a.req_flags,
+            )
+            if tc == 0.0f32 {
+                continue
+            }
+
+            let g = current_g + tc
+            let was_stamped = stamp.read_at(nb_u64) == stamp_val
+            if was_stamped && g >= g_score.read_at(nb_u64) {
+                continue
+            }
+
+            if !was_stamped {
+                if visited_count >= visited_cap_u64 {
+                    return STATUS_FALLBACK
+                }
+                visited.write_at(visited_count, nb)
+                visited_count = visited_count + 1u64
+            }
+
+            stamp.write_at(nb_u64, stamp_val)
+            g_score.write_at(nb_u64, g)
+            came_from.write_at(nb_u64, current_node)
+
+            if heap_len >= heap_cap_u64 {
+                return STATUS_FALLBACK
+            }
+            heap_len = heap_push(heap_f, heap_node, heap_len, g, nb)
+        }
+    }
+
+    if visited_count == 0u64 {
+        return write_no_path(out_counts, expanded)
+    }
+
+    let pick_idx = a.bfs_pick_seed.to_u64() % visited_count
+    let target = visited.read_at(pick_idx)
+    let route_len = reconstruct_route(
+        target,
+        came_from,
+        out_route,
+        a.out_route_cap.to_u64(),
+        node_count_u64,
+    )
+    if route_len < 0i32 {
+        return STATUS_FALLBACK
+    }
+
+    out_counts.write_at(0u64, route_len)
+    out_counts.write_at(1u64, expanded.to_i32())
+    out_counts.write_at(2u64, visited_count.to_i32())
+    out_counts.write_at(3u64, target)
+    STATUS_PATH
+}

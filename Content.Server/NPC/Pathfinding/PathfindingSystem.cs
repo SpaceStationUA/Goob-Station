@@ -59,6 +59,8 @@ namespace Content.Server.NPC.Pathfinding
 
         private readonly Dictionary<ICommonSession, PathfindingDebugMode> _subscribedSessions = new();
 
+        private readonly ParallelOptions _parallelOptions = new();
+
         [ViewVariables]
         private readonly List<PathRequest> _pathRequests = new(PathTickLimit);
 
@@ -95,12 +97,14 @@ namespace Content.Server.NPC.Pathfinding
             _playerManager.PlayerStatusChanged += OnPlayerChange;
             InitializeGoob(); // Goobstation
             InitializeGrid();
+            InitializeNative();
             SubscribeNetworkEvent<RequestPathfindingDebugMessage>(OnBreadcrumbs);
         }
 
         public override void Shutdown()
         {
             base.Shutdown();
+            ShutdownNative();
             _subscribedSessions.Clear();
             _playerManager.PlayerStatusChanged -= OnPlayerChange;
             _transform.OnGlobalMoveEvent -= OnMoveEvent;
@@ -112,56 +116,45 @@ namespace Content.Server.NPC.Pathfinding
             if (_disabled) // Goobstation
                 return;
 
-            var options = new ParallelOptions()
-            {
-                MaxDegreeOfParallelism = _parallel.ParallelProcessCount,
-            };
+            var parallelProcessCount = _parallel.ParallelProcessCount;
+            if (_parallelOptions.MaxDegreeOfParallelism != parallelProcessCount)
+                _parallelOptions.MaxDegreeOfParallelism = parallelProcessCount;
+
+            var options = _parallelOptions;
 
             UpdateGrid(options);
+
+            if (_pathRequests.Count == 0)
+                return;
+
+            if (_nativeMode != 0)
+                EnsureNativeGraphsReady();
+
             _stopwatch.Restart();
             var amount = Math.Min(PathTickLimit, _pathRequests.Count);
             var results = ArrayPool<PathResult>.Shared.Rent(amount);
 
-
-            Parallel.For(0, amount, options, i =>
+            if (amount == 1 || options.MaxDegreeOfParallelism <= 1)
             {
-                // If we're over the limit (either time-sliced or hard cap).
-                if (_stopwatch.Elapsed >= PathTime)
+                for (var i = 0; i < amount; i++)
                 {
-                    results[i] = PathResult.Continuing;
-                    return;
+                    ProcessPathRequest(i, results);
                 }
-
-                var request = _pathRequests[i];
-
-                try
+            }
+            else
+            {
+                Parallel.For(0, amount, options, i =>
                 {
-                    switch (request)
-                    {
-                        case AStarPathRequest astar:
-                            results[i] = UpdateAStarPath(astar);
-                            break;
-                        case BFSPathRequest bfs:
-                            results[i] = UpdateBFSPath(_random, bfs);
-                            break;
-                        default:
-                            throw new NotImplementedException();
-                    }
-                }
-                catch (Exception)
-                {
-                    results[i] = PathResult.NoPath;
-                    throw;
-                }
-            });
-
-            var offset = 0;
+                    ProcessPathRequest(i, results);
+                });
+            }
 
             // then, single-threaded cleanup.
+            var writeIndex = 0;
+
             for (var i = 0; i < amount; i++)
             {
-                var resultIndex = i + offset;
-                var path = _pathRequests[resultIndex];
+                var path = _pathRequests[i];
                 var result = results[i];
 
                 if (path.Task.Exception != null)
@@ -172,23 +165,77 @@ namespace Content.Server.NPC.Pathfinding
                 switch (result)
                 {
                     case PathResult.Continuing:
+                        if (writeIndex != i)
+                            _pathRequests[writeIndex] = path;
+
+                        writeIndex++;
                         break;
                     case PathResult.PartialPath:
                     case PathResult.Path:
                     case PathResult.NoPath:
                         SendDebug(path);
-                        // Don't use RemoveSwap because we still want to try and process them in order.
-                        _pathRequests.RemoveAt(resultIndex);
-                        offset--;
                         path.Tcs.SetResult(result);
                         SendRoute(path);
+                        path.ReleaseSearchState();
                         break;
                     default:
                         throw new NotImplementedException();
                 }
             }
 
+            // Preserve the FIFO order of remaining continuing requests followed by the unprocessed tail.
+            var totalCount = _pathRequests.Count;
+            var tailCount = totalCount - amount;
+
+            if (tailCount > 0 && writeIndex != amount)
+            {
+                for (var i = 0; i < tailCount; i++)
+                {
+                    _pathRequests[writeIndex + i] = _pathRequests[amount + i];
+                }
+            }
+
+            var newCount = writeIndex + tailCount;
+            if (newCount < totalCount)
+                _pathRequests.RemoveRange(newCount, totalCount - newCount);
+
             ArrayPool<PathResult>.Shared.Return(results);
+        }
+
+        private void ProcessPathRequest(int index, PathResult[] results)
+        {
+            // If we're over the limit (either time-sliced or hard cap).
+            if (_stopwatch.Elapsed >= PathTime)
+            {
+                results[index] = PathResult.Continuing;
+                return;
+            }
+
+            var request = _pathRequests[index];
+
+            try
+            {
+                switch (request)
+                {
+                    case AStarPathRequest astar:
+                        results[index] = _nativeMode == 0
+                            ? UpdateAStarPath(astar)
+                            : ProcessNativeAStarPath(astar);
+                        break;
+                    case BFSPathRequest bfs:
+                        results[index] = _nativeMode == 0
+                            ? UpdateBFSPath(_random, bfs)
+                            : ProcessNativeBFSPath(bfs);
+                        break;
+                    default:
+                        throw new NotImplementedException();
+                }
+            }
+            catch (Exception)
+            {
+                results[index] = PathResult.NoPath;
+                throw;
+            }
         }
 
         /// <summary>
@@ -643,9 +690,12 @@ namespace Content.Server.NPC.Pathfinding
                 polys.Add(GetDebugPoly(poly));
             }
 
-            foreach (var (poly, value) in request.CostSoFar)
+            if (request.Started)
             {
-                costs.Add(GetDebugPoly(poly), value);
+                foreach (var (poly, value) in request.CostSoFar)
+                {
+                    costs.Add(GetDebugPoly(poly), value);
+                }
             }
 
             var msg = new PathRouteMessage(polys, costs);

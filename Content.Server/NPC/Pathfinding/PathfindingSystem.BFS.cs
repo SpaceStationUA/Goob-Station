@@ -21,8 +21,7 @@ public sealed partial class PathfindingSystem
         // First run
         if (!request.Started)
         {
-            request.Frontier = new PriorityQueue<(float, PathPoly)>(PathPolyComparer);
-            request.Started = true;
+            request.StartSearch();
         }
         // Re-validate nodes
         else
@@ -48,7 +47,8 @@ public sealed partial class PathfindingSystem
         }
 
         DebugTools.Assert(!request.Task.IsCompleted);
-        request.Stopwatch.Restart();
+        var stopwatch = request.Stopwatch;
+        stopwatch.Restart();
 
         var startNode = GetPoly(request.Start);
 
@@ -57,24 +57,30 @@ public sealed partial class PathfindingSystem
             return PathResult.NoPath;
         }
 
-        request.Frontier.Add((0.0f, startNode));
-        request.CostSoFar[startNode] = 0.0f;
+        var frontier = request.Frontier;
+        var costSoFar = request.CostSoFar;
+        var cameFrom = request.CameFrom;
+
+        frontier.Add((0.0f, startNode));
+        costSoFar[startNode] = 0.0f;
         var count = 0;
 
-        while (request.Frontier.Count > 0 && count < NodeLimit && count < request.ExpansionLimit)
+        while (frontier.Count > 0 && count < NodeLimit && count < request.ExpansionLimit)
         {
             // Handle whether we need to pause if we've taken too long
-            if (count % 20 == 0 && count > 0 && request.Stopwatch.Elapsed > PathTime)
+            if (count % 20 == 0 && count > 0 && stopwatch.Elapsed > PathTime)
             {
                 // I had this happen once in testing but I don't think it should be possible?
-                DebugTools.Assert(request.Frontier.Count > 0);
+                DebugTools.Assert(frontier.Count > 0);
                 return PathResult.Continuing;
             }
 
             count++;
 
             // Actual pathfinding here
-            (_, currentNode) = request.Frontier.Take();
+            (_, currentNode) = frontier.Take();
+
+            var currentCost = costSoFar[currentNode];
 
             foreach (var neighbor in currentNode.Neighbors)
             {
@@ -88,28 +94,47 @@ public sealed partial class PathfindingSystem
                 // f = g + h
                 // gScore is distance to the start node
                 // hScore is distance to the end node
-                var gScore = request.CostSoFar[currentNode] + tileCost;
-                if (request.CostSoFar.TryGetValue(neighbor, out var nextValue) && gScore >= nextValue)
+                var gScore = currentCost + tileCost;
+                if (costSoFar.TryGetValue(neighbor, out var nextValue) && gScore >= nextValue)
                 {
                     continue;
                 }
 
-                request.CameFrom[neighbor] = currentNode;
-                request.CostSoFar[neighbor] = gScore;
-                request.Frontier.Add((gScore, neighbor));
+                cameFrom[neighbor] = currentNode;
+                costSoFar[neighbor] = gScore;
+                frontier.Add((gScore, neighbor));
             }
         }
 
-        if (request.CostSoFar.Count == 0)
+        if (costSoFar.Count == 0)
         {
             return PathResult.NoPath;
         }
 
         // Pick a random node to use?
-        (currentNode, _) = random.Pick(request.CostSoFar);
+        int targetIndex;
+        lock (random)
+        {
+            targetIndex = random.Next(costSoFar.Count);
+        }
 
-        var route = ReconstructPath(request.CameFrom, currentNode);
-        var path = new Queue<EntityCoordinates>(route.Count);
+        PathPoly? picked = null;
+        var index = 0;
+        foreach (var key in costSoFar.Keys)
+        {
+            if (index++ == targetIndex)
+            {
+                picked = key;
+                break;
+            }
+        }
+
+        if (picked == null)
+        {
+            return PathResult.NoPath;
+        }
+
+        var route = ReconstructPath(cameFrom, picked);
 
         foreach (var node in route)
         {
@@ -118,8 +143,6 @@ public sealed partial class PathfindingSystem
             {
                 return PathResult.NoPath;
             }
-
-            path.Enqueue(node.Coordinates);
         }
 
         DebugTools.Assert(route.Count > 0);

@@ -188,6 +188,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
             component.PathfindToken?.Cancel();
             component.PathfindToken = null;
             component.CurrentPath.Clear();
+            component.LastPathPoly = null;
         }
         else
         {
@@ -298,6 +299,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         if (clear && value.Equals(Vector2.Zero))
         {
             steering.CurrentPath.Clear();
+            steering.LastPathPoly = null;
             Array.Clear(steering.Interest);
             Array.Clear(steering.Danger);
         }
@@ -347,7 +349,8 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
 
         var agentRadius = steering.Radius;
         var worldPos = _transform.GetWorldPosition(xform);
-        var (layer, mask) = PhysicsSystem.GetHardCollision(uid);
+        _fixturesQuery.TryGetComponent(uid, out var fixtures);
+        var (layer, mask) = PhysicsSystem.GetHardCollision(uid, fixtures);
         // Use rotation relative to parent to rotate our context vectors by.
         var offsetRot = -_mover.GetParentGridAngle(mover);
 
@@ -373,7 +376,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         var forceSteer = true;
         var moveMultiplier = 1f; // Goobstation
 
-        if (steering.CanSeek && !TrySeek(uid, mover, steering, body, xform, offsetRot, moveSpeed, acceleration, friction, interest, frameTime, ref forceSteer, ref moveMultiplier)) // Goobstation
+        if (steering.CanSeek && !TrySeek(uid, mover, steering, body, xform, worldPos, offsetRot, moveSpeed, acceleration, friction, interest, frameTime, ref forceSteer, ref moveMultiplier)) // Goobstation
         {
             SetDirection(uid, mover, steering, Vector2.Zero);
             return;
@@ -398,10 +401,8 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         try
         {
             _lookup.GetEntitiesInRange(uid, detectionRadius, neighbours, LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate);
-            CollisionAvoidance(uid, offsetRot, worldPos, detectionRadius, layer, mask, xform, neighbours, danger);
+            CollisionAvoidance(uid, offsetRot, worldPos, detectionRadius, layer, mask, body, xform, neighbours, danger);
             DebugTools.Assert(!float.IsNaN(danger[0]));
-            if (body.LinearVelocity != Vector2.Zero)
-                Separation(uid, offsetRot, worldPos, detectionRadius, layer, mask, body, xform, neighbours, danger);
         }
         finally
         {
@@ -430,13 +431,13 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
 
         if (desiredDirection != -1)
         {
-            resultDirection = new Angle(desiredDirection * InterestRadians).ToVec() * moveMultiplier; // Goobstation
+            resultDirection = Directions[desiredDirection] * moveMultiplier; // Goobstation
         }
 
         steering.LastSteerDirection = resultDirection;
         DebugTools.Assert(!float.IsNaN(resultDirection.X));
         // Tile Movement Change
-        if (!_gravity.IsWeightless(uid) &&
+        if (!weightless &&
             body.BodyStatus == BodyStatus.OnGround &&
             _tileMovementQuery.TryGetComponent(uid, out var tileMovement))
         {
@@ -478,6 +479,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         {
             steering.CurrentPath.Clear();
             steering.CurrentPath.Enqueue(targetPoly);
+            steering.LastPathPoly = targetPoly;
             return;
         }
 
@@ -498,6 +500,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         if (result.Result == PathResult.NoPath)
         {
             steering.CurrentPath.Clear();
+            steering.LastPathPoly = null;
             steering.FailedPathCount++;
 
             if (steering.FailedPathCount >= NPCSteeringComponent.FailedPathLimit)
@@ -512,7 +515,12 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         var ourPos = _transform.GetMapCoordinates(uid, xform: xform);
 
         PrunePath(uid, ourPos, targetPos.Position - ourPos.Position, result.Path);
-        steering.CurrentPath = new Queue<PathPoly>(result.Path);
+        steering.CurrentPath.Clear();
+        foreach (var poly in result.Path)
+        {
+            steering.CurrentPath.Enqueue(poly);
+        }
+        steering.LastPathPoly = result.Path.Count > 0 ? result.Path[^1] : null;
     }
 
     // TODO: Move these to movercontroller

@@ -264,3 +264,120 @@ _substeps = (int)Math.Ceiling(targetMinTickrate / serverTickrate);
 4. **Етап 4 — `PhysicsSystem` (`4.58 ms/t` @ 20 Hz) та `Serialize States` (`1.72 ms/t`)**:
    - Фазовий профіль Box2D core (`3.338 ms/t` broadphase/contacts/island/sync) та серіалізації GameState.
    - Окремі дизайн-рішення для `RobustToolbox` без порушення клієнтського передбачення.
+
+---
+
+## Результати оптимізації NPC-тріади (`feat/npc-triad-optim`, Blood `path-core` ABI 1)
+
+Нижче наведено перевірені результати Phase 0 → Phase 1A → Phase 1B → Phase 2A → Phase 2B для NPC-тріади
+(`NPCSystem`, `NPCSteeringSystem`, `PathfindingSystem`) на `--quick-npc delta`
+(`warmup=40, iters=120, dt=0.05s`, Release, macOS M1 Pro), а також same-process порівняння
+`PATH_COMPARE=1` і прогноз оновленого рядка бюджету тіку.
+
+### Phase 0 → Phase 1A → Phase 1B (`--quick-npc delta`)
+
+**Scenario A** (~250 активних HTN NPC, 15 steering):
+
+| Система | Phase 0 | Phase 1A | Phase 1B (`final2`) |
+|---|---:|---:|---:|
+| `NPCSystem.Update` | `87.6 us / 13 716 B/t` | `166.2 us / 13 549 B/t` | **`46.5 us (p50 39.1) / 8 927 B/t`** (`final3`: `8 732 B/t`) |
+| `NPCSteeringSystem.Update` | `188.5 us / 13 983 B/t` | `246.4 us / 12 361 B/t` | **`151.5 us / 8 107 B/t`** (`final3`: `8 072 B/t`) |
+| `PathfindingSystem.Update` | `663.3 us (p99 5605.3) / 28 090 B/t` | `291.5 us (p99 489.8) / 11 541 B/t` | `305.3 us / 7 929 B/t` |
+| **`COMBINED (NPC triad)`** | **`939.4 us / 55 788 B/t`** | **`704.1 us / 37 451 B/t`** | **`503.3 us / 24 962 B/t`** |
+
+**Scenario B** (80 активних steerer-ів):
+
+| Система | Phase 0 | Phase 1A | Phase 1B (`final2`) |
+|---|---:|---:|---:|
+| `NPCSteeringSystem.Update` | `907.6 us (11.3 us/mob) / 72 830 B/t` | `1 214.8 us (15.2 us/mob) / 64 548 B/t` | **`737.7 us (9.2 us/mob) / 42 409 B/t`** (`final3`: `42 401 B/t`) |
+
+Розбивка алокацій steering: `~20 KB/t` (`250 B/steerer/t`) знято guard-ом на `Log.Debug`
+форматування stuck-стану; решта `~39 KB/t` — ланцюжок `RequestPath`/`GetPathSafe`
+async/`Task`/`CTS` + `~2.6 KB/t` broadphase lookup.
+
+**Scenario C1** (A*/BFS burst, 20 req/t):
+
+| Система | Phase 0 | Phase 1A | Phase 1B (`final2`) |
+|---|---:|---:|---:|
+| `PathfindingSystem.Update` | `3 310.8 us (p99 4761.8) / 165.5 us/path / 238 214 B/t` | `1 356.6 us (p99 3792.2) / 67.8 us/path / 35 223 B/t` | **`1 245.6 us (p99 2121.7) / 62.3 us/path / 31 933 B/t`** |
+
+**Scenario C2** (A*/BFS burst + 13 dirty chunks / 0.5s):
+
+| Система | Phase 0 | Phase 1A | Phase 1B (`final2`) |
+|---|---:|---:|---:|
+| `PathfindingSystem.Update` | `3 139.9 us (p99 5365.1 / max 5819.1) / 237 192 B/t` | `1 386.9 us (p99 2704.9 / max 2784.4) / 33 374 B/t` | **`1 318.9 us (p99 2438.4 / max 2508.3) / 33 737 B/t`** |
+| `UpdateGrid isolated` | `1 720.0 us avg / 2 719.8 us max / 63 983 B/grid-tick` | `1 337.6 us avg / 1 428.5 us max / 22 789 B/grid-tick` | **`726.4 us avg / 793.1 us max / 22 751 B/grid-tick`** |
+
+### Phase 2A — standalone Blood `Tools/native/path-core` (ABI 1, Blood 0.0.23, `--release --opt 3`)
+
+- `blood check`: `ok`; `blood test --release`: `4/4 passed`.
+- `python3 tests/path_stress.py libpath_core.dylib`: `ALL OK` (ABI 1, `sizeof(RawPathArgs) == 200`,
+  align `8`, invalid args zero mutations, flags/costs/sentinels/distance/NodeLimit/stamp reuse,
+  `8×200×4` concurrency `validate=0/1`).
+- Синтетична сітка 20,000 вузлів (`142×142` cropped, 400 запитів, `req_flags=18`):
+
+| Solver | mean | p50 | p95 | p99 |
+|---|---:|---:|---:|---:|
+| A* | `18.52 us/path` | `13.58 us` | `48.54 us` | `58.46 us` |
+| BFS | `52.05 us/path` | `51.79 us` | `54.92 us` | `60.04 us` |
+
+### Phase 2B — same-process `PATH_COMPARE=1` (`delta`, `warmup=40, iters=120, dt=0.05s, seed=42`)
+
+**Scenario A:**
+
+| Режим | mean us | p50 us | p95 us | p99 us | max us | us/path | alloc B/t | path/noPath |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0` C# opt baseline | 317.1 | 330.1 | 501.5 | 575.7 | 640.1 | 43.2 | 8242 | 880/0 |
+| `3` C# SoA control | 125.1 | 124.6 | 208.2 | 307.2 | 320.7 | 17.1 | 3271 | 880/0 |
+| `2` Blood native cutover | **58.1** | **56.2** | **85.9** | **123.9** | **172.0** | **7.9** | 3556 | 880/0 |
+| `1` Blood shadow | 202.8 | 218.0 | 300.4 | 349.8 | 363.9 | 27.7 | 7580 | 880/0 |
+
+**Scenario C1:**
+
+| Режим | mean us | p50 us | p95 us | p99 us | max us | us/path | alloc B/t | path/noPath |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0` C# opt baseline | 1877.3 | 1457.8 | 3686.3 | 5547.8 | 5688.4 | 75.1 | 51592 | 1200/1798* |
+| `3` C# SoA control | 538.5 | 490.5 | 860.3 | 1058.4 | 2098.5 | 26.9 | 3774 | 960/1440 |
+| `2` Blood native cutover | **292.7** | **276.8** | **421.6** | **498.6** | **723.1** | **14.6** | 3714 | 960/1440 |
+| `1` Blood shadow | 1668.4 | 1580.1 | 2371.4 | 2962.6 | 2985.7 | 83.4 | 35425 | 960/1440 |
+
+**Scenario C2:**
+
+| Режим | mean us | p50 us | p95 us | p99 us | max us | us/path | alloc B/t | path/noPath | grid avg/max/alloc |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0` C# opt baseline | 1502.3 | 1304.1 | 2919.0 | 3244.8 | 4091.5 | 75.1 | 34305 | 960/1440 | 1628.3/1823.7/22913 |
+| `3` C# SoA control | 833.8 | 523.4 | 2360.5 | 3641.7 | 5775.9 | 41.7 | 6154 | 960/1440 | 2077.7/3843.1/23027 |
+| `2` Blood native cutover | **541.4** | **335.7** | **1966.7** | **2726.9** | **4182.5** | **27.1** | 6172 | 960/1440 | 1876.3/3364.3/23081 |
+| `1` Blood shadow | 1965.6 | 1643.2 | 3409.0 | 4443.4 | 4718.6 | 98.3 | 37542 | 960/1440 | 1603.4/1915.5/22745 |
+
+\* Mode `0` C1 дренує `2998` запитів (`1200/1798`), включно з warmup carry-over
+(`75.1 us/path`, проти `62.3 us/path` у standalone Phase 1B).
+
+Shadow parity proof: `checks=5680 mismatches=0 maxCostDiff=0 fallbacks=0`.
+Backend counters: mode `3` — `A*=3760 BFS=1920 fallbacks=0`; mode `2` — `A*=3760 BFS=1920 fallbacks=0`.
+
+Ключові прискорення:
+- Blood (`mode 2`) проти Fair C# SoA (`mode 3`): **`2.15x`** на A (`125.1 → 58.1 us`),
+  **`1.84x`** на C1 (`538.5 → 292.7 us`), **`1.54x`** на C2 (`833.8 → 541.4 us`).
+- Blood (`mode 2`) проти Phase 0: **`11.4x`** mean / **`45.2x`** p99 на A
+  (`663.3 → 58.1 us`, p99 `5605.3 → 123.9 us`); **`11.3x`** mean / **`-98.4%`** алокацій
+  на C1 (`3310.8 → 292.7 us`, `238 214 → 3 714 B/t`); **`5.8x`** mean / **`-97.4%`** алокацій
+  на C2 (`3139.9 → 541.4 us`, `237 192 → 6 172 B/t`).
+- Інтеграційні тести: `12/12 passed` (`NPCTest`, `MomentumSteeringTest`,
+  `PathfindingNativeParityTest`), `0` errors, `0` нових warnings, `0` `unsafe`-блоків.
+
+### Оновлений NPC-рядок бюджету тіку та кумулятивна проєкція
+
+| Компонент тіку | 25.12 prod baseline (calm) | Оновлений прогноз | Економія / коментар |
+|---|---:|---:|---|
+| NPC-тріада (`NPC` + `Steering` + `Pathfinding`) | `1.424 ms/t` | **`~0.45–0.65 ms/t`** | **`~0.8–1.0 ms/t` calm / `~1.5–2.5+ ms/t` combat + slashing p99 spikes**; C# HTN/Steering + Blood `path-core` (`path.native = 2`, fallback на `3`/`0`) |
+
+Кумулятивна проєкція: NPC-тріада додає до економії §3.2 ще `~0.8–1.0 ms/t` у спокійному
+режимі та `~1.5–2.5+ ms/t` у бою разом зі зрізанням p99-сплесків; для deployment на Linux
+потрібна крос-компіляція `libpath_core.so` (Ubuntu 22.04 sysroot) або безпечний C# SoA-режим
+`path.native = 3`.
+
+**Статус roadmap:** Етап 2b (NPC-тріада) **виконано й перевірено** (Phase 0 → 1A → 1B C#-оптимізації
++ Phase 2A standalone Blood `path-core` ABI 1 + Phase 2B інтеграція `path.native` і `PATH_COMPARE=1`,
+`0` shadow mismatches). Далі: задеплоїти/профілювати stacked стек на проді (живий A/B-замір
+`20 Hz` vs `30 Hz`) або профілювати `PhysicsSystem` internals (Етап 4).

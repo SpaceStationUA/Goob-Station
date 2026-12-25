@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Content.Goobstation.Common.CCVar;
 using Content.Shared.NPC;
 using Content.Shared.Physics;
 using Robust.Shared.Collections;
@@ -37,6 +37,32 @@ public sealed partial class PathfindingSystem
 
     private readonly Stopwatch _stopwatch = new();
 
+    private readonly List<GridPathfindingChunk> _dirtyChunkScratch = new();
+
+    private readonly List<GridPathfindingChunk>[] _quadrantScratch =
+    {
+        new(),
+        new(),
+        new(),
+        new(),
+    };
+
+    private readonly ConcurrentBag<TileScratch> _tileScratchPool = new();
+
+    private sealed class TileScratch
+    {
+        public readonly HashSet<EntityUid> Entities = new();
+        public readonly List<EntityUid>[] TileEntities = new List<EntityUid>[SharedPathfindingSystem.ChunkSize * SharedPathfindingSystem.ChunkSize];
+
+        public TileScratch()
+        {
+            for (var i = 0; i < TileEntities.Length; i++)
+            {
+                TileEntities[i] = new List<EntityUid>();
+            }
+        }
+    }
+
     // Probably can't pool polys as there might be old pathfinding refs to them.
 
     private void InitializeGrid()
@@ -65,6 +91,8 @@ public sealed partial class PathfindingSystem
 
     private void OnGridPathShutdown(EntityUid uid, GridPathfindingComponent component, ref ComponentShutdown args)
     {
+        OnNativeGridShutdown(component);
+
         foreach (var chunk in component.Chunks)
         {
             // Invalidate all polygons in case there's portals or the likes.
@@ -80,7 +108,6 @@ public sealed partial class PathfindingSystem
 
     private void UpdateGrid(ParallelOptions options)
     {
-        PauseUpdating = _cfg.GetCVar(GoobCVars.DisablePathfinding); // Omu. Disabling pathfinding for certain tests. // cba porting omu shit
         if (PauseUpdating)
             return;
 
@@ -110,14 +137,12 @@ public sealed partial class PathfindingSystem
 
             // TODO: Often we invalidate the entire chunk when it might be something as simple as an airlock change
             // Would be better to handle that though this was safer and max it's taking is like 1-2ms every half-second.
-            var dirt = new GridPathfindingChunk[comp.DirtyChunks.Count];
-            var idx = 0;
+            var dirt = _dirtyChunkScratch;
+            dirt.Clear();
 
             foreach (var origin in comp.DirtyChunks)
             {
-                var chunk = GetChunk(origin, uid, pathfinding);
-                dirt[idx] = chunk;
-                idx++;
+                dirt.Add(GetChunk(origin, uid, pathfinding));
             }
 
             // We force clear portals in a single-threaded context to be safe
@@ -126,6 +151,7 @@ public sealed partial class PathfindingSystem
             {
                 foreach (var (_, poly) in chunk.PortalPolys)
                 {
+                    comp.NativeGraph?.RemoveNode(poly);
                     ClearPoly(poly);
                 }
 
@@ -141,12 +167,40 @@ public sealed partial class PathfindingSystem
             // This is for map <> grid pathfinding
 
             // Without parallel this is roughly 3x slower on my desktop.
-            Parallel.For(0, dirt.Length, options, i =>
+            var grid = new Entity<MapGridComponent>(uid, mapGridComp);
+            var useParallel = dirt.Count > 1 && options.MaxDegreeOfParallelism > 1;
+
+            if (useParallel)
             {
-                BuildBreadcrumbs(dirt[i], (uid, mapGridComp));
-            });
+                Parallel.For(0, dirt.Count, options, i =>
+                {
+                    BuildBreadcrumbs(dirt[i], grid);
+                });
+            }
+            else
+            {
+                for (var i = 0; i < dirt.Count; i++)
+                {
+                    BuildBreadcrumbs(dirt[i], grid);
+                }
+            }
 
             const int Division = 4;
+
+            for (var q = 0; q < _quadrantScratch.Length; q++)
+            {
+                _quadrantScratch[q].Clear();
+            }
+
+            foreach (var chunk in dirt)
+            {
+                if (chunk.DirtyTileMask == 0)
+                    continue;
+
+                var x = Math.Abs(chunk.Origin.X % 2);
+                var y = Math.Abs(chunk.Origin.Y % 2);
+                _quadrantScratch[x * 2 + y].Add(chunk);
+            }
 
             // You can safely do this in parallel as long as no neighbor chunks are being touched in the same iteration.
             // You essentially do bottom left, bottom right, top left, top right in quadrants.
@@ -156,46 +210,61 @@ public sealed partial class PathfindingSystem
             // second iteration: 1,0; 3,0; 1;2
             // third iteration: 0,1; 2,1; 0,3 etc
 
+            // Single-threaded native graph removals and in-place damage sync before ClearOldPolys.
+            if (comp.NativeGraph != null)
+                SyncNativeGraphRemovals(comp.NativeGraph, dirt);
+
             for (var it = 0; it < Division; it++)
             {
-                var it1 = it;
+                var chunks = _quadrantScratch[it];
 
-                Parallel.For(0, dirt.Length, options, j =>
+                if (chunks.Count == 0)
+                    continue;
+
+                if (useParallel && chunks.Count > 1)
                 {
-                    var chunk = dirt[j];
-                    // Check if the chunk is safe on this iteration.
-                    var x = Math.Abs(chunk.Origin.X % 2);
-                    var y = Math.Abs(chunk.Origin.Y % 2);
-                    var index = x * 2 + y;
-
-                    if (index != it1)
-                        return;
-
-                    ClearOldPolys(chunk);
-                });
+                    Parallel.For(0, chunks.Count, options, j =>
+                    {
+                        ClearOldPolys(chunks[j]);
+                    });
+                }
+                else
+                {
+                    for (var j = 0; j < chunks.Count; j++)
+                    {
+                        ClearOldPolys(chunks[j]);
+                    }
+                }
             }
 
             // TODO: You can probably skimp on some neighbor chunk caches
             for (var it = 0; it < Division; it++)
             {
-                var it1 = it;
+                var chunks = _quadrantScratch[it];
 
-                Parallel.For(0, dirt.Length, options, j =>
+                if (chunks.Count == 0)
+                    continue;
+
+                if (useParallel && chunks.Count > 1)
                 {
-                    var chunk = dirt[j];
-                    // Check if the chunk is safe on this iteration.
-                    var x = Math.Abs(chunk.Origin.X % 2);
-                    var y = Math.Abs(chunk.Origin.Y % 2);
-                    var index = x * 2 + y;
-
-                    if (index != it1)
-                        return;
-
-                    BuildNavmesh(chunk, pathfinding);
+                    Parallel.For(0, chunks.Count, options, j =>
+                    {
+                        BuildNavmesh(chunks[j], pathfinding);
 #if DEBUG
-                    Interlocked.Increment(ref updateCount);
+                        Interlocked.Increment(ref updateCount);
 #endif
-                });
+                    });
+                }
+                else
+                {
+                    for (var j = 0; j < chunks.Count; j++)
+                    {
+                        BuildNavmesh(chunks[j], pathfinding);
+#if DEBUG
+                        Interlocked.Increment(ref updateCount);
+#endif
+                    }
+                }
             }
 
             // Handle portals at the end after having cleared their neighbors above.
@@ -217,6 +286,9 @@ public sealed partial class PathfindingSystem
                 chunkB.PortalPolys.TryAdd(portal, polyB);
                 AddNeighbors(polyA, polyB);
             }
+
+            if (comp.NativeGraph != null)
+                SyncNativeGraphAdditions(comp.NativeGraph, dirt, dirtyPortals);
 
             comp.DirtyChunks.Clear();
         }
@@ -351,15 +423,10 @@ public sealed partial class PathfindingSystem
         var chunks = comp.DirtyChunks;
 
         // This assumes you never have bounds equal to or larger than 2 * ChunkSize.
-        var corners = new Vector2[] { aabb.BottomLeft, aabb.TopRight, aabb.BottomRight, aabb.TopLeft };
-        foreach (var corner in corners)
-        {
-            var sampledPoint = new Vector2i(
-                (int) Math.Floor((corner.X) / ChunkSize),
-                (int) Math.Floor((corner.Y) / ChunkSize));
-
-            chunks.Add(sampledPoint);
-        }
+        chunks.Add(GetOrigin(aabb.BottomLeft));
+        chunks.Add(GetOrigin(aabb.TopRight));
+        chunks.Add(GetOrigin(aabb.BottomRight));
+        chunks.Add(GetOrigin(aabb.TopLeft));
     }
 
     private GridPathfindingChunk GetChunk(Vector2i origin, EntityUid uid, GridPathfindingComponent? component = null)
@@ -404,11 +471,10 @@ public sealed partial class PathfindingSystem
 
     private void BuildBreadcrumbs(GridPathfindingChunk chunk, Entity<MapGridComponent> grid)
     {
-        var sw = new Stopwatch();
-        sw.Start();
+        chunk.DirtyTileMask = 0;
+        chunk.DamageDirtyMask = 0;
         var points = chunk.Points;
         var gridOrigin = chunk.Origin * ChunkSize;
-        var tileEntities = new ValueList<EntityUid>();
         var chunkPolys = chunk.BufferPolygons;
 
         for (var i = 0; i < chunkPolys.Length; i++)
@@ -416,220 +482,331 @@ public sealed partial class PathfindingSystem
             chunkPolys[i].Clear();
         }
 
-        var tilePolys = new ValueList<Box2i>(SubStep);
+        if (!_tileScratchPool.TryTake(out var scratch))
+            scratch = new TileScratch();
 
-        // Need to get the relevant polygons in each tile.
-        // If we wanted to create a larger navmesh we could triangulate these points but in our case we're just going
-        // to treat them as tile-based.
-        for (var x = 0; x < ChunkSize; x++)
+        scratch.Entities.Clear();
+        for (var i = 0; i < scratch.TileEntities.Length; i++)
         {
-            for (var y = 0; y < ChunkSize; y++)
+            scratch.TileEntities[i].Clear();
+        }
+
+        try
+        {
+            var tileSize = grid.Comp.TileSize;
+            var chunkBounds = new Box2(
+                (Vector2) gridOrigin * tileSize,
+                (Vector2) (gridOrigin + new Vector2i(ChunkSize, ChunkSize)) * tileSize)
+                .Enlarged(EntityLookupSystem.TileEnlargementRadius);
+            _lookup.GetLocalEntitiesIntersecting(grid.Owner, chunkBounds, scratch.Entities, LookupFlags.Dynamic | LookupFlags.Static);
+
+            foreach (var ent in scratch.Entities)
             {
-                // Tile
-                var tilePos = new Vector2i(x, y) + gridOrigin;
-                tilePolys.Clear();
-
-                var tile = _maps.GetTileRef(grid.Owner, grid.Comp, tilePos);
-                var flags = tile.Tile.IsEmpty ? PathfindingBreadcrumbFlag.Space : PathfindingBreadcrumbFlag.None;
-                // var isBorder = x < 0 || y < 0 || x == ChunkSize - 1 || y == ChunkSize - 1;
-
-                tileEntities.Clear();
-                var available = _lookup.GetLocalEntitiesIntersecting(tile, flags: LookupFlags.Dynamic | LookupFlags.Static);
-
-                foreach (var ent in available)
+                // Irrelevant for pathfinding
+                if (!_fixturesQuery.TryGetComponent(ent, out var fixtures) ||
+                    !IsBodyRelevant(fixtures))
                 {
-                    // Irrelevant for pathfinding
-                    if (!_fixturesQuery.TryGetComponent(ent, out var fixtures) ||
-                        !IsBodyRelevant(fixtures))
-                    {
-                        continue;
-                    }
-
-                    var xform = _xformQuery.GetComponent(ent);
-
-                    if (xform.ParentUid != grid.Owner ||
-                        _maps.LocalToTile(grid.Owner, grid.Comp, xform.Coordinates) != tilePos)
-                    {
-                        continue;
-                    }
-
-                    tileEntities.Add(ent);
+                    continue;
                 }
 
-                for (var subX = 0; subX < SubStep; subX++)
+                var xform = _xformQuery.GetComponent(ent);
+
+                if (xform.ParentUid != grid.Owner)
+                    continue;
+
+                var tilePos = _maps.LocalToTile(grid.Owner, grid.Comp, xform.Coordinates);
+                var localX = tilePos.X - gridOrigin.X;
+                var localY = tilePos.Y - gridOrigin.Y;
+
+                if ((uint) localX >= ChunkSize || (uint) localY >= ChunkSize)
+                    continue;
+
+                scratch.TileEntities[localX * ChunkSize + localY].Add(ent);
+            }
+
+            var tilePolys = new ValueList<Box2i>(SubStep);
+
+            // Need to get the relevant polygons in each tile.
+            // If we wanted to create a larger navmesh we could triangulate these points but in our case we're just going
+            // to treat them as tile-based.
+            for (var x = 0; x < ChunkSize; x++)
+            {
+                for (var y = 0; y < ChunkSize; y++)
                 {
-                    for (var subY = 0; subY < SubStep; subY++)
+                    // Tile
+                    var tilePos = new Vector2i(x, y) + gridOrigin;
+                    var index = x * ChunkSize + y;
+                    var existing = chunk.Polygons[index];
+                    var tileEntities = scratch.TileEntities[index];
+
+                    var tile = _maps.GetTileRef(grid.Owner, grid.Comp, tilePos);
+                    var flags = tile.Tile.IsEmpty ? PathfindingBreadcrumbFlag.Space : PathfindingBreadcrumbFlag.None;
+                    // var isBorder = x < 0 || y < 0 || x == ChunkSize - 1 || y == ChunkSize - 1;
+
+                    if (tileEntities.Count == 0)
                     {
-                        var xOffset = x * SubStep + subX;
-                        var yOffset = y * SubStep + subY;
+                        var emptyData = new PathfindingData(flags, 0, 0, 0f);
 
-                        // Subtile
-                        var localPos = new Vector2(StepOffset + gridOrigin.X + x + (float) subX / SubStep, StepOffset + gridOrigin.Y + y + (float) subY / SubStep);
-                        var collisionMask = 0x0;
-                        var collisionLayer = 0x0;
-                        var damage = 0f;
-
-                        foreach (var ent in tileEntities)
+                        for (var subX = 0; subX < SubStep; subX++)
                         {
-                            if (!_fixturesQuery.TryGetComponent(ent, out var fixtures))
-                                continue;
+                            var xOffset = x * SubStep + subX;
 
-                            var colliding = false;
-
-                            foreach (var fixture in fixtures.Fixtures.Values)
+                            for (var subY = 0; subY < SubStep; subY++)
                             {
-                                // Don't need to re-do it.
-                                if (!fixture.Hard ||
-                                    (collisionMask & fixture.CollisionMask) == fixture.CollisionMask &&
-                                    (collisionLayer & fixture.CollisionLayer) == fixture.CollisionLayer)
+                                var yOffset = y * SubStep + subY;
+
+                                points[xOffset, yOffset] = new PathfindingBreadcrumb()
                                 {
+                                    Coordinates = new Vector2i(xOffset, yOffset),
+                                    Data = emptyData,
+                                };
+                            }
+                        }
+
+                        var emptyPolyOffset = gridOrigin + new Vector2(x, y);
+                        var emptyBox = new Box2(emptyPolyOffset, emptyPolyOffset + Vector2.One);
+
+                        if (existing.Count == 1 &&
+                            existing[0].Box.Equals(emptyBox) &&
+                            existing[0].Data.IsEquivalent(emptyData))
+                        {
+                            if (existing[0].Data.Damage != emptyData.Damage)
+                                chunk.DamageDirtyMask |= 1UL << index;
+                            existing[0].Data.Damage = emptyData.Damage;
+                        }
+                        else
+                        {
+                            chunk.DirtyTileMask |= 1UL << index;
+                            var neighbors = new HashSet<PathPoly>();
+                            chunkPolys[index].Add(new PathPoly(grid, chunk.Origin, GetIndex(x, y), emptyBox, emptyData, neighbors));
+                        }
+
+                        continue;
+                    }
+
+                    tilePolys.Clear();
+
+                    for (var subX = 0; subX < SubStep; subX++)
+                    {
+                        for (var subY = 0; subY < SubStep; subY++)
+                        {
+                            var xOffset = x * SubStep + subX;
+                            var yOffset = y * SubStep + subY;
+
+                            // Subtile
+                            var localPos = new Vector2(StepOffset + gridOrigin.X + x + (float) subX / SubStep, StepOffset + gridOrigin.Y + y + (float) subY / SubStep);
+                            var collisionMask = 0x0;
+                            var collisionLayer = 0x0;
+                            var damage = 0f;
+
+                            foreach (var ent in tileEntities)
+                            {
+                                if (!_fixturesQuery.TryGetComponent(ent, out var fixtures))
                                     continue;
-                                }
 
-                                // Do an AABB check first as it's probably faster, then do an actual point check.
-                                var intersects = false;
+                                var colliding = false;
 
-                                foreach (var proxy in fixture.Proxies)
+                                foreach (var fixture in fixtures.Fixtures.Values)
                                 {
-                                    if (!proxy.AABB.Contains(localPos))
+                                    // Don't need to re-do it.
+                                    if (!fixture.Hard ||
+                                        (collisionMask & fixture.CollisionMask) == fixture.CollisionMask &&
+                                        (collisionLayer & fixture.CollisionLayer) == fixture.CollisionLayer)
+                                    {
                                         continue;
+                                    }
 
-                                    intersects = true;
+                                    // Do an AABB check first as it's probably faster, then do an actual point check.
+                                    var intersects = false;
+
+                                    foreach (var proxy in fixture.Proxies)
+                                    {
+                                        if (!proxy.AABB.Contains(localPos))
+                                            continue;
+
+                                        intersects = true;
+                                    }
+
+                                    if (!intersects ||
+                                        !_xformQuery.TryGetComponent(ent, out var xform))
+                                    {
+                                        continue;
+                                    }
+
+                                    if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
+                                    {
+                                        continue;
+                                    }
+
+                                    collisionLayer |= fixture.CollisionLayer;
+                                    collisionMask |= fixture.CollisionMask;
+                                    colliding = true;
                                 }
 
-                                if (!intersects ||
-                                    !_xformQuery.TryGetComponent(ent, out var xform))
-                                {
+                                // If entity doesn't intersect this node (e.g. thindows) then ignore it.
+                                if (!colliding)
                                     continue;
-                                }
 
-                                if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
+                                if (_accessQuery.HasComponent(ent))
                                 {
-                                    continue;
+                                    flags |= PathfindingBreadcrumbFlag.Access;
                                 }
 
-                                collisionLayer |= fixture.CollisionLayer;
-                                collisionMask |= fixture.CollisionMask;
-                                colliding = true;
+                                if (_doorQuery.HasComponent(ent))
+                                {
+                                    flags |= PathfindingBreadcrumbFlag.Door;
+                                }
+
+                                if (_climbableQuery.HasComponent(ent))
+                                {
+                                    flags |= PathfindingBreadcrumbFlag.Climb;
+                                }
+
+                                if (_destructibleQuery.TryGetComponent(ent, out var damageable))
+                                {
+                                    damage += _destructible.DestroyedAt(ent, damageable).Float();
+                                }
                             }
 
-                            // If entity doesn't intersect this node (e.g. thindows) then ignore it.
-                            if (!colliding)
-                                continue;
-
-                            if (_accessQuery.HasComponent(ent))
+                            /*This is causing too many issues and I'd rather just ignore it until pathfinder refactor
+                              to just get tiles at runtime.
+                            if ((flags & PathfindingBreadcrumbFlag.Space) != 0x0)
                             {
-                                flags |= PathfindingBreadcrumbFlag.Access;
+                                // DebugTools.Assert(tileEntities.Count == 0);
                             }
+                            */
 
-                            if (_doorQuery.HasComponent(ent))
+                            var crumb = new PathfindingBreadcrumb()
                             {
-                                flags |= PathfindingBreadcrumbFlag.Door;
-                            }
+                                Coordinates = new Vector2i(xOffset, yOffset),
+                                Data = new PathfindingData(flags, collisionLayer, collisionMask, damage),
+                            };
 
-                            if (_climbableQuery.HasComponent(ent))
-                            {
-                                flags |= PathfindingBreadcrumbFlag.Climb;
-                            }
-
-                            if (_destructibleQuery.TryGetComponent(ent, out var damageable))
-                            {
-                                damage += _destructible.DestroyedAt(ent, damageable).Float();
-                            }
+                            points[xOffset, yOffset] = crumb;
                         }
-
-                        /*This is causing too many issues and I'd rather just ignore it until pathfinder refactor
-                          to just get tiles at runtime.
-                        if ((flags & PathfindingBreadcrumbFlag.Space) != 0x0)
-                        {
-                            // DebugTools.Assert(tileEntities.Count == 0);
-                        }
-                        */
-
-                        var crumb = new PathfindingBreadcrumb()
-                        {
-                            Coordinates = new Vector2i(xOffset, yOffset),
-                            Data = new PathfindingData(flags, collisionLayer, collisionMask, damage),
-                        };
-
-                        points[xOffset, yOffset] = crumb;
                     }
-                }
 
-                // Now we got tile data and we can get the polys
-                var data = points[x * SubStep, y * SubStep].Data;
-                var start = Vector2i.Zero;
+                    // Now we got tile data and we can get the polys
+                    var data = points[x * SubStep, y * SubStep].Data;
+                    var start = Vector2i.Zero;
 
-                for (var i = 0; i < SubStep * SubStep; i++)
-                {
-                    var ix = i / SubStep;
-                    var iy = i % SubStep;
-
-                    var nextX = (i + 1) / SubStep;
-                    var nextY = (i + 1) % SubStep;
-
-                    // End point
-                    if (iy == SubStep - 1 ||
-                        !points[x * SubStep + nextX, y * SubStep + nextY].Data.Equals(data))
+                    for (var i = 0; i < SubStep * SubStep; i++)
                     {
-                        tilePolys.Add(new Box2i(start, new Vector2i(ix, iy)));
+                        var ix = i / SubStep;
+                        var iy = i % SubStep;
 
-                        if (i < (SubStep * SubStep) - 1)
+                        var nextX = (i + 1) / SubStep;
+                        var nextY = (i + 1) % SubStep;
+
+                        // End point
+                        if (iy == SubStep - 1 ||
+                            !points[x * SubStep + nextX, y * SubStep + nextY].Data.Equals(data))
                         {
-                            start = new Vector2i(nextX, nextY);
-                            data = points[x * SubStep + nextX, y * SubStep + nextY].Data;
-                        }
-                    }
-                }
+                            tilePolys.Add(new Box2i(start, new Vector2i(ix, iy)));
 
-                // Now combine the lines
-                var anyCombined = true;
-
-                while (anyCombined)
-                {
-                    anyCombined = false;
-
-                    for (var i = 0; i < tilePolys.Count; i++)
-                    {
-                        var poly = tilePolys[i];
-                        data = points[x * SubStep + poly.Left, y * SubStep + poly.Bottom].Data;
-
-                        for (var j = i + 1; j < tilePolys.Count; j++)
-                        {
-                            var nextPoly = tilePolys[j];
-                            var nextData = points[x * SubStep + nextPoly.Left, y * SubStep + nextPoly.Bottom].Data;
-
-                            // Oh no, Combine
-                            if (poly.Bottom == nextPoly.Bottom &&
-                                poly.Top == nextPoly.Top &&
-                                poly.Right + 1 == nextPoly.Left &&
-                                data.Equals(nextData))
+                            if (i < (SubStep * SubStep) - 1)
                             {
-                                tilePolys.RemoveAt(j);
-                                j--;
-                                poly = new Box2i(poly.Left, poly.Bottom, poly.Right + 1, poly.Top);
-                                anyCombined = true;
+                                start = new Vector2i(nextX, nextY);
+                                data = points[x * SubStep + nextX, y * SubStep + nextY].Data;
                             }
                         }
-
-                        tilePolys[i] = poly;
                     }
-                }
 
-                // TODO: Can store a hash for each tile and check if the breadcrumbs match and avoid allocating these at all.
-                var tilePoly = chunkPolys[x * ChunkSize + y];
-                var polyOffset = gridOrigin + new Vector2(x, y);
+                    // Now combine the lines
+                    var anyCombined = true;
 
-                foreach (var poly in tilePolys)
-                {
-                    var box = new Box2((Vector2) poly.BottomLeft / SubStep + polyOffset,
-                        (Vector2) (poly.TopRight + Vector2i.One) / SubStep + polyOffset);
-                    var polyData = points[x * SubStep + poly.Left, y * SubStep + poly.Bottom].Data;
+                    while (anyCombined)
+                    {
+                        anyCombined = false;
 
-                    var neighbors = new HashSet<PathPoly>();
-                    tilePoly.Add(new PathPoly(grid, chunk.Origin, GetIndex(x, y), box, polyData, neighbors));
+                        for (var i = 0; i < tilePolys.Count; i++)
+                        {
+                            var poly = tilePolys[i];
+                            data = points[x * SubStep + poly.Left, y * SubStep + poly.Bottom].Data;
+
+                            for (var j = i + 1; j < tilePolys.Count; j++)
+                            {
+                                var nextPoly = tilePolys[j];
+                                var nextData = points[x * SubStep + nextPoly.Left, y * SubStep + nextPoly.Bottom].Data;
+
+                                // Oh no, Combine
+                                if (poly.Bottom == nextPoly.Bottom &&
+                                    poly.Top == nextPoly.Top &&
+                                    poly.Right + 1 == nextPoly.Left &&
+                                    data.Equals(nextData))
+                                {
+                                    tilePolys.RemoveAt(j);
+                                    j--;
+                                    poly = new Box2i(poly.Left, poly.Bottom, poly.Right + 1, poly.Top);
+                                    anyCombined = true;
+                                }
+                            }
+
+                            tilePolys[i] = poly;
+                        }
+                    }
+
+                    var polyOffset = gridOrigin + new Vector2(x, y);
+                    var baseX = x * SubStep;
+                    var baseY = y * SubStep;
+                    var isEquivalent = existing.Count == tilePolys.Count;
+
+                    if (isEquivalent)
+                    {
+                        for (var i = 0; i < tilePolys.Count; i++)
+                        {
+                            var poly = tilePolys[i];
+                            var box = new Box2((Vector2) poly.BottomLeft / SubStep + polyOffset,
+                                (Vector2) (poly.TopRight + Vector2i.One) / SubStep + polyOffset);
+                            var polyData = points[baseX + poly.Left, baseY + poly.Bottom].Data;
+
+                            if (!existing[i].Box.Equals(box) ||
+                                !existing[i].Data.IsEquivalent(polyData))
+                            {
+                                isEquivalent = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (isEquivalent)
+                    {
+                        for (var i = 0; i < tilePolys.Count; i++)
+                        {
+                            var poly = tilePolys[i];
+                            var newDamage = points[baseX + poly.Left, baseY + poly.Bottom].Data.Damage;
+                            if (existing[i].Data.Damage != newDamage)
+                                chunk.DamageDirtyMask |= 1UL << index;
+                            existing[i].Data.Damage = newDamage;
+                        }
+                    }
+                    else
+                    {
+                        chunk.DirtyTileMask |= 1UL << index;
+                        var tilePoly = chunkPolys[index];
+
+                        foreach (var poly in tilePolys)
+                        {
+                            var box = new Box2((Vector2) poly.BottomLeft / SubStep + polyOffset,
+                                (Vector2) (poly.TopRight + Vector2i.One) / SubStep + polyOffset);
+                            var polyData = points[baseX + poly.Left, baseY + poly.Bottom].Data;
+
+                            var neighbors = new HashSet<PathPoly>();
+                            tilePoly.Add(new PathPoly(grid, chunk.Origin, GetIndex(x, y), box, polyData, neighbors));
+                        }
+                    }
                 }
             }
+        }
+        finally
+        {
+            scratch.Entities.Clear();
+            for (var i = 0; i < scratch.TileEntities.Length; i++)
+            {
+                scratch.TileEntities[i].Clear();
+            }
+
+            _tileScratchPool.Add(scratch);
         }
 
         // Log.Debug($"Built breadcrumbs in {sw.Elapsed.TotalMilliseconds}ms");
@@ -668,151 +845,127 @@ public sealed partial class PathfindingSystem
     {
         // Can't do this in BuildBreadcrumbs because it mutates neighbors
         // but also we need this entirely done before BuildNavmesh
+        var mask = chunk.DirtyTileMask;
         var chunkPolys = chunk.Polygons;
         var bufferPolygons = chunk.BufferPolygons;
 
-        for (var x = 0; x < ChunkSize; x++)
+        while (mask != 0)
         {
-            for (var y = 0; y < ChunkSize; y++)
-            {
-                var index = x * ChunkSize + y;
-                var polys = bufferPolygons[index];
-                var existing = chunkPolys[index];
+            var index = BitOperations.TrailingZeroCount(mask);
+            mask &= mask - 1;
 
-                var isEquivalent = true;
+            var polys = bufferPolygons[index];
+            var existing = chunkPolys[index];
 
-                if (polys.Count == existing.Count)
-                {
-                    // May want to update damage or the likes if it's different but not invalidate the ref.
-                    for (var i = 0; i < existing.Count; i++)
-                    {
-                        var ePoly = existing[i];
-                        var poly = polys[i];
-
-                        if (!ePoly.IsEquivalent(poly))
-                        {
-                            isEquivalent = false;
-                            break;
-                        }
-
-                        ePoly.Data.Damage = poly.Data.Damage;
-                    }
-
-                    if (isEquivalent)
-                        continue;
-                }
-
-                ClearTilePolys(existing);
-                existing.AddRange(polys);
-            }
+            ClearTilePolys(existing);
+            existing.AddRange(polys);
+            polys.Clear();
         }
     }
 
     private void BuildNavmesh(GridPathfindingChunk chunk, Entity<GridPathfindingComponent> pathfinding)
     {
-        var sw = new Stopwatch();
-        sw.Start();
-
         var chunkPolys = chunk.Polygons;
+        var mask = chunk.DirtyTileMask;
+
+        if (mask == 0)
+            return;
+
         var component = pathfinding.Comp;
         component.Chunks.TryGetValue(chunk.Origin + new Vector2i(-1, 0), out var leftChunk);
         component.Chunks.TryGetValue(chunk.Origin + new Vector2i(0, -1), out var bottomChunk);
         component.Chunks.TryGetValue(chunk.Origin + new Vector2i(1, 0), out var rightChunk);
         component.Chunks.TryGetValue(chunk.Origin + new Vector2i(0, 1), out var topChunk);
 
-        // Now we can get the neighbors for our tile polys
-        for (var x = 0; x < ChunkSize; x++)
+        // Now we can get the neighbors for our dirty tile polys
+        while (mask != 0)
         {
-            for (var y = 0; y < ChunkSize; y++)
+            var index = BitOperations.TrailingZeroCount(mask);
+            mask &= mask - 1;
+
+            var x = index / ChunkSize;
+            var y = index % ChunkSize;
+            var tile = chunkPolys[index];
+
+            for (var i = 0; i < tile.Count; i++)
             {
-                var index = GetIndex(x, y);
-                var tile = chunkPolys[index];
+                var poly = tile[i];
+                var enlarged = poly.Box.Enlarged(StepOffset);
 
-                for (byte i = 0; i < tile.Count; i++)
+                // Shouldn't need to wraparound as previous neighbors would've handled us.
+                for (var j = i + 1; j < tile.Count; j++)
                 {
-                    var poly = tile[i];
-                    var enlarged = poly.Box.Enlarged(StepOffset);
+                    var neighbor = tile[j];
+                    var enlargedNeighbor = neighbor.Box.Enlarged(StepOffset);
+                    var overlap = Box2.Area(enlarged.Intersect(enlargedNeighbor));
 
-                    // Shouldn't need to wraparound as previous neighbors would've handled us.
-                    for (var j = (byte) (i + 1); j < tile.Count; j++)
+                    // Need to ensure they intersect by at least 2 tiles.
+                    if (overlap <= 0.5f / SubStep)
+                        continue;
+
+                    AddNeighbors(poly, neighbor);
+                }
+
+                // TODO: Get neighbor tile polys
+                for (var ix = -1; ix <= 1; ix++)
+                {
+                    for (var iy = -1; iy <= 1; iy++)
                     {
-                        var neighbor = tile[j];
-                        var enlargedNeighbor = neighbor.Box.Enlarged(StepOffset);
-                        var overlap = Box2.Area(enlarged.Intersect(enlargedNeighbor));
-
-                        // Need to ensure they intersect by at least 2 tiles.
-                        if (overlap <= 0.5f / SubStep)
+                        if (ix != 0 && iy != 0)
                             continue;
 
-                        AddNeighbors(poly, neighbor);
-                    }
+                        var neighborX = x + ix;
+                        var neighborY = y + iy;
+                        List<PathPoly> neighborTile;
 
-                    // TODO: Get neighbor tile polys
-                    for (var ix = -1; ix <= 1; ix++)
-                    {
-                        for (var iy = -1; iy <= 1; iy++)
+                        if (neighborX < 0)
                         {
-                            if (ix != 0 && iy != 0)
+                            if (leftChunk == null)
                                 continue;
 
-                            var neighborX = x + ix;
-                            var neighborY = y + iy;
-                            var neighborIndex = GetIndex(neighborX, neighborY);
-                            List<PathPoly> neighborTile;
+                            neighborX = ChunkSize - 1;
+                            neighborTile = leftChunk.Polygons[GetIndex(neighborX, neighborY)];
+                        }
+                        else if (neighborY < 0)
+                        {
+                            if (bottomChunk == null)
+                                continue;
 
-                            if (neighborX < 0)
-                            {
-                                if (leftChunk == null)
-                                    continue;
+                            neighborY = ChunkSize - 1;
+                            neighborTile = bottomChunk.Polygons[GetIndex(neighborX, neighborY)];
+                        }
+                        else if (neighborX >= ChunkSize)
+                        {
+                            if (rightChunk == null)
+                                continue;
 
-                                neighborX = ChunkSize - 1;
-                                neighborIndex = GetIndex(neighborX, neighborY);
-                                neighborTile = leftChunk.Polygons[neighborIndex];
-                            }
-                            else if (neighborY < 0)
-                            {
-                                if (bottomChunk == null)
-                                    continue;
+                            neighborX = 0;
+                            neighborTile = rightChunk.Polygons[GetIndex(neighborX, neighborY)];
+                        }
+                        else if (neighborY >= ChunkSize)
+                        {
+                            if (topChunk == null)
+                                continue;
 
-                                neighborY = ChunkSize - 1;
-                                neighborIndex = GetIndex(neighborX, neighborY);
-                                neighborTile = bottomChunk.Polygons[neighborIndex];
-                            }
-                            else if (neighborX >= ChunkSize)
-                            {
-                                if (rightChunk == null)
-                                    continue;
+                            neighborY = 0;
+                            neighborTile = topChunk.Polygons[GetIndex(neighborX, neighborY)];
+                        }
+                        else
+                        {
+                            neighborTile = chunkPolys[GetIndex(neighborX, neighborY)];
+                        }
 
-                                neighborX = 0;
-                                neighborIndex = GetIndex(neighborX, neighborY);
-                                neighborTile = rightChunk.Polygons[neighborIndex];
-                            }
-                            else if (neighborY >= ChunkSize)
-                            {
-                                if (topChunk == null)
-                                    continue;
+                        for (var j = 0; j < neighborTile.Count; j++)
+                        {
+                            var neighbor = neighborTile[j];
+                            var enlargedNeighbor = neighbor.Box.Enlarged(StepOffset);
+                            var overlap = Box2.Area(enlarged.Intersect(enlargedNeighbor));
 
-                                neighborY = 0;
-                                neighborIndex = GetIndex(neighborX, neighborY);
-                                neighborTile = topChunk.Polygons[neighborIndex];
-                            }
-                            else
-                            {
-                                neighborTile = chunkPolys[neighborIndex];
-                            }
+                            // Need to ensure they intersect by at least 2 tiles.
+                            if (overlap <= 0.5f / SubStep)
+                                continue;
 
-                            for (byte j = 0; j < neighborTile.Count; j++)
-                            {
-                                var neighbor = neighborTile[j];
-                                var enlargedNeighbor = neighbor.Box.Enlarged(StepOffset);
-                                var overlap = Box2.Area(enlarged.Intersect(enlargedNeighbor));
-
-                                // Need to ensure they intersect by at least 2 tiles.
-                                if (overlap <= 0.5f / SubStep)
-                                    continue;
-
-                                AddNeighbors(poly, neighbor);
-                            }
+                            AddNeighbors(poly, neighbor);
                         }
                     }
                 }
