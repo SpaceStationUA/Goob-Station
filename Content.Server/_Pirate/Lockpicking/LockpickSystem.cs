@@ -63,7 +63,8 @@ public sealed class LockpickSystem : EntitySystem
 
     private void OnAfterInteract(Entity<LockpickComponent> ent, ref AfterInteractEvent args)
     {
-        if (args.Handled || !args.CanReach || args.Target is not { } target || !_lock.IsLocked(target))
+        if (args.Handled || !args.CanReach || args.Target is not { } target || !_lock.IsLocked(target) ||
+            EntityManager.IsQueuedForDeletion(ent))
             return;
 
         args.Handled = true;
@@ -75,6 +76,10 @@ public sealed class LockpickSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString("lockpick-too-complex", ("target", target)), target, args.User);
             return;
         }
+
+        // The previous user may have handed the lockpick over without their attempt having noticed it yet.
+        if (TryComp<ActiveLockpickComponent>(ent, out var previous) && previous.DoAfter.Uid != args.User)
+            _doAfter.Cancel(previous.DoAfter);
 
         var delay = pickable.Delay ?? ent.Comp.Delay;
         var doAfter = new DoAfterArgs(EntityManager, args.User, delay, new LockpickDoAfterEvent(), ent, target, ent)
@@ -101,7 +106,18 @@ public sealed class LockpickSystem : EntitySystem
 
     private void OnDoAfter(Entity<LockpickComponent> ent, ref LockpickDoAfterEvent args)
     {
-        RemCompDeferred<ActiveLockpickComponent>(ent);
+        if (TryComp<ActiveLockpickComponent>(ent, out var active))
+        {
+            // An outdated attempt must not touch the current one.
+            if (active.DoAfter != args.DoAfter.Id)
+                return;
+
+            RemComp<ActiveLockpickComponent>(ent);
+        }
+
+        // Already used up by another attempt in this tick.
+        if (EntityManager.IsQueuedForDeletion(ent))
+            return;
 
         // Someone else may have opened the lock in the meantime.
         if (args.Cancelled || args.Handled || args.Target is not { } target ||

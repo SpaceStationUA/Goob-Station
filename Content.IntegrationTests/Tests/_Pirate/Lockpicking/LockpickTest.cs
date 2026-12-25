@@ -6,8 +6,11 @@ using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server._Pirate.Lockpicking;
 using Content.Server.Radio;
+using Content.Shared._Pirate.Lockpicking;
 using Content.Shared.Access.Components;
+using Content.Shared.DoAfter;
 using Content.Shared.Examine;
+using Content.Shared.Interaction;
 using Content.Shared.Lock;
 using Content.Shared.Stacks;
 using Content.Shared.Storage.Components;
@@ -128,6 +131,60 @@ public sealed class LockpickTest : InteractionTest
         }
     }
 
+    [Test]
+    public async Task HandingLockpickOverKeepsOnlyTheNewAttempt()
+    {
+        await SpawnTarget("LockerHeadOfPersonnel");
+        var pick = await HoldLockpick(Electronic, 1f);
+        var coords = SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(1, 1));
+        var other = await SpawnEntity("MobHuman", coords);
+        var system = SEntMan.System<SharedDoAfterSystem>();
+
+        await Server.WaitAssertion(() =>
+        {
+            StartPicking(SPlayer, pick, STarget!.Value);
+            var first = SEntMan.GetComponent<ActiveLockpickComponent>(pick).DoAfter;
+            Assert.That(system.IsRunning(first));
+
+            // The first attempt only notices the missing lockpick on the next update.
+            Assert.That(HandSys.TryDrop(SPlayer, pick, checkActionBlocker: false));
+            Assert.That(HandSys.TryPickupAnyHand(other, pick, checkActionBlocker: false, animate: false));
+            StartPicking(other, pick, STarget!.Value);
+            Assert.That(system.IsRunning(first), Is.False);
+        });
+        await RunTicks(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.TryGetComponent<ActiveLockpickComponent>(pick, out var active), "the new attempt must stay noticeable");
+            Assert.That(active!.DoAfter.Uid, Is.EqualTo(other));
+            Assert.That(system.IsRunning(active.DoAfter));
+        });
+    }
+
+    [Test]
+    public async Task ElectronicLockpickOpensOneLockEvenIfTwoAttemptsFinishTogether()
+    {
+        await SpawnTarget("LockerHeadOfPersonnel");
+        var first = STarget!.Value;
+        var pick = await HoldLockpick(Electronic, 1f);
+        var second = await SpawnEntity("LockerHeadOfPersonnel", SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(0, 1)));
+
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var target in new[] { first, second })
+            {
+                var ev = new LockpickDoAfterEvent();
+                var args = new DoAfterArgs(SEntMan, SPlayer, 40f, ev, pick, target, pick);
+                ev.DoAfter = new Content.Shared.DoAfter.DoAfter(0, args, TimeSpan.Zero);
+                SEntMan.EventBus.RaiseLocalEvent(pick, ev);
+            }
+
+            Assert.That(SEntMan.GetComponent<LockComponent>(first).Locked, Is.False);
+            Assert.That(SEntMan.GetComponent<LockComponent>(second).Locked);
+        });
+    }
+
     [TestCase("LockerHeadOfSecurity", 40)]
     [TestCase("LockerCaptain", 90)]
     public async Task HeadLockersArePickedWithoutRadioAlert(string locker, int seconds)
@@ -204,6 +261,12 @@ public sealed class LockpickTest : InteractionTest
             });
             Assert.That(checkedLocks, Is.GreaterThan(30));
         });
+    }
+
+    private void StartPicking(EntityUid user, EntityUid pick, EntityUid target)
+    {
+        var ev = new AfterInteractEvent(user, pick, target, SEntMan.GetComponent<TransformComponent>(target).Coordinates, true);
+        SEntMan.EventBus.RaiseLocalEvent(pick, ev);
     }
 
     private bool IsTargetLocked()
