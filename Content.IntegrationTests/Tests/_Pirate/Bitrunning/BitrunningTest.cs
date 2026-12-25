@@ -81,7 +81,7 @@ public sealed class BitrunningTest
 
         EntityCoordinates Tile(int x) => new(map.Grid.Owner, x + 0.5f, 0.5f);
 
-        Verb? SafeExit() => server.System<SharedVerbSystem>().GetLocalVerbs(avatar, avatar, typeof(Verb))
+        Verb SafeExit() => server.System<SharedVerbSystem>().GetLocalVerbs(avatar, avatar, typeof(Verb))
             .SingleOrDefault(verb => verb.Text == Loc.GetString("pirate-bitrunner-domain-safe-exit"));
 
         EntityUid Machine(string id, int x)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Server._Pirate.Chat.Systems;
 using Content.Server.Administration;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
@@ -25,6 +26,7 @@ namespace Content.Server._Pirate.Bitrunning;
 
 public sealed class PirateBitrunningRadioSystem : EntitySystem
 {
+    [Dependency] private readonly PirateChatFilterSystem _filter = default!;
     [Dependency] private readonly RadioSystem _radio = default!;
     [Dependency] private readonly AccessReaderSystem _access = default!;
     [Dependency] private readonly QuickDialogSystem _dialog = default!;
@@ -37,6 +39,8 @@ public sealed class PirateBitrunningRadioSystem : EntitySystem
 
     private static readonly ProtoId<RadioChannelPrototype> Channel = "PirateBitrunning";
     private static readonly SoundPathSpecifier Beep = new("/Audio/Machines/quickbeep.ogg");
+
+    private readonly HashSet<ICommonSession> _writing = new();
 
     public override void Initialize()
     {
@@ -68,9 +72,7 @@ public sealed class PirateBitrunningRadioSystem : EntitySystem
             args.Verbs.Add(new Verb
             {
                 Text = Loc.GetString("pirate-bitrunner-message-write"),
-                Act = () => _dialog.OpenDialog(session, Loc.GetString("pirate-bitrunner-message-write"),
-                    Loc.GetString("pirate-bitrunner-message-alias"), Loc.GetString("pirate-bitrunner-message-text"),
-                    (string alias, string message) => Send(ent.Owner, user, session, alias.Trim(), message.Trim())),
+                Act = () => Write(ent.Owner, user, session),
             });
             return;
         }
@@ -97,6 +99,21 @@ public sealed class PirateBitrunningRadioSystem : EntitySystem
         });
     }
 
+    private void Write(EntityUid server, EntityUid user, ICommonSession session)
+    {
+        if (!_writing.Add(session))
+            return;
+
+        _dialog.OpenDialog(session, Loc.GetString("pirate-bitrunner-message-write"),
+            Loc.GetString("pirate-bitrunner-message-alias"), Loc.GetString("pirate-bitrunner-message-text"),
+            (string alias, LongString message) =>
+            {
+                _writing.Remove(session);
+                Send(server, user, session, alias.Trim(), message.String.Trim());
+            },
+            () => _writing.Remove(session));
+    }
+
     private bool CanSend(EntityUid server, EntityUid user, out ActorComponent actor)
     {
         actor = default!;
@@ -117,7 +134,8 @@ public sealed class PirateBitrunningRadioSystem : EntitySystem
         if (!CanSend(server, user, out var actor) || actor.PlayerSession != session ||
             message.Length is 0 or > 160 || alias.Length > 32 || alias.Any(char.IsControl) ||
             message.Any(char.IsControl) || _chat.HandleRateLimit(session) != RateLimitStatus.Allowed ||
-            _chat.MessageCharacterLimit(session, message))
+            _chat.MessageCharacterLimit(session, message) ||
+            _filter.Reject(session, alias) || _filter.Reject(session, message))
             return;
 
         if (alias.Length == 0)
