@@ -17,6 +17,17 @@ pirate-bitrunner-profile-wardrobe = Гардероб аватара
 pirate-bitrunner-profile-outfit = Форма аватара — { $job }. У доменах з обов’язковим спорядженням діє власний дрескод.
 
 ent-PirateClothingHeadsetBitrunner = гарнітура бітранера
-    .desc = Гарнітура для зв’язку з відділами постачання та науки.
+    .desc = Гарнітура для зв’язку з бітранерами, постачанням і науковцями.
 ent-PirateEncryptionKeyBitrunner = ключ шифрування бітранера
-    .desc = Відкриває радіоканали відділів постачання та науки.
+    .desc = Відкриває радіоканали бітранерів, постачання та науки.
+
+pirate-bitrunner-channel = Бітранери
+pirate-bitrunner-message-allow = Дозволити повідомлення від спостерігачів
+pirate-bitrunner-message-block = Заблокувати повідомлення від спостерігачів
+pirate-bitrunner-message-enabled = Повідомлення від спостерігачів дозволено.
+pirate-bitrunner-message-disabled = Повідомлення від спостерігачів заблоковано.
+pirate-bitrunner-message-write = Написати бітранерам
+pirate-bitrunner-message-alias = Псевдонім (до 32 символів)
+pirate-bitrunner-message-text = Повідомлення (до 160 символів)
+pirate-bitrunner-message-anonymous = Гість
+pirate-bitrunner-message-received = Спостерігач «{ $alias }» передає повідомлення. { $message }

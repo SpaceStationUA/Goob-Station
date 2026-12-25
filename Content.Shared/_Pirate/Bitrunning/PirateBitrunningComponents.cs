@@ -2,6 +2,7 @@
 
 using Content.Shared.DoAfter;
 using Robust.Shared.GameStates;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
@@ -164,6 +165,10 @@ public sealed partial class PirateQuantumServerComponent : Component
     public int Scanner = 1;
     public int Capacitor = 1;
     public int Servos = 2;
+
+    // Pirate keeps the link from observers to the crew opt-in on each physical server.
+    public bool AllowGhostMessages;
+    public readonly Dictionary<NetUserId, TimeSpan> NextMessage = new();
 }
 
 [RegisterComponent]

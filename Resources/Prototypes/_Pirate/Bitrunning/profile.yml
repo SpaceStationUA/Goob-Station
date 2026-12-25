@@ -1,5 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+- type: radioChannel
+  id: PirateBitrunning
+  name: pirate-bitrunner-channel
+  keycode: 'ґ'
+  frequency: 1491
+  color: "#8ddde8"
+
 - type: entity
   parent: ClothingHeadsetCargo
   id: PirateClothingHeadsetBitrunner
@@ -22,4 +29,5 @@
     channels:
     - Supply
     - Science
+    - PirateBitrunning
     defaultChannel: Supply

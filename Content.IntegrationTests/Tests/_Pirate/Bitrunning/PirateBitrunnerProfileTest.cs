@@ -49,7 +49,7 @@ public sealed class PirateBitrunnerProfileTest
             gear.EquipStartingGear(user, "BitrunnerGear");
             Assert.That(inventory.TryGetSlotEntity(user, "ears", out var headset), Is.True);
             var channels = em.GetComponent<EncryptionKeyHolderComponent>(headset!.Value).Channels;
-            Assert.That(channels.Contains("Supply") && channels.Contains("Science"), Is.True);
+            Assert.That(channels.Contains("Supply") && channels.Contains("Science") && channels.Contains("PirateBitrunning"), Is.True);
             Assert.That(inventory.TryUnequip(user, "pocket2", out var item, force: true), Is.True);
             var disk = item!.Value;
             var description = em.GetComponent<MetaDataComponent>(disk).EntityDescription;

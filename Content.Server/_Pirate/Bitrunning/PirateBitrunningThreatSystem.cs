@@ -19,6 +19,7 @@ namespace Content.Server._Pirate.Bitrunning;
 
 public sealed partial class PirateBitrunningThreatSystem : EntitySystem
 {
+    [Dependency] private readonly PirateBitrunningRadioSystem _radio = default!;
     [Dependency] private readonly GhostRoleSystem _roles = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
@@ -263,6 +264,8 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
         AddThreat(1);
         QueueDel(item);
         Notify(user, message);
+        if (_server is { } server && Available(server))
+            _radio.AnnounceSupport(server, Loc.GetString(message));
         RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
     }
 

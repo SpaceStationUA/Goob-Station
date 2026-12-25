@@ -11,6 +11,7 @@ using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Power;
+using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -85,6 +86,20 @@ public sealed class PirateBitrunningSupportTest
             em.EventBus.RaiseLocalEvent(offer!.Value, ref denied);
             Assert.That(denied.TookRole, Is.False);
             Assert.That(ghosts.SpawnGhost((previous.Owner, previous.Comp), map.GridCoords, visiting), Is.Not.Null);
+            bool CanMessage()
+            {
+                var verbs = new GetVerbsEvent<Verb>(player.AttachedEntity!.Value, relay, null, null, false, false, true, []);
+                em.EventBus.RaiseLocalEvent(relay, verbs);
+                return verbs.Verbs.Any(v => v.Text == Loc.GetString("pirate-bitrunner-message-write"));
+            }
+
+            var messages = em.GetComponent<PirateQuantumServerComponent>(relay);
+            Assert.That(CanMessage(), Is.False);
+            messages.AllowGhostMessages = true;
+            Assert.That(CanMessage(), Is.EqualTo(!visiting));
+            messages.NextMessage[player.UserId] = server.Timing.CurTime + TimeSpan.FromSeconds(30);
+            Assert.That(CanMessage(), Is.False);
+
             var accepted = new TakeGhostRoleEvent(player);
             em.EventBus.RaiseLocalEvent(offer.Value, ref accepted);
             Assert.That(accepted.TookRole, Is.True);

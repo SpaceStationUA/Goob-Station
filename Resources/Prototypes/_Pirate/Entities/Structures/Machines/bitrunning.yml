@@ -287,6 +287,8 @@
           True: { state: qserver_on }
           False: { state: qserver }
   - type: PirateQuantumServer
+  - type: AccessReader
+    access: [[Cargo]]
 
 - type: entity
   parent: BaseComputer
