@@ -12,7 +12,7 @@ public sealed partial class EmoteInteractionsSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly EmoteTargetSystem _targets = default!; // Pirate
+    [Dependency] private EmoteTargetSystem _targets = default!; // Pirate
 
     public List<EmoteInteraction> GetInteractions(EntityUid user, EntityUid target)
     {
