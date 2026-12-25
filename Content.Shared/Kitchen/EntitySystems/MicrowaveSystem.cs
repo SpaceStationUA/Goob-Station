@@ -143,7 +143,8 @@ public abstract partial class MicrowaveSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnAnchorChanged(Entity<MicrowaveComponent> ent, ref AnchorStateChangedEvent args)
     {
-        if (!args.Anchored)
+        // Pirate: leave contents in place during client detachment and recursive deletion.
+        if (!args.Anchored && !args.Detaching && !TerminatingOrDeleted(ent.Owner))
             Container.EmptyContainer(ent.Comp.Storage);
     }
 
