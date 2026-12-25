@@ -2,6 +2,7 @@
 
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
+using Content.Server.NPC.Systems;
 using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Pirate.Bitrunning;
@@ -11,6 +12,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.NPC;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -19,6 +21,7 @@ namespace Content.Server._Pirate.Bitrunning;
 
 public sealed partial class PirateBitrunningThreatSystem : EntitySystem
 {
+    [Dependency] private readonly NPCSystem _npcs = default!;
     [Dependency] private readonly PirateBitrunningRadioSystem _radio = default!;
     [Dependency] private readonly GhostRoleSystem _roles = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
@@ -28,6 +31,7 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly EmagSystem _emag = default!;
 
+    private readonly List<EntityUid> _sleeping = new();
     private readonly HashSet<EntityUid> _offers = new();
     private readonly HashSet<EntityUid> _actors = new();
     private readonly List<EntityUid> _expired = new();
@@ -84,8 +88,7 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
         var threat = _meter.Score;
         var hacked = Jailbroken();
         var chance = Math.Clamp(threat * (hacked ? 0.4f : 0.2f), 5f, hacked ? 30f : 15f);
-        if (!_random.Prob(chance / 100f))
-            return;
+        var offerGlitch = _random.Prob(chance / 100f);
 
         // Sample only ordinary enemies in the new domain. Never replace bosses, objectives or ghost spawns.
         EntityUid? chosen = null;
@@ -93,7 +96,14 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
         var children = Transform(grid).ChildEnumerator;
         while (children.MoveNext(out var child))
         {
-            if (IsCandidate(child) && _random.Next(++count) == 0)
+            // Keep the map and ghost offers live, but spare the HTN budget until somebody enters.
+            if (HasComp<ActiveNPCComponent>(child) && Available(child) && Unoccupied(child))
+            {
+                _npcs.SleepNPC(child);
+                _sleeping.Add(child);
+            }
+
+            if (offerGlitch && IsCandidate(child) && _random.Next(++count) == 0)
                 chosen = child;
         }
 
@@ -145,8 +155,20 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
         return request.Allowed;
     }
 
+    internal void WakeDomain()
+    {
+        foreach (var uid in _sleeping)
+        {
+            if (InDomain(uid) && Unoccupied(uid) && !_mobState.IsIncapacitated(uid))
+                _npcs.WakeNPC(uid);
+        }
+
+        _sleeping.Clear();
+    }
+
     public void EndDomain()
     {
+        _sleeping.Clear();
         _grid = null;
         _server = null;
         _meter = null;

@@ -6,6 +6,7 @@ using Content.Goobstation.Common.Body;
 using Content.Server._Pirate.Bitrunning;
 using Content.Server.Ghost;
 using Content.Server.Mind;
+using Content.Server.NPC.HTN;
 using Content.Server.Polymorph.Systems;
 using Content.Shared.Polymorph;
 using Content.Server.Power.Components;
@@ -15,6 +16,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.NPC;
 using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Tag;
@@ -127,11 +129,20 @@ public sealed class BitrunningTest
             Assert.That(buckle.TryBuckle(user, user, pod, popup: false), Is.False);
             Assert.That(running.EnsureMap(console, domain), Is.True);
             em.GetComponent<PirateQuantumConsoleComponent>(console).ActiveDomain = domain.Id;
+            EntityUid? queen = null;
+            if (domainId == "xeno_nest")
+            {
+                queen = em.AllEntityUids<HTNComponent>().First(uid =>
+                    em.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "MobXenomorphQueenDungeon");
+                Assert.That(em.HasComponent<ActiveNPCComponent>(queen.Value), Is.False);
+            }
             var receiver = em.GetComponent<ApcPowerReceiverComponent>(pod);
             receiver.Powered = false;
             Assert.That(buckle.TryBuckle(user, user, pod, popup: false), Is.False);
             receiver.Powered = true;
             Assert.That(buckle.TryBuckle(user, user, pod), Is.True);
+            if (queen is { } enemy)
+                Assert.That(em.HasComponent<ActiveNPCComponent>(enemy), Is.True);
             avatar = em.GetComponent<PirateBitrunningSessionComponent>(user).Avatar;
             Assert.That(em.HasComponent<PirateBitrunningDodgeComponent>(avatar), Is.EqualTo(disconnect == "reconnect"));
             Assert.That(server.System<InventorySystem>().TryGetSlotEntity(avatar, "belt", out var meter), Is.True);

@@ -318,6 +318,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (_domain.Id is "psyker_shuffle" or "psyker_zombies")
             EnsureComp<PirateBitrunningEcholocationComponent>(avatar);
 
+        _threats.WakeDomain();
         _objectives.ShowObjective(avatar);
         ApplyStaticVision(avatar, ent.Comp.EnterStaticVisionTime);
         ApplyTemporaryBlindness(avatar, ent.Comp.EnterBlindTime);

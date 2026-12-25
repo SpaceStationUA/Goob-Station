@@ -85,6 +85,7 @@ public sealed partial class PirateBitrunningThreatSystem
         _mind.TransferTo(temporary.Owner, mob, mind: temporary.Comp);
         _mindRoles.MindAddRoles(temporary.Owner, role.MindRoles, temporary.Comp);
         args.TookRole = true;
+        WakeDomain();
 
         if (helper)
             Consume(target, ent.Comp.Caller, "pirate-bitrunner-support-success");
