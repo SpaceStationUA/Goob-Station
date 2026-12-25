@@ -473,12 +473,15 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     {
         if (damage == null)
             return null;
+        if (damage.TotalDamage == FixedPoint2.Zero)
+            return 100f;
 
         var maximum = TryComp<MobThresholdsComponent>(target, out var thresholds) &&
                       _threshold.TryGetIncapThreshold(target, out var limit, thresholds) && limit.Value > 0
             ? limit.Value.Float()
             : 100f;
-        return Math.Clamp(100f * (1f - damage.TotalDamage.Float() / maximum), -100f, 100f);
+        var vital = _threshold.CheckVitalDamage(target, damage);
+        return Math.Clamp(100f * (1f - vital.Float() / maximum), -100f, 100f);
     }
 
     private void OnHostCheck(Entity<PirateBitrunningHostMeterComponent> ent, ref UseInHandEvent args)
@@ -529,10 +532,12 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             return;
 
         _injured.Add(session.Mind);
-        // A lethal hit severs the link before the injury reaches the pilot.
+        // Only walk the pilot's vital parts if the total could reach the death threshold.
+        var incoming = injury.GetTotal();
         if (_threshold.TryGetDeadThreshold(body, out var threshold) &&
             TryComp<DamageableComponent>(body, out var damage) &&
-            damage.TotalDamage + injury.GetTotal() >= threshold.Value)
+            damage.TotalDamage + incoming >= threshold.Value &&
+            _threshold.CheckVitalDamage(body, damage) + incoming >= threshold.Value)
         {
             EndSession(body, session, causeDamage: true);
             return;

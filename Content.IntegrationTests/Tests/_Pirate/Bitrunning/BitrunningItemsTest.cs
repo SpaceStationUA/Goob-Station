@@ -5,6 +5,8 @@ using Content.Server._Pirate.Bitrunning;
 using Content.Server.Cargo.Components;
 using Content.Server.NPC.Components;
 using Content.Shared._Pirate.Bitrunning;
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Actions;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
@@ -17,12 +19,14 @@ using Content.Shared.Magic;
 using Content.Shared.Projectiles;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Verbs;
 using Content.Shared.Weapons.Marker;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics;
@@ -35,6 +39,52 @@ namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 [TestFixture]
 public sealed class BitrunningItemsTest
 {
+    [TestCase("pirate-bitrunning-health-damage", 3f, 85)]
+    [TestCase("pirate-bitrunning-health-wound", 5.5f, 80)]
+    public async Task MedicalStationTreatsAnIsolatedArmInjury(string treatment, float seconds, int charge)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var em = server.EntMan;
+        EntityUid patient = default;
+        EntityUid station = default;
+        float Injury()
+        {
+            if (treatment == "pirate-bitrunning-health-damage")
+                return em.GetComponent<DamageableComponent>(patient).Damage.DamageDict["Blunt"].Float();
+
+            return server.System<WoundSystem>().TryGetAllOwnerWounds(patient, out var wounds)
+                ? wounds.Sum(w => w.Comp.WoundSeverityPoint.Float())
+                : 0f;
+        }
+
+        var before = 0f;
+        await server.WaitAssertion(() =>
+        {
+            patient = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            station = em.SpawnAttachedTo("PirateBitrunningHealthStation", map.GridCoords);
+            server.System<DamageableSystem>().TryChangeDamage(patient,
+                new DamageSpecifier { DamageDict = { ["Blunt"] = 20 } },
+                ignoreResistances: true, targetPart: TargetBodyPart.LeftArm, canMiss: false);
+            before = Injury();
+            Assert.That(before, Is.Positive);
+            var health = server.System<PirateBitrunningSystem>().HealthPercent(patient,
+                em.GetComponent<DamageableComponent>(patient));
+            Assert.That(health, Is.EqualTo(100f), "An injured arm does not bring a human closer to critical condition.");
+            var verb = server.System<SharedVerbSystem>().GetLocalVerbs(station, patient, typeof(InteractionVerb))
+                .Single(v => v.Text == Loc.GetString(treatment));
+            verb.Act!();
+        });
+        await pair.RunSeconds(seconds);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Injury(), Is.LessThan(before));
+            Assert.That(em.GetComponent<PirateBitrunningHealthStationComponent>(station).Charge, Is.EqualTo(charge));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task DisksGrantSelectedGearAndUsableProgramsOnlyToAvatar()
     {

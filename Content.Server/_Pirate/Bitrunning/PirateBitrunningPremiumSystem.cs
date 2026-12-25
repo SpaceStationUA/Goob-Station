@@ -5,6 +5,8 @@ using Content.Goobstation.Common.Stunnable;
 using Content.Server.NPC.Components;
 using Content.Shared._Lavaland.TileChaser;
 using Content.Shared._Pirate.Bitrunning;
+using Content.Shared._Shitmed.Damage;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
@@ -246,7 +248,8 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
                 _damage.TryChangeDamage(args.User, new DamageSpecifier
                 {
                     DamageDict = { ["Slash"] = -multiplier, ["Blunt"] = -multiplier, ["Piercing"] = -multiplier },
-                }, ignoreResistances: true, interruptsDoAfters: false);
+                }, ignoreResistances: true, interruptsDoAfters: false,
+                    targetPart: TargetBodyPart.All, splitDamage: SplitDamageBehavior.SplitEnsureAll);
             }
 
             if (detonate)

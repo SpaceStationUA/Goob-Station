@@ -4,6 +4,9 @@ using Content.Server.Medical;
 using Content.Server.Medical.Components;
 using Content.Server.Popups;
 using Content.Shared._Pirate.Bitrunning;
+using Content.Shared._Shitmed.Damage;
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
@@ -30,6 +33,7 @@ public sealed partial class PirateBitrunningHealthStationComponent : Component
 /// <summary>Nova Sector N-URSEI station. Biomass regenerates on demand without a per-frame timer.</summary>
 public sealed partial class PirateBitrunningScenarioMedicalSystem : EntitySystem
 {
+    [Dependency] private readonly WoundSystem _wounds = default!;
     [Dependency] private readonly DamageableSystem _damage = default!;
     [Dependency] private readonly SharedBloodstreamSystem _blood = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
@@ -160,34 +164,29 @@ public sealed partial class PirateBitrunningScenarioMedicalSystem : EntitySystem
                 !_solutions.TryAddSolution(container.Value, initial.Clone()))
                 return;
         }
+        else if (args.Treatment == PirateBitrunningTreatment.Wound)
+        {
+            if (!TreatWound(args.User))
+                return;
+
+            _blood.TryModifyBleedAmount(args.User, -10f);
+        }
         else
         {
             if (!TryComp<DamageableComponent>(args.User, out var damage) || damage.TotalDamage <= FixedPoint2.Zero)
                 return;
 
             var heal = new DamageSpecifier();
-            var wound = args.Treatment == PirateBitrunningTreatment.Wound;
             foreach (var (type, value) in damage.Damage.DamageDict)
             {
-                if (value <= FixedPoint2.Zero)
-                    continue;
-
-                // Treat one physical wound, or halve all damage in the general treatment.
-                if (wound && type is not ("Slash" or "Piercing" or "Blunt"))
-                    continue;
-
-                heal.DamageDict[type] = wound ? -value : -value / 2f;
-                if (wound)
-                    break;
+                if (value > 0)
+                    heal.DamageDict[type] = -value / 2f;
             }
 
-            if (heal.Empty)
+            if (!_damage.TryChangeDamage(args.User, heal, out var applied, ignoreResistances: true,
+                    interruptsDoAfters: false, targetPart: TargetBodyPart.All, splitDamage: SplitDamageBehavior.SplitEnsureAll)
+                || applied.GetTotal() >= 0)
                 return;
-
-            if (wound)
-                _blood.TryModifyBleedAmount(args.User, -10f);
-
-            _damage.TryChangeDamage(args.User, heal, ignoreResistances: true, interruptsDoAfters: false);
         }
 
         if (ent.Comp.Charge == 100)
@@ -195,5 +194,20 @@ public sealed partial class PirateBitrunningScenarioMedicalSystem : EntitySystem
 
         ent.Comp.Charge -= Cost(args.Treatment);
         _popup.PopupEntity(Loc.GetString("pirate-bitrunning-health-charge", ("charge", ent.Comp.Charge)), ent.Owner, args.User);
+    }
+
+    private bool TreatWound(EntityUid patient)
+    {
+        if (!_wounds.TryGetAllOwnerWounds(patient, out var wounds))
+            return false;
+
+        foreach (var (_, wound) in wounds)
+        {
+            if (_wounds.TryHealWoundsOnWoundable(wound.HoldingWoundable, wound.WoundSeverityPoint,
+                    wound.DamageType, out var healed) && healed > 0)
+                return true;
+        }
+
+        return false;
     }
 }
