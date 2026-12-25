@@ -303,7 +303,6 @@ public sealed class BitrunningTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var map = await pair.CreateTestMap();
         var server = pair.Server;
-        var player = await server.AddDummySession($"Runner_{disconnect}");
         var em = server.EntMan;
         var minds = server.System<MindSystem>();
         EntityUid avatar = default;
@@ -311,7 +310,7 @@ public sealed class BitrunningTest
         {
             var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
             avatar = em.SpawnAttachedTo("MobHuman", map.GridCoords);
-            var mind = minds.CreateMind(player.UserId, player.Name).Owner;
+            var (mind, pilot) = minds.CreateMind(null);
             minds.TransferTo(mind, user);
             var session = em.AddComponent<PirateBitrunningSessionComponent>(user);
             session.Mind = mind;
@@ -319,7 +318,7 @@ public sealed class BitrunningTest
             em.AddComponent<PirateBitrunningAvatarComponent>(avatar).OwnerBody = user;
             em.AddComponent<PirateBitrunningCombatantComponent>(avatar);
             minds.Visit(mind, avatar);
-            Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+            Assert.That(pilot.CurrentEntity, Is.EqualTo(avatar));
 
             if (disconnect == "ghost")
             {
@@ -327,7 +326,7 @@ public sealed class BitrunningTest
                 var drake = polymorph.PolymorphEntity(avatar, "PirateBitrunnerDrake");
                 Assert.That(drake, Is.Not.Null);
                 avatar = drake!.Value;
-                Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
+                Assert.That(pilot.CurrentEntity, Is.EqualTo(avatar));
                 Assert.That(polymorph.PolymorphEntity(avatar, "PirateBitrunnerPolarBear"), Is.Null);
                 Assert.That(server.System<GhostSystem>().OnGhostAttempt(mind, canReturnGlobal: true), Is.True);
             }
@@ -340,8 +339,8 @@ public sealed class BitrunningTest
             else
                 em.DeleteEntity(avatar);
 
-            Assert.That(minds.GetMind(player.UserId), Is.EqualTo(mind));
-            Assert.That(player.AttachedEntity, Is.EqualTo(user));
+            Assert.That(minds.GetMind(user), Is.EqualTo(mind));
+            Assert.That(pilot.CurrentEntity, Is.EqualTo(user));
             Assert.That(em.HasComponent<PirateBitrunningSessionComponent>(user), Is.False);
         });
         await server.WaitRunTicks(1);
