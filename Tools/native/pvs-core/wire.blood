@@ -83,3 +83,138 @@ pub fn assemble_from_pack(pack: [u8]) -> Option<std.bytes.Bytes> {
 
     .Some(out)
 }
+
+@repr(C) @derive(Copy)
+pub struct RawFragSlice {
+    pub ptr: u64
+    pub len: u32
+    pub _pad: u32
+}
+
+extern service RawMem {
+    fn memcpy(@ptr mut dst: [u8], src: std.ffi.Ptr<u8>, n: std.ffi.CSize) -> std.ffi.MutPtr<u8> = "memcpy";
+}
+
+fn varint32_len(value: u32) -> u64 {
+    let v = value
+    let n = 1u64
+    while v >= 128u32 {
+        v = v >> 7u32
+        n += 1u64
+    }
+    n
+}
+
+fn write_varint32_slice(mut out: [u8], pos: u64, value: u32) -> u64 {
+    let v = value
+    let p = pos
+    while v >= 128u32 {
+        out[p] = ((v & 127u32) | 128u32).to_u8()
+        p += 1u64
+        v = v >> 7u32
+    }
+    out[p] = v.to_u8()
+    p + 1u64
+}
+
+/// Zero-allocation direct GameState wire assembler.
+/// Concatenates pre-serialized NetSerializer EntityState fragments with pre-encoded
+/// deletions and player_states lists straight into `out`.
+/// Returns bytes written, -1 on invalid input, -2 if `out` is too small.
+pub fn assemble_direct_into(
+    from_tick: u32,
+    to_tick: u32,
+    last_input: u32,
+    force_reliable: u8,
+    deletions: [u8],
+    frags_ptr: u64,
+    frags_len: u32,
+    task_ids_ptr: u64,
+    task_id_count: u32,
+    player_states: [u8],
+    mut out: [u8],
+) -> i64 needs { std.Unsafe, RawMem } {
+    if deletions.len() == 0u64 || player_states.len() == 0u64 {
+        return -1i64
+    }
+    if task_id_count > 0u32 && task_ids_ptr == 0u64 {
+        return -1i64
+    }
+    if frags_len > 0u32 && frags_ptr == 0u64 {
+        return -1i64
+    }
+
+    let frags = std.ffi.Ptr.from_raw<RawFragSlice>(frags_ptr)
+    let task_ids = std.ffi.Ptr.from_raw<i32>(task_ids_ptr)
+    let frags_limit = frags_len.to_u64()
+    let id_count = task_id_count.to_u64()
+
+    // Pass 1: validate indices/pointers and compute exact output size before writing.
+    let entity_count = 0u32
+    let entity_bytes = 0u64
+    for i in 0..id_count {
+        let id = task_ids.read_at(i)
+        if id < 0 {
+            continue
+        }
+        let idx = id.to_u64()
+        if idx >= frags_limit {
+            return -1i64
+        }
+        let frag = frags.read_at(idx)
+        if frag.len == 0u32 {
+            continue
+        }
+        if frag.ptr == 0u64 {
+            return -1i64
+        }
+        if entity_count == 0xFFFF_FFFFu32 {
+            return -1i64
+        }
+        entity_count += 1u32
+        entity_bytes += frag.len.to_u64()
+    }
+
+    let total = deletions.len()
+        + varint32_len(entity_count + 1u32)
+        + entity_bytes
+        + 1u64
+        + varint32_len(from_tick)
+        + varint32_len(last_input)
+        + player_states.len()
+        + varint32_len(to_tick)
+    if total > out.len() {
+        return -2i64
+    }
+
+    // Pass 2: bulk-copy directly into out with zero heap allocations.
+    let pos = std.slice.copy_bytes(mut out[0..deletions.len()], deletions)
+    pos = write_varint32_slice(mut out, pos, entity_count + 1u32)
+
+    for i in 0..id_count {
+        let id = task_ids.read_at(i)
+        if id < 0 {
+            continue
+        }
+        let frag = frags.read_at(id.to_u64())
+        let flen = frag.len.to_u64()
+        if flen == 0u64 {
+            continue
+        }
+        let end = pos + flen
+        let src = std.ffi.Ptr.from_raw<u8>(frag.ptr)
+        let _ = RawMem.memcpy(mut out[pos..end], src, std.ffi.CSize.from_u64(flen))
+        pos = end
+    }
+
+    out[pos] = if force_reliable != 0u8 { 1u8 } else { 0u8 }
+    pos += 1u64
+    pos = write_varint32_slice(mut out, pos, from_tick)
+    pos = write_varint32_slice(mut out, pos, last_input)
+    let pend = pos + player_states.len()
+    let _ = std.slice.copy_bytes(mut out[pos..pend], player_states)
+    pos = pend
+    pos = write_varint32_slice(mut out, pos, to_tick)
+
+    pos.to_i64()
+}

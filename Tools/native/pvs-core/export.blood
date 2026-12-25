@@ -56,3 +56,36 @@ pub fn plan_states_abi(pack: [u8], mut out: [u8]) -> i64 {
     }
     bytes.len().to_i64()
 }
+
+/// C ABI: zero-allocation GameState wire assembler from pre-serialized EntityState fragments.
+/// Returns bytes written, -1 on invalid input, -2 if out is too small.
+@export("pvs_core_assemble_direct")
+pub fn assemble_direct_abi(
+    from_tick: u32,
+    to_tick: u32,
+    last_input: u32,
+    force_reliable: u8,
+    deletions: [u8],
+    frags_ptr: u64,
+    frags_len: u32,
+    task_ids_ptr: u64,
+    task_id_count: u32,
+    player_states: [u8],
+    mut out: [u8],
+) -> i64 {
+    provide { std.Unsafe, RawMem } {
+        assemble_direct_into(
+            from_tick,
+            to_tick,
+            last_input,
+            force_reliable,
+            deletions,
+            frags_ptr,
+            frags_len,
+            task_ids_ptr,
+            task_id_count,
+            player_states,
+            mut out,
+        )
+    }
+}

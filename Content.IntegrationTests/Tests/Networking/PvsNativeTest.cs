@@ -23,6 +23,7 @@ using Robust.Shared.GameStates;
 using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
+using Robust.Shared.Serialization;
 using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests.Networking;
@@ -33,9 +34,11 @@ public sealed class PvsNativeTest
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private const int StubPartialFailure = 1;
     private const int StubRequireOver64KiB = 2;
+    private const int StubAssembleFailure = 1;
 
     private static int _stubMode;
     private static int _stubCalls;
+    private static int _stubAssembleMode;
 
     [Test]
     public async Task TestUiEntityStateIsNeverShared()
@@ -449,6 +452,229 @@ public sealed class PvsNativeTest
         await pair.CleanReturnAsync();
     }
 
+    [Test]
+    public async Task TestNativeWireAssemblyMatchesSerializeDirectByteForByte()
+    {
+        var libPath = GetNativeLibPath();
+        if (libPath == null)
+            Assert.Ignore("Set PVS_CORE_LIB to libpvs_core to run the native wire assembly test.");
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, 4);
+        var player0Actor = players[0].AttachedEntity!.Value;
+        var serializer = server.ResolveDependency<IRobustSerializer>();
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath!);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeWire, true);
+        });
+
+        var (pvs, pvsType) = GetPvs(server);
+        var forceSerializeField = pvsType.GetField("ForceSerializeForBenchmarks", Flags)!;
+        var gsHookField = pvsType.GetField("GameStateTestHook", Flags)!;
+        var wireHookField = pvsType.GetField("WireBytesTestHook", Flags)!;
+        var assembledField = pvsType.GetField("_nativeWireAssembledSessions", Flags)!;
+        var wireFallbacksField = pvsType.GetField("_nativeWireFallbacks", Flags)!;
+
+        var expectedBytes = new ConcurrentDictionary<ICommonSession, byte[]>();
+        var actualBytes = new ConcurrentDictionary<ICommonSession, byte[]>();
+
+        void OnGameState(ICommonSession session, GameState state)
+        {
+            using var ms = new MemoryStream();
+            serializer.SerializeDirect(ms, state);
+            expectedBytes[session] = ms.ToArray();
+        }
+
+        void OnWireBytes(ICommonSession session, ReadOnlyMemory<byte> bytes)
+        {
+            actualBytes[session] = bytes.ToArray();
+        }
+
+        forceSerializeField.SetValue(pvs, true);
+        gsHookField.SetValue(pvs, (Action<ICommonSession, GameState>)OnGameState);
+        wireHookField.SetValue(pvs, (Action<ICommonSession, ReadOnlyMemory<byte>>)OnWireBytes);
+
+        var assembledBefore = (int)assembledField.GetValue(pvs)!;
+        var fallbacksBefore = (int)wireFallbacksField.GetValue(pvs)!;
+
+        try
+        {
+            EntityUid uiTarget = default;
+            EntityUid victim = default;
+            await server.WaitPost(() =>
+            {
+                uiTarget = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords);
+                SetupUiTarget(server, uiTarget, player0Actor);
+                victim = server.EntMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            });
+
+            // Tick 1: initial full/new entities, non-empty PlayerStates, recipient-specific UI entity.
+            expectedBytes.Clear();
+            actualBytes.Clear();
+            server.PvsTick(players);
+            AssertWireMatches(players, expectedBytes, actualBytes, serializer, "tick 1");
+
+            // Delete an entity and dirty UI actors for tick 2 (exercises EntityDeletions + UI deltas).
+            await server.WaitPost(() =>
+            {
+                server.EntMan.DeleteEntity(victim);
+                var ui = server.EntMan.GetComponent<UserInterfaceComponent>(uiTarget);
+                server.EntMan.DirtyField(uiTarget, ui, nameof(UserInterfaceComponent.Actors));
+            });
+
+            expectedBytes.Clear();
+            actualBytes.Clear();
+            server.PvsTick(players);
+            AssertWireMatches(players, expectedBytes, actualBytes, serializer, "tick 2");
+
+            Assert.That((int)assembledField.GetValue(pvs)! - assembledBefore, Is.EqualTo(players.Length * 2));
+            Assert.That((int)wireFallbacksField.GetValue(pvs)! - fallbacksBefore, Is.Zero);
+        }
+        finally
+        {
+            forceSerializeField.SetValue(pvs, false);
+            gsHookField.SetValue(pvs, null);
+            wireHookField.SetValue(pvs, null);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestNativeWireAssemblyFallsBackOnNativeError()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, 4);
+        var serializer = server.ResolveDependency<IRobustSerializer>();
+
+        var (pvs, pvsType) = GetPvs(server);
+        var forceSerializeField = pvsType.GetField("ForceSerializeForBenchmarks", Flags)!;
+        var gsHookField = pvsType.GetField("GameStateTestHook", Flags)!;
+        var wireHookField = pvsType.GetField("WireBytesTestHook", Flags)!;
+        var wireFallbacksField = pvsType.GetField("_nativeWireFallbacks", Flags)!;
+        var pvsLog = (ISawmill)pvsType.GetProperty("Log", Flags)!.GetValue(pvs)!;
+
+        var expectedBytes = new ConcurrentDictionary<ICommonSession, byte[]>();
+        var actualBytes = new ConcurrentDictionary<ICommonSession, byte[]>();
+
+        void OnGameState(ICommonSession session, GameState state)
+        {
+            using var ms = new MemoryStream();
+            serializer.SerializeDirect(ms, state);
+            expectedBytes[session] = ms.ToArray();
+        }
+
+        void OnWireBytes(ICommonSession session, ReadOnlyMemory<byte> bytes)
+        {
+            actualBytes[session] = bytes.ToArray();
+        }
+
+        InstallPlanDirectStub(pvs, pvsType, 0);
+        InstallAssembleDirectStub(pvs, pvsType, StubAssembleFailure);
+        var oldLogLevel = pvsLog.Level;
+        try
+        {
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
+                server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeWire, true);
+            });
+
+            forceSerializeField.SetValue(pvs, true);
+            gsHookField.SetValue(pvs, (Action<ICommonSession, GameState>)OnGameState);
+            wireHookField.SetValue(pvs, (Action<ICommonSession, ReadOnlyMemory<byte>>)OnWireBytes);
+            var fallbacksBefore = (int)wireFallbacksField.GetValue(pvs)!;
+
+            pvsLog.Level = LogLevel.Fatal;
+            Assert.DoesNotThrow(() => server.PvsTick(players));
+            pvsLog.Level = oldLogLevel;
+
+            Assert.That((int)wireFallbacksField.GetValue(pvs)! - fallbacksBefore, Is.EqualTo(players.Length));
+            AssertWireMatches(players, expectedBytes, actualBytes, serializer, "fallback");
+        }
+        finally
+        {
+            pvsLog.Level = oldLogLevel;
+            forceSerializeField.SetValue(pvs, false);
+            gsHookField.SetValue(pvs, null);
+            wireHookField.SetValue(pvs, null);
+            Volatile.Write(ref _stubAssembleMode, 0);
+            ResetNativeStub(pvs, pvsType);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestShadowWireRespectsShadowSessionsCap()
+    {
+        var libPath = GetNativeLibPath();
+        if (libPath == null)
+            Assert.Ignore("Set PVS_CORE_LIB to libpvs_core to run the shadow session cap test.");
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, 6);
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 1);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath!);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeShadowSessions, 2);
+        });
+
+        var (pvs, pvsType) = GetPvs(server);
+        var shadowChecksField = pvsType.GetField("_nativeShadowChecks", Flags)!;
+        var shadowMismatchesField = pvsType.GetField("_nativeShadowMismatches", Flags)!;
+        var directChecksField = pvsType.GetField("_nativeDirectShadowChecks", Flags)!;
+        var directMismatchesField = pvsType.GetField("_nativeDirectShadowMismatches", Flags)!;
+        var wireChecksField = pvsType.GetField("_nativeWireShadowChecks", Flags)!;
+        var wireMismatchesField = pvsType.GetField("_nativeWireShadowMismatches", Flags)!;
+
+        var shadowBefore = (long)shadowChecksField.GetValue(pvs)!;
+        var directBefore = (long)directChecksField.GetValue(pvs)!;
+        var wireBefore = (long)wireChecksField.GetValue(pvs)!;
+
+        for (var i = 0; i < 3; i++)
+            server.PvsTick(players);
+
+        Assert.That((long)shadowChecksField.GetValue(pvs)! - shadowBefore, Is.EqualTo(6));
+        Assert.That((long)directChecksField.GetValue(pvs)! - directBefore, Is.EqualTo(6));
+        Assert.That((long)wireChecksField.GetValue(pvs)! - wireBefore, Is.EqualTo(6));
+        Assert.That((long)shadowMismatchesField.GetValue(pvs)!, Is.Zero);
+        Assert.That((long)directMismatchesField.GetValue(pvs)!, Is.Zero);
+        Assert.That((long)wireMismatchesField.GetValue(pvs)!, Is.Zero);
+
+        await pair.CleanReturnAsync();
+    }
+
+    private static void AssertWireMatches(
+        ICommonSession[] players,
+        ConcurrentDictionary<ICommonSession, byte[]> expectedBytes,
+        ConcurrentDictionary<ICommonSession, byte[]> actualBytes,
+        IRobustSerializer serializer,
+        string label)
+    {
+        foreach (var player in players)
+        {
+            Assert.That(expectedBytes.TryGetValue(player, out var expected), Is.True, $"{label}: missing expected GameState for {player}");
+            Assert.That(actualBytes.TryGetValue(player, out var actual), Is.True, $"{label}: missing wire bytes for {player}");
+            Assert.That(actual, Is.EqualTo(expected), $"{label}: wire bytes mismatch for {player}");
+
+            using var verifyStream = new MemoryStream(actual!);
+            Assert.DoesNotThrow(() => serializer.DeserializeDirect<GameState>(verifyStream, out _),
+                $"{label}: failed to deserialize wire bytes for {player}");
+        }
+    }
+
     private static async Task<ICommonSession[]> SetupDummyPlayers(
         RobustIntegrationTest.ServerIntegrationInstance server,
         TestMapData map,
@@ -529,6 +755,54 @@ public sealed class PvsNativeTest
         setter.Invoke(pvs, new object[] { fn });
         Volatile.Write(ref _stubMode, mode);
         Volatile.Write(ref _stubCalls, 0);
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate long AssembleDirectDelegate(
+        uint fromTick,
+        uint toTick,
+        uint lastInput,
+        byte forceReliable,
+        IntPtr deletionsPtr,
+        nuint deletionsLen,
+        ulong fragsPtr,
+        uint fragsLen,
+        ulong taskIdsPtr,
+        uint taskIdCount,
+        IntPtr playerStatesPtr,
+        nuint playerStatesLen,
+        IntPtr outPtr,
+        nuint outLen);
+
+    private static readonly AssembleDirectDelegate StubAssembleDirectDelegate = StubAssembleDirect;
+
+    private static void InstallAssembleDirectStub(object pvs, Type pvsType, int mode)
+    {
+        var setter = pvsType.GetMethod("SetNativeAssembleDirectForTests", Flags)!;
+        var fn = Marshal.GetFunctionPointerForDelegate(StubAssembleDirectDelegate);
+        setter.Invoke(pvs, new object[] { fn });
+        Volatile.Write(ref _stubAssembleMode, mode);
+    }
+
+    private static long StubAssembleDirect(
+        uint fromTick,
+        uint toTick,
+        uint lastInput,
+        byte forceReliable,
+        IntPtr deletionsPtr,
+        nuint deletionsLen,
+        ulong fragsPtr,
+        uint fragsLen,
+        ulong taskIdsPtr,
+        uint taskIdCount,
+        IntPtr playerStatesPtr,
+        nuint playerStatesLen,
+        IntPtr outPtr,
+        nuint outLen)
+    {
+        if (Volatile.Read(ref _stubAssembleMode) == StubAssembleFailure)
+            return -1;
+        return -1;
     }
 
     private static long StubPlanDirect(

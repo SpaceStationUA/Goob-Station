@@ -1,7 +1,8 @@
 namespace pvs_core
 
 // Direct-pointer planner: reads PvsMetadata/PvsData straight from the C# unmanaged memory
-// (no per-tick metadata/PvsData serialization), and writes LastSeen directly into session data.
+// (no per-tick metadata/PvsData serialization). Planning is read-only; C# commits LastSeen
+// after every session has been planned successfully.
 
 @repr(C) @derive(Copy)
 pub struct RawMeta {
@@ -27,7 +28,7 @@ struct DirectRun {
     data_addr: u64
     budget: Budget
     to_send: Vec<PlanEntry>
-    seen: std.Set<u32>
+    seen_bits: Vec<u64>
     cur_tick: u32
     from_tick: u32
     requested_full: bool
@@ -60,19 +61,14 @@ struct DirectSessionInput {
     chunk_inputs: Vec<(u32, f32)>
 }
 
-fn direct_add_entity(mut run: DirectRun, idx: u32) -> bool needs { std.Unsafe } {
-    let i = idx.to_u64()
-    if i >= run.meta_len {
-        return false
-    }
-
-    // Planning is read-only with respect to PvsData. LastSeen is committed by C# only
-    // after every session has been planned successfully.
-    if run.seen.contains(idx) {
-        return true
-    }
-
-    let meta = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr).read_at(i)
+fn direct_add_entity_with_meta(
+    mut run: DirectRun,
+    idx: u32,
+    i: u64,
+    w: u64,
+    bit: u64,
+    meta: RawMeta,
+) -> bool needs { std.Unsafe } {
     let data_ptr = std.ffi.Ptr.from_raw<RawPvsData>(run.data_addr)
     let d = data_ptr.read_at(i)
 
@@ -121,9 +117,27 @@ fn direct_add_entity(mut run: DirectRun, idx: u32) -> bool needs { std.Unsafe } 
         0u32
     }
 
-    let _ = run.seen.insert(idx)
+    run.seen_bits[w] = run.seen_bits[w] | bit
     run.to_send.push(PlanEntry { index: idx, action, base_tick })
     true
+}
+
+fn direct_add_entity(mut run: DirectRun, idx: u32) -> bool needs { std.Unsafe } {
+    let i = idx.to_u64()
+    if i >= run.meta_len {
+        return false
+    }
+
+    // Planning is read-only with respect to PvsData. LastSeen is committed by C# only
+    // after every session has been planned successfully.
+    let w = i >> 6u64
+    let bit = 1u64 << (i & 63u64)
+    if (run.seen_bits[w] & bit) != 0u64 {
+        return true
+    }
+
+    let meta = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr).read_at(i)
+    direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
 }
 
 fn direct_apply_chain(mut run: DirectRun, chain: Vec<u32>) -> bool needs { std.Unsafe } {
@@ -194,13 +208,14 @@ fn direct_run_session(
     session_override_groups: Vec<ExpandGroup>,
     chunk_inputs: Vec<(u32, f32)>,
 ) -> Vec<PlanEntry> needs { std.Unsafe } {
+    let word_count = (meta_len.to_u64() + 63u64) >> 6u64
     let run = DirectRun {
         meta_addr,
         meta_len: meta_len.to_u64(),
         data_addr,
         budget: Budget { new_limit: 0xFFFF_FFFFu32, enter_limit: 0xFFFF_FFFFu32, new_count: 0, enter_count: 0 },
         to_send: Vec.with_capacity<PlanEntry>(256),
-        seen: std.Set.with_capacity<u32>(256),
+        seen_bits: Vec.filled<u64>(word_count, 0u64),
         cur_tick,
         from_tick,
         requested_full,
@@ -231,14 +246,20 @@ fn direct_run_session(
         eg += 1
     }
 
+    let meta_ptr = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr)
     let gi = 0u64
     while gi < global_overrides.len() {
         let idx = global_overrides[gi]
-        if idx.to_u64() < run.meta_len {
-            let meta = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr).read_at(idx.to_u64())
-            let vm = meta.vis_mask.to_u32()
-            if (expand_mask & vm) == vm {
-                let _ = direct_add_entity(mut run, idx)
+        let i = idx.to_u64()
+        if i < run.meta_len {
+            let w = i >> 6u64
+            let bit = 1u64 << (i & 63u64)
+            if (run.seen_bits[w] & bit) == 0u64 {
+                let meta = meta_ptr.read_at(i)
+                let vm = meta.vis_mask.to_u32()
+                if (expand_mask & vm) == vm {
+                    let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
+                }
             }
         }
         gi += 1
@@ -293,11 +314,17 @@ fn direct_run_session(
 
         for ci in 0..count {
             let idx = contents_ptr.read_at(start + ci)
-            if idx.to_u64() < run.meta_len {
-                let meta = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr).read_at(idx.to_u64())
+            let i = idx.to_u64()
+            if i < run.meta_len {
+                let w = i >> 6u64
+                let bit = 1u64 << (i & 63u64)
+                if (run.seen_bits[w] & bit) != 0u64 {
+                    continue
+                }
+                let meta = meta_ptr.read_at(i)
                 let vm = meta.vis_mask.to_u32()
                 if (vis_mask & vm) == vm {
-                    let _ = direct_add_entity(mut run, idx)
+                    let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
                 }
             }
         }

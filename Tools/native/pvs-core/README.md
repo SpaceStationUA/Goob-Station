@@ -2,39 +2,64 @@
 
 Нативне ядро доставки стану для PVS (див. `docs/design/pvs-baseline.md`).
 
-## Поточний стан (draft після review v0idRift, 2026-12-25)
+## Поточний стан (ABI 3, фіналізація PVS, 2026-12-25)
 
-`pvs_core` реалізує експериментальний cutover-шлях (`net.pvs_native = 2`) і
-shadow-режим (`net.pvs_native = 1`). `net.pvs_native = 0` лишається baseline за
-замовчуванням; Blood збирається компілятором `0.0.23`.
+`pvs_core` реалізує експериментальний cutover-шлях (`net.pvs_native = 2`), складання
+`GameState` wire-байтів зі спільних пресеріалізованих фрагментів (`net.pvs_native_wire = true`)
+і shadow-режим (`net.pvs_native = 1`). `net.pvs_native = 0` лишається baseline за замовчуванням;
+Blood збирається компілятором `0.0.23`.
 
 - `planner.blood` — планування PVS `toSend` і дій на сутність (full/delta, `baseTick`);
 - `direct.blood` — прямий pointer-based планувальник: читає `PvsMetadata`/`PvsData` з
   некерованої пам'яті C# без щотікової серіалізації метаданих і повертає компактний план.
-  Планування **read-only**: жодних записів у `PvsData`/`LastSeen` і без undo-логіки.
+  Планування **read-only**: жодних записів у `PvsData`/`LastSeen` і без undo-логіки;
+  дедуплікація замінена плоским бітсетом `seen_bits: Vec<u64>` замість `std.Set<u32>`, у циклах
+  `global_overrides` і вмісту чанків `RawMeta` читається лише раз після перевірки бітсета.
   Рекурсивні expand-групи обходяться лінійним DFS pre-order зі збереженням семантики
   бюджетних обрізань на будь-якій глибині;
-- `wire.blood` — збирання `GameState` wire-байтів, NetSerializer-сумісно;
-- `export.blood` — C ABI для C# інтеграції в `RobustToolbox`;
+- `wire.blood` — збирання `GameState` wire-байтів (`assemble_from_pack` для shadow та
+  zero-alloc `assemble_direct_into` для cutover через `std.slice.copy_bytes` + libc `memcpy`
+  через `extern service RawMem`, без додаткових бібліотечних залежностей);
+- `export.blood` — C ABI (`ABI_VERSION = 3`) для C# інтеграції в `RobustToolbox`;
 - C# cutover планує всі сесії (паралельно за потреби) і **лише після успішного планування
   всіх сесій** комітить `PvsData.LastSeen` та історію `PreviouslySent`; на будь-якій помилці
   планування прибирає незавершені посилання й у той самий тік падає назад на C# baseline
-  без втрати історії видалень. Out-буфер росте динамічно аж до `NativeMaxOutputBytes`
-  (без фіксованих 3 спроб по 16/32/64 KiB);
+  без втрати історії видалень. Out-буфер росте динамічно аж до `NativeMaxOutputBytes`;
+- спільна wire-серіалізація (`net.pvs_native_wire = true`, default): кожен унікальний
+  `EntityState` серіалізується **один раз** у пулений `MemoryStream` воркера через прямий
+  lock-free `NetSerializer.Serializer` (без 41 тис. захоплень `RobustSerializer._statsLock`/тік),
+  після чого `pvs_core_assemble_direct` збирає `GameState` кожної сесії напряму в
+  `WireOutBuf` із перенесенням у пулений 0-arg `RobustMemoryManager.GetMemoryStream()`;
+  на помилці сесія прозоро падає назад на C# `SerializeDirect`;
+- дрібні C#-оптимізації cutover: кешований `_uiQuery`, очищення лише торкнутих слотів
+  `_nativeIndexMetas` через `_nativeCachedIndices` (без `Array.Clear` по `_nativeIndexUids`
+  і всьому масиву), перевірка `_nativeTaskKeys.TryGetValue` до `CanShareNativeEntityState`;
 - спільний C# кеш `EntityState` у cutover не переюзає стани сутностей із
   `UserInterfaceComponent` (вона recipient-залежна, хоч і без `SessionSpecific`), тому порядок
   сесій не впливає на вміст стану;
 - `net.pvs_native = 1`: shadow-перевіряються `plan_pack` (toSend), прямий `plan_direct`
   (toSend + action/baseTick + read-only) і `assemble_pack` (wire-байти) проти реального
-  результату C#; кількість shadow-сесій на тік обмежується
-  `net.pvs_native_shadow_sessions` (default 4, ротація по сесіях, `0` = усі).
+  результату C#; кількість shadow-сесій на тік (включно з `NativeGameStateShadowCheck`)
+  обмежується `net.pvs_native_shadow_sessions` (default 4, ротація по сесіях, `0` = усі).
+
+> **Увага щодо Linux:** `Tools/native/pvs-core/libpvs_core.so` у репозиторії досі зібраний під
+> **ABI 2** (на цьому macOS-хості немає Ubuntu 22.04 sysroot для крос-компіляції). Перед
+> використанням ABI 3 на Linux `.so` треба перезібрати з sysroot; при підключенні старого ABI 2
+> сервер залогує помилку версії й безпечно залишиться на C# baseline.
 
 ## C ABI
 
 ```c
-uint32_t pvs_core_abi_version(void); // == 2
+uint32_t pvs_core_abi_version(void); // == 3
 int64_t pvs_core_plan_pack(const uint8_t *pack, size_t pack_len, uint8_t *out, size_t out_len);
 int64_t pvs_core_assemble_pack(const uint8_t *pack, size_t pack_len, uint8_t *out, size_t out_len);
+int64_t pvs_core_assemble_direct(
+    uint32_t from_tick, uint32_t to_tick, uint32_t last_input, uint8_t force_reliable,
+    const uint8_t *deletions_ptr, size_t deletions_len,
+    uint64_t frags_ptr, uint32_t frags_len,
+    uint64_t task_ids_ptr, uint32_t task_id_count,
+    const uint8_t *player_states_ptr, size_t player_states_len,
+    uint8_t *out_ptr, size_t out_len);
 int64_t pvs_core_plan_states(const uint8_t *pack, size_t pack_len, uint8_t *out, size_t out_len);
 int64_t pvs_core_plan_direct(
     uint64_t meta_ptr, uint32_t meta_len, uint64_t data_ptrs_ptr,
@@ -68,34 +93,42 @@ u32 session_count
 `action`: `1` = full state, `2` = delta від `EntityLastAcked`, `3` = delta від `FromTick`.
 Записи з `action = 0` (лише `toSend`, без стану) у `state_count` не потрапляють.
 
-## Швидкість (локально, 2026-12-25, Blood 0.0.23)
+## Швидкість (локально, 2026-12-25, Blood 0.0.23, ABI 3)
 
-Повний `SendGameStates` з dummy-сесіями (`PvsQuickBench`), однаковий `PVS_ITERS` для
-static і dirty, `toSend`/`uniqueEntities` збігаються між режимами.
+Повний `SendGameStates` (`PvsQuickBench`, Release, macOS M1 Pro). Додано
+`PVS_BENCH_SERIALIZE=1` для заміру реальної `NetSerializer`-серіалізації на dummy-сесіях і
+`PVS_NATIVE_WIRE=0|1` для порівняння C# `SerializeDirect` проти спільних фрагментів через
+`pvs_core_assemble_direct`.
 
-40 гравців (`PVS_PARALLEL=8`, `PVS_ITERS=20`):
+40 гравців (`PVS_PARALLEL=8`, `PVS_ITERS=20`, 56 536 dirty targets):
 
 | Режим | StaticTick | Static alloc | DirtyTick | Dirty alloc | gen0 (dirty) |
 |---|---:|---:|---:|---:|---:|
-| baseline C# (`native=0`) | 7.346 мс | 1.15 МБ | 86.810 мс | 26.93 МБ | 4.65 |
-| C# shared-cache контроль (`native=0`, `PVS_CSHARP_SHARED=1`) | 8.740 мс | 2.02 МБ | 95.822 мс | 28.07 МБ | 4.45 |
-| Blood cutover (`native=2`, `nativeLoaded=True`, 20/20 тіків) | **5.239 мс** | 1.25 МБ | **74.021 мс** | **19.56 МБ** | **3.40** |
+| baseline C# (`native=0`, dummy) | 7.045 мс | 1.15 МБ | 73.743 мс | 26.59 МБ | 4.65 |
+| Blood cutover ABI 3 (`native=2`, dummy, run 1) | 6.496 мс | 1.26 МБ | 74.820 мс | 19.56 МБ | 3.35 |
+| Blood cutover ABI 3 (`native=2`, dummy, run 2) | **5.842 мс** | 1.27 МБ | **68.031 мс** | **19.56 МБ** | **3.35** |
+| baseline C# (`native=0`, `serialize=1`) | 13.270 мс | 1.47 МБ | 111.829 мс | 27.75 МБ | 4.75 |
+| Blood cutover (`native=2`, `serialize=1`, `wire=0`) | **8.415 мс** | 1.58 МБ | 123.006 мс | **19.88 МБ** | **3.35** |
+| Blood cutover (`native=2`, `serialize=1`, `wire=1`, 800/800) | 9.685 мс | 1.58 МБ | **104.439 мс** | 21.26 МБ | 3.60 |
 
-Контроль із тим самим спільним C# кешем `EntityState` показує, що виграш дає саме нативне
-планування, а не лише переюзання станів. Порівняно з baseline cutover швидший на static
-~1.40× і dirty ~1.17×, алокацій на dirty менше на ~7.4 МБ/тік.
+3 гравці (`PVS_PARALLEL=2`, `PVS_ITERS=100`, 51 874 dirty targets):
 
-3 гравці (`PVS_PARALLEL=2`, `PVS_ITERS=100`):
+| Режим | StaticTick | Static alloc | DirtyTick | Dirty alloc | gen0 (dirty) |
+|---|---:|---:|---:|---:|---:|
+| baseline C# (`native=0`, dummy) | 1.919 мс | 0.07 МБ | 20.727 мс | 4.52 МБ | 0.77 |
+| Blood cutover ABI 3 (`native=2`, dummy) | **1.076 мс** | 0.07 МБ | **14.266 мс** | **3.98 МБ** | **0.67** |
+| baseline C# (`native=0`, `serialize=1`) | 2.640 мс | 0.10 МБ | 21.585 мс | 4.55 МБ | 0.77 |
+| Blood cutover (`native=2`, `serialize=1`, `wire=0`) | 3.003 мс | 0.10 МБ | 22.157 мс | **3.98 МБ** | **0.67** |
+| Blood cutover (`native=2`, `serialize=1`, `wire=1`, 300/300) | **2.446 мс** | 0.11 МБ | **16.432 мс** | 4.00 МБ | **0.67** |
 
-| Режим | StaticTick | DirtyTick | Dirty alloc |
-|---|---:|---:|---:|
-| baseline C# (`native=0`) | 1.279 мс | 21.011 мс | 4.53 МБ |
-| C# shared-cache контроль | 1.570 мс | 36.066 мс | 7.01 МБ |
-| Blood cutover (`native=2`, 100/100 тіків) | 1.355 мс | **16.618 мс** | **3.97 МБ** |
-
-На малому сценарії static різниця в межах шуму (у цьому прогоні Blood на ~6% повільніший за
-baseline), dirty — на ~21% швидший. Числа залежать від GC/паралелізму; для висновків
-повторюйте прогін кілька разів.
+> **Застереження щодо `net.pvs_csharp_shared_cache` і вимірів:** діагностичний C#-контроль
+> створює два нові `ConcurrentDictionary` щотік під конкуренцією потоків, допускає дубльовану
+> побудову при гонці та робить однопоточний скан очищення, тому він **не є рівноцінним**
+> контролем для двофазної дедуплікації (попередній замір 40p: `8.740 / 95.822 мс` проти
+> baseline `7.346 / 86.810 мс`). Чесніше читати цифри так: **`StaticTick`** ізолює швидкість
+> нативного планування, а **`DirtyTick` + `PVS_BENCH_SERIALIZE=1`** — сумарний ефект
+> двофазної дедуплікації `EntityState` і спільного складання wire-фрагментів. Числа залежать
+> від GC, паралелізму та фонового навантаження.
 
 ## Виправлення review v0idRift (2026-12-25)
 
@@ -123,13 +156,21 @@ baseline), dirty — на ~21% швидший. Числа залежать ві�
 - `toSend` у mode2 збігається з baseline поелементно; на golden-фікстурах і бенчмарках
   `toSend`/`uniqueEntities` збігаються.
 - Shadow mode1: `plan_pack`, `plan_direct` (індекси, дія, `baseTick`, read-only) і
-  `assemble_pack` збігаються з C#; локально перевірено 8 гравців (4 shadow-сесії з 8
-  ротуються, 80+80+160 перевірок, 0 mismatch) і 40 гравців (80+80+800 перевірок, 0 mismatch).
-- `PvsNativeTest` (6 інтеграційних тестів, повний локальний прогін 6/6):
+  `assemble_pack` збігаються з C# і всі три тепер обмежені `net.pvs_native_shadow_sessions`
+  (default 4): 40 гравців (`PVS_ITERS=20`) — 80 shadow + 80 direct + 80 wire на static і на
+  dirty, 0 mismatch.
+- `blood check` ok; `blood test` 5/5 pass (включно з `assemble_direct` на обох фікстурах,
+  `-2` при `len - 1`, `-1` на невалідному `task_id`/порожніх списках).
+- `direct_stress.py` (ABI 3, 8×30 без `--enter` і 4×10 з `--enter`): parity, `-2` retry,
+  nested budget-cut, `pvs_core_assemble_direct` layout/validation/concurrency — OK.
+- `--native-plan-test` на `planner-0.pack`: `ABI version: 3`, `1212`, `MATCH`.
+- `PvsNativeTest` (9 інтеграційних тестів, повний локальний прогін 9/9):
   UI state не шариться; часткова відмова планувальника з fallback і збереженням історії
   видалень; ріст out-буфера понад 64 KiB; retry завантаження бібліотеки після зміни cvar;
   UI cutover у двох порядках сесій для full і delta станів; direct shadow parity через
-  leave/re-entry сутності.
+  leave/re-entry сутності; побайтова тотожність `pvs_core_assemble_direct` із `SerializeDirect`
+  (включно з `EntityDeletions`, `PlayerStates`, UI-різницею і `DeserializeDirect`);
+  fallback на C# при помилці `assemble_direct`; ліміт `net.pvs_native_shadow_sessions` для wire.
 - Реальний локальний сервер+клієнт у режимі `net.pvs_native = 2` перевірено раніше: гра
   запускається, взаємодія працює. Після останніх review-виправлень production не чіпався.
 
@@ -199,12 +240,13 @@ BLOOD_CC=/tmp/blood-linux-clang.sh \
   --target x86_64-unknown-linux-gnu -o libpvs_core.so
 ```
 
-Експорти `pvs_core_abi_version` (== 2), `pvs_core_plan_direct`, `pvs_core_plan_pack`,
-`pvs_core_assemble_pack`, `pvs_core_plan_states` присутні; залежності лише
-`libc.so.6`/`ld-linux-x86-64.so.2`, максимальна потрібна glibc — `GLIBC_2.34`.
-Попередня збірка ABI 2 перевірялася на цільовому Linux (`plan_pack` на фікстурі давав 1212
-байт); поточну перезбірку 0.0.23 локально перевірено на рівні експортів/ELF, без запуску на
-production.
+Експорти ABI 3 `pvs_core_abi_version` (== 3), `pvs_core_plan_direct`,
+`pvs_core_assemble_direct`, `pvs_core_plan_pack`, `pvs_core_assemble_pack`,
+`pvs_core_plan_states` збираються без додаткових залежностей (лише `libc.so.6` /
+`ld-linux-x86-64.so.2`, включно з `memcpy`). **Поточний `libpvs_core.so` у репозиторії ще
+ABI 2** — перезбірка під Linux потребує Ubuntu 22.04 sysroot (на цьому macOS-хості його
+немає). Попередня збірка ABI 2 перевірялася на цільовому Linux (`plan_pack` на фікстурі
+давав 1212 байт).
 
 ## Потокобезпечність і паралельний cutover
 

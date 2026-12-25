@@ -234,10 +234,27 @@ def main():
         ctypes.c_size_t,
     ]
     lib.pvs_core_plan_direct.restype = ctypes.c_int64
+    lib.pvs_core_assemble_direct.argtypes = [
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_uint8,
+        ctypes.c_void_p,
+        ctypes.c_size_t,
+        ctypes.c_uint64,
+        ctypes.c_uint32,
+        ctypes.c_uint64,
+        ctypes.c_uint32,
+        ctypes.c_void_p,
+        ctypes.c_size_t,
+        ctypes.c_void_p,
+        ctypes.c_size_t,
+    ]
+    lib.pvs_core_assemble_direct.restype = ctypes.c_int64
     lib.blood_thread_enter.restype = ctypes.c_int32
     lib.blood_thread_leave.restype = None
     version = lib.pvs_core_abi_version()
-    assert version == 2, version
+    assert version == 3, version
 
     meta_buf = build_meta()
     chunks_buf, contents_values = build_chunks()
@@ -379,7 +396,180 @@ def main():
         f"concurrency OK: threads={args.threads} iters={args.iters} "
         f"calls={args.threads * args.iters} enter={args.enter} dt={elapsed:.3f}s"
     )
+
+    test_assemble_direct(lib, args.threads, args.iters, args.enter)
     return 0
+    return 0
+
+
+def encode_varint32(v):
+    out = bytearray()
+    while v >= 128:
+        out.append((v & 127) | 128)
+        v >>= 7
+    out.append(v)
+    return bytes(out)
+
+
+def encode_zigzag_i32(v):
+    zz = ((v << 1) ^ (v >> 31)) & 0xFFFFFFFF
+    return encode_varint32(zz)
+
+
+def test_assemble_direct(lib, threads_count, iters, use_enter):
+    # Test NetSerializer wire layout:
+    # EntityDeletions, EntityStates, ForceSendReliably, FromSequence, LastProcessedInput, PlayerStates, ToSequence
+    del_ids = [7, 150, -3]
+    deletions = encode_varint32(len(del_ids) + 1) + b"".join(encode_zigzag_i32(x) for x in del_ids)
+    player_payload = b"\x02\xaa\xbb\xcc\xdd"
+    frag_blobs = [
+        b"\x10hello",
+        b"",  # zero-length fragment must be skipped
+        b"\x20world-fragment-0123456789" * 4,
+        b"\x30last",
+    ]
+    task_ids_list = [0, -1, 1, 2, -1, 3]
+    kept = [frag_blobs[0], frag_blobs[2], frag_blobs[3]]
+    expected = (
+        deletions
+        + encode_varint32(len(kept) + 1)
+        + b"".join(kept)
+        + b"\x00"
+        + encode_varint32(99)
+        + encode_varint32(42)
+        + player_payload
+        + encode_varint32(100)
+    )
+
+    del_buf = (ctypes.c_ubyte * len(deletions)).from_buffer_copy(deletions)
+    ps_buf = (ctypes.c_ubyte * len(player_payload)).from_buffer_copy(player_payload)
+    frag_mem = []
+    frag_table = (ctypes.c_ubyte * (len(frag_blobs) * 16))()
+    for i, blob in enumerate(frag_blobs):
+        if blob:
+            b = (ctypes.c_ubyte * len(blob)).from_buffer_copy(blob)
+            frag_mem.append(b)
+            struct.pack_into("<QII", frag_table, i * 16, ctypes.addressof(b), len(blob), 0)
+        else:
+            struct.pack_into("<QII", frag_table, i * 16, 0, 0, 0)
+    ids_buf = (ctypes.c_int32 * len(task_ids_list))(*task_ids_list)
+
+    def call_asm(d_buf, d_len, f_ptr, f_len, i_ptr, i_len, p_buf, p_len, out_len, force=0):
+        out = (ctypes.c_ubyte * max(out_len, 1))()
+        written = lib.pvs_core_assemble_direct(
+            99, 100, 42, force,
+            d_buf, d_len,
+            f_ptr, f_len,
+            i_ptr, i_len,
+            p_buf, p_len,
+            ctypes.addressof(out), out_len,
+        )
+        return written, (bytes(out[:written]) if written > 0 else b"")
+
+    # Exact fit and -2 retry at expected - 1.
+    rc, _ = call_asm(
+        ctypes.addressof(del_buf), len(deletions),
+        ctypes.addressof(frag_table), len(frag_blobs),
+        ctypes.addressof(ids_buf), len(task_ids_list),
+        ctypes.addressof(ps_buf), len(player_payload),
+        len(expected) - 1,
+    )
+    assert rc == -2, rc
+
+    rc, actual = call_asm(
+        ctypes.addressof(del_buf), len(deletions),
+        ctypes.addressof(frag_table), len(frag_blobs),
+        ctypes.addressof(ids_buf), len(task_ids_list),
+        ctypes.addressof(ps_buf), len(player_payload),
+        len(expected),
+    )
+    assert rc == len(expected) and actual == expected, (rc, len(expected))
+
+    # Empty task list (NULL task_ids_ptr, count 0).
+    empty_expected = (
+        deletions + encode_varint32(1) + b"\x01" + encode_varint32(99) + encode_varint32(42)
+        + player_payload + encode_varint32(100)
+    )
+    rc, actual = call_asm(
+        ctypes.addressof(del_buf), len(deletions),
+        0, 0, 0, 0,
+        ctypes.addressof(ps_buf), len(player_payload),
+        len(empty_expected), force=1,
+    )
+    assert rc == len(empty_expected) and actual == empty_expected, (rc, len(empty_expected))
+
+    # Error paths: out-of-range task_id, empty deletions, empty player_states.
+    bad_ids = (ctypes.c_int32 * 1)(len(frag_blobs))
+    rc, _ = call_asm(
+        ctypes.addressof(del_buf), len(deletions),
+        ctypes.addressof(frag_table), len(frag_blobs),
+        ctypes.addressof(bad_ids), 1,
+        ctypes.addressof(ps_buf), len(player_payload),
+        256,
+    )
+    assert rc == -1, rc
+
+    rc, _ = call_asm(
+        None, 0,
+        ctypes.addressof(frag_table), len(frag_blobs),
+        ctypes.addressof(ids_buf), len(task_ids_list),
+        ctypes.addressof(ps_buf), len(player_payload),
+        256,
+    )
+    assert rc == -1, rc
+
+    rc, _ = call_asm(
+        ctypes.addressof(del_buf), len(deletions),
+        ctypes.addressof(frag_table), len(frag_blobs),
+        ctypes.addressof(ids_buf), len(task_ids_list),
+        None, 0,
+        256,
+    )
+    assert rc == -1, rc
+
+    # Concurrent assembly sharing read-only deletions + frag_table.
+    errors = []
+    barrier = threading.Barrier(threads_count + 1)
+
+    def asm_worker(tid):
+        try:
+            local_ids = (ctypes.c_int32 * len(task_ids_list))(*task_ids_list)
+            out = (ctypes.c_ubyte * (len(expected) + 64))()
+            if use_enter:
+                rc_e = lib.blood_thread_enter()
+                if rc_e != 0:
+                    raise RuntimeError(f"blood_thread_enter returned {rc_e}")
+            try:
+                barrier.wait(timeout=10)
+                for it in range(iters):
+                    rc_a = lib.pvs_core_assemble_direct(
+                        99, 100, 42, 0,
+                        ctypes.addressof(del_buf), len(deletions),
+                        ctypes.addressof(frag_table), len(frag_blobs),
+                        ctypes.addressof(local_ids), len(task_ids_list),
+                        ctypes.addressof(ps_buf), len(player_payload),
+                        ctypes.addressof(out), len(out),
+                    )
+                    if rc_a != len(expected) or bytes(out[:rc_a]) != expected:
+                        raise RuntimeError(f"asm tid={tid} it={it} mismatch rc={rc_a}")
+            finally:
+                if use_enter:
+                    lib.blood_thread_leave()
+        except Exception as exc:  # noqa: BLE001
+            errors.append(repr(exc))
+            try:
+                barrier.abort()
+            except Exception:  # noqa: BLE001
+                pass
+
+    threads = [threading.Thread(target=asm_worker, args=(i,), daemon=True) for i in range(threads_count)]
+    for t in threads:
+        t.start()
+    barrier.wait(timeout=10)
+    for t in threads:
+        t.join(timeout=120)
+    assert not errors and not any(t.is_alive() for t in threads), errors
+    print(f"assemble_direct OK (layout, -2 retry, -1 validation, concurrency threads={threads_count} iters={iters})")
 
 
 if __name__ == "__main__":

@@ -535,3 +535,95 @@ Static на малому сценарії в межах шуму (у цьому 
 `net.pvs_native = 2` лишається експериментальним draft-режимом (default `0`); після
 виправлень P1/P2/P3 потрібен повторний review і окремий дозвіл на будь-яке production
 ввімкнення.
+
+
+## ABI 3: спільні wire-фрагменти, бітсет і фіналізація PVS (2026-12-25)
+
+### Що додано (тільки `Robust.Server/GameStates/` і `Tools/native/pvs-core/`)
+
+- **ABI 3 і `pvs_core_assemble_direct` (`net.pvs_native_wire`, default `true`):**
+  - `wire.blood` / `export.blood`: `RawFragSlice`, `varint32_len`, `write_varint32_slice` і
+    zero-alloc `assemble_direct_into` (Pass 1: валідація + точний розмір; Pass 2: копіювання
+    через `std.slice.copy_bytes` + libc `memcpy` через `extern service RawMem`; `"memcpy"`
+    додано до `package.blood` `ffi.symbols` без нових бібліотечних залежностей).
+  - C# (`PvsSystem.NativeCutover.cs`): кожен унікальний `EntityState` серіалізується один раз
+    у пулений `MemoryStream` воркера; `_deletedEntities` кодуються один раз на тік; `PlayerStates`
+    кодуються на сесію; `pvs_core_assemble_direct` збирає `GameState` (`force_reliable = 0`,
+    як у `new GameState(...)`). На помилці сесія падає назад на `SerializeDirect`.
+  - Після першого заміру виявлено дві регресії в `wire=1` (`70.582 ms / 21.30 MB` проти
+    `70.277 ms / 19.88 MB` для `wire=0` на 40p DirtyTick): `RobustSerializer.Serialize` брав
+    `lock (_statsLock)` ~41 753 рази/тік, а `GetMemoryStream((int)written)` виділяв
+    `LargeBuffer` замість пулених 128 KiB блоків. Обидві усунуто: прямий lock-free
+    `NetSerializer.Serializer` (кешується через обхід `BaseType` до `RobustSerializer._serializer`
+    з безпечним fallback) і 0-arg `RobustMemoryManager.GetMemoryStream()`.
+- **Бітсет і одноразове читання `RawMeta` у `direct.blood`:** `std.Set<u32> seen` замінено
+  на плоский `Vec<u64> seen_bits`; у циклах `global_overrides` і вмісту чанків `seen_bits`
+  перевіряється до читання `RawMeta`/`RawPvsData`, а `RawMeta` читається один раз.
+- **Обмеження wire-shadow:** `NativeGameStateShadowCheck` у `PvsSystem.Session.cs` тепер
+  виконується лише під `ShouldCheckNativeShadow(session)` (раніше на 40p виконувалось 800
+  wire-перевірок замість 80).
+- **Дрібні C#-виправлення:** `_uiQuery.HasComponent` замість `HasComp<UserInterfaceComponent>`,
+  очищення лише торкнутих слотів `_nativeIndexMetas` через `_nativeCachedIndices` (без
+  `Array.Clear` по `_nativeIndexUids` і всьому масиву), перевірка `_nativeTaskKeys.TryGetValue`
+  до `CanShareNativeEntityState`.
+- **Бенчмарк і тести:** `PvsQuickBench` підтримує `PVS_BENCH_SERIALIZE=1` і
+  `PVS_NATIVE_WIRE=0|1` з валідацією `_nativeWireAssembledSessions`/`_nativeWireFallbacks`.
+  Додано 3 тести у `PvsNativeTest`: побайтова відповідність `pvs_core_assemble_direct` до
+  `SerializeDirect` (з UI, видаленнями, `PlayerStates` і `DeserializeDirect`), fallback при
+  помилці `assemble_direct` і ліміт `net.pvs_native_shadow_sessions` для wire.
+
+### Перевірки ABI 3
+
+- `blood check` ok; `blood test`: 5/5 pass (4 executed, 1 cached); `libpvs_core.dylib` і
+  `pvs_core.h` перезібрано під ABI 3.
+- `direct_stress.py`: 8×30 (`enter=False`) і 4×10 (`enter=True`) — parity, `-2` retry,
+  nested budget-cut, `pvs_core_assemble_direct` layout/validation/concurrency — OK.
+- `--native-plan-test` на `planner-0.pack`: `ABI version: 3`, `1212`, `MATCH`.
+- `PvsNativeTest`: **9/9 pass** (55 s, 0 failed, 0 skipped).
+- Shadow mode (`PVS_NATIVE=1`, 40p, `PVS_PARALLEL=8`, `PVS_ITERS=20`, `shadow_sessions=4`):
+  static `80 / 80 / 80`, dirty `80 / 80 / 80`, **0 mismatch** (`22.632 / 138.474 ms`).
+
+### Локальні цифри (2026-12-25, Blood 0.0.23, ABI 3, Release, `PvsQuickBench`)
+
+40 гравців (`PVS_PARALLEL=8`, `PVS_ITERS=20`, 56 536 dirty targets):
+
+| Режим | StaticTick | Static alloc | DirtyTick | Dirty alloc | gen0 (dirty) |
+|---|---:|---:|---:|---:|---:|
+| baseline C# (`native=0`, dummy) | 7.045 ms | 1.15 MB | 73.743 ms | 26.59 MB | 4.65 |
+| Blood ABI 3 (`native=2`, dummy, run 1) | 6.496 ms | 1.26 MB | 74.820 ms | 19.56 MB | 3.35 |
+| Blood ABI 3 (`native=2`, dummy, run 2) | **5.842 ms** | 1.27 MB | **68.031 ms** | **19.56 MB** | **3.35** |
+| baseline C# (`native=0`, `serialize=1`) | 13.270 ms | 1.47 MB | 111.829 ms | 27.75 MB | 4.75 |
+| Blood ABI 3 (`native=2`, `serialize=1`, `wire=0`) | **8.415 ms** | 1.58 MB | 123.006 ms | **19.88 MB** | **3.35** |
+| Blood ABI 3 (`native=2`, `serialize=1`, `wire=1`, 800/800) | 9.685 ms | 1.58 MB | **104.439 ms** | 21.26 MB | 3.60 |
+
+3 гравці (`PVS_PARALLEL=2`, `PVS_ITERS=100`, 51 874 dirty targets):
+
+| Режим | StaticTick | Static alloc | DirtyTick | Dirty alloc | gen0 (dirty) |
+|---|---:|---:|---:|---:|---:|
+| baseline C# (`native=0`, dummy) | 1.919 ms | 0.07 MB | 20.727 ms | 4.52 MB | 0.77 |
+| Blood ABI 3 (`native=2`, dummy) | **1.076 ms** | 0.07 MB | **14.266 ms** | **3.98 MB** | **0.67** |
+| baseline C# (`native=0`, `serialize=1`) | 2.640 ms | 0.10 MB | 21.585 ms | 4.55 MB | 0.77 |
+| Blood ABI 3 (`native=2`, `serialize=1`, `wire=0`) | 3.003 ms | 0.10 MB | 22.157 ms | **3.98 MB** | **0.67** |
+| Blood ABI 3 (`native=2`, `serialize=1`, `wire=1`, 300/300) | **2.446 ms** | 0.11 MB | **16.432 ms** | 4.00 MB | **0.67** |
+
+На реальній серіалізації (`PVS_BENCH_SERIALIZE=1`) `wire=1` швидший за `wire=0` на
+**18.6 ms (−15.1%)** на 40p DirtyTick і на **5.7 ms (−25.8%)** на 3p DirtyTick, а проти
+C# baseline дає **−6.6% / −23.4% alloc** на 40p Dirty, **−27% / −7.3%** на 40p/3p Static і
+**−23.9% / −12.1% alloc** на 3p Dirty.
+
+### Чесне застереження щодо `net.pvs_csharp_shared_cache` і Linux `.so`
+
+- `net.pvs_csharp_shared_cache` що-тіка алокує два нові `ConcurrentDictionary` під
+  конкуренцією потоків, допускає повторну побудову при гонці та завершує тік однопоточним
+  очищенням; тому він **не є чесним контролем** для двофазної дедуплікації (у попередньому
+  прогоні дав `8.740 / 95.822 ms` проти baseline `7.346 / 86.810 ms`). **`StaticTick`**
+  ізолює швидкість нативного планування, тоді як **`DirtyTick` + `PVS_BENCH_SERIALIZE=1`**
+  відображає комбінований ефект двофазної дедуплікації `EntityState` і спільного складання
+  wire-фрагментів.
+- Wall-time помітно варіюється між серіями запусків (до того як увімкнули `_nativeRawSerializer`,
+  40p `serialize=1` у попередньому вікні давав `87.57 / 70.28 / 70.58 ms` через інше фонове
+  навантаження/термальний режим), тому порівнюйте цифри всередині однієї серії.
+- **`Tools/native/pvs-core/libpvs_core.so` досі зібраний під ABI 2** (на цьому macOS-хості
+  немає Ubuntu 22.04 sysroot для крос-компіляції). Перед тестуванням ABI 3 на Linux `.so`
+  потрібно перезібрати з sysroot; зі старим ABI 2 `EnsureNativeLoaded` залогує невідповідність
+  версії й безпечно працюватиме на C# baseline.

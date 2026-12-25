@@ -77,6 +77,11 @@ public static class PvsQuickBench
             var csharpShared = Environment.GetEnvironmentVariable("PVS_CSHARP_SHARED") == "1";
             if (csharpShared)
                 pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsCSharpSharedCache, true);
+            var benchSerialize = Environment.GetEnvironmentVariable("PVS_BENCH_SERIALIZE") == "1";
+            var nativeWireEnv = Environment.GetEnvironmentVariable("PVS_NATIVE_WIRE");
+            var nativeWire = string.IsNullOrEmpty(nativeWireEnv) || nativeWireEnv != "0";
+            if (!string.IsNullOrEmpty(nativeWireEnv))
+                pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeWire, nativeWire);
             var transformSys = entMan.System<SharedTransformSystem>();
             pair.Server.ResolveDependency<IRobustRandom>().SetSeed(42);
 
@@ -199,6 +204,11 @@ public static class PvsQuickBench
 
             var pvsType = FindPvsType();
             var pvs = pvsType == null ? null : GetPvsInstance(pair, pvsType);
+            if (benchSerialize && pvs != null && pvsType != null)
+            {
+                var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
+            }
 
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
@@ -239,13 +249,13 @@ public static class PvsQuickBench
             }
 
             var nativeLoaded = ReadBackendSignal(pvs, "_nativeAvailable") != 0;
-            ValidateBackend(nativeMode, nativeLoaded, staticResult.Backend, staticIterations, "static");
-            ValidateBackend(nativeMode, nativeLoaded, dirtyResult.Backend, dirtyIterations, "dirty");
+            ValidateBackend(nativeMode, nativeLoaded, staticResult.Backend, staticIterations, playerCount, benchSerialize, nativeWire, "static");
+            ValidateBackend(nativeMode, nativeLoaded, dirtyResult.Backend, dirtyIterations, playerCount, benchSerialize, nativeWire, "dirty");
 
             Console.WriteLine($"=== PVS quick bench: {playerCount} players, dirty targets: {dirtyTargets.Length} ===");
-            Console.WriteLine($"Backend: requested={nativeMode}, nativeLoaded={nativeLoaded}, csharpShared={csharpShared}");
-            PrintBackend("static", staticResult.Backend, staticIterations, nativeMode);
-            PrintBackend("dirty", dirtyResult.Backend, dirtyIterations, nativeMode);
+            Console.WriteLine($"Backend: requested={nativeMode}, nativeLoaded={nativeLoaded}, csharpShared={csharpShared}, benchSerialize={benchSerialize}, nativeWire={nativeWire}");
+            PrintBackend("static", staticResult.Backend, staticIterations, nativeMode, benchSerialize, nativeWire);
+            PrintBackend("dirty", dirtyResult.Backend, dirtyIterations, nativeMode, benchSerialize, nativeWire);
             Console.WriteLine($"StaticTick: {staticResult.MsPerTick:F3} ms/tick, alloc {staticResult.BytesPerTick / 1024.0 / 1024.0:F2} MB/tick, gen0 {staticResult.Gen0PerTick:F2}");
             Console.WriteLine($"DirtyTick : {dirtyResult.MsPerTick:F3} ms/tick, alloc {dirtyResult.BytesPerTick / 1024.0 / 1024.0:F2} MB/tick, gen0 {dirtyResult.Gen0PerTick:F2}");
         }
@@ -356,7 +366,9 @@ public static class PvsQuickBench
         long DirectShadowChecks,
         long DirectShadowMismatches,
         long WireChecks,
-        long WireMismatches);
+        long WireMismatches,
+        int WireAssembledSessions,
+        int WireFallbacks);
 
     private static BackendCounters ReadBackendCounters(object? pvs)
     {
@@ -370,7 +382,9 @@ public static class PvsQuickBench
             ReadBackendSignal(pvs, "_nativeDirectShadowChecks"),
             ReadBackendSignal(pvs, "_nativeDirectShadowMismatches"),
             ReadBackendSignal(pvs, "_nativeWireShadowChecks"),
-            ReadBackendSignal(pvs, "_nativeWireShadowMismatches"));
+            ReadBackendSignal(pvs, "_nativeWireShadowMismatches"),
+            (int)(ReadBackendSignal(pvs, "_nativeWireAssembledSessions")),
+            (int)(ReadBackendSignal(pvs, "_nativeWireFallbacks")));
     }
 
     private static long ReadBackendSignal(object? pvs, string name)
@@ -393,13 +407,18 @@ public static class PvsQuickBench
             after.DirectShadowChecks - before.DirectShadowChecks,
             after.DirectShadowMismatches - before.DirectShadowMismatches,
             after.WireChecks - before.WireChecks,
-            after.WireMismatches - before.WireMismatches);
+            after.WireMismatches - before.WireMismatches,
+            after.WireAssembledSessions - before.WireAssembledSessions,
+            after.WireFallbacks - before.WireFallbacks);
 
     private static void ValidateBackend(
         int requestedMode,
         bool nativeLoaded,
         BackendCounters counters,
         int iterations,
+        int playerCount,
+        bool benchSerialize,
+        bool nativeWire,
         string label)
     {
         if (requestedMode == 2 && counters.CutoverTicks != iterations)
@@ -408,6 +427,17 @@ public static class PvsQuickBench
                 $"Requested PVS_NATIVE=2 ({label}): only {counters.CutoverTicks}/{iterations} ticks used native cutover " +
                 $"(nativeLoaded={nativeLoaded}, engineFallbacks={counters.CutoverFallbacks}, " +
                 $"cutoverTicks={counters.CutoverTicks}); refusing to report a C# baseline measurement as native.");
+        }
+
+        if (requestedMode == 2 && benchSerialize && nativeWire)
+        {
+            var expectedSessions = iterations * playerCount;
+            if (counters.WireAssembledSessions != expectedSessions || counters.WireFallbacks != 0)
+            {
+                throw new InvalidOperationException(
+                    $"Requested PVS_NATIVE=2 + PVS_BENCH_SERIALIZE=1 + PVS_NATIVE_WIRE=1 ({label}): " +
+                    $"wireAssembled={counters.WireAssembledSessions}/{expectedSessions}, wireFallbacks={counters.WireFallbacks}.");
+            }
         }
 
         if (requestedMode == 1)
@@ -432,13 +462,22 @@ public static class PvsQuickBench
         }
     }
 
-    private static void PrintBackend(string label, BackendCounters counters, int iterations, int requestedMode)
+    private static void PrintBackend(
+        string label,
+        BackendCounters counters,
+        int iterations,
+        int requestedMode,
+        bool benchSerialize,
+        bool nativeWire)
     {
         if (requestedMode == 2)
         {
+            var wirePart = benchSerialize
+                ? $", wireAssembled={counters.WireAssembledSessions}, wireFallbacks={counters.WireFallbacks}, nativeWire={nativeWire}"
+                : "";
             Console.WriteLine(
                 $"  {label}: nativeCutoverTicks={counters.CutoverTicks}/{iterations}, " +
-                $"fallbackTicks={iterations - counters.CutoverTicks}, engineFallbacks={counters.CutoverFallbacks}");
+                $"fallbackTicks={iterations - counters.CutoverTicks}, engineFallbacks={counters.CutoverFallbacks}{wirePart}");
         }
         else if (requestedMode == 1)
         {
