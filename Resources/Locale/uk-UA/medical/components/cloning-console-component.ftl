@@ -1,6 +1,6 @@
 ## UI
 cloning-console-window-title = Консоль клонування
-cloning-console-window-clone-button-text = Клонуватиувати
+cloning-console-window-clone-button-text = Клонувати
 cloning-console-window-scanner-id = ID: [color=white]{$scannerOccupantName}[/color]
 cloning-console-window-pod-id = ID: [color=white]{$podOccupantName}[/color]
 cloning-console-window-no-patient-data-text = Немає даних про пацієнта.
@@ -13,8 +13,8 @@ cloning-console-window-scanner-far-label = Генетичний Сканер Н�
 cloning-console-window-clone-pod-far-label = Капсула Клонування Надто Далеко
 cloning-console-eject-body-button = Витягнути Тіло
 cloning-console-neural-interface-label = Нейронний Інтерфейс:
-cloning-console-no-mind-activity-text = Нейронний Інтерфейс: [color=red]No Activity[/color]
-cloning-console-mind-present-text = Нейронний Інтерфейс: [color=green]Consciousness Detected[/color]
+cloning-console-no-mind-activity-text = Нейронний інтерфейс: [color=red]Активності немає[/color]
+cloning-console-mind-present-text = Нейронний інтерфейс: [color=green]Свідомість виявлено[/color]
 cloning-console-component-msg-ready = Готовий до Клонування
 cloning-console-component-msg-empty = Тіла не Виявлено
 cloning-console-component-msg-scanner-occupant-alive = Не Готовий: Мешканець Сканера Живий

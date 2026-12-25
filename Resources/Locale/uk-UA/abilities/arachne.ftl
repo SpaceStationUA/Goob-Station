@@ -1,4 +1,4 @@
-action-name-spin-web = Spin Web
+action-name-spin-web = Плести павутину
 action-desc-spin-web = Використовуйте спінеретки, щоб створити павутину на поточному тайлі. Змушує вас відчувати голод і спрагу.
 action-name-spin-web-space = Ви не можете прясти павутину в космосі!
 action-name-spin-web-blocked = Тут немає місця для павутини.

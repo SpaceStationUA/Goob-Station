@@ -1,3 +1,3 @@
-construction-examine-condition-any-conditions = Будь-які з цих умов мають бути виконані:
-construction-guide-condition-any-conditions = Будь-які з наведених нижче умов мають бути виконані
+construction-examine-condition-any-conditions = Потрібно виконати принаймні одну з цих умов:
+construction-guide-condition-any-conditions = Потрібно виконати принаймні одну з наведених нижче умов
 construction-guide-condition-part-assembly = Всі необхідні елементи мають бути внесені.

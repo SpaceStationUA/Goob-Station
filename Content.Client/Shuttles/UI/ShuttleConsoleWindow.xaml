@@ -19,19 +19,19 @@ SPDX-License-Identifier: MIT
                     ToggleMode="True"
                     HorizontalExpand="True"
                     VerticalExpand="True"
-                    Text="NAV"
+                    Text="{Loc 'pirate-shuttle-mode-nav'}"
                     Margin="5"/>
             <Button Name="MapModeButton"
                     ToggleMode="True"
                     HorizontalExpand="True"
                     VerticalExpand="True"
-                    Text="MAP"
+                    Text="{Loc 'pirate-shuttle-mode-map'}"
                     Margin="5"/>
             <Button Name="DockModeButton"
                     ToggleMode="True"
                     HorizontalExpand="True"
                     VerticalExpand="True"
-                    Text="DOCK"
+                    Text="{Loc 'pirate-shuttle-mode-dock'}"
                     Margin="5"/>
         </BoxContainer>
         <!-- Contents box -->

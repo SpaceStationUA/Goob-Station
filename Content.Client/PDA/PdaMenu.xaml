@@ -87,8 +87,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <!-- Pirate: WebUI theme picker (opens as its own full view). -->
                 <pda:PdaSettingsButton Name="ThemeButton"
                                        Access="Public"
-                                       Text="PDA theme"
-                                       Description="Switch the look of this PDA's windows"/>
+                                       Text="{Loc 'pirate-pda-theme-button'}"
+                                       Description="{Loc 'pirate-pda-theme-description'}"/>
 
                 <!-- Pirate: contract hub -->
                 <!-- Pirate: spy uplink -->

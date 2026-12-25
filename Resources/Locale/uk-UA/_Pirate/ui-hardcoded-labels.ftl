@@ -1,0 +1,15 @@
+pirate-glimmer-monitor-realtime = Наживо
+pirate-glimmer-monitor-one-minute = 1 хв
+pirate-glimmer-monitor-five-minutes = 5 хв
+pirate-glimmer-monitor-ten-minutes = 10 хв
+pirate-energy-dispenser-battery-label = Батарея:{ " " }
+pirate-currency-admin-label = Адміністратор:
+pirate-pda-theme-button = Тема КПК
+pirate-pda-theme-description = Змінити вигляд вікон цього КПК
+pirate-elevator-window-title = Ліфт
+pirate-network-configurator-window-title = Конфігуратор мережі
+pirate-abductor-camera-stations-button = < Станції
+pirate-server-address-placeholder = адреса сервера:порт
+pirate-shuttle-mode-nav = НАВІГАЦІЯ
+pirate-shuttle-mode-map = МАПА
+pirate-shuttle-mode-dock = СТИКУВАННЯ

@@ -34,7 +34,7 @@ public sealed class WebThemeWindow : DefaultWindow
     public WebThemeWindow(NetEntity pda, Action<string, string?> onAction)
     {
         SetSize = new Vector2i(400, 280);
-        TitleLabel.Text = "PDA theme";
+        TitleLabel.Text = Loc.GetString("pirate-pda-theme-button");
 
         _pda = pda;
         _onAction = onAction;

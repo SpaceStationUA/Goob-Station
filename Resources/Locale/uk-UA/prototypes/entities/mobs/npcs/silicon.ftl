@@ -12,5 +12,5 @@ ent-MobMedibot = медико-бот
     .desc = Це не замінить лікаря, але краще, ніж нічого.
 ent-MobMimeBot = мім-бот
     .desc = Чому б не помахати мім-боту дружелюбно?
-ent-MobSupplyBot = supplybot
+ent-MobSupplyBot = вантажобот
     .desc = Доставляє вантаж!

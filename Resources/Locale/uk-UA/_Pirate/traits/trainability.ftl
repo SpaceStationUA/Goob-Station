@@ -3,7 +3,7 @@ trait-trainability-desc = Ти можеш тренуватися та става
 system-trainability-push-up = { $gender ->
     [male] віджався
     [female] віджалась
-    [opicene] віджались
+    [epicene] віджалися
     [neuter] віджалося
     *[other] віджалися
 }
