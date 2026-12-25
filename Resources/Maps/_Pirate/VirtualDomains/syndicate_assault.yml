@@ -1795,7 +1795,7 @@ entities:
     - type: Transform
       pos: 26.5,5.5
       parent: 1
-- proto: PirateBitrunningSyndicate
+- proto: PirateBitrunningSpawnSyndicate
   entities:
   - uid: 241
     components:
@@ -1822,16 +1822,22 @@ entities:
     - type: Transform
       pos: 37.5,42.5
       parent: 1
+- proto: PirateBitrunningSyndicate
+  entities:
   - uid: 246
     components:
     - type: Transform
       pos: 38.5,38.5
       parent: 1
+    - type: Loadout
+      prototypes: [ PirateBitrunningSyndicateGear ]
   - uid: 247
     components:
     - type: Transform
       pos: 38.5,45.5
       parent: 1
+    - type: Loadout
+      prototypes: [ PirateBitrunningSyndicateGear ]
 - proto: PirateBitrunningSyndicateGhost
   entities:
   - uid: 248

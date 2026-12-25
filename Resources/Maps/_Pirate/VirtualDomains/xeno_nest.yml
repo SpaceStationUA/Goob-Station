@@ -207,6 +207,8 @@ entities:
     - type: Transform
       pos: 15.5,14.5
       parent: 1
+- proto: PirateBitrunningSpawnXenos
+  entities:
   - uid: 7
     components:
     - type: Transform
@@ -237,15 +239,6 @@ entities:
     - type: Transform
       pos: 13.5,11.5
       parent: 1
-- proto: MobXenomorphQueenDungeon
-  entities:
-  - uid: 13
-    components:
-    - type: Transform
-      pos: 5.5,29.5
-      parent: 1
-- proto: MobXenomorphSentinelDungeon
-  entities:
   - uid: 14
     components:
     - type: Transform
@@ -260,6 +253,13 @@ entities:
     components:
     - type: Transform
       pos: 11.5,27.5
+      parent: 1
+- proto: MobXenomorphQueenDungeon
+  entities:
+  - uid: 13
+    components:
+    - type: Transform
+      pos: 5.5,29.5
       parent: 1
 - proto: PirateBitrunningDeliveryPoint
   entities:

@@ -5011,23 +5011,23 @@ entities:
     - type: Transform
       pos: 33.5,64.5
       parent: 1
-  - uid: 877
-    components:
-    - type: Transform
-      pos: 67.5,52.5
-      parent: 1
   - uid: 878
     components:
     - type: Transform
       pos: 19.5,33.5
+      parent: 1
+- proto: PirateBitrunningSpawnDeer
+  entities:
+  - uid: 877
+    components:
+    - type: Transform
+      pos: 67.5,52.5
       parent: 1
   - uid: 879
     components:
     - type: Transform
       pos: 52.5,16.5
       parent: 1
-- proto: PirateBitrunningReindeerDoe
-  entities:
   - uid: 880
     components:
     - type: Transform
@@ -5043,6 +5043,8 @@ entities:
     - type: Transform
       pos: 46.5,49.5
       parent: 1
+- proto: PirateBitrunningReindeerDoe
+  entities:
   - uid: 883
     components:
     - type: Transform

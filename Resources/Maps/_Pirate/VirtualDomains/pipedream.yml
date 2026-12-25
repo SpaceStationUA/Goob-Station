@@ -1174,7 +1174,7 @@ entities:
     - type: Transform
       pos: 17.5,28.5
       parent: 1
-- proto: MobHivebot
+- proto: PirateBitrunningSpawnHivebots
   entities:
   - uid: 183
     components:
@@ -1206,13 +1206,6 @@ entities:
     - type: Transform
       pos: 13.5,22.5
       parent: 1
-- proto: MobHivebotStrong
-  entities:
-  - uid: 189
-    components:
-    - type: Transform
-      pos: 27.5,36.5
-      parent: 1
   - uid: 190
     components:
     - type: Transform
@@ -1222,6 +1215,13 @@ entities:
     components:
     - type: Transform
       pos: 14.5,22.5
+      parent: 1
+- proto: MobHivebotStrong
+  entities:
+  - uid: 189
+    components:
+    - type: Transform
+      pos: 27.5,36.5
       parent: 1
 - proto: PirateBitrunningDeliveryPoint
   entities:

@@ -2501,7 +2501,7 @@ entities:
     - type: Transform
       pos: 8.5,40.5
       parent: 1
-- proto: MobSyndicateFootsoldier
+- proto: PirateBitrunningSpawnRevolutionaries
   entities:
   - uid: 401
     components:

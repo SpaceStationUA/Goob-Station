@@ -2622,7 +2622,7 @@ entities:
     - type: Transform
       pos: 34.5,47.5
       parent: 1
-- proto: PirateBitrunningSoldier
+- proto: PirateBitrunningSpawnSoldiers
   entities:
   - uid: 415
     components:

@@ -1,0 +1,210 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Nova modular_mob_segment uses an 85% chance and searches nearby turfs.
+# Pirate uses preselected open tiles and one NPC per slot to cap the SS14 AI cost.
+# Fixed guards, ghost roles and the three required deer bypass these spawners.
+- type: entity
+  abstract: true
+  parent: MarkerBase
+  id: PirateBitrunningSpawnBase
+  components:
+  - type: Sprite
+    layers:
+    - state: red
+  - type: RandomSpawner
+    chance: 0.85
+    offset: 0.15
+
+- type: entity
+  parent: PirateBitrunningSpawnBase
+  id: PirateBitrunningSpawnAbductors
+  name: virtual abductor spawner
+  components:
+  - type: RandomSpawner
+    prototypes: [ PirateBitrunningAbductorAgent ]
+
+- type: entity
+  parent: PirateBitrunningSpawnBase
+  id: PirateBitrunningSpawnSoldiers
+  name: virtual Coalition operative spawner
+  components:
+  - type: RandomSpawner
+    prototypes: [ PirateBitrunningSoldier ]
+
+- type: entity
+  parent: PirateBitrunningSpawnBase
+  id: PirateBitrunningSpawnSyndicate
+  name: virtual Cybersun operative spawner
+  components:
+  - type: RandomSpawner
+    prototypes: [ PirateBitrunningSyndicate ]
+
+- type: entity
+  parent: PirateBitrunningSpawnBase
+  id: PirateBitrunningSpawnRevolutionaries
+  name: virtual revolutionary spawner
+  components:
+  - type: RandomSpawner
+    prototypes: [ PirateBitrunningRevolutionary ]
+
+- type: entity
+  parent: PirateBitrunningSpawnBase
+  id: PirateBitrunningSpawnDeer
+  name: virtual reindeer spawner
+  components:
+  - type: RandomSpawner
+    prototypes:
+    - PirateBitrunningReindeerBuck
+    - PirateBitrunningReindeerDoe
+
+- type: entity
+  parent: PirateBitrunningSpawnBase
+  id: PirateBitrunningSpawnHivebots
+  name: virtual hivebot spawner
+  components:
+  - type: RandomSpawner
+    # Ranged hivebots occur in both the regular and strong segments.
+    prototypes:
+    - MobHivebot
+    - MobHivebotRanged
+    - MobHivebotStrong
+    - MobHivebotRanged
+
+- type: entity
+  parent: PirateBitrunningSpawnBase
+  id: PirateBitrunningSpawnXenos
+  name: virtual xenomorph spawner
+  components:
+  - type: RandomSpawner
+    prototypes:
+    - MobXenomorphDroneDungeon
+    - MobXenomorphSentinelDungeon
+    - MobXenomorphHunterDungeon
+
+# NPCs cannot operate toggleable equipment before entering combat.
+- type: entity
+  parent: Stunbaton
+  id: PirateBitrunningAbductorBaton
+  suffix: Bitrunning
+  components:
+  - type: ItemToggle
+    activated: true
+
+- type: startingGear
+  parent: PirateBitrunningAbductorAgentUniform
+  id: PirateBitrunningAbductorBatonGear
+  inhand:
+  - PirateBitrunningAbductorBaton
+
+- type: startingGear
+  parent: PirateBitrunningSyndicateUniform
+  id: PirateBitrunningSyndicatePistolGear
+  equipment:
+    pocket1: MagazinePistol
+  inhand:
+  - WeaponPistolViper
+
+- type: startingGear
+  parent: PirateBitrunningSyndicateUniform
+  id: PirateBitrunningSyndicateKnifeGear
+  inhand:
+  - CombatKnife
+
+- type: startingGear
+  parent: PirateBitrunningSoldierUniform
+  id: PirateBitrunningSoldierSmgGear
+  inhand:
+  - WeaponSubMachineGunDrozd
+  storage:
+    back:
+    - MagazinePistolSubMachineGun
+    - MagazinePistolSubMachineGun
+    - Gauze
+
+- type: startingGear
+  parent: PirateBitrunningSoldierUniform
+  id: PirateBitrunningSoldierShotgunGear
+  inhand:
+  - WeaponShotgunSawn
+  - RiotBulletShield
+
+- type: entity
+  parent: EnergySword
+  id: PirateBitrunningSoldierSword
+  suffix: Bitrunning
+  components:
+  - type: ItemToggle
+    activated: true
+  - type: Reflect
+    reflectProb: 0
+
+- type: entity
+  parent: EnergyShield
+  id: PirateBitrunningSoldierShield
+  suffix: Bitrunning
+  components:
+  - type: ItemToggle
+    activated: true
+  - type: Reflect
+    reflectProb: 0.2
+
+- type: startingGear
+  parent: PirateBitrunningSoldierUniform
+  id: PirateBitrunningSoldierSwordGear
+  inhand:
+  - PirateBitrunningSoldierSword
+  - PirateBitrunningSoldierShield
+
+# These rebels belong to the simulation. They have no station antagonist role or ID.
+- type: entity
+  parent: MobSyndicateFootsoldier
+  id: PirateBitrunningRevolutionary
+  name: virtual revolutionary
+  description: They stand for a cause.
+  components:
+  - type: Loadout
+    prototypes:
+    - PirateBitrunningRevolutionaryToolboxGear
+    - PirateBitrunningRevolutionarySpearGear
+    - PirateBitrunningRevolutionaryAxeGear
+    - PirateBitrunningRevolutionaryBatGear
+    - PirateBitrunningRevolutionaryBatonGear
+
+- type: startingGear
+  id: PirateBitrunningRevolutionaryUniform
+  abstract: true
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorGrey
+    head: ClothingHeadHatUshanka
+    mask: ClothingMaskGas
+    gloves: ClothingHandsGlovesColorBlack
+    shoes: ClothingShoesBootsJack
+
+- type: startingGear
+  parent: PirateBitrunningRevolutionaryUniform
+  id: PirateBitrunningRevolutionaryToolboxGear
+  inhand:
+  - ToolboxMechanical
+
+- type: startingGear
+  parent: PirateBitrunningRevolutionaryUniform
+  id: PirateBitrunningRevolutionarySpearGear
+  inhand:
+  - Spear
+
+- type: startingGear
+  parent: PirateBitrunningRevolutionaryUniform
+  id: PirateBitrunningRevolutionaryAxeGear
+  inhand:
+  - FireAxe
+
+- type: startingGear
+  parent: PirateBitrunningRevolutionaryUniform
+  id: PirateBitrunningRevolutionaryBatGear
+  inhand:
+  - BaseBallBat
+
+- type: startingGear
+  parent: PirateBitrunningRevolutionaryUniform
+  id: PirateBitrunningRevolutionaryBatonGear
+  inhand:
+  - PoliceBaton

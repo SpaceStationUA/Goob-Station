@@ -53,12 +53,17 @@
     - MedkitFilled
 
 - type: startingGear
-  id: PirateBitrunningAbductorAgentGear
+  id: PirateBitrunningAbductorAgentUniform
+  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitAbductor
     head: ClothingHeadHelmetAbductor
     outerClothing: ClothingOuterArmorAbductor
     shoes: ClothingShoesBootsJack
+
+- type: startingGear
+  parent: PirateBitrunningAbductorAgentUniform
+  id: PirateBitrunningAbductorAgentGear
   inhand:
   - WeaponLaserGun
 
@@ -68,20 +73,27 @@
   name: virtual abductor
   components:
   - type: Loadout
-    prototypes: [ PirateBitrunningAbductorAgentGear ]
+    prototypes:
+    - PirateBitrunningAbductorAgentGear
+    - PirateBitrunningAbductorBatonGear
 
 - type: startingGear
-  id: PirateBitrunningPirateGear
+  id: PirateBitrunningPirateUniform
+  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitPirate
     head: ClothingHeadHatPirate
     outerClothing: ClothingOuterCoatPirate
     shoes: ClothingShoesBootsLaceup
+
+- type: startingGear
+  parent: PirateBitrunningPirateUniform
+  id: PirateBitrunningPirateGear
   inhand:
   - Cutlass
 
 - type: startingGear
-  parent: PirateBitrunningPirateGear
+  parent: PirateBitrunningPirateUniform
   id: PirateBitrunningBuccaneerGear
   inhand:
   - WeaponPistolFlintlock
@@ -113,13 +125,19 @@
 
 # The ruin soldiers' normal PDA grants real Syndicate access. Simulated guards do not need it.
 - type: startingGear
-  id: PirateBitrunningSyndicateGear
+  id: PirateBitrunningSyndicateUniform
+  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitOperative
     head: ClothingHeadHelmetSwatSyndicate
     outerClothing: ClothingOuterArmorBasic
     mask: ClothingMaskGasSyndicate
     shoes: ClothingShoesBootsCombat
+
+- type: startingGear
+  parent: PirateBitrunningSyndicateUniform
+  id: PirateBitrunningSyndicateGear
+  equipment:
     pocket1: MagazinePistolSubMachineGun
   inhand:
   - WeaponSubMachineGunC20r
@@ -130,12 +148,16 @@
   name: virtual Cybersun operative
   components:
   - type: Loadout
-    prototypes: [ PirateBitrunningSyndicateGear ]
+    prototypes:
+    - PirateBitrunningSyndicatePistolGear
+    - PirateBitrunningSyndicateKnifeGear
 
 - type: entity
   parent: PirateBitrunningSyndicate
   id: PirateBitrunningSyndicateGhost
   components:
+  - type: Loadout
+    prototypes: [ PirateBitrunningSyndicateGear ]
   - type: PirateBitrunningThreatOffer
   - type: GhostRole
     name: pirate-bitrunning-ghost-syndicate
@@ -198,7 +220,8 @@
     rules: pirate-bitrunning-ghost-scenario-rules
 
 - type: startingGear
-  id: PirateBitrunningSoldierGear
+  id: PirateBitrunningSoldierUniform
+  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitMilitaryTurtleneckMercenary
     head: ClothingHeadHelmetMerc
@@ -208,6 +231,10 @@
     mask: ClothingMaskNeckGaiterOlive
     belt: ClothingBeltMilitaryWebbing
     back: ClothingBackpack
+
+- type: startingGear
+  parent: PirateBitrunningSoldierUniform
+  id: PirateBitrunningSoldierGear
   inhand:
   - WeaponRifleAk
   storage:
@@ -222,12 +249,17 @@
   name: virtual Coalition operative
   components:
   - type: Loadout
-    prototypes: [ PirateBitrunningSoldierGear ]
+    prototypes:
+    - PirateBitrunningSoldierSmgGear
+    - PirateBitrunningSoldierShotgunGear
+    - PirateBitrunningSoldierSwordGear
 
 - type: entity
   parent: PirateBitrunningSoldier
   id: PirateBitrunningSoldierGhost
   components:
+  - type: Loadout
+    prototypes: [ PirateBitrunningSoldierGear ]
   - type: PirateBitrunningThreatOffer
   - type: GhostRole
     name: pirate-bitrunning-ghost-soldier

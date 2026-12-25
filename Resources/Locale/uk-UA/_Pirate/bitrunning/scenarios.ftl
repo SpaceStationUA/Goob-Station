@@ -80,3 +80,16 @@ ent-PirateBitrunningSentinelCrate = комплект вартового
     .desc = Бойовий МОД-костюм, кулемет L6, бургери й окуляри нічного бачення.
 ent-PirateBitrunningTrooperCrate = комплект штурмовика
     .desc = Бойовий МОД-костюм, гвинтівка «Лектер», запасні магазини й окуляри нічного бачення.
+
+ent-PirateBitrunningSpawnAbductors = точка появи віртуальних викрадачів
+ent-PirateBitrunningSpawnSoldiers = точка появи віртуальних бійців Коаліції
+ent-PirateBitrunningSpawnSyndicate = точка появи віртуальних оперативників «Кіберсан»
+ent-PirateBitrunningSpawnRevolutionaries = точка появи віртуальних революціонерів
+ent-PirateBitrunningSpawnDeer = точка появи віртуальних північних оленів
+ent-PirateBitrunningSpawnHivebots = точка появи віртуальних хайвботів
+ent-PirateBitrunningSpawnXenos = точка появи віртуальних ксеноморфів
+ent-PirateBitrunningAbductorBaton = електрошоковий кийок викрадача
+ent-PirateBitrunningSoldierSword = енергетичний меч бійця Коаліції
+ent-PirateBitrunningSoldierShield = енергетичний щит бійця Коаліції
+ent-PirateBitrunningRevolutionary = віртуальний революціонер
+    .desc = Бореться за ідею. Цікаво, за яку саме?
