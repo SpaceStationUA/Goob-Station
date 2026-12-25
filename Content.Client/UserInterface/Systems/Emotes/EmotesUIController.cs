@@ -30,17 +30,16 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
     private static readonly Dictionary<EmoteCategory, (string Tooltip, SpriteSpecifier Sprite)> EmoteGroupingInfo =
         new()
         {
-            [EmoteCategory.General] = ("emote-menu-category-general",
-                new SpriteSpecifier.Rsi(new ResPath("/Textures/Clothing/Head/Soft/mimesoft.rsi"), "icon")),
-            [EmoteCategory.Hands] = ("emote-menu-category-hands",
-                new SpriteSpecifier.Rsi(new ResPath("/Textures/Clothing/Hands/Gloves/latex.rsi"), "icon")),
-            [EmoteCategory.Vocal] = ("emote-menu-category-vocal",
-                new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/Emotes/vocal.png"))),
+            [EmoteCategory.General] = ("emote-menu-category-general", GeneralCategoryIcon), // Goob
+            [EmoteCategory.Hands] = ("emote-menu-category-hands", HandsCategoryIcon), // Goob
+            [EmoteCategory.Vocal] = ("emote-menu-category-vocal", VocalCategoryIcon), // Goob
 
             [EmoteCategory.Targeted] = ("pirate-emote-menu-targeted", // Pirate
                 new SpriteSpecifier.Rsi(new ResPath("/Textures/Interface/Misc/pointing.rsi"), "pointing")),
             [EmoteCategory.Farts] = ("emote-menu-category-farts",
                 new SpriteSpecifier.Texture(new ResPath("/Textures/_Goobstation/Interface/Emotes/fart.png"))), // Goobstation (obviously)
+            [EmoteCategory.Face] = ("emote-menu-category-face", FaceCategoryIcon), // Goob
+            [EmoteCategory.Body] = ("emote-menu-category-body", BodyCategoryIcon), // Goob
     };
 
     public void OnStateEntered(GameplayState state)
@@ -66,6 +65,7 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
 
             _menu = new SimpleRadialMenu();
             _menu.SetButtons(models);
+            SetupInteractions(centered); // Goob
 
             _menu.Open();
 
@@ -136,6 +136,7 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
         if (_menu == null)
             return;
 
+        ClearInteractions(); // Goob
         _menu.Dispose();
         _menu = null;
     }

@@ -10,7 +10,7 @@
   - type: Microwave
     capacity: 10
     iceCreamMaker: true
-    baseHeatMultiplier: 0
+    deltaHeat: 0
     objectHeatMultiplier: 0
     currentCookTimerTime: 5
     foodDoneSound: "/Audio/Machines/vending_jingle.ogg"
@@ -91,6 +91,9 @@
     deleteAfterExplosion: false
   - type: ApcPowerReceiver
     powerLoad: 5
+  - type: PowerState
+    idlePowerDraw: 5
+    workingPowerDraw: 300
   - type: GuideHelp
     guides:
     - Chef

@@ -16,11 +16,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <GuideEntityEmbed Entity="ClothingMaskBreathMedical" Caption="будь-який дихальний апарат"/>
 </Box>
 
-Вам також потрібно носити захисне спорядження, таке як маска та рукавички, щоб запобігти шкоді пацієнту через зараження.
+Брудні руки, інструменти й приміщення підвищують ризик інфікування пацієнта. Надягніть нову маску й рукавички, користуйтеся стерильними інструментами, а перед першою операцією прочитайте розділ [textlink="Інфекційний контроль" link="InfectionControl"].
 
 <Box>
-<GuideEntityEmbed Entity="ClothingMaskSterile" Caption="будь-яка маска"/>
-<GuideEntityEmbed Entity="ClothingHandsGlovesNitrile" Caption="будь-які рукавички"/>
+<GuideEntityEmbed Entity="ClothingMaskSterile" Caption="стерильна маска"/>
+<GuideEntityEmbed Entity="ClothingHandsGlovesLatex" Caption="латексні рукавички"/>
 </Box>
 
 ## Початок роботи

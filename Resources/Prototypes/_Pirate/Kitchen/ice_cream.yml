@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: MIT
 # From ss14Starlight/space-station-14@fbb8161b3867981787c2844865420ba0e5bfb321 (_Starlight).
 
-- type: Tag
-  id: IceCream
-
 - type: entity
   parent: Jug
   suffix: Ice cream

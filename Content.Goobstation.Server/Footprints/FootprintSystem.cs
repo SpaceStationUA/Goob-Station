@@ -3,14 +3,14 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Goobstation.Common.Footprints;
-using Content.Shared._Pirate.Fluids; // Pirate: stains
 using Content.Server._Pirate.Cleanup; // Pirate
+using Content.Goobstation.Server.Stains;
+using Content.Goobstation.Shared.Stains;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids;
 using Content.Shared.Fluids.Components;
-using Content.Shared.Inventory; // Pirate: stains
 using Content.Shared.Standing;
 using Robust.Server.GameObjects;
 using Robust.Shared.Map;
@@ -34,6 +34,7 @@ public sealed partial class FootprintSystem : EntitySystem
     [Dependency] private GravitySystem _gravity = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private IConfigurationManager _configuration = default!;
+    [Dependency] private StainSystem _stains = default!;
 
     private EntityQuery<NoFootprintsComponent> _noFootprintsQuery = default!;
 
@@ -145,7 +146,6 @@ public sealed partial class FootprintSystem : EntitySystem
         var addBack = puddleSolSol.SplitSolutionWithOnly(puddleSolSol.Volume, nonStickProtos.ToArray());
 
         _solution.TryTransferSolution(puddleSolution.Value, solution.Value.Comp.Solution, GetFootprintVolume(entity, solution.Value));
-        RaiseLocalEvent(entity.Owner, new SpilledOnEvent(puddle.Value.Owner, puddleSolSol.Clone(), SlotFlags.FEET)); // Pirate: stains
 
         // only make footprints if a puddle contains enough of a reagent that can form footprints
         if (puddleSolSol.Volume < _minimumPuddleSize)
@@ -156,6 +156,7 @@ public sealed partial class FootprintSystem : EntitySystem
         }
 
         _solution.TryTransferSolution(solution.Value, puddleSolSol, FixedPoint2.Max(0, (standing ? entity.Comp.MaxFootVolume : entity.Comp.MaxBodyVolume) - solution.Value.Comp.Solution.Volume));
+        _stains.StainMob(entity, solution.Value.Comp.Solution, standing ? 0.4f : 1f, standing ? StainRegion.Feet : StainRegion.Body);
 
         // add back whatever we temporarily took out
         puddleSolSol.AddSolution(addBack, _prototype);

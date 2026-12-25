@@ -4,6 +4,7 @@ using Content.Shared.Cargo;
 using Content.Client.Cargo.UI;
 using Content.Shared._Pirate.Cargo; // Pirate
 using Content.Shared._Pirate.Traitor; // Pirate
+using Content.Goobstation.Shared.Economy; // Goob
 using Content.Shared.Cargo.BUI;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Events;
@@ -118,6 +119,13 @@ namespace Content.Client.Cargo.BUI
                 }
             };
 
+            _orderMenu.PrepayButton.Visible = !EntMan.HasComponent<PersonalOrderConsoleComponent>(Owner); // Goob
+            _orderMenu.PrepayButton.OnPressed += _ => // Goob
+            {
+                if (AddOrder(true))
+                    _orderMenu.Close();
+            };
+
             _menu.OnAccountAction += (account, amount) =>
             {
                 SendMessage(new CargoConsoleWithdrawFundsMessage(account, amount));
@@ -176,6 +184,12 @@ namespace Content.Client.Cargo.BUI
             _menu?.UpdateRansoms(cState.Ransoms, BankBalance); // Pirate
         }
 
+        protected override void ReceiveMessage(BoundUserInterfaceMessage message) // Goob
+        {
+            if (message is PersonalOrderBalanceMessage balance)
+                _menu?.GoobSetPersonalBalance(balance);
+        }
+
         protected override void Dispose(bool disposing)
         {
             base.Dispose(disposing);
@@ -187,7 +201,7 @@ namespace Content.Client.Cargo.BUI
             _orderMenu?.Dispose();
         }
 
-        private bool AddOrder()
+        private bool AddOrder(bool goobPrepay = false) // Goob
         {
             var orderAmt = _orderMenu?.Amount.Value ?? 0;
             if (orderAmt < 1 || orderAmt > OrderCapacity)
@@ -199,7 +213,7 @@ namespace Content.Client.Cargo.BUI
                 _orderMenu?.Requester.Text ?? "",
                 _orderMenu?.Reason.Text ?? "",
                 _product?.ID ?? "",
-                orderAmt));
+                orderAmt) { GoobPrepay = goobPrepay }); // Goob
 
             return true;
         }

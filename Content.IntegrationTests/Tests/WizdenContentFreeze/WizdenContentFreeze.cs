@@ -1,4 +1,3 @@
-using System.Linq; // Pirate
 using Content.Shared.Kitchen;
 
 namespace Content.IntegrationTests.Tests.WizdenContentFreeze;
@@ -24,9 +23,8 @@ public sealed class WizdenContentFreeze
 
         var protoMan = server.ProtoMan;
 
-        // Pirate: freezer recipes are excluded from microwave cooking.
-        var recipesCount = protoMan.EnumeratePrototypes<FoodRecipePrototype>().Count(r => r.Group != "IceCream");
-        var recipesLimit = 234; // Pirate: haggis and black pudding.
+        var recipesCount = protoMan.Count<MicrowaveMealRecipePrototype>();
+        var recipesLimit = 119; // Pirate: ten freezer recipes, haggis, black pudding and a single nugget.
 
         if (recipesCount > recipesLimit)
         {

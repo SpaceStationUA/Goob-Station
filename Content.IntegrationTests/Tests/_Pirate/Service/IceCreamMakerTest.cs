@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
-using Content.Server.Kitchen.Components;
-using Content.Server.Kitchen.EntitySystems;
+using Content.Shared.Kitchen.Components;
+using Content.Shared.Kitchen.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Kitchen;
@@ -47,17 +47,18 @@ public sealed class IceCreamMakerTest
                 Assert.That(containers.Insert(item, device.Storage), Is.True);
 
             power.Powered = false;
-            cooking.Wzhzhzh(maker, device, null);
+            cooking.StartCooking((maker, device), null);
             Assert.That(em.HasComponent<ActiveMicrowaveComponent>(maker), Is.False);
             power.Powered = true;
-            cooking.Wzhzhzh(maker, device, null);
+            cooking.StartCooking((maker, device), null);
             var active = em.GetComponent<ActiveMicrowaveComponent>(maker);
-            Assert.That(active.PortionedRecipe.Item1?.ID, Is.EqualTo("RecipeBananaSplitIceCream"));
-            Assert.That(active.CookTimeRemaining, Is.EqualTo(5f));
+            Assert.That(active.PortionedRecipe?.Recipe.Id, Is.EqualTo("RecipeBananaSplitIceCream"));
+            Assert.That(active.TotalTime, Is.EqualTo(5f));
             Assert.That(power.Load, Is.EqualTo(300f));
-            cooking.Update(4);
+            cooking.Update(0);
             Assert.That(em.Deleted(glass), Is.False);
-            cooking.Update(1);
+            active.CookTimeEnd = TimeSpan.MinValue;
+            cooking.Update(0);
             Assert.That(em.Deleted(glass) && em.Deleted(banana) && em.Deleted(berries), Is.True);
             Assert.That(solutions.GetTotalPrototypeQuantity(ice, "IceCream").Float(), Is.EqualTo(230f));
             Assert.That(solutions.GetTotalPrototypeQuantity(cocoa, "CocoaPowder").Float(), Is.EqualTo(235f));
@@ -75,17 +76,15 @@ public sealed class IceCreamMakerTest
         var em = server.EntMan;
         await server.WaitAssertion(() =>
         {
-            var microwave = em.GetComponent<MicrowaveComponent>(em.SpawnEntity("KitchenMicrowave", map.GridCoords));
-            var freezer = em.GetComponent<MicrowaveComponent>(em.SpawnEntity("IceCreamMaker", map.GridCoords));
-            var cook = server.ProtoMan.Index<FoodRecipePrototype>("RecipeBun");
-            var dessert = server.ProtoMan.Index<FoodRecipePrototype>("RecipePistachioIceCream");
-            microwave.CurrentCookTimerTime = freezer.CurrentCookTimerTime = 10;
-            int Buns(MicrowaveComponent device) =>
-                MicrowaveSystem.CanSatisfyRecipe(device, cook, new() { ["FoodDoughSlice"] = 1 }, new()).Item2;
-            int Scoops(MicrowaveComponent device, int quantity) =>
-                MicrowaveSystem.CanSatisfyRecipe(device, dessert,
-                    new() { ["DrinkGlass"] = 3, ["FoodSnackPistachios"] = 3 },
-                    new() { ["IceCream"] = quantity }).Item2;
+            var microwave = em.SpawnEntity("KitchenMicrowave", map.GridCoords);
+            var freezer = em.SpawnEntity("IceCreamMaker", map.GridCoords);
+            var cooking = server.System<MicrowaveSystem>();
+            uint Buns(EntityUid device) =>
+                cooking.GetRecipe(device, new CookingIngredients(new() { ["FoodDoughCottonSlice"] = 1 }, new(), new()), 10)?.Count ?? 0;
+            uint Scoops(EntityUid device, int quantity) =>
+                cooking.GetRecipe(device, new CookingIngredients(
+                    new() { ["DrinkGlass"] = 3, ["FoodSnackPistachios"] = 3 }, new(),
+                    new() { ["IceCream"] = quantity }), 10)?.Count ?? 0;
             Assert.That(Buns(freezer), Is.Zero);
             Assert.That(Buns(microwave), Is.EqualTo(1));
             Assert.That(Scoops(microwave, 60), Is.Zero);

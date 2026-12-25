@@ -37,10 +37,6 @@
         reagents:
         - ReagentId: Fiber
           Quantity: 30
-      #region Pirate: stains
-      stain:
-        maxVol: 10
-      #endregion Pirate: stains
   - type: Tag
     tags:
     - ClothMade
@@ -75,10 +71,6 @@
         reagents:
         - ReagentId: Fiber
           Quantity: 30
-      #region Pirate: stains
-      stain:
-        maxVol: 10
-      #endregion Pirate: stains
 
 - type: entity
   parent: ClothingOuterWinterCoatToggleable
@@ -638,10 +630,6 @@
         reagents:
         - ReagentId: Fiber
           Quantity: 20
-      #region Pirate: stains
-      stain:
-        maxVol: 10
-      #endregion Pirate: stains
   - type: ToggleableClothing # Goobstation - Modsuits change
     clothingPrototypes:
       head: ClothingHeadHatHoodWinterWeb

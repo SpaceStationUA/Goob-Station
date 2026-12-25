@@ -9,7 +9,7 @@
     <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" SeparationOverride="4">
         <controls:StripeBack SetHeight="44">
             <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="8 0">
-                <Label Text="{Loc 'bank-program-ui-title'}"
+                <Label Text="{Loc 'nano-bank-program-name'}"
                        StyleClasses="LabelHeading"
                        HorizontalExpand="True"
                        VerticalAlignment="Center" />
@@ -44,6 +44,8 @@
             <BoxContainer Name="LinkedAccount" Orientation="Vertical" Visible="False">
                 <RichTextLabel Name="LinkedAccountNameLabel" />
                 <RichTextLabel Name="LinkedAccountBalanceLabel" />
+                <Label Name="PaycheckLabel" StyleClasses="LabelSubText" Visible="False" />
+                <Label Name="PaydayLabel" StyleClasses="LabelSubText" Visible="False" />
             </BoxContainer>
             <RichTextLabel Name="NoLinkedAccountLabel" Visible="False" />
             <RichTextLabel Name="AccountLinkResultLabel" Visible="False" />

@@ -28,21 +28,6 @@
     altLayer: maskalt
     changeToAltMessage: alt-clothing-component-mask-alt
     changeToDefaultMessage: alt-clothing-component-mask-default
-  #region Pirate: stains
-  - type: SolutionContainerManager
-    solutions:
-      stain:
-        maxVol: 10
-  - type: Appearance
-  - type: Stainable
-    clothingVisuals:
-      mask:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: maskblood
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: maskbloodicon
-  #endregion Pirate: stains
   #region Pirate: wetness
   - type: Wettable
   #endregion Pirate: wetness
@@ -113,10 +98,6 @@
         reagents:
         - ReagentId: Fiber
           Quantity: 10
-      #region Pirate: stains
-      stain:
-        maxVol: 10
-      #endregion Pirate: stains
   - type: Tag
     tags:
     - ClothMade

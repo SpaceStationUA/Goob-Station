@@ -97,6 +97,7 @@ public sealed partial class BankCardSystem : EntitySystem
     {
         var paidAccounts = new HashSet<int>();
         foreach (var account in _accounts.Where(account =>
+                     account.PayrollStation == null && // Station payroll covers ordinary crew.
                      !account.NoSalary &&
                      account.Mind != null &&
                      TryComp(GetEntity(account.Mind.Value), out MindComponent? mindComp) &&
@@ -301,6 +302,23 @@ public sealed partial class BankCardSystem : EntitySystem
         return account;
     }
 
+    // Both the payroll console and PIN recovery must invalidate the previous card.
+    public void LinkCard(BankAccount account, EntityUid card)
+    {
+        UnlinkCard(account);
+        EnsureComp<BankCardComponent>(card).AccountId = account.AccountId;
+        account.Card = card;
+        RaiseAccountLinked(account.AccountId);
+    }
+
+    public void UnlinkCard(BankAccount account)
+    {
+        if (account.Card is { } card && TryComp<BankCardComponent>(card, out var bank) && bank.AccountId == account.AccountId)
+            bank.AccountId = null;
+
+        account.Card = null;
+    }
+
     public bool AccountExist(int accountId)
     {
         return _accounts.Any(x => x.AccountId == accountId);
@@ -345,9 +363,13 @@ public sealed partial class BankCardSystem : EntitySystem
 
         account.Balance = (int) newBalance;
         RecordTransaction(account, amount, type, details);
+        if (account.PayrollStation != null)
+            RaiseLocalEvent(new PayrollBalanceChangedEvent(account));
         if (account.CartridgeUid != null)
             _bankCartridge.UpdateUiState(GetEntity(account.CartridgeUid.Value));
 
         return true;
     }
 }
+
+public readonly record struct PayrollBalanceChangedEvent(BankAccount Account);

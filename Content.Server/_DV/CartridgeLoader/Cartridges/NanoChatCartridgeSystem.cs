@@ -197,6 +197,13 @@ public sealed partial class NanoChatCartridgeSystem : EntitySystem
                 HandleSelectGalleryPhoto(card, msg);
                 break;
             #endregion
+            case NanoChatUiMessageType.GoobSendMoney: // Goob
+                GoobHandleSendMoney(ent, card, msg);
+                break;
+            case NanoChatUiMessageType.GoobAcceptMoney: // Goob
+            case NanoChatUiMessageType.GoobDeclineMoney:
+                GoobHandleResolveMoney(card, msg);
+                break;
         }
 
         UpdateUI(ent, GetEntity(args.LoaderUid));

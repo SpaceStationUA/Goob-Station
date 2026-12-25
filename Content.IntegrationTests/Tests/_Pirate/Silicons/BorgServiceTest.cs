@@ -6,7 +6,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Pirate.Server.Botany.Components;
 using Content.Pirate.Server.Silicons.Borgs;
 using Content.Server._Pirate.Banking;
-using Content.Server.Kitchen.Components;
+using Content.Shared.Kitchen.Components;
 using Content.Server.Power.Components;
 using Content.Server.Silicons.Borgs;
 using Content.Shared._Pirate.Banking;

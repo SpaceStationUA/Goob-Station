@@ -158,7 +158,7 @@
     - id: CommandMegaphone # goob - loudspeakers
     - id: PrinterDocFlatpack  # Pirate document printer
     - id: Eftpos #Pirate banking
-    - id: WalletCartridge #Pirate banking
+    - id: BankCartridge #Pirate banking
     - id: PhotoAlbumDepartmentService
     - id: ShredderFlatpack # Goob
 
@@ -283,7 +283,6 @@
     - id: ClothingBeltMilitaryWebbingCMOFilled
     - id: DefibrillatorBeltCMO # Pirate
     - id: ClothingBackpackDuffelSurgeryFilled
-    - id: MaterialSiloFlatpack
     # Shitmed
     - id: MedicalBiofabricatorFlatpack
     # Virology
@@ -346,7 +345,6 @@
     - id: HandTeleporter
     - id: ComputerCargoRequestScienceFlatpack # Goobstation
     - id: RubberStampRd
-    - id: MaterialSiloFlatpack # Goob
     # - id: EncryptionKeyBinary # goobstation - readd the cool binary channel access. fuck you. # Goobstation - WYCI + malf ai major
     - id: AnomalyLocator # GoobStation - adding anomaly locator to the RD locker to reduce the amount of anoms that crit
     - id: CigarCase

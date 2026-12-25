@@ -11,6 +11,19 @@
   abstract: true
   components:
     - type: StationBankAccount
+      # Goobstation start - crew economy
+      accounts:
+        Cargo: 10000
+        # Pirate departmental consoles and station goals still use individual budgets.
+        Engineering: 1000
+        Medical: 1000
+        Science: 1000
+        Security: 1000
+        Service: 1000
+      revenueDistribution:
+        Cargo: 1.0
+      increasePerSecond: 8
+      # Goobstation end
     - type: StationGoals # Pirate
       departmentAccounts:
         Service: Service
