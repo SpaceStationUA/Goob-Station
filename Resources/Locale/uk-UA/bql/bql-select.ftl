@@ -8,4 +8,4 @@ ui-bql-results-vv = В.В
 ui-bql-results-tp = ТП
 ui-bql-results-vv-tooltip = Перегляд змінних сутності
 ui-bql-results-tp-tooltip = Телепортуйтеся до сутності
-ui-bql-results-status = { $count } одиниць
+ui-bql-results-status = Сутностей: { $count }

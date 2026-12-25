@@ -1,4 +1,4 @@
-disease-swab-unclean = Цей тампон виглядає брудним.
+disease-swab-unclean = Цей тампон має брудний вигляд.
 disease-swab-cant-swab = Ви не можете взяти мазок у {$target}.
 disease-swab-swabbed = Ви берете пробу з {$target}.
 disease-swab-swabbed-by = {$user} бере у вас мазок.

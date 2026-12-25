@@ -5,6 +5,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Command-adjacent
-holopad-command-ntr = Командування - Представник НТ
-holopad-command-bso = Командування - Офіцер Блакитного Щита
+holopad-command-ntr = Командування — представник NT
+holopad-command-bso = Командування — офіцер Блакитного Щита
 holopad-centcomm = ЦентКом

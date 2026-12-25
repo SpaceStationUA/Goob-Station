@@ -1,2 +1,2 @@
 slur-accent-confused = ...гаааааааааа...
-slur-accent-burp = *ГИКАЄ*
+slur-accent-burp = *ВІДРИГУЄ*

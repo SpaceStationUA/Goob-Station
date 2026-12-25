@@ -33,11 +33,11 @@ loadout-group-survival-clown = Набір для виживання клоуна
 loadout-group-survival-medical = Медичний набір для виживання
 loadout-group-survival-security = Набір для виживання служби безпеки
 loadout-group-survival-syndicate = Github змушує мене писати текст, який гравець буквально двічі не зможе побачити, допоможіть
-loadout-group-breath-tool = Інструменти для дихання, залежні від виду
-loadout-group-tank-harness = Специфічне для виду спорядження для виживання
-loadout-group-EVA-tank = Специфічний для виду газовий балон
-loadout-group-vox-tank = Специфічний для воксів газовий балон
-loadout-group-pocket-tank-double = Специфічний для виду подвійний аварійний балон у кишені
+loadout-group-breath-tool = Дихальне спорядження для виду
+loadout-group-tank-harness = Спорядження для виживання відповідно до виду
+loadout-group-EVA-tank = Газовий балон відповідно до виду
+loadout-group-vox-tank = Газовий балон для воксів
+loadout-group-pocket-tank-double = Кишеньковий подвійний аварійний балон відповідно до виду
 loadout-group-survival-mime = Набір для виживання міма
 
 # Командний склад
@@ -156,7 +156,7 @@ loadout-group-head-of-security-outerclothing = Верхній одяг голо�
 loadout-group-warden-head = Головний убір наглядача
 loadout-group-warden-jumpsuit = Комбінезон наглядача
 loadout-group-warden-outerclothing = Верхній одяг наглядача
-loadout-group-security-officer-head = Головний убір Офіцера СБ
+loadout-group-security-officer-head = Головний убір офіцера СБ
 loadout-group-security-head = Головний убір офіцера СБ
 loadout-group-security-jumpsuit = Комбінезон офіцера СБ
 loadout-group-security-backpack = Рюкзак офіцера СБ
@@ -169,7 +169,7 @@ loadout-group-detective-neck = Шийна прикраса детектива
 loadout-group-detective-jumpsuit = Комбінезон детектива
 loadout-group-detective-outerclothing = Верхній одяг детектива
 loadout-group-security-cadet-jumpsuit = Комбінезон кадета служби безпеки
-loadout-group-cadet-outerclothing = Верхній одяг кадетів
+loadout-group-cadet-outerclothing = Верхній одяг кадета
 loadout-group-security-star = Зірка безпеки
 
 # Медицина

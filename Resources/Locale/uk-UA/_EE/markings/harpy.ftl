@@ -1,6 +1,6 @@
-marking-HarpyAsymagicalZetawing = Асимагічні Крила
-marking-HarpyDragobatZetawing = Крила Драгокажана
-marking-HarpyLimeZetawing = Лаймові Зетакрила
-marking-HarpyMacawZetawing = Крила Ари
-marking-HarpyMonocolorParrotZetawing = Крила Папуги (Одноколірні)
+marking-HarpyAsymagicalZetawing = Асимагічні крила
+marking-HarpyDragobatZetawing = Крила драгокажана
+marking-HarpyLimeZetawing = Лаймові зетакрила
+marking-HarpyMacawZetawing = Крила ари
+marking-HarpyMonocolorParrotZetawing = Крила папуги (одноколірні)
 marking-HarpyMonocolorParrotZetawing-monocolor_parrot_zetawing = Крила

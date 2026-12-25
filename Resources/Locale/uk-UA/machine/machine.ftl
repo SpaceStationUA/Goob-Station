@@ -8,7 +8,7 @@ machine-upgrade-decreased-by-amount = [color=yellow]{CAPITALIZE($upgraded)}[/col
 machine-upgrade-not-upgraded = [color=yellow]{CAPITALIZE($upgraded)}[/color] не покращено.
 machine-part-name-capacitor = Конденсатор
 machine-part-name-manipulator = Маніпулятор
-machine-part-name-matter-bin = Кошик для сміття
+machine-part-name-matter-bin = Контейнер матерії
 machine-part-name-power-cell = Елемент живлення
 upgrade-power-draw = споживана потужність
 upgrade-max-charge = максимальний заряд

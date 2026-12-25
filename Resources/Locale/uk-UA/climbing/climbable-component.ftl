@@ -2,7 +2,7 @@
 ### UI
 
 # Verb name for climbing
-comp-climbable-verb-climb = Забратися
+comp-climbable-verb-climb = Залізти
 
 ### Повідомлення про взаємодію
 

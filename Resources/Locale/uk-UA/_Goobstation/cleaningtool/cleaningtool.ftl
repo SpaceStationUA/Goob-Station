@@ -1,1 +1,1 @@
-cleaning-tool-scrubbing-start = {$user} починає відтирати підлогу
+cleaning-tool-scrubbing-start = {$user} починає відтирати підлогу.

@@ -80,7 +80,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
         <!-- Admin Panel -->
         <BoxContainer Name="Admin" Visible="True" Orientation="Vertical">
-            <Label Text="Admin:" StyleClasses="LabelHeading" />
+            <Label Text="{Loc 'pirate-currency-admin-label'}" StyleClasses="LabelHeading" />
             <Label Text="{Loc gs-balanceui-admin-add-label}" />
             <BoxContainer HorizontalAlignment="Center">
                 <LineEdit Name="AdminAddPlayer" PlaceHolder="{Loc gs-balanceui-admin-add-player}" MinWidth="220" />

@@ -1,4 +1,4 @@
-reagent-physical-desc-maddening = божевільний
+reagent-physical-desc-maddening = той, що зводить з розуму
 reagent-physical-desc-dark = темний
 reagent-physical-desc-menacing = грізний
 reagent-physical-desc-synthetic = синтетичний

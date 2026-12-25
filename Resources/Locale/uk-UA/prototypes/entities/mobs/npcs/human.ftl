@@ -6,6 +6,6 @@ ent-MobSalvager = утилізатор
 ent-MobSpirate = п'яний пірат
     .desc = Ярр!
 ent-MobSyndicateFootsoldier = синдикатський піхотинець
-ent-MobSyndicateFootsoldierPilot = пілот шатла синдикату
+ent-MobSyndicateFootsoldierPilot = пілот шатла Синдикату
 ent-SalvageHumanCorpse = невпізнане тіло
     .desc = Думаю, вони мертві.

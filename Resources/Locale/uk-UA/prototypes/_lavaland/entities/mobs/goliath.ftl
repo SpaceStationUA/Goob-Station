@@ -1,2 +1,2 @@
-ent-MobLavalandGoliathAncient = древній голіаф
+ent-MobLavalandGoliathAncient = стародавній голіаф
     .desc = { ent-MobGoliath.desc }

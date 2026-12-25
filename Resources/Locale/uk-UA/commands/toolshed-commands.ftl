@@ -1,1 +1,1 @@
-command-description-stationevent-lsprobtime = Виводить ймовірність настання різних подій на станції на основі заданої довжини раунду.
+command-description-stationevent-lsprobtime = Виводить імовірності різних станційних подій за заданої тривалості раунду.

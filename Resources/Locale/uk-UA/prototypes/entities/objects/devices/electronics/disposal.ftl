@@ -1,2 +1,2 @@
-ent-MailingUnitElectronics = електроніка поштового блоку
+ent-MailingUnitElectronics = електроніка поштового блока
     .desc = Електронна плата, що використовується в поштових блоках.

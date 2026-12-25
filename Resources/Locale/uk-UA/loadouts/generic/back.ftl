@@ -1,5 +1,5 @@
 loadout-name-LoadoutBackpack = сірий рюкзак (можна розфарбувати)
 loadout-name-LoadoutBackpackDuffel = сіра сумка (можна розфарбувати)
-loadout-name-LoadoutBackpackSatchel = сірий рюкзак (можна розфарбувати)
-loadout-name-LoadoutBackpackSatchelPurse = гаманець (кольоровий)
-loadout-name-LoadoutBackpackSatchelPurseFlipped = гаманець, перевернутий (кольоровий)
+loadout-name-LoadoutBackpackSatchel = сіра сумка через плече (кольорова)
+loadout-name-LoadoutBackpackSatchelPurse = сумочка (кольорова)
+loadout-name-LoadoutBackpackSatchelPurseFlipped = сумочка (інший бік, кольорова)

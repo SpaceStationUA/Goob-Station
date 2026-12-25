@@ -1,2 +1,2 @@
-ent-SpawnMobSyndicateFootSoldier = спавнер солдату синдикату
-ent-SpawnMobSyndicateFootsoldierPilot = спавнер пілота шатлу синдикату
+ent-SpawnMobSyndicateFootSoldier = спавнер солдата Синдикату
+ent-SpawnMobSyndicateFootsoldierPilot = спавнер пілота шатла Синдикату

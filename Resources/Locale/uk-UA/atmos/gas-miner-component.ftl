@@ -4,9 +4,9 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-gas-miner-mines-text = Він видобуває [color=lightgray]{$gas}[/color] коли активний.
+gas-miner-mines-text = Він видобуває [color=lightgray]{$gas}[/color], коли активний.
 gas-miner-amount-text = Він видобуває {$moles} молів газу на секунду, коли активний.
-gas-miner-temperature-text = Температура видобутого газу: {$tempK}K ({$tempC}°C).
+gas-miner-temperature-text = Температура видобутого газу: {$tempK} K ({$tempC} °C).
 gas-miner-moles-cutoff-text = Гранична кількість молів навколо: {$moles} молів.
 gas-miner-pressure-cutoff-text = Граничний тиск навколо: {$pressure} кПа.
 gas-miner-state-working-text = Видобувач [color=green]активний[/color] і видобуває газ.

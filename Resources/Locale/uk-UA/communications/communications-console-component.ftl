@@ -1,10 +1,10 @@
 # User interface
-comms-console-menu-title = Комунікаційна Консоль
+comms-console-menu-title = Комунікаційна консоль
 comms-console-menu-announcement-placeholder = Текст сповіщення...
 comms-console-menu-announcement-button = Сповістити
 comms-console-menu-broadcast-button = Трансляція
 comms-console-menu-call-shuttle = Викликати евакуаційний шатл
-comms-console-menu-recall-shuttle = Перевідкликати шатл
+comms-console-menu-recall-shuttle = Відкликати шатл
 
 # Popup
 comms-console-permission-denied = Немає доступу
@@ -15,15 +15,15 @@ comms-console-announcement-sent-by = Надіслано:
 comms-console-announcement-unknown-sender = Невідомо
 
 # Comms console variant titles
-comms-console-announcement-title-station = Комунікаційна Консоль
-comms-console-announcement-title-centcom = Центральне Командування
-comms-console-announcement-title-nukie = Ядерні Оперативники 'СИНДИКАТ'
-comms-console-announcement-title-SAN = Соляріанського Флоту
+comms-console-announcement-title-station = Комунікаційна консоль
+comms-console-announcement-title-centcom = Центральне командування
+comms-console-announcement-title-nukie = Ядерний оперативник Синдикату
+comms-console-announcement-title-SAN = Соляріанський флот
 comms-console-message-too-long = Повідомлення занадто довге
 
 # Значення-заповнювачі
 comms-console-menu-time-remaining = Час, що залишився: {$time}
-comms-console-announcement-title-station-ai = Штучний Інтелект Станції
+comms-console-announcement-title-station-ai = Штучний інтелект станції
 comms-console-menu-announcement-button-tooltip = Надіслати ваше повідомлення як загальностанційне радіооголошення.
 comms-console-menu-broadcast-button-tooltip = Показати повідомлення на настінних табло станції. До двох рядків по 64 символи.
 comms-console-menu-alert-level-button-tooltip = Змінити рівень тривоги на станції. Застосовується негайно після вибору.

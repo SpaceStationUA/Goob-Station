@@ -10,5 +10,5 @@ marking-FelinidFluffyTailRings-Felinid_fluffy_tail_full = пухнастий х�
 marking-FelinidFluffyTailRings-felinid_fluffy_tail_rings = Кільця на пухнастому хвості
 marking-FelinidFluffyTail = Пухнастий хвіст
 marking-FelinidFluffyTailRings = Пухнастий хвіст з кільцями
-marking-FelinidAlternativeTail = Альтернативний виляючий хвіст
-marking-FelinidAlternativeTail-m_waggingtail_cat_FRONT = Альтернативний виляючий хвіст
+marking-FelinidAlternativeTail = Альтернативний хвіст, що виляє
+marking-FelinidAlternativeTail-m_waggingtail_cat_FRONT = Альтернативний хвіст, що виляє

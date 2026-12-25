@@ -37,4 +37,4 @@ flavor-text-count = {$count} / {$max}
 humanoid-profile-editor-unavailable-stay = Залишитися в лобі
 humanoid-profile-editor-unavailable-overflow = Приєднатися як {INDEFINITE($overflowJob)} {$overflowJob}
 humanoid-profile-editor-job-requirements-more = {$first} (ще +{$count})
-character-setup-gui-save-panel-body = Ви маєте незбережені зміни цього персонажа.
+character-setup-gui-save-panel-body = У цього персонажа є незбережені зміни.

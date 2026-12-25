@@ -1,7 +1,7 @@
 popup-trauma-BoneDamage-Damaged = Ви відчуваєте біль у {$part}.
 popup-trauma-BoneDamage-Cracked = Ви відчуваєте різкий біль у {$part}!
-popup-trauma-BoneDamage-Broken = Ви чуєте гучний тріск у вашому {$part}!!
-self-inspect-trauma-BoneDamage = болить всередині
+popup-trauma-BoneDamage-Broken = Ви чуєте гучний тріск у {$part}!!
+self-inspect-trauma-BoneDamage = болить усередині
 self-inspect-trauma-BoneDamage-Large = відчувається як вивих
 inspect-trauma-BoneDamage = виглядає як вивих
 popup-trauma-OrganDamage-Damaged = Ви відчуваєте, що з вашим {$part} щось негаразд…

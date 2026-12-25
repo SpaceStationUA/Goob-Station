@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 
 ## Форматування
 
-Ви можете використовувати наступні символи:
+Ви можете використовувати такі теги:
 
 - [color=tan]\[color=color\]\[\/color\][/color] — щоб змінити колір тексту
 - [color=tan]\[head=n\]\[\/head\][/color] — де [italic]n[/italic] - рівень заголовка (1–3)
@@ -18,7 +18,7 @@ SPDX-License-Identifier: MIT
 
 Ви можете поєднувати теги [bold][italic]жирного та курсивного[/italic][/bold] тексту або використовувати скорочення [color=tan][bolditalic]\[bolditalic\][/bolditalic][/color].
 
-Колір підтримує як шістнадцяткові, так і більшість назв кольорів HTML. Наприклад:
+Можна вказувати шістнадцяткові коди кольорів і більшість назв кольорів HTML. Наприклад:
 
 - [color=#ff0000]\[color=#ff0000\]\[\/color\][/color]
 - [color=red]\[color=red\]\[\/color\][/color]

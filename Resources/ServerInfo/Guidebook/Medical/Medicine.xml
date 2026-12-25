@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 # Основні ліки
 
-Ці ліки майже завжди корисні в медблоці тим чи іншим чином.
+Ці ліки майже завжди стають у пригоді в медблоці.
 
 <GuideReagentEmbed Reagent="Bicaridine"/>
 <GuideReagentEmbed Reagent="Kelotane"/>
@@ -19,7 +19,7 @@ SPDX-License-Identifier: MIT
 
 # Спеціалізовані ліки
 
-Ці ліки, як правило, мають специфічні випадки застосування.
+Ці ліки зазвичай застосовують у конкретних випадках.
 
 <GuideReagentEmbed Reagent="Cryoxadone"/>
 <GuideReagentEmbed Reagent="Epinephrine"/>
@@ -33,7 +33,7 @@ SPDX-License-Identifier: MIT
 
 # Усі ліки
 
-Це список -усіх- доступних ліків, включаючи ті, що були перераховані раніше.
+Це список усіх доступних ліків, зокрема тих, що зазначені вище.
 
 <GuideReagentGroupEmbed Group="Medicine"/>
 

@@ -18,4 +18,4 @@ ent-SurgeryStepXenoRetractExoskeleton = Відтягнути екзоскеле�
 ent-SurgeryStepXenoSawEndoskeleton = Розпиляти ендоскелет
 ent-SurgeryStepXenoSawExoskeleton = Розпиляти екзоскелет
 ent-SurgeryStepXenoSeverPlasma = Перерізати плазмові з'єднання
-ent-SurgeryStepXenoTakeSample = Видалити зразок тканини
+ent-SurgeryStepXenoTakeSample = Взяти зразок тканини

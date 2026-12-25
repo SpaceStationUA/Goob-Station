@@ -1,1 +1,1 @@
-scramble-on-trigger-popup = Ваша зовнішність зміщується та змінюється!
+scramble-on-trigger-popup = Ваша зовнішність змінюється!

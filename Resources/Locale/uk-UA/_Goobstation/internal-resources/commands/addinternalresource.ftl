@@ -1,4 +1,4 @@
-cmd-addinternalresource-desc = Забезпечує наявність типу внутрішнього ресурсу та компонента на сутності.
+cmd-addinternalresource-desc = Додає до сутності тип внутрішнього ресурсу й компонент.
 cmd-addinternalresource-help = addinternalresource <EntityUid> <InternalResourcePrototype>
 cmd-addinternalresource-invalid-args = Очікується рівно 2 аргументи.
 cmd-addinternalresource-type-not-found = Не знайдено відповідного прототипу внутрішнього ресурсу {$type}.

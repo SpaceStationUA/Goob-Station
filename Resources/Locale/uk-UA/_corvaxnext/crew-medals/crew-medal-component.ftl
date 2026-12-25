@@ -9,8 +9,8 @@ comp-crew-medal-round-end-result = {$count ->
 comp-crew-medal-round-end-list = - [color=white]{$recipient}[/color] отримав [color=white]{$medal}[/color] за
     {"  "}{$reason}
 # Інтерфейс
-crew-medal-ui-header = Налаштування Медалі
+crew-medal-ui-header = Налаштування медалі
 crew-medal-ui-reason = Причина нагородження:
 crew-medal-ui-character-limit = {$number}/{$max}
-crew-medal-ui-info = Це більше не можна буде змінити після того, як ви нагородите цією медаллю когось.
+crew-medal-ui-info = Це вже не можна буде змінити після того, як ви когось нагородите цією медаллю.
 crew-medal-ui-save = Зберегти

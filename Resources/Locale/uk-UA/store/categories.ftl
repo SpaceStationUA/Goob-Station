@@ -1,15 +1,15 @@
 # Uplink
-store-category-debug = debug категорія
-store-category-debug2 = debug категорія 2
+store-category-debug = Налагодження
+store-category-debug2 = Налагодження 2
 store-category-weapons = Зброя
 store-category-ammo = Патрони
 store-category-explosives = Вибухівка
 store-category-chemicals = Хімікати
-store-category-deception = Скритність
+store-category-deception = Обман
 store-category-disruption = Саботаж
 store-category-implants = Імпланти
 store-category-allies = Союзники
-store-category-job = Робота
+store-category-job = За посадою
 store-category-wearables = Одяг
 store-category-pointless = Безглузде
 
@@ -20,11 +20,11 @@ store-category-misc = Різне
 store-category-bundles = Пакети
 store-category-tools = Інструменти
 store-category-armor = Броня
-store-caregory-spellbook-offensive = Атакуючі Заклинання
-store-caregory-spellbook-defensive = Захисні Заклинання
-store-caregory-spellbook-utility = Корисні Заклинання
-store-caregory-spellbook-equipment = Оснащення Мага
-store-caregory-spellbook-events = Подієві закляття
+store-caregory-spellbook-offensive = Атакувальні
+store-caregory-spellbook-defensive = Захисні
+store-caregory-spellbook-utility = Допоміжні
+store-caregory-spellbook-equipment = Спорядження
+store-caregory-spellbook-events = Подієві
 store-discounted-items = Знижки
 store-category-contractor = Підрядник
 store-category-nukie-delivery = Пропозиції

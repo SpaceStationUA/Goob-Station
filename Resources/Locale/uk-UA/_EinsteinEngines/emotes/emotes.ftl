@@ -5,4 +5,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 silicon-emote-deathgasp = зупиняється і обм'якає, а {POSS-ADJ($entity)} вогні згасають у темряві...
-chat-emote-msg-deathgasp-silicon = раптом замовкає, з шипінням скреготу сервоприводів і вереском вмираючих міомерів.
+chat-emote-msg-deathgasp-silicon = раптом замовкає під шипіння, скрегіт сервоприводів і вереск згасаючих міомерів.

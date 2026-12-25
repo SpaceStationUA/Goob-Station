@@ -1,7 +1,7 @@
 ent-AstroNavCartridge = картридж AstroNav
     .desc = Програма для навігації, яка надає GPS-координати.
 ent-CrewManifestCartridge = картридж зі списком екіпажу
-    .desc = Програма для перегляду списку ваших колег по екіпажу.
+    .desc = Програма для перегляду списку ваших колег з екіпажу.
 ent-LogProbeCartridge = картридж LogProbe
     .desc = Програма для отримання журналів доступу з пристроїв.
 ent-MedTekCartridge = картридж MedTek

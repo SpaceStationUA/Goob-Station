@@ -1,2 +1,2 @@
-ent-WeaponTurretSyndicateBroken = балістична вежа (розбита)
+ent-WeaponTurretSyndicateBroken = балістична турель (розбита)
     .desc = Балістична кулеметна автобашта.

@@ -1,2 +1,2 @@
-verb-categories-gender-change = Змінити Займенники
-verb-categories-sex-change = Змінити Стать
+verb-categories-gender-change = Змінити займенники
+verb-categories-sex-change = Змінити стать

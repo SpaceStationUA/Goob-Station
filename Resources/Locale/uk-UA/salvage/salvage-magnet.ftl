@@ -1,10 +1,10 @@
-salvage-system-announcement-losing = Магніт більше не в змозі утримувати уламок, який можна зачистити. Приблизний час до втрати: {$timeLeft} секунд.
+salvage-system-announcement-losing = Магніт більше не може утримувати придатні для утилізації уламки. Приблизний час до втрати: {$timeLeft} секунд.
 salvage-system-announcement-spawn-debris-disintegrated = Уламок розвалився при орбітальному переміщенні.
 salvage-system-announcement-spawn-no-debris-available = Немає уламків, які можна притягнути магнітом.
-salvage-system-announcement-arrived = Частину уламку, який можна зачистити, притягнуто. Приблизний час утримання: {$timeLeft} секунд.
+salvage-system-announcement-arrived = Притягнуто уламок, придатний для утилізації. Приблизний час утримання: {$timeLeft} секунд.
 salvage-asteroid-name = Астероїд
 salvage-magnet-window-title = Утилізаційний магніт
-salvage-expedition-window-progression = Прогресія
+salvage-expedition-window-progression = Прогрес
 salvage-magnet-resources = {$resource ->
     [OreIron] Залізо
     [OreCoal] Вугілля

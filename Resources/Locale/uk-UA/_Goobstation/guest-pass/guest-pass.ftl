@@ -5,7 +5,7 @@ guest-pass-issuer-format = {$name} ({$job})
 guest-pass-examine-expires = Строк дії спливає за [color=yellow]{$time}[/color].
 guest-pass-examine-expired = [color=red]Строк дії минув.[/color]
 guest-pass-examine-access = Надає такі права доступу: {$access}.
-guest-pass-examine-issuer = Перепустку видає {$issuer}.
+guest-pass-examine-issuer = Перепустку видано: {$issuer}.
 guest-pass-examine-reason = Підстава: {$reason}
 guest-pass-log-entry = [{$time}] Перепустку №{$number} видає {$issuer} для {$guest}. Підстава: {$reason}. Доступ: {$access}. Діє до {$expires}.
 guest-pass-log-paper-name = журнал видачі гостьових перепусток

@@ -29,7 +29,7 @@ objective-condition-evolve-description = Вам потрібно виконат�
 objective-spiderwebsspawned-condition-title = Павутина
 objective-spiderwebsspawned-condition-description = Вам потрібно сплести { $count } павутин, щоб еволюціонувати.
 objective-eggsinjected-condition-title = Ввести яйця
-objective-eggsinjected-condition-description = Вам потрібно ввести яйця у { $count } гуманоїдів, щоб еволюціонувати.
+objective-eggsinjected-condition-description = Вам потрібно ввести яйця в тіла гуманоїдів (кількість: { $count }), щоб еволюціонувати.
 objective-damagedeal-condition-title = Завдати шкоди
 objective-damagedeal-condition-description = Вам потрібно завдати { $count } шкоди, щоб еволюціонувати.
 alerts-wrapped-name = [color=lightblue]Обплутано[/color]

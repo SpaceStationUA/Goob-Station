@@ -1,3 +1,3 @@
-in-range-unoccluded-verb-get-data-text = В діапазоні без обмежень
-in-range-unoccluded-verb-on-activate-not-occluded = Не закритий
-in-range-unoccluded-verb-on-activate-occluded = Закрито
+in-range-unoccluded-verb-get-data-text = У межах досяжності без перешкод
+in-range-unoccluded-verb-on-activate-not-occluded = Перешкод немає
+in-range-unoccluded-verb-on-activate-occluded = Є перешкода

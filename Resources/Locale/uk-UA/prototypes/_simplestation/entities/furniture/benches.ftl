@@ -1,5 +1,5 @@
 ent-BenchBaseMiddle = лавка
-    .desc = Кілька сидінь, що охоплюють один об'єкт. Справді диво науки.
+    .desc = Кілька місць для сидіння в одному предметі. Справді диво науки.
 ent-BenchParkBambooMiddle = паркова лавка з бамбука
     .desc = { ent-BenchBaseMiddle.desc }
 ent-BenchParkMiddle = паркова лавка

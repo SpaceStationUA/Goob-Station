@@ -15,7 +15,7 @@ guide-entry-genetics = Генетика
 guide-entry-mutations = Каталог мутацій
 flavor-complex-tiredness = як утома
 reagent-name-tiring-solution = виснажливий розчин
-reagent-desc-tiring-solution = Дуже слабкий токсин, який знижує витривалість і викликає втому. Цілком нешкідливий.
+reagent-desc-tiring-solution = Дуже слабкий токсин, який знижує витривалість і спричиняє втому. Цілком нешкідливий.
 id-card-access-level-genetics = Генетика
 entity-condition-guidebook-dna-unstable = ДНК цілі нестабільна
 entity-condition-guidebook-holding-item = ціль тримає предмет
@@ -23,9 +23,9 @@ entity-condition-guidebook-standing = ціль стоїть
 entity-condition-guidebook-is-awake = ціль не спить
 entity-condition-guidebook-use-delay = ціль не має активної затримки використання «{$id}»
 entity-condition-guidebook-organ-slot = частина тіла «{$part}» цілі {$inverted ->
-    [true] не має
-    *[false] має
-} слота «{$slot}»
+    [true] не має слота
+    *[false] має слот
+} «{$slot}»
 entity-effect-guidebook-increases-reach = Збільшує дальність взаємодії
 entity-effect-guidebook-decreases-reach = Зменшує дальність взаємодії
 entity-effect-guidebook-melts-eyes = розплавляє очі цілі
@@ -36,7 +36,7 @@ entity-effect-guidebook-regenerate-part = відновлює орган у сл�
 entity-effect-guidebook-detach-part = від’єднує частину тіла
 entity-effect-guidebook-gib = розриває ціль на шматки
 entity-effect-guidebook-speak = Спричиняє мимовільне мовлення
-entity-effect-guidebook-scale-entity = Змінює розмір цілі в ({$x}, {$y}) разів
+entity-effect-guidebook-scale-entity = Змінює розмір цілі з множниками {$x} і {$y}
 entity-effect-guidebook-attack-self = змушує ціль {$canUse ->
     [true] атакувати себе
     *[false] ударити себе кулаком
@@ -53,8 +53,8 @@ entity-effect-guidebook-nothing = нічого не відбувається
 entity-effect-guidebook-move-organ = переміщує орган «{$organ}» цілі до «{$dest}»
 entity-effect-popup-convoke-void = Порожнеча затягує {$entity}, залишаючи діру!
 entity-effect-popup-seizure = У {$entity} починається напад!
-entity-effect-popup-acidic-flesh-bubbles = Ваша кислотна плоть пузириться...
-entity-effect-popup-acidic-flesh-pops = Шкіра {$entity} пузириться й лопається!
+entity-effect-popup-acidic-flesh-bubbles = Ваша кислотна плоть вкривається пухирями...
+entity-effect-popup-acidic-flesh-pops = Шкіра {$entity} вкривається пухирями й лопається!
 entity-effect-popup-spasm-leg = Вашу ногу зводить судома!
 entity-effect-popup-spasm-fingers = Ваші пальці судомно сіпаються!
 entity-effect-popup-spasm-arm = Вашу руку зводить судома!
