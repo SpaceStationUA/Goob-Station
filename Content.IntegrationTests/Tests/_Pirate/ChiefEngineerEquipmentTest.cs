@@ -64,7 +64,9 @@ public sealed class ChiefEngineerEquipmentTest
             Assert.That(take.Ammo, Has.Count.EqualTo(1));
             var bolt = take.Ammo[0].Entity!.Value;
             Assert.That(em.GetComponent<ProjectileComponent>(bolt).Damage.Empty, Is.True);
-            Assert.That(em.GetComponent<StaminaDamageOnCollideComponent>(bolt).Damage, Is.Positive);
+            var disabler = em.SpawnEntity("BulletDisabler", map.GridCoords);
+            var disablerDamage = em.GetComponent<StaminaDamageOnCollideComponent>(disabler).Damage;
+            Assert.That(em.GetComponent<StaminaDamageOnCollideComponent>(bolt).Damage, Is.EqualTo(disablerDamage / 2));
             Assert.That(system.TrySetMode((gun, modes), 0), Is.True);
             Assert.That(guns.GetAmmoCount(gun), Is.EqualTo(nails));
             Assert.That(system.TrySetMode((gun, modes), 1), Is.True);

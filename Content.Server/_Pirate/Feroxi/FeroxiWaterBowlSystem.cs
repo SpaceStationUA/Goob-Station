@@ -138,7 +138,8 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
                 continue;
 
             // Apply the same chemical checks as normal drinking before removing any liquid.
-            if (!_ingestion.CanIngestChemicals(wearer, wearer, solution))
+            if (!_ingestion.HasMouthAvailable(wearer, wearer) ||
+                !_ingestion.CanIngestChemicals(wearer, wearer, solution))
                 continue;
 
             // Any liquid works, not only water. Sip it slowly and put it into the stomach.
@@ -251,6 +252,8 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
         if (args.Handled || !ent.Comp.Cracked || _doAfter.IsRunning(ent.Comp.Repair))
             return;
 
+        // A previous tool may have disappeared. Instant repairs finish inside UseTool.
+        ent.Comp.Repair = null;
         var started = _tool.UseTool(
             args.Used,
             args.User,
@@ -265,7 +268,8 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
             return;
 
         args.Handled = true;
-        ent.Comp.Repair = id;
+        if (_doAfter.IsRunning(id))
+            ent.Comp.Repair = id;
     }
 
     private void OnRepairDoAfter(Entity<FeroxiWaterBowlComponent> ent, ref FeroxiWaterBowlRepairDoAfterEvent args)

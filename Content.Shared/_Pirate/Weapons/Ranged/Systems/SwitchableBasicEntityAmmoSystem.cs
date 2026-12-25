@@ -33,6 +33,7 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
 
         SubscribeLocalEvent<SwitchableBasicEntityAmmoComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<SwitchableBasicEntityAmmoComponent, AfterAutoHandleStateEvent>(OnAfterAutoHandleState);
+        SubscribeLocalEvent<SwitchableBasicEntityAmmoComponent, EntityUnpausedEvent>(OnUnpaused);
         SubscribeLocalEvent<SwitchableBasicEntityAmmoComponent, TakeAmmoEvent>(OnTakeAmmo);
         SubscribeLocalEvent<SwitchableBasicEntityAmmoComponent, GetAmmoCountEvent>(OnGetAmmoCount);
         SubscribeLocalEvent<SwitchableBasicEntityAmmoComponent, UseInHandEvent>(OnUseInHand);
@@ -81,6 +82,14 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
             Dirty(uid, comp);
             UpdateVisuals(uid, comp);
         }
+    }
+
+    private void OnUnpaused(Entity<SwitchableBasicEntityAmmoComponent> ent, ref EntityUnpausedEvent args)
+    {
+        for (var i = 0; i < ent.Comp.NextRecharge.Count; i++)
+            ent.Comp.NextRecharge[i] += args.PausedTime;
+
+        Dirty(ent);
     }
 
     private void OnMapInit(Entity<SwitchableBasicEntityAmmoComponent> ent, ref MapInitEvent args)

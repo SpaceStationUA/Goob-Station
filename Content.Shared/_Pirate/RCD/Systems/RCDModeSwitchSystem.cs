@@ -22,6 +22,7 @@ public sealed class RCDModeSwitchSystem : EntitySystem
     [Dependency] private readonly SharedAppearanceSystem Appearance = default!;
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
     [Dependency] private readonly SparksSystem _sparks = default!;
 
     public override void Initialize()
@@ -87,6 +88,8 @@ public sealed class RCDModeSwitchSystem : EntitySystem
         if (!TryComp<RCDComponent>(ent, out var rcd))
             return false;
 
+        // The radial menu builds its recipe list only when opened.
+        _ui.CloseUi(ent.Owner, RcdUiKey.Key);
         ApplyMode(ent.Owner, rcd, ent.Comp, index, true);
 
         if (user != null)
