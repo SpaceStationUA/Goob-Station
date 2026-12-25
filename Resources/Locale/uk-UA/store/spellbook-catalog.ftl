@@ -15,7 +15,7 @@ spellbook-charge-desc = Заряджає різні предмети у ваши
 
 # Спорядження
 spellbook-wand-polymorph-door-name = Посох створення дверей
-spellbook-wand-polymorph-door-description = Посох, що перетворює суцільні стіни на оздоблені двері. Допомагає переміщуватися, коли інших шляхів немає. Не діє на скло. Автоматично заряджається раз на 2 секунди.
+spellbook-wand-polymorph-door-description = Перетворює стіни та шлюзи, зокрема протипожежні, на двері. На вікна не діє. Відновлює один заряд кожні 2 секунди.
 spellbook-wand-polymorph-carp-name = Паличка перетворення на коропа
 spellbook-wand-polymorph-carp-description = Для тих, кому потрібно швидко приготувати коропове філе, а клоун виглядає соковито.
 

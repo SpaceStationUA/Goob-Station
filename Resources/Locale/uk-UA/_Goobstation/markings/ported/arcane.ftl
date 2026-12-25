@@ -1,4 +1,4 @@
-marking-ADTFoxTail = Лисячий хвіст
+marking-ADTFoxTail = Смугастий лисячий хвіст
 marking-ADTFoxTail-tail_fox_wag_stripes_prime = смуги лисячого хвоста з вилянням (основний шар)
 marking-ADTFoxTail-tail_fox_wag_stripes_second = смуги лисячого хвоста з вилянням (другий шар)
 marking-ADTFoxTail-tail_fox_wag_stripes_third = смуги лисячого хвоста з вилянням (третій шар)

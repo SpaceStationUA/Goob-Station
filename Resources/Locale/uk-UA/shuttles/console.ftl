@@ -1,7 +1,7 @@
 shuttle-pilot-start = Ви пілотуєте корабель
 shuttle-pilot-end = Ви перестали пілотувати
 shuttle-console-in-ftl = Неможливо виконати FTL-стрибок під час іншого стрибка!
-shuttle-console-mass = Корабель завеликий для FTL-стрибка
+shuttle-console-mass = Корабель заважкий для FTL-стрибка
 shuttle-console-prevent = Ви не можете керувати цим кораблем.
 
 # NAV

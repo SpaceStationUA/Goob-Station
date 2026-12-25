@@ -1,8 +1,7 @@
 reagent-effect-guidebook-create-entity-reaction-effect = { $chance ->
-        *[other] створює
-    } { $amount ->
-        *[other] {$amount} ($entname)
-    }
+        [1] Створює
+        *[other] створити
+    } до {$amount} шт. ({$entname})
 reagent-effect-guidebook-explosion-reaction-effect = { $chance ->
         [1] Спричиняє
         *[other] спричинити

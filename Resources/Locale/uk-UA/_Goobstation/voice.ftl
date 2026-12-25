@@ -1,7 +1,7 @@
 ui-options-hear-self = Чути себе (голосовий чат)
 ui-options-voice-chat-volume = Гучність голосового чату
-ui-options-function-voice-push-to-talk = Голосовий чат: утримувати для розмови (поруч)
-ui-options-function-voice-push-to-talk-radio = Голосовий чат: утримувати для розмови (рація)
+ui-options-function-voice-push-to-talk = Говорити поруч (утримувати)
+ui-options-function-voice-push-to-talk-radio = Говорити в рацію (утримувати)
 ui-escape-voice-chat = Голосовий чат
 cmd-voicechat-desc = Показати довідку голосового чату з посиланням і кодом підключення
 cmd-voicechat-help = Використання: voicechat

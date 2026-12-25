@@ -10,5 +10,5 @@ admin-ui-blueprint-x = X
 admin-ui-blueprint-y = Y
 admin-ui-blueprint-rotation = Обертання
 admin-ui-blueprint-teleport = Телепортуватися до
-admin-ui-blueprint-reset = Скинути до типових
+admin-ui-blueprint-reset = Підставити мої координати
 admin-ui-blueprint-load = Завантажити креслення

@@ -1,8 +1,7 @@
--damage-popup-component-type = { $setting ->
-        [combined] Комбіновано
-        [total] Загалом
-        [delta] Дельта
-        [hit] Влучання
-       *[other] Невідомо
+damage-popup-component-switched = Режим показу шкоди: { $setting ->
+        [combined] за удар і загалом
+        [total] загальна шкода
+        [delta] шкода за удар
+        [hit] лише влучання
+       *[other] невідомий
     }
-damage-popup-component-switched = Встановлено цільовий тип: { -damage-popup-component-type(setting: $setting) }
