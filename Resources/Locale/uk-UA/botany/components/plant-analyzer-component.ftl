@@ -47,10 +47,10 @@ plant-analyzer-resist-toxin = До токсинів
 plant-analyzer-resist-weed = До бур'янів
 plant-analyzer-species-mutation = Можливі мутації виду
 plant-analyzer-maturation = Дозрівання
-plant-analyzer-production = Інтервал урожаю
+plant-analyzer-production = Інтервал збору врожаю
 plant-analyzer-health = Здоров'я
 plant-analyzer-water = Вода
-plant-analyzer-nutrition = Поживність
+plant-analyzer-nutrition = Поживні речовини
 plant-analyzer-tab-condition = Стан
 plant-analyzer-tab-genetics = Гени
 plant-analyzer-tab-traits = Ознаки
@@ -85,7 +85,7 @@ plant-analyzer-soil-reagents = Реагенти в ґрунті
 plant-analyzer-soil-empty = Непоглинених реагентів немає
 plant-analyzer-unit-moles = моль
 plant-analyzer-na = Н/Д
-plant-analyzer-component-no-seed = рослина не знайдена
+plant-analyzer-component-no-seed = рослину не знайдено
 plant-analyzer-print = Друк
 plant-analyzer-printout-missing = Н/Д
 plant-analyzer-printout = [color=#9FED58][head=2]Звіт аналізатора рослин[/head][/color]{$nl
@@ -112,8 +112,8 @@ plant-analyzer-printout = [color=#9FED58][head=2]Звіт аналізатора
     }{$indent}[bullet/] Бур'яни: [color=red]{$weeds}[/color]{$nl
     }[bullet/] Екологічний профіль:{$nl
     }{$indent}[bullet/] Склад: [bold]{$gasesIn}[/bold]{$nl
-    }{$indent}[bullet/] Тиск: [color=lightblue]{$kpa}кПа ± {$kpaTolerance}кПа[/color]{$nl
-    }{$indent}[bullet/] Температура: [color=lightsalmon]{$temp}°k ± {$tempTolerance}°k[/color]{$nl
+    }{$indent}[bullet/] Тиск: [color=lightblue]{$kpa} кПа ± {$kpaTolerance} кПа[/color]{$nl
+    }{$indent}[bullet/] Температура: [color=lightsalmon]{$temp} К ± {$tempTolerance} К[/color]{$nl
     }{$indent}[bullet/] Освітлення: [color=gray][bold]{$lightLevel} ± {$lightTolerance}[/bold][/color]{$nl
     }[bullet/] Урожай: {$yield ->
         [-1]{LOC("plant-analyzer-printout-missing")}

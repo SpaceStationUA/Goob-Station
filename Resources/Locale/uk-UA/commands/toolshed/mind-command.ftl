@@ -1,2 +1,2 @@
-command-description-mind-get = Забирає розум у сутності, якщо такий є.
-command-description-mind-control = Перебирає контроль над сутністю з даним гравцем.
+command-description-mind-get = Отримує розум сутності, якщо він є.
+command-description-mind-control = Передає керування сутністю вказаному гравцеві.

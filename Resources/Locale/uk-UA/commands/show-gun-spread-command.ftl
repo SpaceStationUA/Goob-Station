@@ -2,6 +2,6 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-cmd-showgunspread-desc = Показує накладення розкиду зброї для налагодження.
+cmd-showgunspread-desc = Показує оверлей розкиду зброї для налагодження.
 cmd-showgunspreade-help = Використання: showgunspread
-cmd-showgunspread-status = Накладення розкиду встановлено на {$status}.
+cmd-showgunspread-status = Стан оверлею розкиду: {$status}.

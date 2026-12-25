@@ -1,3 +1,3 @@
-bonkable-success-message-others = { CAPITALIZE(THE($user)) } бонкає { POSS-ADJ($user) } головою проти { $bonkable }
-bonkable-success-message-user = Ти б'єшся головою об { THE($bonkable) }
+bonkable-success-message-others = { CAPITALIZE(THE($user)) } б'ється { POSS-ADJ($user) } головою об { $bonkable }!
+bonkable-success-message-user = Ви б'єтеся головою об { THE($bonkable) }!
 forced-bonkable-success-message = { CAPITALIZE($bonker) } б'є {$victim} головою об { THE($bonkable) }!

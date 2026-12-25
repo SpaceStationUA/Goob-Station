@@ -4,5 +4,5 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-cmd-mappingclientsidesetup-desc = Налаштовує управління освітленням та інші налаштування на стороні клієнта. Надсилається клієнту за допомогою "мапінгу".
+cmd-mappingclientsidesetup-desc = Налаштовує керування освітленням та інші клієнтські параметри. Надсилається клієнту командою mapping.
 cmd-mappingclientsidesetup-help = Використання: mappingclientsidesetup
