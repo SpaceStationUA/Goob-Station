@@ -1,2 +1,2 @@
-verb-follow-text = Слідкувати
-verb-follow-me-text = Режим слідкування
+verb-follow-text = Іти слідом
+verb-follow-me-text = Наказати йти слідом

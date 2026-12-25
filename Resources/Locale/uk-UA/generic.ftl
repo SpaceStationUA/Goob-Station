@@ -7,7 +7,7 @@ generic-unknown = невідомий
 # Pirate: mentorhelp - was "невідома Назва", a bad translation of "Unknown" (shown as playtime, job and GPS name)
 generic-unknown-title = Невідомо
 generic-error = помилка
-generic-invalid = невірний
+generic-invalid = недійсний
 generic-hours = годин
 generic-playtime-title = Час гри
 generic-confirm = Підтвердити

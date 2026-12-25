@@ -6,7 +6,7 @@ role-subtype-spy = Шпигун
 spy-round-end-agent-name = шпигун
 guide-entry-spies = Шпигуни
 spies-title = Шпигуни
-spies-description = На станцію проникли шпигуни. Хто з них першим добереться до цілі?
+spies-description = На станцію проникли шпигуни. Хто з них першим дістанеться цілі?
 
 spy-uplink-examine-message =
     У цьому КПК є [bolditalic]шпигунський аплінк[/bolditalic].
@@ -49,7 +49,7 @@ spy-role-no-uplink-short =
 spy-bounty-default-name = Викрадіть предмет «{ $item }»
 spy-bounty-default-desc = Підійде будь-який предмет типу «{ $item }».
 spy-bounty-security-belt-desc = Підійде звичайний пояс СБ, розвантажувальний жилет СБ або пояс корпоративного дзюдо. Вміст можна залишити.
-spy-bounty-security-gloves-desc = Підійдуть обидва варіанти рукавиць для затримань. Шукай їх у кейсі ближнього бою інструктора СБ або в автоматі SecTech після застосування емага.
+spy-bounty-security-gloves-desc = Підійдуть обидва варіанти рукавиць для затримань. Шукайте їх у кейсі ближнього бою інструктора СБ або в автоматі SecTech після застосування емага.
 spy-bounty-specific-desc = Знайдіть на станції «{ $item }». Нові копії не підійдуть.
 spy-bounty-organ-name = { CAPITALIZE($organ) } — { $uid }
 spy-bounty-organ-desc = Скануйте ціль «{ $uid }» ({ $job }). Замовлення на орган або кінцівку «{ $organ }».
