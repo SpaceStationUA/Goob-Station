@@ -51,6 +51,8 @@ public sealed partial class StoreSystem
         SubscribeLocalEvent<StoreComponent, BoundUIClosedEvent>(OnStoreClosed); // Pirate
         SubscribeLocalEvent<UserInterfaceUserComponent, PlayerAttachedEvent>(OnViewerAttached); // Pirate
         SubscribeLocalEvent<UserInterfaceUserComponent, PlayerDetachedEvent>(OnViewerDetached); // Pirate
+        SubscribeLocalEvent<StoreComponent, StoreContractsMindChangedEvent>(OnStoreMindChanged); // Pirate
+        SubscribeLocalEvent<ContractsComponent, ReputationChangedEvent>(OnReputationChanged); // Pirate
         SubscribeLocalEvent<StoreComponent, StoreBuyListingMessage>(OnBuyRequest);
         SubscribeLocalEvent<StoreComponent, StoreRequestWithdrawMessage>(OnRequestWithdraw);
         SubscribeLocalEvent<StoreComponent, StoreRequestRefundMessage>(OnRequestRefund);
@@ -173,7 +175,7 @@ public sealed partial class StoreSystem
 
         BoundUserInterfaceState? state = GetTreeUiState(store, balance);
         state ??= new StoreUpdateState(component.LastAvailableListings, balance,
-            HasComp<RingerUplinkComponent>(uid), component.RefundAllowed);
+            HasComp<RingerUplinkComponent>(uid), component.RefundAllowed, _reputation.GetStoreReputation(uid)); // Pirate
 
         RaiseNetworkEvent(new StoreCatalogMessage(GetNetEntity(viewer), GetNetEntity(uid), state), actor.PlayerSession);
     }
@@ -198,7 +200,7 @@ public sealed partial class StoreSystem
             return;
 
         // Pirate: enforce reputation server-side for untrusted clients.
-        if (!_reputation.CanStorePurchase(uid, listing.Reputation))
+        if (!_reputation.GetStoreReputation(uid).Allows(listing.Reputation))
             return;
 
         //condition checking because why not

@@ -13,19 +13,16 @@ using Content.Server.Ghost.Roles.Components;
 using Content.Server.Mind;
 using Content.Server.Resist;
 using Content.Server.Spawners.Components;
-using Content.Shared._DV.Psionics.Components;
 using Content.Shared._DV.Psionics.Components.PsionicPowers;
 using Content.Shared._Pirate.Spy;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Reagent;
-using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
-using Content.Shared.Eye;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants.Components;
 using Content.Shared.Interaction;
@@ -78,7 +75,74 @@ public sealed class SpyAndVisitorTest
     }
 
     [Test]
-    public async Task TwoSpiesScanningDifferentCopiesOnlyEarnOneReward()
+    public async Task SpyBoardOffersAgentGearAndRedeemsOnlyTheEarnedListing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var em = server.EntMan;
+        EntityUid rule = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<GameTicker>().StartGameRule("SpyRuleRoundstart", out rule), Is.True);
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            const string guitar = "UplinkShredder";
+            const string belt = "UplinkIntercontinentalChampionBelt";
+            var board = em.GetComponent<SpyRuleComponent>(rule);
+            Assert.That(board.LootPool[SpyBountyDifficulty.Easy].Keys, Is.SupersetOf(new[]
+            {
+                "ADTUplinkGameAntagCard", "UplinkPirateCounterfeitSeal", "UplinkClothingShoesColorWhiteSilent",
+                "UplinkCryptobiolinPill", "UplinkCryptobiolinBeaker", "SpyAmmunition",
+            }));
+            Assert.That(board.LootPool[SpyBountyDifficulty.Medium].Keys, Is.SupersetOf(new[]
+            {
+                guitar, belt, "ADTuplinkCaneShotgun", "UplinkGorillaGrenade", "uplinkBriefcaseGun",
+            }));
+
+            var rewards = board.LootPool.Values.SelectMany(pool => pool.Keys).ToArray();
+            Assert.That(board.AdditionalListings.Select(id => id.Id), Is.SubsetOf(rewards));
+            Assert.That(rewards, Does.Not.Contain("uplinkGatfruitSeeds").And.Not.Contain("UplinkSnackBox"));
+            var ammo = server.ProtoMan.Index<SpyRewardPrototype>("SpyAmmunition").RewardSelection;
+            Assert.That(ammo.Select(id => id.Id), Is.SupersetOf(new[]
+            {
+                "UplinkSpyBoxSpeedLoaderMagnumAP", "UplinkMagazineM7S", "UplinkCaselessRifleMag",
+            }));
+            Assert.That(rewards, Does.Not.Contain("UplinkMagazineM7S"));
+
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var pda = em.SpawnAttachedTo("PassengerPDA", map.GridCoords);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, pda), Is.True);
+            var uplink = em.AddComponent<SpyUplinkComponent>(pda);
+            uplink.Rule = rule;
+            uplink.Unlocked = true;
+            uplink.AvailableRewards.Add(guitar);
+            const SpyUplinkUiKey key = SpyUplinkUiKey.Key;
+            server.System<SharedUserInterfaceSystem>().OpenUi(pda, key, user);
+            void Collect(string id) => em.EventBus.RaiseLocalEvent(pda,
+                new SpyRewardSelectedMessage(guitar, id) { Actor = user, UiKey = key });
+
+            Collect(belt);
+            Assert.That(uplink.AvailableRewards, Does.Contain(guitar));
+            Collect(guitar);
+            Assert.That(uplink.AvailableRewards, Is.Empty);
+            Assert.That(server.System<SharedHandsSystem>().EnumerateHeld(user)
+                .Select(item => em.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID), Does.Contain("WeaponShredder"));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("ClothingHandsGlovesColorYellow", "ClothingHandsGlovesColorYellow")]
+    [TestCase("ClothingHandsGlovesSecurity", "ClothingHandsGlovesSecurityBlue")]
+    [TestCase("ClothingBeltSecurity", "ClothingBeltSecurityFilled")]
+    [TestCase("ClothingBeltSecurity", "ClothingBeltSecurityWebbingFilled")]
+    [TestCase("ClothingBeltSecurity", "ClothingBeltCorporateJudoFilled")]
+    [TestCase("FreezerHeater", "GasThermoMachineFreezer")]
+    [TestCase("FreezerHeater", "GasThermoMachineHeater")]
+    public async Task TwoSpiesScanningDifferentCopiesOnlyEarnOneReward(string bountyId, string targetId)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var map = await pair.CreateTestMap();
@@ -91,14 +155,14 @@ public sealed class SpyAndVisitorTest
         });
         await pair.RunTicksSync(2);
 
-        const string targetId = "ClothingHandsGlovesColorYellow";
         var devices = new List<(EntityUid User, EntityUid Pda, EntityUid Target)>();
         await server.WaitAssertion(() =>
         {
             var board = em.GetComponent<SpyRuleComponent>(ruleId);
             board.BeginRefresh(server.Timing.CurTime);
-            board.CurrentBounties.Add(targetId, new SpyBounty(targetId, targetId, string.Empty,
+            board.CurrentBounties.Add(bountyId, new SpyBounty(bountyId, bountyId, string.Empty,
                 new SpriteSpecifier.EntityPrototype(targetId), "SpyAmmunition"));
+            board.Targets.Add(bountyId, []);
             var minds = server.System<MindSystem>();
             var roles = server.System<SharedRoleSystem>();
 
@@ -118,12 +182,13 @@ public sealed class SpyAndVisitorTest
                 uplink.OwnerMind = mind;
                 uplink.Unlocked = true;
                 var target = em.SpawnAttachedTo(targetId, map.GridCoords);
+                board.Targets[bountyId].Add(target);
                 devices.Add((spy, pda, target));
-                em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, target, map.GridCoords, true));
+                server.System<SharedInteractionSystem>().InteractUsing(spy, pda, target, map.GridCoords);
                 Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.True);
             }
         });
-        await pair.RunSeconds(6);
+        await pair.RunSeconds(9); // Medium bounties take six seconds plus the two-second fade.
         await server.WaitAssertion(() =>
         {
             Assert.That(devices.Count(d => em.EntityExists(d.Target)), Is.EqualTo(1));
@@ -238,7 +303,7 @@ public sealed class SpyAndVisitorTest
         {
             SetRingtone();
             Assert.That(server.System<SharedUserInterfaceSystem>().IsUiOpen(pda, SpyUplinkUiKey.Key, spy), Is.False);
-            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, issued, map.GridCoords, true));
+            server.System<SharedInteractionSystem>().InteractUsing(spy, pda, issued, map.GridCoords);
             Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.False);
         });
 
@@ -246,9 +311,9 @@ public sealed class SpyAndVisitorTest
         await server.WaitAssertion(() =>
         {
             SetRingtone();
-            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, copy, map.GridCoords, true));
+            server.System<SharedInteractionSystem>().InteractUsing(spy, pda, copy, map.GridCoords);
             Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.False);
-            em.EventBus.RaiseLocalEvent(pda, new AfterInteractEvent(spy, pda, issued, map.GridCoords, true));
+            server.System<SharedInteractionSystem>().InteractUsing(spy, pda, issued, map.GridCoords);
             Assert.That(em.HasComponent<ActiveScannerComponent>(pda), Is.True);
         });
 
@@ -273,7 +338,7 @@ public sealed class SpyAndVisitorTest
         {
             var gnome = em.SpawnAttachedTo("MobGnome", map.GridCoords);
             Assert.That(em.HasComponent<GhostRoleComponent>(gnome), Is.True);
-            Assert.That(em.GetComponent<PsionicInvisibilityPowerComponent>(gnome).ActionEntity, Is.Not.Null);
+            Assert.That(em.HasComponent<PsionicInvisibilityPowerComponent>(gnome), Is.False);
             Assert.That(em.GetComponent<PsionicRegenerationPowerComponent>(gnome).ActionEntity, Is.Not.Null);
             var thief = em.GetComponent<ThievingComponent>(gnome);
             Assert.That(thief.Stealthy || thief.AllowStealthToggle, Is.False);
@@ -283,18 +348,6 @@ public sealed class SpyAndVisitorTest
             Assert.That(implant.Permanent, Is.True);
             Assert.That(implant.Action, Is.Not.Null);
             Assert.That(em.HasComponent<StorageComponent>(stash), Is.True);
-
-            var cat = em.SpawnAttachedTo("MobCat", map.GridCoords);
-            var mask = (int) VisibilityFlags.PsionicInvisibility;
-            Assert.That(em.GetComponent<EyeComponent>(cat).VisibilityMask & mask, Is.EqualTo(mask));
-            Assert.That(em.GetComponent<EyeComponent>(gnome).VisibilityMask & mask, Is.Zero);
-            var guard = em.EnsureComponent<PacifiedComponent>(gnome);
-            em.AddComponent<PsionicInvisibilityUsedComponent>(gnome);
-            Assert.That(em.HasComponent<PsionicallyInvisibleComponent>(gnome), Is.True);
-            em.RemoveComponent<PsionicInvisibilityUsedComponent>(gnome);
-            Assert.That(em.HasComponent<PsionicallyInvisibleComponent>(gnome), Is.False);
-            Assert.That(em.GetComponent<PacifiedComponent>(gnome), Is.SameAs(guard));
-            Assert.That(em.GetComponent<EyeComponent>(gnome).VisibilityMask & mask, Is.Zero);
         });
         await pair.CleanReturnAsync();
     }

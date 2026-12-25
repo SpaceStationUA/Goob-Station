@@ -10,6 +10,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Events;
 using Robust.Shared.GameStates;
+using Robust.Shared.Timing; // Pirate
 
 // Shitmed Change
 using Content.Shared._Shitmed.Medical.Surgery.Wounds;
@@ -30,6 +31,7 @@ public sealed partial class MobThresholdSystem : EntitySystem
     [Dependency] private readonly WoundSystem _wound = default!; // Shitmed Change
     [Dependency] private readonly SharedBodySystem _body = default!; // Shitmed Change
     [Dependency] private readonly INetManager _net = default!;
+    [Dependency] private readonly IGameTiming _timing = default!; // Pirate
     public override void Initialize()
     {
         SubscribeLocalEvent<MobThresholdsComponent, ComponentGetState>(OnGetState);
@@ -385,9 +387,15 @@ public sealed partial class MobThresholdSystem : EntitySystem
     private void CheckThresholds(EntityUid target, MobStateComponent mobStateComponent,
         MobThresholdsComponent thresholdsComponent, DamageableComponent damageableComponent, EntityUid? origin = null)
     {
+        // Pirate: don't substitute total damage while waiting for a complex body's root.
+        var vitalDamage = GetVitalDamage(target, damageableComponent);
+        if (vitalDamage == null && _timing.ApplyingState)
+            return;
+
+        var damage = vitalDamage ?? damageableComponent.TotalDamage;
         foreach (var (threshold, mobState) in thresholdsComponent.Thresholds.Reverse())
         {
-            if (CheckVitalDamage(target, damageableComponent) < threshold) // GoobStation
+            if (damage < threshold) // GoobStation
                 continue;
 
             TriggerThreshold(target, mobState, mobStateComponent, thresholdsComponent, origin);

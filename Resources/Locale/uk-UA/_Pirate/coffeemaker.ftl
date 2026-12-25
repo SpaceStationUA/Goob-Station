@@ -1,5 +1,3 @@
-coffeemaker-slot-pot = слота для кавника
-coffeemaker-slot-cartridge = слота для картриджа
 coffeemaker-verb-brew = Заварити
 coffeemaker-verb-take-cup = Взяти чашку
 coffeemaker-verb-take-sugar = Взяти цукор
@@ -42,7 +40,6 @@ coffeemaker-examine-header = На дисплеї:
 coffeemaker-examine-brewing = - Варить: {$value}
 coffeemaker-examine-pot = - Кавник: {$value}
 coffeemaker-examine-beans = - Зерна: {$count}/{$capacity}
-coffeemaker-examine-cartridge = - Картридж: {$charges} зарядів
 coffeemaker-examine-cups = - Чашки: {$count}
 coffeemaker-examine-sugar = - Цукор: {$count} пак
 coffeemaker-examine-sweetener = - Підсолоджувач: {$count} пак

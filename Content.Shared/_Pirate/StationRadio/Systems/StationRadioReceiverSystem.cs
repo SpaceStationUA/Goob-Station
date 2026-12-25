@@ -59,7 +59,7 @@ public abstract partial class SharedStationRadioReceiverSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnGetAltVerbs(Entity<StationRadioReceiverComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract)
+        if (ent.Comp.PersonalListener != null || !args.CanAccess || !args.CanInteract)
             return;
 
         args.Verbs.Add(new AlternativeVerb
@@ -106,9 +106,14 @@ public abstract partial class SharedStationRadioReceiverSystem : EntitySystem
     /// Display whether the station radio is at full or low volume when examined.
     /// </summary>
     [SubscribeLocalEvent]
-    private void OnExamined(Entity<StationRadioReceiverComponent> ent, ref ExaminedEvent args) =>
+    private void OnExamined(Entity<StationRadioReceiverComponent> ent, ref ExaminedEvent args)
+    {
+        if (ent.Comp.PersonalListener != null)
+            return;
+
         args.PushMarkup(Loc.GetString(!ent.Comp.BoostVolume
             ? "station-radio-receiver-examine-low-volume"
             : "station-radio-receiver-examine-full-volume"));
+    }
 
 }

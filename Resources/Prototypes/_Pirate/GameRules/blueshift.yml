@@ -24,6 +24,7 @@
     - id: DropPodJanitorial
     - id: DropPodCatering
     - id: EmergencyGridRestore
+    - id: UnknownShuttleSkeletonMafia
 
 # Keep this copy in sync with BasicCalmEventsTable; ghost-role antags use the antag pool.
 - type: entityTable
@@ -32,6 +33,8 @@
     children:
     - id: AnomalySpawn
     - id: BiomagneticPolarization
+    - !type:NestedSelector # Pirate
+      tableId: PirateStationEventsTable
     - id: BluespaceArtifact
     - id: BluespaceLocker
     - id: BreakerFlip
@@ -61,6 +64,7 @@
     - id: MothroachSpawn
     - id: BlueshiftMalignRiftSpawn
     - id: BlueshiftFloorGoblinMidRound
+    - id: RailroadingMinor
     - id: BlueshiftClownGoblinMigration
     - id: EeepEvent
     - id: SnailMigration
@@ -110,6 +114,7 @@
       conditions:
       - !type:BountyHunterTargetCondition
     - id: BlueshiftHitmanShuttle
+    - id: ButlerSpawn
 # Major rounds exclude pirates and Malf AI.
     - !type:AllSelector
       conditions:
@@ -519,8 +524,7 @@
         components:
         - CommandStaff
       lateJoinAdditional: true
-      mindRoles:
-      - MindRoleChangeling
+      # MakeChangeling assigns the role together with the evolution store.
 
 - type: entity
   id: BlueshiftThief

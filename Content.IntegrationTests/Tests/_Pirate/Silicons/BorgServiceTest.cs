@@ -4,16 +4,23 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Pirate.Server.Botany.Components;
+using Content.Pirate.Server.Silicons.Borgs;
 using Content.Server._Pirate.Banking;
-using Content.Server.Kitchen.Components;
+using Content.Shared.Kitchen.Components;
 using Content.Server.Power.Components;
 using Content.Server.Silicons.Borgs;
 using Content.Shared._Pirate.Banking;
 using Content.Shared._Pirate.Banking.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Mind;
+using Content.Shared.Movement.Components;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.PowerCell;
+using Content.Shared.PowerCell.Components;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.UserInterface;
 using Content.Shared.VendingMachines;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Pirate.Silicons;
@@ -36,6 +43,21 @@ public sealed class BorgServiceTest : InteractionTest
 
     private Task SelectChassis(string type) => SendBui(BorgSwitchableTypeUiKey.SelectBorgType,
         new BorgSelectTypeMessage(type, $"{type}_default"), Player);
+
+    [Test]
+    public async Task SecurityQuadRequiresSecurityChassisAndKeepsItsAccessPolicy()
+    {
+        await SendBui(BorgSwitchableTypeUiKey.SelectBorgType,
+            new BorgSelectTypeMessage("generic", "quadsecurity"), Player);
+        Assert.That(SEntMan.HasComponent<SecurityBorgAlertLevelAccessComponent>(SPlayer), Is.False);
+
+        await SendBui(BorgSwitchableTypeUiKey.SelectBorgType,
+            new BorgSelectTypeMessage("security", "quadsecurity"), Player);
+        Assert.That(SEntMan.HasComponent<SecurityBorgAlertLevelAccessComponent>(SPlayer), Is.True);
+        var movement = SEntMan.GetComponent<SpriteMovementComponent>(SPlayer);
+        Assert.That(movement.NoMovementLayers["movement"].State, Is.EqualTo("quadsec"));
+        Assert.That(movement.MovementLayers["movement"].State, Is.EqualTo("quadsec_m"));
+    }
 
     [TestCase("quadservice", "VendingMachineSeeds", "TomatoSeeds")]
     [TestCase("quadmedical", "VendingMachineMedical", "Gauze")]
@@ -105,6 +127,29 @@ public sealed class BorgServiceTest : InteractionTest
     }
 
     [Test]
+    public async Task GardeningAnalyzerRequiresChassisPowerToOpen()
+    {
+        await SelectChassis("quadservice");
+        await Server.WaitAssertion(() =>
+        {
+            var chassis = SEntMan.GetComponent<BorgChassisComponent>(SPlayer);
+            var gardening = chassis.ModuleContainer.ContainedEntities.Single(id =>
+                SEntMan.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID == "BorgModuleGardening");
+            Server.System<BorgSystem>().SelectModule(SPlayer, gardening);
+            var analyzer = HandSys.EnumerateHeld(SPlayer).Single(SEntMan.HasComponent<PlantAnalyzerComponent>);
+            var open = new ActivatableUIOpenAttemptEvent(SPlayer, true);
+            SEntMan.EventBus.RaiseLocalEvent(analyzer, open);
+            Assert.That(open.Cancelled, Is.False);
+
+            Assert.That(Server.System<PowerCellSystem>().TryGetBatteryFromSlot(SPlayer, out var cell), Is.True);
+            Server.System<SharedBatterySystem>().SetCharge(cell!.Value.Owner, 0);
+            open = new ActivatableUIOpenAttemptEvent(SPlayer, true);
+            SEntMan.EventBus.RaiseLocalEvent(analyzer, open);
+            Assert.That(open.Cancelled, Is.True);
+        });
+    }
+
+    [Test]
     public async Task GardeningAndCookingHandsKeepTheSameContainers()
     {
         await SelectChassis("quadservice");
@@ -118,7 +163,8 @@ public sealed class BorgServiceTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Select("BorgModuleGardening");
-            var analyzer = Held("PlantAnalyzer");
+            var analyzer = Held("PlantAnalyzerBorg");
+            Assert.That(SEntMan.HasComponent<PowerCellSlotComponent>(analyzer), Is.False);
             seeds = SEntMan.SpawnEntity("TomatoSeeds", MapData.GridCoords);
             Assert.That(HandSys.IsHolding(SPlayer, analyzer, out var hand), Is.True);
             HandSys.TrySetActiveHand(SPlayer, hand);
@@ -127,7 +173,7 @@ public sealed class BorgServiceTest : InteractionTest
         await RunSeconds(2f);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.GetComponent<PlantAnalyzerComponent>(Held("PlantAnalyzer")).ScannedEntity, Is.EqualTo(seeds));
+            Assert.That(SEntMan.GetComponent<PlantAnalyzerComponent>(Held("PlantAnalyzerBorg")).ScannedEntity, Is.EqualTo(seeds));
             var bucket = Held("Bucket");
             Assert.That(HandSys.IsHolding(SPlayer, bucket, out var bucketHand), Is.True);
             Assert.That(HandSys.TryDrop(SPlayer, bucket), Is.True);
@@ -185,8 +231,18 @@ public sealed class BorgServiceTest : InteractionTest
         });
 
         var second = await Spawn("FoodDough", PlayerCoords);
-        await Server.WaitPost(() => oven.Capacity = 1);
+        await Server.WaitAssertion(() =>
+        {
+            var containers = Server.System<SharedContainerSystem>();
+            for (var i = oven.Storage.Count; i < oven.Capacity; i++)
+            {
+                var filler = SEntMan.SpawnEntity("FoodDough", SEntMan.GetCoordinates(counter));
+                Assert.That(containers.Insert(filler, oven.Storage), Is.True);
+            }
+        });
         await DragDrop(second, microwave);
-        Assert.That(oven.Storage.ContainedEntities, Is.EquivalentTo(new[] { ToServer(dough) }));
+        Assert.That(oven.Storage.Count, Is.EqualTo(oven.Capacity));
+        Assert.That(oven.Storage.ContainedEntities, Does.Contain(ToServer(dough)));
+        Assert.That(oven.Storage.ContainedEntities, Does.Not.Contain(ToServer(second)));
     }
 }

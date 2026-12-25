@@ -112,6 +112,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                         <PanelContainer.PanelOverride>
                             <gfx:StyleBoxFlat BackgroundColor="#408040" />
                         </PanelContainer.PanelOverride>
+                        <!-- Pirate: progress behind the existing active recipe display. -->
+                        <ProgressBar Name="PrintProgress" MaxValue="1" MinHeight="5" VerticalAlignment="Bottom" Visible="False"/>
                         <Label
                             RectClipContent="False"
                             HorizontalAlignment="Left"

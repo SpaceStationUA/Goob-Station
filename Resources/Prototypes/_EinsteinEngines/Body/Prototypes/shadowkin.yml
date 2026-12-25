@@ -10,6 +10,7 @@
       organs:
         brain: OrganShadowkinBrain
         eyes: OrganShadowkinEyes
+        tongue: OrganShadowkinTongue
     chest:
       part: ChestShadowkin
       connections:
@@ -19,7 +20,7 @@
       - head # Shitmed
       organs:
         heart: OrganShadowkinHeart
-        lungs: OrganShadowkinCore
+        lungs: OrganShadowkinCoreUndamaged # Pirate
     groin:
       part: GroinShadowkin
       connections:

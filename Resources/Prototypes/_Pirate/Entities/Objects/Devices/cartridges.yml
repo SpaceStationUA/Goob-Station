@@ -20,24 +20,6 @@
 
 - type: entity
   parent: BaseItem
-  id: WalletCartridge
-  name: IdrisBank cartridge
-  description: A program for managing bank account
-  components:
-  - type: Sprite
-    sprite: Objects/Devices/cartridge.rsi
-    state: cart-y
-  - type: UIFragment
-    ui: !type:BankUi
-  - type: Cartridge
-    programName: bank-program-name
-    icon:
-      sprite: _Pirate/Structures/Machines/atm.rsi
-      state: icon
-  - type: BankCartridge
-
-- type: entity
-  parent: BaseItem
   id: StockTradingCartridge
   name: біржовий картридж
   description: Картридж для відстеження міжзоряного ринку акцій.
@@ -86,8 +68,8 @@
 - type: entity
   parent: BaseItem
   id: RadioCartridge
-  name: картридж интернет-радио
-  description: Картридж для прослушивания интернет-радиостанций.
+  name: картридж станційного радіо
+  description: Приймає ефір радіостудії станції на КПК.
   components:
   - type: Sprite
     sprite: Objects/Devices/cartridge.rsi
@@ -97,11 +79,12 @@
     state: cart-m
   - type: UIFragment
     ui: !type:RadioUi
+  - type: PdaRadioCartridge
   - type: Cartridge
-    programName: radio-program-name
+    programName: station-radio-receiver-title
     icon:
-      sprite: Objects/Devices/cartridge.rsi
-      state: cart-m
+      sprite: _Pirate/Structures/Machines/StationRadio/stationradio.rsi
+      state: icon
 
 - type: entity
   parent: BasePDACartridge

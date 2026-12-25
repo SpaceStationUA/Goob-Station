@@ -1,0 +1,141 @@
+# Wizard Duel, Moff Station / ss14Starlight/space-station-14 #5601.
+- type: antag
+  id: WizardDuelist
+  name: roles-solo-antagonist-wizard-duelist-name
+  antagonist: true
+  setPreference: true
+  objective: roles-solo-antagonist-wizard-duelist-objective
+  requirements:
+  - !type:OverallPlaytimeRequirement
+    time: 48h
+  - !type:DepartmentTimeRequirement
+    department: Security
+    time: 6h
+  - !type:SpeciesRequirement
+    inverted: true
+    species: [ Plasmaman ]
+  guides: [ WizardDuel ]
+
+- type: entity
+  parent: MindRoleWizard
+  id: MindRoleWizardDuelistBase
+  abstract: true
+  name: wizard duelist role
+  components:
+  - type: MindRole
+    antagPrototype: WizardDuelist
+    exclusiveAntag: true
+    subtype: role-subtype-wizard
+
+- type: entity
+  parent: SpawnPointWizard
+  id: SpawnPointGhostWizardDuelistBase
+  abstract: true
+  components:
+  - type: GhostRole
+    name: ghost-role-information-wizard-duelist-name
+    description: ghost-role-information-wizard-duelist-desc
+    rules: ghost-role-information-antagonist-rules
+
+- type: radioChannel
+  id: Winds
+  name: chat-radio-winds
+  keycode: "i"
+  frequency: 11037
+  color: "#ff00ff"
+  longRange: true
+
+- type: guideEntry
+  id: WizardDuel
+  name: wizard-duel-title
+  text: /ServerInfo/_Pirate/Guidebook/Antagonist/WizardDuel.xml
+
+- type: entity
+  parent: MindRoleWizardDuelistBase
+  id: MindRoleWizardDuelistRed
+  components:
+  - type: RoleBriefing
+    briefing: wizard-duelist-red-role-greeting
+
+- type: entity
+  parent: SpawnPointGhostWizardDuelistBase
+  id: SpawnPointGhostWizardDuelistRed
+  suffix: Red
+  components:
+  - type: GhostRole
+    mindRoles: [ MindRoleWizardDuelistRed ]
+
+- type: entity
+  parent: MindRoleWizardDuelistBase
+  id: MindRoleWizardDuelistBlue
+  components:
+  - type: RoleBriefing
+    briefing: wizard-duelist-blue-role-greeting
+
+- type: entity
+  parent: SpawnPointGhostWizardDuelistBase
+  id: SpawnPointGhostWizardDuelistBlue
+  suffix: Blue
+  components:
+  - type: GhostRole
+    mindRoles: [ MindRoleWizardDuelistBlue ]
+
+- type: entity
+  parent: MindRoleWizardDuelistBase
+  id: MindRoleWizardDuelistYellow
+  components:
+  - type: RoleBriefing
+    briefing: wizard-duelist-yellow-role-greeting
+
+- type: entity
+  parent: SpawnPointGhostWizardDuelistBase
+  id: SpawnPointGhostWizardDuelistYellow
+  suffix: Yellow
+  components:
+  - type: GhostRole
+    mindRoles: [ MindRoleWizardDuelistYellow ]
+
+- type: entity
+  parent: MindRoleWizardDuelistBase
+  id: MindRoleWizardDuelistGreen
+  components:
+  - type: RoleBriefing
+    briefing: wizard-duelist-green-role-greeting
+
+- type: entity
+  parent: SpawnPointGhostWizardDuelistBase
+  id: SpawnPointGhostWizardDuelistGreen
+  suffix: Green
+  components:
+  - type: GhostRole
+    mindRoles: [ MindRoleWizardDuelistGreen ]
+
+- type: entity
+  parent: MindRoleWizardDuelistBase
+  id: MindRoleWizardDuelistPurple
+  components:
+  - type: RoleBriefing
+    briefing: wizard-duelist-purple-role-greeting
+
+- type: entity
+  parent: SpawnPointGhostWizardDuelistBase
+  id: SpawnPointGhostWizardDuelistPurple
+  suffix: Purple
+  components:
+  - type: GhostRole
+    mindRoles: [ MindRoleWizardDuelistPurple ]
+
+- type: entity
+  parent: MindRoleWizardDuelistBase
+  id: MindRoleWizardDuelistOrange
+  components:
+  - type: RoleBriefing
+    briefing: wizard-duelist-orange-role-greeting
+
+- type: entity
+  parent: SpawnPointGhostWizardDuelistBase
+  id: SpawnPointGhostWizardDuelistOrange
+  suffix: Orange
+  components:
+  - type: GhostRole
+    mindRoles: [ MindRoleWizardDuelistOrange ]

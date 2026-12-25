@@ -418,6 +418,13 @@
       - id: ReagentSlimeNorepinephricAcid
       - id: ReagentSlimeEphedrine
       - id: ReagentSlimeRobustHarvest
+      # Pirate: one shared rare roll for the three Trauma slimes.
+      - !type:GroupSelector
+        weight: 0.5
+        children:
+        - id: ReagentSlimeFrezon
+        - id: ReagentSlimeArtifexium
+        - id: ReagentSlimeBruizine
 
 - type: entity
   id: ReagentSlimeBeer

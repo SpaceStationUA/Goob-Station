@@ -32,6 +32,12 @@ public sealed class StoreCatalogSystem : EntitySystem
         return stores.GetValueOrDefault(GetNetEntity(store));
     }
 
+    public bool IsReputationLocked(EntityUid store, int? required)
+    {
+        return required != null &&
+            (GetCatalog(store) is not StoreUpdateState state || !state.Reputation.Allows(required));
+    }
+
     private void OnCatalog(StoreCatalogMessage message)
     {
         if (message.State is not { } state)

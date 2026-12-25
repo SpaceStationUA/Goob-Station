@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: [ BaseItem, BaseSyndicateContraband ]
+  id: SyndicateScanalyzer
+  name: syndicate scanalyzer
+  description: A fiendish device that reverse engineers the schematics for cutting edge technology.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Syndicate/syndicate_scanalyzer.rsi
+    layers:
+    - state: icon
+  - type: ReconTool
+    scanDuration: 15

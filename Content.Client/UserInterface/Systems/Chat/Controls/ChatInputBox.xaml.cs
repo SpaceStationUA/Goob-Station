@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+using Content.Client._Pirate.Chat;
 using Content.Client.Stylesheets;
 using Content.Shared.Chat;
 using Content.Shared.Input;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Timing; // Goobstation - Voice chat
 
@@ -18,8 +20,10 @@ public class ChatInputBox : PanelContainer
     public readonly ChannelSelectorButton ChannelSelector;
     public readonly HistoryLineEdit Input;
     public readonly ChannelFilterButton FilterButton;
+    public readonly Button SearchButton; // Pirate: search the local chat history
     public readonly VoiceRadioButton VoiceRadio; // Goobstation - Voice chat
     protected readonly BoxContainer Container;
+    internal readonly BoxContainer Rows; // Pirate
     protected ChatChannel ActiveChannel { get; private set; } = ChatChannel.Local;
 
     public ChatInputBox()
@@ -27,9 +31,8 @@ public class ChatInputBox : PanelContainer
         Container = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            SeparationOverride = 4
+            SeparationOverride = 2
         };
-        AddChild(Container);
 
         ChannelSelector = new ChannelSelectorButton
         {
@@ -49,20 +52,49 @@ public class ChatInputBox : PanelContainer
             foreach (var control in voiceControls.CreateControls()) // Goobstation - Voice chat
                 Container.AddChild(control); // Goobstation - Voice chat
         }
+        var messageRow = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            HorizontalExpand = true,
+            SeparationOverride = 2
+        };
+        // Pirate: keep the number of rows stable when switching channels.
+        Rows = new ChatInputRows(Container, messageRow, ChannelSelector, VoiceRadio);
+        AddChild(Rows);
         Input = new HistoryLineEdit
         {
             Name = "Input",
             PlaceHolder = GetChatboxInfoPlaceholder(),
             HorizontalExpand = true,
+            MinWidth = 150,
+            MinHeight = 28,
             StyleClasses = { StyleClassChatLineEdit }
         };
-        Container.AddChild(Input);
+        messageRow.AddChild(Input);
+        // Pirate: keep the search field separate from outgoing messages and typing indicators.
+        SearchButton = new Button
+        {
+            ToolTip = Loc.GetString("pirate-chat-search"),
+            ToggleMode = true,
+            SetWidth = 30,
+            StyleClasses = { StyleClassChatFilterOptionButton }
+        };
+        SearchButton.AddChild(new TextureRect
+        {
+            TexturePath = "/Textures/Interface/VerbIcons/examine.svg.192dpi.png",
+            CanShrink = true,
+            Stretch = TextureRect.StretchMode.KeepAspectCentered,
+            SetSize = new(22, 22),
+            HorizontalAlignment = HAlignment.Center,
+            VerticalAlignment = VAlignment.Center
+        });
+        messageRow.AddChild(SearchButton);
         FilterButton = new ChannelFilterButton
         {
             Name = "FilterButton",
             StyleClasses = { StyleClassChatFilterOptionButton }
         };
-        Container.AddChild(FilterButton);
+        messageRow.AddChild(FilterButton);
         AddStyleClass(StyleClassChatPanel);
         ChannelSelector.OnChannelSelect += UpdateActiveChannel;
     }

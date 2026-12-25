@@ -956,7 +956,9 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
             node.ReachableNodes.Count == 0)
         {
             // Make a child the new master of the collection if necessary
-            if (device.ChildDevices.TryFirstOrNull(out var kvp))
+            // Pirate: a node rebuild can outlive some members of the old collection.
+            if (device.ChildDevices.TryFirstOrNull(pair => pair.Key != uid && !pair.Value.Deleted &&
+                    !TerminatingOrDeleted(pair.Key) && pair.Value.CollectionMaster == uid, out var kvp))
             {
                 var newMaster = kvp.Value.Key;
                 var newMasterDevice = kvp.Value.Value;
@@ -966,6 +968,9 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
 
                 foreach ((var child, var childDevice) in device.ChildDevices)
                 {
+                    if (child == newMaster || childDevice.Deleted || TerminatingOrDeleted(child) || childDevice.CollectionMaster != uid) // Pirate
+                        continue;
+
                     newMasterDevice.ChildDevices.Add(child, childDevice);
 
                     childDevice.CollectionMaster = newMaster;
@@ -1067,8 +1072,10 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
 
     private void UpdateCollectionMasterMetaData(EntityUid master, int childCount)
     {
+        if (TerminatingOrDeleted(master) || !TryComp<TransformComponent>(master, out var xform)) // Pirate
+            return;
+
         var netEntity = GetNetEntity(master);
-        var xform = Transform(master);
         var monitoringGrids = xform.GridUid != null ? GetHubLinkedMonitoringGrids(xform.GridUid.Value) : null; // Pirate: multiz
 
         var query = AllEntityQuery<PowerMonitoringConsoleComponent, TransformComponent>();

@@ -41,6 +41,13 @@ public sealed class RoundEndSummaryUIController : UIController,
         }
     }
 
+    // Pirate: allow replay viewers to reopen a summary after seeking.
+    public void CloseReplaySummary()
+    {
+        _window?.Close();
+        _window = null;
+    }
+
     public void OpenRoundEndSummaryWindow(RoundEndMessageEvent message)
     {
         // Don't open duplicate windows (mainly for replays).

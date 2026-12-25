@@ -15,6 +15,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
                 <!-- Quality -->
                 <Label Text="{Loc 'ui-options-quality-label'}" StyleClasses="LabelKeyText"/>
+                <ui:OptionDropDown Name="DropDownGraphicsPreset" Title="{Loc 'ui-options-graphics-preset'}" ToolTip="{Loc 'ui-options-graphics-preset-tooltip'}" /> <!-- Pirate -->
                 <ui:OptionDropDown Name="DropDownLightingQuality" Title="{Loc 'ui-options-lighting-label'}" />
                 <ui:OptionDropDown Name="DropDownParticleQuality" Title="{Loc 'ui-options-particles-label'}" /> <!-- Starfall: Particles -->
                 <ui:OptionSlider Name="ZLevelsBelowSlider" Title="{Loc 'ui-options-zlevels-visible-below'}" /> <!-- Pirate: multiz -->

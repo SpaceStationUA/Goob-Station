@@ -17,4 +17,8 @@ public sealed partial class ExaminableDamageComponent : Component
     /// </summary>
     [DataField]
     public ProtoId<LocalizedDatasetPrototype>? Messages;
+
+    // Pirate: some machine prototypes override or remove their destruction threshold.
+    [DataField]
+    public bool RequireThreshold;
 }

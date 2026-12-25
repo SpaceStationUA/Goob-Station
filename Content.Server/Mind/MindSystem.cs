@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Pirate.Administration.Components; // Pirate
 using Content.Server.Administration.Logs;
 using Content.Server.GameTicking;
 using Content.Server.Ghost;
@@ -279,6 +280,9 @@ public sealed class MindSystem : SharedMindSystem
         {
             component!.Mind = mindId;
             mind.OwnedEntity = entity;
+            // Pirate: remember the last actual owner, including after the mind moves elsewhere.
+            if (mind.UserId is { } owner)
+                EnsureComp<LastBodyOwnerComponent>(entity.Value).UserId = owner;
             mind.OriginalOwnedEntity ??= GetNetEntity(mind.OwnedEntity);
             Entity<MindComponent> mindEnt = (mindId, mind);
             Entity<MindContainerComponent> containerEnt = (entity.Value, component);
@@ -338,6 +342,9 @@ public sealed class MindSystem : SharedMindSystem
         UserMinds[userId.Value] = mindId;
         mind.UserId = userId;
         mind.OriginalOwnerUserId ??= userId;
+        // Pirate: a mind can also acquire a player after being placed in a body.
+        if (mind.OwnedEntity is { } body && !TerminatingOrDeleted(body))
+            EnsureComp<LastBodyOwnerComponent>(body).UserId = userId.Value;
 
         // The UserId may not have a current session, but user data may still exist for disconnected players.
         // So we cannot combine this with the TryGetSessionById() check below.

@@ -83,6 +83,7 @@ public sealed partial class CargoOrderConsoleComponent : Component
     public List<ProtoId<CargoMarketPrototype>> AllowedGroups = new()
     {
         "market",
+        "StationGoalMeteorShield", // Pirate: only on stations with this goal active.
         "SalvageJobReward2",
         "SalvageJobReward3",
         "SalvageJobRewardMAX",

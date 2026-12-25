@@ -4,6 +4,7 @@ using Content.Shared.Cargo;
 using Content.Client.Cargo.UI;
 using Content.Shared._Pirate.Cargo; // Pirate
 using Content.Shared._Pirate.Traitor; // Pirate
+using Content.Goobstation.Shared.Economy; // Goob
 using Content.Shared.Cargo.BUI;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Events;
@@ -94,7 +95,7 @@ namespace Content.Client.Cargo.BUI
 
                 // Pirate
                 _orderMenu.PersonalButton.Visible = PersonalCargoOrderMessage.IsAvailable(row.Product);
-                _orderMenu.PersonalButton.Text = Loc.GetString("pirate-cargo-personal-button", ("cost", row.Product.Cost));
+                _orderMenu.PersonalButton.Text = Loc.GetString("pirate-cargo-personal-button", ("cost", _menu.UnitPrice(row.Product)));
                 _orderMenu.OpenCentered();
             };
             _menu.OnOrderApproved += ApproveOrder;
@@ -107,7 +108,7 @@ namespace Content.Client.Cargo.BUI
                 if (_product == null || _orderMenu.Amount.Value != 1)
                     return;
 
-                SendMessage(new PersonalCargoOrderMessage(_product.ID));
+                SendMessage(new PersonalCargoOrderMessage(_product.ID, _menu.UnitPrice(_product)));
                 _orderMenu.Close();
             };
             _orderMenu.SubmitButton.OnPressed += (_) =>
@@ -116,6 +117,13 @@ namespace Content.Client.Cargo.BUI
                 {
                     _orderMenu.Close();
                 }
+            };
+
+            _orderMenu.PrepayButton.Visible = !EntMan.HasComponent<PersonalOrderConsoleComponent>(Owner); // Goob
+            _orderMenu.PrepayButton.OnPressed += _ => // Goob
+            {
+                if (AddOrder(true))
+                    _orderMenu.Close();
             };
 
             _menu.OnAccountAction += (account, amount) =>
@@ -160,10 +168,26 @@ namespace Content.Client.Cargo.BUI
                 return;
 
             _menu.ProductCatalogue = cState.Products;
+            // Pirate: a price change may arrive while the order popup is open.
+            _menu.Surge = cState.Surge;
+            if (_product != null && _orderMenu is { IsOpen: true })
+            {
+                var price = _menu.UnitPrice(_product);
+                _orderMenu.PointCost.Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", price.ToString()));
+                _orderMenu.PersonalButton.Text = Loc.GetString("pirate-cargo-personal-button", ("cost", price));
+            }
+
 
             _menu?.UpdateStation(station);
+            _menu?.UpdateDestinations(cState.Destinations); // Pirate
             Populate(cState.Orders);
             _menu?.UpdateRansoms(cState.Ransoms, BankBalance); // Pirate
+        }
+
+        protected override void ReceiveMessage(BoundUserInterfaceMessage message) // Goob
+        {
+            if (message is PersonalOrderBalanceMessage balance)
+                _menu?.GoobSetPersonalBalance(balance);
         }
 
         protected override void Dispose(bool disposing)
@@ -177,7 +201,7 @@ namespace Content.Client.Cargo.BUI
             _orderMenu?.Dispose();
         }
 
-        private bool AddOrder()
+        private bool AddOrder(bool goobPrepay = false) // Goob
         {
             var orderAmt = _orderMenu?.Amount.Value ?? 0;
             if (orderAmt < 1 || orderAmt > OrderCapacity)
@@ -189,7 +213,7 @@ namespace Content.Client.Cargo.BUI
                 _orderMenu?.Requester.Text ?? "",
                 _orderMenu?.Reason.Text ?? "",
                 _product?.ID ?? "",
-                orderAmt));
+                orderAmt) { GoobPrepay = goobPrepay }); // Goob
 
             return true;
         }
@@ -207,10 +231,9 @@ namespace Content.Client.Cargo.BUI
             if (args.Button.Parent?.Parent?.Parent is not CargoOrderRow row || row.Order == null) // Goobstation
                 return;
 
-            if (OrderCount >= OrderCapacity)
-                return;
-
-            SendMessage(new CargoConsoleApproveOrderMessage(row.Order.OrderId));
+            // Pirate: the server checks the paying department's limit. OrderCount is for this console's account.
+            if (_menu?.SelectedDestination is { } selected)
+                SendMessage(new CargoConsoleApproveOrderMessage(row.Order.OrderId, selected));
         }
     }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Ported from ss14Starlight/space-station-14#7400.
 
+using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Roles;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -57,6 +58,10 @@ public sealed partial class StationGoalPrototype : IPrototype
     /// </summary>
     [DataField]
     public TimeSpan? TimeLimit;
+
+    /// <summary>Markets unlocked while this goal is active.</summary>
+    [DataField]
+    public List<ProtoId<CargoMarketPrototype>> CargoMarkets = [];
 
     /// <summary>
     /// Relative chance of this goal being drawn as a card.

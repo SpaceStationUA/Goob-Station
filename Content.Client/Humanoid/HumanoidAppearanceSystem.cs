@@ -10,6 +10,7 @@ using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences;
+using Content.Shared.Sprite; // Pirate
 using Robust.Client.GameObjects;
 using Robust.Client.Player; // Pirate ckey for restricted players
 using Robust.Shared.Configuration;
@@ -43,15 +44,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
 
     private void OnCvarChanged(bool value)
     {
-        var humanoidQuery = EntityManager.AllEntityQueryEnumerator<HumanoidAppearanceComponent, SpriteComponent>();
-        while (humanoidQuery.MoveNext(out var _, out var humanoidComp, out var spriteComp))
-        {
-            UpdateSprite(humanoidComp, spriteComp);
-        }
-    }
-
-    private void UpdateSprite(HumanoidAppearanceComponent component, SpriteComponent sprite)
-    {
+        // Pirate: refresh each humanoid once per settings change.
         var humanoidQuery = AllEntityQuery<HumanoidAppearanceComponent, SpriteComponent>();
         while (humanoidQuery.MoveNext(out var uid, out var humanoidComp, out var spriteComp))
         {
@@ -83,8 +76,9 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         humanoidAppearance.Height = height;
         humanoidAppearance.Width = width;
 
-        // Pirate: keep unit scale until RobustToolbox#7129 fixes shimmering during movement.
-        _sprite.SetScale((entity, sprite), Vector2.One);
+        // Pirate: keep profile scaling disabled until RobustToolbox#7129, but leave explicit scales to ScaleVisuals.
+        if (!HasComp<ScaleVisualsComponent>(entity.Owner))
+            _sprite.SetScale((entity, sprite), Vector2.One);
         // end Goobstation: port EE height/width sliders
 
         sprite[_sprite.LayerMapReserve((entity.Owner, sprite), HumanoidVisualLayers.Eyes)].Color = humanoidAppearance.EyeColor;

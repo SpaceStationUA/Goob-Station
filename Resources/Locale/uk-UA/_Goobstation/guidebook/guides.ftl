@@ -108,3 +108,4 @@ guide-entry-enchanting = Зачарування
 # - Основні директорії
 guide-entry-sop-shaft-miner = Шахтар
 # - Командування
+guide-entry-infectioncontrol = Інфекційний контроль

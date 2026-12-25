@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 12:45:02
-  entityCount: 28572
+  entityCount: 28575
 maps:
 - 3
 grids:
@@ -163445,6 +163445,14 @@ entities:
     - type: Transform
       parent: 2
       pos: 17.498726,53.44624
+# Pirate: brig phone, 911.
+- proto: RotaryPhoneStandWallSecurity911
+  entities:
+  - uid: 28598
+    components:
+    - type: Transform
+      pos: 26.5,-6.5
+      parent: 2
 - proto: RubberStampApproved
   entities:
   - uid: 9012
@@ -169245,6 +169253,23 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.5,34.5
+- proto: SpawnPointGeneticist
+  entities:
+  - uid: 28599
+    components:
+    - type: Transform
+      parent: 2
+      pos: 4.5,47.5
+  - uid: 28600
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,46.5
+  - uid: 28601
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,43.5
 - proto: SpawnPointHeadOfPersonnel
   entities:
   - uid: 21071
@@ -192986,13 +193011,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 24.5,-56.5
-- proto: WashingMachineCircuitboard
-  entities:
-  - uid: 18650
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.679598,-19.525082
 - proto: WaterCooler
   entities:
   - uid: 8721

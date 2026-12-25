@@ -1,0 +1,151 @@
+# Ported from ss14Starlight/space-station-14 at fbb8161b, Wizard Duel by Moff Station and Starlight.
+- type: entity
+  parent: ClothingHeadHatRedwizardReal
+  id: ClothingHeadHatYellowwizard
+  name: yellow wizard hat
+  description: A strange-looking yellow hat that most certainly belongs to a powerful magic-user.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Head/Hats/wizard_yellow.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Head/Hats/wizard_yellow.rsi
+
+- type: entity
+  parent: ClothingHeadHatWizardReal
+  id: ClothingHeadHatGreenwizard
+  name: green wizard hat
+  description: A strange-looking green hat that most certainly belongs to a powerful magic-user.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Head/Hats/wizard_green.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Head/Hats/wizard_green.rsi
+
+- type: entity
+  parent: ClothingHeadHatWizardReal
+  id: ClothingHeadHatPurplewizard
+  name: purple wizard hat
+  description: A strange-looking purple hat that most certainly belongs to a powerful magic-user.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Head/Hats/wizard_purple.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Head/Hats/wizard_purple.rsi
+
+- type: entity
+  parent: ClothingHeadHatWizardReal
+  id: ClothingHeadHatOrangewizard
+  name: orange wizard hat
+  description: A strange-looking orange hat that most certainly belongs to a powerful magic-user.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Head/Hats/wizard_orange.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Head/Hats/wizard_orange.rsi
+
+- type: entity
+  parent: ClothingOuterWizardReal
+  id: ClothingOuterWizardYellow
+  name: yellow wizard robes
+  description: A bizarre gem-encrusted yellow robe that radiates magical energies.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/OuterClothing/Misc/wizard_yellow.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/OuterClothing/Misc/wizard_yellow.rsi
+
+- type: entity
+  parent: ClothingOuterWizardReal
+  id: ClothingOuterWizardGreen
+  name: green wizard robes
+  description: A bizarre gem-encrusted green robe that radiates magical energies.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/OuterClothing/Misc/wizard_green.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/OuterClothing/Misc/wizard_green.rsi
+
+- type: entity
+  parent: ClothingOuterWizardReal
+  id: ClothingOuterWizardPurple
+  name: purple wizard robes
+  description: A bizarre gem-encrusted purple robe that radiates magical energies.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/OuterClothing/Misc/wizard_purple.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/OuterClothing/Misc/wizard_purple.rsi
+
+- type: entity
+  parent: ClothingOuterWizardReal
+  id: ClothingOuterWizardOrange
+  name: orange wizard robes
+  description: A bizarre gem-encrusted orange robe that radiates magical energies.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/OuterClothing/Misc/wizard_orange.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/OuterClothing/Misc/wizard_orange.rsi
+
+- type: entity
+  parent: [ ClothingBackpack, BaseMagicalContraband ]
+  id: ClothingBackpackWizard
+  name: wizard backpack
+  description: A magical backpack carried by members of the Space Wizards Federation.
+  components:
+    - type: Sprite
+      sprite: _Pirate/Clothing/Back/Backpacks/wizard.rsi
+    - type: ExplosionResistance
+      damageCoefficient: 0.1
+    - type: Storage
+      grid:
+      - 0,0,8,4
+
+- type: entity
+  parent: [ PersonalAI, BaseMagicalContraband ]
+  id: WizardPersonalAI
+  name: wizard personal ai device
+  description: Your magical pal who's fun to be with!
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Fun/pai.rsi
+    layers:
+    - state: wizard-pai-base
+    - state: wizard-pai-off-overlay
+      shader: unshaded
+      map: ["screen"]
+  - type: ToggleableGhostRole
+    roleName: pai-system-role-name-wizard
+    roleDescription: pai-system-role-description-wizard
+    roleRules: ghost-role-information-wizard-pai-rules
+  # Pirate pAI devices use built-in receivers, not headset encryption slots.
+  - type: ActiveRadio
+    channels: [Common, Winds]
+  - type: IntrinsicRadioTransmitter
+    channels: [Winds]
+  - type: UniversalLanguageSpeaker
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableGhostRoleVisuals.Status:
+        screen:
+          Off: { state: wizard-pai-off-overlay }
+          Searching: { state: wizard-pai-searching-overlay }
+          On: { state: wizard-pai-on-overlay }
+
+- type: entity
+  parent: [ EncryptionKey, BaseMagicalContraband ]
+  id: EncryptionKeyWinds
+  name: winds of magic encryption key
+  description: An encryption key that grants limited access to the Winds of Magic.
+  components:
+    - type: EncryptionKey
+      channels:
+        - Winds
+      defaultChannel: Winds
+    - type: Sprite
+      layers:
+        - sprite: _Pirate/Objects/Devices/wizard_keys.rsi
+          state: crypt_purple
+        - sprite: _Pirate/Objects/Devices/wizard_keys.rsi
+          state: wizard_label

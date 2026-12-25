@@ -2,6 +2,7 @@
 
 using Content.Server._Pirate.Speech; // Pirate: emote cooldown
 using Content.Shared.Chat;
+using Content.Shared.Chat.Prototypes; // Pirate: targeted gestures
 using Content.Server.Chat.Systems;
 using Robust.Shared.Prototypes;
 
@@ -26,13 +27,19 @@ public sealed partial class EmotesMenuSystem : EntitySystem
         if (!player.HasValue)
             return;
 
-        if (!_prototypeManager.Resolve(msg.ProtoId, out var proto) || proto.ChatTriggers.Count == 0)
+        if (!_prototypeManager.Resolve(msg.ProtoId, out var proto) ||
+            (proto.Category != EmoteCategory.Targeted && proto.ChatTriggers.Count == 0)) // Pirate: radial-only gestures
             return;
 
         if (!_pirateEmoteCooldown.CanEmote(player.Value)) // Pirate: emote cooldown
             return; // Pirate: emote cooldown
 
-        if (_chat.TryEmoteWithChat(player.Value, msg.ProtoId)) // Pirate: emote cooldown
+        // Pirate: resolve and validate the target at the moment the gesture is selected.
+        string? target = null;
+        if (proto.Category == EmoteCategory.Targeted && !TryGetTarget(player.Value, msg.Target, out target))
+            return;
+
+        if (_chat.TryEmoteWithChat(player.Value, proto, targetName: target)) // Pirate: emote cooldown
             _pirateEmoteCooldown.CommitEmote(player.Value); // Pirate: emote cooldown
     }
 }

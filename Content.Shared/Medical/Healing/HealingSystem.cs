@@ -403,6 +403,7 @@ public sealed class HealingSystem : EntitySystem
                 }
             }
 
+            var woundHealing = new Dictionary<string, FixedPoint2>(); // Pirate
             while (woundablesQueue.Count > 0 && healingLeft.GetTotal() < 0.0)
             {
                 canHeal = true;
@@ -414,19 +415,36 @@ public sealed class HealingSystem : EntitySystem
 
                 if (canHeal)
                 {
+                    // Pirate: bleeding wounds still allow stored damage to be treated; wound healing itself is blocked below.
                     if (healing.BloodlossModifier == 0 && healing.ModifyBloodLevel >= 0 && IsWoundableBleeding(targetedWoundable, woundableComp2))
-                    {
                         leftoverHealAndBleed = true;
-                        continue;
-                    }
 
-                    var damageChanged = _damageable.ChangeDamage(targetedWoundable, healingLeft, true, origin: args.User, ignoreBlockers: false);
-
-                    if (damageChanged is not null)
+                    // Pirate: ChangeDamage returns only stored damage, even when it treats residual wounds.
+                    woundHealing.Clear();
+                    foreach (var (_, wound) in _wounds.GetWoundableWounds(targetedWoundable, woundableComp2))
                     {
-                        healedTotal += -damageChanged;
-                        healingLeft += -damageChanged;
+                        var type = wound.DamageType.Id;
+                        if (healingLeft.DamageDict.GetValueOrDefault(type) < FixedPoint2.Zero)
+                            woundHealing[type] = woundHealing.GetValueOrDefault(type) + wound.WoundSeverityPoint;
                     }
+
+                    var healed = -_damageable.ChangeDamage(targetedWoundable, healingLeft, true, origin: args.User, ignoreBlockers: false);
+                    foreach (var (_, wound) in _wounds.GetWoundableWounds(targetedWoundable, woundableComp2))
+                    {
+                        var type = wound.DamageType.Id;
+                        if (woundHealing.TryGetValue(type, out var before))
+                            woundHealing[type] = before - wound.WoundSeverityPoint;
+                    }
+
+                    // A dose can heal both values at once. Charge the larger change per type only once.
+                    foreach (var (type, amount) in woundHealing)
+                    {
+                        if (amount > healed.DamageDict.GetValueOrDefault(type))
+                            healed.DamageDict[type] = FixedPoint2.Min(amount, -healingLeft.DamageDict[type]);
+                    }
+
+                    healedTotal += healed;
+                    healingLeft += healed;
                 }
             }
 
@@ -438,9 +456,8 @@ public sealed class HealingSystem : EntitySystem
                 healingLeft -= healed;
         }
 
-        var isAnyTypeFullyConsumed = healingLeft.DamageDict.Any(d => d.Value == 0);
-
-        if (!healedBleed && !isAnyTypeFullyConsumed && (leftoverHealAndTrauma || leftoverHealAndBleed))
+        // Pirate: partial treatment still consumes a dose, even if a bleeding wound blocked the rest.
+        if (!healedBleed && !healedBleedLevel && healedTotal.Empty && (leftoverHealAndTrauma || leftoverHealAndBleed))
         {
             if (leftoverHealAndTrauma)
                 _popupSystem.PopupClient(Loc.GetString("medical-item-requires-surgery-rebell", ("target", ent)), ent, args.User, PopupType.MediumCaution);

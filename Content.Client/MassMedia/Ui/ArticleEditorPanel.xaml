@@ -12,6 +12,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <LineEdit Name="TitleField" Margin="6 8 0 8" HorizontalExpand="True" MinHeight="23" Access="Public"/>
             <Label Name="RichTextInfoLabel" Text="?" MouseFilter="Pass" Margin="8 0 2 0" StyleClasses="LabelWeak"/>
         </BoxContainer>
+        <!-- Pirate: physical photo slot, no local file uploads. -->
+        <BoxContainer Orientation="Horizontal" Margin="2 0 2 6">
+            <Label Name="PhotoStatus" HorizontalExpand="True" Access="Public"/>
+            <Button Name="EjectPhoto" Text="{Loc news-write-photo-eject}" Visible="False" Access="Public"/>
+        </BoxContainer>
         <Control Name="TextEditPanel" VerticalExpand="True" Margin="2 0">
             <PanelContainer>
                 <PanelContainer.PanelOverride>

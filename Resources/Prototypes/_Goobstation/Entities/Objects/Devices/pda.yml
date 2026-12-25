@@ -181,18 +181,19 @@
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
     notificationsEnabled: false
-    diskSpace: 10 # DeltaV
+    diskSpace: 11 # DeltaV + Pirate public job board
     preinstalled:
     - CrewManifestCartridge
     - NotekeeperCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - LogProbeCartridge
     - WantedListCartridge
     - MedTekCartridge
     - AstroNavCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - BankCartridge # Pirate banking
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: NavyCaptainPDA
@@ -267,8 +268,8 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - BankCartridge # Pirate banking
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: BaseMedicalPDA
@@ -349,9 +350,10 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - NanoChatCartridge
-      - WalletCartridge
-      - RadioCartridge
+      - BankCartridge
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: CentcomPDA

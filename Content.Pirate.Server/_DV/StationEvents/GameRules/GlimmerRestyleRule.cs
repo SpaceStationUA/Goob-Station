@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._DV.StationEvents.Components;
 using Content.Server.Psionics;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.StationEvents.Events;
 using Content.Shared._DV.Psionics.Components;
 using Content.Shared._DV.Psionics.Events;
@@ -23,6 +24,7 @@ public sealed class GlimmerRestyleRule : StationEventSystem<GlimmerRestyleRuleCo
     [Dependency] private readonly MarkingManager _markingManager = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedPsionicSystem _psionic = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Started(EntityUid uid, GlimmerRestyleRuleComponent comp, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
@@ -41,20 +43,24 @@ public sealed class GlimmerRestyleRule : StationEventSystem<GlimmerRestyleRuleCo
         }
 
         _random.Shuffle(potentialTargets);
-        var targetsToRestyle = _random.Next(comp.MinimumTargets, comp.MaximumTargets);
+        var targetsToRestyle = _random.Next(comp.MinimumTargets, comp.MaximumTargets + 1);
 
         foreach (var (entity, humanoid) in potentialTargets)
         {
-            if(HasComp<SSDIndicatorComponent>(entity))
-                continue;
-
-            if (targetsToRestyle-- <= 0)
+            if (targetsToRestyle <= 0)
                 break;
+
+            if (HasComp<SSDIndicatorComponent>(entity))
+                continue;
 
             var changedHair = TryApplyRestyle((entity, humanoid), MarkingCategories.Hair, comp.BaldChance);
             var changedFacialHair = TryApplyRestyle((entity, humanoid), MarkingCategories.FacialHair, comp.CleanShavenChance);
-            if (changedHair || changedFacialHair)
-                _popup.PopupEntity(Loc.GetString("glimmer-restyle-event"), entity, entity, PopupType.Medium);
+            if (!changedHair && !changedFacialHair)
+                continue;
+
+            targetsToRestyle--;
+            _popup.PopupEntity(Loc.GetString("glimmer-restyle-event"), entity, entity, PopupType.Medium);
+            _disturbance.RegisterAffected(uid, entity);
             Dirty(entity, humanoid);
         }
     }

@@ -76,7 +76,4 @@
       - id: SantaClausSpawnChristmasDay # has 25 weight on christmas day
       conditions:
       - !type:HolidayTableCondition
-        holidays: [ Christmas ]
-      - !type:HolidayTableCondition # otherwise exclusives can spawn twice per shift on christmas
-        holidays: [ FestiveSeason ]
-        invert: true
+        holidays: [ Christmas ] # Pirate: the seasonal rule already excludes Christmas.

@@ -21,6 +21,7 @@
     - id: UnknownShuttleMeatZone
     - id: UnknownShuttleMicroshuttle
     - id: UnknownShuttleSpacebus
+    - id: UnknownShuttleSkeletonMafia # Pirate
     - id: TouristSmallShuttle # Pirate
     - id: TouristMediumShuttle # Pirate
     - id: TouristLargeShuttle # Pirate

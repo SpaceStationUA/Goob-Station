@@ -35,6 +35,7 @@
     # </Goobstation>
     # <Pirate>
     TriggerPsionicUsage: 0.5
+    TriggerDCFive: 1
     # </Pirate>
 
 - type: xenoArchTrigger

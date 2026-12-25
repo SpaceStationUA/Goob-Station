@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: MIT
+# ProjectOmu/OmuStation #2232
+
+# Pirate copies the host's appearance without their equipment, implants, access or genetic identity.
+- type: cloningSettings
+  id: Crewlet
+  forceCloning: false
+  copyEquipment: null
+  copyStorage: false
+  copyInternalStorage: false
+  copyImplants: false
+  copyStatusEffects: false
+
+- type: entity
+  id: CrewletKit
+  save: false
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Crewlet
+  - type: ActiveNPC
+  - type: Uncloneable
+  # Pirate omits TargetObjectiveImmune. Here that marker would pass permanently to any visiting mind.
+  - type: NpcFactionMember
+    factions:
+    - Passive
+
+- type: entity
+  id: CrewletFlicker
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    color: "#FF8080"
+    radius: 6
+    energy: 4.0
+    netsync: false
+  - type: LightBehaviour
+    behaviours:
+    - !type:RandomizeBehaviour
+      id: dying
+      enabled: true
+      interpolate: Nearest
+      minDuration: 0.04
+      maxDuration: 0.12
+      startValue: 1.0
+      endValue: 8.0
+      property: Energy
+      isLooped: true
+    - !type:FadeBehaviour
+      id: dying
+      enabled: true
+      maxDuration: 5.0
+      startValue: 6.0
+      endValue: 2.0
+  - type: TimedDespawn
+    lifetime: 5
+
+- type: entity
+  parent: CrewletFlicker
+  id: CrewletOmenGlow
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: LightBehaviour
+    behaviours:
+    - !type:RandomizeBehaviour
+      id: omen
+      enabled: true
+      interpolate: Nearest
+      minDuration: 0.04
+      maxDuration: 0.12
+      startValue: 1.0
+      endValue: 8.0
+      property: Energy
+      isLooped: true
+    - !type:FadeBehaviour
+      id: omen
+      enabled: true
+      maxDuration: 3.0
+      startValue: 6.0
+      endValue: 1.0
+  - type: TimedDespawn
+    lifetime: 3
+  - type: TriggerOnSpawn
+  - type: EmitSoundOnTrigger
+    sound:
+      path: /Audio/_EinsteinEngines/Effects/Shadowkin/darkswapon.ogg
+      params:
+        volume: -2
+
+- type: entity
+  id: CrewletFlare
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 2
+  - type: TriggerOnSpawn
+  - type: EmitSoundOnTrigger
+    positional: true
+    sound:
+      path: /Audio/_Goobstation/Heretic/heartbeat.ogg
+      params:
+        volume: 3
+        maxDistance: 8

@@ -77,3 +77,12 @@
     selectedBorgType: quadservice
   - type: BorgSwitchableSubtype
     borgSubtype: quadservice_default
+
+- type: entity
+  id: QuadChassisSecurity
+  parent: BorgChassisSecurity
+  name: security quad cyborg
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: BorgSwitchableSubtype
+    borgSubtype: quadsecurity

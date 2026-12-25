@@ -35,6 +35,8 @@ public sealed class GlimmerSetCommand : IConsoleCommand
 
         var entMan = IoCManager.Resolve<IEntityManager>();
         var glimmerSystem = entMan.EntitySysManager.GetEntitySystem<GlimmerSystem>();
-        glimmerSystem.SetGlimmer(glimmerValue, "admin glimmers command", shell.Player?.AttachedEntity);
+        // Pirate: no source entity, so the admin's mob gets no glimmer disturbance.
+        var admin = shell.Player?.Name ?? "server";
+        glimmerSystem.SetGlimmer(glimmerValue, $"admin glimmers command by {admin}");
     }
 }

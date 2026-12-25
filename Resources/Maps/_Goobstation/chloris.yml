@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 06/27/2026 00:32:21
-  entityCount: 47817
+  entityCount: 47822
 maps:
 - 1
 grids:
@@ -254390,6 +254390,14 @@ entities:
     - type: Transform
       pos: 98.5,93.5
       parent: 2
+# Pirate: brig phone, 911.
+- proto: RotaryPhoneStandSecurity911
+  entities:
+  - uid: 210906
+    components:
+    - type: Transform
+      pos: 119.5,117.5
+      parent: 2
 - proto: RubberChicken
   entities:
   - uid: 39866
@@ -264143,6 +264151,29 @@ entities:
     components:
     - type: Transform
       pos: 84.5,59.5
+      parent: 2
+# Pirate: station arrivals without the arrivals shuttle.
+- proto: SpawnPointLatejoin
+  entities:
+  - uid: 210902
+    components:
+    - type: Transform
+      pos: 134.5,151.5
+      parent: 2
+  - uid: 210903
+    components:
+    - type: Transform
+      pos: 135.5,151.5
+      parent: 2
+  - uid: 210904
+    components:
+    - type: Transform
+      pos: 136.5,151.5
+      parent: 2
+  - uid: 210905
+    components:
+    - type: Transform
+      pos: 137.5,152.5
       parent: 2
 - proto: SpawnPointLawyer
   entities:

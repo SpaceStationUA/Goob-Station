@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "copyright": "state based",
+  "license": "CC0-1.0",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "cross_dot",
+      "copyright": "Kenney assets, https://kenney-assets.itch.io/crosshair-pack",
+      "license": "CC0-1.0"
+    }
+  ]
+}

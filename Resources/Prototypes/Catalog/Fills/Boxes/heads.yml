@@ -74,6 +74,7 @@
         children:
         - id: SecurityTechFabCircuitboard
         - id: CargoRequestSecurityComputerCircuitboard
+        - id: TicketConsoleComputerCircuitboard # Pirate: some stations have no ticket console.
 
 - type: entity
   parent: ToteBase

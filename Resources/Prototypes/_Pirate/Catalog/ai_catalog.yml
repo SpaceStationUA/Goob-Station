@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Ported from DeltaV-Station/Delta-v 0d9346c0.
+- type: storeCategory
+  id: AiAbilities
+  name: pirate-ai-programs
+
+- type: currency
+  id: AiMemory
+  displayName: pirate-ai-memory
+  canWithdraw: false
+
+- type: listing
+  id: AiRgbLighting
+  name: ent-ActionStationAiRgbLighting
+  description: ent-ActionStationAiRgbLighting.desc
+  applyToMob: true # Pirate: the program belongs to the AI brain.
+  productAction: ActionStationAiRgbLighting
+  cost:
+    AiMemory: 1
+  categories:
+  - AiAbilities
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: AiHolopointer
+  name: ent-ActionStationAiHoloPointer
+  description: ent-ActionStationAiHoloPointer.desc
+  applyToMob: true # Pirate: the program belongs to the AI brain.
+  productAction: ActionStationAiHoloPointer
+  cost:
+    AiMemory: 1
+  categories:
+  - AiAbilities
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: AiLightSynthesizer
+  name: ent-ActionStationAiLightSynthesizer
+  description: ent-ActionStationAiLightSynthesizer.desc
+  applyToMob: true # Pirate: the program belongs to the AI brain.
+  productAction: ActionStationAiLightSynthesizer
+  cost:
+    AiMemory: 1
+  categories:
+  - AiAbilities
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: AiBikeHorn
+  name: ent-ActionStationAiBikeHorn
+  description: ent-ActionStationAiBikeHorn.desc
+  applyToMob: true # Pirate: the program belongs to the AI brain.
+  productAction: ActionStationAiBikeHorn
+  cost:
+    AiMemory: 1
+  categories:
+  - AiAbilities
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: AiEmergencySealant
+  name: ent-ActionStationAiEmergencySealant
+  description: ent-ActionStationAiEmergencySealant.desc
+  applyToMob: true # Pirate: the program belongs to the AI brain.
+  productAction: ActionStationAiEmergencySealant
+  cost:
+    AiMemory: 2
+  categories:
+  - AiAbilities
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1
+
+- type: listing
+  id: AiRepairNanites
+  name: ent-ActionStationAiRepairNanites
+  description: ent-ActionStationAiRepairNanites.desc
+  applyToMob: true # Pirate: the program belongs to the AI brain.
+  productAction: ActionStationAiRepairNanites
+  cost:
+    AiMemory: 2
+  categories:
+  - AiAbilities
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1

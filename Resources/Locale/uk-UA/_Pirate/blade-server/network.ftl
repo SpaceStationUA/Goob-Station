@@ -66,3 +66,4 @@ ent-SurveillanceCameraWirelessRouterBladeServerEntertainment = маршрути�
     .desc = { ent-SurveillanceCameraWirelessRouterBladeServerBase.desc }
     .suffix = Розваги
 ent-SurveillanceCameraWirelessRouterBladeServerXenoborg = маршрутизатор камер ксеноборґів
+    .desc = { ent-SurveillanceCameraWirelessRouterBladeServerBase.desc }

@@ -2,6 +2,7 @@
 
 using JetBrains.Annotations;
 using Content.Shared.MassMedia.Systems;
+using Content.Shared.Containers.ItemSlots; // Pirate
 using Content.Shared.MassMedia.Components;
 using Robust.Client.UserInterface;
 using Robust.Shared.Utility;
@@ -13,6 +14,10 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
 {
     [ViewVariables]
     private NewsWriterMenu? _menu;
+    // Pirate: identify the card and article as they were shown to this editor.
+    private NetEntity? _photo;
+    private NewsArticle[] _articles = [];
+    private int _draftRequestId;
 
     public NewsWriterBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
@@ -27,11 +32,22 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
 
         _menu.ArticleEditorPanel.PublishButtonPressed += OnPublishButtonPressed;
         _menu.DeleteButtonPressed += OnDeleteButtonPressed;
+        _menu.ArticleEditorPanel.EjectPhoto.OnPressed += _ => SendMessage(new ItemSlotButtonPressedEvent("photo", tryInsert: false)); // Pirate
 
         _menu.CreateButtonPressed += OnCreateButtonPressed;
         _menu.ArticleEditorPanel.ArticleDraftUpdated += OnArticleDraftUpdated;
 
         SendMessage(new NewsWriterArticlesRequestMessage());
+    }
+
+    // Pirate
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        if (message is NewsWriterPublishedMessage)
+            _menu?.ArticleEditorPanel.Published();
+        else if (message is NewsWriterDraftMessage draft && draft.RequestId == _draftRequestId)
+            _menu?.ArticleEditorPanel.OpenDraft(draft.Title, draft.Content);
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
@@ -40,7 +56,15 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
         if (state is not NewsWriterBoundUserInterfaceState cast)
             return;
 
-        _menu?.UpdateUI(cast.Articles, cast.PublishEnabled, cast.NextPublish, cast.DraftTitle, cast.DraftContent);
+        // Pirate
+        if (_menu == null)
+            return;
+
+        _photo = cast.Photo;
+        _articles = cast.Articles;
+        _menu.ArticleEditorPanel.PhotoStatus.Text = Loc.GetString(_photo.HasValue ? "news-write-photo-attached" : "news-write-photo-empty");
+        _menu.ArticleEditorPanel.EjectPhoto.Visible = _photo.HasValue;
+        _menu.UpdateUI(cast.Articles, cast.PublishEnabled, cast.NextPublish);
     }
 
     private void OnPublishButtonPressed()
@@ -63,7 +87,7 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
             : $"{stringContent[..(SharedNewsSystem.MaxContentLength - 3)]}...";
 
 
-        SendMessage(new NewsWriterPublishMessage(name, content));
+        SendMessage(new NewsWriterPublishMessage(name, content, _photo));
     }
 
     private void OnDeleteButtonPressed(int articleNum)
@@ -71,12 +95,14 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
         if (_menu == null)
             return;
 
-        SendMessage(new NewsWriterDeleteMessage(articleNum));
+        if ((uint) articleNum < (uint) _articles.Length)
+            SendMessage(new NewsWriterDeleteMessage(articleNum, _articles[articleNum].Id)); // Pirate
     }
 
     private void OnCreateButtonPressed()
     {
-        SendMessage(new NewsWriterRequestDraftMessage());
+        // Pirate: allow retry after an interrupted interaction and ignore stale replies.
+        SendMessage(new NewsWriterRequestDraftMessage(++_draftRequestId));
     }
 
     private void OnArticleDraftUpdated(string title, string content)

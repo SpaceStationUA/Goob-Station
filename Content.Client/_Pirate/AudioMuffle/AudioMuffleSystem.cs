@@ -50,7 +50,7 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
     // Tile indices -> data
     [ViewVariables]
-    public readonly Dictionary<Vector2i, MuffleTileData> TileDataDict = new();
+    public Dictionary<Vector2i, MuffleTileData> TileDataDict { get; private set; } = new();
 
     [ViewVariables]
     public Entity<MapGridComponent>? PlayerGrid;
@@ -60,9 +60,7 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
     private const int AudioRange = (int) SharedAudioSystem.DefaultSoundRange;
 
-    // sqrt(2 * AudioRange^2)
-    private const int PathfindingRange = 22;
-
+    private EntityUid? _frameAiListener;
     private bool _pathfindingEnabled = true;
     private float _maxRayLength;
 
@@ -85,6 +83,7 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         _xform.OnGlobalMoveEvent += OnMove;
 
         UpdatesOutsidePrediction = true;
+        UpdatesBefore.Add(typeof(AudioSystem));
 
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(OnLocalPlayerDetached);
         SubscribeLocalEvent<LocalPlayerAttachedEvent>(OnLocalPlayerAttached);
@@ -97,7 +96,16 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
         _audio.GetOcclusionOverride += OnOcclusion;
 
-        Subs.CVar(_cfg, PirateVars.AudioMufflePathfinding, value => _pathfindingEnabled = value, true);
+        Subs.CVar(_cfg, PirateVars.AudioMufflePathfinding, enabled =>
+        {
+            if (_pathfindingEnabled == enabled)
+                return;
+
+            _pathfindingEnabled = enabled;
+            ClearDicts();
+            if (enabled && ResolvePlayer() is { } player)
+                PlayerMoved(player, _xform.GetMapCoordinates(player));
+        }, true);
         Subs.CVar(_cfg, CVars.AudioRaycastLength, value => _maxRayLength = value, true);
     }
 
@@ -105,8 +113,6 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
     {
         base.Shutdown();
 
-        PlayerGrid = null;
-        OldPlayerTile = null;
         ClearDicts();
         _smoothedOcclusion.Clear();
 
@@ -117,16 +123,8 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
     private void OnRestart(RoundRestartCleanupEvent ev)
     {
-        PlayerGrid = null;
-        OldPlayerTile = null;
         ClearDicts();
         _smoothedOcclusion.Clear();
-    }
-
-    private void ResetImmediate(EntityUid player)
-    {
-        ClearDicts();
-        ResetAllBlockers(player);
     }
 
     private void ResetAllBlockers(EntityUid player)
@@ -164,104 +162,97 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
     private void OnLocalPlayerAttached(LocalPlayerAttachedEvent ev)
     {
-        TileDataDict.Clear();
-
-        if (!_pathfindingEnabled)
-            return;
-
-        var pos = _xform.GetMapCoordinates(ev.Entity);
-        if (ResolvePlayerGrid(pos) is not { } grid)
-            return;
-
-        var tile = _map.TileIndicesFor(grid, pos);
-
-        if (!_map.CollidesWithGrid(grid, grid, tile))
-            return;
-
-        Expand(tile);
+        ClearDicts();
+        if (_pathfindingEnabled && ResolvePlayer() is { } player)
+            PlayerMoved(player, _xform.GetMapCoordinates(player));
     }
 
     private void OnLocalPlayerDetached(LocalPlayerDetachedEvent ev)
     {
-        TileDataDict.Clear();
+        ClearDicts();
+        _smoothedOcclusion.Clear();
     }
 
     private void OnMove(ref MoveEvent ev)
     {
-        if (!_pathfindingEnabled)
+        if (!_pathfindingEnabled || ev.OldPosition == ev.NewPosition || _player.LocalEntity is not { } local)
             return;
 
-        if (ev.OldPosition == ev.NewPosition)
+        var uid = ev.Entity.Owner;
+        if (HasComp<MapGridComponent>(uid))
+            return;
+
+        // ResolvePlayer can do a spatial camera query for AI. Filter unrelated moves first.
+        _relayedQuery.TryComp(local, out var relay);
+        var isRelayed = uid == relay?.RelayEntity;
+        var isBlocker = _blockerQuery.HasComp(uid);
+        var isCamera = relay != null && _aiEyeQuery.HasComp(relay.RelayEntity) && HasComp<StationAiVisionComponent>(uid);
+        if (uid != local && !isBlocker && !isRelayed && !isCamera)
             return;
 
         if (ResolvePlayer() is not { } player)
             return;
 
-        var uid = ev.Entity.Owner;
+        // Moving the nearest camera away can switch the listener even if the AI eye stays put.
+        if (isCamera && uid != player)
+            PlayerMoved(player, _xform.GetMapCoordinates(player));
 
-        if (HasComp<MapGridComponent>(uid))
+        if (uid != player && !isBlocker && !isRelayed)
             return;
 
-        // Fast filter: OnGlobalMoveEvent fires for every moving entity on the map (NPCs,
-        // projectiles, items, mobs...). Only player/blocker/relayed-target moves can
-        // affect occlusion. Bail early on everything else to keep this off the audio
-        // thread's back on weak CPUs.
-        var isPlayer = uid == player;
-        var isBlocker = !isPlayer && _blockerQuery.HasComp(uid);
-        var isRelayed = !isPlayer && !isBlocker
-            && _relayedQuery.TryComp(_player.LocalEntity, out var relay)
-            && uid == relay.RelayEntity;
-
-        if (!isPlayer && !isBlocker && !isRelayed)
-            return;
-
-        var oldMap = ev.OldPosition.IsValid(EntityManager)
-            ? _xform.ToMapCoordinates(ev.OldPosition)
-            : MapCoordinates.Nullspace;
         var newMap = ev.NewPosition.IsValid(EntityManager)
             ? _xform.ToMapCoordinates(ev.NewPosition)
             : MapCoordinates.Nullspace;
 
-        if (oldMap == MapCoordinates.Nullspace && newMap == MapCoordinates.Nullspace)
-            return;
-
-        ProcessEntityMove(player, uid, oldMap, newMap);
+        ProcessEntityMove(player, uid, newMap);
 
         var childEnumerator = ev.Entity.Comp1.ChildEnumerator;
         while (childEnumerator.MoveNext(out var child))
         {
-            ProcessEntityMove(player, child, oldMap, newMap);
+            ProcessEntityMove(player, child, newMap);
         }
     }
 
     private void ProcessEntityMove(EntityUid player,
         EntityUid uid,
-        MapCoordinates oldPosition,
         MapCoordinates newPosition)
     {
         // ResolvePlayer returns "fake" player (ai vision entity) if local entity is ai eye
         if (_relayedQuery.TryComp(_player.LocalEntity, out var relay) &&
             uid == relay.RelayEntity && player != relay.RelayEntity)
         {
-            PlayerMoved(player, MapCoordinates.Nullspace, _xform.GetMapCoordinates(player));
+            PlayerMoved(player, _xform.GetMapCoordinates(player));
             return;
         }
 
         if (uid == player)
         {
-            PlayerMoved(player, oldPosition, newPosition);
+            PlayerMoved(player, newPosition);
             return;
         }
 
         if (_blockerQuery.TryComp(uid, out var blocker))
         {
-            ResetBlockerMuffle(player, (uid, null, blocker), oldPosition, newPosition);
+            ResetBlockerMuffle(player, (uid, null, blocker), newPosition);
         }
     }
 
     private void ClearDicts()
     {
+        _frameAiListener = null;
+        PlayerGrid = null;
+        OldPlayerTile = null;
         TileDataDict.Clear();
+        _pathsDirty = false;
+        _previousTiles.Clear();
+        _frontier.Clear();
+
+        // The same tile indices can occur on another grid. Invalidate both sides together.
+        foreach (var blockers in ReverseBlockerIndicesDict.Values)
+        {
+            foreach (var blocker in blockers)
+                blocker.Comp.Indices = null;
+        }
         ReverseBlockerIndicesDict.Clear();
     }
 
@@ -317,86 +308,50 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
             _xform.GetMapId(PlayerGrid.Value.Owner) == pos.MapId)
             return PlayerGrid.Value;
 
-        if (_mapManager.TryFindGridAt(pos, out var grid, out var gridComp))
-            PlayerGrid = (grid, gridComp);
-        else
-            PlayerGrid = null;
-
-        return PlayerGrid;
+        // Parallel audio jobs can read the current graph, but only movement may replace it.
+        return null;
     }
 
     private void RemoveBlocker(Entity<SoundBlockerComponent> blocker)
     {
         if (blocker.Comp.Indices is { } blockerIndices)
-            AddOrRemoveBlocker(blocker, blockerIndices, false, true);
+            AddOrRemoveBlocker(blocker, blockerIndices, false);
     }
 
-    private void PlayerMoved(EntityUid player, MapCoordinates oldPos, MapCoordinates newPos)
+    internal void PlayerMoved(EntityUid player, MapCoordinates newPos)
     {
-        if (!_pathfindingEnabled)
+        if (!_pathfindingEnabled || newPos == MapCoordinates.Nullspace)
             return;
-
-        if (newPos == MapCoordinates.Nullspace)
-            return;
-
-        if (oldPos.MapId != newPos.MapId || !Exists(PlayerGrid))
-        {
-            PlayerGrid = null;
-            OldPlayerTile = null;
-            if (_mapManager.TryFindGridAt(newPos, out var g, out var gC))
-            {
-                PlayerGrid = (g, gC);
-                var tile = _map.TileIndicesFor((g, gC), newPos);
-                Expand(tile);
-                return;
-            }
-
-            ResetImmediate(player);
-            return;
-        }
 
         if (!_mapManager.TryFindGridAt(newPos, out var grid, out var gridComp))
         {
-            PlayerGrid = null;
-            OldPlayerTile = null;
+            // EVA uses raycasts. Drop the old grid once, without scanning every blocker in space.
+            if (PlayerGrid != null || OldPlayerTile != null || ReverseBlockerIndicesDict.Count != 0)
+                ClearDicts();
             return;
         }
 
-        var tileNew = _map.TileIndicesFor((grid, gridComp), newPos);
-
-        if (grid != PlayerGrid.Value.Owner)
+        var tile = _map.TileIndicesFor((grid, gridComp), newPos);
+        if (PlayerGrid?.Owner != grid || OldPlayerTile is not { } previous)
         {
+            ClearDicts();
             PlayerGrid = (grid, gridComp);
-            Expand(tileNew);
+            ResetAllBlockers(player);
+            OldPlayerTile = tile;
+            Expand(tile);
             return;
         }
 
-        if (oldPos == MapCoordinates.Nullspace)
-        {
-            Expand(tileNew);
+        // AI eye motion can resolve to the same camera for many consecutive frames.
+        if (previous == tile)
             return;
-        }
 
-        var tileOld = _map.TileIndicesFor((grid, gridComp), oldPos);
-
-        if (tileOld == tileNew)
-        {
-            if (OldPlayerTile != null && OldPlayerTile != tileNew)
-            {
-                RebuildAndExpand(tileNew, OldPlayerTile.Value);
-                OldPlayerTile = tileNew;
-            }
-
-            return;
-        }
-
-        OldPlayerTile = tileNew;
-        RebuildAndExpand(tileNew, tileOld);
+        OldPlayerTile = tile;
+        Expand(tile);
     }
 
-    private void ResetBlockerMuffle(EntityUid player,
+    internal void ResetBlockerMuffle(EntityUid player,
         Entity<TransformComponent?, SoundBlockerComponent?> blocker,
-        MapCoordinates? oldPosition = null,
         MapCoordinates? newPosition = null)
     {
         if (!_pathfindingEnabled)
@@ -410,11 +365,8 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         var playerXform = Transform(player);
         var blockerXform = blocker.Comp1;
 
-        var blockerPos = newPosition;
-        if (blockerPos == null || blockerPos == MapCoordinates.Nullspace)
-            blockerPos = oldPosition;
-        if (blockerPos == null || blockerPos == MapCoordinates.Nullspace)
-            blockerPos = _xform.GetMapCoordinates(blocker.Owner, blockerXform);
+        // Detaching from PVS moves a blocker to nullspace without shutting it down.
+        var blockerPos = newPosition ?? _xform.GetMapCoordinates(blocker.Owner, blockerXform);
         if (blockerPos == MapCoordinates.Nullspace)
         {
             RemoveBlocker(blockerEnt);
@@ -428,14 +380,14 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         if (pos == MapCoordinates.Nullspace)
         {
             if (!Exists(PlayerGrid) || PlayerGrid.Value.Comp.Deleted ||
-                _xform.GetMapId(PlayerGrid.Value.Owner) != blockerPos.Value.MapId)
+                _xform.GetMapId(PlayerGrid.Value.Owner) != blockerPos.MapId)
                 return;
 
-            ResetBlockerOnGrid(PlayerGrid.Value, blockerEnt, blockerPos.Value, oldIndices);
+            ResetBlockerOnGrid(PlayerGrid.Value, blockerEnt, blockerPos, oldIndices);
             return;
         }
 
-        if (pos.MapId != blockerPos.Value.MapId)
+        if (pos.MapId != blockerPos.MapId)
         {
             if (blockerEnt.Comp.Indices is { } indices)
                 oldIndices = indices;
@@ -443,14 +395,14 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
             if (oldIndices == null)
                 return;
 
-            AddOrRemoveBlocker(blockerEnt, oldIndices.Value, false, true);
+            AddOrRemoveBlocker(blockerEnt, oldIndices.Value, false);
             return;
         }
 
-        if (TryFindCommonPlayerGrid(pos, blockerPos.Value) is { } grid)
-            ResetBlockerOnGrid(grid, blockerEnt, blockerPos.Value, oldIndices);
+        if (TryFindCommonPlayerGrid(pos, blockerPos) is { } grid)
+            ResetBlockerOnGrid(grid, blockerEnt, blockerPos, oldIndices);
         else if (oldIndices != null)
-            AddOrRemoveBlocker(blockerEnt, oldIndices.Value, false, true);
+            AddOrRemoveBlocker(blockerEnt, oldIndices.Value, false);
     }
 
     private void ResetBlockerOnGrid(Entity<MapGridComponent> grid,
@@ -463,26 +415,14 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         {
             if (indices == oldIndices.Value)
             {
-                if (TileDataDict.TryGetValue(indices, out var data))
-                {
-                    var curCost = data.TotalCost;
-                    var baseCost = (data.Previous?.TotalCost ?? -1f) + 1f;
-                    var totalCost = GetTotalTileCost(indices);
-                    var sum = baseCost + totalCost;
-                    var delta = sum - curCost;
-                    if (MathHelper.CloseToPercent(delta, 0f))
-                        return;
-
-                    ModifyBlockerAmount(data, delta);
-                }
-
+                InvalidatePathsAt(indices);
                 return;
             }
 
-            AddOrRemoveBlocker(blocker, oldIndices.Value, false, true);
+            AddOrRemoveBlocker(blocker, oldIndices.Value, false);
         }
 
-        AddOrRemoveBlocker(blocker, indices, true, true);
+        AddOrRemoveBlocker(blocker, indices, true);
     }
 
     public Entity<MapGridComponent>? TryFindCommonPlayerGrid(MapCoordinates pos, MapCoordinates other)
@@ -522,7 +462,9 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
     private float OnOcclusion(MapCoordinates listener, Vector2 delta, float distance, EntityUid? ignoredEnt)
     {
-        if (distance < 0.1f || ResolvePlayer() is not { } player)
+        // Parallel streams share the camera picked on the main thread for this frame.
+        var camera = _frameAiListener is { } ai && Exists(ai) ? _frameAiListener : null;
+        if (distance < 0.1f || (camera ?? ResolvePlayer()) is not { } player)
             return SmoothOcclusion(ignoredEnt, 0f);
 
         // ResolvePlayer returns nearest entity that provides ai vision, if it cannot find any, it returns ai eye
@@ -535,25 +477,31 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
         var xform = Transform(player);
         var playerPos = _xform.GetMapCoordinates(player, xform);
+        if (playerPos.MapId != listener.MapId)
+            return SmoothOcclusion(ignoredEnt, CalculateRaycastOcclusion(listener, delta, distance, ignoredEnt));
+
         var audioPos = new MapCoordinates(listener.Position + delta, listener.MapId);
+        // Both the ray origin and its direction must use the resolved listener (e.g. an AI camera).
         delta = audioPos.Position - playerPos.Position;
         distance = delta.Length();
 
-        if (TryFindCommonPlayerGrid(playerPos, audioPos) is not { } grid)
-            return SmoothOcclusion(ignoredEnt, CalculateRaycastOcclusion(listener, delta, distance, ignoredEnt));
+        if (TryFindCommonPlayerGrid(playerPos, audioPos) is not { } grid ||
+            xform.GridUid is { } listenerGrid && listenerGrid != grid.Owner)
+            return SmoothOcclusion(ignoredEnt, CalculateRaycastOcclusion(playerPos, delta, distance, ignoredEnt));
 
+        var root = _map.TileIndicesFor(grid, playerPos);
         var tile = _map.TileIndicesFor(grid, audioPos);
-
-        var target = !TileDataDict.TryGetValue(tile, out var data)
-            ? CalculateRaycastOcclusion(listener, delta, distance, ignoredEnt)
-            : CalculatePathfindingOcclusion(grid, playerPos, tile, data);
+        var target = OldPlayerTile != root || !TileDataDict.TryGetValue(tile, out var data)
+            ? CalculateRaycastOcclusion(playerPos, delta, distance, ignoredEnt)
+            : CalculatePathfindingOcclusion(root, tile, data);
 
         return SmoothOcclusion(ignoredEnt, target);
     }
 
-    private float SmoothOcclusion(EntityUid? source, float target)
+    internal float SmoothOcclusion(EntityUid? source, float target)
     {
-        if (source is not { } src)
+        // Robust passes the audio parent. Unrelated static sounds share a grid or map parent.
+        if (source is not { } src || HasComp<MapGridComponent>(src) || HasComp<MapComponent>(src))
             return target;
 
         var now = _timing.RealTime;
@@ -585,6 +533,19 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
     {
         base.FrameUpdate(frameTime);
 
+        // Cameras may lose power or be cut while both the camera and the AI eye stand still.
+        _frameAiListener = null;
+        if (_relayedQuery.TryComp(_player.LocalEntity, out var relay) && _aiEyeQuery.HasComp(relay.RelayEntity))
+        {
+            var listener = FindNearestAiVisionEntity(relay.RelayEntity) ?? relay.RelayEntity;
+            if (_pathfindingEnabled)
+                PlayerMoved(listener, _xform.GetMapCoordinates(listener));
+
+            _frameAiListener = listener;
+        }
+
+        RefreshPaths();
+
         _occlusionPruneAccum += frameTime;
         if (_occlusionPruneAccum < 1f || _smoothedOcclusion.Count == 0)
             return;
@@ -602,12 +563,10 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         _occlusionPruneBuf.Clear();
     }
 
-    private float CalculatePathfindingOcclusion(Entity<MapGridComponent> grid,
-        MapCoordinates playerPos,
+    private float CalculatePathfindingOcclusion(Vector2i playerIndices,
         Vector2i pos,
         MuffleTileData tileData)
     {
-        var playerIndices = _map.TileIndicesFor(grid, playerPos);
         // Use Euclidean distance to match AudioRange and CalculateRaycastOcclusion, which
         // also work in Euclidean tile units. Manhattan over-counted on diagonals.
         var playerDist = Vector2.Distance(pos, playerIndices);

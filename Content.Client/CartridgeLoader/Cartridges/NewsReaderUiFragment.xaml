@@ -57,6 +57,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <RichTextLabel Margin="8,8,8,8" Name="PageText" VerticalAlignment="Top"/>
         </ScrollContainer>
     </PanelContainer>
+    <!-- Pirate: show article media separately from navigation. -->
+    <BoxContainer Name="Media" Orientation="Horizontal" Margin="5 0" Visible="False">
+        <Button Name="ViewPhoto" Text="{Loc news-read-view-photo}" Visible="False"/>
+        <Control HorizontalExpand="True"/>
+        <Button Name="Like" Margin="0 0 4 0"/>
+        <Button Name="Dislike"/>
+    </BoxContainer>
     <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="5,5,5,5">
         <Button
             Name="NotificationSwitch"

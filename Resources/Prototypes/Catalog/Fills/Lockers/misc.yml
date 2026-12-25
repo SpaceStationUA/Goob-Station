@@ -19,6 +19,7 @@
         - id: ClothingUniformJumpskirtOperative
         - id: ClothingHeadsetAltSyndicate
         - id: ClothingEyesHudSyndicate
+        - id: TacticalPlanningConsoleNukeopsFlatpack # Pirate
 
 - type: entity
   id: LockerSyndicateWallFilled

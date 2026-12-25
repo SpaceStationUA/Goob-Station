@@ -4,6 +4,10 @@ namespace Content.Shared._Pirate.StationRadio.Components;
 [RegisterComponent]
 public sealed partial class StationRadioServerComponent : Component
 {
+    public StationRadioLiveTrack? Live;
+    public float LiveGain = 1f;
+    public uint StudioStream;
+
     /// <summary>
     /// The tracks currently being broadcasted, keyed by the source playing them.
     /// Empty if nothing is playing.
@@ -118,7 +122,7 @@ public sealed partial class StationRadioServerComponent : Component
     #region Listeners
 
     /// <summary>
-    /// Players near a working station radio of this server at the last count.
+    /// Players listening via a PDA or a working station radio at the last count.
     /// </summary>
     [ViewVariables]
     public int Listeners;

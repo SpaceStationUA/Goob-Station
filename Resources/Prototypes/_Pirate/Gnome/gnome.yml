@@ -98,13 +98,12 @@
     - NamesGnomeLast
     nameFormat: name-format-standard
   # abilities
-  - type: PotentialPsionic # Pirate: required to keep the two powers on map init.
+  - type: PotentialPsionic # Pirate: required to keep psionic regeneration on map init.
     rolled: true
   - type: Psionic
   - type: Jaunt
     jauntAction: ActionPolymorphJauntGnome
   - type: PsionicRegenerationPower
-  - type: PsionicInvisibilityPower
   - type: NoSlip
   - type: MeleeWeapon
     soundHit:

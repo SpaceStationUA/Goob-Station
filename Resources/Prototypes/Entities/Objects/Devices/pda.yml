@@ -91,14 +91,16 @@
     range: 500
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
+    diskSpace: 11 # Pirate: public job board
     preinstalled:
       - CrewManifestCartridge
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - NanoChatCartridge # DeltaV
-      - WalletCartridge # Pirate banking
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Goobstation
+      - RadioCartridge # Pirate
     cartridgeSlot:
       priority: -1
       name: device-pda-slot-component-slot-name-cartridge
@@ -181,11 +183,12 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - NanoChatCartridge # DeltaV
+    - BankCartridge # Goobstation
     - CrimeAssistCartridge # Pirate
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: BasePDA
@@ -199,10 +202,11 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - MedTekCartridge
       - NanoChatCartridge # DeltaV
-      - WalletCartridge # Pirate banking
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Goobstation
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: BasePDA
@@ -517,11 +521,12 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - StockTradingCartridge # Pirate port - Delta-V stocks trading
     - AstroNavCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - BankCartridge # Goobstation
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: BasePDA
@@ -546,10 +551,11 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - StockTradingCartridge # Pirate port - Delta-V stocks trading
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - BankCartridge # Pirate banking
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: BasePDA
@@ -576,10 +582,11 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
-      - WalletCartridge # Pirate banking
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Goobstation
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: BasePDA
@@ -683,9 +690,10 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - BankCartridge # Pirate banking
+    - RadioCartridge # Pirate
     - JanitorMapCartridge # Goobstation janitor map cartridge
   - type: Appearance
     appearanceDataInit:
@@ -727,9 +735,10 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge
-    - WalletCartridge
-    - RadioCartridge
+    - BankCartridge
+    - RadioCartridge # Pirate
     - RecordsCartridge
   #endregion Pirate: records cartridge
 
@@ -764,9 +773,10 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge
-    - WalletCartridge
-    - RadioCartridge
+    - BankCartridge
+    - RadioCartridge # Pirate
     - RecordsCartridge
   #endregion Pirate: records cartridge
 
@@ -924,10 +934,11 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Pirate banking
     - GlimmerMonitorCartridge # Pirate end
-    - RadioCartridge # Pirate internet radio
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: BasePDA
@@ -972,11 +983,12 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - LogProbeCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - BankCartridge # Goobstation
+    - RadioCartridge # Pirate
     - RecordsCartridge # Pirate: records cartridge
 
 - type: entity
@@ -1041,20 +1053,21 @@
     state: pda-centcom
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
-    diskSpace: 12 # DeltaV
+    diskSpace: 13 # DeltaV + Pirate public job board
     preinstalled:
       - CrewManifestCartridge
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - MedTekCartridge
       - WantedListCartridge
       - LogProbeCartridge
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
       - GlimmerMonitorCartridge # Pirate
-      - WalletCartridge # Pirate banking
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Pirate banking
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: CentcomPDA
@@ -1073,20 +1086,21 @@
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
     notificationsEnabled: false
-    diskSpace: 12 # DeltaV
+    diskSpace: 13 # DeltaV + Pirate public job board
     preinstalled:
       - CrewManifestCartridge
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - LogProbeCartridge
       - WantedListCartridge
       - MedTekCartridge
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
       - GlimmerMonitorCartridge # Pirate
-      - WalletCartridge # Pirate banking
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Pirate banking
+      - RadioCartridge # Pirate
   - type: Tag #  Ignore Chameleon tags
     tags:
     - DoorBumpOpener
@@ -1211,8 +1225,8 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NanoChatCartridge # DeltaV
-      - WalletCartridge # Pirate banking
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Goobstation
+      - RadioCartridge # Pirate
   # Pirate: nanochat network - routes NanoChat through the Syndicate relay instead of telecomms, and
   # keeps this PDA out of ordinary directories and logs. PiratePDA opts out. # Pirate: nanochat network
   - type: SyndicateNanoChatPda
@@ -1256,7 +1270,8 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - MedTekCartridge
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Goobstation
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: [ SyndiOperativePDA, BaseSyndicateContraband ]
@@ -1310,20 +1325,21 @@
     state: pda-ert
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
-    diskSpace: 12 # Pirate - banking
+    diskSpace: 13 # Pirate: banking and public job board
     preinstalled:
       - CrewManifestCartridge
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NewsReaderCartridge
+      - BountyContractsCartridge # Pirate
       - MedTekCartridge
       - WantedListCartridge
       - LogProbeCartridge
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
       - GlimmerMonitorCartridge # Pirate
-      - WalletCartridge # Pirate banking
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Pirate banking
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: ERTLeaderPDA
@@ -1454,11 +1470,12 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - LogProbeCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - BankCartridge # Goobstation
+    - RadioCartridge # Pirate
     - RecordsCartridge # Pirate: records cartridge
 
 - type: entity
@@ -1486,12 +1503,13 @@
     - NotekeeperCartridge
     - NanoTaskCartridge
     - NewsReaderCartridge
+    - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - MedTekCartridge
     - NanoChatCartridge # DeltaV
+    - BankCartridge # Goobstation
     - CrimeAssistCartridge # Pirate
-    - WalletCartridge # Pirate banking
-    - RadioCartridge # Pirate internet radio
+    - RadioCartridge # Pirate
 
 - type: entity
   parent: ClownPDA
@@ -1659,7 +1677,8 @@
       - NanoTaskCartridge
       - MedTekCartridge
       - NanoChatCartridge # DeltaV
-      - RadioCartridge # Pirate internet radio
+      - BankCartridge # Goobstation
+      - RadioCartridge # Pirate
 
 - type: entity
   parent: [BasePDA, SelectableLock]

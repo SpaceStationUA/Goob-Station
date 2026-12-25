@@ -1,0 +1,59 @@
+- type: entity
+  parent: [ BaseItem, BaseMinorContraband ]
+  id: LockpickBasic
+  name: lockpick
+  description: A sharpened and bent piece of a metal rod. Opens simple locks, but breaks easily.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Tools/lockpick.rsi
+    state: icon
+    scale: 0.6, 0.6
+  - type: Item
+    size: Tiny
+  - type: Tag
+    tags:
+    - Lockpick
+  - type: Lockpick
+    tier: Basic
+    delay: 10
+    successChance: 0.67
+    effectInterval: 1.5
+    sound:
+      path: /Audio/Items/pen_click.ogg
+      params:
+        volume: -4
+        maxDistance: 4
+    breakSound:
+      collection: MetalBreak
+      params:
+        volume: -8
+
+- type: entity
+  parent: [ BaseItem, BaseMajorContraband ]
+  id: LockpickElectronic
+  name: electronic lockpick
+  description: A multitool, a power cell and a lockpick wired together. Copes even with the lockers of the command staff, but burns out after one attempt.
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Tools/doorjack.rsi
+    state: icon
+  - type: Item
+    size: Small
+    sprite: _Goobstation/Objects/Tools/doorjack.rsi
+  - type: Construction
+    graph: LockpickElectronic
+    node: lockpick
+  - type: Lockpick
+    tier: Electronic
+    delay: 40
+    successChance: 0.75
+    singleUse: true
+    leavesTraces: true
+    effectInterval: 15
+    effect: EffectSparks
+    sound:
+      path: /Audio/Machines/twobeep.ogg
+      params:
+        volume: -2
+    breakSound:
+      collection: sparks

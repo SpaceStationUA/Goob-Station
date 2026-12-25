@@ -16,6 +16,10 @@ public sealed partial class CargoTelepadComponent : Component
     [DataField]
     public List<CargoOrderData> CurrentOrders = new();
 
+    // Pirate: the pending shipment belongs to the original station even if the pad moves.
+    public EntityUid? DispatchStation;
+    public EntityUid? DispatchConsole;
+
     /// <summary>
     /// The actual amount of time it takes to teleport from the telepad
     /// </summary>

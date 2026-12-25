@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: MIT
+# Adapted from space-wizards/space-station-14 f657bb54.
+- type: entity
+  parent: BaseGameRule
+  id: VendorMalfunction
+  components:
+  - type: GameRule
+    chaosScore: -5
+    delay:
+      min: 5
+      max: 10
+  - type: StationEvent
+    startAnnouncement: station-event-vendor-malfunction-announcement
+    startAudio:
+      path: /Audio/Announcements/announce.ogg
+    weight: 5
+    duration: 15
+    eventType: FreeStuff
+  - type: VendorMalfunctionRule
+    products:
+    - FoodSnackRaisins
+    - FoodSnackChocolate
+    - FoodSnackCnDs
+    - FoodSnackPistachios
+    - FoodSnackSemki
+    - FoodDonutChocolate
+    - FoodDonutApple
+    - FoodDonutPink
+    - FoodDonutBungo
+    - DrinkColaCan
+    - DrinkGrapeCan
+    - DrinkRootBeerCan
+    - DrinkIcedTeaCan
+    - DrinkSolDryCan
+    - DrinkLemonLimeCan
+    - DrinkLemonLimeCranberryCan
+
+# Moffstation #1573, c76ab7b2. Only the local blinking variant.
+- type: entity
+  parent: BaseStationEventShortDelay
+  id: LightOverloadRuleBlinking
+  components:
+  - type: GameRule
+    chaosScore: 20
+  - type: StationEvent
+    startAudio:
+      path: /Audio/Announcements/attention.ogg
+    earliestStart: 10
+    weight: 6
+    duration: 30
+    eventType: Maintenance
+    chaos:
+      Power: 10
+  - type: LightOverloadRule
+
+# Moffstation's ESEffectSparks with Pirate's despawn system. Keep sparks visual only in flammable gas.
+- type: entity
+  id: PirateOverloadSparks
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Pirate/Effects/OverloadSparks.rsi
+    layers:
+    - state: sparks
+      shader: unshaded
+      loop: false
+    drawdepth: Effects
+    noRot: true
+  - type: FadingTimedDespawn
+    lifetime: 0.8 # FadingTimedDespawn adds 0.3s of fading to the lifetime.
+    fadeOutTime: 0.3
+  - type: EmitSoundOnSpawn
+    positional: true
+    sound:
+      collection: sparks
+      params:
+        variation: 0.25
+  - type: AnimationPlayer
+  - type: PointLight
+    radius: 1.5
+    energy: 3
+    falloff: 6
+    color: "#FAA019"
+    netsync: false
+  - type: Tag
+    tags:
+    - HideContextMenu

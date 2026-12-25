@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2025 Goomson <GoomsonCode@proton.me>
+# SPDX-FileCopyrightText: 2025 mkanke-real <mikekanke@gmail.com>
+# SPDX-FileCopyrightText: 2025 taydeo <td12233a@gmail.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
+# Adapted from funky-station/funky-station #525, 0ac8d531.
+
+- type: entity
+  parent: BaseUnknownShuttleRule
+  id: UnknownShuttleSkeletonMafia
+  components:
+  - type: StationEvent
+    weight: 5
+    earliestStart: 45 # Pirate: the director can bypass the traffic scheduler.
+    maxOccurrences: 2
+  - type: LoadMapRule
+    gridPath: /Maps/_Pirate/Shuttles/Event/skeletonMafia.yml
+
+- type: entity
+  parent: MarkerBase
+  id: VisitorSkeletonMafiaSpawner
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: Mobs/Species/Skeleton/parts.rsi
+      state: full
+  - type: RandomSpawner
+    offset: 0
+    prototypes:
+    - MobSkeletonMafia
+
+# Inherit the crew-aligned role, neutral mind and basic passenger gear. Costumes are in the lockers.
+- type: entity
+  parent: MobSkeletonCloset
+  id: MobSkeletonMafia
+  components:
+  - type: GhostRole
+    name: ghost-role-information-skeleton-mafia-name
+    description: ghost-role-information-skeleton-mafia-description
+    rules: ghost-role-information-skeleton-mafia-rules

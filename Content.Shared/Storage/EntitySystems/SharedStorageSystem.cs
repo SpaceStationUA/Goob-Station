@@ -18,6 +18,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
+using Content.Shared.Item.ItemToggle.Components; // Pirate
 using Content.Shared.Lock;
 using Content.Shared.Materials;
 using Content.Shared.Popups;
@@ -39,6 +40,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Serialization;
+using Robust.Shared.Timing; // Pirate
 using Robust.Shared.Utility;
 using Content.Shared.Rounding;
 using Robust.Shared.Collections;
@@ -46,12 +48,13 @@ using Robust.Shared.Map.Enumerators;
 
 namespace Content.Shared.Storage.EntitySystems;
 
-public abstract class SharedStorageSystem : EntitySystem
+public abstract partial class SharedStorageSystem : EntitySystem // Pirate: storage resize checks
 {
     [Dependency] private   readonly IConfigurationManager _cfg = default!;
     [Dependency] private   readonly IPrototypeManager _prototype = default!;
     [Dependency] protected readonly IRobustRandom Random = default!;
     [Dependency] private   readonly ISharedAdminLogManager _adminLog = default!;
+    [Dependency] private   readonly IGameTiming _gameTiming = default!; // Pirate
 
     [Dependency] protected readonly ActionBlockerSystem ActionBlocker = default!;
     [Dependency] private   readonly EntityLookupSystem _entityLookupSystem = default!;
@@ -166,6 +169,7 @@ public abstract class SharedStorageSystem : EntitySystem
         SubscribeAllEvent<StorageSaveItemLocationEvent>(OnSaveItemLocation);
 
         SubscribeLocalEvent<ItemSizeChangedEvent>(OnItemSizeChanged);
+        InitializeToggleSizeChecks(); // Pirate
 
         CommandBinds.Builder
             .Bind(ContentKeyFunctions.OpenBackpack, InputCmdHandler.FromDelegate(HandleOpenBackpack, handle: false))
@@ -183,6 +187,13 @@ public abstract class SharedStorageSystem : EntitySystem
 
         if (!TryGetStorageLocation(itemEnt, out var container, out var storage, out var loc))
         {
+            return;
+        }
+
+        // Pirate: keep toggled items inside the grid and respect the other items' footprints.
+        if (HasComp<ItemToggleSizeComponent>(ev.Entity))
+        {
+            RelocateToggledItem(itemEnt, (container.Owner, storage), loc);
             return;
         }
 
@@ -863,7 +874,8 @@ public abstract class SharedStorageSystem : EntitySystem
         if (args.Container.ID != StorageComponent.ContainerId)
             return;
 
-        if (!entity.Comp.StoredItems.ContainsKey(args.Entity))
+        // Pirate: container state can arrive before the server's item positions on PVS re-entry.
+        if (!_gameTiming.ApplyingState && !entity.Comp.StoredItems.ContainsKey(args.Entity))
         {
             if (!TryGetAvailableGridSpace((entity.Owner, entity.Comp), (args.Entity, null), out var location))
             {
@@ -886,6 +898,10 @@ public abstract class SharedStorageSystem : EntitySystem
             return;
 
         if (args.Container.ID != StorageComponent.ContainerId)
+            return;
+
+        // Pirate: detaching an item from PVS must not discard its last synchronized position.
+        if (_gameTiming.ApplyingState)
             return;
 
         if (entity.Comp.StoredItems.Remove(args.Entity, out var loc))

@@ -177,8 +177,13 @@ public sealed class MovementModStatusSystem : EntitySystem
         if (!Resolve(status, ref status.Comp))
             return false;
 
-        status.Comp.SprintSpeedModifier = sprintSpeedModifier;
-        status.Comp.WalkSpeedModifier = walkSpeedModifier;
+        // Pirate: client prediction recalculates speed from the status when equipment or sprinting changes.
+        if (status.Comp.SprintSpeedModifier != sprintSpeedModifier || status.Comp.WalkSpeedModifier != walkSpeedModifier)
+        {
+            status.Comp.SprintSpeedModifier = sprintSpeedModifier;
+            status.Comp.WalkSpeedModifier = walkSpeedModifier;
+            Dirty(status);
+        }
 
         _movementSpeedModifier.RefreshMovementSpeedModifiers(uid);
 

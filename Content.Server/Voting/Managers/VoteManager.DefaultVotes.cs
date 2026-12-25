@@ -236,6 +236,7 @@ namespace Content.Server.Voting.Managers
             foreach (var (k, v) in presets)
             {
                 options.Options.Add((Loc.GetString(v), k));
+                options.OptionVisuals[k] = VoteOptionVisuals.ForPreset(_prototypeManager.Index<GamePresetPrototype>(k)); // Pirate
             }
 
             WirePresetVoteInitiator(options, initiator);

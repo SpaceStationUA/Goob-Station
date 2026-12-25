@@ -434,8 +434,7 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
-        var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", sender), ("message", FormattedMessage.EscapeText(message)));
-        _chatManager.ChatMessageToAll(ChatChannel.Radio, message, wrappedMessage, default, false, true, colorOverride);
+        SendAnnouncementMessage(Filter.Broadcast(), message, sender, default, colorOverride); // Goob
         if (playSound)
         {
             _announcementAudio.PlayAnnouncement(announcementSound ?? DefaultAnnouncementSound, Filter.Broadcast(), AudioParams.Default.WithVolume(-2f)); // Pirate: announcement audio settings
@@ -455,8 +454,7 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
-        var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", sender), ("message", FormattedMessage.EscapeText(message)));
-        _chatManager.ChatMessageToManyFiltered(filter, ChatChannel.Radio, message, wrappedMessage, source ?? default, false, true, colorOverride);
+        SendAnnouncementMessage(filter, message, sender, source ?? default, colorOverride); // Goob
         if (playSound)
         {
             _announcementAudio.PlayAnnouncement(announcementSound ?? DefaultAnnouncementSound, filter, AudioParams.Default.WithVolume(-2f)); // Pirate: announcement audio settings
@@ -475,7 +473,6 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
-        var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", sender), ("message", FormattedMessage.EscapeText(message)));
         var station = _stationSystem.GetOwningStation(source);
 
         if (station == null)
@@ -488,7 +485,7 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         var filter = _stationSystem.GetInStation(stationDataComp);
 
-        _chatManager.ChatMessageToManyFiltered(filter, ChatChannel.Radio, message, wrappedMessage, source, false, true, colorOverride);
+        SendAnnouncementMessage(filter, message, sender, source, colorOverride); // Goob
 
         if (playDefaultSound)
         {
@@ -633,6 +630,7 @@ public sealed partial class ChatSystem : SharedChatSystem
                 speech = proto;
         }
 
+        var voiceName = name; // Pirate: preserve the same voice for listening devices.
         name = FormattedMessage.EscapeText(name);
 
         // Einstein Engines - Language begin
@@ -674,7 +672,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             checkLOS: typeLOS // Floofstation - Check Line-Of-Sight
             );
 
-        var ev = new EntitySpokeEvent(source, message, null, false, language); // Einstein Engines - Language
+        var ev = new EntitySpokeEvent(source, message, null, false, language) { VoiceName = voiceName }; // Pirate, Einstein Engines - Language
         RaiseLocalEvent(source, ev, true);
 
         // To avoid logging any messages sent by entities that are not players, like vendors, cloning, etc.
@@ -737,6 +735,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             RaiseLocalEvent(source, nameEv);
             name = nameEv.VoiceName;
         }
+        var voiceName = name; // Pirate: preserve the same voice for listening devices.
         name = FormattedMessage.EscapeText(name);
 
         // Goobstation start
@@ -815,7 +814,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         _replay.RecordServerMessage(new ChatMessage(ChatChannel.Whisper, message, replayWrap, GetNetEntity(source), null, MessageRangeHideChatForReplay(range)));
         // Einstein Engines - Languages end
 
-        var ev = new EntitySpokeEvent(source, message, channel, true, language); // Einstein Engines - Languages
+        var ev = new EntitySpokeEvent(source, message, channel, true, language) { VoiceName = voiceName }; // Pirate, Einstein Engines - Languages
         RaiseLocalEvent(source, ev, true);
         if (!hideLog)
             if (originalMessage == message)
@@ -963,7 +962,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         var wrappedMessage = Loc.GetString("chat-manager-entity-me-wrap-message",
             ("entityName", name),
             ("entity", ent),
-            ("message", FormattedMessage.RemoveMarkupPermissive(action))); // Goob - Fix (malformed markup throws)
+            ("message", FormattedMessage.EscapeText(FormattedMessage.RemoveMarkupPermissive(action)))); // Goob - Fix (malformed markup throws)
 
         if (checkEmote && !TryEmoteChatInput(source, action))
             return;

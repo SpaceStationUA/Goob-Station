@@ -362,22 +362,10 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
     public void GiveDummyLoadout(EntityUid uid, RoleLoadout? roleLoadout)
     {
-        if (roleLoadout == null)
+        if (roleLoadout == null || !_prototypeManager.TryIndex(roleLoadout.Role, out var role))
             return;
 
-        foreach (var (groupId, group) in roleLoadout.SelectedLoadouts) // Pirate: loadout
-        {
-            if (groupId.IsDeprecatedGroup(_prototypeManager)) // Pirate: loadout
-                continue; // Pirate: loadout
-
-            foreach (var loadout in group)
-            {
-                if (!_prototypeManager.Resolve(loadout.Prototype, out var loadoutProto))
-                    continue;
-
-                _spawn.EquipStartingGear(uid, loadoutProto, pirateLoadoutTint: loadout.CustomColorTint); // Pirate: loadout
-            }
-        }
+        _spawn.EquipRoleLoadoutItems(uid, roleLoadout, role); // Pirate: same order and accessories as at spawn.
     }
 
     /// <summary>

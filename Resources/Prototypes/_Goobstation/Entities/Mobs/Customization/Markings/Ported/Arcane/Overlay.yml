@@ -69,7 +69,7 @@
   id: PiercingLeftEar
   bodyPart: HeadSide
   markingCategory: Overlay
-  speciesRestriction: [Dwarf, Felinid, Human, Oni, Rodentia, Shadowkin, Tajaran, Vulpkanin]
+  speciesRestriction: [Dwarf, Felinid, Human, Oni, Rodentia, Tajaran, Vulpkanin] # [ Shadowkin ] # Pirate
   sprites:
   - sprite: _Goobstation/Mobs/Customization/Ported/Arcane/_Arcane/Mobs/Customization/piercing.rsi
     state: piercing_left_ear
@@ -78,7 +78,7 @@
   id: PiercingRightEar
   bodyPart: HeadSide
   markingCategory: Overlay
-  speciesRestriction: [Dwarf, Felinid, Human, Oni, Rodentia, Shadowkin, Tajaran, Vulpkanin]
+  speciesRestriction: [Dwarf, Felinid, Human, Oni, Rodentia, Tajaran, Vulpkanin] # [ Shadowkin ] # Pirate
   sprites:
   - sprite: _Goobstation/Mobs/Customization/Ported/Arcane/_Arcane/Mobs/Customization/piercing.rsi
     state: piercing_right_ear

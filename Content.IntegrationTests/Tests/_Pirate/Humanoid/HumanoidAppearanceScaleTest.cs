@@ -5,6 +5,7 @@ using Content.Client.Humanoid;
 using Content.IntegrationTests.Pair;
 using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
+using Content.Shared.Sprite;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 
@@ -83,6 +84,18 @@ public sealed class HumanoidAppearanceScaleTest
             var sprite = client.EntMan.GetComponent<SpriteComponent>(clientBody);
             Assert.That(humanoid.Height, Is.EqualTo(0.92f));
             Assert.That(sprite.Scale, Is.EqualTo(Vector2.One), "Later appearance updates keep the sprite from shimmering during movement.");
+        });
+
+        var crewletScale = new Vector2(0.55f);
+        await server.WaitPost(() => server.System<SharedScaleVisualsSystem>().SetSpriteScale(body, crewletScale));
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() =>
+        {
+            var humanoid = client.EntMan.GetComponent<HumanoidAppearanceComponent>(clientBody);
+            var sprite = client.EntMan.GetComponent<SpriteComponent>(clientBody);
+            Assert.That(sprite.Scale, Is.EqualTo(crewletScale));
+            client.System<HumanoidAppearanceSystem>().UpdateSprite((clientBody, humanoid, sprite));
+            Assert.That(sprite.Scale, Is.EqualTo(crewletScale), "Refreshing appearance must keep a crewlet small.");
         });
 
         await pair.CleanReturnAsync();

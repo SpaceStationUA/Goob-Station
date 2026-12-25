@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# Moffstation c76ab7b2. Only the friendly animals group is used here.
+- type: entity
+  id: PackingErrorLargeAnimals
+  parent: BaseGameRule
+  components:
+  - type: GameRule
+    chaosScore: -5 # Pirate: a small, friendly delivery for SecretPlus.
+    delay:
+      min: 10
+      max: 10
+  - type: StationEvent
+    eventType: FreeStuff
+    duration: null
+    weight: 4
+  - type: CargoPackingErrorRule
+    spawnTable: CargoPackingErrorAnimals
+
+- type: entityTable
+  id: CargoPackingErrorAnimals
+  table: !type:GroupSelector
+    children:
+    - id: MobCorgi
+    - id: MobCorgiPuppy
+    - id: MobCat
+      amount: !type:RangeNumberSelector
+        range: 1, 2
+    - id: MobCatKitten
+      amount: !type:RangeNumberSelector
+        range: 1, 2
+    - id: MobGoat
+      amount: !type:RangeNumberSelector
+        range: 1, 3
+    - id: MobCow
+    - id: MobParrot
+    - id: MobPig
+    - id: MobChicken
+      amount: !type:RangeNumberSelector
+        range: 2, 4
+    - !type:GroupSelector
+      rolls: !type:RangeNumberSelector
+        range: 1, 2
+      children:
+      - id: MobDuckMallard
+      - id: MobDuckWhite
+      - id: MobDuckBrown
+    - id: MobLizard
+      amount: !type:RangeNumberSelector
+        range: 1, 2

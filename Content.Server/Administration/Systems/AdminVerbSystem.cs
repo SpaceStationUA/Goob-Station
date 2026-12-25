@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Pirate.Administration.Components; // Pirate
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Administration.UI;
@@ -97,13 +98,7 @@ namespace Content.Server.Administration.Systems
 
             if (_adminManager.HasAdminFlag(player, AdminFlags.Admin)) // Pirate: staff permissions - any rank (mentors too) got erase/spawn/clone/freeze/teleport verbs
             {
-                Verb mark = new();
-                mark.Text = Loc.GetString("toolshed-verb-mark");
-                mark.Message = Loc.GetString("toolshed-verb-mark-description");
-                mark.Category = VerbCategory.Admin;
-                mark.Act = () => _toolshed.InvokeCommand(player, "=> $marked", new List<EntityUid> {args.Target}, out _);
-                mark.Impact = LogImpact.Low;
-                args.Verbs.Add(mark);
+                AddMarkVerbs(args, player); // Pirate: Starlight #6726
 
                 if (TryComp(args.Target, out ActorComponent? targetActor))
                 {
@@ -302,6 +297,20 @@ namespace Content.Server.Administration.Systems
                         Impact = LogImpact.Low
                     };
                     args.Verbs.Add(logsVerbEntity);
+
+                    // Pirate: the body may no longer have an actor or even a mind.
+                    if (TryComp<LastBodyOwnerComponent>(args.Target, out var owner))
+                    {
+                        var user = owner.UserId;
+                        args.Verbs.Add(new Verb
+                        {
+                            Text = Loc.GetString("pirate-ahelp-body-logs"),
+                            Category = VerbCategory.Admin,
+                            Priority = -3,
+                            Impact = LogImpact.Low,
+                            Act = () => _console.ExecuteCommand(player, $"adminlogs {user}"),
+                        });
+                    }
                 }
 
                 // TeleportTo

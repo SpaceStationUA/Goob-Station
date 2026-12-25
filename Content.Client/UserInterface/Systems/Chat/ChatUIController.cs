@@ -127,6 +127,10 @@ public sealed partial class ChatUIController : UIController
     /// </summary>
     private const float BubbleDelayFactor = 0.8f / SingleBubbleCharLimit;
 
+    // Pirate: recheck line of sight for lingering bubbles without raycasting every frame.
+    private const float BubbleVisibilityInterval = 0.1f;
+    private float _bubbleVisibilityDelay;
+
     /// <summary>
     ///     The max amount of speech bubbles over a single entity at once.
     /// </summary>
@@ -265,6 +269,7 @@ public sealed partial class ChatUIController : UIController
         _config.OnValueChanged(CCVars.ChatWindowOpacity, OnChatWindowOpacityChanged);
 
         InitializeHighlights();
+        InitializeChatHud(); // Pirate
     }
 
     public void OnScreenLoad()
@@ -273,12 +278,14 @@ public sealed partial class ChatUIController : UIController
 
         var viewportContainer = UIManager.ActiveScreen!.FindControl<LayoutContainer>("ViewportContainer");
         SetSpeechBubbleRoot(viewportContainer);
+        AttachChatHud(viewportContainer); // Pirate
 
         SetChatWindowOpacity(_config.GetCVar(CCVars.ChatWindowOpacity));
     }
 
     public void OnScreenUnload()
     {
+        DetachChatHud(); // Pirate
         SetMainChat(false);
     }
 
@@ -342,6 +349,7 @@ public sealed partial class ChatUIController : UIController
         }
 
         chatBox.Main = setting;
+        _hudChat = setting ? chatBox : null; // Pirate
     }
 
     private void SetChatSizing(string sizing, InGameScreen screen, bool setting)
@@ -489,8 +497,6 @@ public sealed partial class ChatUIController : UIController
         var bubble =
             SpeechBubble.CreateSpeechBubble(speechData.Type, speechData.Message, entity);
 
-        bubble.OnDied += SpeechBubbleDied;
-
         if (_activeSpeechBubbles.TryGetValue(entity, out var existing))
         {
             // Push up existing bubbles above the mob's head.
@@ -515,11 +521,6 @@ public sealed partial class ChatUIController : UIController
             var last = existing[^(SpeechBubbleCap + 1)];
             last.FadeNow();
         }
-    }
-
-    private void SpeechBubbleDied(EntityUid entity, SpeechBubble bubble)
-    {
-        RemoveSpeechBubble(entity, bubble);
     }
 
     private void EnqueueSpeechBubble(EntityUid entity, ChatMessage message, SpeechBubble.SpeechType speechType)
@@ -653,18 +654,38 @@ public sealed partial class ChatUIController : UIController
 
     public override void FrameUpdate(FrameEventArgs delta)
     {
+        if (_activeSpeechBubbles.Count > 0)
+            ExpireSpeechBubbles(_timing.RealTime);
+
         UpdateQueuedSpeechBubbles(delta);
+        UpdateChatHud(); // Pirate
+    }
+
+    // Pirate: hidden bubbles don't receive FrameUpdate. Expire them even when chat is quiet.
+    internal void ExpireSpeechBubbles(TimeSpan now)
+    {
+        foreach (var (entity, bubbles) in _activeSpeechBubbles)
+        {
+            var deleted = EntityManager.Deleted(entity);
+            for (var i = bubbles.Count - 1; i >= 0; i--)
+            {
+                var bubble = bubbles[i];
+                if (deleted || bubble.HasExpired(now))
+                    RemoveSpeechBubble(entity, bubble);
+            }
+        }
     }
 
     private void UpdateQueuedSpeechBubbles(FrameEventArgs delta)
     {
         // Update queued speech bubbles.
-        if (_queuedSpeechBubbles.Count == 0 || _examine == null)
-        {
+        if (_examine == null || (_queuedSpeechBubbles.Count == 0 && _activeSpeechBubbles.Count == 0))
             return;
-        }
 
-        foreach (var (entity, queueData) in _queuedSpeechBubbles.ShallowClone())
+        var created = false;
+
+        // Pirate: Dictionary.Remove preserves its enumerator. New bubbles go into the active dictionary.
+        foreach (var (entity, queueData) in _queuedSpeechBubbles)
         {
             if (!EntityManager.EntityExists(entity))
             {
@@ -691,7 +712,14 @@ public sealed partial class ChatUIController : UIController
             // We keep the queue around while it has 0 items. This allows us to keep the timer.
             // When the timer hits 0 and there's no messages left, THEN we can clear it up.
             CreateSpeechBubble(entity, msg);
+            created = true;
         }
+
+        // Pirate: a speaker can walk behind a wall long after the last message left the queue.
+        _bubbleVisibilityDelay -= delta.DeltaSeconds;
+        if (!created && _bubbleVisibilityDelay > 0f)
+            return;
+        _bubbleVisibilityDelay = BubbleVisibilityInterval;
 
         var player = _player.LocalEntity;
         var predicate = static (EntityUid uid, (EntityUid compOwner, EntityUid? attachedEntity) data)
@@ -705,12 +733,6 @@ public sealed partial class ChatUIController : UIController
 
         foreach (var (ent, bubs) in _activeSpeechBubbles)
         {
-            if (EntityManager.Deleted(ent))
-            {
-                SetBubbles(bubs, false);
-                continue;
-            }
-
             if (ent == player)
             {
                 SetBubbles(bubs, true);
@@ -788,6 +810,9 @@ public sealed partial class ChatUIController : UIController
                 break;
             default:
                 box.ChatInput.ChannelSelector.UpdateChannelSelectButton(prefixChannel, radioChannel, null);
+                // Pirate: use the same radio color in the selector, draft and received messages.
+                if (radioChannel != null && _radioColors != null)
+                    box.ChatInput.ChannelSelector.Modulate = _radioColors.GetColor(radioChannel.ID);
                 break;
         }
         // </Goobstation>
@@ -975,6 +1000,8 @@ public sealed partial class ChatUIController : UIController
         {
             History.Add((_timing.CurTick, msg));
             MessageAdded?.Invoke(msg);
+            if (msg.IsAnnouncement) // Pirate
+                ShowAnnouncement(msg);
 
             if (!msg.Read)
             {
@@ -1057,6 +1084,7 @@ public sealed partial class ChatUIController : UIController
 
     public void Repopulate()
     {
+        HideAnnouncement(); // Pirate: deletes and replay seeks invalidate the current overlay.
         foreach (var chat in _chats)
         {
             chat.Repopulate();

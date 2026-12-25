@@ -119,7 +119,7 @@ public sealed partial class JoinQueueManager : IJoinQueueManager
         => _patreonIsEnabled = value;
 
 
-    private async void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
     {
         if (e.NewStatus == SessionStatus.Disconnected)
         {
@@ -139,29 +139,32 @@ public sealed partial class JoinQueueManager : IJoinQueueManager
                 QueueTimings.WithLabels("Unwaited").Observe((DateTime.UtcNow - e.Session.ConnectedTime).TotalSeconds);
             }
 
-            if (!wasInPatronQueue && !wasInQueue && e.OldStatus != SessionStatus.InGame)
+            // Pirate: a pending installation check also occupies a slot until disconnect.
+            if (!wasInPatronQueue && !wasInQueue && e.OldStatus != SessionStatus.InGame && PlayerInQueueCount == 0)
                 return;
 
             ProcessQueue(e.Session.ConnectedTime);
-        }
-        else if (e.NewStatus == SessionStatus.Connected)
-        {
-            if (!_isEnabled)
-                SendToGame(e.Session);
         }
     }
 
 
     private async void OnPlayerDataLoaded(ICommonSession session)
     {
+        // Pirate: wait for the installation check even when the queue is disabled.
         if (!_isEnabled)
+        {
+            SendToGame(session);
             return;
+        }
 
         var isPrivileged = await _connection.HasPrivilegedJoin(session.UserId);
+        if (session.Status != SessionStatus.Connected || !session.Channel.IsConnected) // Pirate
+            return;
+
         var isPatron = _linkAccount.GetPatron(session)?.Tier != null;
         var currentOnline = _player.PlayerCount - 1;
         var haveFreeSlot = currentOnline < _configuration.GetCVar(CCVars.SoftMaxPlayers);
-        if (isPrivileged || haveFreeSlot)
+        if (!_isEnabled || isPrivileged || haveFreeSlot) // Pirate: the queue may have been disabled while loading.
         {
             SendToGame(session);
             _reservations.Remove(session.UserId);
@@ -329,7 +332,11 @@ public sealed partial class JoinQueueManager : IJoinQueueManager
 
     private void SendToGame(ICommonSession session)
     {
-        Timer.Spawn(0, () => _player.JoinGame(session));
+        Timer.Spawn(0, () =>
+        {
+            if (session.Status == SessionStatus.Connected && session.Channel.IsConnected) // Pirate
+                _player.JoinGame(session);
+        });
     }
 
     private sealed record QueueReservation(DateTime DisconnectTime, bool WasPatron);

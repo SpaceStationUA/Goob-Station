@@ -19,6 +19,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <ui:OptionSlider Name="SliderVolumeAnnouncements" Title="{Loc 'ui-options-announcement-volume'}" /> <!-- Pirate: announcement audio settings -->
                 <ui:OptionSlider Name="SliderVolumeCassettes" Title="{Loc 'rmc-ui-options-cassettes-volume'}" /> <!-- Pirate: CMU cassettes -->
                 <ui:OptionSlider Name="SliderVolumeStationRadio" Title="{Loc 'ui-options-station-radio-volume'}" /> <!-- Pirate: station radio receiver volume -->
+                <ui:OptionSlider Name="SliderVolumeLiveInstrument" Title="{Loc 'pirate-radio-live-volume'}" /> <!-- Pirate -->
+                <ui:OptionSlider Name="SliderVolumeEventMusic" Title="{Loc 'ui-options-event-music-volume'}" /> <!-- Goob -->
                 <ui:OptionSlider Name="SliderVolumeInterface" Title="{Loc 'ui-options-interface-volume'}" />
                 <ui:OptionSlider Name="SliderVolumeVoiceChat" Title="{Loc 'ui-options-voice-chat-volume'}" />
                 <ui:OptionSlider Name="SliderVolumeBarks" Title="{Loc 'ui-options-barks-volume'}" /><!-- Goob Station - Barks -->

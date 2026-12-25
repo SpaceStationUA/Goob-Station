@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Trauma Station #5483
+
+- type: entity
+  abstract: true
+  parent: BaseFlatpack
+  id: BaseRoboticsFactoryFlatpack
+  components:
+  - type: Item
+    size: Normal
+
+- type: entity
+  parent: BaseRoboticsFactoryFlatpack
+  id: RoboticArmFlatPack
+  name: robotic arm flatpack
+  description: A flatpack used for constructing a robotic arm.
+  components:
+  - type: Flatpack
+    entity: RoboticArm
+
+- type: entity
+  parent: BaseRoboticsFactoryFlatpack
+  id: ConstructorFlatPack
+  name: constructor flatpack
+  description: A flatpack used for constructing a constructor.
+  components:
+  - type: Flatpack
+    entity: Constructor
+
+- type: entity
+  parent: BaseRoboticsFactoryFlatpack
+  id: InteractorFlatPack
+  name: interactor flatpack
+  description: A flatpack used for constructing an interactor.
+  components:
+  - type: Flatpack
+    entity: Interactor
+
+# Cover the board and the flatpacker's frame and parts. Dismantling returns them.
+- type: latheRecipe
+  id: RoboticArmFlatPack
+  result: RoboticArmFlatPack
+  categories:
+  - Engineering
+  completetime: 5
+  applyMaterialDiscount: false
+  materials:
+    Steel: 2075
+    Glass: 700
+    Plastic: 50
+    Gold: 100
+
+- type: latheRecipe
+  id: ConstructorFlatPack
+  result: ConstructorFlatPack
+  categories:
+  - Engineering
+  completetime: 5
+  applyMaterialDiscount: false
+  materials:
+    Steel: 3000
+    Glass: 900
+    Plastic: 75
+
+- type: latheRecipe
+  id: InteractorFlatPack
+  result: InteractorFlatPack
+  categories:
+  - Engineering
+  completetime: 5
+  applyMaterialDiscount: false
+  materials:
+    Steel: 1225
+    Glass: 600
+    Plastic: 450
+
+- type: latheRecipePack
+  id: RoboticsFactoryMachinesStatic
+  recipes:
+  - RoboticArmFlatPack
+  - ConstructorFlatPack
+  - InteractorFlatPack

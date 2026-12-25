@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# ADT #3616
+- type: entity
+  id: CargoCategorySurgeEvent
+  parent: BaseGameRule
+  components:
+  - type: GameRule
+    chaosScore: 10
+  - type: StationEvent
+    weight: 8
+    duration: 600
+    maxDuration: 1200
+    earliestStart: 10
+    reoccurrenceDelay: 30
+    maxOccurrences: 7
+    minimumPlayers: 10
+  - type: CargoCategorySurgeRule

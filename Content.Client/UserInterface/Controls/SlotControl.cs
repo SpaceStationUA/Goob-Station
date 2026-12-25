@@ -260,6 +260,14 @@ namespace Content.Client.UserInterface.Controls
 
         private void OnButtonPressed(GUIBoundKeyEventArgs args)
         {
+            // Pirate: emote at items in hand or inventory, using the same wheel as world targets.
+            if (args.Function == Content.Shared.Input.ContentKeyFunctions.OpenEmotesMenu)
+            {
+                UserInterfaceManager.GetUIController<Systems.Emotes.EmotesUIController>().ToggleEmotesMenu(false, Entity);
+                args.Handle();
+                return;
+            }
+
             Pressed?.Invoke(args, this);
         }
 

@@ -22,6 +22,9 @@ public sealed partial class PlantAnalyzerComponent : Component
     public TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
 
     [DataField]
+    public float? BorgChargePerUpdate;
+
+    [DataField]
     public PlantAnalyzerSettings Settings = new();
 
     [DataField]

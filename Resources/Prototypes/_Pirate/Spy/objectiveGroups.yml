@@ -9,6 +9,7 @@
   id: SpyObjectiveGroupFinale
   weights:
     SpyEscapeShuttleObjective: 80
+    SpyPsionicEscapeObjective: 3
     SpySurviveObjective: 15
     SpyDieObjective: 4
     SpyHijackShuttleObjective: 1

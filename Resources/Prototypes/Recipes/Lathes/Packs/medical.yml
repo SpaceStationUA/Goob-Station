@@ -58,6 +58,7 @@
 - type: latheRecipePack
   id: MedicalStatic
   recipes:
+  - MedicalHyposprayEmpty # Pirate: vial-fed injector
   - Implanter
   - Defibrillator
   - HandheldHealthAnalyzer
@@ -83,6 +84,8 @@
   - ClothingHandsGlovesLatex
   - ClothingHandsGlovesNitrile
   - ClothingMaskSterile
+  - BoxLatexGloves # Goobstation
+  - BoxSterileMask # Goobstation
 
 # These are all empty
 - type: latheRecipePack
@@ -105,6 +108,7 @@
   - CentrifugeMachineCircuitboard
   - ChemDispenserMachineCircuitboard
   - ChemMasterMachineCircuitboard
+  - ChemiCompilerMachineCircuitboard # Pirate
   - CondenserMachineCircuitBoard
   - HotplateMachineCircuitboard
   - ColdplateMachineCircuitboard # Pirate

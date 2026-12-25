@@ -1,7 +1,7 @@
-ent-FoodCakeApple = яблучний пиріг
-    .desc = Пиріг з яблуком у центрі.
-ent-FoodCakeAppleSlice = шматочок яблучного пирога
-    .desc = Шматочок небесного пирога.
+ent-FoodCakeApple = яблучний торт
+    .desc = Торт із яблуком посередині.
+ent-FoodCakeAppleSlice = шматочок яблучного торта
+    .desc = Шматочок райського торта.
 ent-FoodCakeBerryDelight = ягідна насолода
     .desc = Це торт, що наближається.
 ent-FoodCakeBerryDelightSlice = шматок «Ягідної насолоди»

@@ -110,7 +110,7 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
             Color.Black,
             HairStyles.DefaultFacialHairStyle,
             Color.Black,
-            species == "Experiment" ? Color.White : Color.Black, // Pirate
+            species is "Experiment" or "Shadowkin" ? Color.White : Color.Black, // Pirate - shadowkin default white eyes
             skinColor,
             new()
         );

@@ -1,13 +1,9 @@
 #!/bin/sh
 # Build the Solid WebUI interfaces into game resources.
 #
-#   Scripts/sh/buildwebui.sh            -> build every interface (final assets)
-#   Scripts/sh/buildwebui.sh dev Radio  -> run vite dev server for HMR
-#
-# Phase B note: while the radio page is still the hand-built
-# Resources/_Pirate/WebUI/Radio/index.html, its built output goes to the
-# staging dir Content.Pirate.Client/_Pirate/WebUI/dist_resources (set
-# BUILDWEBUI_FINAL=1 to emit into Resources once the real port lands).
+#   Scripts/sh/buildwebui.sh                  -> build into the staging directory
+#   BUILDWEBUI_FINAL=1 Scripts/sh/buildwebui.sh -> emit into Resources
+#   Scripts/sh/buildwebui.sh dev ThemePicker  -> run the Vite dev server
 #
 # Each interface lives in Content.Pirate.Client/_Pirate/WebUI/Ui/src/<Iface>
 # and is emitted to Resources/_Pirate/WebUI/<Iface>/ (same layout the resource
@@ -23,11 +19,11 @@ res="$repo/Resources/_Pirate/WebUI"
 cd "$ui"
 
 if [ "${1:-}" = "dev" ]; then
-    iface=${2:-Radio}
+    iface=${2:-ThemePicker}
     TUI_IFACE="$iface" exec npx vite --clearScreen false
 fi
 
-for iface in Radio ThemePicker EvidenceBoard; do
+for iface in ThemePicker EvidenceBoard; do
     if [ -f "src/$iface/index.html" ]; then
         out="$res/$iface"
         [ "${BUILDWEBUI_FINAL:-}" = "1" ] || out="$ui/dist_resources"

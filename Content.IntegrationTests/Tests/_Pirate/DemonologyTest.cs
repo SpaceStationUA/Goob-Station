@@ -15,6 +15,7 @@ using Content.Shared._Pirate.Durability;
 using Content.Goobstation.Shared.GrabIntent;
 using Content.Goobstation.Shared.Religion;
 using Content.Goobstation.Shared.Religion.Nullrod;
+using Content.IntegrationTests.Tests.Helpers;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Pirate.Shared.Enchanting;
 using Content.Pirate.Shared.Demonology;
@@ -477,6 +478,30 @@ public sealed class DemonologyTest : InteractionTest
         Assert.That(edge!.Steps.OfType<TagConstructionGraphStep>().Count(), Is.EqualTo(expectedVials), graphId);
     }
 
+    [Test]
+    public async Task CraftInkConsumesHolyAshAndBloodVial()
+    {
+        await AssertCraftInkConsumes("HolyAsh");
+    }
+
+    private async Task AssertCraftInkConsumes(string catalyst)
+    {
+        var source = await Spawn(catalyst);
+        var vial = await PlaceInHands("BloodVialFull");
+        await CraftItem("CraftInk");
+        await RunTicks(10);
+        Target = null;
+
+        var spawnedInk = (await DoEntityLookup())
+            .Single(uid => Inks.Any(ink => PrototypeId(uid) == ink.Ink));
+        Assert.Multiple(() =>
+        {
+            Assert.That(SEntMan.Deleted(ToServer(source)), $"{catalyst} was not consumed");
+            Assert.That(SEntMan.Deleted(ToServer(vial)), "Blood vial was not consumed");
+        });
+        await Delete(spawnedInk);
+    }
+
     private async Task AssertCraftingWorks()
     {
         var paper = await Spawn("Paper");
@@ -497,20 +522,7 @@ public sealed class DemonologyTest : InteractionTest
         });
         await Delete(bloodBible);
 
-        var fragment = await Spawn("DemonSoulFragment");
-        vial = await PlaceInHands("BloodVialFull");
-        await CraftItem("CraftInk");
-        await RunTicks(10);
-        Target = null;
-
-        var spawnedInk = (await DoEntityLookup())
-            .Single(uid => Inks.Any(ink => PrototypeId(uid) == ink.Ink));
-        Assert.Multiple(() =>
-        {
-            Assert.That(SEntMan.Deleted(ToServer(fragment)), "Soul fragment was not consumed");
-            Assert.That(SEntMan.Deleted(ToServer(vial)), "Blood vial was not consumed");
-        });
-        await Delete(spawnedInk);
+        await AssertCraftInkConsumes("DemonSoulFragment");
 
         var emptyVial = await Spawn("BloodVial");
         var vialUid = ToServer(emptyVial);
@@ -1968,6 +1980,19 @@ public sealed class DemonologyTest : InteractionTest
             Assert.That(ProtoMan.TryIndex<EntityPrototype>(ammo!.Prototype.Id, out _), $"{test.Id}: {ammo.Prototype}");
     }
 
+    public sealed class DemonInjectionListener : TestListenerSystem<SolutionContainerChangedEvent>
+    {
+        protected override void OnDirectedEvent(Entity<TestListenerComponent> ent, ref SolutionContainerChangedEvent args)
+        {
+            if (args.SolutionId != BloodstreamComponent.DefaultBloodSolutionName || Count(ent.Owner) != 0)
+                return;
+
+            // MeleeHitEvent injects first. Splatter and critical bleeding then drain the same solution during the hit.
+            var snapshot = new SolutionContainerChangedEvent(args.Solution.Clone(), args.SolutionId);
+            base.OnDirectedEvent(ent, ref snapshot);
+        }
+    }
+
     private async Task AssertDemonMeleeAndHolyDamage(DemonCase test, EntityUid demonUid)
     {
         var victim = await Spawn("DemonologyTestVictim");
@@ -1991,6 +2016,9 @@ public sealed class DemonologyTest : InteractionTest
                     out var bloodstream), test.Id);
                 foreach (var reagent in DemonInjectedReagents.GetValueOrDefault(test.Id, []))
                     beforeReagents[reagent.Reagent] = bloodstream!.GetTotalPrototypeQuantity(reagent.Reagent);
+
+                if (beforeReagents.Count > 0)
+                    SEntMan.EnsureComponent<TestListenerComponent>(victimUid);
             }
 
             var melee = SEntMan.GetComponent<MeleeWeaponComponent>(demonUid);
@@ -2012,16 +2040,13 @@ public sealed class DemonologyTest : InteractionTest
 
             if (DemonInjectedReagents.ContainsKey(test.Id))
             {
-                var solutions = SEntMan.System<SharedSolutionContainerSystem>();
-                Assert.That(solutions.TryGetSolution(
-                    victimUid,
-                    BloodstreamComponent.DefaultBloodSolutionName,
-                    out _,
-                    out var bloodstream), test.Id);
+                var changes = GetEvents<SolutionContainerChangedEvent>(victimUid).ToArray();
+                Assert.That(changes, Has.Length.EqualTo(1), $"{test.Id}: missing bloodstream injection");
+                var bloodstream = changes[0].Solution;
                 foreach (var (reagent, amount) in DemonInjectedReagents[test.Id])
                 {
-                    var delta = bloodstream!.GetTotalPrototypeQuantity(reagent) - beforeReagents[reagent];
-                    Assert.That(delta.Float(), Is.EqualTo(amount).Within(0.1f), $"{test.Id}: {reagent} injection");
+                    var delta = bloodstream.GetTotalPrototypeQuantity(reagent) - beforeReagents[reagent];
+                    Assert.That(delta, Is.EqualTo(FixedPoint2.New(amount)), $"{test.Id}: {reagent} injection");
                 }
             }
         });

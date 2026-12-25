@@ -1,0 +1,209 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate: Impstation's murder scene, built on our inert, foldable decoys.
+
+- type: entity
+  parent: ClothingBackpackDuffelSyndicateBundle
+  id: ClothingBackpackDuffelSyndicateMurderSceneBundle
+  name: murder scene kit
+  description: A collection of props for staging a grisly scene.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: RedPaintBucket
+          amount: !type:ConstantNumberSelector
+            value: 2
+        - id: BalloonCrewSecurity
+        - id: BalloonCrewSalvage
+        - id: BalloonCrewCaptain
+        - id: BalloonCrewEmergency
+        - id: BalloonCrewParamedic
+        - id: BalloonCrewEngineer
+        - id: Casingsbag
+          amount: !type:ConstantNumberSelector
+            value: 2
+        - id: CombatKnife
+        - id: KitchenKnife
+        - id: SurvivalKnife
+
+- type: entity
+  abstract: true
+  parent: BaseDecoy
+  id: BaseCrewDecoy
+  description: Up close, this hapless victim is clearly an inflatable dummy.
+  components:
+  - type: RandomMetadata
+    nameSegments: [ NamesFirst, NamesLast ]
+    nameFormat: name-format-nukie-generic
+  - type: Item
+    shape:
+    - 0,0,1,0 # Pirate: folded balloons fit in the stock syndicate duffel.
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellMedium
+  - type: PointLight
+    enabled: false
+    radius: 1.7
+    falloff: 3
+    softness: 5
+    color: white
+    offset: 0,0
+
+- type: entity
+  parent: BaseCrewDecoy
+  id: BalloonCrewSecurity
+  name: crew decoy
+  suffix: Security
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/DecoysCrew/security_decoy.rsi
+    layers:
+    - state: crewsecurityballoon
+      map: [ unfoldedLayer ]
+    - state: folded
+      map: [ foldedLayer ]
+      visible: false
+
+- type: entity
+  parent: BaseCrewDecoy
+  id: BalloonCrewSalvage
+  name: crew decoy
+  suffix: Salvage
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/DecoysCrew/salvager_decoy.rsi
+    layers:
+    - state: crewsalvageballoon
+      map: [ unfoldedLayer ]
+    - state: folded
+      map: [ foldedLayer ]
+      visible: false
+
+- type: entity
+  parent: BaseCrewDecoy
+  id: BalloonCrewCaptain
+  name: crew decoy
+  suffix: Captain
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/DecoysCrew/captain_decoy.rsi
+    layers:
+    - state: crewcaptainballoon
+      map: [ unfoldedLayer ]
+    - state: folded
+      map: [ foldedLayer ]
+      visible: false
+
+- type: entity
+  parent: BaseCrewDecoy
+  id: BalloonCrewEmergency
+  name: crew decoy
+  suffix: Emergency
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/DecoysCrew/emergency_decoy.rsi
+    layers:
+    - state: crewemergencyballoon
+      map: [ unfoldedLayer ]
+    - state: folded
+      map: [ foldedLayer ]
+      visible: false
+
+- type: entity
+  parent: BaseCrewDecoy
+  id: BalloonCrewParamedic
+  name: crew decoy
+  suffix: Paramedic
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/DecoysCrew/paramedic_decoy.rsi
+    layers:
+    - state: crewparamedicballoon
+      map: [ unfoldedLayer ]
+    - state: folded
+      map: [ foldedLayer ]
+      visible: false
+
+- type: entity
+  parent: BaseCrewDecoy
+  id: BalloonCrewEngineer
+  name: crew decoy
+  suffix: Engineer
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/DecoysCrew/engineer_decoy.rsi
+    layers:
+    - state: crewengineerballoon
+      map: [ unfoldedLayer ]
+    - state: folded
+      map: [ foldedLayer ]
+      visible: false
+
+- type: entity
+  parent: BaseStorageItem
+  id: Casingsbag
+  name: bag of casings
+  description: A little bag of spent pistol casings.
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/Casingsbag.rsi
+    state: casingsbag
+  - type: Item
+    size: Small
+  - type: Storage
+    grid:
+    - 0,0,3,2
+    whitelist:
+      tags: [ CartridgePistol ]
+  - type: EntityTableContainerFill
+    containers:
+      storagebase:
+        id: CartridgePistolSpent
+        amount: !type:ConstantNumberSelector
+          value: 12
+
+- type: entity
+  parent: Bucket
+  id: RedPaintBucket
+  name: red paint bucket
+  description: A bucket full of strangely familiar dark red paint.
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagCovert/redpaintbucket.rsi
+  - type: Clothing
+    sprite: _Pirate/AntagCovert/redpaintbucket.rsi
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 200
+        reagents:
+        - ReagentId: Redpaint
+          Quantity: 200
+
+- type: reagent
+  id: Redpaint
+  name: pirate-reagent-redpaint
+  desc: pirate-reagent-redpaint-desc
+  flavor: bitter
+  color: "#800000"
+  metamorphicSprite:
+    sprite: Objects/Consumable/Drinks/bloodglass.rsi
+    state: icon_empty
+  metamorphicMaxFillLevels: 5
+  metamorphicFillBaseName: fill-
+  metamorphicChangeColor: false
+  recognizable: false
+  standsout: true
+  physicalDesc: reagent-physical-desc-ferrous
+  metabolisms:
+    Drink:
+      effects:
+      - !type:SatiateThirst
+        factor: -1.0
+  footstepSound:
+    collection: FootstepBlood
+    params:
+      volume: 6

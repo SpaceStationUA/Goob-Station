@@ -52,6 +52,7 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
     [Dependency] private readonly ConsciousnessSystem _consciousness = default!; // Shitmed Change
 
     private static readonly ProtoId<MetabolismGroupPrototype> GasId = new("Gas");
+    private readonly List<Entity<RespiratorComponent>> _dueRespirators = new(); // Pirate
 
     public override void Initialize()
     {
@@ -79,10 +80,18 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
     {
         base.Update(frameTime);
 
+        // Pirate: breathing and damage events can change the set of bodies during the tick.
+        _dueRespirators.Clear();
         var query = EntityQueryEnumerator<RespiratorComponent, BodyComponent>();
-        while (query.MoveNext(out var uid, out var respirator, out var body))
+        while (query.MoveNext(out var uid, out var respirator, out _))
         {
-            if (_gameTiming.CurTime < respirator.NextUpdate)
+            if (_gameTiming.CurTime >= respirator.NextUpdate)
+                _dueRespirators.Add((uid, respirator));
+        }
+
+        foreach (var (uid, respirator) in _dueRespirators)
+        {
+            if (respirator.Deleted || !HasComp<BodyComponent>(uid))
                 continue;
 
             respirator.NextUpdate += respirator.AdjustedUpdateInterval;
@@ -93,7 +102,7 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
             var multiplier = ShitmedGetSaturationLossMultiplier((uid, respirator));
             UpdateSaturation(uid, multiplier * (float) respirator.UpdateInterval.TotalSeconds, respirator); // Goob - use multiplier instead of just negating. from deltaV
 
-            if (!_mobState.IsIncapacitated(uid) && !_mobState.IsSoftCritical(uid) /* Pirate */ && !HasComp<DebrainedComponent>(uid)) // Goob - Cannot breathe when no brain. shitmed
+            if (!_mobState.IsIncapacitated(uid) && !HasComp<DebrainedComponent>(uid)) // Goob - Cannot breathe when no brain. shitmed
             {
                 switch (respirator.Status)
                 {
@@ -129,6 +138,18 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
         }
     }
 
+    // Pirate: Trauma softcrit allows shallow breathing. Local CPR runs in discrete cycles.
+    public float GetBreathVolume(Entity<RespiratorComponent> entity)
+        => _mobState.IsSoftCritical(entity) && _gameTiming.CurTime >= entity.Comp.AssistedUntil
+            ? entity.Comp.BreathVolume * 0.3f
+            : entity.Comp.BreathVolume;
+
+    public void AssistBreathing(EntityUid patient)
+    {
+        if (_mobState.IsSoftCritical(patient) && TryComp<RespiratorComponent>(patient, out var respirator))
+            respirator.AssistedUntil = _gameTiming.CurTime + respirator.AdjustedUpdateInterval * 2;
+    }
+
     public void Inhale(Entity<RespiratorComponent?> entity)
     {
         if (!Resolve(entity, ref entity.Comp, logMissing: false))
@@ -146,7 +167,7 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
         if (ev.Gas is null)
             return;
 
-        var gas = ev.Gas.RemoveVolume(entity.Comp.BreathVolume);
+        var gas = ev.Gas.RemoveVolume(GetBreathVolume((entity.Owner, entity.Comp))); // Pirate: Trauma softcrit
 
         var inhaleEv = new InhaledGasEvent(gas);
         RaiseLocalEvent(entity, ref inhaleEv);
@@ -191,7 +212,7 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
     /// </summary>
     public bool IsBreathing(Entity<RespiratorComponent?> ent)
     {
-        if (_mobState.IsIncapacitated(ent) || _mobState.IsSoftCritical(ent)) // Pirate
+        if (_mobState.IsIncapacitated(ent))
             return false;
 
         if (!Resolve(ent, ref ent.Comp))

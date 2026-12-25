@@ -445,7 +445,7 @@ public sealed partial class GhostSystem
         var query = AllEntityQuery<GhostComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out var _, out var meta))
         {
-            if (uid == except)
+            if (uid == except || !_followerSystem.CanGhostFollow(except, uid))
                 continue;
 
             if (!seeStealth && IsStealthedAdmin(uid))

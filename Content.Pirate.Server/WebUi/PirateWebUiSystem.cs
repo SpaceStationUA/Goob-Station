@@ -3,7 +3,6 @@
 
 using Content.Pirate.Shared.WebUi;
 using Content.Shared._Pirate.WebUi;
-using Content.Pirate.Server.Radio;
 using Content.Shared.PDA;
 using Content.Shared.Emag.Systems;
 using Robust.Shared.GameObjects;
@@ -20,8 +19,7 @@ namespace Content.Pirate.Server.WebUi;
 ///     Device-level WebUI theme service. The PDA Settings tab button shows
 ///     the theme picker page; switching validates server-side, applies to
 ///     the PDA's PirateWebUiThemeComponent (per-device override of the
-///     prototype default) and lets open radio pages re-push their catalogs
-///     so every CEF app follows.
+///     prototype default).
 /// </summary>
 public sealed class PirateWebUiSystem : EntitySystem
 {
@@ -89,7 +87,7 @@ public sealed class PirateWebUiSystem : EntitySystem
         }, args.SenderSession.Channel);
     }
 
-    /// <summary>Picker click: validate against the allowed list, apply, refresh radio pages.</summary>
+    /// <summary>Picker click: validate against the allowed list and apply.</summary>
     private void OnSet(PirateThemeSetEvent msg, EntitySessionEventArgs args)
     {
         if (!TryGetEntity(msg.Pda, out var pda) || !Exists(pda.Value))
@@ -125,14 +123,11 @@ public sealed class PirateWebUiSystem : EntitySystem
             Current = msg.ThemeId,
             Allowed = PirateWebThemeResolver.AllowedThemes(_entMan, _prototypes, pda.Value),
         }, args.SenderSession.Channel);
-
-        EntitySystem.Get<PirateRadioSystem>().RepushCatalogsForPda(pda.Value, args.SenderSession.Channel);
     }
 }
 
 /// <summary>
 ///     Pure helpers resolving (and gating) WebUI themes for a device.
-///     Shared truth for this system and the radio system.
 /// </summary>
 public static class PirateWebThemeResolver
 {

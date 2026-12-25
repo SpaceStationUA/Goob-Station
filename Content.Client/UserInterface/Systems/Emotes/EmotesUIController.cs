@@ -19,7 +19,7 @@ using Robust.Shared.Utility;
 namespace Content.Client.UserInterface.Systems.Emotes;
 
 [UsedImplicitly]
-public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayState>
+public sealed partial class EmotesUIController : UIController, IOnStateChanged<GameplayState>
 {
     [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
     [Dependency] private readonly IPlayerManager _playerManager = default!;
@@ -30,22 +30,23 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
     private static readonly Dictionary<EmoteCategory, (string Tooltip, SpriteSpecifier Sprite)> EmoteGroupingInfo =
         new()
         {
-            [EmoteCategory.General] = ("emote-menu-category-general",
-                new SpriteSpecifier.Rsi(new ResPath("/Textures/Clothing/Head/Soft/mimesoft.rsi"), "icon")),
-            [EmoteCategory.Hands] = ("emote-menu-category-hands",
-                new SpriteSpecifier.Rsi(new ResPath("/Textures/Clothing/Hands/Gloves/latex.rsi"), "icon")),
-            [EmoteCategory.Vocal] = ("emote-menu-category-vocal",
-                new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/Emotes/vocal.png"))),
+            [EmoteCategory.General] = ("emote-menu-category-general", GeneralCategoryIcon), // Goob
+            [EmoteCategory.Hands] = ("emote-menu-category-hands", HandsCategoryIcon), // Goob
+            [EmoteCategory.Vocal] = ("emote-menu-category-vocal", VocalCategoryIcon), // Goob
 
+            [EmoteCategory.Targeted] = ("pirate-emote-menu-targeted", // Pirate
+                new SpriteSpecifier.Rsi(new ResPath("/Textures/Interface/Misc/pointing.rsi"), "pointing")),
             [EmoteCategory.Farts] = ("emote-menu-category-farts",
                 new SpriteSpecifier.Texture(new ResPath("/Textures/_Goobstation/Interface/Emotes/fart.png"))), // Goobstation (obviously)
+            [EmoteCategory.Face] = ("emote-menu-category-face", FaceCategoryIcon), // Goob
+            [EmoteCategory.Body] = ("emote-menu-category-body", BodyCategoryIcon), // Goob
     };
 
     public void OnStateEntered(GameplayState state)
     {
         CommandBinds.Builder
             .Bind(ContentKeyFunctions.OpenEmotesMenu,
-                InputCmdHandler.FromDelegate(_ => ToggleEmotesMenu(false)))
+                new PointerInputCmdHandler(HandleEmoteKey, outsidePrediction: true))
             .Register<EmotesUIController>();
     }
 
@@ -54,16 +55,17 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
         CommandBinds.Unregister<EmotesUIController>();
     }
 
-    private void ToggleEmotesMenu(bool centered)
+    internal void ToggleEmotesMenu(bool centered, EntityUid? target = null) // Pirate
     {
         if (_menu == null)
         {
             // setup window
             var prototypes = _prototypeManager.EnumeratePrototypes<EmotePrototype>();
-            var models = ConvertToButtons(prototypes);
+            var models = ConvertToButtons(prototypes, GetEmoteTarget(target)); // Pirate
 
             _menu = new SimpleRadialMenu();
             _menu.SetButtons(models);
+            SetupInteractions(centered); // Goob
 
             _menu.Open();
 
@@ -134,11 +136,12 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
         if (_menu == null)
             return;
 
+        ClearInteractions(); // Goob
         _menu.Dispose();
         _menu = null;
     }
 
-    private IEnumerable<RadialMenuOptionBase> ConvertToButtons(IEnumerable<EmotePrototype> emotePrototypes)
+    private IEnumerable<RadialMenuOptionBase> ConvertToButtons(IEnumerable<EmotePrototype> emotePrototypes, NetEntity? target) // Pirate
     {
         var whitelistSystem = EntitySystemManager.GetEntitySystem<EntityWhitelistSystem>();
         var player = _playerManager.LocalSession?.AttachedEntity;
@@ -146,12 +149,10 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
         Dictionary<EmoteCategory, List<RadialMenuOptionBase>> emotesByCategory = new();
         foreach (var emote in emotePrototypes)
         {
-            if(emote.Category == EmoteCategory.Invalid)
-                continue;
-
-            // only valid emotes that have ways to be triggered by chat and player have access / no restriction on
+            // Pirate: only offer targeted gestures when the wheel was opened over a real target.
+            var targeted = emote.Category == EmoteCategory.Targeted;
             if (emote.Category == EmoteCategory.Invalid
-                || emote.ChatTriggers.Count == 0
+                || (targeted ? target == null : emote.ChatTriggers.Count == 0)
                 || !(player.HasValue && whitelistSystem.IsWhitelistPassOrNull(emote.Whitelist, player.Value))
                 || whitelistSystem.IsWhitelistPass(emote.Blacklist, player.Value))
                 continue;
@@ -167,7 +168,9 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
                 emotesByCategory.Add(emote.Category, list);
             }
 
-            var actionOption = new RadialMenuActionOption<EmotePrototype>(HandleRadialButtonClick, emote)
+            // Pirate: capture the target before the mouse moves into the radial menu.
+            var actionOption = new RadialMenuActionOption<(EmotePrototype, NetEntity?)>(
+                HandleRadialButtonClick, (emote, targeted ? target : null))
             {
                 IconSpecifier = RadialMenuIconSpecifier.With(emote.Icon),
                 ToolTip = Loc.GetString(emote.Name)
@@ -192,8 +195,8 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
         return models;
     }
 
-    private void HandleRadialButtonClick(EmotePrototype prototype)
+    private void HandleRadialButtonClick((EmotePrototype Emote, NetEntity? Target) selection) // Pirate
     {
-        EntityManager.RaisePredictiveEvent(new PlayEmoteMessage(prototype.ID));
+        EntityManager.RaisePredictiveEvent(new PlayEmoteMessage(selection.Emote.ID, selection.Target));
     }
 }

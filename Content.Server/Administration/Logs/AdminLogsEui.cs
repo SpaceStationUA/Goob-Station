@@ -35,6 +35,7 @@ public sealed class AdminLogsEui : BaseEui
     private int _roundLogs;
     private CancellationTokenSource _logSendCancellation = new();
     private LogFilter _filter;
+    private LogFilter? _readingPage; // Pirate: prevent concurrent requests for the same page.
 
     private readonly DefaultObjectPool<List<SharedAdminLog>> _adminLogListPool =
         new(new ListPolicy<SharedAdminLog>());
@@ -54,6 +55,8 @@ public sealed class AdminLogsEui : BaseEui
         };
     }
 
+    public Guid? InitialPlayer { get; init; } // Pirate
+
     private int CurrentRoundId => _e.System<GameTicker>().RoundId;
 
     public override async void Opened()
@@ -62,8 +65,8 @@ public sealed class AdminLogsEui : BaseEui
 
         _adminManager.OnPermsChanged += OnPermsChanged;
 
-        var roundId = _filter.Round ?? CurrentRoundId;
-        await LoadFromDb(roundId);
+        var filter = _filter;
+        await LoadFromDb(filter.Round ?? CurrentRoundId, filter.CancellationToken); // Pirate
     }
 
     private void ClientBatchSizeChanged(int value)
@@ -89,7 +92,10 @@ public sealed class AdminLogsEui : BaseEui
             };
         }
 
-        var state = new AdminLogsEuiState(CurrentRoundId, _players, _roundLogs);
+        var state = new AdminLogsEuiState(CurrentRoundId, _players, _roundLogs)
+        {
+            InitialPlayer = InitialPlayer, // Pirate
+        };
 
         return state;
     }
@@ -110,8 +116,9 @@ public sealed class AdminLogsEui : BaseEui
                 _sawmill.Info($"Admin log request from admin with id {Player.UserId.UserId} and name {Player.Name}");
 
                 _logSendCancellation.Cancel();
+                _logSendCancellation.Dispose(); // Pirate
                 _logSendCancellation = new CancellationTokenSource();
-                _filter = new LogFilter
+                var filter = new LogFilter
                 {
                     CancellationToken = _logSendCancellation.Token,
                     Round = request.RoundId,
@@ -128,13 +135,29 @@ public sealed class AdminLogsEui : BaseEui
                     Limit = _clientBatchSize
                 };
 
-                var roundId = _filter.Round ??= CurrentRoundId;
-                await LoadFromDb(roundId);
+                // Pirate: only this request may publish its round and begin a new batch.
+                _filter = filter;
+                var roundId = filter.Round ??= CurrentRoundId;
+                await LoadFromDb(roundId, filter.CancellationToken);
 
-                SendLogs(true, _filter);
+                if (filter.CancellationToken.IsCancellationRequested)
+                    return;
+
+                // Pirate: unrestricted queries already include non-player logs. Without that
+                // option, use this round's participants, or only non-player logs in an empty round.
+                if (filter.IncludePlayers && filter.AnyPlayers == null && filter.AllPlayers == null &&
+                    !filter.IncludeNonPlayers)
+                {
+                    if (_players.Count == 0)
+                        filter.IncludePlayers = false;
+                    else
+                        filter.AnyPlayers = _players.Keys.ToArray();
+                }
+
+                SendLogs(true, filter);
                 break;
             }
-            case NextLogsRequest:
+            case NextLogsRequest when !_isLoading && _filter.Round != null && _readingPage != _filter:
             {
                 _sawmill.Info($"Admin log next batch request from admin with id {Player.UserId.UserId} and name {Player.Name}");
 
@@ -161,14 +184,21 @@ public sealed class AdminLogsEui : BaseEui
 
         // Pirate: changing filters or closing the EUI cancels the pending database read.
         List<SharedAdminLog> logs;
+        _readingPage = filter;
         try
         {
-            logs = await Task.Run(async () => await _adminLogs.All(filter, _adminLogListPool.Get),
+            logs = await Task.Run(() => _adminLogs.All(filter, _adminLogListPool.Get),
                 filter.CancellationToken);
         }
         catch (OperationCanceledException) when (filter.CancellationToken.IsCancellationRequested)
         {
             return;
+        }
+        finally
+        {
+            // A cancelled search may finish after its replacement has already started.
+            if (_readingPage == filter)
+                _readingPage = null;
         }
 
         if (filter.CancellationToken.IsCancellationRequested)
@@ -191,7 +221,10 @@ public sealed class AdminLogsEui : BaseEui
             filter.LastLogId = logs[largestId].Id;
         }
 
-        var message = new NewLogs(logs, replace, logs.Count >= filter.Limit);
+        var message = new NewLogs(logs, replace, logs.Count >= filter.Limit)
+        {
+            CurrentRound = filter.Round == CurrentRoundId, // Pirate: use the actual batch, not the round selector.
+        };
 
         SendMessage(message);
 
@@ -211,7 +244,7 @@ public sealed class AdminLogsEui : BaseEui
         _logSendCancellation.Dispose();
     }
 
-    private async Task LoadFromDb(int roundId)
+    private async Task LoadFromDb(int roundId, CancellationToken cancellationToken)
     {
         _isLoading = true;
         StateDirty();
@@ -220,15 +253,14 @@ public sealed class AdminLogsEui : BaseEui
         var count = _adminLogs.CountLogs(roundId);
         await Task.WhenAll(round, count);
 
-        var players = (await round).Players
-            .ToDictionary(player => player.UserId, player => player.LastSeenUserName);
+        // Pirate: the EUI may have closed or switched rounds while the reads ran.
+        if (cancellationToken.IsCancellationRequested)
+            return;
 
+        // Pirate: populate the existing lookup directly on each refresh.
         _players.Clear();
-
-        foreach (var (id, name) in players)
-        {
-            _players.Add(id, name);
-        }
+        foreach (var player in (await round).Players)
+            _players.Add(player.UserId, player.LastSeenUserName);
 
         _roundLogs = await count;
 

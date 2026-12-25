@@ -12,8 +12,11 @@ public sealed class CargoConsoleApproveOrderMessage : BoundUserInterfaceMessage
 {
     public int OrderId;
 
-    public CargoConsoleApproveOrderMessage(int orderId)
+    public NetEntity Destination; // Pirate: selected by this operator for this order.
+
+    public CargoConsoleApproveOrderMessage(int orderId, NetEntity destination)
     {
         OrderId = orderId;
+        Destination = destination;
     }
 }

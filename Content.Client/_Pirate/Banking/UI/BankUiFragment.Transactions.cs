@@ -57,7 +57,7 @@ public sealed partial class BankUiFragment
             {
                 description.AddChild(new Label
                 {
-                    Text = transaction.Type == BankTransactionType.Transfer
+                    Text = transaction.Type == BankTransactionType.Transfer && int.TryParse(transaction.Details, out _)
                         ? Loc.GetString("bank-program-ui-history-account", ("account", transaction.Details))
                         : transaction.Details,
                     ClipText = true,
@@ -83,6 +83,7 @@ public sealed partial class BankUiFragment
         BankTransactionType.Deposit => "bank-transaction-deposit",
         BankTransactionType.Withdrawal => "bank-transaction-withdrawal",
         BankTransactionType.Purchase => "bank-transaction-purchase",
+        BankTransactionType.Refund => "bank-transaction-refund",
         BankTransactionType.Transfer => "bank-transaction-transfer",
         BankTransactionType.Fine => "bank-transaction-fine",
         _ => "bank-transaction-adjustment",

@@ -309,7 +309,8 @@
   parent: MediumBountyBase
   id: ClothingHandsGlovesSecurity
   selector: !type:SpyPrototypeBountySelectorEvent
-    protos: [ClothingHandsGlovesSecurity]
+    description: spy-bounty-security-gloves-desc
+    protos: [ClothingHandsGlovesSecurity, ClothingHandsGlovesSecurityBlue]
 
 - type: spyBounty
   parent: MediumBountyBase
@@ -333,7 +334,14 @@
   parent: MediumBountyBase
   id: ClothingBeltSecurity
   selector: !type:SpyPrototypeBountySelectorEvent
-    protos: [ClothingBeltSecurity, ClothingBeltSecurityWebbing]
+    description: spy-bounty-security-belt-desc
+    protos:
+    - ClothingBeltSecurity
+    - ClothingBeltSecurityFilled
+    - ClothingBeltSecurityWebbing
+    - ClothingBeltSecurityWebbingFilled
+    - ClothingBeltCorporateJudo
+    - ClothingBeltCorporateJudoFilled
 
 - type: spyBounty
   parent: MediumBountyBase

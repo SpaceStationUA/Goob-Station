@@ -4,6 +4,7 @@ using Content.Server.Administration.Managers;
 using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Server.EUI;
+using Content.Shared._Pirate.Administration;
 using Content.Shared.Administration;
 using Content.Shared.Eui;
 
@@ -38,7 +39,8 @@ namespace Content.Server.Administration.UI
             switch (msg)
             {
                 case AdminAnnounceEuiMsg.DoAnnounce doAnnounce:
-                    if (!_adminManager.HasAdminFlag(Player, AdminFlags.Admin))
+                    // Pirate: recheck the requested channel even if the window was already open.
+                    if (!AnnouncementPermissions.CanSend(_adminManager.GetAdminData(Player), doAnnounce.AnnounceType))
                     {
                         Close();
                         break;

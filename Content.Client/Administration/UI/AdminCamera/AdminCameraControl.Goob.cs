@@ -25,6 +25,7 @@ public sealed partial class AdminCameraControl
 
         _customView = ev.View;
         CameraView.Visible = _customView == null;
+        EyeControls.Visible = _customView == null; // Pirate: camera eye controls
         if (_customView != null)
             CameraViewBox.AddChild(_customView);
     }

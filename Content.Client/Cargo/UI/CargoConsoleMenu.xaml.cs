@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.Client.Cargo.Systems;
 using Content.Client.UserInterface.Controls;
+using Content.Shared._Pirate.Cargo; // Pirate
 using Content.Shared._Pirate.Traitor; // Pirate
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
@@ -47,6 +48,8 @@ namespace Content.Client.Cargo.UI
         private string? _category;
 
         public List<ProtoId<CargoProductPrototype>> ProductCatalogue = new();
+        internal CargoCategorySurge? Surge; // Pirate
+        internal int UnitPrice(CargoProductPrototype product) => Surge?.UnitPrice(product) ?? product.Cost;
 
         public CargoConsoleMenu(EntityUid owner, IEntityManager entMan, IPrototypeManager protoManager, SpriteSystem spriteSystem)
         {
@@ -65,6 +68,7 @@ namespace Content.Client.Cargo.UI
 
             SearchBar.OnTextChanged += OnSearchBarTextChanged;
             Categories.OnItemSelected += OnCategoryItemSelected;
+            DestinationOptions.OnItemSelected += SelectDestination; // Pirate
             RansomContainer.OnPurchase += ent => OnRansomPurchase?.Invoke(ent); // Pirate
 
             if (entMan.TryGetComponent<CargoOrderConsoleComponent>(owner, out var orderConsole))
@@ -96,7 +100,7 @@ namespace Content.Client.Cargo.UI
                     !_entityManager.TryGetComponent<StationBankAccountComponent>(_station, out var bank))
                     return true;
 
-                return val >= 0 && val <= (int) (console.TransferLimit * bank.Accounts[console.Account]);
+                return val >= 0 && val <= (int) (console.TransferLimit * GoobGetBalance((_station!.Value, bank), console)); // Goob
             };
 
             AccountActionButton.OnPressed += _ =>
@@ -109,6 +113,8 @@ namespace Content.Client.Cargo.UI
             {
                 OnToggleUnboundedLimit?.Invoke(a);
             };
+
+            GoobInitialize(); // Goob
         }
 
         private void OnCategoryItemSelected(OptionButton.ItemSelectedEventArgs args)
@@ -172,7 +178,7 @@ namespace Content.Client.Cargo.UI
                         Product = prototype,
                         ProductName = { Text = prototype.Name },
                         MainButton = { ToolTip = prototype.Description },
-                        PointCost = { Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", prototype.Cost.ToString())) },
+                        PointCost = { Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", UnitPrice(prototype).ToString())) },
                         Icon = { Texture = _spriteSystem.Frame0(prototype.Icon) },
                     };
                     button.MainButton.OnPressed += args =>
@@ -292,7 +298,9 @@ namespace Content.Client.Cargo.UI
 
                 // TODO: Disable based on access.
                 row.SetApproveVisible(orderConsole.Mode != CargoOrderConsoleMode.SendToPrimary);
+                row.Approve.Disabled = SelectedDestination == null; // Pirate: require a deliberate choice.
                 row.Approve.OnPressed += (args) => { OnOrderApproved?.Invoke(args); };
+                GoobDecorateOrderRow(row, order); // Goob
                 Requests.AddChild(row);
             }
         }
@@ -344,14 +352,14 @@ namespace Content.Client.Cargo.UI
                 return;
             }
 
-            var balance = _cargoSystem.GetBalanceFromAccount((_station.Value, bankAccount), orderConsole.Account);
-            PointsLabel.Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", balance));
-            PointsLabelFundsTransfer.Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", balance)); // Goobstation
+            var balance = GoobGetBalance((_station.Value, bankAccount), orderConsole); // Goob
+            PointsLabel.Text = GoobGetPointsText(_station.Value, orderConsole, balance); // Goob
+            PointsLabelFundsTransfer.Text = GoobGetPointsText(_station.Value, orderConsole, balance); // Goob
             TransferLimitLabel.Text = Loc.GetString("cargo-console-menu-account-action-transfer-limit-amount", ("amount", Math.Floor(balance * orderConsole.TransferLimit))); // Goobstation
 
             UnlimitedNotifier.Visible = orderConsole.TransferUnbounded;
             AccountActionButton.Disabled = TransferSpinBox.Value <= 0 ||
-                                           TransferSpinBox.Value > bankAccount.Accounts[orderConsole.Account] * orderConsole.TransferLimit ||
+                                           TransferSpinBox.Value > balance * orderConsole.TransferLimit || // Goob
                                            _timing.CurTime < orderConsole.NextAccountActionTime;
 
             RightPart.Visible = orderConsole.Mode != CargoOrderConsoleMode.PrintSlip; // Goobstation

@@ -1,0 +1,198 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from ProjectOmu/OmuStation @ b0959f79882b42509fb0ea5241d6e200c91b463c.
+# Pirate uses the local boxing bell instead of the custom-license crowd sample.
+# No teleporting other players' inventory or deleting station structures on impact.
+
+- type: entity
+  parent: [ClothingBeltChampion, BaseSyndicateContraband]
+  id: ClothingBeltIntercontinentalChampion
+  name: intercontinental champion belt
+  description: Only the greatest to ever step into the ring may wear this. You can almost hear the crowd chanting your name.
+  components:
+  - type: Sprite
+    sprite: _Pirate/AntagArsenal/intercontinentalchampion.rsi
+  - type: Clothing
+    sprite: _Pirate/AntagArsenal/intercontinentalchampion.rsi
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+  - type: Armor
+    coverage:
+    - Chest
+    - Groin
+    modifiers:
+      coefficients:
+        Blunt: 0.85
+        Slash: 0.95
+        Piercing: 0.95
+  - type: StaminaResistance
+    damageCoefficient: 0.8
+    meleeResistance: true
+  - type: GrantWrestling
+  - type: GuideHelp
+    guides:
+    - Wrestling
+  - type: ActionGrant
+    actions: [ActionSummonSteelChair]
+  - type: ItemActionGrant
+    actions: [ActionSummonSteelChair]
+    activeIfWorn: true
+    restrictedSlots: [BELT]
+
+- type: entity
+  parent: BaseAction
+  id: ActionSummonSteelChair
+  name: Summon Steel Chair
+  description: Summon a single steel chair. An unattended chair can be recalled from over 20 tiles away.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    useDelay: 15
+    icon: { sprite: Structures/Furniture/folding_chair.rsi, state: folding_folded }
+  - type: InstantAction
+    event: !type:SummonSteelChairActionEvent
+
+- type: entity
+  parent: MobStatusEffectBase
+  id: StatusEffectWrestlingRecovery
+  name: submission recovery
+
+- type: entity
+  parent: MobStatusEffectBase
+  id: StatusEffectWrestlingCharge
+  name: dropkick recovery
+
+- type: entity
+  parent: ChairFoldingSpawnFolded
+  id: ChairFoldingSteel
+  name: steel folding chair
+  description: A sturdy steel folding chair. Great for sitting, better for settling title disputes.
+  components:
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 12
+    soundHit:
+      path: /Audio/Items/trayhit2.ogg
+  - type: DamageOtherOnHit
+    damage:
+      types:
+        Blunt: 10
+  - type: StunOnCollide
+    knockdownAmount: 2
+  - type: TriggerOnThrowDoHit
+  - type: EmitSoundOnTrigger
+    positional: true
+    sound:
+      path: /Audio/Items/trayhit2.ogg
+  - type: DamageOnTrigger
+    ignoreResistances: true
+    damage:
+      types:
+        Blunt: 50
+  - type: Reflect
+    reflectProb: 0.2
+    reflects:
+    - NonEnergy
+    soundOnReflect:
+      path: /Audio/Weapons/Guns/Hits/ric2.ogg
+
+- type: martialArt
+  id: Wrestling
+  martialArtsForm: Wrestling
+  roundstartCombos: WrestlingMoves
+
+- type: comboList
+  id: WrestlingMoves
+  combos:
+  - WrestlingSuplex
+  - WrestlingRko
+  - WrestlingDdt
+  - WrestlingDropkick
+  - WrestlingElbowDrop
+  - WrestlingSubmission
+  - WrestlingPowerbomb
+
+- type: combo
+  id: WrestlingSuplex
+  name: Суплекс
+  martialArtsForm: Wrestling
+  attacks: [Grab, Harm, Disarm]
+  event: !type:WrestlingPerformedEvent
+    sound: /Audio/Effects/thudswoosh.ogg
+  thrownSpeed: 4
+  extraDamage: 15
+  staminaDamage: 30
+  paralyzeTime: 3
+  canDoWhileProne: false
+
+- type: combo
+  id: WrestlingRko
+  name: RKO
+  martialArtsForm: Wrestling
+  attacks: [Disarm, Disarm, Grab]
+  event: !type:WrestlingPerformedEvent
+    sound: /Audio/Effects/bodyfall1.ogg
+    selfKnockdownTime: 1.5
+  thrownSpeed: 2.5
+  extraDamage: 15
+  paralyzeTime: 4
+  canDoWhileProne: false
+
+- type: combo
+  id: WrestlingDdt
+  name: DDT
+  martialArtsForm: Wrestling
+  attacks: [Harm, Disarm, Harm]
+  event: !type:WrestlingPerformedEvent
+    sound: /Audio/Effects/bodyfall3.ogg
+    selfKnockdownTime: 0.8
+  extraDamage: 10
+  staminaDamage: 40
+  paralyzeTime: 4
+
+- type: combo
+  id: WrestlingDropkick
+  name: Дропкік
+  martialArtsForm: Wrestling
+  attacks: [Disarm]
+  event: !type:WrestlingPerformedEvent
+    sound: /Audio/Weapons/genhit3.ogg
+    selfKnockdownTime: 3
+  extraDamage: 10
+  staminaDamage: 30
+  paralyzeTime: 3
+  canDoWhileProne: false
+
+- type: combo
+  id: WrestlingElbowDrop
+  name: Падіння ліктем
+  martialArtsForm: Wrestling
+  attacks: [Disarm, Harm, Harm]
+  event: !type:WrestlingPerformedEvent
+    sound: /Audio/Effects/bodyfall4.ogg
+    selfKnockdownTime: 0.8
+  thrownSpeed: 3
+  extraDamage: 20
+  paralyzeTime: 2
+
+- type: combo
+  id: WrestlingSubmission
+  name: Больове утримання
+  martialArtsForm: Wrestling
+  attacks: [Grab, Grab]
+  event: !type:WrestlingPerformedEvent
+    sound: /Audio/Effects/bodyfall2.ogg
+  paralyzeTime: 5
+  staminaDamage: 10
+
+- type: combo
+  id: WrestlingPowerbomb
+  name: Павербомба
+  martialArtsForm: Wrestling
+  attacks: [Harm, Grab]
+  event: !type:WrestlingPerformedEvent
+    sound: /Audio/Effects/metal_slam1.ogg
+  extraDamage: 20
+  staminaDamage: 60
+  paralyzeTime: 5

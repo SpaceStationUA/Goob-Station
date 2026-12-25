@@ -19,6 +19,10 @@ public sealed partial class MobThresholdSystem
     /// <param name="damageableComponent">The damageable component of the target entity</param>
     /// <returns>Total damage from vital body parts, or total damage if not a complex body or no vital parts found</returns>
     public FixedPoint2 CheckVitalDamage(EntityUid target, DamageableComponent damageableComponent)
+        => GetVitalDamage(target, damageableComponent) ?? damageableComponent.TotalDamage;
+
+    // Pirate: missing body parts during replication are different from a mob that uses total damage.
+    private FixedPoint2? GetVitalDamage(EntityUid target, DamageableComponent damageableComponent)
     {
         var damage = damageableComponent.TotalDamage;
 
@@ -31,7 +35,7 @@ public sealed partial class MobThresholdSystem
             return damage;
 
         if (body.RootContainer?.ContainedEntity is not { } rootPart)
-            return damage;
+            return null;
 
         FixedPoint2 result = FixedPoint2.Zero;
 

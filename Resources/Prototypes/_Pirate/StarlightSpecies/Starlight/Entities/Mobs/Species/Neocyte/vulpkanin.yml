@@ -156,6 +156,8 @@
   name: Urist McVulpster
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-vulpkanin
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

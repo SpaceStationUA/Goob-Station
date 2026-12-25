@@ -90,6 +90,18 @@
       - material: Cable
         amount: 4
         doAfter: 2
+    # Pirate: Trauma material filter
+    - to: material
+      steps:
+      - material: Steel
+        amount: 5
+        doAfter: 2
+      - material: Glass
+        amount: 1
+        doAfter: 2
+      - material: Cable
+        amount: 4
+        doAfter: 1
   - node: label
     entity: AutomationFilterLabel
   - node: name
@@ -106,3 +118,5 @@
     entity: AutomationFilterMob
   - node: cuff
     entity: AutomationFilterCuff
+  - node: material # Pirate
+    entity: AutomationFilterMaterial

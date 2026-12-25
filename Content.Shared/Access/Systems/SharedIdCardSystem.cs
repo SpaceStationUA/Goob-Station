@@ -171,6 +171,15 @@ public abstract class SharedIdCardSystem : EntitySystem
         return true;
     }
 
+    // Pirate: preserve existing alternative titles that exceed the manual input limit.
+    public void CopyJobDisplay(Entity<IdCardComponent> source, Entity<IdCardComponent> target)
+    {
+        target.Comp.LocalizedJobTitle = source.Comp.LocalizedJobTitle;
+        target.Comp.JobIcon = source.Comp.JobIcon;
+        Dirty(target);
+        UpdateEntityName(target.Owner, target.Comp);
+    }
+
     public bool TryChangeJobIcon(EntityUid uid, JobIconPrototype jobIcon, IdCardComponent? id = null, EntityUid? player = null)
     {
         if (!Resolve(uid, ref id))

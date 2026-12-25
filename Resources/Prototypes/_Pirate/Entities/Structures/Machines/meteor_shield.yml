@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: MIT
+# ss14Starlight/space-station-14 fbb8161b.
+- type: entity
+  id: MeteorShieldSatellite
+  name: meteor shield satellite
+  description: A small defence satellite that shoots down meteors near it. It only works floating in open space, so drag it out past the hull and switch it on.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: false
+    noRot: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/meteor_shield_satellite.rsi
+    noRot: true
+    layers:
+    - state: inactive
+      map: [ "enum.MeteorShieldSatelliteVisuals.Active" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.MeteorShieldSatelliteVisuals.Active:
+        enum.MeteorShieldSatelliteVisuals.Active:
+          True: { state: active }
+          False: { state: inactive }
+  - type: Physics
+    bodyType: Dynamic
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.4"
+        density: 60
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+  - type: Pullable
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 3
+  - type: MeteorShieldSatellite
+  - type: Tag
+    tags:
+    - Structure
+
+- type: entity
+  id: MeteorShieldBeam
+  name: meteor shield beam
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Pirate/Effects/bluespace_beams.rsi
+    drawdepth: Effects
+    layers:
+    - state: sat_beam
+      shader: unshaded
+  - type: Physics
+    canCollide: false
+  - type: PointLight
+    enabled: true
+    color: "#ff5a5a"
+    radius: 2
+    softness: 1
+    castShadows: false
+  - type: Beam
+    sound: /Audio/Weapons/Guns/Gunshots/laser.ogg
+  - type: TimedDespawn
+    lifetime: 0.6
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  parent: BaseComputerAiAccess
+  id: ComputerMeteorShield
+  name: meteor shield control
+  description: A computer for managing meteor shield satellites.
+  components:
+  - type: Sprite
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerScreen"]
+      state: accelerator
+      sprite: _Pirate/Structures/Machines/meteor_shield_console.rsi
+    - map: ["computerLayerKeys"]
+      state: rd_key
+    - map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      state: generic_panel_open
+  - type: MeteorShieldConsole
+  - type: ActivatableUI
+    key: enum.MeteorShieldConsoleUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.MeteorShieldConsoleUiKey.Key:
+        type: MeteorShieldConsoleBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+  - type: Computer
+    board: MeteorShieldComputerCircuitboard
+  - type: PointLight
+    radius: 1.5
+    energy: 1.5
+    color: "#ff8f5a"
+
+- type: entity
+  parent: BaseComputerCircuitboard
+  id: MeteorShieldComputerCircuitboard
+  name: meteor shield control board
+  description: A computer printed circuit board for the meteor shield control console.
+  components:
+    - type: Sprite
+      state: cpu_engineering
+    - type: ComputerBoard
+      prototype: ComputerMeteorShield
+
+- type: entity
+  id: CrateMeteorShieldSatellites
+  parent: CrateEngineeringSecure
+  name: meteor shield satellite crate
+  description: Three meteor shield satellites. Drag them out into space around the station and switch them on.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: MeteorShieldSatellite
+          amount: 3
+
+- type: entity
+  id: CrateMeteorShieldConsole
+  parent: CrateEngineeringSecure
+  name: meteor shield control crate
+  description: The circuit board for a meteor shield control console.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: MeteorShieldComputerCircuitboard
+
+- type: cargoMarket
+  id: StationGoalMeteorShield
+
+- type: cargoProduct
+  id: MeteorShieldSatellitesPurchase
+  icon:
+    sprite: _Pirate/Structures/Machines/meteor_shield_satellite.rsi
+    state: inactive
+  product: CrateMeteorShieldSatellites
+  cost: 3000
+  category: cargoproduct-category-name-engineering
+  group: StationGoalMeteorShield
+
+- type: cargoProduct
+  id: MeteorShieldConsolePurchase
+  icon:
+    sprite: Objects/Misc/module.rsi
+    state: cpu_engineering
+  product: CrateMeteorShieldConsole
+  cost: 1000
+  category: cargoproduct-category-name-engineering
+  group: StationGoalMeteorShield

@@ -87,13 +87,14 @@ namespace Content.Client.Construction.UI
 
         public ConstructionMenu()
         {
-            SetSize = new Vector2(560, 450);
-            MinSize = new Vector2(560, 320);
+            MinSize = new Vector2(720, 320); // Pirate: fit both plan and recipe controls.
+            SetSize = new Vector2(MinWidth, 450);
 
             IoCManager.InjectDependencies(this);
             RobustXamlLoader.Load(this);
 
             Title = Loc.GetString("construction-menu-title");
+            InitializePlanFiles(); // Pirate
 
             BuildButton.Text = Loc.GetString("construction-menu-place-ghost");
             Recipes.ItemPressed += (_, data) => RecipeSelected?.Invoke(this, data as ConstructionMenuListData);

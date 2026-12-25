@@ -385,6 +385,12 @@ public sealed partial class ShuttleSystem
         string? priorityTag = null,
         FTLDriveComponent? ftlDrive = null) // Frontier edit
     {
+        if (!coordinates.IsValid(EntityManager) || !double.IsFinite(angle.Theta))
+        {
+            Log.Error($"Found invalid FTL destination with coordinates {coordinates} and angle {angle} for shuttle {ToPrettyString(shuttleUid)}");
+            return;
+        }
+
         // Pirate: multiz - convert deck-local target data into root-shuttle space before the jump is queued, so range, docking, and arrival all operate on one frame of reference.
         coordinates = ResolveFTLTargetCoordinates(shuttleUid, coordinates);
         shuttleUid = ResolveFTLShuttle(shuttleUid);

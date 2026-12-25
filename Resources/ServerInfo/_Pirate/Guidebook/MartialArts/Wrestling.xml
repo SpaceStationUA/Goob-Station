@@ -1,0 +1,73 @@
+<Document>
+  # Реслінг
+
+  <Box>
+    <GuideEntityEmbed Entity="ClothingBeltIntercontinentalChampion" Caption=""/>
+  </Box>
+
+  Надягніть пояс інтерконтинентального чемпіона в слот пояса. Якщо ви ще не знаєте іншого [textlink="бойового мистецтва" link="MartialArts"], то зможете виконувати прийоми реслінгу, доки носите пояс.
+
+  У бойовому режимі виконуйте комбінації на одному супернику. За стандартних налаштувань [bold]ЛКМ[/bold] — удар, [bold]ПКМ[/bold] — роззброєння, [bold]Ctrl + ЛКМ[/bold] — захоплення. Нижче вказано додаткову тупу шкоду й базову тривалість ефектів до врахування захисту.
+
+  ## Проти суперника на ногах
+
+  ### Суплекс
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookGrab" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+  </Box>
+  Захоплення → удар → роззброєння. Ви перекидаєте суперника за спину й збиваєте з ніг на 3 с. Він отримує 15 шкоди та втрачає 30 витривалості.
+
+  ### RKO
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookGrab" Caption=""/>
+  </Box>
+  Роззброєння → роззброєння → захоплення. Ви кидаєтеся до суперника й падаєте разом із ним. Він отримує 15 шкоди й лежить 4 с, а ви — 1,5 с. Починайте з місця, щоб першим поштовхом не виконати дропкік.
+
+  ### DDT
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+  </Box>
+  Удар → роззброєння → удар. Суперник отримує 10 шкоди, втрачає 40 витривалості й падає на 4 с. Ви падаєте на 0,8 с. Якщо суперник уже лежить, прийом завдає лише 5 шкоди.
+
+  ### Дропкік
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+  </Box>
+  Роззброєння під час бігу. Ви відкидаєте суперника, завдаєте 10 шкоди й забираєте 30 витривалості. Ви теж отримуєте 5 шкоди. Обоє падаєте на 3 с. Повторити прийом можна через 3 с.
+
+  ## Проти поваленого суперника
+
+  ### Падіння ліктем
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+  </Box>
+  Роззброєння → удар → удар. Ви падаєте ліктем на суперника, завдаєте 20 шкоди й паралізуєте його на 2 с. Ви лежите 0,8 с.
+
+  ### Больове утримання
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookGrab" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookGrab" Caption=""/>
+  </Box>
+  Захоплення → захоплення. Ви переходите в задушливий захват й утримуєте суперника на підлозі до 5 с. Він втрачає 10 витривалості. Наступні 10 с ніхто не зможе повторити цей прийом на ньому.
+
+  ### Павербомба
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookGrab" Caption=""/>
+  </Box>
+  Удар → захоплення під час вашого больового утримання. Ви відпускаєте суперника, завдаєте 20 шкоди й забираєте 60 витривалості. Він залишається на підлозі на 5 с.
+
+  ## Сталевий стілець
+  <Box>
+    <GuideEntityEmbed Entity="ChairFoldingSteel" Caption=""/>
+  </Box>
+  Звільніть руку й натисніть дію виклику стільця. Кожен пояс дає один стілець. Через 15 с його можна прикликати знову, якщо він лежить вільно на тій самій мапі далі ніж за 20 клітинок.
+</Document>

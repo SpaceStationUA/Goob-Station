@@ -33,6 +33,7 @@ namespace Content.Client.Chemistry.UI
 
             // Setup window layout/elements
             _window = this.CreateWindow<ReagentDispenserWindow>();
+            ReagentDispenserRecipeUiHelper.FitDispenserWindow(_window); // Pirate: keep recipes on screen.
             _window.SetInfoFromEntity(EntMan, Owner);
 
             // Setup static button actions.

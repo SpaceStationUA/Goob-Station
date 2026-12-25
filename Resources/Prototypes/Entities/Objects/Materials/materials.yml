@@ -365,6 +365,8 @@
   id: MaterialHideBear
   name: bear hide
   components:
+  - type: Tag # Pirate: salvage bounty
+    tags: [RawMaterial, DroneUsable, SpaceBearHide]
   - type: Sprite
     sprite: Objects/Materials/materials.rsi
     layers:

@@ -2,8 +2,6 @@
 
 reagent-name-angobitters = ангобітер
 reagent-desc-angobitters = Трав'яний бітер на корі ангостури, яким часто ароматизують напої.
-reagent-name-caramel = карамель
-reagent-desc-caramel = Солодка, однорідна суміш із нагрітого цукру.
 reagent-name-icecream-caramel = карамельне морозиво
 reagent-desc-icecream-caramel = Солодке, солоне й вершкове!
 reagent-name-chopped-nuts = подрібнені горіхи

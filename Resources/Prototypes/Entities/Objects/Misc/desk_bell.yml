@@ -12,6 +12,7 @@
   - type: Tag
     tags:
       - Payload
+  - type: PagerBell # Pirate: optional PDA notifications
   - type: InteractionPopup
     successChance: 1
     interactSuccessSound:

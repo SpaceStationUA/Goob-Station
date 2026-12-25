@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Pirate.Shared.Stains.Components; // Pirate: stains
 using Content.Server._Pirate.Cleanup; // Pirate
 using Content.Server.Fluids.Components;
 using Content.Shared._Funkystation.WallStains; // Goob
 using Content.Server.Spreader;
 using Content.Goobstation.Common.Footprints;
-using Content.Shared._Pirate.Fluids; // Pirate: stains
+using Content.Goobstation.Shared.Splatter; // Goob
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
@@ -19,16 +18,13 @@ using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Fluids;
 using Content.Shared.Fluids.Components;
 using Content.Shared.IdentityManagement;
-using Content.Shared.Inventory; // Pirate: stains
 using Content.Shared.Maps;
 using Content.Shared.Popups;
 using Content.Shared.Slippery;
-using Content.Shared.Standing; // Pirate: stains
 using Robust.Shared.Collections;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
-using Robust.Shared.Physics.Events; // Pirate: stains
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 
@@ -82,7 +78,6 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         SubscribeLocalEvent<PuddleComponent, SpreadNeighborsEvent>(OnPuddleSpread);
         SubscribeLocalEvent<EdgeSpreaderComponent, MapInitEvent>(OnSpreaderMapInit); // Pirate
         SubscribeLocalEvent<PuddleComponent, SlipEvent>(OnPuddleSlip);
-        SubscribeLocalEvent<PuddleComponent, StartCollideEvent>(OnPuddleStartCollide); // Pirate: stains
     }
 
     private void OnSpreaderMapInit(Entity<EdgeSpreaderComponent> ent, ref MapInitEvent args)
@@ -330,54 +325,6 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         // </Goobstation>
     }
 
-    #region Pirate: stains
-    // How much puddle a step/crawl picks up: scales with depth, floored at the old fixed sample and capped.
-    private const float PuddleContactFraction = 0.15f;
-    private static readonly FixedPoint2 PuddleContactMin = FixedPoint2.New(0.5);
-    private static readonly FixedPoint2 PuddleContactMax = FixedPoint2.New(5);
-
-    private void OnPuddleStartCollide(Entity<PuddleComponent> entity, ref StartCollideEvent args)
-    {
-        if (!args.OtherFixture.Hard)
-            return;
-
-        var hasFootprints = HasComp<FootprintOwnerComponent>(args.OtherEntity);
-        var isDirectlyStainable = HasComp<StainableComponent>(args.OtherEntity);
-        if (!hasFootprints && !isDirectlyStainable)
-            return;
-
-        if (!_solutionContainerSystem.ResolveSolution(entity.Owner, entity.Comp.SolutionName, ref entity.Comp.Solution, out var solution) ||
-            solution.Volume <= 0)
-        {
-            return;
-        }
-
-        // Split a real sample so rejected stain fluid can be returned to the puddle. The sample scales
-        // with puddle depth (floored at the old fixed 0.5u, capped so a lake doesn't dump on you).
-        var contact = FixedPoint2.Min(PuddleContactMax, FixedPoint2.Max(PuddleContactMin, solution.Volume * PuddleContactFraction));
-        var splitSol = _solutionContainerSystem.SplitSolution(entity.Comp.Solution.Value, FixedPoint2.Min(solution.Volume, contact));
-        if (splitSol.Volume <= 0)
-            return;
-
-        if (hasFootprints)
-        {
-            var targetSlots = SlotFlags.FEET;
-            if (TryComp<StandingStateComponent>(args.OtherEntity, out var standing) && !standing.Standing)
-                targetSlots |= SpilledOnEvent.DefaultTargetSlots;
-
-            RaiseLocalEvent(args.OtherEntity, new SpilledOnEvent(entity.Owner, splitSol, targetSlots));
-        }
-        else
-        {
-            RaiseLocalEvent(args.OtherEntity, new SpilledOnEvent(entity.Owner, splitSol, SlotFlags.NONE));
-        }
-
-        // Pirate: stains - spill handlers may delete this puddle.
-        if (splitSol.Volume > 0 && entity.Comp.Solution is { } puddleSolution) // Pirate: stains
-            _solutionContainerSystem.TryAddSolution(puddleSolution, splitSol); // Pirate: stains
-    }
-    #endregion
-
     /// <summary>
     ///     Gets the current volume of the given puddle, which may not necessarily be PuddleVolume.
     /// </summary>
@@ -526,18 +473,21 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         if (solution.Volume == 0)
             return false;
 
+        var splashEv = new SplashSpillEvent(entity, coordinates, solution); // Goob
+        RaiseLocalEvent(ref splashEv); // Goob
+
+        if (solution.Volume == 0) // Goob
+            return false; // Goob
+
         var spilled = solution.SplitSolution(solution.Volume);
         var targets = new List<EntityUid>();
         var reactive = new HashSet<Entity<ReactiveComponent>>();
         _lookup.GetEntitiesInRange(coordinates, 1.0f, reactive);
 
-        // Pirate: stains - capture the colour before the solution is distributed away.
+        // Pirate: capture the colour before distributing the spill.
         var splashColor = spilled.GetColor(_prototypeManager);
 
-        // Pirate: stains - split the spill EVENLY across every reachable target, staining and wetting
-        // each (SpilledOnEvent + touch reaction); whatever the targets can't absorb overflows to the
-        // floor via those handlers, and any undistributed remainder puddles below. Previously each
-        // target grabbed a random 5-30% and stainable liquids never actually stained.
+        // Pirate: give each nearby target an equal share. Touch reactions handle stains and wetness.
         var remaining = reactive.Count;
         foreach (var ent in reactive)
         {
@@ -556,7 +506,6 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
             }
 
             targets.Add(owner);
-            RaiseLocalEvent(owner, new SpilledOnEvent(entity, share.Clone())); // Pirate: stains
             Reactive.DoEntityReaction(owner, share, ReactionMethod.Touch);
             Popups.PopupEntity(Loc.GetString("spill-land-spilled-on-other",
                     ("spillable", entity),
@@ -666,6 +615,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         var puddleQuery = GetEntityQuery<PuddleComponent>();
         var sparklesQuery = GetEntityQuery<EvaporationSparkleComponent>();
         var footprintQuery = GetEntityQuery<FootprintComponent>(); // Corvax-Next-Footprints
+        var splatterQuery = GetEntityQuery<SplatterComponent>(); // Goob
 
         while (anchored.MoveNext(out var ent))
         {
@@ -680,7 +630,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
                 continue;
 
             // Corvax-Next-Footprints-Start
-            if (footprintQuery.HasComp(ent))
+            if (footprintQuery.HasComp(ent) || splatterQuery.HasComp(ent)) // Goob
                 continue;
             // Corvax-Next-Footprints-End
 
@@ -715,6 +665,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         var anc = _map.GetAnchoredEntities(tile.GridUid, grid, tile.GridIndices);
         var puddleQuery = GetEntityQuery<PuddleComponent>();
         var footprintQuery = GetEntityQuery<FootprintComponent>(); // Corvax-Next-Footprints
+        var splatterQuery = GetEntityQuery<SplatterComponent>(); // Goob
 
         while (anc.MoveNext(out var ent))
         {
@@ -722,7 +673,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
                 continue;
 
             // Corvax-Next-Footprints-Start
-            if (footprintQuery.HasComponent(ent.Value))
+            if (footprintQuery.HasComponent(ent.Value) || splatterQuery.HasComponent(ent.Value)) // Goob
                 continue;
             // Corvax-Next-Footprints-End
 

@@ -20,7 +20,6 @@ using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
-using Robust.Shared.Utility;
 
 namespace Content.Shared.Projectiles;
 
@@ -117,6 +116,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
     private void EmbedAttach(EntityUid uid, EntityUid target, EntityUid? user, EmbeddableProjectileComponent component,
         EntityUid? predictingUser = null) // Trauma
     {
+        // Pirate: a piercing hook can hit another target before it is removed.
+        if (component.EmbeddedIntoUid is { } previous && previous != target)
+            RemoveFromEmbeddedContainer(uid, previous);
+
         TryComp<PhysicsComponent>(uid, out var physics);
         _physics.SetLinearVelocity(uid, Vector2.Zero, body: physics);
         _physics.SetBodyType(uid, BodyType.Static, body: physics);
@@ -133,17 +136,25 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         _audio.PlayPredicted(component.Sound, uid, predictingUser); // Trauma - whoever predicted the hit already played it
         component.EmbeddedIntoUid = target;
-        var ev = new EmbedEvent(user, target);
-        RaiseLocalEvent(uid, ref ev);
         Dirty(uid, component);
 
+        // Pirate: register both sides before handlers can detach the projectile.
         EnsureComp<EmbeddedContainerComponent>(target, out var embeddedContainer);
+        if (embeddedContainer.EmbeddedObjects.Add(uid))
+            Dirty(target, embeddedContainer); // Trauma - so prediction resets it
 
-        //Assert that this entity not embed
-        DebugTools.AssertEqual(embeddedContainer.EmbeddedObjects.Contains(uid), false);
+        var ev = new EmbedEvent(user, target);
+        RaiseLocalEvent(uid, ref ev);
+    }
 
-        embeddedContainer.EmbeddedObjects.Add(uid);
-        Dirty(target, embeddedContainer); // Trauma - so prediction resets it
+    private void RemoveFromEmbeddedContainer(EntityUid uid, EntityUid target)
+    {
+        if (!TryComp<EmbeddedContainerComponent>(target, out var container) || !container.EmbeddedObjects.Remove(uid))
+            return;
+
+        Dirty(target, container);
+        if (container.EmbeddedObjects.Count == 0)
+            RemCompDeferred<EmbeddedContainerComponent>(target);
     }
 
     public void EmbedDetach(EntityUid uid, EmbeddableProjectileComponent? component, EntityUid? user = null)
@@ -151,18 +162,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         if (!Resolve(uid, ref component))
             return;
 
-        if (component.EmbeddedIntoUid == null)
+        if (component.EmbeddedIntoUid is not { } embeddedInto)
             return; // the entity is not embedded, so do nothing
 
-        var embeddedInto = component.EmbeddedIntoUid;
-
-        if (TryComp<EmbeddedContainerComponent>(component.EmbeddedIntoUid.Value, out var embeddedContainer))
-        {
-            embeddedContainer.EmbeddedObjects.Remove(uid);
-            Dirty(component.EmbeddedIntoUid.Value, embeddedContainer);
-            if (embeddedContainer.EmbeddedObjects.Count == 0)
-                RemCompDeferred<EmbeddedContainerComponent>(component.EmbeddedIntoUid.Value);
-        }
+        RemoveFromEmbeddedContainer(uid, embeddedInto);
 
         if (component.DeleteOnRemove)
         {
@@ -189,7 +192,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             Dirty(uid, projectile);
         }
 
-        var ev = new EmbedDetachEvent(user, embeddedInto.Value);
+        var ev = new EmbedDetachEvent(user, embeddedInto);
         RaiseLocalEvent(uid, ref ev);
 
         if (user != null)

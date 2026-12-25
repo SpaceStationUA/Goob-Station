@@ -1,0 +1,12 @@
+bounty-description-ranching-hen = Новій птахофермі потрібна здорова несучка. Запитайте у фермерів, чи можуть вони поділитися дорослою куркою.
+bounty-item-ranching-hen = жива курка з ферми
+bounty-description-ranching-rooster = На фермі сусідньої станції з яєць перестали вилуплюватися курчата. Надішліть їм дорослого півня.
+bounty-item-ranching-rooster = живий півень із ферми
+bounty-description-slime-extract = Лабораторія вивчає властивості екстрактів слаймів. Підійдуть зразки будь-якого кольору.
+bounty-item-slime-extract = екстракт слайма
+bounty-description-salvage-raw-xeno-meat = Для дослідження кислотної стійкості тканин потрібна партія сирого м’яса ксеноморфів. Не ріжте його на котлети.
+bounty-item-raw-xeno-meat = сире м’ясо ксеноморфа
+bounty-description-salvage-space-bear-hide = Майстерня перевіряє, як хутро космічних ведмедів витримує вакуум. Надішліть цілу шкуру.
+bounty-item-space-bear-hide = шкура космічного ведмедя
+bounty-description-salvage-dragon = Дослідники іхору замовили два шматки сирої плоті космічного дракона. Бережіть їх від кухарів.
+bounty-item-dragon = сира плоть дракона

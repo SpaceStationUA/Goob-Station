@@ -7,6 +7,7 @@
     - id: HoverbikeMailcarrierFlatpack # Pirate
     # Pirate: skill chips
     - id: BoxSkillChipsCargo
+    - id: PirateCargoBell # Pirate
     - id: BoxEncryptionKeyCargo
     - id: BoxFolderQmClipboard
     - id: BoxQMCircuitboards
@@ -51,6 +52,7 @@
     - id: ClothingHeadsetAltCommand
     - id: ClothingOuterArmorCaptainCarapace
     - id: BoxCaptainCircuitboards
+    - id: TacticalPlanningConsoleFlatpack # Pirate
     - id: DoorRemoteCustom
     - id: MedalCase
     - id: NukeDisk
@@ -131,6 +133,7 @@
     children:
     # Pirate: skill chips
     - id: BoxSkillChipsService
+    - id: ComputerServiceJobBoardFlatpack # Pirate
     - id: AccessConfigurator
     - id: BoxEncryptionKeyPassenger
     - id: BoxEncryptionKeyService
@@ -155,7 +158,7 @@
     - id: CommandMegaphone # goob - loudspeakers
     - id: PrinterDocFlatpack  # Pirate document printer
     - id: Eftpos #Pirate banking
-    - id: WalletCartridge #Pirate banking
+    - id: BankCartridge #Pirate banking
     - id: PhotoAlbumDepartmentService
     - id: ShredderFlatpack # Goob
 
@@ -251,6 +254,7 @@
     children:
     # Pirate: skill chips
     - id: BoxSkillChipsMed
+    - id: PirateMedicalBell # Pirate
     - id: BoxEncryptionKeyMedical
     # - id: ClothingBackpackDuffelSurgeryFilled # Goobstation - tools in webbing
     - id: ClothingEyesHudMedical
@@ -278,7 +282,6 @@
     - id: ClothingBeltMilitaryWebbingCMOFilled
     - id: DefibrillatorBeltCMO # Pirate
     - id: ClothingBackpackDuffelSurgeryFilled
-    - id: MaterialSiloFlatpack
     # Shitmed
     - id: MedicalBiofabricatorFlatpack
     # Virology
@@ -341,7 +344,6 @@
     - id: HandTeleporter
     - id: ComputerCargoRequestScienceFlatpack # Goobstation
     - id: RubberStampRd
-    - id: MaterialSiloFlatpack # Goob
     # - id: EncryptionKeyBinary # goobstation - readd the cool binary channel access. fuck you. # Goobstation - WYCI + malf ai major
     - id: AnomalyLocator # GoobStation - adding anomaly locator to the RD locker to reduce the amount of anoms that crit
     - id: CigarCase
@@ -398,6 +400,7 @@
     children:
     - id: HoverbikeNfsdFlatpack # Pirate
     - id: BoxSkillChipsSec # Pirate: security combat chips
+    - id: TacticalPlanningConsoleFlatpack # Pirate
    # - id: WeaponEnergyMagnum # Goobstation - Remove Energy Magnum
     - id: BookSpaceLaw
     - id: BoxEncryptionKeySecurity
@@ -480,6 +483,8 @@
   suffix: Vault, Filled
   parent: LockerFreezerBase
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: None
   - type: AccessReader
     access: [ [ "Command" ] ]
   - type: EntityTableContainerFill

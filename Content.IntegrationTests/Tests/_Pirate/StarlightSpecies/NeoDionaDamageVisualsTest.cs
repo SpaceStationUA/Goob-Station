@@ -21,6 +21,10 @@ public sealed class NeoDionaDamageVisualsTest : InteractionTest
     [TestCase("MobDiona", "Heat", "Burn")]
     [TestCase("MobNeoResomi", "Blunt", "Brute")]
     [TestCase("MobNeoResomi", "Heat", "Burn")]
+    [TestCase("MobCyclorite", "Blunt", "Brute")]
+    [TestCase("MobCyclorite", "Heat", "Burn")]
+    [TestCase("MobNeoCyclorite", "Blunt", "Brute")]
+    [TestCase("MobNeoCyclorite", "Heat", "Burn")]
     public async Task DamageAfterLimbRemovalPreservesBodySprites(string prototype, string damageType, string damageGroup)
     {
         await AddAtmosphere();

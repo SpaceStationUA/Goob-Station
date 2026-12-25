@@ -7,6 +7,18 @@ namespace Content.Shared._Pirate.StationRadio.Components;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class StationRadioReceiverComponent : Component
 {
+    /// <summary>Only this player receives a personal radio's playback state.</summary>
+    [AutoNetworkedField]
+    public EntityUid? PersonalListener;
+
+    public override bool SessionSpecific => PersonalListener != null;
+
+    [AutoNetworkedField]
+    public StationRadioLiveTrack? Live;
+
+    [AutoNetworkedField]
+    public uint StudioStream;
+
     /// <summary>
     /// Playing sound entities per broadcast source, with the track each one was started for. Client only.
     /// </summary>

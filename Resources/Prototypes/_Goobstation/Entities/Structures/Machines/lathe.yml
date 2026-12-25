@@ -27,6 +27,7 @@
     staticPacks:
     #- SharedBoardsStatic Pirate removed
     - EngineeringBoardsStatic
+    - CombustionTurbinePartsStatic # Pirate
     - CircuitFloorsStatic
     - ToolsStatic
     - PartsStatic
@@ -36,6 +37,8 @@
     - LightsStatic
     - LatheMiscStatic
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - ElectronicsStatic
     - MiscSignallersStatic
     - NailgunStatic
@@ -105,6 +108,8 @@
     - PartsStatic
     - LatheMiscStatic
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - MiningToolsStatic
     - MiscSignallersStatic
     - CargoStatic
@@ -167,6 +172,7 @@
     runningState: icon
     staticPacks:
     - GeneticsStatic # Pirate: genetics console, disks and scanners
+    - PirateCircuitImprinterStatic # Pirate: only the science techfab can print the imprinter board
     #- SharedBoardsStatic Pirate removed
     - EngineeringBoardsStatic
     - CircuitFloorsStatic
@@ -182,6 +188,8 @@
     - BasicChemistryStatic
     - LightsStatic
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - ElectronicsStatic
     - SurgeryStatic
     - ScienceBoardsStatic
@@ -221,6 +229,7 @@
     - Translators
     - TranslatorImplanters
     - PirateBrainChips # Pirate: skill chip expansion
+    - DisturbanceDetectorPirate # Pirate: glimmer disturbance detector (PsionicCountermeasures tech).
   - type: EmagLatheRecipes
     emagDynamicPacks:
     - MechBoardsSecurity
@@ -265,6 +274,8 @@
     - LightsStatic
     - ServiceStatic
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - LatheMiscStatic
     - PartsStatic
     - ChemistryStatic

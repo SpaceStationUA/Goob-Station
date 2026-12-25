@@ -65,3 +65,5 @@ photocopier-needs-canvases = Спочатку вставте картину й �
 photocopier-nothing-to-copy = Обидва полотна чисті.
 photocopier-needs-blank = Одне з полотен має бути чистим і непідписаним.
 photocopier-size-mismatch = Чисте полотно має бути такого самого розміру, як картина.
+paint-finished-picket-sign = плакат для пікету «{$title}»
+paint-finished-sandwich-board = рекламний щит на плечі «{$title}»

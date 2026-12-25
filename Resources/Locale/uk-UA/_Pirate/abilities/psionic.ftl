@@ -290,7 +290,14 @@ glimmer-report = Поточний рівень Мерехтіння: {$level}Ψ.
 
 glimmer-event-report-generic = Виявлено ноосферний розряд. Рівень Мерехтіння зменшився на {$decrease} до {$level}Ψ.
 
-glimmer-event-report-signatures = Виявлено нові псіонічні сигнатури. Рівень Мерехтіння зменшився на {$decrease} до {$level}Ψ.
+
+glimmer-event-report-intrusion = Виявлено псіонічну сутність, що перетнула межу. Рівень Мерехтіння зменшився на {$decrease} до {$level}Ψ.
+
+glimmer-event-report-prober = Виявлено появу пробника. Рівень Мерехтіння зменшився на {$decrease} до {$level}Ψ.
+
+glimmer-event-report-sentience = Виявлено вплив мерехтіння на примітивну електроніку. Рівень Мерехтіння зменшився на {$decrease} до {$level}Ψ.
+
+glimmer-event-report-storm = Виявлено ноосферний шторм. Рівень Мерехтіння зменшився на {$decrease} до {$level}Ψ.
 
 glimmer-event-awakened-prefix = пробудженого {$entity}
 

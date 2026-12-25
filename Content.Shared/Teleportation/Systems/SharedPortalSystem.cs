@@ -99,18 +99,6 @@ public abstract class SharedPortalSystem : EntitySystem
         if (Transform(subject).Anchored)
             return;
 
-        // break pulls before portal enter so we don't break shit
-        if (TryComp<PullableComponent>(subject, out var pullable) && pullable.BeingPulled)
-        {
-            _pulling.TryStopPull(subject, pullable, ignoreGrab: true); // Goobstation edit
-        }
-
-        if (TryComp<PullerComponent>(subject, out var pullerComp)
-            && TryComp<PullableComponent>(pullerComp.Pulling, out var subjectPulling))
-        {
-            _pulling.TryStopPull(pullerComp.Pulling.Value, subjectPulling, ignoreGrab: true); // Goobstation edit
-        }
-
         // if they came from another portal, just return and wait for them to exit the portal
         if (HasComp<PortalTimeoutComponent>(subject))
         {
@@ -145,8 +133,9 @@ public abstract class SharedPortalSystem : EntitySystem
             return;
 
         // no linked entity--teleport randomly
-        if (ent.Comp.RandomTeleport)
-            TeleportRandomly(ent, subject);
+        // Pirate: special portals may decline a jump when no safe exit exists.
+        if (ent.Comp.RandomTeleport && GetRandomDestination(ent) is { } destination)
+            TeleportEntity(ent, subject, destination);
     }
 
     private void OnEndCollide(Entity<PortalComponent> ent, ref EndCollideEvent args)
@@ -242,6 +231,17 @@ public abstract class SharedPortalSystem : EntitySystem
             return;
         // Goobstation end
 
+        // Pirate: release pulls only after finding a valid exit and accepting the teleport.
+        if (TryComp<PullableComponent>(subject, out var pullable) && pullable.BeingPulled)
+        {
+            _pulling.TryStopPull(subject, pullable, ignoreGrab: true); // Goobstation edit
+        }
+
+        if (TryComp<PullerComponent>(subject, out var pullerComp)
+            && TryComp<PullableComponent>(pullerComp.Pulling, out var subjectPulling))
+        {
+            _pulling.TryStopPull(pullerComp.Pulling.Value, subjectPulling, ignoreGrab: true); // Goobstation edit
+        }
 
         // Some special cased stuff: projectiles should stop ignoring shooter when they enter a portal, to avoid
         // stacking 500 bullets in between 2 portals and instakilling people--you'll just hit yourself instead
@@ -267,8 +267,7 @@ public abstract class SharedPortalSystem : EntitySystem
     /// Attempts to not put the subject inside a static entity (e.g. wall).
     /// </summary>
     /// <param name="ent"> The portal being collided with. </param>
-    /// <param name="subject"> The entity getting teleported. </param>
-    private void TeleportRandomly(Entity<PortalComponent> ent, EntityUid subject)
+    protected virtual EntityCoordinates? GetRandomDestination(Entity<PortalComponent> ent) // Pirate
     {
         var xform = Transform(ent);
         var coords = xform.Coordinates;
@@ -285,7 +284,7 @@ public abstract class SharedPortalSystem : EntitySystem
             // after "MaxRandomTeleportAttempts" attempts, end up in the walls
         }
 
-        TeleportEntity(ent, subject, newCoords);
+        return newCoords; // Pirate
     }
 
     protected virtual void LogTeleport(EntityUid portal, EntityUid subject, EntityCoordinates source,

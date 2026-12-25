@@ -123,8 +123,6 @@ food-sequence-standart-gen = {$prefix}{$content}{$suffix}
 food-sequence-burger-content-extradimensional-orange = 3d
 food-sequence-content-world-pea = світовий горох
 food-sequence-content-anomaly-berry = аномальна ягода
-
-# БУРГЕРИ
 food-sequence-burger-content-anomaly-berry = аном
 food-sequence-cotton-burger-gen = {$content}бургер
 food-sequence-cotton-burger-content-cotton-bol = бавовняний
@@ -162,3 +160,8 @@ food-sequence-cotton-burger-content-plushie-ian = коргі
 food-sequence-cotton-burger-content-among-pequeno = сус
 
 # ТАКО
+food-sequence-content-meatball = фрикаделька
+food-sequence-content-patty = котлета
+food-sequence-content-bacon = бекон
+
+# БУРГЕРИ

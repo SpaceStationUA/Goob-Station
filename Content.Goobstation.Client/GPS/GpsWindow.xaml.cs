@@ -29,6 +29,7 @@ public sealed partial class GpsWindow : BaseWindow
     public event Action<NetEntity?>? TrackedEntitySelected;
     public event Action<string>? GpsNameChanged;
     public event Action<bool>? DistressPressed;
+    public event Action? PartnerSosPressed; // Pirate
 
     public event Action<bool>? EnabledPressed;
 
@@ -50,8 +51,11 @@ public sealed partial class GpsWindow : BaseWindow
         _transform = _entityManager.System<SharedTransformSystem>();
         _sprite = _entityManager.System<SpriteSystem>();
 
+        GpsTabs.SetTabTitle(0, Loc.GetString("pirate-gps-signals")); // Pirate
+        GpsTabs.SetTabTitle(1, Loc.GetString("pirate-gps-waypoints")); // Pirate
         ClearButton.OnPressed += _ => TrackedEntitySelected?.Invoke(null);
         GpsName.OnTextEntered += GpsNameOnOnTextEntered;
+        PartnerSosButton.OnPressed += _ => PartnerSosPressed?.Invoke(); // Pirate
         DistressButton.OnPressed += _ => DistressPressed?.Invoke(!_inDistress);
         EnabledButton.OnPressed += _ => EnabledPressed?.Invoke(!_enabled);
         CloseButton.OnPressed += _ => Close();
@@ -76,6 +80,7 @@ public sealed partial class GpsWindow : BaseWindow
         _owner = owner;
 
         EnabledButton.Text = gps.Enabled ? Loc.GetString("gps-window-visibility-on") : Loc.GetString("gps-window-visibility-off");
+        PartnerSosButton.Disabled = !gps.Enabled || gps.TrackedEntity == null; // Pirate
         DistressButton.ModulateSelfOverride = gps.InDistress ? Color.Red : null;
 
         if (_lastEnteredText != gps.GpsName && _timing.IsFirstTimePredicted)
@@ -181,6 +186,7 @@ public sealed partial class GpsWindow : BaseWindow
         var mapCoords = _transform.GetMapCoordinates(_owner);
         GpsPositionLabel.Text = $"{mapCoords.Position.X:F0}, {mapCoords.Position.Y:F0}";
         CompassContainer.UpdatePosition(mapCoords);
+        Waypoints.UpdatePosition(mapCoords, args.DeltaSeconds); // Pirate
     }
 
     protected override DragMode GetDragModeFor(Vector2 relativeMousePos)

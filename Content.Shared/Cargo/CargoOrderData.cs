@@ -15,6 +15,10 @@ namespace Content.Shared.Cargo
         [DataField]
         public int Price;
 
+        // Pirate: a request cannot reserve access to a temporary market after it closes.
+        [DataField]
+        public ProtoId<CargoMarketPrototype>? Market;
+
         /// <summary>
         /// A unique (arbitrary) ID which identifies this order.
         /// </summary>

@@ -19,6 +19,7 @@ public sealed partial class NewsReaderUi : UIFragment
     public override void Setup(BoundUserInterface userInterface, EntityUid? fragmentOwner)
     {
         _fragment = new NewsReaderUiFragment();
+        _fragment.OnMediaAction += action => SendNewsReaderMessage(action, userInterface); // Pirate
 
         _fragment.OnNextButtonPressed += () =>
         {
@@ -39,6 +40,7 @@ public sealed partial class NewsReaderUi : UIFragment
         switch (state)
         {
             case NewsReaderBoundUserInterfaceState cast:
+                _fragment?.UpdateMedia(cast); // Pirate
                 _fragment?.UpdateState(cast.Article, cast.TargetNum, cast.TotalNum, cast.NotificationOn);
                 break;
             case NewsReaderEmptyBoundUserInterfaceState empty:
@@ -49,7 +51,7 @@ public sealed partial class NewsReaderUi : UIFragment
 
     private void SendNewsReaderMessage(NewsReaderUiAction action, BoundUserInterface userInterface)
     {
-        var newsMessage = new NewsReaderUiMessageEvent(action);
+        var newsMessage = new NewsReaderUiMessageEvent(action, _fragment!.ArticleId); // Pirate
         var message = new CartridgeUiMessage(newsMessage);
         userInterface.SendMessage(message);
     }

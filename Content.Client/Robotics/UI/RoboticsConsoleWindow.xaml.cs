@@ -166,6 +166,16 @@ public sealed partial class RoboticsConsoleWindow : FancyWindow
         text.AddMarkupOrThrow($"{Loc.GetString("robotics-console-battery", ("charge", (int)(data.Charge * 100f)), ("color", batteryColor))}\n");
         text.AddMarkupOrThrow($"{Loc.GetString("robotics-console-hp", ("hp", (int)(data.HpPercent * 100f)), ("color", hpPercentColor))}\n");
         text.AddMarkupOrThrow($"{Loc.GetString("robotics-console-brain", ("brain", data.HasBrain))}\n");
+        // Pirate: only stranded borgs broadcast coordinates.
+        if (data.Beacon is { } beacon)
+        {
+            text.AddText(Loc.GetString("robotics-console-beacon", ("x", beacon.X), ("y", beacon.Y)));
+            if (beacon.Deck is { } deck)
+                text.AddText(Loc.GetString("robotics-console-deck", ("deck", deck)));
+            if (data.HasBrain && beacon.InactiveBrain)
+                text.AddText(Loc.GetString("robotics-console-inactive-brain"));
+            text.PushNewline();
+        }
         text.AddMarkupOrThrow(Loc.GetString("robotics-console-modules", ("count", data.ModuleCount)));
         BorgInfo.SetMessage(text);
 

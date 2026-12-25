@@ -16,7 +16,9 @@
         - id: Cautery
         - id: Retractor
         - id: Scalpel
-        - id: ClothingMaskSterile # Goobstation
+        - id: BoxSterileMask # Goobstation
+        - id: BoxLatexGloves # Goobstation
+        - id: MegaSprayBottleSterilizine # Goobstation
         - id: BoneGel # Shitmed Change
         - id: MedicalStitches # Shitmed Change
         - id: ClothingMaskBreath # Goobstation
@@ -41,6 +43,7 @@
         - id: ClothingHandsGlovesNitrile
         - id: EmergencyRollerBedSpawnFolded
         - id: ClothingMaskSterile
+        - id: MegaSprayBottleSterilizine # Goobstation
 
 - type: entity
   parent: ClothingBackpackDuffelSyndicateMedicalBundle
@@ -103,7 +106,7 @@
       storagebase: !type:AllSelector
         children:
         - id: WeaponRifleEstoc
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Pirate: Estoc .30
           amount: 2
 
 - type: entity
@@ -185,7 +188,7 @@
           amount: 4
         - id: MagazineShotgun
           amount: 4
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Pirate: Estoc .30
           amount: 3
         - id: MagazineShotgunSlug
         - id: MagazineLightRifleBox

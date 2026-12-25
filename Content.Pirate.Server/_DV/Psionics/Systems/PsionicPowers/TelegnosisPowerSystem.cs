@@ -5,7 +5,6 @@ using Content.Server.Disposal.Unit;
 using Content.Shared._DV.Psionics.Components.PsionicPowers;
 using Content.Shared._DV.Psionics.Events.PowerActionEvents;
 using Content.Shared._DV.Psionics.Systems.PsionicPowers;
-using Content.Shared.Atmos;
 using Content.Shared.Body.Components;
 using Content.Shared.Mech.Components;
 using Content.Shared.Medical.Cryogenics;
@@ -18,6 +17,7 @@ namespace Content.Server._DV.Psionics.Systems.PsionicPowers;
 public sealed class TelegnosisPowerSystem : SharedTelegnosisPowerSystem
 {
     [Dependency] private readonly AtmosphereSystem _atmos = default!;
+    [Dependency] private readonly RespiratorSystem _respirator = default!; // Pirate
     [Dependency] private readonly SharedMindSwapPowerSystem _mindSwap = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
@@ -66,9 +66,11 @@ public sealed class TelegnosisPowerSystem : SharedTelegnosisPowerSystem
         // A linear curve from 1.0 at 7 tiles away, to 0 at 57 tiles away
         var distance = Vector2.Distance(sensorPosition, projectionPosition);
         float gasMult = Math.Clamp(1f - (distance - 7f) / 50f, 0f, 1f);
-        args.Gas = (args.Gas ?? _atmos.GetContainingMixture(entity.Owner, excite: true))?.RemoveVolume(Atmospherics.BreathVolume * gasMult);
+        // Pirate: apply distance dilution to the patient's actual breath, including soft critical.
+        var volume = _respirator.GetBreathVolume((entity.Owner, args.Respirator));
+        args.Gas = (args.Gas ?? _atmos.GetContainingMixture(entity.Owner, excite: true))?.RemoveVolume(volume * gasMult);
         if (args.Gas == null)
             return;
-        args.Gas.Volume = Math.Min(args.Gas.Volume, Atmospherics.BreathVolume);
+        args.Gas.Volume = Math.Min(args.Gas.Volume, volume);
     }
 }

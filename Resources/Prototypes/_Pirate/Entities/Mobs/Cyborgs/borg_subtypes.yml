@@ -17,3 +17,16 @@
   id: quadservice_default
   spritePath: _Pirate/Mobs/Silicon/chassis.rsi
   dummyPrototype: QuadChassisService
+
+# Substations quadsecurity uses Pirate's security laws, access and modules.
+- type: borgSubtype
+  id: quadsecurity
+  parentBorgType: security
+  spritePath: _Pirate/Mobs/Silicon/chassis.rsi
+  spriteScale: 0.7, 0.7
+  spriteBodyState: quadsec
+  spriteBodyMovementState: quadsec_m
+  spriteHasMindState: quadsec_e_r
+  spriteNoMindState: quadsec_e_r
+  spriteToggleLightState: quadsec_l
+  dummyPrototype: QuadChassisSecurity

@@ -1,0 +1,225 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Adapted from impstation/imp-station-14 at da3c96c51900eb7f1f97c882fdcfa8c373fe404f.
+
+- type: entity
+  id: PleebnarMigration
+  parent: BaseStationEventShortDelay
+  components:
+  - type: StationEvent
+    earliestStart: 15
+    weight: 3
+    duration: 60
+    eventType: Neutral
+    chaos:
+      Infestation: 5
+  - type: GameRule
+    chaosScore: 10
+  - type: VentCrittersRule
+    singleNest: true # Pirate uses a single spawn site instead of rolling per vent.
+    table:
+      id: MobPleebnar
+
+- type: entity
+  name: pleebnar
+  parent: SimpleMobBase
+  id: MobPleebnar
+  description: UNIDENTIFIED PISKUN THING!
+  components:
+  - type: Body
+    prototype: Animal # Pirate: Mouse would grant a reproductive organ.
+  - type: VentCrawler
+    enterDelay: 1
+  - type: GhostRole
+    makeSentient: true
+    allowSpeech: true
+    allowMovement: true
+    name: pleebnar-role
+    description: pleebnar-role-desc
+    rules: pleebnar-role-rules
+    mindRoles:
+    - MindRoleGhostRoleFreeAgentHarmless
+  - type: GhostTakeoverAvailable
+  - type: Speech
+    speechSounds: Squeak
+    speechVerb: SmallMob
+    allowedEmotes: ['Squeak','Scream','Blink']
+  - type: Sprite
+    drawdepth: SmallMobs
+    sprite: _Pirate/Mobs/Aliens/pleebnar.rsi
+    layers:
+    - map: ["enum.DamageStateVisualLayers.Base", "movement"]
+      state: pleebnar
+  - type: Item
+    size: Tiny
+    heldPrefix: 0
+  - type: CanEscapeInventory
+  - type: Clothing
+    quickEquip: false
+    sprite: _Pirate/Mobs/Aliens/pleebnar.rsi
+    clothingVisuals:
+      head:
+      - map: ["enum.DamageStateVisualLayers.Base"]
+        state: 0-equipped-HELMET
+        offset: "0,0.5"
+    equippedPrefix: 0
+    slots:
+    - HEAD
+  - type: NpcFactionMember
+    factions:
+    - Mouse
+  - type: Physics
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 100
+        mask:
+        - SmallMobMask
+        layer:
+        - SmallMobLayer
+  - type: MobState
+  - type: Deathgasp
+  - type: MobStateActions
+    actions:
+      Critical:
+      - ActionCritSuccumb
+      - ActionCritFakeDeath
+      - ActionCritLastWords
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      10: Critical
+      20: Dead
+  - type: Destructible
+    thresholds:
+      - trigger:
+          !type:DamageTrigger
+          damage: 20
+        behaviors:
+        - !type:GibBehavior { }
+  - type: MovementSpeedModifier
+    baseWalkSpeed : 2.5
+    baseSprintSpeed : 5
+  - type: Edible
+  - type: FlavorProfile
+    flavors:
+    - meaty
+  - type: Thirst
+    startingThirst: 25  # spawn with Okay thirst state
+    thresholds:
+      OverHydrated: 35
+      Okay: 25
+      Thirsty: 15
+      Parched: 10
+      Dead: 0
+    baseDecayRate: 0.01
+  - type: Hunger
+    thresholds:
+      Overfed: 35
+      Okay: 25
+      Peckish: 15
+      Starving: 10
+      Dead: 0
+    baseDecayRate: 0.01
+  - type: Extractable
+    grindableSolutionName: food
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: InsectBlood
+          Quantity: 3
+  - type: Tag
+    tags:
+    - Trash
+  - type: Respirator
+    damage:
+      types:
+        Asphyxiation: 0.25
+    damageRecovery:
+      types:
+        Asphyxiation: -0.25
+  - type: Barotrauma
+    damage:
+      types:
+        Blunt: 0.1
+  - type: CombatMode
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/Effects/bite.ogg
+    angle: 0
+    animation: WeaponArcBite
+    damage:
+      types:
+        Piercing: 0
+  - type: Bloodstream
+    bloodReferenceSolution:
+      reagents:
+      - ReagentId: InsectBlood
+        Quantity: 50
+  - type: FireVisuals
+    sprite: Mobs/Effects/onfire.rsi
+    normalState: Mouse_burning
+  - type: Damageable
+    damageContainer: Biological
+    damageModifierSet: Pleebnar
+  - type: PointLight
+    enabled: true
+    color: "#8bff82"
+    radius: 1.5
+  - type: Appearance
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: pleebnar
+      Critical:
+        Base: pleebnar_harm
+      Dead:
+        Base: pleebnar_harm
+  - type: Pleebnar
+  - type: ActionGrant
+    actions:
+    - ActionPleebnarTelepathy
+    - ActionPleebnarVision
+
+- type: entity
+  id: ActionPleebnarTelepathy
+  name: Telepathy
+  parent: BaseAction
+  description: Send an inscrutable vision to a target.
+  components:
+  - type: Action
+    useDelay: 30
+    itemIconStyle: NoItem
+    icon:
+      sprite: _Goobstation/Changeling/changeling_abilities.rsi
+      state: hivemind_access
+  - type: TargetAction
+    range: 15
+    interactOnMiss: false
+  - type: EntityTargetAction
+    event: !type:PleebnarTelepathyEvent
+    canTargetSelf: false
+
+
+- type: entity
+  id: ActionPleebnarVision
+  name: Select vision
+  parent: BaseAction
+  description: Select a vision to send.
+  components:
+  - type: Action
+    itemIconStyle: NoItem
+    icon:
+      sprite: _Goobstation/Changeling/changeling_abilities.rsi
+      state: hivemind_access
+  - type: InstantAction
+    event: !type:PleebnarVisionEvent
+
+# Impstation's Mouse damage modifiers are not present on Pirate.
+- type: damageModifierSet
+  id: Pleebnar
+  coefficients:
+    Shock: 1.4

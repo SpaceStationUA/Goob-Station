@@ -214,6 +214,8 @@ public abstract class SharedAnomalySystem : EntitySystem
         {
             var core = Spawn(supercritical ? component.CorePrototype : component.CoreInertPrototype, Transform(uid).Coordinates);
             _transform.PlaceNextTo(core, uid);
+            var coreEv = new AnomalyCoreSpawnedEvent(uid, core);
+            RaiseLocalEvent(uid, ref coreEv, true);
         }
 
         if (component.DeleteEntity)

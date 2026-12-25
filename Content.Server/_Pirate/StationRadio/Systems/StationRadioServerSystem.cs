@@ -1,6 +1,7 @@
 // Ported from ss14Starlight/space-station-14 (StationRadio, 4529f6e).
 using Content.Shared._Pirate.ZLevels.Core.EntitySystems;
 using System.Linq;
+using Content.Server._Pirate.Objectives.Operations;
 using Content.Server.Radio;
 using Content.Server.Station.Systems;
 using Content.Shared._Pirate.StationRadio.Components;
@@ -177,7 +178,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
     #region Listeners
 
     /// <summary>
-    /// Players within earshot of a working station radio of this server.
+    /// Count each listener once, even when a PDA and a speaker play the same broadcast.
     /// </summary>
     public int CountListeners(Entity<StationRadioServerComponent> server)
     {
@@ -186,21 +187,28 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return 0;
 
         var radios = new List<(MapCoordinates Coords, float Range)>();
+        var personal = new HashSet<EntityUid>();
         var query = EntityQueryEnumerator<StationRadioReceiverComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var receiver, out var xform))
         {
-            if (_stationRadio.IsProjection(uid)
-                || !_zLevels.IsInCoverage(coverage, uid, xform)
+            if (!_stationRadio.ReceivesFrom(uid, xform, server.Owner, coverage)
                 || !receiver.Active
                 || receiver.Volume <= 0f
                 || !_power.IsPowered(uid))
                 continue;
 
+            if (receiver.PersonalListener is { } owner)
+            {
+                if (_transform.ContainsEntity(owner, uid))
+                    personal.Add(owner);
+                continue;
+            }
+
             var param = receiver.BoostVolume ? receiver.BoostedParams : receiver.DefaultParams;
             radios.Add((_transform.GetMapCoordinates(uid, xform), param.MaxDistance));
         }
 
-        if (radios.Count == 0)
+        if (radios.Count == 0 && personal.Count == 0)
             return 0;
 
         var count = 0;
@@ -211,6 +219,12 @@ public sealed partial class StationRadioServerSystem : EntitySystem
                 || HasComp<GhostComponent>(listener)
                 || _mobState.IsDead(listener))
                 continue;
+
+            if (personal.Contains(listener))
+            {
+                count++;
+                continue;
+            }
 
             var coords = _transform.GetMapCoordinates(listener);
             foreach (var (radio, range) in radios)
@@ -321,12 +335,14 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return;
         }
 
-        if (_station.GetOwningStation(serverUid) is not { } station
-            || !TryComp<StationBankAccountComponent>(station, out var bank))
+        if (_station.GetOwningStation(serverUid) is not { } station)
             return;
 
+        // Contract discs use their own interval and never consume commercial airtime or pay service.
+        var campaign = HasComp<ContractAdvertComponent>(ent);
+        var advert = MetaData(ent).EntityPrototype?.ID ?? Name(ent);
         var payouts = EnsureComp<StationRadioPayoutsComponent>(station);
-        if (payouts.LastAdvertPaid is { } lastPaid && now - lastPaid < server.AdGlobalCooldown)
+        if (!campaign && payouts.LastAdvertPaid is { } lastPaid && now - lastPaid < server.AdGlobalCooldown)
         {
             var left = server.AdGlobalCooldown - (now - lastPaid);
             _popup.PopupEntity(Loc.GetString("radio-advert-popup-too-soon", ("minutes", (int) Math.Ceiling(left.TotalMinutes))),
@@ -335,8 +351,7 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return;
         }
 
-        var advert = MetaData(ent).EntityPrototype?.ID ?? Name(ent);
-        if (payouts.AdsPaid.TryGetValue(advert, out var paidAt) && now - paidAt < server.AdCooldown)
+        if (!campaign && payouts.AdsPaid.TryGetValue(advert, out var paidAt) && now - paidAt < server.AdCooldown)
         {
             _popup.PopupEntity(Loc.GetString("radio-advert-popup-repeat"), args.Player, PopupType.Small);
             return;
@@ -356,7 +371,15 @@ public sealed partial class StationRadioServerSystem : EntitySystem
             return;
         }
 
-        if (!_cargo.TryGetAccount((station, bank), ent.Comp.Account, out var balance))
+        if (campaign)
+        {
+            var broadcast = new ContractBroadcastEvent(station, args.Player);
+            RaiseLocalEvent(ent.Owner, ref broadcast);
+            return;
+        }
+
+        if (!TryComp<StationBankAccountComponent>(station, out var bank) ||
+            !_cargo.TryGetAccount((station, bank), ent.Comp.Account, out var balance))
             return;
 
         var full = Math.Min(server.Listeners * ent.Comp.RewardPerListener, ent.Comp.MaxReward);

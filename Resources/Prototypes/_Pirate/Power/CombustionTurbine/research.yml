@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: MIT
+# Starlight #6672
+
+- type: latheRecipe
+  parent: [ BaseCircuitboardRecipe, BaseEngineeringComputerRecipeCategory ]
+  id: CombustionTurbineComputerCircuitboard
+  result: CombustionTurbineComputerCircuitboard
+
+- type: latheRecipe
+  parent: [ BaseCircuitboardRecipe, BaseEngineeringMachineRecipeCategory ]
+  id: CombustionTurbineCompressorMachineCircuitboard
+  result: CombustionTurbineCompressorMachineCircuitboard
+  materials:
+    Steel: 100
+    Glass: 500
+    Plasma: 1000
+    Gold: 200
+
+- type: latheRecipe
+  parent: [ BaseCircuitboardRecipe, BaseEngineeringMachineRecipeCategory ]
+  id: CombustionTurbineRotorMachineCircuitboard
+  result: CombustionTurbineRotorMachineCircuitboard
+  materials:
+    Steel: 100
+    Glass: 500
+    Plasma: 1000
+    Gold: 200
+
+- type: latheRecipe
+  parent: [ BaseCircuitboardRecipe, BaseEngineeringMachineRecipeCategory ]
+  id: CombustionTurbineOutletMachineCircuitboard
+  result: CombustionTurbineOutletMachineCircuitboard
+  materials:
+    Steel: 100
+    Glass: 500
+    Plasma: 1000
+    Gold: 200
+
+- type: latheRecipe
+  parent: [ BaseCircuitboardRecipe, BaseEngineeringMachineRecipeCategory ]
+  id: IgniterMachineCircuitboard
+  result: IgniterMachineCircuitboard
+
+- type: latheRecipe
+  abstract: true
+  id: BaseCombustionTurbinePartRecipe
+  categories:
+  - Tools
+  completetime: 4
+  materials:
+    Steel: 500
+    Plasteel: 200
+
+- type: latheRecipe
+  parent: BaseCombustionTurbinePartRecipe
+  id: CombustionTurbineCompressorPart
+  result: CombustionTurbineCompressorPart
+
+- type: latheRecipe
+  parent: BaseCombustionTurbinePartRecipe
+  id: CombustionTurbineRotorPart
+  result: CombustionTurbineRotorPart
+
+- type: latheRecipe
+  parent: BaseCombustionTurbinePartRecipe
+  id: CombustionTurbineStatorPart
+  result: CombustionTurbineStatorPart
+
+- type: latheRecipePack
+  id: CombustionTurbinePartsStatic
+  recipes:
+  - CombustionTurbineCompressorPart
+  - CombustionTurbineRotorPart
+  - CombustionTurbineStatorPart
+
+- type: technology
+  id: CombustionTurbines
+  name: research-technology-combustion-turbines
+  icon:
+    sprite: _Pirate/Structures/Power/Generation/combustion_turbine.rsi
+    state: core_rotor
+  discipline: Industrial
+  tier: 2
+  cost: 10000
+  recipeUnlocks:
+  - CombustionTurbineCompressorMachineCircuitboard
+  - CombustionTurbineRotorMachineCircuitboard
+  - CombustionTurbineOutletMachineCircuitboard
+  technologyPrerequisites:
+  - PowerGeneration
+  position: 0,-1 # Pirate: tech tree coordinates

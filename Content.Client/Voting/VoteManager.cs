@@ -150,7 +150,7 @@ namespace Content.Client.Voting
                 var vote = new ActiveVote(voteId)
                 {
                     Entries = message.Options
-                        .Select(c => new VoteEntry(c.name, c.icon, c.preview))
+                        .Select(c => new VoteEntry(c.name, c.icon, c.preview, c.hint))
                         .ToArray()
                 };
 
@@ -258,14 +258,16 @@ namespace Content.Client.Voting
             // Pirate - map vote previews
             public string? Icon { get; }
             public EntProtoId? Preview { get; }
+            public string? Hint { get; } // Pirate
             public int Votes { get; set; }
             public int PirateSubtraction { get; set; } // Pirate: voting penalties and runoffs
 
-            public VoteEntry(string text, string? icon, EntProtoId? preview)
+            public VoteEntry(string text, string? icon, EntProtoId? preview, string? hint)
             {
                 Text = text;
                 Icon = icon;
                 Preview = preview;
+                Hint = hint; // Pirate
             }
         }
     }

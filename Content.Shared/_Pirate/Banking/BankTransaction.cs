@@ -13,6 +13,7 @@ public enum BankTransactionType : byte
     Purchase,
     Transfer,
     Fine,
+    Refund,
 }
 
 [Serializable, NetSerializable]

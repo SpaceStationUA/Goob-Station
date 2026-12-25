@@ -109,6 +109,8 @@ public sealed partial class AntagSelectionSystem
         // Review uses and ensure that people are INTENTIONALLY including players in the lobby if this is a mid-round
         // antag selection.
         var poolSize = playerCount ?? GetTotalPlayerCount(_playerManager.Sessions);
+        if (def.UseTotalPlayerCount) // Pirate: independent population thresholds for wizard duelists.
+            return Math.Clamp(poolSize / def.PlayerRatio, def.Min, def.Max);
 
         // factor in other definitions' affect on the count.
         var countOffset = 0;

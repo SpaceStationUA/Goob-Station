@@ -13,3 +13,4 @@ disease-analyzer-report-complexity = Складність: {NATURALFIXED($comple
 disease-analyzer-report-effects-header = Виявлені ефекти:
 disease-analyzer-report-effect-line = - {$effect} (Тяжкість {NATURALFIXED($severity, 2)}): {$description}
 disease-analyzer-unknown-effect = Невідомо
+disease-swab-nothing = Тут немає нічого придатного для посіву.

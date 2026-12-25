@@ -37,6 +37,7 @@ public sealed partial class DepartmentTimeRequirement : JobRequirement
 
         // Check all jobs' departments
         var department = protoManager.Index(Department);
+        var departmentColor = department.RequirementColor.ToHex(); // Pirate
         var jobs = department.Roles;
         string proto;
 
@@ -69,7 +70,7 @@ public sealed partial class DepartmentTimeRequirement : JobRequirement
                 "role-timer-department-insufficient",
                 ("time", formattedDeptDiff),
                 ("department", Loc.GetString(nameDepartment)),
-                ("departmentColor", department.Color.ToHex())));
+                ("departmentColor", departmentColor)));
             return false;
         }
 
@@ -79,7 +80,7 @@ public sealed partial class DepartmentTimeRequirement : JobRequirement
                 "role-timer-department-too-high",
                 ("time", formattedDeptDiff),
                 ("department", Loc.GetString(nameDepartment)),
-                ("departmentColor", department.Color.ToHex())));
+                ("departmentColor", departmentColor)));
             return false;
         }
 

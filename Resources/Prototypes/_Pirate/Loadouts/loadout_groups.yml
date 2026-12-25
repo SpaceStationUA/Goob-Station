@@ -15,6 +15,7 @@
   - TrinketsPhotoCameraFilled
   - ClothingNeckLanyard
   - NoviceMark
+  - PirateGreetingKey
   - Pillow
   - TrinketsTrainWhistle
   - AcousticGuitar
@@ -133,7 +134,7 @@
 
 - type: loadoutGroup
   id: PirateEEGenericBackpacks
-  name: loadout-group-backpack
+  name: loadout-group-generic-backpack
   minLimit: 0
   loadouts:
   - LoadoutBackpackSatchelPurse

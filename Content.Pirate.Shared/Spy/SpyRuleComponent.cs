@@ -2,6 +2,7 @@
 
 using Content.Shared.FixedPoint;
 using Content.Shared.Random;
+using Content.Shared.Store;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
@@ -31,6 +32,12 @@ public sealed partial class SpyRuleComponent : Component
 
     [DataField]
     public FixedPoint2 MaxCost = 100;
+
+    /// <summary>
+    /// Items offered as bounty rewards even when the shared board cannot buy them.
+    /// </summary>
+    [DataField]
+    public List<ProtoId<ListingPrototype>> AdditionalListings = [];
 
     [DataField]
     public SortedDictionary<FixedPoint2, SpyBountyDifficulty> CostToDifficulty = new()

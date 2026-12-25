@@ -143,13 +143,14 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
             footstepModifier.FootstepSoundCollection = prototype.FootstepCollection;
         }
 
-        if (prototype.SpriteBodyMovementState is { } movementState)
+        // Pirate: animated subtypes can have different idle and moving states.
+        if ((subtypePrototype?.SpriteBodyMovementState ?? prototype.SpriteBodyMovementState) is { } movementState)
         {
             var spriteMovement = EnsureComp<SpriteMovementComponent>(entity);
             spriteMovement.NoMovementLayers.Clear();
             spriteMovement.NoMovementLayers["movement"] = new PrototypeLayerData
             {
-                State = prototype.SpriteBodyState,
+                State = subtypePrototype?.SpriteBodyState ?? prototype.SpriteBodyState,
             };
             spriteMovement.MovementLayers.Clear();
             spriteMovement.MovementLayers["movement"] = new PrototypeLayerData

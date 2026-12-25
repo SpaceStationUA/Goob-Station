@@ -65,6 +65,7 @@ public sealed partial class CustomOutputPanel : Control
 
     public void Clear()
     {
+        _highlightedEntry = -1; // Pirate: search navigation
         _firstLine = true;
         foreach (var entry in _entries)
         {
@@ -153,8 +154,10 @@ public sealed partial class CustomOutputPanel : Control
         // So when a new color tag gets hit this stack gets the previous color pushed on.
         var context = new MarkupDrawingContext(this, 2);
 
+        var index = -1; // Pirate: briefly highlight the selected search result.
         foreach (ref var entry in _entries)
         {
+            index++;
             if (entryOffset + entry.Height < 0)
             {
                 // Controls within the entry are the children of this control, which means they are drawn separately
@@ -172,6 +175,13 @@ public sealed partial class CustomOutputPanel : Control
             {
                 entry.HideControls();
                 continue;
+            }
+
+            // Pirate: keep the highlight behind the text and inline controls.
+            if (index == _highlightedEntry && _timing.RealTime < _highlightUntil)
+            {
+                var rect = UIBox2.FromDimensions(contentBox.Left, contentBox.Top + entryOffset, contentBox.Width, entry.Height);
+                handle.DrawRect(rect, Color.Gold.WithAlpha(0.22f));
             }
 
             entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale);
@@ -212,16 +222,20 @@ public sealed partial class CustomOutputPanel : Control
         _totalContentHeight = 0;
         var font = _getFont();
         var sizeX = _getContentBox().Width;
+        var separation = font.GetLineSeparation(UIScale);
         foreach (ref var entry in _entries)
         {
             entry.Update(_tagManager, font, sizeX, UIScale);
-            _totalContentHeight += entry.Height + font.GetLineSeparation(UIScale);
+            _totalContentHeight += entry.Height + separation;
         }
 
+        // Pirate: match AddMessage and keep the last line in place while the chat reflows.
+        if (_entries.Count > 0)
+            _totalContentHeight -= separation;
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
         if (_isAtBottom && ScrollFollowing)
         {
-            _scrollBar.MoveToEnd();
+            _scrollBar.Value = _scrollBar.MaxValue;
         }
     }
 

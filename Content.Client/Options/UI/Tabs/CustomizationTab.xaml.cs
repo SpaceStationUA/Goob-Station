@@ -46,6 +46,7 @@ public sealed partial class CustomizationTab : Control
         Control.AddOptionColorSlider(GoobCVars.ValidInteractionOutlineColor, ValidInteractionOutlineColorSlider);
         Control.AddOptionColorSlider(GoobCVars.InvalidInteractionOutlineColor, InvalidInteractionOutlineColorSlider);
 
+        InitializeChatHudOptions(); // Pirate
         Control.Initialize();
     }
 

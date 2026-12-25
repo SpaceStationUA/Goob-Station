@@ -61,15 +61,30 @@ public abstract class SharedMaterialStorageSystem : EntitySystem
     /// </summary>
     /// <param name="ent"></param>
     /// <param name="localOnly">Include only materials held "locally", as determined by event subscribers</param>
+    /// <param name="buffer">Optional caller-owned scratch dictionary, cleared before use.</param>
     /// <returns></returns>
-    public Dictionary<ProtoId<MaterialPrototype>, int> GetStoredMaterials(Entity<MaterialStorageComponent?> ent, bool localOnly = false)
+    public Dictionary<ProtoId<MaterialPrototype>, int> GetStoredMaterials(
+        Entity<MaterialStorageComponent?> ent,
+        bool localOnly = false,
+        Dictionary<ProtoId<MaterialPrototype>, int>? buffer = null)
     {
         if (!Resolve(ent, ref ent.Comp, false))
-            return new();
+        {
+            buffer?.Clear();
+            return buffer ?? new();
+        }
 
-        // clone so we don't modify by accident.
-        var mats = new Dictionary<ProtoId<MaterialPrototype>, int>(ent.Comp.Storage);
-        var ev = new GetStoredMaterialsEvent((ent, ent.Comp), mats, localOnly);
+        // Pirate: reuse the UI's buffer without exposing the live storage to event handlers.
+        if (buffer == null || ReferenceEquals(buffer, ent.Comp.Storage))
+            buffer = new(ent.Comp.Storage);
+        else
+        {
+            buffer.Clear();
+            foreach (var (material, amount) in ent.Comp.Storage)
+                buffer.Add(material, amount);
+        }
+
+        var ev = new GetStoredMaterialsEvent((ent, ent.Comp), buffer, localOnly);
         RaiseLocalEvent(ent, ref ev, true);
 
         return ev.Materials;

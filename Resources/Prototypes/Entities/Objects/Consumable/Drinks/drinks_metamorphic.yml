@@ -22,6 +22,8 @@
       sprite: Objects/Consumable/Drinks/glass_clear.rsi
       state: icon
   - type: TransformableContainer
+  - type: Tag # Pirate: glass drying rack
+    tags: [PirateDrinkGlass]
   # Pirate banking start
   - type: StaticPrice
     price: 20

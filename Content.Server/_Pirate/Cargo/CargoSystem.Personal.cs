@@ -67,7 +67,14 @@ public sealed partial class CargoSystem
             return;
         }
 
-        var cost = product.Cost;
+        var cost = GetCargoUnitPrice(station, product);
+        if (args.QuotedPrice != cost)
+        {
+            Deny("pirate-cargo-quote-changed");
+            UpdateOrderState(uid, station);
+            return;
+        }
+
         if (!_personalBank.TryChangeBalance(account.AccountId, -cost, BankTransactionType.Purchase, product.Name))
         {
             ConsolePopup(buyer, Loc.GetString("cargo-console-insufficient-funds", ("cost", cost)));
@@ -86,7 +93,7 @@ public sealed partial class CargoSystem
         var destination = TryFulfillOrder((station, data), order.Account, order, database);
         if (destination == null)
         {
-            _personalBank.TryChangeBalance(account.AccountId, cost, BankTransactionType.Adjustment,
+            _personalBank.TryChangeBalance(account.AccountId, cost, BankTransactionType.Refund,
                 Loc.GetString("pirate-cargo-personal-refund", ("item", product.Name)));
             Deny("cargo-console-unfulfilled");
             return;

@@ -55,7 +55,7 @@ public sealed class RottingSystem : SharedRottingSystem
     /// TODO: hot temperatures increase rot?
     /// </summary>
     /// <returns></returns>
-    private float GetRotRate(EntityUid uid)
+    public float GetRotRate(EntityUid uid) // Pirate: health analyzer estimate
     {
         var rate = CompOrNull<CorpseDecayModifierComponent>(uid)?.Multiplier ?? 1f; // Pirate
         if (_container.TryGetContainingContainer((uid, null, null), out var container) &&

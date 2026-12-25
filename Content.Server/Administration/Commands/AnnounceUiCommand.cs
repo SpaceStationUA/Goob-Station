@@ -2,12 +2,14 @@
 
 using Content.Server.Administration.UI;
 using Content.Server.EUI;
-using Content.Shared.Administration;
+using Content.Shared._Pirate.Administration;
 using Robust.Shared.Console;
 
 namespace Content.Server.Administration.Commands
 {
-    [AdminCommand(AdminFlags.Moderator)]
+    // Pirate: CentCom staff can send station announcements.
+    [AdminCommand(AnnouncementPermissions.Moderator)]
+    [AdminCommand(AnnouncementPermissions.CentCom)]
     public sealed class AnnounceUiCommand : LocalizedEntityCommands
     {
         [Dependency] private readonly EuiManager _euiManager = default!;

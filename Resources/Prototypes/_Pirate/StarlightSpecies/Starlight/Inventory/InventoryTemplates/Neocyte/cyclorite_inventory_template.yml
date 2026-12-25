@@ -75,7 +75,7 @@
     whitelist:
       components: [CassettePlayer]
     stripTime: 3
-    uiWindowPos: 0,0
+    uiWindowPos: 1,4
     strippingWindowPos: 3,0
     displayName: Касетний плеєр
   - name: ears

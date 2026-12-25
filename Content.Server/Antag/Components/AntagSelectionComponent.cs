@@ -138,6 +138,10 @@ public partial struct AntagSelectionDefinition()
     [DataField]
     public int PlayerRatio = 10;
 
+    // Pirate: Starlight duelists unlock independently at each population threshold.
+    [DataField]
+    public bool UseTotalPlayerCount;
+
     /// <summary>
     /// Whether or not players should be picked to inhabit this antag or not.
     /// If no players are left and <see cref="SpawnerPrototype"/> is set, it will make a ghost role.

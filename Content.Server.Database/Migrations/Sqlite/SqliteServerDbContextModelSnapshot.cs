@@ -799,6 +799,18 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("denied");
 
+                    b.Property<byte[]>("PirateFirstAccountHash")
+                        .HasColumnType("BLOB")
+                        .HasColumnName("pirate_first_account_hash");
+
+                    b.Property<short?>("PirateFirstAccountStatus")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("pirate_first_account_status");
+
+                    b.Property<byte[]>("PirateInstallationHash")
+                        .HasColumnType("BLOB")
+                        .HasColumnName("pirate_installation_hash");
+
                     b.Property<int>("ServerId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -825,12 +837,16 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.HasKey("Id")
                         .HasName("PK_connection_log");
 
+                    b.HasIndex("PirateInstallationHash");
+
                     b.HasIndex("ServerId")
                         .HasDatabaseName("IX_connection_log_server_id");
 
                     b.HasIndex("Time");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "Time");
 
                     b.ToTable("connection_log", (string)null);
                 });

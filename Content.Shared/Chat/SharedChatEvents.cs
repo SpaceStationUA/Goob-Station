@@ -69,6 +69,7 @@ public sealed class EntitySpokeEvent : EntityEventArgs
     public readonly EntityUid Source;
     public readonly string Message;
     public readonly bool IsWhisper; // for some reason we don't have obfuscated message, ill attribute that to EE and pray for a refactor of languages entirely. - Goob
+    public string? VoiceName { get; init; } // Pirate: apparent voice name before markup escaping.
     public readonly LanguagePrototype Language; // something something Languages. EE. Goob. Yeah.
 
     /// <summary>

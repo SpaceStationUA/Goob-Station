@@ -35,12 +35,16 @@ namespace Content.Pirate.Server.Traits.Vampirism.Components
         /// <summary>
         /// Damage healed per unit of blood, split evenly between the damage types of each group.
         /// Values are positive amounts of damage to heal.
+        /// One unit of blood heals as much as 0.1u of omnizine, i.e. 0.3 of each damage type
+        /// omnizine covers, so every group below holds 0.3 per damage type in it.
         /// </summary>
         [DataField]
         public Dictionary<ProtoId<DamageGroupPrototype>, FixedPoint2> HealGroups = new()
         {
-            { "Brute", FixedPoint2.New(0.6f) },
-            { "Burn", FixedPoint2.New(0.25f) },
+            { "Brute", FixedPoint2.New(0.9f) },
+            { "Burn", FixedPoint2.New(1.2f) },
+            { "Toxin", FixedPoint2.New(0.6f) },
+            { "Airloss", FixedPoint2.New(0.6f) },
         };
 
         /// <summary>

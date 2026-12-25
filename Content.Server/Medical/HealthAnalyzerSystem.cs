@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server.Medical.Components;
+using Content.Server.Power.EntitySystems; // Pirate
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage.Components;
@@ -49,6 +50,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 {
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly PowerCellSystem _cell = default!;
+    [Dependency] private readonly PowerReceiverSystem _power = default!; // Pirate
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfterSystem = default!;
     [Dependency] private readonly SharedBodySystem _bodySystem = default!; // Shitmed Change
@@ -301,8 +303,17 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             || !TryComp(healthAnalyzer, out HealthAnalyzerComponent? analyzerComp))
             return;
 
+        // Pirate: the table keeps the patient linked so scanning can resume when power returns.
+        if (!_power.IsPowered(healthAnalyzer))
+        {
+            analyzerComp.IsAnalyzerActive = false;
+            return;
+        }
+
         SendTriageUpdate(healthAnalyzer, target, scanMode); // Pirate
 
+        var robot = scanMode ? GetRobotReading(target) : null; // Pirate
+        var decay = scanMode ? GetDecayReading(target) : null; // Pirate
         var bodyTemperature = float.NaN;
 
         if (TryComp<TemperatureComponent>(target, out var temp))
@@ -319,7 +330,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         }
 
         // Goobstation - health analyzer speaker
-        if (analyzerComp.HasSpeaker
+        if (scanMode && analyzerComp.HasSpeaker // Pirate: no announcements for paused or finished scans
             && analyzerComp.SpeakerNextMessage < _timing.CurTime
             && TryComp(target, out DamageableComponent? damageableComp))
         {
@@ -363,7 +374,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     pain,
                     bloodLow, // Goobstation
                     part != null ? GetNetEntity(part) : null
-                ));
+                ) { Decay = decay, Robot = robot }); // Pirate
                 break;
 
             case HealthAnalyzerMode.Organs:
@@ -379,7 +390,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     bodyStatus,
                     organs,
                     _organChips.GetScannedChips(target) // Pirate: skill chips
-                ));
+                ) { Decay = decay, Robot = robot }); // Pirate
                 break;
 
             case HealthAnalyzerMode.Chemicals:
@@ -394,7 +405,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     vitalDamage, // Goobstation
                     bodyStatus,
                     chemicals
-                ));
+                ) { Decay = decay, Robot = robot }); // Pirate
                 break;
         }
     }

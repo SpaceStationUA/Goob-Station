@@ -60,7 +60,7 @@ public sealed partial class LobbyGui
         Chat.ChatInput.RemoveStyleClass(ChatInputBox.StyleClassChatPanel);
         Chat.ChatInput.AddStyleClass(HullStyleClasses.ChatInput);
 
-        foreach (var row in Chat.ChatInput.Children)
+        foreach (var row in Chat.ChatInput.Rows.Children) // Pirate: include both rows when the input wraps.
         {
             foreach (var child in row.Children)
             {

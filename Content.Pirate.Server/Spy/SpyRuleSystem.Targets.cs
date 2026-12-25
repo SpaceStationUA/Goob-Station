@@ -119,7 +119,7 @@ public sealed partial class SpyRuleSystem
             case SpyPrototypeBountySelectorEvent any:
                 item = ProtoMan.Index(any.Protos[0]).Name;
                 sprite = new SpriteSpecifier.EntityPrototype(any.Protos[0]);
-                descriptionKey = "spy-bounty-default-desc";
+                descriptionKey = any.Description?.Id ?? "spy-bounty-default-desc";
                 break;
             case SpySpecificEntityBountySelectorEvent specific:
                 if (!targets.TryGetValue(proto.ID, out valid))

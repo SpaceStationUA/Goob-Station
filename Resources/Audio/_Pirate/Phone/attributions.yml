@@ -1,0 +1,17 @@
+- files:
+  - dial.ogg
+  - phone_busy.ogg
+  - remote_hangup.ogg
+  - remote_pickup.ogg
+  - ring_outgoing.ogg
+  - talk_phone1.ogg
+  - talk_phone2.ogg
+  - talk_phone3.ogg
+  - talk_phone4.ogg
+  - talk_phone5.ogg
+  - talk_phone6.ogg
+  - talk_phone7.ogg
+  - telephone_ring.ogg
+  license: "CC-BY-SA-3.0"
+  copyright: "RMC-14 contributors, ported via Trauma Station"
+  source: "https://github.com/RMC-14/RMC-14/pull/4667/commits/f4f526532f2aed4f5b6744665c5773349b1695bd"

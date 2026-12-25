@@ -1,0 +1,126 @@
+# ADT 9db63d6362, Resources/Prototypes/ADT/Thunderdome/thunderdome_gear.yml
+- type: startingGear
+  id: ThunderdomeFireAxe
+  equipment:
+    suitstorage: FireAxe
+  storage:
+    back:
+    - StimpackMini
+    - Stimpack
+    - Stimpack
+
+- type: startingGear
+  id: ThunderdomeEnforcer
+  equipment:
+    suitstorage: WeaponShotgunEnforcer
+  storage:
+    back:
+      - BoxLethalshot
+      - BoxShotgunSlug
+
+- type: startingGear
+  id: ThunderdomeViper
+  equipment:
+    suitstorage: WeaponPistolViper
+  storage:
+    back:
+      - MagazinePistolHighCapacity
+      - MagazinePistolHighCapacity
+      - MagazinePistolHighCapacity
+      - Stimpack
+
+- type: startingGear
+  id: ThunderdomeCobra
+  equipment:
+    suitstorage: WeaponPistolCobra
+  storage:
+    back:
+      - MagazinePistolCaselessRifle
+      - MagazinePistolCaselessRifle
+      - MagazinePistolCaselessRifle
+      - MagazinePistolCaselessRifle
+      - Stimpack
+
+- type: startingGear
+  id: ThunderdomeLaserCarbine
+  inhand:
+    - WeaponLaserCarbine
+  equipment:
+    suitstorage: PortableRecharger
+
+- type: startingGear
+  id: ThunderdomeEstoc
+  equipment:
+    suitstorage: WeaponRifleEstoc
+  storage:
+    back:
+    - MagazineLightRifle
+    - MagazineLightRifle
+    - MagazineLightRifle
+    - MagazineLightRifle
+
+- type: startingGear
+  id: ThunderdomeAdvancedLaser
+  inhand:
+    - WeaponAdvancedLaser
+  equipment:
+    suitstorage: PortableRecharger
+
+- type: startingGear
+  id: ThunderdomeDeckard
+  equipment:
+    suitstorage: WeaponRevolverDeckard
+  storage:
+    back:
+    - SpeedLoaderMagnum
+    - SpeedLoaderMagnum
+    - SpeedLoaderMagnum
+    - Stimpack
+    - StimpackMini
+
+- type: startingGear
+  id: ThunderdomeCaptainSabre
+  equipment:
+    suitstorage: CaptainSabre
+  storage:
+    back:
+    - EnergyShield
+    - StimpackMini
+    - Stimpack
+
+- type: startingGear
+  id: ThunderdomeAtreides
+  equipment:
+    suitstorage: WeaponSubMachineGunAtreides
+  storage:
+    back:
+      - MagazinePistolSubMachineGun
+      - MagazinePistolSubMachineGun
+      - MagazinePistolSubMachineGun
+      - MagazinePistolSubMachineGun
+      - ClothingMaskRat
+
+- type: startingGear
+  id: ThunderdomeLaserPistols
+  inhand:
+    - WeaponLaserGun
+  equipment:
+    suitstorage: PortableRecharger
+  storage:
+    back:
+      - WeaponLaserGun
+
+- type: startingGear
+  id: ThunderdomeRandom
+
+# Pirate: independent Trauma-style counter kit for arena use only.
+- type: startingGear
+  id: ThunderdomeCounter
+  equipment:
+    belt: ThunderdomeCounterSheath
+
+- type: entity
+  id: ThunderdomeCounterSheath
+  parent: ClothingBeltSheathFilled
+  components:
+  - type: ThunderdomeCounterSheath

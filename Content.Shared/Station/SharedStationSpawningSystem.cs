@@ -47,6 +47,13 @@ public abstract partial class SharedStationSpawningSystem : EntitySystem // Pira
     /// </summary>
     public void EquipRoleLoadout(EntityUid entity, RoleLoadout loadout, RoleLoadoutPrototype roleProto)
     {
+        EquipRoleLoadoutItems(entity, loadout, roleProto);
+        EquipRoleName(entity, loadout, roleProto);
+    }
+
+    // Pirate: the lobby dummy needs the same item order and accessory handling without changing its name.
+    public void EquipRoleLoadoutItems(EntityUid entity, RoleLoadout loadout, RoleLoadoutPrototype roleProto)
+    {
         // Order loadout selections by the order they appear on the prototype.
         #region Pirate: loadout
         var selectedLoadouts = new List<(Loadout Loadout, LoadoutPrototype Prototype)>();
@@ -78,8 +85,6 @@ public abstract partial class SharedStationSpawningSystem : EntitySystem // Pira
         }
         }); // Pirate: clothing accessories
         #endregion
-
-        EquipRoleName(entity, loadout, roleProto);
     }
 
     #region Pirate: loadout

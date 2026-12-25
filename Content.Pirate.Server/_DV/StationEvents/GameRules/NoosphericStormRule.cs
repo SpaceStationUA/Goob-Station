@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._DV.Psionics.Systems;
 using Content.Server._DV.StationEvents.Components;
+using Content.Server.Psionics.Glimmer;
 using Content.Server.StationEvents.Events;
 using Content.Shared._DV.Psionics.Components;
 using Content.Shared.GameTicking.Components;
@@ -17,6 +18,7 @@ internal sealed class NoosphericStormRule : StationEventSystem<NoosphericStormRu
     [Dependency] private readonly MobStateSystem _mobStateSystem = default!;
     [Dependency] private readonly GlimmerSystem _glimmerSystem = default!;
     [Dependency] private readonly PsionicSystem _psionic = default!;
+    [Dependency] private readonly GlimmerDisturbanceSystem _disturbance = default!;
 
     protected override void Started(EntityUid uid, NoosphericStormRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
@@ -50,6 +52,7 @@ internal sealed class NoosphericStormRule : StationEventSystem<NoosphericStormRu
         {
             // Players get the accept/deny panel; NPCs are awakened directly.
             _psionic.OfferPsionicPower((target, validList[target]));
+            _disturbance.RegisterAffected(uid, target);
         }
 
         // Increase glimmer.
@@ -57,6 +60,8 @@ internal sealed class NoosphericStormRule : StationEventSystem<NoosphericStormRu
         //var glimmerSeverityMod = 1 + (component.GlimmerSeverityCoefficient * (GetSeverityModifier() - 1f));
         var glimmerAdded = baseGlimmerAdd; // Math.Round(baseGlimmerAdd * glimmerSeverityMod);
 
+        var before = _glimmerSystem.Glimmer;
         _glimmerSystem.AdjustGlimmer(glimmerAdded, "noospheric storm", uid);
+        _disturbance.DistributeToAffected(uid, _glimmerSystem.Glimmer - before);
     }
 }

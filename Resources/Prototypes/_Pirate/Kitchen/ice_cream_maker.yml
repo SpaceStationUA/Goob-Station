@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: MIT
+# From ss14Starlight/space-station-14@fbb8161b3867981787c2844865420ba0e5bfb321 (_Starlight).
+
+- type: entity
+  id: IceCreamMaker
+  parent: [BaseMachinePowered, SmallConstructibleMachine]
+  name: ice cream maker
+  description: "Morale-boosting deserts, coming up."
+  components:
+  - type: Microwave
+    capacity: 10
+    iceCreamMaker: true
+    deltaHeat: 0
+    objectHeatMultiplier: 0
+    currentCookTimerTime: 5
+    foodDoneSound: "/Audio/Machines/vending_jingle.ogg"
+    loopingSound: "/Audio/Machines/machine_vend_hot_drink.ogg"
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.VisualState:
+        enum.MicrowaveVisualizerLayers.Base:
+          Idle: { state: "idle" }
+        enum.MicrowaveVisualizerLayers.BaseUnlit:
+          Idle: { state: "unlit" }
+      enum.PowerDeviceVisuals.Powered:
+        enum.MicrowaveVisualizerLayers.BaseUnlit:
+          True: { visible: False }
+          False: { visible: True }
+  - type: ActivatableUI
+    key: enum.MicrowaveUiKey.Key
+  - type: Machine
+    board: IceCreamMakerMachineCircuitBoard
+  - type: DeviceNetwork
+    deviceNetId: Wireless
+    receiveFrequencyId: BasicDevice
+  - type: WirelessNetworkConnection
+    range: 200
+  - type: UserInterface
+    interfaces:
+      enum.MicrowaveUiKey.Key:
+        type: MicrowaveBoundUserInterface
+  - type: Physics
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.27,-0.21,0.27,0.21"
+        density: 190
+        mask:
+        - TabletopMachineMask
+        layer:
+        - TabletopMachineLayer
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/ice_cream_maker.rsi
+    offset: "0.0,0.2"
+    snapCardinals: true
+    layers:
+    - state: idle
+      map: ["enum.MicrowaveVisualizerLayers.Base"]
+    - state: unlit
+      shader: unshaded
+      map: ["enum.MicrowaveVisualizerLayers.BaseUnlit"]
+    drawdepth: SmallObjects
+  - type: Destructible
+    thresholds:
+    - trigger: # Excess damage, don't spawn entities
+        !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Breakage"]
+  - type: ContainerContainer
+    containers:
+      microwave_entity_container: !type:Container
+      machine_board: !type:Container
+      machine_parts: !type:Container
+  - type: Explosive
+    explosionType: Default
+    maxIntensity: 10
+    totalIntensity: 5
+    intensitySlope: 5
+    canCreateVacuum: false
+    deleteAfterExplosion: false
+  - type: ApcPowerReceiver
+    powerLoad: 5
+  - type: PowerState
+    idlePowerDraw: 5
+    workingPowerDraw: 300
+  - type: GuideHelp
+    guides:
+    - Chef
+    - IceCreamRecipes
+
+- type: entity
+  id: IceCreamMakerMachineCircuitBoard
+  parent: BaseMachineCircuitboard
+  name: ice cream maker machine board
+  components:
+    - type: Sprite
+      state: service
+    - type: MachineBoard
+      prototype: IceCreamMaker
+      stackRequirements:
+        Steel: 5
+      tagRequirements:
+        GlassBeaker:
+          amount: 1
+          defaultPrototype: Beaker
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: IceCreamMakerMachineCircuitBoard
+  result: IceCreamMakerMachineCircuitBoard
+
+- type: entity
+  parent: BaseFlatpack
+  id: IceCreamMakerFlatpack
+  name: ice cream maker flatpack
+  description: One ice cream maker in one multitool press!
+  components:
+  - type: Flatpack
+    entity: IceCreamMaker
+
+- type: entity
+  id: CrateServiceIceCreamMakerStarter
+  parent: CrateFreezer
+  name: ice cream maker starter crate
+  description: Contains a flatpack of an ice cream maker, a jug of ice cream, cream, cocoa powder, berries, pistachios, and glasses.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: JugIceCream
+          amount: 1
+        - id: DrinkCreamCarton
+          amount: 1
+        - id: JugCocoaPowder
+          amount: 1
+        - id: FoodSnackPistachios
+          amount: 5
+        - id: FoodBerries
+          amount: 9
+        - id: IceCreamMakerFlatpack
+          amount: 1
+        - id: DrinkGlass
+          amount: 5
+
+- type: cargoProduct
+  id: ServiceIceCreamMakerStarter
+  icon:
+    sprite: _Pirate/Structures/Machines/ice_cream_maker.rsi
+    state: icon
+  product: CrateServiceIceCreamMakerStarter
+  cost: 2250
+  category: cargoproduct-category-name-service
+  group: market
+
+- type: guideEntry
+  id: IceCreamRecipes
+  name: guide-entry-ice-cream-recipes
+  text: "/ServerInfo/_Pirate/Guidebook/IceCreamRecipes.xml"
+  filterEnabled: true

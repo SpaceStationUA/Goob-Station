@@ -570,6 +570,18 @@ public sealed class WiresSystem : SharedWiresSystem
         UpdateUserInterface(uid);
     }
 
+    // Pirate: environmental faults use the same actions and UI updates as wirecutters.
+    public bool TryCutWire(EntityUid source, Wire wire)
+    {
+        if (wire.IsCut || wire.Action?.Cut(source, wire) == false)
+            return false;
+
+        wire.IsCut = true;
+        UpdateUserInterface(wire.Owner);
+        wire.Action?.Update(wire);
+        return true;
+    }
+
     private void UpdateUserInterface(EntityUid uid, WiresComponent? wires = null, UserInterfaceComponent? ui = null)
     {
         if (!Resolve(uid, ref wires, ref ui, false)) // logging this means that we get a bunch of errors

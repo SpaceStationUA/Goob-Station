@@ -13,6 +13,9 @@ public abstract class SharedNewsSystem : EntitySystem
 [Serializable, NetSerializable]
 public struct NewsArticle
 {
+    // Pirate: stable ID only. Photo payload and reactions stay on the station.
+    public Guid Id;
+
     [ViewVariables(VVAccess.ReadWrite)]
     public string Title;
 

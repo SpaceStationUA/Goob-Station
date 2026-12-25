@@ -1,0 +1,10 @@
+# The original amber icon is the middle tier.
+- type: contrabandIcon
+  parent: ContrabandIconContraband
+  id: ContrabandIconMinor
+  color: "#75ff75"
+
+- type: contrabandIcon
+  parent: ContrabandIconContraband
+  id: ContrabandIconDangerous
+  color: "#ff3434"

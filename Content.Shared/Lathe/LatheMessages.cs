@@ -15,6 +15,11 @@ public sealed class LatheUpdateState : BoundUserInterfaceState
 
     public ProtoId<LatheRecipePrototype>? CurrentlyProducing;
 
+    // Pirate: only sent on normal UI updates, no progress packets.
+    public TimeSpan PrintStarted;
+    public TimeSpan PrintDuration;
+    public float NextPrintMultiplier = 1f;
+
     public LatheUpdateState(List<ProtoId<LatheRecipePrototype>> recipes, LatheRecipeBatch[] queue, ProtoId<LatheRecipePrototype>? currentlyProducing = null)
     {
         Recipes = recipes;

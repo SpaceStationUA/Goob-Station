@@ -14,3 +14,5 @@ ent-QuadChassisMedical = медичний квадроборг
     .desc = { ent-BaseBorgChassis.desc }
 ent-QuadChassisService = сервісний квадроборг
     .desc = { ent-BaseBorgChassis.desc }
+ent-QuadChassisSecurity = охоронний квадроборг
+    .desc = { ent-BaseBorgChassis.desc }

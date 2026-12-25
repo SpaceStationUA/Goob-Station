@@ -125,9 +125,8 @@ public sealed class PlayerPanelEui : BaseEui
                     return;
 
                 _adminLog.Add(LogType.Action, $"{Player:actor} opened logs on {_targetPlayer.Username:subject}");
-                var ui = new AdminLogsEui();
-                _eui.OpenEui(ui, Player);
-                ui.SetLogFilter(search: _targetPlayer.Username);
+                // Pirate: match the participant, not mentions of their username in unrelated logs.
+                _eui.OpenEui(new AdminLogsEui { InitialPlayer = _targetPlayer.UserId.UserId }, Player);
                 break;
             case PlayerPanelDeleteMessage:
             case PlayerPanelRejuvenationMessage:

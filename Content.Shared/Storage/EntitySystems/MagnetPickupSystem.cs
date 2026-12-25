@@ -33,6 +33,7 @@ public sealed class MagnetPickupSystem : EntitySystem
     /// Reused list of nearby pickup candidates so we can sort them deterministically without allocating every scan.
     /// </summary>
     private readonly List<EntityUid> _nearby = [];
+    private readonly HashSet<EntityUid> _candidates = []; // Pirate: reuse the lookup buffer across magnets.
 
     private EntityQuery<PhysicsComponent> _physicsQuery;
 
@@ -83,6 +84,9 @@ public sealed class MagnetPickupSystem : EntitySystem
             if (comp.NextScan > currentTime)
                 continue;
 
+            // Pirate: scan once after a long idle period, keeping the normal cadence for tick jitter.
+            if (currentTime - comp.NextScan >= ScanDelay)
+                comp.NextScan = currentTime;
             comp.NextScan += ScanDelay;
             Dirty(uid, comp);
 
@@ -99,7 +103,10 @@ public sealed class MagnetPickupSystem : EntitySystem
             var finalCoords = xform.Coordinates;
             var moverCoords = _transform.GetMoverCoordinates(uid, xform);
             _nearby.Clear();
-            _nearby.AddRange(_lookup.GetEntitiesInRange(uid, comp.Range, LookupFlags.Dynamic | LookupFlags.Sundries));
+            // Pirate: this overload appends to the supplied set.
+            _candidates.Clear();
+            _lookup.GetEntitiesInRange(uid, comp.Range, _candidates, LookupFlags.Dynamic | LookupFlags.Sundries);
+            _nearby.AddRange(_candidates);
             _nearby.Sort((a, b) => GetNetEntity(a).CompareTo(GetNetEntity(b)));
 
             foreach (var near in _nearby)

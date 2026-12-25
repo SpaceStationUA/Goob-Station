@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: [ BaseItem, BaseSyndicateContraband ]
+  id: SyndicateBug
+  name: syndicate bug
+  description: A rather conspicuous listening device used to spy on important people.
+  components:
+  - type: Item
+    size: Normal
+  - type: Sprite
+    sprite: _Pirate/Objects/Syndicate/syndicate_bug.rsi
+    layers:
+    - state: icon
+  - type: Appearance
+  - type: Anchorable
+    delay: 5
+  - type: ReconTool

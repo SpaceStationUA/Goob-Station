@@ -50,10 +50,13 @@ public sealed partial class StationRadioReceiverSystem
             }
 
             // SetTracks replaces the entire dictionary, including the original start times.
-            if (copy.Tracks == source.Tracks && copy.Interference == source.Interference
+            if (copy.StudioStream == source.StudioStream && copy.Live == source.Live
+                && copy.Tracks == source.Tracks && copy.Interference == source.Interference
                 && copy.BoostVolume == source.BoostVolume && copy.Volume == source.Volume)
                 continue;
 
+            copy.Live = source.Live;
+            copy.StudioStream = source.StudioStream;
             copy.Tracks = source.Tracks;
             copy.Interference = source.Interference;
             copy.BoostVolume = source.BoostVolume;
@@ -65,7 +68,8 @@ public sealed partial class StationRadioReceiverSystem
     }
 
     private bool CanProject(EntityUid uid, StationRadioReceiverComponent receiver) =>
-        (receiver.Tracks.Count > 0 || receiver.Interference > 0f)
+        receiver.PersonalListener == null
+        && (receiver.StudioStream != 0 || receiver.Live != null || receiver.Tracks.Count > 0 || receiver.Interference > 0f)
         && receiver.Active && receiver.Volume > 0f && _power.IsPowered(uid);
 
     private void RefreshProjectionTargets()

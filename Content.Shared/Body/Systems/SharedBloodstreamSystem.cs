@@ -292,7 +292,7 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
         if (TryComp<BodyComponent>(ent, out var body) && body.BodyType == BodyType.Simple) // Goobstation
             TryModifyBleedAmount(ent.AsNullable(), totalFloat); // Goobstation - do not apply base bleed to woundmed supported bodies
 
-        SplatterBloodOnWalls(ent, totalFloat); // Goob
+        SplatterBloodOnWalls(ent, totalFloat, damage.GetTotal().Float(), args.Origin); // Goob
 
         /// Critical hit. Causes target to lose blood, using the bleed rate modifier of the weapon, currently divided by 5
         /// The crit chance is currently the bleed rate modifier divided by 25.
@@ -300,13 +300,15 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
 
         // TODO: Replace with RandomPredicted once the engine PR is merged
         // Use both the receiver and the damage causing entity for the seed so that we have different results for multiple attacks in the same tick
-        var seed = SharedRandomExtensions.HashCodeCombine((int)_timing.CurTick.Value, GetNetEntity(ent).Id, GetNetEntity(args.Origin)?.Id ?? 0 );
+        // Pirate: a projectile can hit after its shooter has been deleted.
+        var origin = TryGetNetEntity(args.Origin, out var originNet) ? args.Origin : null;
+        var seed = SharedRandomExtensions.HashCodeCombine((int)_timing.CurTick.Value, GetNetEntity(ent).Id, originNet?.Id ?? 0);
         var rand = new System.Random(seed);
         var prob = Math.Clamp(totalFloat / 25, 0, 1);
         if (totalFloat > 0 && rand.Prob(prob))
         {
             TryBleedOut(ent.AsNullable(), total / 5);
-            _audio.PlayPredicted(ent.Comp.InstantBloodSound, ent, args.Origin);
+            _audio.PlayPredicted(ent.Comp.InstantBloodSound, ent, origin);
         }
 
         // Heat damage will cauterize, causing the bleed rate to be reduced.
@@ -318,7 +320,7 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
             // We'll play a special sound and popup for feedback.
             _popup.PopupPredicted(Loc.GetString("bloodstream-component-wounds-cauterized"), ent,
                     ent, PopupType.Medium); // only the burned entity can see this
-            _audio.PlayPredicted(ent.Comp.BloodHealedSound, ent, args.Origin);
+            _audio.PlayPredicted(ent.Comp.BloodHealedSound, ent, origin);
         }
     }
 
@@ -654,8 +656,7 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
             SolutionContainer.RemoveAllSolution(ent.Comp.TemporarySolution.Value);
         }
 
-        // Pirate: bystanders get bloody from the puddle; upstream also stains nearby walls.
-        RaiseSplashOnWall(Transform(ent).Coordinates, tempSol.Clone()); // Goob
+        OnAllSolutionsSpilled(ent.Owner, tempSol); // Goob
         _puddle.TrySpillAt(ent, tempSol, out _);
     }
 

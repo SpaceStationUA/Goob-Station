@@ -383,13 +383,15 @@ public abstract partial class SharedActionsSystem : EntitySystem
 
         var target = GetEntity(netTarget);
 
-        var targetWorldPos = _transform.GetWorldPosition(target);
+        // Pirate: the target may be gone by the time a request reaches the server.
+        if (!ValidateEntityTarget(user, target, ent))
+        {
+            args.Invalid = true;
+            return;
+        }
 
         if (ent.Comp.RotateOnUse)
-            _rotateToFace.TryFaceCoordinates(user, targetWorldPos);
-
-        if (!ValidateEntityTarget(user, target, ent))
-            return;
+            _rotateToFace.TryFaceCoordinates(user, _transform.GetWorldPosition(target));
 
         _adminLogger.Add(LogType.Action,
             $"{ToPrettyString(user):user} is performing the {Name(ent):action} action (provided by {ToPrettyString(args.Provider):provider}) targeted at {ToPrettyString(target):target}.");

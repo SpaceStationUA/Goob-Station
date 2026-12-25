@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/21/2026 23:10:52
-  entityCount: 28401
+  entityCount: 28402
 maps:
 - 1
 grids:
@@ -69424,10 +69424,10 @@ entities:
     paused: true
     components:
     - type: MetaData
-      name: coffeemaker cartridge - Kilimangiaro
+      name: картридж для кавоварки «Кіліманджаро»
     - type: Transform
       parent: 9
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       variant: Kilimanjaro
       randomized: True
     - type: EmitSoundOnCollide
@@ -69440,10 +69440,10 @@ entities:
     paused: true
     components:
     - type: MetaData
-      name: coffeemaker cartridge - Montagna Blu
+      name: картридж для кавоварки «Монтанья Блу»
     - type: Transform
       parent: 9
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       variant: BlueMountain
       randomized: True
     - type: EmitSoundOnCollide
@@ -69456,10 +69456,10 @@ entities:
     paused: true
     components:
     - type: MetaData
-      name: coffeemaker cartridge - Moka Arabica
+      name: картридж для кавоварки «Мока Арабіка»
     - type: Transform
       parent: 9
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       variant: Mocha
       randomized: True
     - type: EmitSoundOnCollide
@@ -144517,6 +144517,15 @@ entities:
       enabled: False
     - type: Foldable
       folded: True
+# Pirate: brig phone, 911.
+- proto: RotaryPhoneStandWallSecurity911
+  entities:
+  - uid: 28402
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      pos: 37.5,-6.5
+      parent: 2
 - proto: RubberStampApproved
   entities:
   - uid: 21706

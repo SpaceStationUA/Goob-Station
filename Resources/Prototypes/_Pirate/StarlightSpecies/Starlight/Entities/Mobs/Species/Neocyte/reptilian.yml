@@ -50,6 +50,8 @@
   id: BaseMobNeoReptilian
   abstract: true
   components:
+  - type: TastyBlood # Pirate: race blood taste
+    raceTaste: bloodsucker-taste-race-reptilian
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

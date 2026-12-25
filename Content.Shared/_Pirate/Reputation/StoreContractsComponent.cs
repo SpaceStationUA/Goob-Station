@@ -1,5 +1,6 @@
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization;
 
 namespace Content.Shared._Pirate.Reputation;
 
@@ -22,4 +23,13 @@ public sealed partial class StoreContractsComponent : Component
 
     [DataField, AutoNetworkedField]
     public EntityUid? ActionId;
+}
+
+/// <summary>
+/// Stores without contracts ignore reputation. An unbound agent store must still reject a requirement of zero.
+/// </summary>
+[Serializable, NetSerializable]
+public readonly record struct StoreReputation(bool UsesContracts, int? Value)
+{
+    public bool Allows(int? required) => !UsesContracts || required == null || Value >= required;
 }

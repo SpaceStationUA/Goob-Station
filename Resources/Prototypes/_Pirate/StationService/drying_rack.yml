@@ -1,0 +1,170 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Inspired by Starlight #6568 (SevenShades, MIT). Compose the existing tray and glass sprites.
+
+- type: Tag
+  id: PirateDrinkGlass
+
+- type: entity
+  id: PirateGlassDryingRack
+  parent: BaseStructure
+  name: glass drying rack
+  components:
+  - type: Sprite
+    drawdepth: SmallObjects
+    noRot: true
+    layers:
+    - sprite: _Pirate/Objects/Consumable/Food/tray.rsi
+      state: tray
+      offset: 0, 0.18
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: -0.34, 0.13
+      map: ["glass1"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: -0.17, 0.13
+      map: ["glass2"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: 0.00, 0.13
+      map: ["glass3"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: 0.17, 0.13
+      map: ["glass4"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: 0.34, 0.13
+      map: ["glass5"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: -0.34, -0.05
+      map: ["glass6"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: -0.17, -0.05
+      map: ["glass7"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: 0.00, -0.05
+      map: ["glass8"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: 0.17, -0.05
+      map: ["glass9"]
+      visible: false
+    - sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+      scale: 0.45, 0.45
+      offset: 0.34, -0.05
+      map: ["glass10"]
+      visible: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.3,0.4,0.3"
+        density: 40
+        mask:
+        - TabletopMachineMask
+        layer:
+        - TabletopMachineLayer
+  - type: InteractionOutline
+  - type: Storage
+    grid:
+    - 0,0,4,3
+    maxItemSize: Small
+    hideStackVisualsWhenClosed: false
+    whitelist:
+      tags: [PirateDrinkGlass]
+    storageInsertSound: /Audio/Items/bottle_clunk.ogg
+    storageOpenSound: null
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+  - type: UserInterface
+    interfaces:
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
+  - type: Appearance
+  - type: ItemCounter
+    count:
+      tags: [PirateDrinkGlass]
+    composite: true
+    layerStates: [glass1, glass2, glass3, glass4, glass5, glass6, glass7, glass8, glass9, glass10]
+  - type: SolutionContainerManager
+    solutions:
+      tray:
+        maxVol: 60
+        canReact: false
+  - type: ExaminableSolution
+    solution: tray
+  - type: GlassDryingRack
+  - type: Construction
+    graph: PirateGlassDryingRack
+    node: rack
+
+- type: construction
+  id: PirateGlassDryingRack
+  graph: PirateGlassDryingRack
+  startNode: start
+  targetNode: rack
+  category: construction-category-furniture
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  canRotate: false
+  theory: {}
+  practical: {}
+  useQuality: false
+
+- type: constructionGraph
+  id: PirateGlassDryingRack
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: rack
+      completed:
+      - !type:SnapToGrid {}
+      steps:
+      - material: Steel
+        amount: 1
+      - material: MetalRod
+        amount: 2
+        doAfter: 2
+  - node: rack
+    entity: PirateGlassDryingRack
+    edges:
+    - to: start
+      completed:
+      - !type:EmptyContainer
+        container: storagebase
+      - !type:SpawnPrototype
+        prototype: SheetSteel1
+        amount: 1
+      - !type:SpawnPrototype
+        prototype: PartRodMetal1
+        amount: 2
+      - !type:DeleteEntity {}
+      steps:
+      - tool: Screwing
+        doAfter: 4

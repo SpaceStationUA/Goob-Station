@@ -1,0 +1,72 @@
+# Ported from ss14Starlight/space-station-14 at fbb8161b, Wizard Duel by Moff Station and Starlight.
+
+- type: startingGear
+  id: WizardDuelistBaseGear
+  equipment:
+    shoes: ClothingShoesWizard
+    id: WizardPDA
+    back: ClothingBackpackWizard
+    ears: ClothingHeadsetAltWizard
+    belt: ClothingBeltWand
+    gloves: ClothingHandsGlovesWizard
+    pocket1: ScrollTeleport # Pirate multilevel teleport destinations
+    pocket2: WizardsGrimoire
+  inhand:
+    - WizardPersonalAI
+  storage:
+    back:
+    - EncryptionKeyWinds
+
+- type: startingGear
+  parent: WizardDuelistBaseGear
+  id: WizardDuelistRedGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorRed
+    head: ClothingHeadHatRedwizardReal
+    outerClothing: ClothingOuterWizardRedReal
+    neck: RedWizardDuelistMedallion
+
+- type: startingGear
+  parent: WizardDuelistBaseGear
+  id: WizardDuelistBlueGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorDarkBlue
+    head: ClothingHeadHatWizardReal
+    outerClothing: ClothingOuterWizardReal
+    neck: BlueWizardDuelistMedallion
+
+- type: startingGear
+  parent: WizardDuelistBaseGear
+  id: WizardDuelistPurpleGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorPurple
+    head: ClothingHeadHatPurplewizard
+    outerClothing: ClothingOuterWizardPurple
+    neck: PurpleWizardDuelistMedallion
+
+- type: startingGear
+  parent: WizardDuelistBaseGear
+  id: WizardDuelistYellowGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorYellow
+    head: ClothingHeadHatYellowwizard
+    outerClothing: ClothingOuterWizardYellow
+    neck: YellowWizardDuelistMedallion
+
+- type: startingGear
+  parent: WizardDuelistBaseGear
+  id: WizardDuelistGreenGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorGreen
+    head: ClothingHeadHatGreenwizard
+    outerClothing: ClothingOuterWizardGreen
+    neck: GreenWizardDuelistMedallion
+
+- type: startingGear
+  parent: WizardDuelistBaseGear
+  id: WizardDuelistOrangeGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorOrange
+    head: ClothingHeadHatOrangewizard
+    outerClothing: ClothingOuterWizardOrange
+    neck: OrangeWizardDuelistMedallion

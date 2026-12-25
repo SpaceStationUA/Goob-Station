@@ -80,6 +80,7 @@ namespace Content.Server.Lathe
 
             SubscribeLocalEvent<LatheComponent, BeforeActivatableUIOpenEvent>((u, c, _) => UpdateUserInterfaceState(u, c));
             SubscribeLocalEvent<LatheComponent, MaterialAmountChangedEvent>(OnMaterialAmountChanged);
+            SubscribeLocalEvent<LatheComponent, SolutionContainerChangedEvent>(OnSpeedSolutionChanged); // Pirate
             SubscribeLocalEvent<TechnologyDatabaseComponent, LatheGetRecipesEvent>(OnGetRecipes);
             SubscribeLocalEvent<EmagLatheRecipesComponent, LatheGetRecipesEvent>(GetEmagLatheRecipes);
             SubscribeLocalEvent<LatheHeatProducingComponent, LatheStartPrintingEvent>(OnHeatStartPrinting);
@@ -181,6 +182,10 @@ namespace Content.Server.Lathe
 
             if (!CanProduce(uid, recipe, quantity, component))
                 return false;
+
+            // Pirate: consume only after validation and before another request can reuse it.
+            if (quantity == 1 && Blueprints.GetSingleUseBlueprint(uid, recipe.ID) is { } blueprint)
+                Del(blueprint);
 
             foreach (var (mat, amount) in GetAdjustedAmount(component, recipe))
                 _materialStorage.TryChangeMaterialAmount(uid, mat, -amount * quantity);
@@ -292,6 +297,18 @@ namespace Content.Server.Lathe
         }
 
 
+        // Pirate: refilling an open lathe can change the next print time without changing the queue.
+        private void OnSpeedSolutionChanged(Entity<LatheComponent> ent, ref SolutionContainerChangedEvent args)
+        {
+            if (!_reagentSpeed.IsSpeedSolution(ent.Owner, args.SolutionId) ||
+                !_uiSys.IsUiOpen(ent.Owner, LatheUiKey.Key) ||
+                !_uiSys.TryGetUiState<LatheUpdateState>(ent.Owner, LatheUiKey.Key, out var state))
+                return;
+
+            if (state.NextPrintMultiplier != ent.Comp.TimeMultiplier * _reagentSpeed.PreviewMultiplier(ent.Owner))
+                UpdateUserInterfaceState(ent.Owner, ent.Comp);
+        }
+
         public void UpdateUserInterfaceState(EntityUid uid, LatheComponent? component = null)
         {
             if (!Resolve(uid, ref component))
@@ -302,6 +319,13 @@ namespace Content.Server.Lathe
                 producing = node.Value.Recipe;
 
             var state = new LatheUpdateState(GetAvailableRecipes(uid, component), component.Queue.ToArray(), producing);
+            // Pirate: the head of a stalled queue is not an active print.
+            state.NextPrintMultiplier = component.TimeMultiplier * _reagentSpeed.PreviewMultiplier(uid);
+            if (component.CurrentRecipe != null && TryComp<LatheProducingComponent>(uid, out var job))
+            {
+                state.PrintStarted = job.StartTime;
+                state.PrintDuration = job.ProductionLength;
+            }
             _uiSys.SetUiState(uid, LatheUiKey.Key, state);
         }
 

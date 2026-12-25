@@ -200,6 +200,17 @@ public static class ReagentDispenserRecipeUiHelper
         audioSystem.PlayGlobal(InterfaceClickSound, Filter.Local(), false, AudioParams.Default.WithVolume(-2f));
     }
 
+    public static void FitDispenserWindow(FancyWindow window)
+    {
+        if (window.Parent is not { } parent || parent.Size.X <= 0 || parent.Size.Y <= 0)
+            return;
+
+        // CreateWindow restores a saved position even if the screen or UI scale has changed.
+        window.SetSize = Vector2.Max(window.MinSize, Vector2.Min(window.SetSize, parent.Size));
+        var limit = Vector2.Max(parent.Size - window.SetSize, Vector2.Zero);
+        LayoutContainer.SetPosition(window, Vector2.Clamp(window.Position, Vector2.Zero, limit));
+    }
+
     public static void OpenSaveRecipeDialog(DialogWindow? saveRecipeDialog, int recipeNameMaxLength, Action<string>? onSaveRecipePressed, Action<DialogWindow?> setSaveRecipeDialog)
     {
         if (saveRecipeDialog != null)

@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Pirate pricing. StoreContracts separates standard traitor uplinks from nukies.
+
+- type: listing
+  id: UplinkShredder
+  name: ent-WeaponShredder
+  description: pirate-uplink-shredder
+  productEntity: WeaponShredder
+  cost:
+    Telecrystal: 30
+  reputation: 20
+  categories: [UplinkJob]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+  - !type:BuyerJobCondition
+    whitelist: [Musician]
+
+- type: listing
+  id: UplinkBloodredHeadphones
+  name: ent-ClothingMultipleBloodredHeadphones
+  description: pirate-uplink-headphones
+  productEntity: ClothingMultipleBloodredHeadphones
+  cost:
+    Telecrystal: 5
+  reputation: 20
+  categories: [UplinkWearables]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+
+- type: listing
+  id: UplinkHobbyistSpellBook
+  name: ent-HobbyistSpellBook
+  description: pirate-uplink-hobbyist
+  productEntity: HobbyistSpellBook
+  cost:
+    Telecrystal: 40
+  reputation: 40
+  categories: [UplinkJob]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+  - !type:BuyerJobCondition
+    whitelist: [Chaplain, Librarian]
+
+- type: listing
+  id: UplinkIntercontinentalChampionBelt
+  name: ent-ClothingBeltIntercontinentalChampion
+  description: pirate-uplink-wrestling
+  productEntity: ClothingBeltIntercontinentalChampion
+  cost:
+    Telecrystal: 40
+  reputation: 40
+  categories: [UplinkWeaponry]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+
+- type: listing
+  id: UplinkBlueprintExosuitFabricatorSyndieModuleBasic
+  name: ent-BlueprintExosuitFabricatorSyndieModuleBasic
+  description: pirate-uplink-robotics
+  productEntity: BlueprintExosuitFabricatorSyndieModuleBasic
+  cost:
+    Telecrystal: 30
+  reputation: 40
+  categories: [UplinkDisruption]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+  - !type:BuyerDepartmentCondition
+    whitelist: [Science]
+
+- type: listing
+  id: UplinkWehHewChair
+  name: ent-CrateWehHewChairBundle
+  description: pirate-uplink-chairs
+  productEntity: CrateWehHewChairBundle
+  cost:
+    Telecrystal: 20
+  reputation: 20
+  categories: [UplinkWeaponry]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+
+- type: listing
+  id: UplinkBulletcatcher
+  name: ent-BulletCatcher
+  description: pirate-uplink-catcher
+  icon: { sprite: _Pirate/AntagArsenal/bulletcatcher.rsi, state: bulletcatcher }
+  productEntity: BulletCatcherBox
+  cost:
+    Telecrystal: 35
+  reputation: 40
+  categories: [UplinkJob]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]
+  - !type:BuyerJobCondition
+    whitelist: [Clown]
+
+- type: listing
+  id: UplinkClothingShoesSkatesSyndicate
+  name: ent-ClothingShoesSkatesSyndicate
+  description: pirate-uplink-skates
+  productEntity: ClothingShoesSkatesSyndicate
+  cost:
+    Telecrystal: 15
+  reputation: 20
+  categories: [UplinkWearables]
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      components: [StoreContracts]

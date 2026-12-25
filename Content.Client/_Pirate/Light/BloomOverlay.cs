@@ -31,7 +31,7 @@ public sealed class BloomResources : IDisposable
         }
     }
 
-    public static void EnsureTarget(IClyde clyde, ref IRenderTexture? target, Vector2i size, string name)
+    public static void EnsureTarget(IClyde clyde, ref IRenderTexture? target, Vector2i size, string direction, int level)
     {
         if (target?.Texture.Size == size)
             return;
@@ -43,7 +43,7 @@ public sealed class BloomResources : IDisposable
         target = clyde.CreateRenderTarget(size,
             new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba16F),
             new TextureSampleParameters { Filter = true },
-            name: name);
+            name: $"pirate-bloom-{direction}-{level}");
     }
 }
 
@@ -146,9 +146,9 @@ public sealed class BloomOverlay : Overlay
         var res = _resources.GetForViewport(args.Viewport, static _ => new BloomResources());
         for (var i = 0; i < count; i++)
         {
-            BloomResources.EnsureTarget(_clyde, ref res.Down[i], _sizes[i], $"pirate-bloom-down-{i}");
+            BloomResources.EnsureTarget(_clyde, ref res.Down[i], _sizes[i], "down", i);
             if (i < count - 1)
-                BloomResources.EnsureTarget(_clyde, ref res.Up[i], _sizes[i], $"pirate-bloom-up-{i}");
+                BloomResources.EnsureTarget(_clyde, ref res.Up[i], _sizes[i], "up", i);
         }
 
         var handle = args.WorldHandle;

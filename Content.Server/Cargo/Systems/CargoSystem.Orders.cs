@@ -7,6 +7,7 @@ using System.Linq;
 using Content.Server.Cargo.Components;
 using Content.Server.Station.Components;
 using Content.Shared._Pirate.Cargo; // Pirate
+using Content.Server._Pirate.Cargo; // Pirate
 using Content.Shared._Pirate.Traitor; // Pirate
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.BUI;
@@ -87,8 +88,18 @@ namespace Content.Server.Cargo.Systems
             if (!GetAvailableProducts(ent).Contains(product.ID))
                 return;
 
+            // Pirate: a printed quote must still match the station's current unit price.
+            var price = GetCargoUnitPrice(stationUid.Value, product);
+            if (slip.QuotedPrice is { } quoted && quoted != price)
+            {
+                ConsolePopup(args.User, Loc.GetString("pirate-cargo-slip-price-changed", ("quoted", quoted), ("price", price)));
+                PlayDenySound(ent, ent.Comp);
+                args.Handled = true;
+                return;
+            }
+
             var orderId = GenerateOrderId(orderDatabase);
-            var data = new CargoOrderData(orderId, product.Product, product.Name, product.Cost, slip.OrderQuantity, slip.Requester, slip.Reason, slip.Account, product.Cooldown);
+            var data = new CargoOrderData(orderId, product.Product, product.Name, price, slip.OrderQuantity, slip.Requester, slip.Reason, slip.Account, product.Cooldown) { Market = product.Group }; // Pirate
 
             if (!TryAddOrder(stationUid.Value, ent.Comp.Account, data, orderDatabase))
             {
@@ -199,7 +210,8 @@ namespace Content.Server.Cargo.Systems
             }
 
             // Invalid order
-            if (!_protoMan.HasIndex<EntityPrototype>(order.ProductId))
+            if (!_protoMan.HasIndex<EntityPrototype>(order.ProductId)
+                || order.Market is { } market && !orderDatabase.Markets.Contains(market)) // Pirate: goal ended.
             {
                 ConsolePopup(args.Actor, Loc.GetString("cargo-console-invalid-product"));
                 PlayDenySound(uid, component);
@@ -228,10 +240,10 @@ namespace Content.Server.Cargo.Systems
             }
 
             var cost = order.Price * order.OrderQuantity;
-            var accountBalance = GetBalanceFromAccount((station.Value, bank), order.Account);
+            var accountBalance = GoobGetSpendableBalance((station.Value, bank), GoobGetPayingAccount(bank, order.Account)); // Goob
 
             // Not enough balance
-            if (cost > accountBalance)
+            if (cost > accountBalance && !order.GoobPrepaid) // Goob
             {
                 ConsolePopup(args.Actor, Loc.GetString("cargo-console-insufficient-funds", ("cost", cost)));
                 PlayDenySound(uid, component);
@@ -257,13 +269,26 @@ namespace Content.Server.Cargo.Systems
                 }
             }
 
-            var ev = new FulfillCargoOrderEvent((station.Value, stationData), order, (uid, component));
+            // Pirate: validate the operator's choice again before charging or dispatching.
+            var destination = GetEntity(args.Destination);
+            if (!CanDeliverTo(uid, station.Value, destination))
+            {
+                ConsolePopup(args.Actor, Loc.GetString("pirate-cargo-destination-lost"));
+                PlayDenySound(uid, component);
+                UpdateOrderState(uid, station);
+                return;
+            }
+
+            var ev = new FulfillCargoOrderEvent((station.Value, stationData), order, (uid, component))
+            {
+                Destination = destination,
+            };
             RaiseLocalEvent(ref ev);
             ev.FulfillmentEntity ??= station.Value;
 
             if (!ev.Handled)
             {
-                ev.FulfillmentEntity = TryFulfillOrder((station.Value, stationData), order.Account, order, orderDatabase);
+                ev.FulfillmentEntity = TryFulfillOrder((station.Value, stationData), order.Account, order, orderDatabase, destination); // Pirate
 
                 if (ev.FulfillmentEntity == null)
                 {
@@ -306,11 +331,13 @@ namespace Content.Server.Cargo.Systems
                 $"{ToPrettyString(player):user} approved order [orderId:{order.OrderId}, quantity:{order.OrderQuantity}, product:{order.ProductId}, requester:{order.Requester}, reason:{order.Reason}] on account {order.Account} with balance at {accountBalance}");
 
             orderDatabase.Orders[component.Account].Remove(order);
-            UpdateBankAccount((station.Value, bank), -cost, order.Account);
+            // Pirate: prepaid telepad orders settle on delivery, so an unlink refunds the buyer.
+            if (!order.GoobPrepaid || !HasComp<CargoTelepadComponent>(ev.FulfillmentEntity))
+                GoobChargeApprovedOrder((station.Value, bank), order, cost); // Goob
             UpdateOrders(station.Value);
         }
 
-        private EntityUid? TryFulfillOrder(Entity<StationDataComponent> stationData, ProtoId<CargoAccountPrototype> account, CargoOrderData order, StationCargoOrderDatabaseComponent orderDatabase)
+        private EntityUid? TryFulfillOrder(Entity<StationDataComponent> stationData, ProtoId<CargoAccountPrototype> account, CargoOrderData order, StationCargoOrderDatabaseComponent orderDatabase, EntityUid? selectedTrade = null) // Pirate
         {
             // No slots at the trade station
             _listEnts.Clear();
@@ -320,6 +347,9 @@ namespace Content.Server.Cargo.Systems
             // Try to fulfill from any station where possible, if the pad is not occupied.
             foreach (var trade in _listEnts)
             {
+                if (selectedTrade != null && trade != selectedTrade) // Pirate: no silent rerouting.
+                    continue;
+
                 var tradePads = GetCargoPallets(trade, BuySellType.Buy);
                 _random.Shuffle(tradePads);
 
@@ -330,7 +360,7 @@ namespace Content.Server.Cargo.Systems
                     {
                         var coordinates = new EntityCoordinates(trade, pad.Transform.LocalPosition);
 
-                        if (FulfillOrder(order, account, coordinates, orderDatabase.PrinterOutput))
+                        if (FulfillOrder(order, account, coordinates, orderDatabase.PrinterOutput, selectedTrade != null ? stationData.Owner : null, true)) // Pirate
                         {
                             tradeDestination = trade;
                             order.NumDispatched++;
@@ -363,7 +393,10 @@ namespace Content.Server.Cargo.Systems
             var station = _station.GetOwningStation(uid);
 
             if (component.Mode != CargoOrderConsoleMode.DirectOrder)
+            {
+                GoobTryCancelPrepaidOrder(station, args.Actor, args.OrderId); // Goob
                 return;
+            }
 
             if (!TryGetOrderDatabase(station, out var orderDatabase))
                 return;
@@ -371,7 +404,7 @@ namespace Content.Server.Cargo.Systems
             RemoveOrder(station.Value, component.Account, args.OrderId, orderDatabase);
         }
 
-        private void OnAddOrderMessageSlipPrinter(EntityUid uid, CargoOrderConsoleComponent component, CargoConsoleAddOrderMessage args, CargoProductPrototype product)
+        private void OnAddOrderMessageSlipPrinter(EntityUid uid, CargoOrderConsoleComponent component, CargoConsoleAddOrderMessage args, CargoProductPrototype product, int price) // Pirate
         {
             if (!_protoMan.Resolve(component.Account, out var account))
                 return;
@@ -389,9 +422,9 @@ namespace Content.Server.Cargo.Systems
             msg.AddMarkupPermissive(Loc.GetString("cargo-acquisition-slip-body",
                 ("product", product.Name),
                 ("description", product.Description),
-                ("unit", product.Cost),
+                ("unit", price),
                 ("amount", args.Amount),
-                ("cost", product.Cost * args.Amount),
+                ("cost", (long) price * args.Amount),
                 ("orderer", args.Requester),
                 ("reason", args.Reason)));
             _paperSystem.SetContent((label, paper), msg.ToMarkup());
@@ -401,6 +434,7 @@ namespace Content.Server.Cargo.Systems
             slip.Requester = args.Requester;
             slip.Reason = args.Reason;
             slip.OrderQuantity = args.Amount;
+            slip.QuotedPrice = price; // Pirate
             slip.Account = component.Account;
         }
 
@@ -429,15 +463,24 @@ namespace Content.Server.Cargo.Systems
             if (!GetAvailableProducts((uid, component)).Contains(args.CargoProductId))
                 return;
 
+            // Pirate: freeze the quoted price when the request enters the order queue.
+            var price = GetCargoUnitPrice(stationUid.Value, product);
             if (component.Mode == CargoOrderConsoleMode.PrintSlip)
             {
-                OnAddOrderMessageSlipPrinter(uid, component, args, product);
+                OnAddOrderMessageSlipPrinter(uid, component, args, product, price);
                 return;
             }
 
             var targetAccount = component.Mode == CargoOrderConsoleMode.SendToPrimary ? bank.PrimaryAccount : component.Account;
 
-            var data = GetOrderData(args, product, GenerateOrderId(orderDatabase), component.Account);
+            var data = GetOrderData(args, product, GenerateOrderId(orderDatabase), component.Account, price);
+
+            if ((long) data.Price * data.OrderQuantity > int.MaxValue // Pirate
+                || !GoobTryPrepayOrder(uid, player, stationUid.Value, data, args.GoobPrepay)) // Goob
+            {
+                PlayDenySound(uid, component);
+                return;
+            }
 
             if (!TryAddOrder(stationUid.Value, targetAccount, data, orderDatabase))
             {
@@ -479,8 +522,11 @@ namespace Content.Server.Cargo.Systems
                     GetNetEntity(station.Value),
                     RelevantOrders((station!.Value, orderDatabase), (consoleUid, console)),
                     _ransom.GetRansoms(), // Pirate
-                    GetAvailableProducts((consoleUid, console))
-                ));
+                    GetAvailableProducts((consoleUid, console)))
+                    {
+                        Surge = CompOrNull<StationCategorySurgeComponent>(station.Value)?.Surge, // Pirate
+                        Destinations = GetDestinations(consoleUid, station.Value), // Pirate
+                    });
             }
         }
 
@@ -516,10 +562,14 @@ namespace Content.Server.Cargo.Systems
             }
         }
 
-        private static CargoOrderData GetOrderData(CargoConsoleAddOrderMessage args, CargoProductPrototype cargoProduct, int id, ProtoId<CargoAccountPrototype> account)
+        // Pirate: all order entry points use the same station-specific catalogue.
+        private int GetCargoUnitPrice(EntityUid station, CargoProductPrototype product)
+            => CompOrNull<StationCategorySurgeComponent>(station)?.Surge?.UnitPrice(product) ?? product.Cost;
+
+        private static CargoOrderData GetOrderData(CargoConsoleAddOrderMessage args, CargoProductPrototype cargoProduct, int id, ProtoId<CargoAccountPrototype> account, int price)
         {
             // GoobStation - cooldown on Cargo Orders (specifically gamba)
-            return new CargoOrderData(id, cargoProduct.Product, cargoProduct.Name, cargoProduct.Cost, args.Amount, args.Requester, args.Reason, account, cargoProduct.Cooldown);
+            return new CargoOrderData(id, cargoProduct.Product, cargoProduct.Name, price, args.Amount, args.Requester, args.Reason, account, cargoProduct.Cooldown) { Market = cargoProduct.Group }; // Pirate
         }
 
         public int GetOutstandingOrderCount(Entity<StationCargoOrderDatabaseComponent> station, ProtoId<CargoAccountPrototype> account)
@@ -529,6 +579,8 @@ namespace Content.Server.Cargo.Systems
             if (!TryComp<StationBankAccountComponent>(station, out var bank))
                 return amount;
 
+            // Pirate: approved telepad orders leave the database before the last crate arrives.
+            amount += PendingTelepadOrders(station.Owner, account);
             foreach (var order in station.Comp.Orders[account])
             {
                 if (!order.Approved)
@@ -555,7 +607,7 @@ namespace Content.Server.Cargo.Systems
         /// Updates all of the cargo-related consoles for a particular station.
         /// This should be called whenever orders change.
         /// </summary>
-        private void UpdateOrders(EntityUid dbUid)
+        internal void UpdateOrders(EntityUid dbUid) // Pirate: refresh when station goal markets change.
         {
             // Order added so all consoles need updating.
             var orderQuery = AllEntityQuery<CargoOrderConsoleComponent>();
@@ -622,6 +674,7 @@ namespace Content.Server.Cargo.Systems
             var sequenceIdx = orderDB.Orders[account].FindIndex(order => order.OrderId == index);
             if (sequenceIdx != -1)
             {
+                GoobRefundOrder(dbUid, orderDB.Orders[account][sequenceIdx]); // Goob
                 orderDB.Orders[account].RemoveAt(sequenceIdx);
             }
             UpdateOrders(dbUid);
@@ -670,13 +723,20 @@ namespace Content.Server.Cargo.Systems
         /// <summary>
         /// Fulfills the specified cargo order and spawns paper attached to it.
         /// </summary>
-        private bool FulfillOrder(CargoOrderData order, ProtoId<CargoAccountPrototype> account, EntityCoordinates spawn, string? paperProto)
+        private bool FulfillOrder(CargoOrderData order, ProtoId<CargoAccountPrototype> account, EntityCoordinates spawn, string? paperProto, EntityUid? paidBy = null, bool courier = false) // Pirate
         {
             // Create the item itself
             var item = Spawn(order.ProductId, spawn);
 
             // Ensure the item doesn't start anchored
             _transformSystem.Unanchor(item, Transform(item));
+
+            // Pirate: only normal paid orders qualify, never gifts, vouchers or personal orders.
+            if (paidBy is { } station)
+            {
+                var delivery = new CargoDeliveryEvent(station, order, courier);
+                RaiseLocalEvent(item, ref delivery);
+            }
 
             // Create a sheet of paper to write the order details on
             var printed = Spawn(paperProto, spawn);

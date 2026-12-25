@@ -3,10 +3,19 @@ SPDX-License-Identifier: MIT
 -->
 
 <ui:FancyWindow xmlns="https://spacestation14.io" xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
-                SetSize="420 500" MinSize="420 200" Title="{Loc 'jukebox-menu-title'}"> <!-- Pirate: SetSize width 400<420, Add MinSize -->
+                SetSize="480 540" MinSize="430 380" Title="{Loc 'jukebox-menu-title'}">
     <BoxContainer Margin="4 0" Orientation="Vertical">
+        <!-- Pirate: search both the catalogue and the inserted records. -->
+        <BoxContainer>
+            <LineEdit Name="TrackSearch" HorizontalExpand="True" PlaceHolder="{Loc 'pirate-jukebox-search'}" />
+            <Button Name="QueueMode" ToggleMode="True" Text="{Loc 'pirate-jukebox-mode'}" ToolTip="{Loc 'pirate-jukebox-hint'}"/>
+        </BoxContainer>
         <ItemList Name="MusicList" SelectMode="Button" Margin="3 3 3 3"
         HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="8"/>
+        <Label Name="QueueTitle" />
+        <ScrollContainer Name="QueueScroll" HScrollEnabled="False" VerticalExpand="True" SizeFlagsStretchRatio="4">
+            <BoxContainer Name="QueueRows" Orientation="Vertical" HorizontalExpand="True" />
+        </ScrollContainer>
         <BoxContainer Orientation="Vertical">
             <!-- Pirate: keep the record action apart from the playback controls. -->
             <BoxContainer Orientation="Horizontal">

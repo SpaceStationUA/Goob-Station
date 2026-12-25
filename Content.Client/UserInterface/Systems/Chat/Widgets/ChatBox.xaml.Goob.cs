@@ -35,6 +35,12 @@ public partial class ChatBox
     private void ClearContents()
     {
         Contents.Clear();
+        // Pirate: reset both views after history deletion, replay seek or a channel change.
+        _messageLines.Clear();
+        _pendingJump = null;
+        _lastLine = null;
+        _lastLineRepeatCount = 0;
+        ResetSearch();
 
         foreach (var child in Contents.Children.ToArray())
         {

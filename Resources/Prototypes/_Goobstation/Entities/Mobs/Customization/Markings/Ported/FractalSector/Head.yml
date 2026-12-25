@@ -54,7 +54,7 @@
   id: BlinkingEyeBoth
   bodyPart: Eyes
   markingCategory: Head
-  speciesRestriction: [Arachnid, Chitinid, Diona, Dwarf, Felinid, Feroxi, Harpy, Human, Hydrakin, Moth, Oni, Reptilian, Resomi, Rodentia, Shadowkin, SlimePerson, Tajaran, Vox, Vulpkanin, Yowie]
+  speciesRestriction: [Arachnid, Chitinid, Diona, Dwarf, Felinid, Feroxi, Harpy, Human, Hydrakin, Moth, Oni, Reptilian, Resomi, Rodentia, SlimePerson, Tajaran, Vox, Vulpkanin, Yowie] # [ Shadowkin ] # Pirate
   coloring:
     default:
       type:
@@ -67,7 +67,7 @@
   id: BlinkingEyeLeft
   bodyPart: Eyes
   markingCategory: Head
-  speciesRestriction: [Arachnid, Chitinid, Diona, Dwarf, Felinid, Feroxi, Harpy, Human, Hydrakin, Moth, Oni, Reptilian, Resomi, Rodentia, Shadowkin, SlimePerson, Tajaran, Vox, Vulpkanin, Yowie]
+  speciesRestriction: [Arachnid, Chitinid, Diona, Dwarf, Felinid, Feroxi, Harpy, Human, Hydrakin, Moth, Oni, Reptilian, Resomi, Rodentia, SlimePerson, Tajaran, Vox, Vulpkanin, Yowie] # [ Shadowkin ] # Pirate
   coloring:
     default:
       type:
@@ -80,7 +80,7 @@
   id: BlinkingEyeRight
   bodyPart: Eyes
   markingCategory: Head
-  speciesRestriction: [Arachnid, Chitinid, Diona, Dwarf, Felinid, Feroxi, Harpy, Human, Hydrakin, Moth, Oni, Reptilian, Resomi, Rodentia, Shadowkin, SlimePerson, Tajaran, Vox, Vulpkanin, Yowie]
+  speciesRestriction: [Arachnid, Chitinid, Diona, Dwarf, Felinid, Feroxi, Harpy, Human, Hydrakin, Moth, Oni, Reptilian, Resomi, Rodentia, SlimePerson, Tajaran, Vox, Vulpkanin, Yowie] # [ Shadowkin ] # Pirate
   coloring:
     default:
       type:

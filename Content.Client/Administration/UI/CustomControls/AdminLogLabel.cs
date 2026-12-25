@@ -4,14 +4,14 @@ using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client.Administration.UI.CustomControls;
 
-public sealed class AdminLogLabel : RichTextLabel
+public sealed partial class AdminLogLabel : RichTextLabel
 {
-    public AdminLogLabel(ref SharedAdminLog log, HSeparator separator)
+    public AdminLogLabel(ref SharedAdminLog log, HSeparator separator, bool currentRound) // Pirate
     {
         Log = log;
         Separator = separator;
 
-        SetMessage($"{log.Date:HH:mm:ss}: {log.Message}");
+        FormatLog(currentRound); // Pirate
         OnVisibilityChanged += VisibilityChanged;
     }
 

@@ -105,7 +105,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
 
             args.Deferred = true;
         }
-        else if (!MakeAntag((rule, select), args.Player, def, ignoreSpawner: true))
+        else if (!MakeAntag((rule, select), args.Player, def, ignoreSpawner: true, spawner: ent.Owner)) // Pirate: track spawner consumption
             return;
 
         args.TookRole = true;
@@ -441,7 +441,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
     /// Makes a given player into the specified antagonist.
     /// </summary>
     // Pirate start - SecretTP tweak
-    public bool MakeAntag(Entity<AntagSelectionComponent> ent, ICommonSession? session, AntagSelectionDefinition def, bool ignoreSpawner = false)
+    public bool MakeAntag(Entity<AntagSelectionComponent> ent, ICommonSession? session, AntagSelectionDefinition def, bool ignoreSpawner = false, EntityUid? spawner = null) // Pirate: spawner parameter
     {
         if (session is not null && IsSecretTpActive())
         {
@@ -514,7 +514,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         // Therefore any component subscribing to this has to make sure both subscriptions return the same value
         // or the ghost role raffle location preview will be wrong.
 
-        var getPosEv = new AntagSelectLocationEvent(session, ent, player);
+        var getPosEv = new AntagSelectLocationEvent(session, ent, player) { SpawnerPrototype = def.SpawnerPrototype }; // Pirate
         RaiseLocalEvent(ent, ref getPosEv, true);
         if (getPosEv.Handled)
         {
@@ -542,6 +542,8 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
 
             spawnerComp.Rule = ent;
             spawnerComp.Definition = def;
+            var spawnerEv = new AfterAntagSpawnerCreatedEvent(player, ent, def); // Pirate: track delayed spawners
+            RaiseLocalEvent(ent, ref spawnerEv, true); // Pirate
             return true; // Pirate - SecretTP tweak
         }
 
@@ -580,7 +582,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         foreach (var special in def.Special)
             special.AfterEquip(ent);
 
-        var afterEv = new AfterAntagEntitySelectedEvent(session, player, ent, def);
+        var afterEv = new AfterAntagEntitySelectedEvent(session, player, ent, def, spawner); // Pirate: pass spawner
         RaiseLocalEvent(ent, ref afterEv, true);
         return true; // Pirate - SecretTP tweak
     }
@@ -753,6 +755,7 @@ public record struct AntagSelectLocationEvent(ICommonSession? Session, Entity<An
     // the entity of the antagonist
     public EntityUid Entity = Entity;
 
+    public EntProtoId? SpawnerPrototype; // Pirate: let duelist spawners and their players share a seat.
     public List<MapCoordinates> Coordinates = new();
 }
 
@@ -761,4 +764,12 @@ public record struct AntagSelectLocationEvent(ICommonSession? Session, Entity<An
 /// Used for applying additional more complex setup logic.
 /// </summary>
 [ByRefEvent]
-public readonly record struct AfterAntagEntitySelectedEvent(ICommonSession? Session, EntityUid EntityUid, Entity<AntagSelectionComponent> GameRule, AntagSelectionDefinition Def);
+public readonly record struct AfterAntagEntitySelectedEvent(ICommonSession? Session, EntityUid EntityUid, Entity<AntagSelectionComponent> GameRule, AntagSelectionDefinition Def, EntityUid? Spawner = null); // Pirate: spawner parameter
+
+// Pirate start
+/// <summary>
+/// Event raised on a game rule entity after creating a ghost role antag spawner.
+/// </summary>
+[ByRefEvent]
+public readonly record struct AfterAntagSpawnerCreatedEvent(EntityUid Spawner, Entity<AntagSelectionComponent> GameRule, AntagSelectionDefinition Def);
+// Pirate end

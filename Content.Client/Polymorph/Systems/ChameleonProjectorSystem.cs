@@ -35,7 +35,10 @@ public sealed class ChameleonProjectorSystem : SharedChameleonProjectorSystem
     {
         // Pirate: serialization does not copy the sprite's initialized layers or render tree state.
         if (GetSrcComp<SpriteComponent>(ent.Comp, out var source))
+        {
             _sprite.CopySprite((source.Owner, source), (ent.Owner, EnsureComp<SpriteComponent>(ent)));
+            _sprite.ClearPostShaders(ent.Owner); // Goob
+        }
 
         CopyComp<GenericVisualizerComponent>(ent);
         CopyComp<SolutionContainerVisualsComponent>(ent);

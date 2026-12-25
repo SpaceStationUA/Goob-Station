@@ -30,7 +30,7 @@ spy-uplink-new = Встановити шпигунський аплінк
 pda-bound-user-interface-show-spy-uplink-title = Шпигунський аплінк
 pda-bound-user-interface-show-spy-uplink-description = Переглянути замовлення та забрати нагороди.
 spy-uplink-ammo-name = Боєприпаси
-spy-uplink-ammo-desc = Одна коробка боєприпасів на вибір.
+spy-uplink-ammo-desc = Виберіть один варіант зі списку боєприпасів.
 
 spy-role-claimed-bounties = Виконано замовлень — [color=red]{ $amount }[/color].
 spy-role-greeting =
@@ -48,11 +48,14 @@ spy-role-no-uplink-short =
     У вас немає аплінка. Візьміть будь-який КПК і встановіть шпигунський аплінк через контекстне меню.
 spy-bounty-default-name = Викрадіть предмет «{ $item }»
 spy-bounty-default-desc = Підійде будь-який предмет типу «{ $item }».
+spy-bounty-security-belt-desc = Підійде звичайний пояс СБ, розвантажувальний жилет СБ або пояс корпоративного дзюдо. Вміст можна залишити.
+spy-bounty-security-gloves-desc = Підійдуть обидва варіанти рукавиць для затримань. Шукай їх у кейсі ближнього бою інструктора СБ або в автоматі SecTech після застосування емага.
 spy-bounty-specific-desc = Знайдіть на станції «{ $item }». Нові копії не підійдуть.
 spy-bounty-organ-name = { CAPITALIZE($organ) } — { $uid }
 spy-bounty-organ-desc = Скануйте ціль «{ $uid }» ({ $job }). Замовлення на орган або кінцівку «{ $organ }».
 
 ent-MindRoleSpy = Роль шпигуна
+    .desc = { ent-BaseMindRole.desc }
 ent-SpyRandomObjective = Імпровізуйте
     .desc = Спробуйте виконати це завдання під прикриттям.
 ent-SpySurviveObjective = Виживіть

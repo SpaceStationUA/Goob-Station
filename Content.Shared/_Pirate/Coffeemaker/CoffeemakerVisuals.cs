@@ -3,7 +3,7 @@ using Robust.Shared.Serialization;
 namespace Content.Shared._Pirate.Coffeemaker;
 
 [Serializable, NetSerializable]
-public enum CoffeemakerVisuals : byte
+public enum PirateCoffeemakerVisuals : byte
 {
     PotState,
     HasCartridge,

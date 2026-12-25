@@ -1,0 +1,17 @@
+<!-- Pirate: OmuStation #1916, AGPL-3.0-or-later -->
+<components:AdminObjectiveGroup
+    xmlns="https://spacestation14.io"
+    xmlns:graphics="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
+    xmlns:components="clr-namespace:Content.Client._Pirate.Administration.UI.Objectives">
+    <BoxContainer VerticalExpand="false" HorizontalExpand="true">
+        <BoxContainer Orientation="Vertical" HorizontalExpand="true">
+            <RichTextLabel Name="Title" StyleClasses="LabelHeading" Margin="4 2" />
+            <PanelContainer VerticalExpand="false">
+                <PanelContainer.PanelOverride>
+                    <graphics:StyleBoxFlat  BackgroundColor="#25252a" BorderColor="#545456" BorderThickness="2" />
+                </PanelContainer.PanelOverride>
+                <BoxContainer Name="Objectives" Orientation="Vertical" VerticalExpand="false" SeparationOverride="4" />
+            </PanelContainer>
+        </BoxContainer>
+    </BoxContainer>
+</components:AdminObjectiveGroup>

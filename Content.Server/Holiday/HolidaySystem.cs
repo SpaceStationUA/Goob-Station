@@ -4,6 +4,7 @@ using System.Linq;
 using Content.Server.Chat.Managers;
 using Content.Server.GameTicking;
 using Content.Shared.CCVar;
+using Content.Shared.EntityTable.Conditions; // Pirate
 using Content.Shared.Holiday;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
@@ -27,6 +28,7 @@ namespace Content.Server.Holiday
         {
             Subs.CVar(_configManager, CCVars.HolidaysEnabled, OnHolidaysEnableChange);
             SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
+            SubscribeLocalEvent<HolidayTableCheckEvent>(ev => ev.Active = ev.Holidays.Any(IsCurrentlyHoliday)); // Pirate
             SubscribeLocalEvent<HolidayVisualsComponent, ComponentInit>(OnVisualsInit);
         }
 

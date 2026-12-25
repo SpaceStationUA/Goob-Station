@@ -1,6 +1,4 @@
-bank-program-ui-title = IdrisBank
 bank-program-ui-back = Back
-bank-program-name = IdrisBank
 bank-program-ui-no-account = [color=red]No account linked.[/color]
 bank-program-ui-link-account = Link account
 bank-program-ui-account-number = Account number

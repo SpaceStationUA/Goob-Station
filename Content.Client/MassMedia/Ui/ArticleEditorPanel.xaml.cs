@@ -67,31 +67,27 @@ public sealed partial class ArticleEditorPanel : Control
         ButtonPublish.OnPressed += OnPublish;
         ButtonSaveDraft.OnPressed += OnDraftSaved;
 
-        TitleField.OnTextChanged += args => OnTextChanged(args.Text.Length, args.Control, SharedNewsSystem.MaxTitleLength);
-        ContentField.OnTextChanged += args => OnTextChanged(Rope.CalcTotalLength(args.TextRope), args.Control, SharedNewsSystem.MaxContentLength);
+        TitleField.OnTextChanged += _ => OnTextChanged();
+        ContentField.OnTextChanged += _ => OnTextChanged();
     }
 
-    private void OnTextChanged(long length, Control control, long maxLength)
+    private void OnTextChanged()
     {
-        if (length > maxLength)
-        {
-            control.ModulateSelfOverride = Color.Red;
-            control.ToolTip = Loc.GetString("news-writer-text-length-exceeded");
-
-            ButtonPublish.Disabled = true;
-            ButtonPreview.Disabled = true;
-        }
-        else
-        {
-            control.ModulateSelfOverride = null;
-            control.ToolTip = string.Empty;
-
-            ButtonPublish.Disabled = false;
-            ButtonPreview.Disabled = false;
-        }
-
+        ValidateDraft();
         // save draft regardless; they can edit down the length later
         ArticleDraftUpdated?.Invoke(TitleField.Text, Rope.Collapse(ContentField.TextRope));
+    }
+
+    // Pirate: loading a draft does not fire either text-change event.
+    private void ValidateDraft()
+    {
+        var titleTooLong = TitleField.Text.Length > SharedNewsSystem.MaxTitleLength;
+        var contentTooLong = ContentField.TextLength > SharedNewsSystem.MaxContentLength;
+        TitleField.ModulateSelfOverride = titleTooLong ? Color.Red : null;
+        ContentField.ModulateSelfOverride = contentTooLong ? Color.Red : null;
+        TitleField.ToolTip = titleTooLong ? Loc.GetString("news-writer-text-length-exceeded") : string.Empty;
+        ContentField.ToolTip = contentTooLong ? Loc.GetString("news-writer-text-length-exceeded") : string.Empty;
+        ButtonPublish.Disabled = ButtonPreview.Disabled = titleTooLong || contentTooLong;
     }
 
     private void OnPreview(BaseButton.ButtonEventArgs eventArgs)
@@ -107,14 +103,18 @@ public sealed partial class ArticleEditorPanel : Control
 
     private void OnCancel(BaseButton.ButtonEventArgs eventArgs)
     {
-        Reset();
+        ArticleDraftUpdated?.Invoke(string.Empty, string.Empty);
         Visible = false;
     }
 
     private void OnPublish(BaseButton.ButtonEventArgs eventArgs)
     {
         PublishButtonPressed?.Invoke();
-        Reset();
+    }
+
+    // Pirate: only leave the editor after publication succeeds.
+    public void Published()
+    {
         Visible = false;
     }
 
@@ -124,15 +124,18 @@ public sealed partial class ArticleEditorPanel : Control
         Visible = false;
     }
 
-    private void Reset()
+    // Pirate: always start in edit mode, even if the last draft was saved from preview.
+    public void OpenDraft(string title, string content)
     {
         _preview = false;
         TextEditPanel.Visible = true;
         PreviewPanel.Visible = false;
         PreviewLabel.SetMarkup("");
-        TitleField.Text = "";
-        ContentField.TextRope = Rope.Leaf.Empty;
-        ArticleDraftUpdated?.Invoke(string.Empty, string.Empty);
+        TitleField.Text = title;
+        ContentField.TextRope = new Rope.Leaf(content);
+        ContentField.CursorPosition = default;
+        ValidateDraft();
+        Visible = true;
     }
 
     protected override void Dispose(bool disposing)

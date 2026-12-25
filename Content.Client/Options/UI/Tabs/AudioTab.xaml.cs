@@ -74,6 +74,13 @@ public sealed partial class AudioTab : Control
             PirateVars.StationRadioReceiverVolume,
             SliderVolumeStationRadio); // Pirate: station radio receiver volume
 
+        Control.AddOptionPercentSlider(PirateVars.StationRadioInstrumentVolume, SliderVolumeLiveInstrument); // Pirate
+
+        Control.AddOptionPercentSlider(
+            GoobCVars.EventMusicVolume,
+            SliderVolumeEventMusic,
+            scale: 1f); // Goob
+
         Control.AddOptionPercentSlider(
             CCVars.InterfaceVolume,
             SliderVolumeInterface,
