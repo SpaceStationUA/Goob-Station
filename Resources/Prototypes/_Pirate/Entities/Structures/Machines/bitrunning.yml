@@ -189,6 +189,69 @@
     cost: 750
   - id: PirateBitrunnerPkcMods
     cost: 750
+  - id: PirateBitrunnerPkaPremium
+    cost: 1600
+  - id: PirateBitrunnerPkcPremium
+    cost: 1600
+  - id: PirateBitrunnerProgramCantrip
+    cost: 350
+  - id: PirateBitrunnerTrinket
+    cost: 350
+  - id: PirateBitrunnerRelax
+    cost: 250
+  - id: PirateBitrunnerSports
+    cost: 750
+  - id: PirateBitrunnerDungeon
+    cost: 1250
+  - id: PirateBitrunnerProfileDisk
+    cost: 500
+  - id: PirateBitrunnerDodgeChip
+    cost: 1500
+  # Nova's flair and experimental products, using the local food and machine catalogues.
+  - id: FoodSnackBoritos
+    cost: 50
+  - id: FoodBoxDonkpocket
+    cost: 150
+  - id: FoodDonkpocketWarm
+    cost: 100
+  - id: FoodBoxPizzaFilled
+    cost: 150
+  - id: DrinkSpaceMountainWindCan
+    cost: 50
+  - id: DrinkPwrGameCan
+    cost: 50
+  - id: DrinkEnergyDrinkCan
+    cost: 150
+  - id: DrinkFourteenLokoCan
+    cost: 150
+  - id: DrinkSpaceUpCan
+    cost: 50
+  - id: DrinkCanPack
+    cost: 150
+  - id: Joint
+    cost: 100
+  - id: PillCanisterSpaceDrugsMantis
+    cost: 200
+  - id: MedkitBruteFilled
+    cost: 500
+  - id: MedkitBurnFilled
+    cost: 500
+  - id: ClothingEyesGlassesSunglasses
+    cost: 1000
+  - id: ClothingOuterCoatTrench
+    cost: 1000
+  - id: ClothingShoesBootsJack
+    cost: 1000
+  - id: MicroManipulatorStockPart
+    cost: 150
+  - id: PenFuture
+    cost: 150
+  - id: JukeboxCircuitBoard
+    cost: 750
+  - id: SprayPainter
+    cost: 750
+  - id: PirateBitrunnerFlashdark
+    cost: 750
 
 - type: entity
   parent: BaseMachinePowered

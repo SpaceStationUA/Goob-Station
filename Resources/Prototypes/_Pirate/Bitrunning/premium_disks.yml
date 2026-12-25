@@ -1,0 +1,248 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerPkaPremium
+  name: "bitrunning gear: premium accelerator mods"
+  components:
+  - type: Sprite
+    state: datadisk7
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerRepeater
+    - PirateBitrunnerLifesteal
+    - PirateBitrunnerResonator
+    - PirateBitrunnerBounty
+    - PKAUpgradePressure
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerPkcPremium
+  name: "bitrunning gear: premium crusher trophies"
+  components:
+  - type: Sprite
+    state: datadisk6
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerIceWing
+    - PirateBitrunnerBlasterTubes
+    - PirateBitrunnerMinerEye
+    - PirateBitrunnerTailSpike
+    - PirateBitrunnerDemonClaws
+    - PirateBitrunnerVortexTalisman
+    - PirateBitrunnerDemonCube
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerRepeater
+  name: rapid repeater
+  description: Hitting a living target shortens the recharge to a quarter of the usual delay. Missing costs three seconds.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#71ED32"
+    - state: overlay-2
+      color: "#145838"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerRepeater
+    uniqueGroup: bitrunner-repeater
+  - type: PirateBitrunningPremium
+    effect: Repeater
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerLifesteal
+  name: lifesteal crystal
+  description: Hitting a living target restores some health to the shooter.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#E53C59"
+    - state: overlay-2
+      color: "#98283C"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerLifesteal
+    uniqueGroup: bitrunner-lifesteal
+  - type: GunUpgradeVampirism
+    damageOnHit:
+      types:
+        Blunt: -1
+        Slash: -0.75
+        Piercing: -0.75
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerResonator
+  name: resonator blast
+  description: A second shot at the same target detonates the first shot's resonance field.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#9766E9"
+    - state: overlay-2
+      color: "#363B9B"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerResonator
+    uniqueGroup: bitrunner-resonance
+  - type: PirateBitrunningPremium
+    effect: Resonator
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerBounty
+  name: death syphon
+  description: Each kill or assist permanently increases damage against that type of creature, up to 25 bonus damage.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#F4BF40"
+    - state: overlay-2
+      color: "#9C4C19"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerBounty
+    uniqueGroup: bitrunner-bounty
+  - type: PirateBitrunningPremium
+    effect: Bounty
+
+# Crusher attachments use the local main, blade and handle slots.
+- type: entity
+  parent: CrusherUpgradeHandleRange
+  id: PirateBitrunnerIceWing
+  name: icewing watcher wing
+  description: Detonating a mark makes you step back one tile.
+  components:
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerIceWing
+  - type: PirateBitrunningPremium
+    effect: IceWing
+
+# Unlike the station's mining marker this works on a simulated grid, which has no Biome.
+- type: entity
+  parent: CrusherUpgradeMainMarker
+  id: PirateBitrunnerBlasterTubes
+  name: colossus blaster tubes
+  description: Fire destabilizer shots between crusher swings.
+  components:
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerBlasterTubes
+  - type: GunUpgradeComponents
+    components:
+    - type: AmmoCounter
+    - type: Gun
+      soundGunshot: /Audio/Weapons/plasma_cutter.ogg
+      fireRate: 2
+      useKey: false
+    - type: RechargeBasicEntityAmmo
+      rechargeCooldown: 0.5
+      rechargeSound:
+        path: /Audio/Weapons/Guns/MagIn/kinetic_reload.ogg
+    - type: BasicEntityAmmoProvider
+      proto: BulletCharge
+      capacity: 1
+      count: 1
+
+- type: entity
+  parent: BaseCrusherUpgradeHandle
+  id: PirateBitrunnerMinerEye
+  name: eye of a blood-drunk hunter
+  description: Detonating a mark grants one second of stun immunity and 90% damage reduction.
+  components:
+  - type: Sprite
+    state: handle-lightweight
+    color: "#DD5544"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerMinerEye
+  - type: PirateBitrunningPremium
+    effect: MinerEye
+
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerTailSpike
+  name: ash drake tail spike
+  description: Detonating a mark damages nearby enemies and knocks them back.
+  components:
+  - type: Sprite
+    state: lava-shard
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerTailSpike
+  - type: PirateBitrunningPremium
+    effect: TailSpike
+
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerDemonClaws
+  name: demon claws
+  description: Your hits drain health. Detonating a mark increases the effect fivefold.
+  components:
+  - type: Sprite
+    state: black-shard
+    color: "#FF6454"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerDemonClaws
+  - type: PirateBitrunningPremium
+    effect: DemonClaws
+
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerVortexTalisman
+  name: vortex talisman
+  description: Detonating a mark sends a hierophant chaser after the target.
+  components:
+  - type: Sprite
+    state: black-shard
+    color: "#D496FF"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerVortexTalisman
+  - type: PirateBitrunningPremium
+    effect: VortexTalisman
+
+- type: entity
+  parent: BaseCrusherUpgradeHandle
+  id: PirateBitrunnerDemonCube
+  name: demonic ice cube
+  description: Detonating a mark summons two ice spirits once every thirty seconds.
+  components:
+  - type: Sprite
+    state: handle-weights
+    color: "#72DFFF"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerDemonCube
+  - type: PirateBitrunningPremium
+    effect: DemonCube
+
+- type: entity
+  parent: MobWhiteWolf
+  id: PirateBitrunnerIceSpirit
+  name: ice spirit
+  components:
+  - type: NpcFactionMember
+    factions: [ NanoTrasen ]
+  - type: Sprite
+    color: "#86EEFFCC"
+  - type: TimedDespawn
+    lifetime: 10
+
+- type: entity
+  parent: LavalandHierophantChaser
+  id: PirateBitrunnerVortexChaser
+  components:
+  - type: TileChaser
+    spawn: PirateBitrunnerVortexSquare
+    maxSteps: 8
+
+- type: entity
+  parent: LavalandHierophantSquare
+  id: PirateBitrunnerVortexSquare
+  components:
+  - type: DamageSquare
+    damageWhitelist:
+      components:
+      - MobState
