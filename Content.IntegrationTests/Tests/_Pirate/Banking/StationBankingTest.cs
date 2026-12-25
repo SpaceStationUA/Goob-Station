@@ -91,7 +91,9 @@ public sealed class StationBankingTest
             Assert.That(sender.Card, Is.EqualTo(original));
             Assert.That(walletComponent.AccountId, Is.EqualTo(sender.Number));
 
-            var owner = server.System<SharedMindSystem>().CreateMind(null).Owner;
+            var minds = server.System<SharedMindSystem>();
+            var owner = minds.CreateMind(null).Owner;
+            minds.TransferTo(owner, em.SpawnAttachedTo("MobHuman", map.GridCoords));
             sender.Mind = em.GetNetEntity(owner);
             server.System<JobSystem>().MindAddJob(owner, "Geneticist");
             var replacement = em.SpawnAttachedTo("PassengerIDCard", map.GridCoords);
