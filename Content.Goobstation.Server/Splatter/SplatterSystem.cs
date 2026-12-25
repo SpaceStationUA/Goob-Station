@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Goobstation.Common.Footprints;
 using Content.Goobstation.Server.Stains;
 using Content.Goobstation.Shared.Splatter;
+using Content.Server._Pirate.Cleanup; // Pirate
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
@@ -23,6 +24,7 @@ public sealed partial class SplatterSystem : SharedSplatterSystem
     [Dependency] private SharedSolutionContainerSystem _solution = default!;
     [Dependency] private SharedPuddleSystem _puddle = default!;
     [Dependency] private StainSystem _stains = default!;
+    [Dependency] private RoundLitterSystem _litter = default!; // Pirate
 
     private static readonly EntProtoId SplatterPrototype = "Splatter";
 
@@ -157,6 +159,7 @@ public sealed partial class SplatterSystem : SharedSplatterSystem
                 return;
             }
 
+            _litter.TrackResidue(uid); // Pirate: only dynamically created splatters expire.
             splatter = (uid, spawned);
         }
 
@@ -218,6 +221,9 @@ public sealed partial class SplatterSystem : SharedSplatterSystem
         if (solution.Volume <= FixedPoint2.Zero
             || !_solution.TryGetSolution(ent.Owner, ent.Comp.Solution, out var solutionEnt, out var current))
             return;
+
+        if (current.AvailableVolume > FixedPoint2.Zero) // Pirate: only fresh deposits extend the timer.
+            _litter.RefreshResidue(ent.Owner);
 
         if (solution.Volume <= current.AvailableVolume)
         {

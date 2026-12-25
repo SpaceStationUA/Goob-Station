@@ -161189,7 +161189,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 42.5,13.5
     - type: Shower
-      toggleShower: True
+      enabled: True
     - type: Fixtures
       fixtures: {}
   - uid: 18739
@@ -161199,7 +161199,7 @@ entities:
       rot: 3.141592653589793 rad
       pos: 38.5,9.5
     - type: Shower
-      toggleShower: True
+      enabled: True
     - type: Fixtures
       fixtures: {}
   - uid: 42527

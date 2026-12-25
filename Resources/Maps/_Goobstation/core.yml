@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/24/2026 23:38:34
-  entityCount: 23110
+  entityCount: 23111
 maps:
 - 1
 grids:
@@ -100179,6 +100179,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -11.5,31.5
+- proto: GlobalMaterialSilo # Pirate: supply the station's material dispensers from cargo.
+  entities:
+  - uid: 23111
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.5,17.5
 - proto: GlowstickBlue
   entities:
   - uid: 14194

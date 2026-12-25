@@ -230,7 +230,7 @@ public sealed partial class FootprintSystem : EntitySystem
 
     private void OnMapInit(Entity<PuddleComponent> entity, ref MapInitEvent e)
     {
-        if (HasComp<FootprintComponent>(entity))
+        if (entity.Comp.SolutionName != PuddleSolution) // Pirate: footprints and splatters are not pools.
             return;
 
         var transform = Transform(entity);
@@ -289,6 +289,9 @@ public sealed partial class FootprintSystem : EntitySystem
         while (anchoredEnumerator.MoveNext(out var ent))
             if (entityQuery.TryComp(ent, out var comp))
             {
+                if (comp is PuddleComponent puddle && puddle.SolutionName != PuddleSolution) // Pirate: a pool can share a tile with splatters.
+                    continue;
+
                 entity = (ent.Value, comp);
                 return true;
             }

@@ -6,6 +6,7 @@ using Content.Goobstation.Shared.Security.Tickets;
 using Content.Server.Administration.Logs;
 using Content.Server.CriminalRecords.Systems;
 using Content.Server.Popups;
+using Content.Server.Power.EntitySystems; // Pirate
 using Content.Server.Radio.EntitySystems;
 using Content.Server.Station.Systems;
 using Content.Server.StationRecords.Systems;
@@ -43,6 +44,7 @@ public sealed partial class TicketSystem : EntitySystem
     [Dependency] private PaperSystem _paper = default!;
     [Dependency] private PayrollSystem _payroll = default!;
     [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private PowerReceiverSystem _power = default!; // Pirate
     [Dependency] private RadioSystem _radio = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -162,6 +164,19 @@ public sealed partial class TicketSystem : EntitySystem
         _ui.SetUiState(ent.Owner, TicketPrinterUiKey.Key, new TicketPrinterBuiState(targets, crimes));
     }
 
+    // Pirate: not all maps start with a ticket console. Avoid issuing an unpayable fine.
+    private bool HasPaymentConsole(EntityUid station)
+    {
+        var query = EntityQueryEnumerator<TicketConsoleComponent>();
+        while (query.MoveNext(out var console, out _))
+        {
+            if (_station.GetOwningStation(console) == station && _power.IsPowered(console))
+                return true;
+        }
+
+        return false;
+    }
+
     private void OnIssue(Entity<TicketPrinterComponent> ent, ref TicketPrinterIssueMessage args)
     {
         var actor = args.Actor;
@@ -176,6 +191,12 @@ public sealed partial class TicketSystem : EntitySystem
         {
             _popup.PopupEntity(Loc.GetString("ticket-printer-out-of-range"), ent, actor);
             UpdatePrinterUi(ent, actor);
+            return;
+        }
+
+        if (!HasPaymentConsole(station)) // Pirate
+        {
+            _popup.PopupEntity(Loc.GetString("pirate-ticket-printer-no-console"), ent, actor);
             return;
         }
 
