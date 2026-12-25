@@ -302,7 +302,7 @@ public sealed partial class PayrollConsoleWindow : FancyWindow
         DetailsBox.Visible = true;
 
         DetailNameLabel.SetMarkup(Loc.GetString("payroll-console-detail-name", ("name", FormattedMessage.EscapeText(entry.Name))));
-        DetailJobLabel.Text = entry.JobTitle;
+        DetailJobLabel.SetMessage(entry.JobTitle); // Pirate: wrap job titles as plain text.
         DetailAccountLabel.Text = Loc.GetString("bank-account-number", ("number", entry.AccountNumber));
         DetailStatusLabel.SetMarkup(Loc.GetString(entry.Payable ? "payroll-console-status-payable" : "payroll-console-status-unpaid"));
         DetailPayLabel.Text = Loc.GetString("payroll-console-employee-pay", ("projected", entry.ProjectedPay), ("last", entry.LastPaycheck));

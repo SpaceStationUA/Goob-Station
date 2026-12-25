@@ -42,8 +42,7 @@ public sealed partial class PayrollDepartmentSection : BoxContainer
         NameLabel.Text = name;
         NameLabel.FontColorOverride = color;
         Stripe.PanelOverride = new StyleBoxFlat { BackgroundColor = color };
-        WageEdit.Visible = hasWage;
-        SetButton.Visible = hasWage;
+        WageControls.Visible = hasWage; // Pirate: hide the wage caption with the editor.
         SetCollapsed(collapsed);
     }
 
