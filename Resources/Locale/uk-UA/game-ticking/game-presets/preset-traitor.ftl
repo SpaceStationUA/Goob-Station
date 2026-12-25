@@ -6,14 +6,14 @@ objective-issuer-syndicate = [color=crimson]Синдикат[/color]
 traitor-title = Зрадник
 traitor-description = Серед нас є зрадники...
 traitor-not-enough-ready-players = Недостатньо гравців, готових до гри! {$readyPlayersCount} з {$minimumPlayers} гравців мають бути готові.
-traitor-no-one-ready = Ніхто не готовий! Неможливо стартувати режим Зрадника.
+traitor-no-one-ready = Ніхто не готовий! Неможливо запустити режим «Зрадник».
 
 ## TraitorDeathMatch
 traitor-death-match-title = М'ясорубка зрадників
 traitor-death-match-description = Усі — зрадники. Усі хочуть смерті один одного.
 traitor-death-match-station-is-too-unsafe-announcement = На станції надто небезпечно, щоб продовжувати. У вас є лише хвилина.
-traitor-death-match-end-round-description-first-line = Після цього, усі КПК відновилися...
-traitor-death-match-end-round-description-entry = {$originalName} має {$tcBalance} TC на балансі у своєму КПК
+traitor-death-match-end-round-description-first-line = КПК, знайдені після завершення...
+traitor-death-match-end-round-description-entry = КПК {$originalName} з балансом {$tcBalance} TC
 
 ## TraitorRole
 
@@ -32,11 +32,11 @@ traitor-role-uplink-code-short = Ваш код аплінку — {$code}. Вс�
 objective-issuer-unknown = Невідомо
 
 # Показано в кінці раунду Зрадника
-traitor-role-uplink-implant = Ваш імплантат аплінк активовано, перейдіть до нього з гарячої панелі. Аплінк захищено, якщо ніхто не вилучить його з вашого тіла
+traitor-role-uplink-implant = Ваш імплант-аплінк активовано, доступ до нього є на панелі дій. Аплінк захищено, якщо ніхто не вилучить його з вашого тіла.
 traitor-role-uplink-implant-short = Ваш аплінк було імплантовано. Доступ до нього є в меню дій.
-traitor-role-moreinfo = Знайдіть більше інформації про вашу роль у меню персонажа.
+traitor-role-moreinfo = Докладнішу інформацію про свою роль знайдете в меню персонажа.
 traitor-role-nouplink = На жаль, у вас немає доступу до чорного ринку.
-traitor-role-allegiances = Ваші прихильності:
+traitor-role-allegiances = Ваша лояльність:
 traitor-role-notes = Нотатки від вашого роботодавця:
 traitor-role-uplink-pen-code = Прокрутіть ручку до комбінації [color = lightgray]{$code}[/color], щоб розблокувати ваш аплінк.
     Градуси позначають кути обертання. Аплінк автоматично блокується при закритті.

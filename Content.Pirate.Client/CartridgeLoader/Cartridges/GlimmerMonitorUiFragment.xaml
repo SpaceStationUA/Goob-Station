@@ -7,7 +7,8 @@
         <Button Name="IntervalButton1" Access="Public" Text="{Loc 'pirate-glimmer-monitor-one-minute'}" StyleClasses="OpenRight"/>
         <Button Name="IntervalButton5" Access="Public" Text="{Loc 'pirate-glimmer-monitor-five-minutes'}" StyleClasses="OpenBoth"/>
         <Button Name="IntervalButton10" Access="Public" Text="{Loc 'pirate-glimmer-monitor-ten-minutes'}" StyleClasses="OpenLeft"/>
-        <Button Name="SyncButton" Access="Public" Text="{Loc 'glimmer-monitor-sync'}" Margin="200 0 0 0" />
+        <Control HorizontalExpand="True"/>
+        <Button Name="SyncButton" Access="Public" Text="{Loc 'glimmer-monitor-sync'}" />
     </BoxContainer>
     <BoxContainer Name="MonitorBox" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
     </BoxContainer>

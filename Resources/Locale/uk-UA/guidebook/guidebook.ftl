@@ -1,9 +1,9 @@
 guidebook-window-title = Довідник
 guidebook-placeholder-text = Виберіть запис.
-guidebook-placeholder-text-2 = Якщо ви новачок, виберіть самий верхній запис, щоб почати
+guidebook-placeholder-text-2 = Якщо ви новачок, відкрийте «Новачок? Починайте тут!»
 guidebook-filter-placeholder-text = Фільтрувати предмети
-guidebook-monkey-unspin = Відкрутити Мавпу
-guidebook-monkey-disco = Диско Мавпа
+guidebook-monkey-unspin = Зупинити мавпу
+guidebook-monkey-disco = Диско-мавпа
 guidebook-parser-error = Помилка парсера
 guidebook-error-message = Повідомлення про помилку
 guidebook-toc-header = Зміст

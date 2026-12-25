@@ -2,7 +2,7 @@
 background-tab-section-filled = { $filled } / { $total } заповнено
 background-tab-physical = Фізичний опис
 background-tab-personality = Опис особистості
-background-tab-exploitable = Інформація, яку можна використати проти персонажа
+background-tab-exploitable = Відомості для тиску
 background-tab-blood-taste = Смак крові
 background-tab-secrets = Таємниці
 background-tab-personal-notes = Особисті нотатки

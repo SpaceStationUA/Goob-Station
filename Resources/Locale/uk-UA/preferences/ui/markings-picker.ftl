@@ -1,6 +1,6 @@
 markings-used = Використане маркування
 markings-unused = Невикористане маркування
-markings-add = Додати позначку
+markings-add = Додати маркування
 markings-remove = Видалити маркування
 markings-rank-up = Вгору
 markings-rank-down = Вниз

@@ -7,6 +7,6 @@ cmd-rmobjective-mind-not-found = Не вдалося знайти розум.
 cmd-rmobjective-success = Ціль успішно видалено!
 cmd-rmobjective-failed = Не вдалося видалити ціль. Можливо, індекс поза межами? Перевірте lsobjectives!
 cmd-rmobjective-invalid-index = Не вдалося розпізнати індекс { $index } як ціле число.
-cmd-rmobjective-invalid-objective-info = НЕВІРНА
+cmd-rmobjective-invalid-objective-info = НЕДІЙСНА
 cmd-rmobjective-player-completion = <Гравець>
 cmd-rmobjective-index-completion = <Індекс>

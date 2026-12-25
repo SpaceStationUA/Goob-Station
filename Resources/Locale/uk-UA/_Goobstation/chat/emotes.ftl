@@ -9,7 +9,7 @@
 # Names
 chat-emote-name-fart = Пук
 chat-emote-name-fart-inhale = Вдихнути гази
-chat-emote-name-fart-super = Супер Пук
+chat-emote-name-fart-super = Суперпук
 chat-emote-name-flap = Махати
 chat-emote-name-trill = Трель
 chat-emote-name-warble = Щебетати
@@ -17,7 +17,7 @@ chat-emote-name-wurble = Бульк
 chat-emote-name-mars = Марс
 chat-emote-msg-fart = пукає.
 chat-emote-msg-fart-inhale = вдихає гази.
-chat-emote-msg-fart-super = супер пукає.
+chat-emote-msg-fart-super = суперпукає.
 chat-emote-msg-flap = махає {POSS-ADJ($entity)} крилами.
 chat-emote-msg-trill = видає трель!
 chat-emote-msg-warble = щебече!
@@ -26,8 +26,8 @@ chat-emote-msg-mars = маркає.
 
 
 # Різне
-emote-fart-not-loaded = У вас не заряджений супер пук!
-emote-fart-already-loaded = У вас вже заряджений пук!
+emote-fart-not-loaded = У вас не заряджено суперпук!
+emote-fart-already-loaded = У вас уже заряджено пук!
 emote-fart-ass-off = Нічим пукати!
 emote-fart-out-of-farts = У вас закінчилися пуки!
 emote-fart-super-fart = Ви (буквально) відриваєте собі дупу!
@@ -49,7 +49,7 @@ chat-emote-name-yap = Дзявкати
 chat-emote-name-gurgle = Булькати
 chat-emote-name-liss = Ящірче шипіння
 chat-emote-name-lurr = Ящірче муркотіння
-chat-emote-name-snicker = Хихотіти
+chat-emote-name-snicker = Хихикати
 chat-emote-name-multichirp = Цвірінькнути хором
 chat-emote-name-synth-laugh = Синтетичний сміх
 chat-emote-name-hum = Наспівувати
@@ -69,7 +69,7 @@ chat-emote-msg-yap = дзявкає!
 chat-emote-msg-gurgle = булькає.
 chat-emote-msg-liss = шипить по-ящірчому.
 chat-emote-msg-lurr = муркоче по-ящірчому.
-chat-emote-msg-snicker = хихотить.
+chat-emote-msg-snicker = хихикає.
 chat-emote-msg-multichirp = цвірінькає хором!
 chat-emote-msg-hum = наспівує.
 chat-emote-msg-sniff = шморгає носом.

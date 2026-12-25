@@ -2,7 +2,7 @@ game-ticker-restart-round = Перезапуск...
 game-ticker-start-round = Раунд почнеться зараз...
 game-ticker-start-round-cannot-start-game-mode-fallback = Неможливо почати режим {$failedGameMode}! Повернення до {$fallbackMode}...
 game-ticker-start-round-cannot-start-game-mode-restart = Неможливо почати режим {$failedGameMode}! Перезапуск...
-game-ticker-start-round-invalid-map = Вибрана мапа {$map} не підходить для ігрового режиму {$mode}. Режим може не працювати належним чином...
+game-ticker-start-round-invalid-map = Обрана мапа {$map} не підходить для ігрового режиму {$mode}. Режим може не працювати належним чином...
 game-ticker-unknown-role = Невідомий
 game-ticker-delay-start = Початок раунду відкладено на {$seconds} секунд.
 game-ticker-pause-start = Початок раунду призупинено.
@@ -39,11 +39,11 @@ latejoin-arrivals-direction = Трансфер до вашої станції п
 latejoin-arrivals-direction-time = Шатл, який доправить вас на станцію, прибуде через {$time}.
 preset-not-enough-ready-players = Не вдається запустити {$presetName}. Потрібно {$minimumPlayers} гравців, але у нас є {$readyPlayersCount}.
 preset-no-one-ready = Не вдається запустити {$presetName}. Жоден гравець не готовий.
-game-ticker-welcome-to-the-station = Ласкаво просимо до команди станції, приємного перебування!
+game-ticker-welcome-to-the-station = Ласкаво просимо до екіпажу станції! Приємної зміни!
 
 # Відображається в чаті адміністраторам, коли гравець приєднується
 latejoin-arrivals-dumped-from-shuttle = Таємнича сила заважає вам вилетіти з шатлом прибуття.
-latejoin-arrivals-teleport-to-spawn = Таємнича сила телепортує вас з шатла прибуття. Вдалої зміни!
+latejoin-arrivals-teleport-to-spawn = Таємнича сила телепортує вас із шатла прибуття. Вдалої зміни!
 latejoin-arrival-announcement-special = {$job} {$character} на борту!
 game-run-level-PreRoundLobby = Лобі перед раундом
 game-run-level-InRound = У раунді
