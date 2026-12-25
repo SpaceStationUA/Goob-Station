@@ -709,14 +709,10 @@
 
 - type: entity
   id: SantaClausSpawnChristmasDay # for higher chance during christmas day
-  parent: BaseGameRule
+  parent: SantaClausSpawn # Pirate: inherit the spawn rule and chaos score.
   components:
   - type: StationEvent
     weight: 25
-    earliestStart: 3
-    minimumPlayers: 10
-    maxOccurrences: 1
-    eventType: Neutral
 
 #Contractor
 - type: entity
