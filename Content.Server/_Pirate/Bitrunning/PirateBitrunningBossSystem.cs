@@ -81,7 +81,15 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
             return;
         }
 
-        // The spawn shelter also blocks attacks in the other direction.
+        // Explosions carry no attacker. The boss needs at least one target it could retaliate against.
+        if (args.OriginFlag == DamageableSystem.DamageOriginFlag.Explosion)
+        {
+            ent.Comp.Shelter ??= FindShelter(ent.Comp.Grid);
+            if (FindTarget(ent.Owner, ent.Comp, Transform(ent).LocalPosition) == null)
+                args.Cancelled = true;
+            return;
+        }
+
         if (args.Origin is not { } attacker || !HasComp<PirateBitrunningCombatantComponent>(attacker))
             return;
 
@@ -120,7 +128,7 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
 
             boss.NextThink = now + IdleInterval;
             boss.Shelter ??= FindShelter(boss.Grid);
-            var target = FindTarget(uid, boss, transform.LocalPosition);
+            var target = FindTarget(uid, boss, transform.LocalPosition, _avatars);
             if (target == null && boss.Pending.Count == 0)
             {
                 boss.ComboLeft = 0;
@@ -190,9 +198,10 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
                MathF.Abs(pad.Y - point.Y - 0.5f) < 3f;
     }
 
-    private EntityUid? FindTarget(EntityUid uid, PirateBitrunningBossComponent boss, Vector2 origin)
+    private EntityUid? FindTarget(EntityUid uid, PirateBitrunningBossComponent boss, Vector2 origin,
+        List<EntityUid>? targets = null)
     {
-        _avatars.Clear();
+        targets?.Clear();
         EntityUid? closest = null;
         var best = float.PositiveInfinity;
         var query = EntityQueryEnumerator<PirateBitrunningCombatantComponent, TransformComponent>();
@@ -206,7 +215,11 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
             if (distance > CombatRange * CombatRange || !_interaction.InRangeUnobstructed(uid, avatar, CombatRange, overlapCheck: false))
                 continue;
 
-            _avatars.Add(avatar);
+            // Damage callbacks can run while ResolveStrikes is iterating the current targets.
+            if (targets == null)
+                return avatar;
+
+            targets.Add(avatar);
             if (distance < best)
             {
                 best = distance;

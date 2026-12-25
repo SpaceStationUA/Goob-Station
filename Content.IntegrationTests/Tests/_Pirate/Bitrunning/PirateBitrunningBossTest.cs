@@ -45,6 +45,11 @@ public sealed class PirateBitrunningBossTest
                 Assert.That(thresholds.GetThresholdForState(boss, MobState.Dead).Float(), Is.EqualTo(health), domain);
                 if (domain == "colossus")
                 {
+                    var blast = new BeforeDamageChangedEvent(new DamageSpecifier { DamageDict = { ["Heat"] = 10 } },
+                        OriginFlag: DamageableSystem.DamageOriginFlag.Explosion);
+                    em.EventBus.RaiseLocalEvent(boss, ref blast);
+                    Assert.That(blast.Cancelled, Is.True, "There is no exposed target in the arena.");
+
                     bool Blocked(int distance)
                     {
                         for (var x = 1; x <= distance; x++)

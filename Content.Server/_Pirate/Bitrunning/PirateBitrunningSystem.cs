@@ -521,7 +521,6 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             return;
 
         // /tg/ links actual injuries to the runner, excluding stamina and oxygen loss.
-        _injured.Add(session.Mind);
         var injury = DamageSpecifier.GetPositive(args.DamageDelta);
         injury.DamageDict.Remove("Asphyxiation");
         injury.DamageDict.Remove("Bloodloss");
@@ -529,6 +528,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (injury.Empty)
             return;
 
+        _injured.Add(session.Mind);
         // A lethal hit severs the link before the injury reaches the pilot.
         if (_threshold.TryGetDeadThreshold(body, out var threshold) &&
             TryComp<DamageableComponent>(body, out var damage) &&
