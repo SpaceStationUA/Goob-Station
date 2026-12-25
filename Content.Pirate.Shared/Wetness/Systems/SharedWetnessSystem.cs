@@ -157,7 +157,7 @@ public abstract class SharedWetnessSystem : EntitySystem
         if (args.Method != ReactionMethod.Touch || args.Reagent.ID != WaterReagent)
             return;
 
-        ApplyWater(ent.Owner, args.ReagentQuantity.Quantity, [ent.Owner]);
+        ApplyWater(ent.Owner, args.ReagentQuantity.Quantity, new List<EntityUid>(1) { ent.Owner });
     }
 
     private void OnMobReaction(Entity<InventoryComponent> ent, ref ReactionEntityEvent args)
