@@ -27,6 +27,7 @@ namespace Content.Server._Pirate.Bitrunning;
 /// </summary>
 public sealed partial class PirateBitrunningBossSystem : EntitySystem
 {
+    [Dependency] private readonly PirateQuantumConsoleSystem _consoles = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
     [Dependency] private readonly DamageableSystem _damage = default!;
@@ -296,7 +297,8 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
         for (var i = 0; i < warnings.Length; i++)
             warnings[i] = boss.Pending[i].Warning;
 
-        RaiseNetworkEvent(new PirateBitrunningBossAttackEvent(GetNetEntity(boss.Grid), warnings),
-            Filter.BroadcastGrid(boss.Grid));
+        var recipients = Filter.BroadcastGrid(boss.Grid);
+        _consoles.AddCameraViewers(boss.Grid, recipients);
+        RaiseNetworkEvent(new PirateBitrunningBossAttackEvent(GetNetEntity(boss.Grid), warnings), recipients);
     }
 }

@@ -284,7 +284,10 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
             UpdateAllConsoles();
         }
         else
+        {
+            ent.Comp.NextBroadcast = _timing.CurTime + TimeSpan.FromSeconds(1);
             UpdateConsole(ent);
+        }
     }
 
     private void OnRefresh(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleRefreshMessage args)

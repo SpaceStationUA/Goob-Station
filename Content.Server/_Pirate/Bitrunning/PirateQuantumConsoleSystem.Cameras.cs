@@ -149,6 +149,15 @@ public sealed partial class PirateQuantumConsoleSystem
         return true;
     }
 
+    internal void AddCameraViewers(EntityUid grid, Filter recipients)
+    {
+        foreach (var view in _watching.Values)
+        {
+            if (!TerminatingOrDeleted(view.Avatar) && Transform(view.Avatar).GridUid == grid)
+                recipients.AddPlayer(view.Player);
+        }
+    }
+
     private void UpdateCameras()
     {
         if (_watching.Count == 0)

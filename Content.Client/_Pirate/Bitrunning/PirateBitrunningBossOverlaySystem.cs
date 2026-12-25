@@ -111,12 +111,15 @@ public sealed class PirateBitrunningBossOverlaySystem : EntitySystem
                 var progress = (float) ((now - warning.Start) / (warning.Impact - warning.Start));
                 var fill = color.WithAlpha(hit ? 0.75f : 0.18f + 0.32f * progress);
                 var size = new Vector2(hit ? 1 : 0.16f + 0.8f * progress);
+                // Clyde flushes its current batch when switching between filled quads and lines.
+                var offset = new Vector2(0.5f);
+                var background = new Vector2(0.96f);
                 foreach (var tile in warning.Tiles)
-                {
-                    var center = (Vector2) tile + new Vector2(0.5f);
-                    handle.DrawRect(Box2.CenteredAround(center, new Vector2(0.96f)), fill);
-                    handle.DrawRect(Box2.CenteredAround(center, size), hit ? Color.White : color, false);
-                }
+                    handle.DrawRect(Box2.CenteredAround((Vector2) tile + offset, background), fill);
+
+                var outline = hit ? Color.White : color;
+                foreach (var tile in warning.Tiles)
+                    handle.DrawRect(Box2.CenteredAround((Vector2) tile + offset, size), outline, false);
             }
 
             handle.SetTransform(Matrix3x2.Identity);

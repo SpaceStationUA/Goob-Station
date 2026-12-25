@@ -579,6 +579,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
 
         _activeEye = null;
         _camera = camera;
+        CameraView.CEZLevelViewEntity = null;
         CameraView.Eye = null;
         CameraView.Visible = false;
         ConnectingCamera.Visible = true;
@@ -601,6 +602,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
 
         _entities.System<EyeLerpingSystem>().AddEye(uid.Value, eye);
         _activeEye = uid;
+        CameraView.CEZLevelViewEntity = uid;
         CameraView.Eye = eye.Eye;
         CameraView.Visible = true;
         ConnectingCamera.Visible = false;
