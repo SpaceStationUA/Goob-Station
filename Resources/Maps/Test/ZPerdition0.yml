@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/27/2026 22:28:48
-  entityCount: 7247
+  entityCount: 7266
 maps:
 - 3
 grids:
@@ -5302,6 +5302,14 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 20.5,-12.5
+- proto: Atm
+  entities:
+  - uid: 7252
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 30.5,-9.5
 - proto: AtmosDeviceFanTiny
   entities:
   - uid: 2488
@@ -5486,8 +5494,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -22.5,39.5
-    - type: OreSiloClient
-      siloNetwork: perdition
     - type: TechnologyDatabase
       supportedDisciplines:
       - Industrial
@@ -14583,6 +14589,16 @@ entities:
     - type: Transform
       parent: 2
       pos: -36.5,17.5
+  - uid: 7267
+    components:
+    - type: Transform
+      parent: 2
+      pos: 25.5,-16.5
+  - uid: 7268
+    components:
+    - type: Transform
+      parent: 2
+      pos: 25.5,-17.5
 - proto: CannabisSeeds
   entities:
   - uid: 3888
@@ -17427,6 +17443,14 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: -2.5,11.5
+- proto: ComputerCargoOrdersMedical
+  entities:
+  - uid: 7254
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 5.5,14.5
 - proto: ComputerCargoOrdersScience
   entities:
   - uid: 4180
@@ -17435,6 +17459,14 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -9.5,10.5
+- proto: ComputerCargoOrdersService
+  entities:
+  - uid: 7255
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 24.5,-8.5
 - proto: ComputerCloningConsole
   entities:
   - uid: 2782
@@ -17522,6 +17554,13 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -0.5,16.5
+- proto: CookingSoupPot
+  entities:
+  - uid: 7263
+    components:
+    - type: Transform
+      parent: 2
+      pos: 28.5,-14.37
 - proto: CosmicChair
   entities:
   - uid: 6321
@@ -18046,6 +18085,13 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: -2.5,22.5
+- proto: CuttingBoard
+  entities:
+  - uid: 7264
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.5,-17.46
 - proto: CybersunFlippo
   entities:
   - uid: 4939
@@ -18191,7 +18237,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 27.995762,-17.464195
+      pos: 27.19,-17.2
 - proto: DonkpocketBoxSpawner
   entities:
   - uid: 1070
@@ -28665,6 +28711,13 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -21.5,32.5
+- proto: GlobalMaterialSilo
+  entities:
+  - uid: 955
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,-3.5
 - proto: Grille
   entities:
   - uid: 222
@@ -29538,25 +29591,74 @@ entities:
     - type: Transform
       parent: 2
       pos: -2.6633077,21.543983
+- proto: KitchenCoffeemaker
+  entities:
+  - uid: 7262
+    components:
+    - type: Transform
+      parent: 2
+      pos: 24.5,-17.5
+- proto: KitchenDeepFryer
+  entities:
+  - uid: 7257
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.5,-14.5
+- proto: KitchenDryingRack
+  entities:
+  - uid: 7260
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,-10.5
+- proto: KitchenFoodProcessor
+  entities:
+  - uid: 7261
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,-11.5
+- proto: KitchenGriddle
+  entities:
+  - uid: 7259
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,-14.5
+- proto: KitchenKnife
+  entities:
+  - uid: 7265
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.81,-17.5
 - proto: KitchenMicrowave
   entities:
   - uid: 524
     components:
     - type: Transform
       parent: 2
-      pos: 27.5,-14.5
+      pos: 27.5,-10.5
   - uid: 1417
     components:
     - type: Transform
       parent: 2
       pos: 14.5,7.5
+- proto: KitchenOven
+  entities:
+  - uid: 7256
+    components:
+    - type: Transform
+      parent: 2
+      pos: 26.5,-14.5
 - proto: KitchenReagentGrinder
   entities:
   - uid: 528
     components:
     - type: Transform
       parent: 2
-      pos: 27.5,-15.5
+      pos: 25.5,-16.5
   - uid: 1460
     components:
     - type: Transform
@@ -29574,6 +29676,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 28.5,-10.5
+- proto: KitchenStove
+  entities:
+  - uid: 7258
+    components:
+    - type: Transform
+      parent: 2
+      pos: 28.5,-14.5
 - proto: KnifePlastic
   entities:
   - uid: 1418
@@ -29592,7 +29701,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 27.51775,-10.377359
+      pos: 27.79,-10.23
 - proto: LampGold
   entities:
   - uid: 1389
@@ -30305,15 +30414,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -4.5,7.5
-- proto: MachineMaterialSilo
-  entities:
-  - uid: 955
-    components:
-    - type: Transform
-      parent: 2
-      pos: -23.5,-3.5
-    - type: OreSilo
-      siloNetwork: perdition
 - proto: MachinePowerTransmissionLaserCrate
   entities:
   - uid: 6063
@@ -30864,6 +30964,18 @@ entities:
     - type: Transform
       parent: 2
       pos: 19.544891,31.510471
+- proto: MaterialDispenser
+  entities:
+  - uid: 7248
+    components:
+    - type: Transform
+      parent: 2
+      pos: -7.5,-9.5
+  - uid: 7250
+    components:
+    - type: Transform
+      parent: 2
+      pos: 19.5,-9.5
 - proto: MaterialDurathread
   entities:
   - uid: 6786
@@ -31408,8 +31520,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -25.5,-14.5
-    - type: OreSiloClient
-      siloNetwork: perdition
     - type: TechnologyDatabase
       supportedDisciplines:
       - Industrial
@@ -31641,6 +31751,13 @@ entities:
     - type: Paper
       content: "УВАГА МІНИ! ☠\r\nDANGER MINES! ☠\r\nACHTUNG MINEN! ☠\r\nДобро пожаловать! "
     - type: PointLight
+- proto: PaymentTerminal
+  entities:
+  - uid: 7253
+    components:
+    - type: Transform
+      parent: 2
+      pos: 21.5,-17.5
 - proto: Pen
   entities:
   - uid: 1472
@@ -35838,7 +35955,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 24.5,-17.5
+      pos: 22.78,-17.73
 - proto: RandomFoodBreakfast
   entities:
   - uid: 486
@@ -35852,7 +35969,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 27.5,-17.5
+      pos: 28.72,-17.79
 - proto: RandomInsulsSpawner
   entities:
   - uid: 2825
@@ -36523,6 +36640,11 @@ entities:
       parent: 1459
     - type: Physics
       canCollide: False
+  - uid: 7266
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.36,-17.79
 - proto: RPD
   entities:
   - uid: 6797
@@ -36598,8 +36720,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 21.5,-8.5
-    - type: OreSiloClient
-      siloNetwork: perdition
     - type: TechnologyDatabase
       supportedDisciplines:
       - Industrial
@@ -36766,13 +36886,6 @@ entities:
 - proto: Shower
   entities:
   - uid: 235
-    components:
-    - type: Transform
-      parent: 2
-      pos: -1.5,-2.5
-    - type: Fixtures
-      fixtures: {}
-  - uid: 241
     components:
     - type: Transform
       parent: 2
@@ -38530,16 +38643,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 27.5,-10.5
-  - uid: 515
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-15.5
   - uid: 526
     components:
     - type: Transform
       parent: 2
-      pos: 27.5,-14.5
+      pos: 30.5,-11.5
   - uid: 1161
     components:
     - type: Transform
@@ -39404,6 +39512,20 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.658686,37.68693
+- proto: TrashRecycler
+  entities:
+  - uid: 7249
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -6.5,-9.5
+  - uid: 7251
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 18.5,-9.5
 - proto: TurnstileGenpopEnter
   entities:
   - uid: 6294
@@ -39490,14 +39612,14 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 26.5,-14.5
+      pos: 26.5,-12.5
 - proto: VendingMachineChefvend
   entities:
   - uid: 523
     components:
     - type: Transform
       parent: 2
-      pos: 28.5,-14.5
+      pos: 27.5,-12.5
 - proto: VendingMachineDinnerware
   entities:
   - uid: 286
@@ -39505,7 +39627,7 @@ entities:
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
-      pos: 30.5,-14.5
+      pos: 28.5,-12.5
 - proto: VendingMachineGeneDrobe
   entities:
   - uid: 7238
@@ -47054,4 +47176,5 @@ entities:
     - type: Transform
       parent: 2
       pos: -0.45861292,29.394901
+
 ...

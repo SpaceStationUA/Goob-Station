@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/31/2026 10:51:07
-  entityCount: 8581
+  entityCount: 8600
 maps:
 - 1
 grids:
@@ -9290,6 +9290,19 @@ entities:
       parent: 7895
       rot: 1.5707963267948966 rad
       pos: 6.5,5.5
+- proto: Atm
+  entities:
+  - uid: 8854
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -11.5,-13.5
+  - uid: 8855
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,6.5
 - proto: AtmosDeviceFanDirectional
   entities:
   - uid: 292
@@ -9333,6 +9346,13 @@ entities:
       parent: 7744
       rot: 1.5707963267948966 rad
       pos: 1.5,1.5
+- proto: Autoclave
+  entities:
+  - uid: 8846
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,7.5
 - proto: Autolathe
   entities:
   - uid: 301
@@ -9340,8 +9360,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.5,-5.5
-    - type: OreSiloClient
-      siloNetwork: perdition
     - type: TechnologyDatabase
       supportedDisciplines:
       - Industrial
@@ -19929,8 +19947,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -19.5,-8.5
-    - type: OreSiloClient
-      siloNetwork: perdition
 - proto: Carpet
   entities:
   - uid: 8156
@@ -21357,8 +21373,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -7.5,10.5
-    - type: OreSiloClient
-      siloNetwork: perdition
 - proto: CitationPaymentConsole
   entities:
   - uid: 5854
@@ -22269,6 +22283,14 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -8.5,8.5
+- proto: ComputerCargoOrdersSecurity
+  entities:
+  - uid: 8856
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 20.5,6.5
 - proto: ComputerComms
   entities:
   - uid: 2450
@@ -22320,7 +22342,8 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -15.5,-11.5
+      rot: 1.5707963267948966 rad
+      pos: -6.5,-4.5
 - proto: ComputerId
   entities:
   - uid: 2458
@@ -22461,6 +22484,14 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 21.5,-14.5
+- proto: ComputerTicketConsole
+  entities:
+  - uid: 8840
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 5.5,2.5
 - proto: CosmicChair
   entities:
   - uid: 2477
@@ -26037,8 +26068,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -16.5,6.5
-    - type: OreSiloClient
-      siloNetwork: perdition
 - proto: ExosuitFabricator
   entities:
   - uid: 3048
@@ -26046,8 +26075,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -6.5,10.5
-    - type: OreSiloClient
-      siloNetwork: perdition
 - proto: ExtinguisherCabinetFilled
   entities:
   - uid: 3049
@@ -26456,7 +26483,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -6.5,-4.5
+      pos: -15.5,-11.5
     - type: Storage
       storedItems:
         458:
@@ -40533,6 +40560,49 @@ entities:
     - type: Transform
       parent: 2
       pos: -31.485107,11.468748
+- proto: GuestPassTerminal
+  entities:
+  - uid: 8847
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 1.5,-1.5
+  - uid: 8848
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -25.5,4.5
+  - uid: 8849
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 2.5,12.5
+  - uid: 8850
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -2.5,-5.5
+  - uid: 8851
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 28.5,10.5
+  - uid: 8852
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -14.5,-14.5
+  - uid: 8853
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,11.5
 - proto: GunSafeDisabler
   entities:
   - uid: 5033
@@ -41364,6 +41434,20 @@ entities:
     - type: Transform
       parent: 2
       pos: -10.5,39.5
+- proto: KitchenCharcoalGrill
+  entities:
+  - uid: 8857
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.5,39.5
+- proto: KitchenIceCreamVat
+  entities:
+  - uid: 8858
+    components:
+    - type: Transform
+      parent: 2
+      pos: -11.5,39.5
 - proto: KitchenMicrowave
   entities:
   - uid: 5144
@@ -42436,6 +42520,23 @@ entities:
       parent: 5116
     - type: Physics
       canCollide: False
+- proto: MaterialDispenser
+  entities:
+  - uid: 8841
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,2.5
+  - uid: 8842
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,2.5
+  - uid: 8843
+    components:
+    - type: Transform
+      parent: 2
+      pos: 12.5,-9.5
 - proto: MaterialDurathread
   entities:
   - uid: 462
@@ -42487,8 +42588,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 10.5,12.5
-    - type: OreSiloClient
-      siloNetwork: perdition
     - type: TechnologyDatabase
       supportedDisciplines:
       - Industrial
@@ -42513,14 +42612,14 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 6.5672145,7.591762
+      pos: 6.84,7.84
 - proto: MedkitBurnFilled
   entities:
   - uid: 5262
     components:
     - type: Transform
       parent: 2
-      pos: 6.403152,7.8026996
+      pos: 6.16,7.84
 - proto: MedkitFilled
   entities:
   - uid: 4038
@@ -47680,7 +47779,8 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 1.5,-1.5
+      rot: -1.5707963267948966 rad
+      pos: 3.5,0.5
   - uid: 5951
     components:
     - type: Transform
@@ -48303,8 +48403,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -8.5,10.5
-    - type: OreSiloClient
-      siloNetwork: perdition
     - type: TechnologyDatabase
       supportedDisciplines:
       - Industrial
@@ -48367,8 +48465,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 23.5,4.5
-    - type: OreSiloClient
-      siloNetwork: perdition
     - type: TechnologyDatabase
       supportedDisciplines:
       - Industrial
@@ -48389,8 +48485,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 33.5,-6.5
-    - type: OreSiloClient
-      siloNetwork: perdition
     - type: TechnologyDatabase
       supportedDisciplines:
       - Industrial
@@ -52504,6 +52598,20 @@ entities:
     - type: Transform
       parent: 2
       pos: -14.722741,45.594437
+- proto: TrashRecycler
+  entities:
+  - uid: 8844
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 11.5,-9.5
+  - uid: 8845
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -2.5,3.5
 - proto: TromboneInstrument
   entities:
   - uid: 14
@@ -60028,4 +60136,5 @@ entities:
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
+
 ...
