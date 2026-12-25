@@ -9,7 +9,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 [textlink="Натисніть тут, щоб переглянути повний список напоїв." link="Drinks"]
 
 <Box>
-Матеріали для цих напоїв можна знайти в різних місцях:
+Інгредієнти для цих напоїв можна знайти в різних місцях:
 </Box>
 <Box>
 <GuideEntityEmbed Entity="BoozeDispenser"/>
@@ -18,7 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 </Box>
 
 <Box>
-Не забудьте про контейнери для подачі!
+Не забудьте про посуд для подавання напоїв!
 </Box>
 <Box>
 <GuideEntityEmbed Entity="DrinkGlass" Caption="Склянка"/>

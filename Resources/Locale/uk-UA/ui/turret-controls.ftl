@@ -1,5 +1,5 @@
 # Headings
-turret-controls-window-title = Система Управління Автономним Захистом
+turret-controls-window-title = Система керування автономним захистом
 turret-controls-window-turret-status-label = Підключені пристрої [{$count}]
 turret-controls-window-armament-controls-label = Налаштування озброєння
 turret-controls-window-targeting-controls-label = Авторизований персонал
@@ -22,7 +22,7 @@ turret-controls-window-lethal = Смертельний
 turret-controls-window-ignore = Ігнорувати
 turret-controls-window-target = Ціль
 turret-controls-window-access-group-label = {$prefix} {$label}
-turret-controls-window-all-checkbox = Всі
+turret-controls-window-all-checkbox = Усі
 
 # Опис
 turret-controls-window-footer = Перед входом без допуску переконайтеся, що захист вимкнено.
