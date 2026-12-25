@@ -1,1 +1,1 @@
-ent-SpawnerRandomTendrilLavaland = генератор вусиків
+ent-SpawnerRandomTendrilLavaland = спавнер щупалець

@@ -1,15 +1,15 @@
 ui-vote-type-restart = Перезапуск раунду
 ui-vote-type-gamemode = Вибір режиму
-ui-vote-type-map = Інша мапа
+ui-vote-type-map = Наступна мапа
 
 # Window title of the vote create menu
 ui-vote-create-title = Голосування
 
 # Submit button in the vote create button
-ui-vote-create-button = Голосування
+ui-vote-create-button = Почати голосування
 
 # Timeout text if a standard vote type is currently on timeout
-ui-vote-type-timeout = Це голосування вже нещодавно відбулось. Зачекайте: ({$remaining})
+ui-vote-type-timeout = Таке голосування вже нещодавно відбулося. Зачекайте: ({$remaining})
 
 # Unavailable text if a vote type has been disabled manually.
 ui-vote-type-not-available = Цей тип голосування вимкнено.
@@ -31,7 +31,7 @@ ui-vote-votekick-type-spamming = Спам
 ui-vote-follow-button = Стежити за користувачем
 
 # Текст тайм-ауту, якщо стандартний тип голосування наразі на тайм-ауті.
-ui-vote-trusted-users-notice = Ця опція голосування доступна лише гравцям, які мають достатньо ігрового часу або знаходяться у білому списку.
+ui-vote-trusted-users-notice = Ця опція голосування доступна лише гравцям, які мають достатньо ігрового часу або перебувають у білому списку.
   Крім того, ви повинні бути привидом протягом { $timeReq } секунд.
 
 # Попередження про те, щоб не зловживати певною опцією голосування.

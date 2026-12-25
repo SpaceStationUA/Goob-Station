@@ -1,6 +1,6 @@
-store-currency-inserted = {CAPITALIZE(THE($used))} був впихнутий в {THE($target)}.
-store-currency-war-boost-given = { CAPITALIZE($target) } почав тремтіти
-store-currency-inserted-implant = {CAPITALIZE(THE($used))} був впихнутий в ваш імплант.
+store-currency-inserted = {CAPITALIZE(THE($used))} вставлено в {THE($target)}.
+store-currency-war-boost-given = { CAPITALIZE($target) } починає гудіти.
+store-currency-inserted-implant = {CAPITALIZE(THE($used))} вставлено у ваш імплант.
 store-currency-free = Безкоштовно
 store-currency-display-debugdollar = {$amount ->
     [one] Налагоджувальний долар

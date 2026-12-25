@@ -1,1 +1,1 @@
-ent-SpawnPointShaftMiner = шахтар
+ent-SpawnPointShaftMiner = точка появи шахтаря

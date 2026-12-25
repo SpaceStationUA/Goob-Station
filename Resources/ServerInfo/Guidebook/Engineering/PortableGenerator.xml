@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   # Портативні генератори
 
   Лінійка портативних генераторів "P.A.C.M.A.N." використовується для забезпечення аварійного або додаткового живлення ключових кімнат, зон або навіть відділів.
-  Вони прості в налаштуванні та обслуговуванні, і їх можна використовувати для живлення критично важливих систем та зон у разі відключення електроенергії.
+  Вони прості в налаштуванні та обслуговуванні, і їх можна використовувати для живлення критично важливих систем та зон у разі знеструмлення.
 
   <Box>
     <GuideEntityEmbed Entity="PortableGeneratorJrPacman" Caption="J.R.P.A.C.M.A.N." />
@@ -14,21 +14,21 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="PortableGeneratorSuperPacman" Caption="S.U.P.E.R.P.A.C.M.A.N." />
   </Box>
 
-  # Молодший
+  # J.R.P.A.C.M.A.N. (молодший)
 
   <Box>
     <GuideEntityEmbed Entity="PortableGeneratorJrPacman" Caption="J.R.P.A.C.M.A.N." />
     <GuideEntityEmbed Entity="WeldingFuelTank" />
   </Box>
 
-  J.R.P.A.C.M.A.N. можна знайти по всій станції в технічних тунелях, і він ідеально підходить для того, щоб екіпаж міг самостійно налаштувати його в разі проблем з електроенергією.
-  Його потужність до [color=orange][protodata="PortableGeneratorJrPacman" comp="FuelGenerator" member="MaxTargetPower" format="N0"/] Вт[/color] достатня для живлення однієї-двох кімнат, що може виявитися безцінним у таких місцях, як медпункт або хімічна лабораторія в медичному відділі.
+  J.R.P.A.C.M.A.N. можна знайти по всій станції в технічних тунелях; його легко налаштувати навіть без допомоги інженерів, якщо виникнуть проблеми з електроенергією.
+  Його потужність до [color=orange][protodata="PortableGeneratorJrPacman" comp="FuelGenerator" member="MaxTargetPower" format="N0"/] Вт[/color] достатня для живлення однієї-двох кімнат, що особливо корисно в таких місцях, як медпункт або хімічна лабораторія в медичному відділі.
 
   Налаштування неймовірно просте: прикрутіть його над кабелем живлення [color=green]НН[/color], заправте зварювальним паливом і запустіть.
 
-  Зварювальне паливо - єдине джерело палива, яке може використовувати J.R.P.A.C.M.A.N., і його можна знайти в баках для зварювального палива по всій станції, зазвичай у технічних зонах.
+  Зварювальне паливо - єдине джерело палива, яке може використовувати J.R.P.A.C.M.A.N., і його можна знайти в баках для зварювального палива по всій станції, зазвичай у технічних тунелях.
 
-  # Великі
+  # Великі генератори
 
   <Box>
     <GuideEntityEmbed Entity="PortableGeneratorPacman" Caption="P.A.C.M.A.N." />
@@ -40,10 +40,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="SheetUranium" />
   </Box>
 
-  P.A.C.M.A.N. та S.U.P.E.R.P.A.C.M.A.N. призначені для використання інженерним відділом для великих відключень електроенергії та доповнення живлення в разі дефіциту.
-  Запуск більших [textlink="двигунів" link="SingularityTeslaEngine"], живлення відділів тощо.
+  P.A.C.M.A.N. та S.U.P.E.R.P.A.C.M.A.N. призначені для інженерного відділу на випадок масштабного знеструмлення та для додаткового живлення в разі дефіциту, зокрема запуску більших [textlink="двигунів" link="SingularityTeslaEngine"] та живлення відділів.
 
-  S.U.P.E.R.P.A.C.M.A.N. може похвалитися більшою вихідною потужністю (до [color=orange][protodata="PortableGeneratorSuperPacman" comp="FuelGenerator" member="MaxTargetPower" format="N0"/] Вт[/color]) та довшим часом роботи при максимальній потужності, але менш ефективно масштабується до нижчих потужностей.
+  S.U.P.E.R.P.A.C.M.A.N. може похвалитися більшою вихідною потужністю (до [color=orange][protodata="PortableGeneratorSuperPacman" comp="FuelGenerator" member="MaxTargetPower" format="N0"/] Вт[/color]) та довшим часом роботи за максимальної потужності, але менш ефективний за нижчої потужності.
 
   Вони підключаються безпосередньо до [color=yellow]СН[/color] або [color=orange]ВН[/color] [textlink="кабелів живлення" link="VoltageNetworks"] і можуть перемикатися між ними для гнучкості.
 

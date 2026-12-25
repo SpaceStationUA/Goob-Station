@@ -1,2 +1,2 @@
-ent-CEZLevelsStairsDirtCliffBase = земляний обрив
-    .desc = Грубий земляний обрив, яким можна піднятися між поверхами.
+ent-CEZLevelsStairsDirtCliffBase = земляне урвище
+    .desc = Грубе земляне урвище, яким можна піднятися між поверхами.

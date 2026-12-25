@@ -1,6 +1,6 @@
-ent-FloorTileItemBluespace = припасований квадрат блюспейс-килима
+ent-FloorTileItemBluespace = плитка блюспейс-килима
     .desc = { ent-FloorTileItemBase.desc }
-ent-FloorTileItemSepia = припасований квадрат сепієвого килима
+ent-FloorTileItemSepia = плитка сепієвого килима
     .desc = { ent-FloorTileItemBase.desc }
 ent-XenobioAdamantineBar = адамантиновий брусок
     .desc = Теоретично, якби ви продали кілька таких, вам би більше не довелося працювати на станції. Він, мабуть, має якесь застосування, адже коштує шалені гроші. Але де?
