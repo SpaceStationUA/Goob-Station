@@ -41,7 +41,7 @@
     - ActionFireball
     - ActionLightningBolt
     - ActionForceWall
-    - ActionMutationAdrenaline
+    - ActionPirateBitrunnerAdrenaline
     - ActionChargeSpell
     - ActionDashGeneric
     - ActionPirateBitrunnerBlink

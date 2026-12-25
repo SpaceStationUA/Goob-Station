@@ -9,6 +9,7 @@ public enum PirateBitrunningSpell : byte
     ProduceFlame,
     ProduceWater,
     DeathLoop,
+    Adrenaline,
 }
 
 public sealed partial class PirateBitrunningSpellEvent : InstantActionEvent

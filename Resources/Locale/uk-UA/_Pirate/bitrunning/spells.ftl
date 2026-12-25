@@ -51,3 +51,5 @@ ent-PirateBitrunningCrateMimic = ящик
     .desc = Сталевий ящик для зберігання речей.
 ent-PirateBitrunningMelon = кавун
     .desc = Соковитий кавун. Здається, ось-ось покотиться.
+ent-ActionPirateBitrunnerAdrenaline = Викид адреналіну
+    .desc = Додає аватарові сил. Через 25 секунд вас накриє втома.
