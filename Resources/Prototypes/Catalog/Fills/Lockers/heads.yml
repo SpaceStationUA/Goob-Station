@@ -486,6 +486,8 @@
   suffix: Vault, Filled
   parent: LockerFreezerBase
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: None
   - type: AccessReader
     access: [ [ "Command" ] ]
   - type: EntityTableContainerFill
