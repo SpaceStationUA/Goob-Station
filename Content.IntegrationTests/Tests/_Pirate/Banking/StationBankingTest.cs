@@ -4,14 +4,54 @@ using Content.Goobstation.Common.Economy;
 using Content.Goobstation.Server.Economy;
 using Content.Goobstation.Shared.Economy;
 using Content.Server._Pirate.Banking;
+using Content.Server.CartridgeLoader;
 using Content.Shared._Pirate.Banking;
+using Content.Shared.Roles;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Pirate.Banking;
 
 [TestFixture]
 public sealed class StationBankingTest
 {
+    [Test]
+    public async Task PirateJobsHaveFundedDepartmentsAndBankingOnTheirStartingPdas()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var prototypes = server.ResolveDependency<IPrototypeManager>();
+            var profile = prototypes.Index<PayrollProfilePrototype>("Default");
+            var salaries = prototypes.Index<SalaryPrototype>("Salaries");
+            var bank = server.System<BankSystem>();
+            var loader = server.System<CartridgeLoaderSystem>();
+
+            void Check(string job, string department, int baseSalary, int paycheck)
+            {
+                var gear = prototypes.Index<JobPrototype>(job).StartingGear!.Value;
+                var pdaId = prototypes.Index(gear).Equipment["id"];
+                var pda = server.EntMan.SpawnAttachedTo(pdaId.Id, map.GridCoords);
+                Assert.That(loader.TryGetProgram<BankCartridgeComponent>(pda, out _), Is.True, job);
+                Assert.That(salaries.Salaries[job], Is.EqualTo(baseSalary), job);
+
+                var assigned = bank.GetPayrollDepartment(profile, job);
+                Assert.That(assigned?.Id, Is.EqualTo(department), job);
+                var weight = profile.JobWeights.TryGetValue(job, out var configured) ? configured : profile.DefaultWeight;
+                Assert.That(profile.DepartmentWages[assigned!.Value] * weight, Is.EqualTo(paycheck), job);
+            }
+
+            Check("Geneticist", "Science", 470, 75);
+            Check("ForensicMantis", "Science", 450, 75);
+            Check("AdministrativeAssistant", "Command", 400, 105);
+            Check("SecurityInstructor", "Security", 600, 80);
+            Check("Chef", "Service", 400, 55);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task NanoChatUsesTheWalletLedgerAndHonorsCardReplacementAndFreezes()
     {

@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/14/2026 16:07:09
-  entityCount: 20503
+  entityCount: 20504
 maps:
 - 1
 grids:
@@ -106030,6 +106030,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 71.5,-46.5
+- proto: SpawnPointGeneticist # Pirate: alongside the artifact lab scientist.
+  entities:
+  - uid: 20504
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-25.5
 - proto: SpawnPointHeadOfPersonnel
   entities:
   - uid: 15325
