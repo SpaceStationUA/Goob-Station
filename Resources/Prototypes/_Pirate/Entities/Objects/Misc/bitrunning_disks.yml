@@ -24,8 +24,9 @@
   - type: PirateBitrunnerDisk
     isProgram: true
     choices:
-    - ActionPirateBitrunnerCheese
     - ActionPirateBitrunnerHeal
+    - ActionPirateBitrunnerMendingTouch
+    - ActionPirateBitrunnerFlare
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -40,6 +41,13 @@
     - ActionFireball
     - ActionLightningBolt
     - ActionForceWall
+    - ActionMutationAdrenaline
+    - ActionChargeSpell
+    - ActionDashGeneric
+    - ActionPirateBitrunnerBlink
+    - ActionPirateBitrunnerSanguineStrike
+    - ActionPirateBitrunnerDataTap
+    - ActionInstantSummons
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -53,6 +61,10 @@
     choices:
     - ActionPirateBitrunnerDrake
     - ActionPirateBitrunnerPolarBear
+    - ActionPirateBitrunnerJuggernaut
+    - ActionPirateBitrunnerWraith
+    - ActionPirateBitrunnerDeathLoop
+    - ActionPirateBitrunnerDataTorrent
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -63,10 +75,14 @@
     state: datadisk4
   - type: PirateBitrunnerDisk
     choices:
-    - FoodBoxPizzaFilled
+    - PirateBitrunnerInfinitePizza
     - MedicalBeamGun
     - C4
     - PirateBitrunnerHelpBeacon
+    - ClothingBeltMilitaryWebbing
+    - PirateBitrunnerBabel
+    - ToolboxSyndicateFilled
+    - CombatKnife
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -78,8 +94,17 @@
   - type: PirateBitrunnerDisk
     choices:
     - LuxuryMedipen
-    - WeaponPistolMk58
+    - PirateBitrunnerPistolCase
     - ClothingOuterArmorBasic
+    - PirateBitrunnerRifleCase
+    - PirateBitrunnerHackingArm
+    - ClothingHeadHelmetBasic
+    - EnergySwordBlue
+    - MedkitCombatFilled
+    - Katana
+    - TelescopicShield
+    - WeaponLaserCarbine
+    - ClothingEyesGlassesSunglasses
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -90,10 +115,13 @@
     state: datadisk6
   - type: PirateBitrunnerDisk
     choices:
-    - WeaponEnergyGun
     - EnergySwordDouble
     - SyndieMiniBomb
     - PirateBitrunnerDomainAnchor
+    - PirateBitrunnerAntiDrop
+    - WeaponLaserCannon
+    - PirateBitrunnerHolster
+    - WeaponLaserLMG
 
 - type: entity
   parent: PirateBaseBitrunnerDisk

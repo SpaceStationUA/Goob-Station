@@ -56,7 +56,7 @@ public sealed class BitrunningItemsTest
             var fireball = actions.GetActions(avatar).Single(action => Id(action.Owner) == "ActionFireball");
             Assert.That(server.System<SharedMagicSystem>().PassesSpellPrerequisites(fireball.Owner, avatar), Is.True);
             Assert.That(actions.GetActions(user).Any(action => Id(action.Owner) == "ActionFireball"), Is.False);
-            Assert.That(hands.EnumerateHeld(avatar).Any(item => Id(item) == "WeaponPistolMk58"), Is.True);
+            Assert.That(hands.EnumerateHeld(avatar).Any(item => Id(item) == "PirateBitrunnerPistolCase"), Is.True);
             Assert.That(hands.EnumerateHeld(user), Does.Contain(gear));
         });
         await pair.CleanReturnAsync();
