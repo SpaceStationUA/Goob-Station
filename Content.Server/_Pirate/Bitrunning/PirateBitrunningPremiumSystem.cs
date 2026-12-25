@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+using System.Numerics;
+using Content.Goobstation.Common.Stunnable;
+using Content.Shared._Lavaland.TileChaser;
+using Content.Shared._Pirate.Bitrunning;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.NPC.Systems;
+using Content.Shared.Projectiles;
+using Content.Shared.Throwing;
+using Content.Shared.Weapons.Marker;
+using Content.Shared.Weapons.Melee.Events;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Systems;
+using Robust.Shared.Timing;
+
+namespace Content.Server._Pirate.Bitrunning;
+
+/// <summary>Lavaland relays shots and melee hits only to the installed upgrades.</summary>
+public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
+{
+    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly MobStateSystem _mob = default!;
+    [Dependency] private readonly DamageableSystem _damage = default!;
+    [Dependency] private readonly EntityLookupSystem _lookup = default!;
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly ThrowingSystem _throwing = default!;
+    [Dependency] private readonly NpcFactionSystem _factions = default!;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<PirateBitrunningPremiumComponent, GunShotEvent>(OnShot);
+        SubscribeLocalEvent<PirateBitrunningShotComponent, ProjectileHitEvent>(OnHit);
+        SubscribeLocalEvent<PirateBitrunningBountyTargetComponent, MobStateChangedEvent>(OnDeath);
+        SubscribeLocalEvent<PirateBitrunningPremiumComponent, MeleeHitEvent>(OnMelee);
+        SubscribeLocalEvent<PirateBitrunningMinerWardComponent, BeforeStunEvent>(OnStun);
+        SubscribeLocalEvent<PirateBitrunningMinerWardComponent, DamageModifyEvent>(OnDamage);
+    }
+
+    private void OnShot(Entity<PirateBitrunningPremiumComponent> ent, ref GunShotEvent args)
+    {
+        if (!HasComp<PirateBitrunningAvatarComponent>(args.User) ||
+            ent.Comp.Effect is not (PirateBitrunningUpgrade.Repeater or PirateBitrunningUpgrade.Bounty or PirateBitrunningUpgrade.Resonator))
+            return;
+
+        foreach (var (ammo, _) in args.Ammo)
+        {
+            if (ammo is not { } projectile || !HasComp<ProjectileComponent>(projectile))
+                continue;
+
+            var shot = EnsureComp<PirateBitrunningShotComponent>(projectile);
+            switch (ent.Comp.Effect)
+            {
+                case PirateBitrunningUpgrade.Repeater:
+                    shot.RepeaterGun = Transform(ent).ParentUid;
+                    SetRecharge(shot.RepeaterGun.Value, 3);
+                    break;
+                case PirateBitrunningUpgrade.Resonator:
+                    shot.Resonator = ent.Owner;
+                    break;
+                case PirateBitrunningUpgrade.Bounty:
+                    shot.Bounty = ent.Owner;
+                    break;
+            }
+        }
+    }
+
+    private void SetRecharge(EntityUid gun, double seconds)
+    {
+        if (!TryComp<RechargeBasicEntityAmmoComponent>(gun, out var recharge))
+            return;
+
+        recharge.NextCharge = _timing.CurTime + TimeSpan.FromSeconds(seconds);
+        Dirty(gun, recharge);
+    }
+
+    private void OnHit(Entity<PirateBitrunningShotComponent> ent, ref ProjectileHitEvent args)
+    {
+        if (!_mob.IsAlive(args.Target))
+            return;
+
+        if (ent.Comp.RepeaterGun is { } gun)
+            SetRecharge(gun, 0.75);
+
+        if (TryComp<PirateBitrunningPremiumComponent>(ent.Comp.Resonator, out var resonator) &&
+            MarkHit(resonator, args.Target))
+            args.Damage += new DamageSpecifier { DamageDict = { ["Blunt"] = 15 } };
+
+        if (ent.Comp.Bounty is not { } module || !TryComp<PirateBitrunningPremiumComponent>(module, out var bounty) ||
+            MetaData(args.Target).EntityPrototype is not { } target)
+            return;
+
+        if (bounty.Bounties != null && bounty.Bounties.TryGetValue(target.ID, out var bonus))
+            args.Damage += new DamageSpecifier { DamageDict = { ["Blunt"] = bonus } };
+
+        EnsureComp<PirateBitrunningBountyTargetComponent>(args.Target).Assists.Add(module);
+    }
+
+    private void OnDeath(Entity<PirateBitrunningBountyTargetComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState != MobState.Dead || MetaData(ent).EntityPrototype is not { } target)
+            return;
+
+        foreach (var module in ent.Comp.Assists)
+        {
+            if (!TryComp<PirateBitrunningPremiumComponent>(module, out var bounty))
+                continue;
+
+            var bonuses = bounty.Bounties ??= new();
+            bonuses[target.ID] = FixedPoint2.Min(25, bonuses.GetValueOrDefault(target.ID) + FixedPoint2.New(1.25f));
+        }
+
+        ent.Comp.Assists.Clear();
+    }
+
+    // The station crusher has no built-in ranged marker. Two successive hits also trigger
+    // a trophy so a single trophy disk works without the optional blaster tubes.
+    private bool MarkHit(PirateBitrunningPremiumComponent upgrade, EntityUid target)
+    {
+        if (upgrade.LastTarget == target && upgrade.MarkExpires > _timing.CurTime)
+        {
+            upgrade.LastTarget = null;
+            return true;
+        }
+
+        upgrade.LastTarget = target;
+        upgrade.MarkExpires = _timing.CurTime + TimeSpan.FromSeconds(5);
+        return false;
+    }
+
+    private void OnMelee(Entity<PirateBitrunningPremiumComponent> ent, ref MeleeHitEvent args)
+    {
+        if (!args.IsHit || !HasComp<PirateBitrunningAvatarComponent>(args.User))
+            return;
+
+        foreach (var target in args.HitEntities)
+        {
+            if (!_mob.IsAlive(target) || target == args.User || _factions.IsEntityFriendly(args.User, target))
+                continue;
+
+            var detonate = HasComp<DamageMarkerComponent>(target) || MarkHit(ent.Comp, target);
+            if (ent.Comp.Effect == PirateBitrunningUpgrade.DemonClaws)
+            {
+                var multiplier = detonate ? 5 : 1;
+                args.BonusDamage += new DamageSpecifier { DamageDict = { ["Slash"] = 2 * multiplier } };
+                _damage.TryChangeDamage(args.User, new DamageSpecifier
+                {
+                    DamageDict = { ["Slash"] = -multiplier, ["Blunt"] = -multiplier, ["Piercing"] = -multiplier },
+                }, ignoreResistances: true, interruptsDoAfters: false);
+            }
+
+            if (detonate)
+            {
+                ent.Comp.LastTarget = null;
+                Detonate(ent.Comp, args.User, target);
+            }
+
+            // A wide swing can activate each trophy at most once.
+            break;
+        }
+    }
+
+    private void Detonate(PirateBitrunningPremiumComponent upgrade, EntityUid user, EntityUid target)
+    {
+        switch (upgrade.Effect)
+        {
+            case PirateBitrunningUpgrade.IceWing:
+                Push(user, target, 1);
+                break;
+            case PirateBitrunningUpgrade.MinerEye:
+                EnsureComp<PirateBitrunningMinerWardComponent>(user).Expires = _timing.CurTime + TimeSpan.FromSeconds(1);
+                break;
+            case PirateBitrunningUpgrade.TailSpike:
+                foreach (var (other, state) in _lookup.GetEntitiesInRange<MobStateComponent>(
+                             Transform(target).Coordinates, 2f, LookupFlags.Uncontained))
+                {
+                    if (other == user || !_mob.IsAlive(other, state) || _factions.IsEntityFriendly(user, other))
+                        continue;
+
+                    _damage.TryChangeDamage(other, new DamageSpecifier { DamageDict = { ["Heat"] = 5 } }, origin: user);
+                    Push(other, user, 2);
+                }
+
+                break;
+            case PirateBitrunningUpgrade.VortexTalisman:
+                var chaser = SpawnAttachedTo("PirateBitrunnerVortexChaser", Transform(user).Coordinates);
+                var component = Comp<TileChaserComponent>(chaser);
+                component.Target = target;
+                Dirty(chaser, component);
+                break;
+            case PirateBitrunningUpgrade.DemonCube when _timing.CurTime >= upgrade.NextSummon:
+                upgrade.NextSummon = _timing.CurTime + TimeSpan.FromSeconds(30);
+                for (var i = 0; i < 2; i++)
+                    SpawnAttachedTo("PirateBitrunnerIceSpirit", Transform(target).Coordinates);
+                break;
+        }
+    }
+
+    private void Push(EntityUid who, EntityUid awayFrom, float distance)
+    {
+        var delta = _transform.GetWorldPosition(who) - _transform.GetWorldPosition(awayFrom);
+        if (delta.LengthSquared() > 0.001f)
+            _throwing.TryThrow(who, Vector2.Normalize(delta) * distance, 5f, recoil: false, doSpin: false);
+    }
+
+    private void OnStun(Entity<PirateBitrunningMinerWardComponent> ent, ref BeforeStunEvent args)
+    {
+        if (ent.Comp.Expires > _timing.CurTime)
+            args.Cancelled = true;
+    }
+
+    private void OnDamage(EntityUid uid, PirateBitrunningMinerWardComponent component, DamageModifyEvent args)
+    {
+        if (component.Expires > _timing.CurTime && args.Damage.GetTotal() > FixedPoint2.Zero)
+            args.Damage *= 0.1f;
+    }
+}
