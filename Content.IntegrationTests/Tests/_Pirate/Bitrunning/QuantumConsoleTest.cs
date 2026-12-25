@@ -28,10 +28,10 @@ public sealed class QuantumConsoleTest
             var running = server.System<PirateBitrunningSystem>();
             const PirateQuantumConsoleUiKey key = PirateQuantumConsoleUiKey.Key;
 
-            EntityUid Machine(string prototype, int x)
+            EntityUid Machine(string prototype, int x, int y = 0)
             {
-                server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
-                var uid = em.SpawnAttachedTo(prototype, new EntityCoordinates(map.Grid.Owner, x + 0.5f, 0.5f));
+                server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(x, y), map.Tile.Tile);
+                var uid = em.SpawnAttachedTo(prototype, new EntityCoordinates(map.Grid.Owner, x + 0.5f, y + 0.5f));
                 var power = em.GetComponent<ApcPowerReceiverComponent>(uid);
                 power.NeedsPower = false;
                 power.Powered = true;
@@ -45,7 +45,7 @@ public sealed class QuantumConsoleTest
             em.EventBus.RaiseLocalEvent(relay, ref online);
             var first = Machine("PirateQuantumConsole", 1);
             var second = Machine("PirateQuantumConsole", -1);
-            var monitor = Machine("PirateHostMonitor", 3);
+            var monitor = Machine("PirateHostMonitor", 0, 1);
             var remote = Machine("PirateQuantumConsole", 2);
             Assert.That(em.GetComponent<PirateQuantumConsoleComponent>(remote).Server, Is.Null);
 

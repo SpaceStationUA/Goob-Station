@@ -168,7 +168,6 @@
 
 - type: startingGear
   id: PirateBitrunningRevolutionaryUniform
-  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitColorGrey
     head: ClothingHeadHatUshanka

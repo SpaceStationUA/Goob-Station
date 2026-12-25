@@ -15,6 +15,7 @@ namespace Content.Shared._Pirate.Bitrunning;
 public sealed partial class PirateBitrunnerPointsVendorComponent : Component
 {
     public TimeSpan NextOrder;
+    public TimeSpan NextDispatch;
 }
 
 [Serializable, NetSerializable]

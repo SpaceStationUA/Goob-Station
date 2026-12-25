@@ -54,7 +54,6 @@
 
 - type: startingGear
   id: PirateBitrunningAbductorAgentUniform
-  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitAbductor
     head: ClothingHeadHelmetAbductor
@@ -79,7 +78,6 @@
 
 - type: startingGear
   id: PirateBitrunningPirateUniform
-  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitPirate
     head: ClothingHeadHatPirate
@@ -126,7 +124,6 @@
 # The ruin soldiers' normal PDA grants real Syndicate access. Simulated guards do not need it.
 - type: startingGear
   id: PirateBitrunningSyndicateUniform
-  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitOperative
     head: ClothingHeadHelmetSwatSyndicate
@@ -221,7 +218,6 @@
 
 - type: startingGear
   id: PirateBitrunningSoldierUniform
-  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitMilitaryTurtleneckMercenary
     head: ClothingHeadHelmetMerc
