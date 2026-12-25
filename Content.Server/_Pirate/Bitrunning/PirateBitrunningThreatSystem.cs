@@ -31,6 +31,7 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly EmagSystem _emag = default!;
 
+    private bool _awake;
     private readonly List<EntityUid> _sleeping = new();
     private readonly HashSet<EntityUid> _offers = new();
     private readonly HashSet<EntityUid> _actors = new();
@@ -90,24 +91,7 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
         var chance = Math.Clamp(threat * (hacked ? 0.4f : 0.2f), 5f, hacked ? 30f : 15f);
         var offerGlitch = _random.Prob(chance / 100f);
 
-        // Sample only ordinary enemies in the new domain. Never replace bosses, objectives or ghost spawns.
-        EntityUid? chosen = null;
-        var count = 0;
-        var children = Transform(grid).ChildEnumerator;
-        while (children.MoveNext(out var child))
-        {
-            // Keep the map and ghost offers live, but spare the HTN budget until somebody enters.
-            if (HasComp<ActiveNPCComponent>(child) && Available(child) && Unoccupied(child))
-            {
-                _npcs.SleepNPC(child);
-                _sleeping.Add(child);
-            }
-
-            if (offerGlitch && IsCandidate(child) && _random.Next(++count) == 0)
-                chosen = child;
-        }
-
-        if (chosen is not { } target)
+        if (SleepNpcs(grid, offerGlitch) is not { } target)
             return;
 
         var (role, cost) = _random.Next(threat >= 90 ? 3 : threat >= 50 ? 2 : 1) switch
@@ -155,8 +139,39 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
         return request.Allowed;
     }
 
+    internal void SleepIfEmpty()
+    {
+        if (_awake && _actors.Count == 0 && _grid is { } grid)
+            SleepNpcs(grid, false);
+    }
+
+    private EntityUid? SleepNpcs(EntityUid grid, bool offerGlitch)
+    {
+        _awake = false;
+        // Sample only ordinary enemies in the new domain. Never replace bosses, objectives or ghost spawns.
+        EntityUid? chosen = null;
+        var count = 0;
+        var children = Transform(grid).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            // Keep the map and ghost offers live, but spare the HTN budget until somebody enters.
+            if (HasComp<ActiveNPCComponent>(child) && Available(child) && Unoccupied(child))
+                _sleeping.Add(child);
+
+            if (offerGlitch && IsCandidate(child) && _random.Next(++count) == 0)
+                chosen = child;
+        }
+
+        // Ending an active plan can change the contents of the grid.
+        foreach (var uid in _sleeping)
+            _npcs.SleepNPC(uid);
+
+        return chosen;
+    }
+
     internal void WakeDomain()
     {
+        _awake = true;
         foreach (var uid in _sleeping)
         {
             if (InDomain(uid) && Unoccupied(uid) && !_mobState.IsIncapacitated(uid))
@@ -168,6 +183,7 @@ public sealed partial class PirateBitrunningThreatSystem : EntitySystem
 
     public void EndDomain()
     {
+        _awake = false;
         _sleeping.Clear();
         _grid = null;
         _server = null;

@@ -185,7 +185,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         if (!CanUse(ent, args.Actor))
             return;
 
-        UpdateConsole(ent, recipient: args.Actor);
+        _ui.SetUiState(ent.Owner, Key, BuildState(GetSource(ent), ent.Comp.Monitor));
     }
 
     private void OnClosed(Entity<PirateQuantumConsoleComponent> ent, ref BoundUIClosedEvent args)
@@ -296,7 +296,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
             return;
 
         ent.Comp.NextRefresh[args.Actor] = _timing.CurTime + TimeSpan.FromSeconds(1);
-        UpdateConsole(ent, recipient: args.Actor);
+        UpdateConsole(ent, args.RosterOnly, args.Actor);
     }
 
     private void OnStopDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleStopDomainMessage args)
@@ -369,9 +369,12 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         return true;
     }
 
+    private Entity<PirateQuantumConsoleComponent> GetSource(Entity<PirateQuantumConsoleComponent> ent)
+        => ent.Comp.Monitor && TryGetBroadcast(ent.Owner, out var host) ? host : ent;
+
     private void UpdateConsole(Entity<PirateQuantumConsoleComponent> ent, bool healthOnly = false, EntityUid? recipient = null)
     {
-        var source = ent.Comp.Monitor && TryGetBroadcast(ent.Owner, out var host) ? host : ent;
+        var source = GetSource(ent);
         if (!healthOnly)
             _ui.SetUiState(ent.Owner, Key, BuildState(source, ent.Comp.Monitor));
 

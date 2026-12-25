@@ -18,8 +18,8 @@ public sealed class PirateQuantumConsoleBoundUserInterface(EntityUid owner, Enum
         _window.OnRefresh += () => SendMessage(new PirateQuantumConsoleRefreshMessage());
         _window.OnToggleBroadcast += enabled => SendMessage(new PirateQuantumConsoleBroadcastMessage(enabled));
         _window.OnWatch += avatar => SendMessage(new PirateQuantumWatchMessage(avatar));
-        // The initial private roster can arrive before the client has opened its window.
-        SendMessage(new PirateQuantumConsoleRefreshMessage());
+        // Request private data only once the client can receive it.
+        SendMessage(new PirateQuantumConsoleRefreshMessage(rosterOnly: true));
     }
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)

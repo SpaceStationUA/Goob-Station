@@ -276,6 +276,8 @@ public sealed partial class PirateBitrunningSystem
             // Once a shutdown has begun it remains interruptible, even if every runner leaves.
             if (_completed || now >= _idleDeadline)
                 UnloadDomain();
+            else if (_standby.Count == 0)
+                _threats.SleepIfEmpty();
             return;
         }
 
