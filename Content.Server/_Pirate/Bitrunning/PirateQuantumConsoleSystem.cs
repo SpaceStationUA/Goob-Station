@@ -337,7 +337,12 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
     private void UpdateAllConsoles(bool healthOnly = false)
     {
         if (!healthOnly)
+        {
+            // This full roster includes changes from the same attach or detach event.
+            _healthChanged = false;
             UpdateCameras();
+        }
+
         PirateQuantumConsoleState? broadcast = null;
         PirateQuantumRosterMessage? roster = null;
         var query = EntityQueryEnumerator<PirateQuantumConsoleComponent, ActiveUserInterfaceComponent>();
