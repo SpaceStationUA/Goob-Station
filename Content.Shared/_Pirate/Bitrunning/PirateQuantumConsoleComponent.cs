@@ -20,6 +20,7 @@ public sealed partial class PirateQuantumConsoleComponent : Component
     [DataField]
     public bool Broadcast;
 
+    public EntityUid? Server;
     public string? ActiveDomain;
     public bool Randomized;
     public bool Completed;
@@ -55,18 +56,29 @@ public sealed record PirateQuantumConsoleDomainState(
         new("pipedream", "pirate-quantum-domain-pipes", "pirate-quantum-domain-pipes-desc", 1, 1, 3),
         new("stairs_and_cliffs", "pirate-quantum-domain-glacier", "pirate-quantum-domain-glacier-desc", 1, 1, 4, "PirateBitrunnerIceClimberGear"),
         new("xeno_nest", "pirate-quantum-domain-xeno", "pirate-quantum-domain-xeno-desc", 1, 1, 3),
+        Nova("abductor_ship", 2, 2, 4, "PirateBitrunnerAbductorGear"),
+        Nova("ash_drake", 2, 2, 4),
+        Nova("blood_drunk_miner", 2, 2, 4),
+        Nova("fredingtonfastingbear", 2, 2, 4),
+        Nova("pirates", 2, 2, 4),
+        Nova("psyker_shuffle", 2, 1, 5, "PirateBitrunnerPsykerGear"),
+        Nova("psyker_zombies", 2, 2, 5, "PirateBitrunnerPsykerGear"),
+        Nova("syndicate_assault", 2, 2, 4),
+        Nova("ancient_milsim", 3, 3, 5, "PirateBitrunnerMilsimGear"),
+        Nova("bubblegum", 3, 3, 5),
+        Nova("colossus", 3, 3, 5),
+        Nova("hierophant", 3, 3, 5),
+        Nova("island_brawl", 3, 3, 5, "PirateBitrunnerIslandGear"),
+        Nova("wendigo", 3, 3, 5),
     };
 
-    public int RequiredStars => Difficulty switch
-    {
-        0 => 0,
-        1 => 1,
-        2 => 5,
-        3 => 10,
-        _ => int.MaxValue,
-    };
+    private static PirateQuantumConsoleDomainState Nova(string id, int difficulty, int cost, int reward,
+        string gear = "PirateBitrunnerAvatarGear")
+        => new(id, $"pirate-quantum-domain-{id}", $"pirate-quantum-domain-{id}-desc", difficulty, cost, reward, gear);
 
-    public bool CanLoad(int stars) => stars >= RequiredStars && stars >= Cost;
+    public bool CanLoad(int stars) => stars >= Cost;
+    public bool CanViewName(int stars) => Cost <= stars + 5;
+    public bool CanViewReward(int scanner, int stars) => Difficulty <= scanner && Cost <= stars + 3;
 }
 
 [Serializable, NetSerializable]
@@ -85,6 +97,8 @@ public sealed class PirateQuantumConsoleState : BoundUserInterfaceState
     public bool Monitor;
     public bool Busy;
     public int RemainingAvatars;
+    public int Scanner = 1;
+    public Dictionary<string, string> Grades = new();
     public List<PirateQuantumConsoleClientState> Clients = new();
 }
 

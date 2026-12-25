@@ -24,6 +24,8 @@ public sealed partial class PirateBitrunningSystem
     [Dependency] private readonly PirateBitrunnerPointsSystem _points = default!;
     [Dependency] private readonly AtmosphereSystem _atmos = default!;
 
+    [Dependency] private readonly PirateBitrunningThreatSystem _threats = default!;
+
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(3);
     private readonly List<EntityUid> _spawns = new();
@@ -49,7 +51,7 @@ public sealed partial class PirateBitrunningSystem
     public bool EnsureMap(EntityUid console, PirateQuantumConsoleDomainState domain)
     {
         if (ActiveConsole != null || _timing.CurTime < NextLoad ||
-            !HasComp<PirateQuantumConsoleComponent>(console))
+            !TryComp<PirateQuantumConsoleComponent>(console, out var config))
             return false;
 
         NextLoad = _timing.CurTime + TimeSpan.FromSeconds(15);
@@ -64,6 +66,8 @@ public sealed partial class PirateBitrunningSystem
         FindOnGrid<PirateBitrunningExitMarkerComponent>(_exits);
         FindOnGrid<PirateBitrunningDeliveryPointComponent>(_goals);
         FindOnGrid<PirateBitrunningCrateComponent>(_crates);
+        FindOnGrid<PirateBitrunningCuriosityComponent>(_curiosities);
+        SetCuriosityRewards(domain.Id);
         if (_spawns.Count == 0 || _exits.Count == 0 || _goals.Count == 0 || _crates.Count != 1)
         {
             ClearMap();
@@ -91,6 +95,11 @@ public sealed partial class PirateBitrunningSystem
 
         ActiveConsole = console;
         _domain = domain;
+        _runStart = _timing.CurTime;
+        TryComp<PirateQuantumServerComponent>(config.Server, out var server);
+        _servoBonus = (server?.Servos ?? 2) * 0.1f;
+        _cooldown = Cooldown(server?.Capacitor ?? 1);
+        _threats.BeginDomain(console, grid.Value.Owner, domain.Id, server?.Scanner ?? 1, config.Server);
         _idleDeadline = _timing.CurTime + IdleTimeout;
         return true;
     }
@@ -103,6 +112,27 @@ public sealed partial class PirateBitrunningSystem
             if (transform.GridUid == _grid)
                 entities.Add(uid);
         }
+    }
+
+    private void OnSupport(Entity<PirateQuantumConsoleComponent> ent, ref PirateBitrunningSupportEvent args)
+    {
+        if (ent.Owner != ActiveConsole || _shutdownAt != null)
+            return;
+
+        if (args.Anchor is { } marker)
+        {
+            if (!IsAvailable(marker) || Transform(marker).GridUid != _grid || _spawns.Contains(marker))
+                return;
+
+            if (!args.CheckOnly)
+                _spawns.Add(marker);
+        }
+        else if (!args.DomainOnly && RemainingAvatars <= 0)
+            return;
+        else if (!args.DomainOnly && !args.CheckOnly)
+            _nextSpawn++;
+
+        args.Allowed = true;
     }
 
     private bool CanEnter(EntityUid pod)
@@ -165,7 +195,7 @@ public sealed partial class PirateBitrunningSystem
             return;
 
         ActiveConsole = null;
-        NextLoad = _timing.CurTime + TimeSpan.FromMinutes(2);
+        NextLoad = _timing.CurTime + _cooldown;
         if (TryComp<PirateQuantumConsoleComponent>(console, out var comp))
         {
             comp.ActiveDomain = null;
@@ -194,6 +224,10 @@ public sealed partial class PirateBitrunningSystem
 
     private void ClearMap()
     {
+        if (_domain != null)
+            _threats.EndDomain();
+
+        _injured.Clear();
         if (_map is { } map && IsAvailable(map))
             QueueDel(map);
 
@@ -208,12 +242,16 @@ public sealed partial class PirateBitrunningSystem
         _exits.Clear();
         _goals.Clear();
         _crates.Clear();
+        _curiosities.Clear();
+        _secondaryLoot.Clear();
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
         ActiveConsole = null;
         ClearMap();
+        _grades.Clear();
+        _techDisks.Clear();
         NextLoad = _nextUpdate = TimeSpan.Zero;
     }
 
@@ -253,6 +291,8 @@ public sealed partial class PirateBitrunningSystem
         }
 
         _idleDeadline = now + IdleTimeout;
+        if (_curiosities.Count != 0)
+            DeliverCuriosities(console);
         if (_completed)
             return;
 
@@ -376,6 +416,30 @@ public sealed partial class PirateBitrunningSystem
         comp.Stars += _domain.Reward + (comp.Randomized ? 1 : 0);
         QueueDel(crate);
 
+        var output = FindOutput(console);
+        var reward = SpawnAttachedTo(cache.DecryptedCrate, Transform(output).Coordinates);
+        if (TryComp<PirateBitrunningRewardComponent>(reward, out var payout))
+            RateRun(console, comp.Randomized, _domain, payout, Transform(output).Coordinates);
+        if (output != console)
+            FlickerByteforge(output);
+
+        // Nova pays each connected runner for the base reward. The random bonus belongs to the console.
+        var sessions = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
+        while (sessions.MoveNext(out var owner, out var session))
+        {
+            if (session.Console != console || session.Ending || !IsAvailable(session.Avatar))
+                continue;
+
+            var awarded = _points.Award(owner, _domain.Reward);
+            NotifyAvatar(session.Avatar, awarded ? "pirate-bitrunner-domain-paid" : "pirate-bitrunner-domain-completed",
+                awarded ? _domain.Reward * PirateBitrunnerPointsSystem.PointsPerStar : 0);
+        }
+
+        RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
+    }
+
+    private EntityUid FindOutput(EntityUid console)
+    {
         var output = console;
         var nearest = float.PositiveInfinity;
         var position = _transform.GetWorldPosition(console);
@@ -393,25 +457,7 @@ public sealed partial class PirateBitrunningSystem
             output = forge;
         }
 
-        var reward = SpawnAttachedTo(cache.DecryptedCrate, Transform(output).Coordinates);
-        if (TryComp<PirateBitrunningRewardComponent>(reward, out var payout))
-            payout.Domain = _domain.Id;
-        if (output != console)
-            FlickerByteforge(output);
-
-        // Nova pays each connected runner for the base reward. The random bonus belongs to the console.
-        var sessions = EntityQueryEnumerator<PirateBitrunningSessionComponent>();
-        while (sessions.MoveNext(out var owner, out var session))
-        {
-            if (session.Console != console || session.Ending || !IsAvailable(session.Avatar))
-                continue;
-
-            var awarded = _points.Award(owner, _domain.Reward);
-            NotifyAvatar(session.Avatar, awarded ? "pirate-bitrunner-domain-paid" : "pirate-bitrunner-domain-completed",
-                awarded ? _domain.Reward * PirateBitrunnerPointsSystem.PointsPerStar : 0);
-        }
-
-        RaiseLocalEvent(new PirateQuantumConsoleUpdateEvent());
+        return output;
     }
 
     private void NotifyAll(string message)

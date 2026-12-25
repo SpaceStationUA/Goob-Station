@@ -205,7 +205,8 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         }
 
         if (previous == null || previous.ActiveDomain != state.ActiveDomain || previous.ShuttingDown != state.ShuttingDown
-            || previous.Completed != state.Completed || previous.Busy != state.Busy || previous.Stars != state.Stars)
+            || previous.Completed != state.Completed || previous.Busy != state.Busy || previous.Stars != state.Stars
+            || previous.Scanner != state.Scanner)
         {
             ResetStopConfirm();
             UpdateLiveBadge();
@@ -345,7 +346,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         var difficulty = Math.Clamp(domain.Difficulty, 0, DifficultyColors.Length - 1);
         var color = DifficultyColors[difficulty];
         var textColor = Color.White;
-        var unlocked = _state != null && _state.Stars >= domain.RequiredStars;
+        var unlocked = _state != null && domain.CanViewName(_state.Stars);
         var randomized = _state?.Randomized == true;
         var current = _state?.ActiveDomain == domain.Id;
         var obscured = !current && (!unlocked || randomized);
@@ -378,7 +379,9 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         headerContent.AddChild(MakeIcon(expanded ? "chevron_down" : "chevron_right", 14, textColor));
         headerContent.AddChild(new Label
         {
-            Text = obscured ? "???" : Loc.GetString(domain.Name),
+            Text = obscured ? "???" : _state != null && _state.Grades.TryGetValue(domain.Id, out var grade)
+                ? $"[{grade}] {Loc.GetString(domain.Name)}"
+                : Loc.GetString(domain.Name),
             FontOverride = _boldFont,
             FontColorOverride = textColor,
             VerticalAlignment = Control.VAlignment.Center,
@@ -476,7 +479,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             Loc.GetString("pirate-quantum-console-cost-tooltip")));
         metrics.AddChild(BuildMetric(
             Loc.GetString("pirate-quantum-console-reward"),
-            domain.Reward,
+            !obscured && _state != null && domain.CanViewReward(_state.Scanner, _state.Stars) ? domain.Reward : -1,
             Gold,
             "coins",
             Loc.GetString("pirate-quantum-console-reward-tooltip")));
@@ -511,7 +514,7 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         {
             row.AddChild(new Label
             {
-                Text = Loc.GetString("pirate-quantum-console-none"),
+                Text = amount < 0 ? "???" : Loc.GetString("pirate-quantum-console-none"),
                 FontColorOverride = TextSecondary,
             });
         }

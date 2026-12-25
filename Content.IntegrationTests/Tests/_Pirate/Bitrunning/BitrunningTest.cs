@@ -33,6 +33,7 @@ public sealed class BitrunningTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var em = pair.Server.EntMan;
         var loader = pair.Server.System<MapLoaderSystem>();
+        Assert.That(PirateQuantumConsoleDomainState.Domains.Select(domain => domain.Id).Distinct().Count(), Is.EqualTo(25));
         foreach (var domain in PirateQuantumConsoleDomainState.Domains)
         {
             await pair.Server.WaitAssertion(() =>
@@ -187,6 +188,7 @@ public sealed class BitrunningTest
             Assert.That(running.ActiveConsole, Is.EqualTo(console), "The domain shut down before delivery.");
             Assert.That(player.AttachedEntity, Is.EqualTo(avatar), "The netpod disconnected its occupant before delivery.");
             Assert.That(state.Completed, Is.True);
+            Assert.That(running.Grades[domainId], Is.EqualTo(domainId == "gondola_asteroid" ? "A" : "S"));
             Assert.That(state.Stars, Is.EqualTo(domain.Reward));
             Assert.That(em.GetComponent<PirateBitrunnerPointsComponent>(mind).Balance, Is.EqualTo(150 * domain.Reward));
             var reward = em.AllEntityUids<PirateBitrunningRewardComponent>().Single();

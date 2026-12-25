@@ -100,6 +100,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<PirateQuantumConsoleComponent, PirateBitrunningSupportEvent>(OnSupport);
         SubscribeLocalEvent<PirateNetpodComponent, MapInitEvent>(OnNetpodMapInit);
         SubscribeLocalEvent<PirateNetpodComponent, ComponentShutdown>(OnNetpodShutdown);
         SubscribeLocalEvent<PirateNetpodComponent, StrapAttemptEvent>(OnStrapAttempt);
@@ -297,6 +298,9 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (TryComp<FlammableComponent>(user, out var flammable))
             _flammable.Extinguish(user, flammable);
 
+        if (_domain.Id is "psyker_shuffle" or "psyker_zombies")
+            EnsureComp<PirateBitrunningEcholocationComponent>(avatar);
+
         _objectives.ShowObjective(avatar);
         ApplyStaticVision(avatar, ent.Comp.EnterStaticVisionTime);
         ApplyTemporaryBlindness(avatar, ent.Comp.EnterBlindTime);
@@ -457,6 +461,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             return;
 
         // /tg/ links actual injuries to the runner, excluding stamina and oxygen loss.
+        _injured.Add(session.Mind);
         var injury = DamageSpecifier.GetPositive(args.DamageDelta);
         injury.DamageDict.Remove("Asphyxiation");
         injury.DamageDict.Remove("Bloodloss");
@@ -492,6 +497,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         }
 
         EnsureComp<PirateBitrunningAvatarComponent>(args.NewEntity).OwnerBody = owner;
+        if (RemComp<PirateBitrunningEcholocationComponent>(ent.Owner))
+            EnsureComp<PirateBitrunningEcholocationComponent>(args.NewEntity);
         _mind.MoveVisitingEntity(ent, args.NewEntity, visit, mind);
         Dirty(session.Mind, mind);
         RemCompDeferred<VisitingMindComponent>(ent);
@@ -553,6 +560,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             Transform(session.Avatar).GridUid == _grid && !HasComp<PolymorphedEntityComponent>(session.Avatar))
         {
             RemComp<PirateBitrunningAvatarComponent>(session.Avatar);
+            RemComp<PirateBitrunningEcholocationComponent>(session.Avatar);
             _standby[session.Mind] = session.Avatar;
         }
         else if (!TerminatingOrDeleted(session.Avatar))
@@ -616,7 +624,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             {
                 DamageDict = new Dictionary<string, FixedPoint2>
                 {
-                    { "Blunt", 40 },
+                    { "Blunt", FixedPoint2.New(40 * (1 - _servoBonus)) },
                 },
             };
             _damageable.TryChangeDamage(brains[0].Owner, brainDamage, true, false);

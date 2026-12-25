@@ -15,7 +15,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._Pirate.Bitrunning;
 
-public sealed class PirateQuantumConsoleSystem : EntitySystem
+public sealed partial class PirateQuantumConsoleSystem : EntitySystem
 {
     [Dependency] private readonly UserInterfaceSystem _ui = default!;
     [Dependency] private readonly AccessReaderSystem _access = default!;
@@ -25,13 +25,14 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
     [Dependency] private readonly PirateBitrunningSystem _bitrunning = default!;
 
     private const PirateQuantumConsoleUiKey Key = PirateQuantumConsoleUiKey.Key;
-    private readonly HashSet<EntityUid> _poweredGrids = new();
+    private readonly Dictionary<EntityUid, Entity<PirateQuantumServerComponent>> _servers = new();
     private bool _healthChanged;
     private TimeSpan _nextHealthUpdate;
 
     public override void Initialize()
     {
         base.Initialize();
+        InitializeUpgrades();
         SubscribeLocalEvent<PirateQuantumConsoleComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, MapInitEvent>(OnConsoleMapInit);
         SubscribeLocalEvent<PirateQuantumConsoleComponent, ComponentShutdown>(OnConsoleShutdown);
@@ -110,13 +111,14 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
     private void UpdateAllConnections(EntityUid? shuttingDown = null)
     {
         // Several consoles and monitors may share a grid. Resolve its servers once per topology change.
-        _poweredGrids.Clear();
+        _servers.Clear();
         var servers = AllEntityQuery<PirateQuantumServerComponent, TransformComponent>();
-        while (servers.MoveNext(out var server, out _, out var xform))
+        while (servers.MoveNext(out var server, out var parts, out var xform))
         {
             if (server != shuttingDown && xform.GridUid is { } grid && !TerminatingOrDeleted(server)
-                && this.IsPowered(server, EntityManager))
-                _poweredGrids.Add(grid);
+                && this.IsPowered(server, EntityManager)
+                && (!_servers.TryGetValue(grid, out var other) || Rating(parts) > Rating(other.Comp)))
+                _servers[grid] = (server, parts);
         }
 
         var query = AllEntityQuery<PirateQuantumConsoleComponent>();
@@ -129,18 +131,29 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
 
     private void UpdateConnection(Entity<PirateQuantumConsoleComponent> ent)
     {
-        var connected = Transform(ent).GridUid is { } grid && _poweredGrids.Contains(grid);
-        if (ent.Comp.Connected == connected)
+        EntityUid? selected = Transform(ent).GridUid is { } grid && _servers.TryGetValue(grid, out var server)
+            ? server.Owner : null;
+        if (ent.Comp.Server == selected && ent.Comp.Connected == (selected != null))
             return;
 
-        ent.Comp.Connected = connected;
-        Dirty(ent.Owner, ent.Comp);
-
-        if (!connected)
+        // A running domain belongs to one physical server, including its upgrades and tampering state.
+        if (_bitrunning.ActiveConsole == ent.Owner)
         {
-            _ui.CloseUi(ent.Owner, Key);
+            if (ent.Comp.Server is { } current && !TerminatingOrDeleted(current) &&
+                Transform(current).GridUid == Transform(ent).GridUid && this.IsPowered(current, EntityManager) &&
+                !EntityManager.IsQueuedForDeletion(current))
+                return;
             StopDomain(ent);
         }
+
+        ent.Comp.Server = selected;
+        ent.Comp.Connected = selected != null;
+        Dirty(ent.Owner, ent.Comp);
+
+        if (selected == null)
+            _ui.CloseUi(ent.Owner, Key);
+        else if (_ui.IsUiOpen(ent.Owner, Key))
+            UpdateConsole(ent);
     }
 
     private void OnOpened(Entity<PirateQuantumConsoleComponent> ent, ref BoundUIOpenedEvent args)
@@ -323,6 +336,13 @@ public sealed class PirateQuantumConsoleSystem : EntitySystem
             Broadcast = comp.Broadcast,
             Busy = !monitor && !active && _bitrunning.ActiveConsole != null,
         };
+
+        if (!monitor)
+        {
+            if (TryComp<PirateQuantumServerComponent>(comp.Server, out var parts))
+                state.Scanner = parts.Scanner;
+            state.Grades = new(_bitrunning.Grades);
+        }
 
         if (!active)
             return state;

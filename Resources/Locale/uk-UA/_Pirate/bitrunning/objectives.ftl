@@ -18,3 +18,11 @@ ent-PirateBitrunningGuard = віртуальний офіцер охорони
     .desc = За це тіло руна дасть два очки.
 ent-PirateBitrunningOfficer = віртуальний керівник відділу
     .desc = За це тіло руна дасть три очки.
+
+pirate-bitrunning-objective-island_brawl = Виживіть у бійці на острові. Загинуло { $current } із { $goal } острів’ян.
+pirate-bitrunning-objective-ash_drake = Переможіть попелястого дракона, щоб отримати ящик.
+pirate-bitrunning-objective-blood_drunk_miner = Здолайте сп’янілого від крові шахтаря й заберіть ящик.
+pirate-bitrunning-objective-bubblegum = Убийте Баблґама, щоб відкрити доступ до ящика.
+pirate-bitrunning-objective-colossus = Переможіть Колоса й доправте ящик на базу.
+pirate-bitrunning-objective-hierophant = Ухиляйтеся від атак Ієрофанта й здолайте його, щоб отримати ящик.
+pirate-bitrunning-objective-wendigo = Здолайте вендиго в крижаних печерах і заберіть ящик.

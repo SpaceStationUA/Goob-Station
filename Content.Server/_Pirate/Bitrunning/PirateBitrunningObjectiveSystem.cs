@@ -39,6 +39,12 @@ public sealed partial class PirateBitrunningOfferingComponent : Component
     public int Value;
 }
 
+[RegisterComponent]
+public sealed partial class PirateBitrunningBrawlTargetComponent : Component
+{
+    public bool Counted;
+}
+
 public sealed class PirateBitrunningObjectiveSystem : EntitySystem
 {
     [Dependency] private readonly SharedContainerSystem _containers = default!;
@@ -56,6 +62,8 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, FishCaughtEvent>(OnCatch);
         SubscribeLocalEvent<PirateBitrunningAvatarComponent, IngestingEvent>(OnDrink);
         SubscribeLocalEvent<PirateBitrunningHuntTargetComponent, MobStateChangedEvent>(OnTargetState);
+        SubscribeLocalEvent<PirateBitrunningBrawlTargetComponent, MobStateChangedEvent>(OnBrawlerState);
+        SubscribeLocalEvent<PirateBitrunningBossDefeatedEvent>(OnBossDefeated);
         SubscribeLocalEvent<PirateBitrunningOfferingComponent, MoveEvent>(OnOfferingMoved);
     }
 
@@ -67,7 +75,8 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
             "grasslands_hunt" => 3, // 3.5 per deer
             "breeze_bay" => 5, // 2 per catch
             "beach_bar" => 20, // 0.5 per sip
-            "heretic_hunt" => 10,
+            "heretic_hunt" or "island_brawl" => 10,
+            "ash_drake" or "blood_drunk_miner" or "bubblegum" or "colossus" or "hierophant" or "wendigo" => 1,
             _ => 0,
         };
         if (goal == 0)
@@ -97,6 +106,23 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
         if (TryComp<PirateBitrunningObjectiveComponent>(Transform(avatar).GridUid, out var objective))
             _popup.PopupEntity(Loc.GetString($"pirate-bitrunning-objective-{objective.Domain}",
                 ("current", objective.Progress), ("goal", objective.Goal)), avatar, avatar, PopupType.Medium);
+    }
+
+    private void OnBossDefeated(PirateBitrunningBossDefeatedEvent args)
+    {
+        if (TryComp<PirateBitrunningObjectiveComponent>(args.Grid, out var objective) && objective.Goal == 1)
+            Advance(objective, 1);
+    }
+
+    private void OnBrawlerState(Entity<PirateBitrunningBrawlTargetComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (ent.Comp.Counted || args.NewMobState != MobState.Dead ||
+            !TryComp<PirateBitrunningObjectiveComponent>(Transform(ent).GridUid, out var objective) ||
+            objective.Domain != "island_brawl")
+            return;
+
+        ent.Comp.Counted = true;
+        Advance(objective, 1);
     }
 
     private void OnCatch(Entity<PirateBitrunningAvatarComponent> ent, ref FishCaughtEvent args)
