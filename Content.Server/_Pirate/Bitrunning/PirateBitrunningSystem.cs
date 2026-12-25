@@ -287,6 +287,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             var meter = SpawnAttachedTo("PirateBitrunningHostMeter", spawn);
             _inventory.TryEquip(avatar, meter, "belt", silent: true, force: true);
             _disks.LoadAvatarGear(user, avatar);
+            if (HasComp<PirateBitrunningDodgeComponent>(user))
+                EnsureComp<PirateBitrunningDodgeComponent>(avatar);
         }
 
         var bitSession = EnsureComp<PirateBitrunningSessionComponent>(user);

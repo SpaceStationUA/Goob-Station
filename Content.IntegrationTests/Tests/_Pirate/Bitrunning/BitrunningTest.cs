@@ -11,6 +11,8 @@ using Content.Shared.Polymorph;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Buckle;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Power;
@@ -113,6 +115,13 @@ public sealed class BitrunningTest
             minds.TransferTo(mind, user);
             var pda = em.SpawnAttachedTo("PirateBitrunnerPDA", Tile(4));
             Assert.That(server.System<InventorySystem>().TryEquip(user, pda, "id", force: true), Is.True);
+            if (disconnect == "reconnect")
+            {
+                var chip = em.SpawnAttachedTo("PirateBitrunnerDodgeChip", Tile(4));
+                Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, chip), Is.True);
+                em.EventBus.RaiseLocalEvent(chip, new UseInHandEvent(user));
+                Assert.That(em.HasComponent<PirateBitrunningDodgeComponent>(user), Is.True);
+            }
             Assert.That(buckle.TryBuckle(user, user, pod, popup: false), Is.False);
             Assert.That(running.EnsureMap(console, domain), Is.True);
             em.GetComponent<PirateQuantumConsoleComponent>(console).ActiveDomain = domain.Id;
@@ -122,6 +131,7 @@ public sealed class BitrunningTest
             receiver.Powered = true;
             Assert.That(buckle.TryBuckle(user, user, pod), Is.True);
             avatar = em.GetComponent<PirateBitrunningSessionComponent>(user).Avatar;
+            Assert.That(em.HasComponent<PirateBitrunningDodgeComponent>(avatar), Is.EqualTo(disconnect == "reconnect"));
             Assert.That(server.System<InventorySystem>().TryGetSlotEntity(avatar, "belt", out var meter), Is.True);
             Assert.That(em.HasComponent<PirateBitrunningHostMeterComponent>(meter!.Value), Is.True);
             Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
@@ -175,6 +185,7 @@ public sealed class BitrunningTest
                 Assert.That(buckle.TryBuckle(user, user, pod), Is.True);
                 Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
                 Assert.That(running.RemainingAvatars, Is.EqualTo(2));
+                Assert.That(em.HasComponent<PirateBitrunningDodgeComponent>(avatar), Is.True);
                 em.GetComponent<PirateBitrunningSessionComponent>(user).NextExitAttempt = TimeSpan.Zero;
                 var start = em.AllEntityUids<PirateBitrunningSpawnMarkerComponent>().First();
                 transform.SetCoordinates(avatar, em.GetComponent<TransformComponent>(start).Coordinates);

@@ -63,15 +63,21 @@ public sealed class BitrunningItemsTest
 
             var program = Select("PirateBitrunnerProgramComplex");
             Assert.That(storage.Insert(bag, program, out _), Is.True);
+            var storedGear = Select("PirateBitrunnerGearComplex");
+            em.EventBus.RaiseLocalEvent(storedGear, new UseInHandEvent(user));
+            Assert.That(storage.Insert(bag, storedGear, out _), Is.True);
             Select("PirateBitrunnerProgramComplex");
             var gear = Select("PirateBitrunnerGearComplex");
             em.EventBus.RaiseLocalEvent(gear, new UseInHandEvent(user));
+            int Cases() => em.EntityQuery<MetaDataComponent>().Count(meta => meta.EntityPrototype?.ID == "PirateBitrunnerPistolCase");
+            var before = Cases();
             server.System<PirateBitrunnerDiskSystem>().LoadAvatarGear(user, avatar);
 
             var fireball = actions.GetActions(avatar).Single(action => Id(action.Owner) == "ActionFireball");
             Assert.That(server.System<SharedMagicSystem>().PassesSpellPrerequisites(fireball.Owner, avatar), Is.True);
             Assert.That(actions.GetActions(user).Any(action => Id(action.Owner) == "ActionFireball"), Is.False);
-            Assert.That(hands.EnumerateHeld(avatar).Any(item => Id(item) == "PirateBitrunnerPistolCase"), Is.True);
+            Assert.That(hands.EnumerateHeld(avatar).Count(item => Id(item) == "PirateBitrunnerPistolCase"), Is.EqualTo(2));
+            Assert.That(Cases() - before, Is.EqualTo(2), "One case per physical disk.");
             Assert.That(hands.EnumerateHeld(user), Does.Contain(gear));
         });
         await pair.CleanReturnAsync();

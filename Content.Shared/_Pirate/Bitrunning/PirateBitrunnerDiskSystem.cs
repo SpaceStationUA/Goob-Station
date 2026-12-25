@@ -50,7 +50,8 @@ public sealed class PirateBitrunnerDiskSystem : EntitySystem
         if (_net.IsClient)
             return;
 
-        var loaded = new HashSet<EntProtoId>();
+        var programs = new HashSet<EntProtoId>();
+        var gearDisks = new HashSet<EntityUid>();
         _inventory.TryGetSlotEntity(avatar, "back", out var backpack);
 
         foreach (var held in _hands.EnumerateHeld(user))
@@ -73,14 +74,16 @@ public sealed class PirateBitrunnerDiskSystem : EntitySystem
                 return;
 
             var choice = disk.Choices[disk.Selected];
-            if (!loaded.Add(choice))
-                return;
-
             if (disk.IsProgram)
             {
-                _actions.AddAction(avatar, choice);
+                if (programs.Add(choice))
+                    _actions.AddAction(avatar, choice);
                 return;
             }
+
+            // Each physical gear disk supplies one item, even for identical selections.
+            if (!gearDisks.Add(item))
+                return;
 
             var gear = SpawnAttachedTo(choice, Transform(avatar).Coordinates);
             if (backpack is not { } bag || !HasComp<StorageComponent>(bag) ||

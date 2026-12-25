@@ -54,7 +54,6 @@ public sealed class PirateBitrunningRadioSystem : EntitySystem
             return;
 
         _radio.SendRadioMessage(server, message, CargoOrderConsoleComponent.BaseAnnouncementChannel, server);
-        _radio.SendRadioMessage(server, message, Channel, server);
     }
 
     private void OnVerbs(Entity<PirateQuantumServerComponent> ent, ref GetVerbsEvent<Verb> args)

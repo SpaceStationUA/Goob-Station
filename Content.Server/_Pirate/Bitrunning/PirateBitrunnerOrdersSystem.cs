@@ -48,7 +48,12 @@ public sealed class PirateBitrunnerOrdersSystem : EntitySystem
 
         var listing = listings[args.Index];
         var price = PirateBitrunnerCargoOrderMessage.Price(listing.Cost);
-        if (_timing.CurTime < ent.Comp.NextOrder || account.Comp.Balance < price || !TryDispatch(ent.Owner, user, listing.Id))
+        if (_timing.CurTime < ent.Comp.NextOrder)
+            return;
+
+        // Even a failed dispatch can scan all the trade station pallets.
+        ent.Comp.NextOrder = _timing.CurTime + TimeSpan.FromSeconds(1);
+        if (account.Comp.Balance < price || !TryDispatch(ent.Owner, user, listing.Id))
         {
             _popup.PopupEntity(Loc.GetString("pirate-bitrunner-order-failed"), ent.Owner, user);
             return;
