@@ -49,7 +49,7 @@ public sealed class PirateBitrunningSupportTest
             server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(1, 0), map.Tile.Tile);
             var relay = Machine("PirateQuantumServer", 0);
             var console = Machine("PirateQuantumConsole", 1);
-            var domain = PirateQuantumConsoleDomainState.Domains.Single(item => item.Id == "beach_bar");
+            var domain = PirateQuantumConsoleDomainState.Domains.Single(item => item.Id == "psyker_shuffle");
             Assert.That(game.EnsureMap(console, domain), Is.True);
             em.GetComponent<PirateQuantumConsoleComponent>(console).ActiveDomain = domain.Id;
             var marker = em.AllEntityUids<PirateBitrunningSpawnMarkerComponent>().First();
@@ -93,6 +93,9 @@ public sealed class PirateBitrunningSupportTest
             var helper = player.AttachedEntity!.Value;
             Assert.That(em.GetComponent<PirateBitrunningThreatActorComponent>(helper).Role,
                 Is.EqualTo(PirateBitrunningThreatRole.Helper));
+            Assert.That(em.HasComponent<PirateBitrunningCombatantComponent>(helper), Is.True);
+            Assert.That(em.HasComponent<PirateBitrunningEcholocationComponent>(helper), Is.True);
+            Assert.That(em.HasComponent<PirateBitrunningAvatarComponent>(helper), Is.False);
             var repeated = new TakeGhostRoleEvent(player);
             em.EventBus.RaiseLocalEvent(offer.Value, ref repeated);
             Assert.That(repeated.TookRole, Is.False);

@@ -285,6 +285,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         if (returning)
             bitSession.NextExitAttempt = _timing.CurTime + TimeSpan.FromSeconds(5);
         EnsureComp<PirateBitrunningAvatarComponent>(avatar).OwnerBody = user;
+        EnsureComp<PirateBitrunningCombatantComponent>(avatar);
 
         // Keep the real mind and its roles on the body. Visiting also supports reconnects.
         PlayLocalSound(user, SubmergeSound, SubmergeParams);
@@ -498,6 +499,8 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         }
 
         EnsureComp<PirateBitrunningAvatarComponent>(args.NewEntity).OwnerBody = owner;
+        RemComp<PirateBitrunningCombatantComponent>(ent.Owner);
+        EnsureComp<PirateBitrunningCombatantComponent>(args.NewEntity);
         if (RemComp<PirateBitrunningEcholocationComponent>(ent.Owner))
             EnsureComp<PirateBitrunningEcholocationComponent>(args.NewEntity);
         _mind.MoveVisitingEntity(ent, args.NewEntity, visit, mind);
@@ -561,6 +564,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             Transform(session.Avatar).GridUid == _grid && !HasComp<PolymorphedEntityComponent>(session.Avatar))
         {
             RemComp<PirateBitrunningAvatarComponent>(session.Avatar);
+            RemComp<PirateBitrunningCombatantComponent>(session.Avatar);
             RemComp<PirateBitrunningEcholocationComponent>(session.Avatar);
             _standby[session.Mind] = session.Avatar;
         }

@@ -116,6 +116,9 @@ public sealed partial class PirateBitrunningThreatSystem
             : "PirateBitrunningCyberPoliceGear";
         if (role == PirateBitrunningThreatRole.Helper)
         {
+            EnsureComp<PirateBitrunningCombatantComponent>(mob);
+            if (_domain is "psyker_shuffle" or "psyker_zombies")
+                EnsureComp<PirateBitrunningEcholocationComponent>(mob);
             foreach (var domain in PirateQuantumConsoleDomainState.Domains)
             {
                 if (domain.Id != _domain)

@@ -74,6 +74,17 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
     private void OnDamage(Entity<PirateBitrunningBossComponent> ent, ref BeforeDamageChangedEvent args)
     {
         if (ent.Comp.Airborne)
+        {
+            args.Cancelled = true;
+            return;
+        }
+
+        // The spawn shelter also blocks attacks in the other direction.
+        if (args.Origin is not { } attacker || !HasComp<PirateBitrunningCombatantComponent>(attacker))
+            return;
+
+        ent.Comp.Shelter ??= FindShelter(ent.Comp.Grid);
+        if (InShelter(ent.Comp, Transform(attacker).LocalPosition))
             args.Cancelled = true;
     }
 
@@ -180,7 +191,7 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
         _avatars.Clear();
         EntityUid? closest = null;
         var best = 16f * 16f;
-        var query = EntityQueryEnumerator<PirateBitrunningAvatarComponent, TransformComponent>();
+        var query = EntityQueryEnumerator<PirateBitrunningCombatantComponent, TransformComponent>();
         while (query.MoveNext(out var avatar, out _, out var transform))
         {
             if (transform.ParentUid != boss.Grid || !_mobState.IsAlive(avatar) ||
@@ -248,7 +259,7 @@ public sealed partial class PirateBitrunningBossSystem : EntitySystem
                     continue;
                 var transform = Transform(avatar);
                 if (transform.ParentUid == boss.Grid &&
-                    HasComp<PirateBitrunningAvatarComponent>(avatar) &&
+                    HasComp<PirateBitrunningCombatantComponent>(avatar) &&
                     Array.IndexOf(strike.Warning.Tiles, Tile(transform.LocalPosition)) >= 0)
                     Hit(uid, avatar, strike.Warning.Effect, strike.Damage);
             }

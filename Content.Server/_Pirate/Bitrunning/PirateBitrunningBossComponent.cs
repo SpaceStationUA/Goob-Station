@@ -48,3 +48,7 @@ public sealed partial class PirateBitrunningBossComponent : Component
     public TimeSpan NextSawChange;
     public readonly List<PirateBitrunningBossStrike> Pending = new();
 }
+
+// Both player avatars and temporary support roles can fight a domain boss.
+[RegisterComponent]
+public sealed partial class PirateBitrunningCombatantComponent : Component;
