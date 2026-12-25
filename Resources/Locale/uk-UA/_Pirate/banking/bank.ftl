@@ -1,6 +1,4 @@
 bank-program-ui-no-account = [color=red]Рахунок не прив’язано.[/color]
-bank-program-name = ІдрісБанк
-bank-program-ui-title = ІдрісБанк
 bank-program-ui-back = Назад
 bank-program-ui-history-empty = Операції відсутні
 bank-program-ui-history-amount = { $amount }电

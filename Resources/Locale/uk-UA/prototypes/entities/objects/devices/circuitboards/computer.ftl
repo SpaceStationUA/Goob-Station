@@ -94,3 +94,6 @@ ent-WizardCommsComputerCircuitboard = плата комп'ютера зв'язк
     .desc = Комп'ютерна друкована плата для консолі зв'язку чарівника.
 ent-XenoborgCameraMonitorCircuitboard = плата монітора камер ксеноборга
     .desc = Комп'ютерна друкована плата для монітора камер ксеноборга.
+
+ent-FundingAllocationComputerCircuitboard = плата зарплатного комп’ютера
+    .desc = Друкована плата для консолі нарахування зарплат.

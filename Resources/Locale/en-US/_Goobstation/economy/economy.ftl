@@ -13,7 +13,7 @@ bank-transaction-cargo-order = Cargo order: {$product}
 bank-transaction-cargo-refund = Refund, cargo order cancelled: {$product}
 bank-transaction-cargo-partial-refund = Partial refund, cargo order: {$product}
 
-nano-bank-program-name = NanoBank
+bank-program-name = NanoBank
 bank-program-no-account = No bank account is linked to the inserted ID.
 bank-program-last-paycheck = Last paycheck: {$amount} spesos
 bank-program-next-payday = Next payday in {$minutes} {$minutes ->

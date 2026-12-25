@@ -25,3 +25,6 @@ chat-emote-msg-gulp = ковтає.
 chat-emote-name-surprised = виглядати здивованим
 chat-emote-msg-surprised = виглядає здивованим.
 chat-emote-name-bagawk = Кудкудак
+emote-menu-category-face = Обличчя
+emote-menu-category-body = Тіло
+emote-menu-category-interactions = Взаємодія з {$target}
