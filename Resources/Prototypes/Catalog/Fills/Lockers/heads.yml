@@ -203,7 +203,7 @@
     - id: CartridgeRocketSingularityBuster
     - id: WeaponLauncherSingularityBuster
     - id: MachinePowerTransmissionLaserFlatpack
-    - id: RCDRechargingCE
+    - id: RCDRechargingCE # Pirate: includes RPD mode
     - id: WeaponNailgunRecharging # Pirate: self-recharging nailgun
     - id: PrinterDocFlatpack  # Pirate document printer
     - id: PhotoAlbumDepartmentEngineering

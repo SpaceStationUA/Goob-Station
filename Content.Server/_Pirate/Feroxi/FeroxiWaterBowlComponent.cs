@@ -1,3 +1,4 @@
+using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Tools;
@@ -58,7 +59,7 @@ public sealed partial class FeroxiWaterBowlComponent : Component
 
     public int CrackSerial;
 
-    public bool Repairing;
+    public DoAfterId? Repair;
 
     public TimeSpan NextUpdate;
 }

@@ -79,8 +79,7 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
                 continue;
 
             Dirty(uid, comp);
-            UpdateAppearance(uid, comp);
-            _gun.UpdateAmmoCount(uid);
+            UpdateVisuals(uid, comp);
         }
     }
 
@@ -88,9 +87,8 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
     {
         TryInit(ent.Owner, ent.Comp);
         ApplyGunMode(ent.Owner, ent.Comp);
-        UpdateAppearance(ent.Owner, ent.Comp);
+        UpdateVisuals(ent.Owner, ent.Comp);
         Dirty(ent);
-        _gun.UpdateAmmoCount(ent.Owner);
     }
 
     private void OnAfterAutoHandleState(Entity<SwitchableBasicEntityAmmoComponent> ent, ref AfterAutoHandleStateEvent args)
@@ -99,8 +97,7 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
             return;
 
         ApplyGunMode(ent.Owner, ent.Comp);
-        UpdateAppearance(ent.Owner, ent.Comp);
-        _gun.UpdateAmmoCount(ent.Owner, prediction: false);
+        UpdateVisuals(ent.Owner, ent.Comp);
     }
 
     private bool TryInit(EntityUid uid, SwitchableBasicEntityAmmoComponent comp)
@@ -160,8 +157,7 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
             ent.Comp.NextRecharge[modeIndex] = now + TimeSpan.FromSeconds(mode.RechargeCooldown);
 
         Dirty(ent);
-        UpdateAppearance(ent.Owner, ent.Comp);
-        _gun.UpdateAmmoCount(ent.Owner);
+        UpdateVisuals(ent.Owner, ent.Comp);
     }
 
     private void OnGetAmmoCount(Entity<SwitchableBasicEntityAmmoComponent> ent, ref GetAmmoCountEvent args)
@@ -257,8 +253,7 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
         ent.Comp.CurrentMode = index;
         ApplyGunMode(ent.Owner, ent.Comp);
         Dirty(ent);
-        UpdateAppearance(ent.Owner, ent.Comp);
-        _gun.UpdateAmmoCount(ent.Owner);
+        UpdateVisuals(ent.Owner, ent.Comp);
 
         if (user != null)
         {
@@ -290,8 +285,11 @@ public sealed class SwitchableBasicEntityAmmoSystem : EntitySystem
         _gun.RefreshModifiers((uid, gun));
     }
 
-    private void UpdateAppearance(EntityUid uid, SwitchableBasicEntityAmmoComponent comp)
+    private void UpdateVisuals(EntityUid uid, SwitchableBasicEntityAmmoComponent comp)
     {
+        // State application and replayed shots must both refresh the counter.
+        _gun.UpdateAmmoCount(uid, prediction: false);
+
         if (!TryComp<AppearanceComponent>(uid, out var appearance) || comp.Modes.Count == 0)
             return;
 

@@ -254,6 +254,7 @@
 - type: entity
   parent: RCD
   id: RCDRechargingCE
+  # Pirate: combined RCD and RPD
   name: experimental UMI
   description: Universal Multitool that creates compressed matter on the fly using an internal fabricator. Switches between RCD and RPD modes.
   suffix: AutoRecharge
@@ -329,11 +330,11 @@
       - PipePressureRegulator
       - Radiator
       - RadiatorBend
-      - RadiatorInline
-      - RadiatorInlineBend
       - RadiatorInlineManifold
       - RadiatorInlineFourway
       - RadiatorInlineJunction
+      - InlineRadiator
+      - InlineRadiatorBend
       - Deconstruct
   - type: LimitedCharges
     maxCharges: 20

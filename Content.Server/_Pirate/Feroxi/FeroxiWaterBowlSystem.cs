@@ -13,6 +13,7 @@ using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DoAfter;
 using Content.Shared.EntityEffects.Effects.Body;
 using Content.Shared.FixedPoint;
 using Content.Shared.Interaction;
@@ -36,6 +37,7 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
     private static readonly ProtoId<DamageTypePrototype> SlashType = "Slash";
 
     [Dependency] private readonly InventorySystem _inventory = default!;
+    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedToolSystem _tool = default!;
     [Dependency] private readonly SharedSolutionContainerSystem _solution = default!;
     [Dependency] private readonly StomachSystem _stomach = default!;
@@ -246,7 +248,7 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
 
     private void OnInteractUsing(Entity<FeroxiWaterBowlComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !ent.Comp.Cracked || ent.Comp.Repairing)
+        if (args.Handled || !ent.Comp.Cracked || _doAfter.IsRunning(ent.Comp.Repair))
             return;
 
         var started = _tool.UseTool(
@@ -263,13 +265,15 @@ public sealed class FeroxiWaterBowlSystem : EntitySystem
             return;
 
         args.Handled = true;
-        if (id != null)
-            ent.Comp.Repairing = true;
+        ent.Comp.Repair = id;
     }
 
     private void OnRepairDoAfter(Entity<FeroxiWaterBowlComponent> ent, ref FeroxiWaterBowlRepairDoAfterEvent args)
     {
-        ent.Comp.Repairing = false;
+        if (ent.Comp.Repair is { } repair && repair != args.DoAfter.Id)
+            return;
+
+        ent.Comp.Repair = null;
 
         if (args.Cancelled || args.Handled || !ent.Comp.Cracked || args.CrackSerial != ent.Comp.CrackSerial)
             return;
