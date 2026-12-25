@@ -1,2 +1,2 @@
-ent-RubberStampNanorep = нанотрасен репрезентативна гумова печатка
+ent-RubberStampNanorep = гумова печатка представника НаноТрейзен
     .desc = { ent-RubberStampBase.desc }

@@ -1,43 +1,43 @@
-criminal-records-console-window-title = Консоль Кримінальних записів
+criminal-records-console-window-title = Консоль кримінальних записів
 criminal-records-console-records-list-title = Екіпаж
-criminal-records-console-select-record-info = Вибрати запис.
+criminal-records-console-select-record-info = Виберіть запис.
 criminal-records-console-no-records = Записів не знайдено!
-criminal-records-console-no-record-found = Для даної особи не знайдено записів.
+criminal-records-console-no-record-found = Для вибраної особи запису не знайдено.
 
 ## Status
 criminal-records-console-status = Статус
-criminal-records-status-none = Відсутній
+criminal-records-status-none = Немає
 criminal-records-status-wanted = У розшуку
 criminal-records-status-detained = Затримано
-criminal-records-status-suspected = Підозра
+criminal-records-status-suspected = Підозрюється
 criminal-records-status-discharged = Звільнено
 criminal-records-status-paroled = Умовно-достроково
-criminal-records-console-wanted-reason = [color=gray]Підстава для Розшуку[/color]
-criminal-records-console-suspected-reason = [color=gray]Підстава для Підозри[/color]
+criminal-records-console-wanted-reason = [color=gray]Підстава для розшуку[/color]
+criminal-records-console-suspected-reason = [color=gray]Підстава для підозри[/color]
 criminal-records-console-reason = Підстава
 criminal-records-console-reason-placeholder = Наприклад: {$placeholder}
 
 ## Crime History
 criminal-records-console-crime-history = Історія правопорушень
-criminal-records-history-placeholder = Напишіть тут історію правопорушень
-criminal-records-no-history = У цього пасажира чиста історія.
+criminal-records-history-placeholder = Опишіть правопорушення
+criminal-records-no-history = Записів про правопорушення немає.
 criminal-records-add-history = Додати
 criminal-records-delete-history = Видалити
 criminal-records-permission-denied = Немає доступу
 
 ## Security channel notifications
-criminal-records-console-wanted = {$name} подано у розшук офіцером {$officer} за: {$reason}.
-criminal-records-console-suspected = {$name} позначено як підозрілу особу офіцером {$officer} через: {$reason}
-criminal-records-console-not-suspected = {$name} більше не підозрілий.
-criminal-records-console-detained = {$name} було затримано офіцером {$officer}.
-criminal-records-console-released = {$name} було відпущено офіцером {$officer}.
-criminal-records-console-not-wanted = {$name} більше не у розшуку.
-criminal-records-console-paroled = {$name} відпущено достроково офіцером {$officer}.
-criminal-records-console-not-parole = {$name} більше не значиться як "звільнено достроково".
+criminal-records-console-wanted = {$name} ({$job}) оголошено в розшук офіцером {$officer} за: {$reason}.
+criminal-records-console-suspected = Офіцер {$officer} позначив {$name} ({$job}) як підозрілу особу через: {$reason}.
+criminal-records-console-not-suspected = З {$name} ({$job}) знято підозру офіцером {$officer}.
+criminal-records-console-detained = {$name} ({$job}) затримано офіцером {$officer}.
+criminal-records-console-released = {$name} ({$job}) звільнено офіцером {$officer}.
+criminal-records-console-not-wanted = З {$name} ({$job}) знято статус розшуку офіцером {$officer}.
+criminal-records-console-paroled = {$name} ({$job}) умовно-достроково звільнено офіцером {$officer}.
+criminal-records-console-not-parole = З {$name} ({$job}) знято статус умовно-дострокового звільнення офіцером {$officer}.
 criminal-records-console-unknown-officer = <невідомий офіцер>
 
 ## Filters
-criminal-records-filter-placeholder = Наберіть текст на натисніть "Enter"
+criminal-records-filter-placeholder = Введіть текст і натисніть Enter
 criminal-records-name-filter = Імʼя
 criminal-records-prints-filter = Відбитки
 criminal-records-dna-filter = ДНК
@@ -57,11 +57,11 @@ criminal-records-console-search-reason = Причина обшуку
 criminal-records-console-dangerous-reason = Причина небезпеки
 criminal-records-console-search = {$officer} позначив {$name} ({$job}) для обшуку через: {$reason}
 criminal-records-console-not-search = {$officer} зняв статус обшуку з {$name} ({$job}).
-criminal-records-console-perma = {$name} ({$job}) був засуджений до перми {$officer}.
-criminal-records-console-not-perma = {$officer} звільнив {$name} ({$job}) з перми.
+criminal-records-console-perma = {$name} ({$job}) засуджено до довічного ув'язнення офіцером {$officer}.
+criminal-records-console-not-perma = {$officer} звільнив {$name} ({$job}) з довічного ув'язнення.
 criminal-records-console-dangerous = {$officer} позначив {$name} ({$job}) як небезпечного через: {$reason}.
 criminal-records-console-not-dangerous = {$officer} зняв статус загрози з {$name} ({$job}).
-criminal-records-job-filter = Робота
+criminal-records-job-filter = Посада
 criminal-records-species-filter = Вид
 criminal-records-status-hostile = Ворожий
 criminal-records-status-eliminated = Ліквідований

@@ -1,1 +1,1 @@
-ent-MobBananaMen = Уріст Маккалій
+ent-MobBananaMen = Уріст МакКалій
