@@ -26,7 +26,7 @@ public sealed partial class PirateQuantumConsoleSystem
             args.PushMarkup(Describe(ent.Comp));
     }
 
-    private static string Describe(PirateQuantumServerComponent server)
+    private string Describe(PirateQuantumServerComponent server)
         => Loc.GetString("pirate-quantum-server-parts", ("scanner", server.Scanner),
             ("cooldown", (int) PirateBitrunningSystem.Cooldown(server.Capacitor).TotalSeconds),
             ("protection", server.Servos * 10));
