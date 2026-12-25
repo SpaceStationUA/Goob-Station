@@ -8,9 +8,6 @@ namespace Content.Shared._Pirate.Bitrunning;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class PirateQuantumConsoleComponent : Component
 {
-    [DataField]
-    public int Stars;
-
     [DataField, AutoNetworkedField]
     public bool Connected;
 

@@ -155,6 +155,9 @@ public sealed partial class PirateGondolaCrateComponent : Component;
 [RegisterComponent]
 public sealed partial class PirateQuantumServerComponent : Component
 {
+    [DataField]
+    public int Stars;
+
     public int Scanner = 1;
     public int Capacitor = 1;
     public int Servos = 2;

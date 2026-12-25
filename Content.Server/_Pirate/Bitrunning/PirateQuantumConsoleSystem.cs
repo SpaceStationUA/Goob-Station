@@ -125,11 +125,11 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         while (query.MoveNext(out var uid, out var comp))
         {
             if (!TerminatingOrDeleted(uid))
-                UpdateConnection((uid, comp));
+                UpdateConnection((uid, comp), shuttingDown);
         }
     }
 
-    private void UpdateConnection(Entity<PirateQuantumConsoleComponent> ent)
+    private void UpdateConnection(Entity<PirateQuantumConsoleComponent> ent, EntityUid? shuttingDown = null)
     {
         EntityUid? selected = Transform(ent).GridUid is { } grid && _servers.TryGetValue(grid, out var server)
             ? server.Owner : null;
@@ -139,7 +139,8 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         // A running domain belongs to one physical server, including its upgrades and tampering state.
         if (_bitrunning.ActiveConsole == ent.Owner)
         {
-            if (ent.Comp.Server is { } current && !TerminatingOrDeleted(current) &&
+            if (ent.Comp.Server is { } current && current != shuttingDown && !TerminatingOrDeleted(current) &&
+                HasComp<PirateQuantumServerComponent>(current) &&
                 Transform(current).GridUid == Transform(ent).GridUid && this.IsPowered(current, EntityManager) &&
                 !EntityManager.IsQueuedForDeletion(current))
                 return;
@@ -195,16 +196,20 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
     private void StartDomain(Entity<PirateQuantumConsoleComponent> ent, EntityUid user, string? id, bool randomize)
     {
         var comp = ent.Comp;
-        if (comp.Monitor || _bitrunning.ActiveConsole != null || !CanUse(ent, user))
+        if (comp.Monitor || _bitrunning.ActiveConsole != null)
+            return;
+
+        UpdateConnection(ent);
+        if (!CanUse(ent, user) || !TryComp<PirateQuantumServerComponent>(comp.Server, out var server))
             return;
 
         PirateQuantumConsoleDomainState? domain;
         if (randomize)
         {
-            if (comp.Stars < 1)
+            if (server.Stars < 1)
                 return;
 
-            var pool = PirateQuantumConsoleDomainState.Domains.Where(d => d.Cost is > 0 and < 20 && d.CanLoad(comp.Stars)).ToList();
+            var pool = PirateQuantumConsoleDomainState.Domains.Where(d => d.Cost is > 0 and < 20 && d.CanLoad(server.Stars)).ToList();
             if (pool.Count == 0)
                 return;
 
@@ -213,7 +218,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         else
         {
             domain = PirateQuantumConsoleDomainState.Domains.FirstOrDefault(d => d.Id == id);
-            if (domain == null || !domain.CanLoad(comp.Stars))
+            if (domain == null || !domain.CanLoad(server.Stars))
                 return;
         }
 
@@ -234,7 +239,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         comp.ActiveDomain = domain.Id;
         comp.Randomized = randomize;
         comp.Completed = false;
-        comp.Stars -= domain.Cost;
+        server.Stars -= domain.Cost;
         var name = randomize ? "???" : Loc.GetString(domain.Name);
         _popup.PopupEntity(Loc.GetString("pirate-quantum-console-domain-loaded", ("name", name)), ent.Owner, PopupType.Medium);
         UpdateAllConsoles();
@@ -273,7 +278,13 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
             _bitrunning.UnloadDomain();
     }
 
-    private void OnConsoleUpdateRequest(PirateQuantumConsoleUpdateEvent args) => UpdateAllConsoles();
+    private void OnConsoleUpdateRequest(PirateQuantumConsoleUpdateEvent args)
+    {
+        // A better server may have powered up while the active host was pinned to its original server.
+        if (_bitrunning.ActiveConsole == null)
+            UpdateAllConnections();
+        UpdateAllConsoles();
+    }
 
     private void OnAvatarDamaged(PirateQuantumAvatarHealthChangedEvent args)
         => _healthChanged = true;
@@ -332,7 +343,6 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         var state = new PirateQuantumConsoleState
         {
             Monitor = monitor,
-            Stars = monitor ? 0 : comp.Stars,
             Broadcast = comp.Broadcast,
             Busy = !monitor && !active && _bitrunning.ActiveConsole != null,
         };
@@ -340,7 +350,10 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         if (!monitor)
         {
             if (TryComp<PirateQuantumServerComponent>(comp.Server, out var parts))
+            {
+                state.Stars = parts.Stars;
                 state.Scanner = parts.Scanner;
+            }
             state.Grades = new(_bitrunning.Grades);
         }
 

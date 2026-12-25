@@ -35,7 +35,7 @@ public sealed class BitrunningObjectiveTest
 
             var center = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
             var avatar = em.SpawnAttachedTo("MobHuman", center);
-            em.EnsureComponent<PirateBitrunningAvatarComponent>(avatar);
+            em.EnsureComponent<PirateBitrunningCombatantComponent>(avatar);
             var visitor = em.SpawnAttachedTo("MobHuman", center);
 
             EntityUid Start(string domain)

@@ -59,8 +59,8 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<PirateBitrunningAvatarComponent, FishCaughtEvent>(OnCatch);
-        SubscribeLocalEvent<PirateBitrunningAvatarComponent, IngestingEvent>(OnDrink);
+        SubscribeLocalEvent<PirateBitrunningCombatantComponent, FishCaughtEvent>(OnCatch);
+        SubscribeLocalEvent<PirateBitrunningCombatantComponent, IngestingEvent>(OnDrink);
         SubscribeLocalEvent<PirateBitrunningHuntTargetComponent, MobStateChangedEvent>(OnTargetState);
         SubscribeLocalEvent<PirateBitrunningBrawlTargetComponent, MobStateChangedEvent>(OnBrawlerState);
         SubscribeLocalEvent<PirateBitrunningBossDefeatedEvent>(OnBossDefeated);
@@ -125,14 +125,14 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
         Advance(objective, 1);
     }
 
-    private void OnCatch(Entity<PirateBitrunningAvatarComponent> ent, ref FishCaughtEvent args)
+    private void OnCatch(Entity<PirateBitrunningCombatantComponent> ent, ref FishCaughtEvent args)
     {
         if (TryComp<PirateBitrunningObjectiveComponent>(Transform(ent).GridUid, out var objective) &&
             objective.Domain == "breeze_bay")
             Advance(objective, 1);
     }
 
-    private void OnDrink(Entity<PirateBitrunningAvatarComponent> ent, ref IngestingEvent args)
+    private void OnDrink(Entity<PirateBitrunningCombatantComponent> ent, ref IngestingEvent args)
     {
         if (TryComp<PirateBitrunningObjectiveComponent>(Transform(ent).GridUid, out var objective) &&
             objective.Domain == "beach_bar" && args.Split.Volume > 0 && _tags.HasTag(args.Food, Glass))
@@ -204,7 +204,7 @@ public sealed class PirateBitrunningObjectiveSystem : EntitySystem
             ? Loc.GetString("pirate-bitrunning-objective-complete")
             : Loc.GetString("pirate-bitrunning-objective-progress", ("current", objective.Progress), ("goal", objective.Goal));
 
-        var avatars = EntityQueryEnumerator<PirateBitrunningAvatarComponent, TransformComponent>();
+        var avatars = EntityQueryEnumerator<PirateBitrunningCombatantComponent, TransformComponent>();
         while (avatars.MoveNext(out var avatar, out _, out var xform))
         {
             if (xform.GridUid == grid)

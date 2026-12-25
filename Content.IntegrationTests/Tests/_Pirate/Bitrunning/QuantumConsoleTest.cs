@@ -82,7 +82,11 @@ public sealed class QuantumConsoleTest
             Send(first, new PirateQuantumConsoleBroadcastMessage(false));
             Assert.That(State(monitor).ActiveDomain, Is.Null);
 
-            em.GetComponent<PirateQuantumConsoleComponent>(second).Stars = 1;
+            em.GetComponent<PirateQuantumServerComponent>(relay).Stars = 1;
+            em.EventBus.RaiseEvent(EventSource.Local, new PirateQuantumConsoleUpdateEvent());
+            Assert.That(State(first).Stars, Is.EqualTo(1));
+            Assert.That(State(second).Stars, Is.EqualTo(1));
+            Assert.That(State(monitor).Stars, Is.Zero);
             Send(second, new PirateQuantumConsoleRandomizeMessage());
             Send(second, new PirateQuantumConsoleSetDomainMessage("gondola_asteroid"));
             Send(second, new PirateQuantumConsoleStopDomainMessage());

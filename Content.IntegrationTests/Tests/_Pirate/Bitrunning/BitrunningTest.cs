@@ -189,7 +189,7 @@ public sealed class BitrunningTest
             Assert.That(player.AttachedEntity, Is.EqualTo(avatar), "The netpod disconnected its occupant before delivery.");
             Assert.That(state.Completed, Is.True);
             Assert.That(running.Grades[domainId], Is.EqualTo(domainId == "gondola_asteroid" ? "A" : "S"));
-            Assert.That(state.Stars, Is.EqualTo(domain.Reward));
+            Assert.That(em.GetComponent<PirateQuantumServerComponent>(state.Server!.Value).Stars, Is.EqualTo(domain.Reward));
             Assert.That(em.GetComponent<PirateBitrunnerPointsComponent>(mind).Balance, Is.EqualTo(150 * domain.Reward));
             var reward = em.AllEntityUids<PirateBitrunningRewardComponent>().Single();
             Assert.That(em.GetComponent<MetaDataComponent>(reward).EntityPrototype?.ID, Is.EqualTo(domainId == "xeno_nest" ? "PirateLootCrateDecryptedTier4" : "PirateLootCrateDecryptedGondola"));

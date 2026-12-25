@@ -402,6 +402,7 @@ public sealed partial class PirateBitrunningSystem
     {
         if (_domain == null || !TryComp<PirateQuantumConsoleComponent>(console, out var comp) ||
             comp.ActiveDomain != _domain.Id || comp.Completed || !_objectives.CanDeliver(crate) ||
+            !TryComp<PirateQuantumServerComponent>(comp.Server, out var server) ||
             !TryComp<PirateBitrunningCrateComponent>(crate, out var cache))
             return;
 
@@ -413,7 +414,7 @@ public sealed partial class PirateBitrunningSystem
 
         _completed = comp.Completed = true;
         _shutdownAt = _timing.CurTime + TimeSpan.FromSeconds(30);
-        comp.Stars += _domain.Reward + (comp.Randomized ? 1 : 0);
+        server.Stars += _domain.Reward + (comp.Randomized ? 1 : 0);
         QueueDel(crate);
 
         var output = FindOutput(console);
