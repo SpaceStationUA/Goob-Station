@@ -85,6 +85,7 @@ namespace Content.Server.Atmos.EntitySystems
                 ChunkViewerPool = _chunkViewerPool,
                 LastSentChunks = _lastSentChunks,
                 GridQuery = _gridQuery,
+                OverlayQuery = _query,
             };
 
             _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
@@ -409,6 +410,7 @@ namespace Content.Server.Atmos.EntitySystems
             public List<ICommonSession> Sessions;
 
             public EntityQuery<MapGridComponent> GridQuery;
+            public EntityQuery<GasTileOverlayComponent> OverlayQuery;
 
             public void Execute(int index)
             {
@@ -416,7 +418,7 @@ namespace Content.Server.Atmos.EntitySystems
                 var chunksInRange = ChunkingSys.GetChunksForSession(playerSession, ChunkSize, ChunkIndexPool, ChunkViewerPool);
                 var previouslySent = LastSentChunks[playerSession];
 
-                var ev = new GasOverlayUpdateEvent();
+                GasOverlayUpdateEvent? ev = null;
 
                 foreach (var (netGrid, oldIndices) in previouslySent)
                 {
@@ -427,7 +429,7 @@ namespace Content.Server.Atmos.EntitySystems
 
                         // If grid was deleted then don't worry about sending it to the client.
                         if (!EntManager.TryGetEntity(netGrid, out var gridId) || GridQuery.HasComp(gridId.Value))
-                            ev.RemovedChunks[netGrid] = oldIndices;
+                            (ev ??= new GasOverlayUpdateEvent()).RemovedChunks[netGrid] = oldIndices;
                         else
                         {
                             oldIndices.Clear();
@@ -448,17 +450,20 @@ namespace Content.Server.Atmos.EntitySystems
                     if (old.Count == 0)
                         ChunkIndexPool.Return(old);
                     else
-                        ev.RemovedChunks.Add(netGrid, old);
+                        (ev ??= new GasOverlayUpdateEvent()).RemovedChunks.Add(netGrid, old);
                 }
 
                 foreach (var (netGrid, gridChunks) in chunksInRange)
                 {
                     // Not all grids have atmospheres.
-                    if (!EntManager.TryGetEntity(netGrid, out var grid) || !EntManager.TryGetComponent(grid, out GasTileOverlayComponent? overlay))
+                    if (!EntManager.TryGetEntity(netGrid, out var grid) || !OverlayQuery.TryGetComponent(grid, out var overlay))
+                    {
+                        gridChunks.Clear();
+                        ChunkIndexPool.Return(gridChunks);
                         continue;
+                    }
 
-                    List<GasOverlayChunk> dataToSend = new();
-                    ev.UpdatedChunks[netGrid] = dataToSend;
+                    List<GasOverlayChunk>? dataToSend = null;
 
                     previouslySent.TryGetValue(netGrid, out var previousChunks);
 
@@ -470,14 +475,17 @@ namespace Content.Server.Atmos.EntitySystems
                         // If the chunk was updated since we last sent it, send it again
                         if (value.LastUpdate > LastSessionUpdate)
                         {
-                            dataToSend.Add(value);
+                            (dataToSend ??= new List<GasOverlayChunk>()).Add(value);
                             continue;
                         }
 
                         // Always send it if we didn't previously send it
                         if (previousChunks == null || !previousChunks.Contains(gIndex))
-                            dataToSend.Add(value);
+                            (dataToSend ??= new List<GasOverlayChunk>()).Add(value);
                     }
+
+                    if (dataToSend != null)
+                        (ev ??= new GasOverlayUpdateEvent()).UpdatedChunks[netGrid] = dataToSend;
 
                     previouslySent[netGrid] = gridChunks;
                     if (previousChunks != null)
@@ -487,7 +495,11 @@ namespace Content.Server.Atmos.EntitySystems
                     }
                 }
 
-                if (ev.UpdatedChunks.Count != 0 || ev.RemovedChunks.Count != 0)
+                // Ownership of each kept HashSet moved into previouslySent; return only the outer dictionary.
+                chunksInRange.Clear();
+                ChunkViewerPool.Return(chunksInRange);
+
+                if (ev != null)
                     System.RaiseNetworkEvent(ev, playerSession.Channel);
             }
         }

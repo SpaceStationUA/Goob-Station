@@ -32,9 +32,16 @@ public sealed class ApcSystem : EntitySystem
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly UserInterfaceSystem _ui = default!;
 
+    private static readonly Enum ApcUiKeyBoxed = ApcUiKey.Key;
+    private EntityQuery<AppearanceComponent> _appearanceQuery;
+    private EntityQuery<MalfAiApcSiphonedComponent> _malfSiphonedQuery;
+
     public override void Initialize()
     {
         base.Initialize();
+
+        _appearanceQuery = GetEntityQuery<AppearanceComponent>();
+        _malfSiphonedQuery = GetEntityQuery<MalfAiApcSiphonedComponent>();
 
         UpdatesAfter.Add(typeof(PowerNetSystem));
 
@@ -53,10 +60,12 @@ public sealed class ApcSystem : EntitySystem
         var curTime = _gameTiming.CurTime;
         while (query.MoveNext(out var uid, out var apc, out var battery, out var ui))
         {
-            if (apc.LastUiUpdate + ApcComponent.VisualsChangeDelay < curTime && _ui.IsUiOpen((uid, ui), ApcUiKey.Key))
+            if (_ui.IsAnyUiOpen((uid, ui)) &&
+                apc.LastUiUpdate + ApcComponent.VisualsChangeDelay < curTime &&
+                _ui.IsUiOpen((uid, ui), ApcUiKeyBoxed))
             {
                 apc.LastUiUpdate = curTime;
-                UpdateUIState(uid, apc, battery);
+                UpdateUIState(uid, apc, battery, ui);
             }
 
             if (apc.NeedStateUpdate)
@@ -184,7 +193,7 @@ public sealed class ApcSystem : EntitySystem
                 apc.LastChargeState = newState;
                 apc.LastChargeStateTime = _gameTiming.CurTime;
 
-                if (TryComp(uid, out AppearanceComponent? appearance))
+                if (_appearanceQuery.TryComp(uid, out var appearance))
                 {
                     _appearance.SetData(uid, ApcVisuals.ChargeState, newState, appearance);
                 }
@@ -220,9 +229,9 @@ public sealed class ApcSystem : EntitySystem
             charge,
             apc.MaxLoad,
             apc.TripFlag,
-            HasComp<MalfAiApcSiphonedComponent>(uid)); // Pirate
+            _malfSiphonedQuery.HasComp(uid)); // Pirate
 
-        _ui.SetUiState((uid, ui), ApcUiKey.Key, state);
+        _ui.SetUiState((uid, ui), ApcUiKeyBoxed, state);
     }
 
     private ApcChargeState CalcChargeState(EntityUid uid, PowerState.Battery battery)

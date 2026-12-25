@@ -24,6 +24,7 @@ using Content.Shared.EntityConditions.Conditions.Body;
 using Content.Shared.EntityEffects;
 using Content.Shared.EntityEffects.Effects.Body;
 using Content.Shared.EntityEffects.Effects.Damage;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using JetBrains.Annotations;
 using Robust.Shared.Prototypes;
@@ -46,6 +47,7 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
     [Dependency] private readonly ChatSystem _chat = default!;
     [Dependency] private readonly DamageableSystem _damageableSys = default!;
     [Dependency] private readonly LungSystem _lungSystem = default!;
+    [Dependency] private readonly MetabolizerSystem _metabolizer = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
     [Dependency] private readonly SharedEntityConditionsSystem _entityConditions = default!;
     [Dependency] private readonly SharedSolutionContainerSystem _solutionContainerSystem = default!;
@@ -53,14 +55,23 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
 
     private static readonly ProtoId<MetabolismGroupPrototype> GasId = new("Gas");
     private readonly List<Entity<RespiratorComponent>> _dueRespirators = new(); // Pirate
+    private EntityQuery<BodyComponent> _bodyQuery;
+    private EntityQuery<DebrainedComponent> _debrainedQuery;
+    private EntityQuery<MobStateComponent> _mobStateQuery;
 
     public override void Initialize()
     {
         base.Initialize();
 
+        _bodyQuery = GetEntityQuery<BodyComponent>();
+        _debrainedQuery = GetEntityQuery<DebrainedComponent>();
+        _mobStateQuery = GetEntityQuery<MobStateComponent>();
+        InitializeGoobQueries();
+
         // We want to process lung reagents before we inhale new reagents.
         UpdatesAfter.Add(typeof(MetabolizerSystem));
         SubscribeLocalEvent<RespiratorComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<RespiratorComponent, ComponentShutdown>(OnRespiratorShutdown);
         SubscribeLocalEvent<RespiratorComponent, ApplyMetabolicMultiplierEvent>(OnApplyMetabolicMultiplier);
 
         // BodyComp stuff
@@ -73,36 +84,45 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
 
     private void OnMapInit(Entity<RespiratorComponent> ent, ref MapInitEvent args)
     {
-        ent.Comp.NextUpdate = _gameTiming.CurTime + ent.Comp.AdjustedUpdateInterval;
+        var interval = ent.Comp.AdjustedUpdateInterval;
+        ent.Comp.NextUpdate = _gameTiming.CurTime + interval - _metabolizer.GetBodyPhaseOffset(ent.Owner, interval);
+    }
+
+    private void OnRespiratorShutdown(Entity<RespiratorComponent> ent, ref ComponentShutdown args)
+    {
+        _metabolizer.ClearBodyPhaseSlot(ent.Owner);
     }
 
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
+        var curTime = _gameTiming.CurTime;
+
         // Pirate: breathing and damage events can change the set of bodies during the tick.
         _dueRespirators.Clear();
         var query = EntityQueryEnumerator<RespiratorComponent, BodyComponent>();
         while (query.MoveNext(out var uid, out var respirator, out _))
         {
-            if (_gameTiming.CurTime >= respirator.NextUpdate)
+            if (curTime >= respirator.NextUpdate)
                 _dueRespirators.Add((uid, respirator));
         }
 
         foreach (var (uid, respirator) in _dueRespirators)
         {
-            if (respirator.Deleted || !HasComp<BodyComponent>(uid))
+            if (respirator.Deleted || !_bodyQuery.HasComp(uid))
                 continue;
 
             respirator.NextUpdate += respirator.AdjustedUpdateInterval;
 
-            if (_mobState.IsDead(uid) || GoobHasBreathingImmunity(uid)) // Goob - Shitmed breathing immunity
+            var mobState = _mobStateQuery.CompOrNull(uid);
+            if (_mobState.IsDead(uid, mobState) || GoobHasBreathingImmunity(uid)) // Goob - Shitmed breathing immunity
                 continue;
 
             var multiplier = ShitmedGetSaturationLossMultiplier((uid, respirator));
             UpdateSaturation(uid, multiplier * (float) respirator.UpdateInterval.TotalSeconds, respirator); // Goob - use multiplier instead of just negating. from deltaV
 
-            if (!_mobState.IsIncapacitated(uid) && !HasComp<DebrainedComponent>(uid)) // Goob - Cannot breathe when no brain. shitmed
+            if (!_mobState.IsIncapacitated(uid, mobState) && !_debrainedQuery.HasComp(uid)) // Goob - Cannot breathe when no brain. shitmed
             {
                 switch (respirator.Status)
                 {
@@ -117,11 +137,11 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
                 }
             }
 
-            if (!GoobCanBreathe(uid, respirator)) // Goob edit
+            if (!GoobCanBreathe(uid, respirator, mobState)) // Goob edit
             {
-                if (_gameTiming.CurTime >= respirator.LastGaspEmoteTime + respirator.GaspEmoteCooldown)
+                if (curTime >= respirator.LastGaspEmoteTime + respirator.GaspEmoteCooldown)
                 {
-                    respirator.LastGaspEmoteTime = _gameTiming.CurTime;
+                    respirator.LastGaspEmoteTime = curTime;
                     _chat.TryEmoteWithChat(uid,
                         respirator.GaspEmote,
                         ChatTransmitRange.HideChat,

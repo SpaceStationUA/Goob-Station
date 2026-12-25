@@ -8,25 +8,41 @@ using Content.Shared._DV.CosmicCult.Components;
 using Content.Shared._Shitmed.Body.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Consciousness;
 using Content.Shared.Body.Components;
+using Content.Shared.Mobs.Components;
 
 namespace Content.Server.Body.Systems;
 
 public sealed partial class RespiratorSystem
 {
+    private EntityQuery<BreathingImmunityComponent> _breathingImmunityQuery;
+    private EntityQuery<SpecialBreathingImmunityComponent> _specialBreathingImmunityQuery;
+    private EntityQuery<CosmicCultComponent> _cosmicCultQuery;
+    private EntityQuery<GrabbableComponent> _grabbableQuery;
+    private EntityQuery<KravMagaBlockedBreathingComponent> _kravMagaQuery;
+
+    private void InitializeGoobQueries()
+    {
+        _breathingImmunityQuery = GetEntityQuery<BreathingImmunityComponent>();
+        _specialBreathingImmunityQuery = GetEntityQuery<SpecialBreathingImmunityComponent>();
+        _cosmicCultQuery = GetEntityQuery<CosmicCultComponent>();
+        _grabbableQuery = GetEntityQuery<GrabbableComponent>();
+        _kravMagaQuery = GetEntityQuery<KravMagaBlockedBreathingComponent>();
+    }
+
     private bool GoobHasBreathingImmunity(EntityUid uid)
-        => HasComp<BreathingImmunityComponent>(uid) || HasComp<SpecialBreathingImmunityComponent>(uid);
+        => _breathingImmunityQuery.HasComp(uid) || _specialBreathingImmunityQuery.HasComp(uid);
 
     // Can breathe check for grab or if they need air
-    private bool GoobCanBreathe(EntityUid uid, RespiratorComponent respirator)
+    private bool GoobCanBreathe(EntityUid uid, RespiratorComponent respirator, MobStateComponent? mobState = null)
     {
         if (GoobHasBreathingImmunity(uid))
             return true;
 
         // DeltaV: Cosmic Cult - One line change but a refactor would be better. this is kinda cringe.
         // Makes cultists gasp and respirate but not asphyxiate in space.
-        if (TryComp<CosmicCultComponent>(uid, out var cultComponent)
+        if (_cosmicCultQuery.TryComp(uid, out var cultComponent)
             && !cultComponent.Respiration
-            && !_mobState.IsIncapacitated(uid))
+            && !_mobState.IsIncapacitated(uid, mobState))
             return true;
 
         var airEv = new CheckNeedsAirEvent();
@@ -37,11 +53,11 @@ public sealed partial class RespiratorSystem
 
         if (respirator.Saturation < respirator.SuffocationThreshold)
             return false;
-        if (TryComp<GrabbableComponent>(uid, out var grabbable)
+        if (_grabbableQuery.TryComp(uid, out var grabbable)
             && grabbable.GrabStage == GrabStage.Suffocate)
             return false;
 
-        return !HasComp<KravMagaBlockedBreathingComponent>(uid);
+        return !_kravMagaQuery.HasComp(uid);
     }
 
     private float ShitmedGetSaturationLossMultiplier(Entity<RespiratorComponent> ent)

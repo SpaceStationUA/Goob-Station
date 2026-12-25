@@ -7,6 +7,7 @@ using Content.Shared.Radiation.Components;
 using Content.Shared.Radiation.Systems;
 using Content.Shared.Singularity.Components; // Goobstation - Radiation Overhaul
 using Robust.Shared.Collections;
+using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
 
@@ -16,11 +17,16 @@ namespace Content.Server.Radiation.Systems;
 public partial class RadiationSystem
 {
     private List<Entity<MapGridComponent>> _grids = new();
+    private readonly List<(Entity<RadiationReceiverComponent>, float)> _receiversTotalRads = new();
+    private readonly HashSet<MapId> _sourceMaps = new();
 
     private readonly record struct SourceData(
         float Intensity,
         Entity<RadiationSourceComponent, TransformComponent> Entity,
-        Vector2 WorldPosition)
+        Vector2 WorldPosition,
+        MapId MapId,
+        float HorizonRadius,
+        float MaxRawDistSq)
     {
         public EntityUid? GridUid => Entity.Comp2.GridUid;
         public TransformComponent Transform => Entity.Comp2;
@@ -36,21 +42,23 @@ public partial class RadiationSystem
         // if there is no debug sessions connected - just ignore it
         var debug = _debugSessions.Count > 0;
 
-        var stopwatch = new Stopwatch();
-        stopwatch.Start();
+        Stopwatch? stopwatch = null;
+        if (debug)
+        {
+            stopwatch = new Stopwatch();
+            stopwatch.Start();
+        }
 
         _sources.Clear();
+        _sourceMaps.Clear();
         _sources.EnsureCapacity(Count<RadiationSourceComponent>());
 
         var sources = EntityQueryEnumerator<RadiationSourceComponent, TransformComponent>();
-        var destinations = EntityQueryEnumerator<RadiationReceiverComponent, TransformComponent>();
 
         while (sources.MoveNext(out var uid, out var source, out var xform))
         {
             if (!source.Enabled)
                 continue;
-
-            var worldPos = _transform.GetWorldPosition(xform);
 
             // Intensity is scaled by stack size.
             var intensity = source.Intensity * _stack.GetCount(uid);
@@ -60,11 +68,41 @@ public partial class RadiationSystem
             // I.e., a source & receiver in the same blocking container will get double-blocked, when no blocking should be applied.
             intensity = GetAdjustedRadiationIntensity(uid, intensity);
 
-            _sources.Add(new(intensity, (uid, source, xform), worldPos));
+            if (intensity <= 0f && source.TerminalDecaySlope >= 0f)
+                continue;
+
+            var worldPos = _transform.GetWorldPosition(xform);
+            var horizonRadius = _horizonQuery.TryComp(uid, out var horizon) ? horizon.Radius : 0f;
+            float maxRawDistSq;
+            if (source.TerminalDecaySlope < 0f)
+            {
+                maxRawDistSq = float.PositiveInfinity;
+            }
+            else
+            {
+                var maxDist = intensity / 0.01f + horizonRadius;
+                maxRawDistSq = maxDist * maxDist;
+            }
+
+            _sourceMaps.Add(xform.MapID);
+            _sources.Add(new(intensity, (uid, source, xform), worldPos, xform.MapID, horizonRadius, maxRawDistSq));
+        }
+
+        if (_sources.Count == 0 && !debug)
+        {
+            var recvQuery = EntityQueryEnumerator<RadiationReceiverComponent>();
+            while (recvQuery.MoveNext(out _, out var recv))
+            {
+                recv.CurrentRadiation = 0f;
+            }
+
+            RaiseLocalEvent(new RadiationSystemUpdatedEvent());
+            return;
         }
 
         var debugRays = debug ? new List<DebugRadiationRay>() : null;
-        var receiversTotalRads = new ValueList<(Entity<RadiationReceiverComponent>, float)>();
+        _receiversTotalRads.Clear();
+        var destinations = EntityQueryEnumerator<RadiationReceiverComponent, TransformComponent>();
 
         // TODO RADIATION Parallelize
         // Would need to give receiversTotalRads a fixed size.
@@ -73,6 +111,18 @@ public partial class RadiationSystem
         // Or just make it threadsafe?
         while (destinations.MoveNext(out var destUid, out var dest, out var destTrs))
         {
+            if (!_sourceMaps.Contains(destTrs.MapID))
+            {
+                if (!debug)
+                {
+                    dest.CurrentRadiation = 0f;
+                    continue;
+                }
+
+                _receiversTotalRads.Add(((destUid, dest), 0f));
+                continue;
+            }
+
             var destWorld = _transform.GetWorldPosition(destTrs);
 
             var rads = 0f;
@@ -101,19 +151,23 @@ public partial class RadiationSystem
             }
 
             // Apply modifier if the destination entity is hidden within a radiation blocking container
-            rads = GetAdjustedRadiationIntensity(destUid, rads);
+            if (rads > 0f)
+                rads = GetAdjustedRadiationIntensity(destUid, rads);
 
-            receiversTotalRads.Add(((destUid, dest), rads));
+            _receiversTotalRads.Add(((destUid, dest), rads));
         }
 
         // update information for debug overlay
-        var elapsedTime = stopwatch.Elapsed.TotalMilliseconds;
-        var totalSources = _sources.Count;
-        var totalReceivers = receiversTotalRads.Count;
-        UpdateGridcastDebugOverlay(elapsedTime, totalSources, totalReceivers, debugRays);
+        if (debug)
+        {
+            var elapsedTime = stopwatch!.Elapsed.TotalMilliseconds;
+            var totalSources = _sources.Count;
+            var totalReceivers = _receiversTotalRads.Count;
+            UpdateGridcastDebugOverlay(elapsedTime, totalSources, totalReceivers, debugRays);
+        }
 
         // send rads to each entity
-        foreach (var (receiver, rads) in receiversTotalRads)
+        foreach (var (receiver, rads) in _receiversTotalRads)
         {
             // update radiation value of receiver
             // if no radiation rays reached target, that will set it to 0
@@ -135,7 +189,7 @@ public partial class RadiationSystem
         bool saveVisitedTiles)
     {
         // lets first check that source and destination on the same map
-        if (source.Transform.MapID != destTrs.MapID)
+        if (source.MapId != destTrs.MapID)
             return null;
 
         var mapId = destTrs.MapID;
@@ -143,9 +197,13 @@ public partial class RadiationSystem
         // Goobstation Start - Radiation Overhaul
         // get direction from rad source to destination and its distance
         var dir = destWorld - source.WorldPosition;
-        var dist = Math.Max(dir.Length(), 0.5f);
-        if (TryComp(source.Entity.Owner, out EventHorizonComponent? horizon)) // if we have a horizon emit radiation from the horizon,
-            dist = Math.Max(dist - horizon.Radius, 0.5f);
+        var distSq = dir.LengthSquared();
+        if (distSq > source.MaxRawDistSq)
+            return null;
+
+        var dist = Math.Max(MathF.Sqrt(distSq), 0.5f);
+        if (source.HorizonRadius > 0f) // if we have a horizon emit radiation from the horizon,
+            dist = Math.Max(dist - source.HorizonRadius, 0.5f);
 
         // Ray enters terminal decay if the distance between source->receiver >TerminalDecayDistance.
         // Decays at an additional linear rate of TerminalDecaySlope rads per tile past TerminalDecayDistance ontop of the existing hyperbolic function.
@@ -170,7 +228,7 @@ public partial class RadiationSystem
         {
             if (!_gridQuery.TryGetComponent(gridUid, out var gridComponent))
                 return ray;
-            return Gridcast((gridUid, gridComponent, Transform(gridUid)), ref ray, saveVisitedTiles, source.Transform, destTrs);
+            return Gridcast((gridUid, gridComponent, _xformQuery.GetComponent(gridUid)), ref ray, saveVisitedTiles, source.Transform, destTrs);
         }
 
         // lets check how many grids are between source and destination
@@ -189,7 +247,7 @@ public partial class RadiationSystem
         // the ray will be updated with each grid that has some blockers
         foreach (var grid in _grids)
         {
-            ray = Gridcast((grid.Owner, grid.Comp, Transform(grid)), ref ray, saveVisitedTiles, source.Transform, destTrs);
+            ray = Gridcast((grid.Owner, grid.Comp, _xformQuery.GetComponent(grid)), ref ray, saveVisitedTiles, source.Transform, destTrs);
 
             // looks like last grid blocked all radiation
             // we can return right now
@@ -202,81 +260,36 @@ public partial class RadiationSystem
         return ray;
     }
 
-    // Goobstation - Radiation Overhaul
-    /// <summary>
-    /// Similar to GridLineEnumerator, but also returns the distance the ray traveled in each cell
-    /// </summary>
-    /// <param name="sourceGridPos">source of the ray, in grid space</param>
-    /// <param name="destGridPos"></param>
-    /// <returns></returns>
-    private static IEnumerable<(Vector2i cell, float distInCell)> AdvancedGridRaycast(Vector2 sourceGridPos, Vector2 destGridPos)
+    private static bool ApplyCellAttenuation(
+        Dictionary<Vector2i, float> resistanceMap,
+        Vector2i point,
+        float dist,
+        float minIntensity,
+        ref RadiationRay ray,
+        bool saveVisitedTiles,
+        List<(Vector2i, float)>? blockers)
     {
-        var delta = destGridPos - sourceGridPos;
+        if (!resistanceMap.TryGetValue(point, out var resData))
+            return true;
 
-        if (delta.LengthSquared() < 0.0001f)
+        var passRatioFromRadResistance = (1 / (resData > 2 ? (resData / 2) : 1));
+        var passthroughRatio = MathF.Pow(passRatioFromRadResistance, dist);
+        ray.Rads *= passthroughRatio;
+
+        // save data for debug
+        if (saveVisitedTiles)
+            blockers!.Add((point, ray.Rads));
+
+        // no intensity left after blocker
+        if (ray.Rads <= minIntensity)
         {
-            yield return (new Vector2i((int)Math.Floor(sourceGridPos.X), (int)Math.Floor(sourceGridPos.Y)), 0f);
-            yield break;
+            ray.Rads = 0;
+            return false;
         }
-        
-        var currentX = (int)Math.Floor(sourceGridPos.X);
-        var currentY = (int)Math.Floor(sourceGridPos.Y);
-        var destX = (int)Math.Floor(destGridPos.X);
-        var destY = (int)Math.Floor(destGridPos.Y);
-        
-        var stepX = 0;
-        float tDeltaX = 0, tMaxX = float.MaxValue;
-        if (delta.X != 0)
-        {
-            stepX = delta.X > 0 ? 1 : -1;
-            float xEdge = stepX > 0 ? currentX + 1 : currentX;
-            tMaxX = (xEdge - sourceGridPos.X) / delta.X;
-            tDeltaX = stepX / delta.X;
-        }
-        
-        var stepY = 0;
-        float tDeltaY = 0, tMaxY = float.MaxValue;
-        if (delta.Y != 0)
-        {
-            stepY = delta.Y > 0 ? 1 : -1;
-            float yEdge = stepY > 0 ? currentY + 1 : currentY;
-            tMaxY = (yEdge - sourceGridPos.Y) / delta.Y;
-            tDeltaY = stepY / delta.Y;
-        }
-        
-        var entry = sourceGridPos;
-        var maxIterations = Math.Abs(destX - currentX) + Math.Abs(destY - currentY) + 2;
-        var iterations = 0;
-        
-        while (true)
-        {
-            if (++iterations > maxIterations)
-                yield break;
-            
-            var tExit = Math.Min(tMaxX, tMaxY);
-            var exitIsX = tMaxX < tMaxY;
-            if (tExit > 1f)
-                tExit = 1f;
-            var exit = sourceGridPos + delta * tExit;
-            var cell = new Vector2i(currentX, currentY);
-            yield return (cell, (exit - entry).Length());
-            
-            if (tExit >= 1f - 1e-6f)
-                break;
-                
-            if (exitIsX)
-            {
-                currentX += stepX;
-                tMaxX += tDeltaX;
-            }
-            else
-            {
-                currentY += stepY;
-                tMaxY += tDeltaY;
-            }
-            entry = exit;
-        }
+
+        return true;
     }
+
     private RadiationRay Gridcast(
         Entity<MapGridComponent, TransformComponent> grid,
         ref RadiationRay ray,
@@ -315,24 +328,71 @@ public partial class RadiationSystem
             dstLocal.X / grid.Comp1.TileSize,
             dstLocal.Y / grid.Comp1.TileSize);
 
-        foreach (var (point,dist) in AdvancedGridRaycast(sourceGrid,destGrid))
+        // Inline zero-alloc DDA grid raycast (matches AdvancedGridRaycast math).
+        var delta = destGrid - sourceGrid;
+        if (delta.LengthSquared() < 0.0001f)
         {
-            if (resistanceMap.TryGetValue(point, out var resData))
+            var point = new Vector2i((int) Math.Floor(sourceGrid.X), (int) Math.Floor(sourceGrid.Y));
+            ApplyCellAttenuation(resistanceMap, point, 0f, MinIntensity, ref ray, saveVisitedTiles, blockers);
+        }
+        else
+        {
+            var currentX = (int) Math.Floor(sourceGrid.X);
+            var currentY = (int) Math.Floor(sourceGrid.Y);
+            var destX = (int) Math.Floor(destGrid.X);
+            var destY = (int) Math.Floor(destGrid.Y);
+
+            var stepX = 0;
+            float tDeltaX = 0, tMaxX = float.MaxValue;
+            if (delta.X != 0)
             {
-                var passRatioFromRadResistance = (1 / (resData > 2 ? (resData / 2) : 1));
-                var passthroughRatio = MathF.Pow(passRatioFromRadResistance, dist);
-                ray.Rads *= passthroughRatio;
+                stepX = delta.X > 0 ? 1 : -1;
+                float xEdge = stepX > 0 ? currentX + 1 : currentX;
+                tMaxX = (xEdge - sourceGrid.X) / delta.X;
+                tDeltaX = stepX / delta.X;
+            }
 
-                // save data for debug
-                if (saveVisitedTiles)
-                    blockers!.Add((point, ray.Rads));
+            var stepY = 0;
+            float tDeltaY = 0, tMaxY = float.MaxValue;
+            if (delta.Y != 0)
+            {
+                stepY = delta.Y > 0 ? 1 : -1;
+                float yEdge = stepY > 0 ? currentY + 1 : currentY;
+                tMaxY = (yEdge - sourceGrid.Y) / delta.Y;
+                tDeltaY = stepY / delta.Y;
+            }
 
-                // no intensity left after blocker
-                if (ray.Rads <= MinIntensity)
-                {
-                    ray.Rads = 0;
+            var entry = sourceGrid;
+            var maxIterations = Math.Abs(destX - currentX) + Math.Abs(destY - currentY) + 2;
+            var iterations = 0;
+
+            while (++iterations <= maxIterations)
+            {
+                var tExit = Math.Min(tMaxX, tMaxY);
+                var exitIsX = tMaxX < tMaxY;
+                if (tExit > 1f)
+                    tExit = 1f;
+                var exit = sourceGrid + delta * tExit;
+                var cell = new Vector2i(currentX, currentY);
+
+                if (!ApplyCellAttenuation(resistanceMap, cell, (exit - entry).Length(), MinIntensity, ref ray, saveVisitedTiles, blockers))
                     break;
+
+                if (tExit >= 1f - 1e-6f)
+                    break;
+
+                if (exitIsX)
+                {
+                    currentX += stepX;
+                    tMaxX += tDeltaX;
                 }
+                else
+                {
+                    currentY += stepY;
+                    tMaxY += tDeltaY;
+                }
+
+                entry = exit;
             }
         }
 
@@ -352,13 +412,13 @@ public partial class RadiationSystem
     private float GetAdjustedRadiationIntensity(EntityUid uid, float rads)
     {
         var child = uid;
-        var xform = Transform(uid);
+        var xform = _xformQuery.GetComponent(uid);
         var parent = xform.ParentUid;
 
         while (parent.IsValid())
         {
-            var parentXform = Transform(parent);
-            var childMeta = MetaData(child);
+            var parentXform = _xformQuery.GetComponent(parent);
+            var childMeta = _metaQuery.GetComponent(child);
 
             if ((childMeta.Flags & MetaDataFlags.InContainer) != MetaDataFlags.InContainer)
             {

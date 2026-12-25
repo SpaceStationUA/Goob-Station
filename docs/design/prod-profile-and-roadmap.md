@@ -1,0 +1,266 @@
+# Production-профіль, аналіз заліза та roadmap оптимізацій
+
+Документ фіксує повні перевірені дані живого production-сервера, порівняння двох знімків (`2026-12-24` baseline та `2026-12-25` детальний Top-40 профіль),
+оновлений бюджет тіку після stacked PR `#1452` / `#1456` / `#1458`, реалістичну матрицю
+тікрейту та пріоритезований план робіт (починаючи з Варіанта 3 — server-only фазового
+рознесення 1 Гц систем і точкових фіксів Top-20).
+
+## 1. Залізо, конфіг і стан сервера (`2026-12-25`)
+
+- **Host CPU**: AMD EPYC 9354P 32-Core Processor, виділено **6 vCPU** (`0–5`, 1 thread/core), Ubuntu Linux x86_64.
+- **RAM**: **15 GiB** (working set `8.60 GB`, .NET heap `3377.49 MB -> 3796.00 MB`, `+418.51 MB` за `30.250s` ≈ `13.8 MB/s` або **`692 KB/tick`**).
+- **Утилізація CPU**: `process_cpu_seconds_total` зріс на `26.765s` за `30.250s` = **`0.885` ядра (`14.7%` від 6 vCPU)**.
+  - Висновок: сервер **строго single-threaded main-loop bound**. Додавання vCPU не прискорить тік; головні важелі — latency головного циклу та зниження алокацій/GC.
+- **Поточний `config.toml`**:
+  - `[net] tickrate = 20`
+  - `[physics] target_minimum_tickrate = 30`
+  - `[atmos] space_wind = false`
+  - `[npc] max_updates = 64`
+  - `[debug] pow3r_disable_parallel = false`
+  - `[metrics] enabled = false, runtime = false, host = "172.17.0.1"` (збір вмикався тимчасово лише на час знімків і був одразу вимкнений із перевіркою закриття порту `44880`).
+- **Стан вікна збору (раунд 3, ~4 хв після старту)**:
+  - `dt_wall = 30.250s`, `dt_sim = 30.250s`, `d_ticks = 605` (`cur_tick: 195006 -> 195611`), `effective_tickrate = 20.00 Hz`.
+  - `robust_player_count`: `28 -> 28`.
+  - `robust_entities_count`: `127,138 -> 127,163`.
+  - `npc_active_count`: `253 -> 254` (`npc_steering_active_count`: `15 -> 12`).
+  - `physics_active_mover`: `307 -> 308`.
+  - Мережа (out): `18.797 MB` (`621.4 KB/s`, `2053.23 pkt/s`, `2230.98 msg/s`).
+  - Мережа (in): `0.994 MB` (`32.9 KB/s`, `1458.68 pkt/s`, `1563.54 msg/s`).
+  - БД: `db_read_ops 2.84/s`, `db_write_ops 0.40/s`, `savechanges 2265 -> 2274`.
+  - GC-збірок у вікні (`gen0/gen1/gen2`): `0 / 0 / 0` (через великий committed heap `7.89 GB`; реальні паузи виникають періодично після накопичення `+~14 MB/s`).
+
+### Ключова знахідка: 2 substeps фізики при `20 Hz`
+
+У `RobustToolbox/Robust.Shared/Physics/Systems/SharedPhysicsSystem.cs:154`:
+
+```csharp
+var targetMinTickrate = (float) _cfg.GetCVar(CVars.TargetMinimumTickrate);
+var serverTickrate = (float) _cfg.GetCVar(CVars.NetTickrate);
+_substeps = (int)Math.Ceiling(targetMinTickrate / serverTickrate);
+```
+
+За `net.tickrate = 20` і `physics.target_minimum_tickrate = 30` сервер виконує **`_substeps = 2` на кожен тік** (`n = 1208` викликів контролерів на `604` тіки = фактичні **40 Hz** фізики).
+- Перехід `net.tickrate: 20 -> 30 Hz` зменшує кількість substeps з `2 -> 1`, що **майже вдвічі знижує вартість `PhysicsSystem` на тік** (`4.576 -> ~2.3–2.5 ms/t`) і зменшує сумарні витрати фізики на CPU/с на ~25% (`40 Hz -> 30 Hz`).
+
+---
+
+## 2. Живі таблиці профілю (`2026-12-24` vs `2026-12-25`)
+
+### 2.1. Гістограма кадру (`robust_game_loop_frametime`, 2026-12-25)
+
+| Метрика | Значення |
+|---|---:|
+| `count` | `605` |
+| `sum` | `11963.4 ms` |
+| `mean` | `19.774 ms` |
+| `p50` | `19.976 ms` |
+| `p95` | `32.580 ms` |
+| `p99` | `38.431 ms` |
+| `> 16.7 ms` (бюджет 60 Hz) | `439.1` тіків (72.6%) |
+| `> 20.0 ms` | `301.5` тіків (49.8%) |
+| `> 33.3 ms` (бюджет 30 Hz) | `27.3` тіків (4.5%) |
+| `> 50.0 ms` (бюджет 20 Hz, реальні лаг-тіки) | **`6.0` тіків (1.0%)** |
+
+### 2.2. Порівняння `robust_server_update_usage` (24.12 ~31p vs 25.12 ~28p)
+
+| Фаза тіку | 24.12 (`~31p`, baseline) | 25.12 (`28p`, `SUM=20.037 ms/t`) | Частка (25.12) | `p95` (25.12) | `p99` (25.12) |
+|---|---:|---:|---:|---:|---:|
+| `EntitySystems` | `20.679 ms/t` (83.6%) | **`16.703 ms/t`** | 83.4% | `33.508 ms` | `39.470 ms` |
+| `GameState` | `3.138 ms/t` (12.7%) | **`2.604 ms/t`** | 13.0% | `4.907 ms` | `9.472 ms` |
+| `EntityNet` | — | `0.357 ms/t` | 1.8% | `1.177 ms` | `2.385 ms` |
+| `Inputs` | — | `0.304 ms/t` | 1.5% | `0.039 ms` | `0.083 ms` |
+| `QueuedDeletion` | — | `0.057 ms/t` | 0.3% | `0.149 ms` | `0.160 ms` |
+| `PostEngine` | — | `0.006 ms/t` | 0.0% | `0.010 ms` | `0.030 ms` |
+| `Timers` | — | `0.003 ms/t` | 0.0% | `0.010 ms` | `0.010 ms` |
+| `ComponentCull` | — | `0.002 ms/t` | 0.0% | `0.010 ms` | `0.019 ms` |
+| `PreEngine` + `EntityEventBus` + `NetworkedCVar` + `AsyncTasks` | — | `0.002 ms/t` | 0.0% | `0.010 ms` | `0.010 ms` |
+
+### 2.3. Фази `GameState` (`robust_game_state_update_usage`, `SUM=2.499 ms/t`)
+
+| Фаза | 24.12 (`~31p`) | 25.12 (`28p`) | Частка (25.12) | `p95` | `p99` |
+|---|---:|---:|---:|---:|---:|
+| `Serialize States` | `1.982 ms/t` | `1.715 ms/t` | 68.6% | `3.147 ms` | `4.854 ms` |
+| `Update Chunks & Overrides` | `0.917 ms/t` | `0.694 ms/t` | 27.8% | `1.358 ms` | `1.842 ms` |
+| `Get Chunks` | `0.084 ms/t` | `0.082 ms/t` | 3.3% | `0.124 ms` | `0.130 ms` |
+| `Clean Dirty` | — | `0.007 ms/t` | 0.3% | `0.033 ms` | `0.048 ms` |
+| `Cull History` (`n=40`) | — | `0.001 ms/t` | 0.1% | `0.017 ms` | `0.569 ms` |
+
+### 2.4. Внутрішня розбивка `PhysicsSystem` (`4.576 ms/t`, `n=1208` substeps на `604` тіки)
+
+| Складова | `ms/t` | Частка у `before_solve` / фізиці | `avg` / substep | `p95` / substep | `p99` / substep |
+|---|---:|---:|---:|---:|---:|
+| `Controllers before_solve` (14 контролерів) | `1.224` | 26.7% фізики | — | — | — |
+| — `MoverController` | `0.992` | **81.0% `before_solve`** | `0.497 ms` | `0.903 ms` | `0.980 ms` |
+| — `TileFrictionController` | `0.167` | 13.6% `before_solve` | `0.083 ms` | `0.175 ms` | `0.192 ms` |
+| — `ClimbSystem` | `0.038` | 3.1% `before_solve` | `0.019 ms` | `0.043 ms` | `0.056 ms` |
+| — `ConveyorController` | `0.012` | 1.0% `before_solve` | `0.006 ms` | `0.011 ms` | `0.015 ms` |
+| — інші 10 контролерів | `0.015` | 1.3% `before_solve` | `0.001–0.002 ms` | — | — |
+| `Controllers after_solve` (14 контролерів) | `0.014` | 0.3% фізики | — | — | — |
+| **Залишок (Box2D broadphase / contacts / island / sync)** | **`3.338`** | **73.0% фізики** | — | — | — |
+| **Усього `PhysicsSystem`** | **`4.576`** | 100.0% | — | `7.250 ms/t` | `9.966 ms/t` |
+
+> `MoverController` свідомо **не чіпаємо** у server-only PR: `ActiveInputMoverComponent` керує
+> клієнтським передбаченням руху, віддачею, гравітацією та tile-movement, тому правки несуть
+> ризик mispredict / розсинхрону.
+
+### 2.5. Повний Top-40 `EntitySystems` (`2026-12-25`, 873 активних систем, `16.450 ms/t`, база тіку `20.037 ms/t`)
+
+| # | Система | `ms/t` | `%ES` | `%Tick` | `p95` | `p99` | `>3ms` | `>10ms` | Поточний статус / коментар |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 1 | `PhysicsSystem` | 4.576 | 27.8% | 22.8% | 7.250 | 9.966 | 560.2 | 5.9 | Етап 3 (2 substeps @ 20 Hz; 1 @ 30 Hz) |
+| 2 | `PowerNetSystem` | 2.190 | 13.3% | 10.9% | 3.318 | 4.916 | 82.4 | 0.3 | PR `#1456` (`power-core` / C# SoA+Dirty) |
+| 3 | `AtmosphereSystem` | 0.843 | 5.1% | 4.2% | 2.924 | 4.150 | 26.6 | 0.0 | PR `#1458` (`atmos-core` / C# SoA+Fast) |
+| 4 | `NPCSystem` | 0.669 | 4.1% | 3.3% | 1.706 | 2.216 | 2.5 | 0.0 | Етап 2b (NPC-тріада) |
+| 5 | `TemperatureSystem` | 0.456 | 2.8% | 2.3% | 0.654 | 0.922 | 0.0 | 0.0 | PR `#1458` |
+| 6 | `NPCSteeringSystem` | 0.412 | 2.5% | 2.1% | 0.627 | 0.657 | 2.0 | 0.0 | Етап 2b (NPC-тріада) |
+| 7 | `PathfindingSystem` | 0.343 | 2.1% | 1.7% | 1.368 | 2.076 | 2.3 | 0.0 | Етап 2b (NPC-тріада) |
+| 8 | `UserInterfaceSystem` | 0.340 | 2.1% | 1.7% | 0.583 | 1.222 | 2.3 | 0.0 | `RobustToolbox/Robust.Server` (поза content PR) |
+| 9 | `MetabolizerSystem` | 0.313 | 1.9% | 1.6% | 1.429 | **2.767** | 3.9 | 0.0 | Варіант 3 (фази + hot-loop cleanup) |
+| 10 | `DecalSystem` | 0.288 | 1.7% | 1.4% | 0.535 | 1.277 | 1.6 | 0.0 | Варіант 3 (skip alloc + pool return) |
+| 11 | `BatterySystem` | 0.245 | 1.5% | 1.2% | 0.410 | 0.480 | 0.0 | 0.0 | PR `#1456` |
+| 12 | `GunSystem` | 0.244 | 1.5% | 1.2% | 0.412 | 0.437 | 0.0 | 0.0 | Варіант 3 (split `AutoShoot` query) |
+| 13 | `DeployableTurretSystem` | 0.184 | 1.1% | 0.9% | 0.278 | 0.291 | 0.0 | 0.0 | Варіант 3 (`HasAmmoFast`) |
+| 14 | `SuitSensorSystem` | 0.179 | 1.1% | 0.9% | 0.286 | 0.408 | 0.0 | 0.0 | Варіант 3 (skip unworn + prune reported) |
+| 15 | `GasTileOverlaySystem` | 0.160 | 1.0% | 0.8% | 0.799 | 0.964 | 1.0 | 0.3 | Варіант 3 (fix empty packet bug + pool return) |
+| 16 | `StomachSystem` | 0.155 | 0.9% | 0.8% | 0.409 | 0.903 | 0.0 | 0.0 | `Content.Shared/` (поза server-only PR) |
+| 17 | `TriggerSystem` | 0.148 | 0.9% | 0.7% | 0.781 | 0.950 | 0.0 | 0.0 | `Content.Shared/` (поза server-only PR) |
+| 18 | `DrainSystem` | 0.145 | 0.9% | 0.7% | 0.261 | 0.288 | 1.0 | 0.0 | `Content.Shared/` (поза server-only PR) |
+| 19 | `WoundSystem` | 0.129 | 0.8% | 0.6% | 0.192 | 0.381 | 0.0 | 0.0 | `Content.Shared/` (поза server-only PR) |
+| 20 | `RespiratorSystem` | 0.121 | 0.7% | 0.6% | 0.238 | **2.394** | 2.8 | 0.0 | Варіант 3 (фази + cached queries) |
+| 21 | `ShadowkinLightSystem` | 0.120 | 0.7% | 0.6% | **1.220** | **1.449** | 0.0 | 0.0 | Варіант 3 (potential sort + early exit) |
+| 22 | `ApcSystem` | 0.113 | 0.7% | 0.6% | 0.186 | 0.195 | 0.0 | 0.0 | Варіант 3 (`IsAnyUiOpen` fast-path) |
+| 23 | `ESScreenshakeSystem` | 0.105 | 0.6% | 0.5% | 0.186 | 0.222 | 0.0 | 0.0 | — |
+| 24 | `ToolSystem` | 0.095 | 0.6% | 0.5% | 0.169 | 0.191 | 0.0 | 0.0 | — |
+| 25 | `IgnitionSourceSystem` | 0.094 | 0.6% | 0.5% | 0.172 | 0.191 | 0.0 | 0.0 | — |
+| 26 | `SpreaderSystem` | 0.092 | 0.6% | 0.5% | 0.281 | 0.397 | 0.0 | 0.0 | — |
+| 27 | `BloodstreamSystem` | 0.092 | 0.6% | 0.5% | 0.176 | **1.328** | 0.0 | 0.0 | Варіант 3 (server-only stagger + `DirtyField`) |
+| 28 | `PainSystem` | 0.087 | 0.5% | 0.4% | 0.191 | 0.266 | 0.0 | 0.0 | — |
+| 29 | `SiliconChargeSystem` | 0.072 | 0.4% | 0.4% | 0.107 | 0.126 | 0.0 | 0.0 | — |
+| 30 | `EmitSoundSystem` | 0.069 | 0.4% | 0.3% | 0.176 | 0.257 | 0.0 | 0.0 | — |
+| 31 | `BatteryInterfaceSystem` | 0.069 | 0.4% | 0.3% | 0.122 | 0.130 | 0.0 | 0.0 | — |
+| 32 | `OreSiloSystem` | 0.068 | 0.4% | 0.3% | 0.120 | 0.151 | 0.0 | 0.0 | — |
+| 33 | `EmergencyLightSystem` | 0.066 | 0.4% | 0.3% | 0.096 | 0.127 | 0.0 | 0.0 | — |
+| 34 | `SolutionInjectWhileEmbeddedSystem` | 0.065 | 0.4% | 0.3% | 0.116 | 0.130 | 0.0 | 0.0 | — |
+| 35 | `XATMagnetSystem` | 0.063 | 0.4% | 0.3% | 0.098 | 0.126 | 0.0 | 0.0 | — |
+| 36 | `BleedingSplatterSystem` | 0.062 | 0.4% | 0.3% | 0.124 | 0.186 | 0.0 | 0.0 | — |
+| 37 | `StepTriggerSystem` | 0.062 | 0.4% | 0.3% | 0.086 | 0.121 | 0.0 | 0.0 | — |
+| 38 | `AtmosDeviceSystem` | 0.058 | 0.4% | 0.3% | 0.111 | 0.128 | 0.0 | 0.0 | — |
+| 39 | `VocalizationSystem` | 0.056 | 0.3% | 0.3% | 0.085 | 0.339 | 0.0 | 0.0 | — |
+| 40 | `RadiationSystem` | 0.055 | 0.3% | 0.3% | 0.003 | **1.332** | 0.0 | 0.0 | Варіант 3 (zero-source fast-path + zero-alloc DDA) |
+
+**Rollup**:
+- Top 5: **`8.733 ms/t`** (53.1% `EntitySystems`)
+- Top 10: **`10.429 ms/t`** (63.4% `EntitySystems`)
+- Top 20: **`12.140 ms/t`** (73.8% `EntitySystems`)
+- Top 40: **`13.703 ms/t`** (83.3% `EntitySystems`)
+- Решта `833` систем: **`2.747 ms/t`** (16.7% `EntitySystems`)
+
+### 2.6. Чому `EntitySystems p95=33.51ms / p99=39.47ms` (ефект 1 Гц "thundering herd")
+
+Усі сутності, ініціалізовані разом під час `MapInit`, отримують однакове `NextUpdate = CurTime + Interval`:
+- `MetabolizerSystem` (1s): `mean=0.313ms`, але **`p99=2.767ms`** (`>3ms: 3.9` тіків).
+- `RespiratorSystem` (2s): `mean=0.121ms`, але **`p99=2.394ms`** (`>3ms: 2.8` тіків).
+- `BloodstreamSystem` (3s): `mean=0.092ms`, але **`p99=1.328ms`**.
+- `RadiationSystem` (1s/gridcast): `mean=0.055ms`, **`p95=0.003ms`**, але **`p99=1.332ms`**.
+- `ShadowkinLightSystem` (вже рознесений по фазах, але без сортування): `mean=0.120ms`, але **`p95=1.220ms / p99=1.449ms`**.
+
+Коли ці системи збігаються на одному й тому самому тіку (разом із `AtmosphereSystem p99=4.150ms` і `PowerNetSystem p99=4.916ms`), тік підскакує на **`+16–22 ms` над середнім**. Детермінований зсув фази на один body-slot (із збереженням інваріанту `Metabolizer` перед `Respirator` для кожного тіла) зрізає пік на `1/N` кількості тіків у вікні (`20` тіків на `20 Hz`).
+
+---
+
+## 3. Оновлений бюджет тіку: виміряні локальні результати vs екстраполяція на prod
+
+### 3.1. Підтверджені локальні виміри попередніх PR (macOS M1 Pro, Release)
+
+| PR | Область | Виміряний локальний ефект |
+|---|---|---|
+| [`#1452`](https://github.com/SpaceStationUA/Goob-Station/pull/1452) + `RobustToolbox#3` | PVS Blood ABI 3 (`wire=1`) | `40p Static`: `-17…-27%`; `40p Dirty + serialize=1`: **`111.8 -> 104.4 ms (−6.6%)`, alloc `−23.4%`**; `3p Dirty + serialize=1`: **`21.6 -> 16.4 ms (−23.9%)`, alloc `−12.1%`** |
+| [`#1456`](https://github.com/SpaceStationUA/Goob-Station/pull/1456) | PowerNet + Battery (`power-core` ABI 1 / C# SoA+Dirty) | `delta`: **`903.5 -> 36.3–37.9 us (23.9–24.9x)`** steady, **`9.6–9.9x`** churn; `box`: `20.5x`; `saltern`: `17.1x`; `0` shadow mismatches (`maxDiff=0`) |
+| [`#1458`](https://github.com/SpaceStationUA/Goob-Station/pull/1458) | Atmosphere + Temperature (`atmos-core` ABI 1 / C# SoA+Fast) | `delta`: **`974.1 -> 377.7 us (2.58x)`**, `p99 13.2 -> 3.0 ms`, `88.4 -> 4.4 KB/t`; `saltern`: `2.83x`; `box`: `2.89x` (чистий прогін); `0` shadow mismatches |
+
+> Примітка для Linux production: `.so` файли для `pvs-core` (ABI 3), `power-core` (ABI 1) та
+> `atmos-core` (ABI 1) потребують перезбірки з Ubuntu 22.04 sysroot (на macOS-хості його немає).
+> Поки `.so` не зібрані, C# SoA-режими (`power.native = 3`, `atmos.native = 3`) уже дають майже
+> весь виграш PowerNet і більшу частину виграшу Atmosphere без залежності від нативного `.so`.
+
+### 3.2. Прогноз бюджету тіку (на базі prod-знімка 2026-12-25: `28p`, `20.04 ms/t` @ `20 Hz`)
+
+| Компонент тіку | 25.12 prod baseline | Після `#1452+#1456+#1458` (прогноз) | Після + Варіант 3 (прогноз) | Коментар |
+|---|---:|---:|---:|---|
+| `PowerNetSystem` + `BatterySystem` | `2.435 ms` | `~0.15–0.45 ms` | `~0.15–0.45 ms` | Екстраполяція `power.native = 2/3` |
+| `AtmosphereSystem` + `TemperatureSystem` | `1.299 ms` | `~0.45–0.65 ms` | `~0.45–0.65 ms` | Екстраполяція `atmos.native = 2/3` + значно нижчий p99 |
+| `GameState` (PVS) | `2.604 ms` | `~2.10–2.35 ms` | `~2.10–2.35 ms` | Найбільший ефект на GC і 50–80 гравцях |
+| `PhysicsSystem` (2 substeps @ 20 Hz) | `4.576 ms` | `4.576 ms` | `4.576 ms` (`~2.3–2.5` @ `30 Hz`) | Скидається вдвічі при `net.tickrate = 30` |
+| NPC-тріада (`NPC` + `Steering` + `Pathfinding`) | `1.424 ms` | `1.424 ms` | `1.424 ms` | Наступний етап (Етап 2b) |
+| Варіант 3 цільові системи (`Metab`, `Decal`, `Gun`, `Turret`, `Suit`, `GasOverlay`, `Resp`, `Shadow`, `Apc`, `Blood`, `Rad`) | `1.869 ms` (`p99` накладення `+10–15 ms`) | `1.869 ms` | `~0.9–1.3 ms` + зняття 1 Гц піків | 100% server-only, точна екстраполяція після живого заміру |
+| Решта ~855 систем + `EntityNet`/`Inputs`/I/O | `5.830 ms` | `~5.7 ms` | `~5.6 ms` | `UserInterfaceSystem` та `Shared/` поки не чіпаємо |
+| **Усього `mean` за тік (@ 20 Hz)** | **`~20.04 ms`** | **`~16.3–17.0 ms`** | **`~15.2–16.0 ms`** | Економія **~4.0–4.8 ms (~20–24%)** @ 20 Hz |
+| **Усього `mean` за тік (@ 30 Hz, 1 substep)** | — | `~14.0–14.8 ms` | **`~12.9–13.8 ms`** | За рахунок Physics `2 -> 1` substep (бюджет `33.3 ms`) |
+
+*Чесне уточнення:* колонки прогнозу — екстраполяція локальних бенчмарків на один prod-знімок
+спокійного початку раунду (4 хв). Остаточні цифри мають підтверджуватись живим A/B-заміром на сервері.
+
+### 3.3. Локальні результати Варіанта 3 (`ServerTickQuickBench --quick-stagger delta`)
+
+Виміри на `Maps/_Goobstation/delta.yml`, Release, macOS M1 Pro, `players=24`, `warmup=40`,
+`iters=120` (`6.0s` @ `20 Hz`, `dt=0.05s`). Кількість сутностей: `respirators=198`,
+`metabolizers=960`, `bloodstreams=204`, `guns=276`, `turrets=39`, `suits=360`, `apcs=187`,
+`radReceivers=211`.
+
+| Система | ДО (`mean / p95 / p99 / max us`, `alloc B/t`) | ПІСЛЯ Run 1 (`mean / p95 / p99 / max us`, `alloc B/t`) | ПІСЛЯ Run 2 (`mean / p95 / p99 / max us`, `alloc B/t`) | Ключовий ефект |
+|---|---:|---:|---:|---|
+| `MetabolizerSystem` | `653.2 / 2696.5 / 8597.2 / 11814.8`, `39421` | `363.7 / 502.2 / 606.7 / 1523.2`, `37044` | `595.3 / 798.2 / 882.9 / 910.5`, `37044` | **`p99: 9.7–14.2×`**, `−2.4 KB/t` |
+| `RespiratorSystem` | `426.5 / 107.4 / 13654.9 / 17553.5`, `90751` | `348.3 / 647.4 / 1394.5 / 4411.9`, `90753` | `485.7 / 958.2 / 5431.8 / 5857.0`, `90755` | **`p99: 2.5–9.8×`**, `max: 3.0–4.0×` |
+| `BloodstreamSystem` | `155.8 / 45.2 / 5649.5 / 6552.5`, `22419` | `90.0 / 132.2 / 196.0 / 229.1`, `22266` | `146.2 / 205.6 / 293.5 / 306.2`, `22266` | **`p99: 19.2–28.8×`**, `max: 21.4–28.6×` |
+| `ThermalRegulatorSystem` | `75.7 / 299.3 / 727.0 / 776.0`, `1392` | `45.0 / 58.0 / 67.5 / 68.6`, `1399` | `73.5 / 92.2 / 96.9 / 100.3`, `1399` | **`p99: 7.5–10.8×`**, `max: 7.7–11.3×` |
+| `ShadowkinLightSystem` | `444.1 / 11.2 / 9259.8 / 9341.2`, `3291` | `297.6 / 6.4 / 5075.2 / 11074.3`, `2286` | `342.5 / 15.7 / 7033.0 / 7437.0`, `2286` | `mean: −23…−33%`, `p99: −24…−45%`, **`alloc: −30.5%`** |
+| `RadiationSystem` (active) | `696.8 / 3.3 / 7655.8 / 46996.4`, `75628` | `523.8 / 4.3 / 6762.6 / 36131.8`, `74619` | `703.9 / 0.7 / 8015.1 / 50004.1`, `74663` | `−1.0 KB/t`; Run 1 `mean −25%` (Run 2 OS-шум) |
+| **`RadiationSystem (0-src gc)`** | `141.4 / 165.2 / 166.1 / 166.1`, **`12424`** | **`13.2 / 13.3 / 13.3 / 13.3`, `0`** | **`29.7 / 30.1 / 30.1 / 30.1`, `0`** | **`4.8–10.7×` швидше, `0 B/t`** |
+| `GunSystem` | `149.7 / 260.6 / 325.4 / 366.5`, `0` | `43.4 / 79.5 / 110.4 / 139.1`, `0` | `140.7 / 192.6 / 243.8 / 269.4`, `0` | `Run 1: 3.45×`; `Run 2: p99 −25%` |
+| `DeployableTurretSystem` | `27.9 / 57.7 / 66.2 / 84.0`, `0` | `11.6 / 18.5 / 21.7 / 23.8`, `0` | `20.7 / 27.2 / 30.3 / 31.8`, `0` | **`p99: 2.2–3.1×`** |
+| `SuitSensorSystem` | `57.9 / 146.9 / 179.8 / 184.2`, `120` | `22.7 / 56.1 / 62.8 / 81.0`, `120` | `67.6 / 119.5 / 137.9 / 157.6`, `120` | `Run 1: 2.55×`; `Run 2: p99 −23%` |
+| `DecalSystem` | `154.7 / 182.4 / 1383.7 / 1537.9`, `248` | `100.7 / 126.6 / 146.3 / 161.0`, `248` | `114.4 / 146.6 / 164.5 / 165.7`, `248` | **`p99: 8.4–9.5×`**, `mean: −26…−35%` |
+| `GasTileOverlaySystem` | `39.5 / 245.4 / 288.5 / 299.8`, `48` | `24.3 / 137.3 / 198.5 / 199.5`, `50` | `37.1 / 230.4 / 277.7 / 286.0`, `50` | `Run 1: mean −38%`; **0 порожніх пакетів** |
+| **`ApcSystem`** | `89.0 / 145.2 / 198.3 / 203.4`, **`4488`** | **`46.6 / 81.6 / 152.8 / 164.9`, `0`** | **`80.9 / 122.0 / 144.4 / 185.6`, `0`** | **`4488 -> 0 B/t` (знято boxing)** |
+| **`1Hz-HERD (6 systems)`** | `2452.1 / 17293.7 / 35208.7 / 47448.9` | **`1668.3 / 5850.2 / 11793.4 / 36880.1`** | **`2347.0 / 8021.2 / 10077.1 / 51015.6`** | **`p95: 2.2–3.0×`, `p99: 3.0–3.5×`** |
+| **`COMBINED (all 12)`** | `2970.7 / 18020.1 / 36123.9 / 48522.7`, `237807` | **`1917.7 / 6193.4 / 12143.5 / 37501.3`**, `228785` | **`2808.3 / 8546.8 / 10727.5 / 51833.0`**, `228831` | **`p95: 2.1–2.9×`, `p99: 3.0–3.4×`, `−9.0 KB/t`** |
+
+*Чесна інтерпретація:*
+- Run 2 мав помітно нижчу частоту/більше фонового навантаження ОС (це видно по синхронному
+  зростанню `mean` на всіх системах відносно Run 1), проте **структурні виграші від фазового
+  рознесення та прибирання алокацій відтворилися на 100% в обох прогонах**: `p99` для 4
+  синхронізованих систем тіла впав у **2.5–28.8×**, `RadiationSystem (0-src)` — у **4.8–10.7×**
+  з `0 B/t`, `ApcSystem` — `4488 -> 0 B/t`, `COMBINED p95/p99` — у **~2.1–3.4×** (`−9.0 KB/t`).
+- Майже весь залишковий `10–12 ms` пік у `COMBINED` створюють дві burst-системи
+  (`RadiationSystem` з активними джерелами та `ShadowkinLightSystem` raycast-и), які є
+  природними кандидатами для окремого дроблення по тіках, якщо `p99` буде заважати на проді.
+
+---
+
+## 4. Матриця тікрейту та стелі онлайну (`EPYC 9354P 6 vCPU`, одиночний головний потік)
+
+Оцінка враховує запас під бойові сплески / пожежі / розгерметизацію (безпечний `mean` ≈ 45–55% бюджету тіку, щоб `p99 < бюджету`):
+
+| Етап | `20 Hz` (бюджет `50 ms`) | `30 Hz` (бюджет `33.3 ms`, **1 substep!**) | `45 Hz` (бюджет `22.2 ms`) | `60 Hz` (бюджет `16.7 ms`) |
+|---|---|---|---|---|
+| **0. Prod Baseline (як є)** | ~28–45p (вже є 1% `>50ms` на 28p) | ~20–28p (ризиковано через `p99=38.4ms`) | Ні | Ні |
+| **1. `#1452 + #1456 + #1458`** | ~50–65p комфортно | ~35–45p (комфортний `mean ~14.5ms`) | Лише малий онлайн (~15–20p) | Ні |
+| **2. + Варіант 3 + NPC-тріада** | ~65–85p | **~45–60p** (стабільний `p99`, низькі фрізи) | ~25–35p | Лише порожній / ~10–15p |
+| **3. + Physics/Serialize оптимізація** | ~80–110p+ | ~65–85p+ | ~40–55p | **~25–35p** (ціль потребує зниження `PhysicsSystem` + `Serialize States`) |
+
+---
+
+## 5. Пріоритезований roadmap
+
+1. **Варіант 3 (поточний PR, 100% server-only, низький ризик)**:
+   - Фазове рознесення 1 Гц систем (`MetabolizerSystem`, `RespiratorSystem` у тій же фазі тіла, `BloodstreamSystem`, `ThermalRegulatorSystem`).
+   - Точкові фікси Top-20 (`MetabolizerSystem`, `RespiratorSystem`, `ShadowkinLightSystem`, `RadiationSystem`, `GunSystem.AutoFire`, `DeployableTurretSystem`, `SuitSensorSystem`, `GasTileOverlaySystem`, `DecalSystem`, `ApcSystem`).
+2. **Етап 2b — NPC-тріада (`1.424 ms/t`, 100% server-only)**:
+   - `NPCSystem` (`0.669 ms`), `NPCSteeringSystem` (`0.412 ms`), `PathfindingSystem` (`0.343 ms`, `p99=2.076 ms`).
+   - Спершу локальний фазовий профіль (скільки йде в `EntityLookup` / utility queries / `A*`), потім кешування й можливо Blood-ядро для pathfinding/steering.
+3. **Етап 3 — Збірка Linux `.so` і живий canary на сервері**:
+   - Перезбірка `libpvs_core.so` (ABI 3), `libpower_core.so` (ABI 1), `libatmos_core.so` (ABI 1) на Ubuntu 22.04.
+   - Поетапне вмикання режимів на проді + збір свіжого 20 Hz vs 30 Hz профілю (перевірити реальну економію від `2 -> 1` substep фізики!).
+4. **Етап 4 — `PhysicsSystem` (`4.58 ms/t` @ 20 Hz) та `Serialize States` (`1.72 ms/t`)**:
+   - Фазовий профіль Box2D core (`3.338 ms/t` broadphase/contacts/island/sync) та серіалізації GameState.
+   - Окремі дизайн-рішення для `RobustToolbox` без порушення клієнтського передбачення.

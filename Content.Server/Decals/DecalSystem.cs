@@ -44,6 +44,8 @@ namespace Content.Server.Decals
 
         private UpdatePlayerJob _updateJob;
         private List<ICommonSession> _sessions = new();
+        private EntityQuery<MapGridComponent> _gridQuery;
+        private EntityQuery<DecalGridComponent> _decalGridQuery;
 
         // If this ever gets parallelised then you'll want to increase the pooled count.
         private ObjectPool<HashSet<Vector2i>> _chunkIndexPool =
@@ -57,6 +59,9 @@ namespace Content.Server.Decals
         public override void Initialize()
         {
             base.Initialize();
+
+            _gridQuery = GetEntityQuery<MapGridComponent>();
+            _decalGridQuery = GetEntityQuery<DecalGridComponent>();
 
             _updateJob = new UpdatePlayerJob()
             {
@@ -480,7 +485,7 @@ namespace Content.Server.Decals
                     previouslySent.Remove(netGrid);
 
                     // Was the grid deleted?
-                    if (TryGetEntity(netGrid, out var gridId) && HasComp<MapGridComponent>(gridId.Value))
+                    if (TryGetEntity(netGrid, out var gridId) && _gridQuery.HasComp(gridId.Value))
                     {
                         // no -> add it to the list of stale chunks
                         staleChunks[netGrid] = oldIndices;
@@ -516,10 +521,13 @@ namespace Content.Server.Decals
             }
 
             var updatedChunks = _chunkViewerPool.Get();
+            var hasDirtyChunks = _dirtyChunks.Count > 0;
             foreach (var (netGrid, gridChunks) in chunksInRange)
             {
                 var newChunks = _chunkIndexPool.Get();
-                _dirtyChunks.TryGetValue(netGrid, out var dirtyChunks);
+                HashSet<Vector2i>? dirtyChunks = null;
+                if (hasDirtyChunks)
+                    _dirtyChunks.TryGetValue(netGrid, out dirtyChunks);
 
                 if (!previouslySent.TryGetValue(netGrid, out var previousChunks))
                     newChunks.UnionWith(gridChunks);
@@ -543,6 +551,10 @@ namespace Content.Server.Decals
                     updatedChunks[netGrid] = newChunks;
             }
 
+            // Ownership of each HashSet value moved into previouslySent; return only the outer dictionary.
+            chunksInRange.Clear();
+            _chunkViewerPool.Return(chunksInRange);
+
             //send all gridChunks to client
             SendChunkUpdates(player, updatedChunks, staleChunks);
         }
@@ -564,28 +576,39 @@ namespace Content.Server.Decals
             Dictionary<NetEntity, HashSet<Vector2i>> updatedChunks,
             Dictionary<NetEntity, HashSet<Vector2i>> staleChunks)
         {
-            var updatedDecals = new Dictionary<NetEntity, Dictionary<Vector2i, DecalChunk>>();
-            foreach (var (netGrid, chunks) in updatedChunks)
+            if (updatedChunks.Count == 0 && staleChunks.Count == 0)
             {
-                var gridId = GetEntity(netGrid);
-
-                var collection = ChunkCollection(gridId);
-                if (collection == null)
-                    continue;
-
-                var gridChunks = new Dictionary<Vector2i, DecalChunk>();
-                foreach (var indices in chunks)
-                {
-                    gridChunks.Add(indices,
-                        collection.TryGetValue(indices, out var chunk)
-                            ? chunk
-                            : new());
-                }
-                updatedDecals[netGrid] = gridChunks;
+                ReturnToPool(updatedChunks);
+                ReturnToPool(staleChunks);
+                return;
             }
 
-            if (updatedDecals.Count != 0 || staleChunks.Count != 0)
-                RaiseNetworkEvent(new DecalChunkUpdateEvent{Data = updatedDecals, RemovedChunks = staleChunks}, session);
+            Dictionary<NetEntity, Dictionary<Vector2i, DecalChunk>>? updatedDecals = null;
+            if (updatedChunks.Count > 0)
+            {
+                updatedDecals = new Dictionary<NetEntity, Dictionary<Vector2i, DecalChunk>>();
+                foreach (var (netGrid, chunks) in updatedChunks)
+                {
+                    var gridId = GetEntity(netGrid);
+                    if (!_decalGridQuery.TryComp(gridId, out var decalGrid))
+                        continue;
+
+                    var collection = decalGrid.ChunkCollection.ChunkCollection;
+                    var gridChunks = new Dictionary<Vector2i, DecalChunk>();
+                    foreach (var indices in chunks)
+                    {
+                        gridChunks.Add(indices,
+                            collection.TryGetValue(indices, out var chunk)
+                                ? chunk
+                                : new());
+                    }
+
+                    updatedDecals[netGrid] = gridChunks;
+                }
+            }
+
+            if ((updatedDecals != null && updatedDecals.Count != 0) || staleChunks.Count != 0)
+                RaiseNetworkEvent(new DecalChunkUpdateEvent { Data = updatedDecals ?? new(), RemovedChunks = staleChunks }, session);
 
             ReturnToPool(updatedChunks);
             ReturnToPool(staleChunks);

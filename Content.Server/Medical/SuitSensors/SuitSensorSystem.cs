@@ -28,12 +28,19 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
     /// transitions bypass the normal UpdateRate timer.
     /// </summary>
     private readonly Dictionary<EntityUid, (SuitSensorMode Mode, EntityUid User, MobState MobState)> _lastReported = new();
+    private readonly List<EntityUid> _staleReported = new();
+    private EntityQuery<SuitSensorComponent> _sensorQuery;
+    private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<MobStateComponent> _mobStateQuery;
     // ADT-Tweak End
 
     // ADT-Tweak Start - New Monitor: immediate crit/dead reports
     public override void Initialize()
     {
         base.Initialize();
+        _sensorQuery = GetEntityQuery<SuitSensorComponent>();
+        _xformQuery = GetEntityQuery<TransformComponent>();
+        _mobStateQuery = GetEntityQuery<MobStateComponent>();
         // Crit/dead must hit monitors on the same tick as MobState changes —
         // do not wait for the next sensor UpdateRate.
         // Broadcast: cannot SubscribeLocalEvent<MobStateComponent, …> — SharedStunSystem
@@ -51,8 +58,9 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
             return;
 
         var wearer = args.Target;
-        var query = EntityQueryEnumerator<SuitSensorComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var sensor, out var sensorXform))
+        var now = _gameTiming.CurTime;
+        var query = EntityQueryEnumerator<SuitSensorComponent>();
+        while (query.MoveNext(out var uid, out var sensor))
         {
             if (sensor.User != wearer)
                 continue;
@@ -61,7 +69,7 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
             if (sensor.Mode == SuitSensorMode.SensorOff)
                 continue;
 
-            TryReportSensor(uid, sensor, sensorXform, force: true);
+            TryReportSensor(uid, sensor, now, force: true);
         }
     }
 
@@ -113,13 +121,29 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
         var wakeAll = !_wasReporting;
         _wasReporting = true;
 
-        var query = EntityQueryEnumerator<SuitSensorComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var sensor, out var sensorXform))
+        if (_lastReported.Count > 0)
+        {
+            _staleReported.Clear();
+            foreach (var uid in _lastReported.Keys)
+            {
+                if (!_sensorQuery.TryComp(uid, out var cached) || cached.User == null)
+                    _staleReported.Add(uid);
+            }
+
+            foreach (var uid in _staleReported)
+                _lastReported.Remove(uid);
+        }
+
+        var query = EntityQueryEnumerator<SuitSensorComponent>();
+        while (query.MoveNext(out var uid, out var sensor))
         {
             if (wakeAll)
                 sensor.NextUpdate = now;
 
-            TryReportSensor(uid, sensor, sensorXform, force: false);
+            if (sensor.User == null)
+                continue;
+
+            TryReportSensor(uid, sensor, now, force: false);
         }
         // ADT-Tweak End
     }
@@ -132,11 +156,11 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
     private void TryReportSensor(
         EntityUid uid,
         SuitSensorComponent sensor,
-        TransformComponent sensorXform,
+        TimeSpan now,
         bool force)
     {
-        if (sensor.User == null ||
-            !TryComp<TransformComponent>(sensor.User.Value, out var wearerXform) ||
+        if (sensor.User is not { } user ||
+            !_xformQuery.TryComp(user, out var wearerXform) ||
             wearerXform.MapID == MapId.Nullspace)
         {
             _lastReported.Remove(uid);
@@ -144,10 +168,10 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
         }
 
         var mobState = MobState.Invalid;
-        if (TryComp<MobStateComponent>(sensor.User.Value, out var mob))
+        if (_mobStateQuery.TryComp(user, out var mob))
             mobState = mob.CurrentState;
 
-        var reportState = (Mode: sensor.Mode, User: sensor.User.Value, MobState: mobState);
+        var reportState = (Mode: sensor.Mode, User: user, MobState: mobState);
         var hadPrevious = _lastReported.TryGetValue(uid, out var previous);
         var stateChanged = !hadPrevious || previous != reportState;
 
@@ -155,12 +179,14 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
         if (sensor.Mode == SuitSensorMode.SensorOff && !stateChanged)
             return;
 
-        var now = _gameTiming.CurTime;
         var urgent = IsUrgentMobState(mobState) ||
                      (hadPrevious && IsUrgentMobState(previous.MobState));
 
         // Crit/dead transitions (and recovery) never wait on UpdateRate.
         if (!force && !stateChanged && now < sensor.NextUpdate)
+            return;
+
+        if (!_xformQuery.TryComp(uid, out var sensorXform))
             return;
 
         var updateRate = sensor.Mode == SuitSensorMode.SensorCords
@@ -175,7 +201,7 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
         status.Timestamp = now;
         var report = new SuitSensorReportEvent(
             uid,
-            sensor.User.Value,
+            user,
             status,
             wearerXform.MapPosition);
         _monitoringServers.IngestReport(in report, urgent: force || urgent);
