@@ -167,6 +167,70 @@
 
 # Crusher attachments use the local main, blade and handle slots.
 - type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerWatcherWing
+  name: watcher wing
+  description: Detonating a mark delays ranged attacks and boss abilities by half a second.
+  components:
+  - type: Sprite
+    state: ice-shard
+    color: "#BB99FF"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerWatcherWing
+  - type: PirateBitrunningPremium
+    effect: WatcherWing
+
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerMagmaWing
+  name: magmawing watcher wing
+  description: A marked enemy that damages a runner detonates its own mark.
+  components:
+  - type: Sprite
+    state: lava-shard
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerMagmaWing
+  - type: PirateBitrunningPremium
+    effect: MagmaWing
+
+- type: entity
+  parent: BaseCrusherUpgradeHandle
+  id: PirateBitrunnerLegionSkull
+  name: legion skull
+  description: Shortens the crusher's attack and blaster recharge times by 0.3 seconds.
+  components:
+  - type: Sprite
+    state: handle-weights
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerLegionSkull
+  # The virtual crusher's base swing takes 1 s, the optional blaster tubes take 0.5 s.
+  - type: WeaponUpgradeSpeed
+    attackRateMultiplier: 1.4285714
+  - type: GunUpgradeFireRate
+    coefficient: 2.5
+  - type: PirateBitrunningPremium
+    effect: LegionSkull
+
+- type: entity
+  parent: BaseCrusherUpgradeHandle
+  id: PirateBitrunnerWolfEar
+  name: wolf ear
+  description: Detonating a mark makes you move 25% faster for one second.
+  components:
+  - type: Sprite
+    state: handle-lightweight
+    color: "#D3B08C"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerWolfEar
+  - type: PirateBitrunningPremium
+    effect: WolfEar
+
+- type: entity
+  parent: StatusEffectSpeed
+  id: PirateBitrunningWolfSpeed
+  name: wolf's speed
+
+- type: entity
   parent: CrusherUpgradeHandleRange
   id: PirateBitrunnerIceWing
   name: icewing watcher wing

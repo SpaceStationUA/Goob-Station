@@ -3,16 +3,19 @@
 using System.Linq;
 using Content.Server._Pirate.Bitrunning;
 using Content.Server.Cargo.Components;
+using Content.Server.NPC.Components;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Actions;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Magic;
 using Content.Shared.Projectiles;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Weapons.Marker;
 using Content.Shared.Weapons.Melee.Events;
@@ -227,6 +230,75 @@ public sealed class BitrunningItemsTest
             Assert.That(em.HasComponent<PirateBitrunningMinerWardComponent>(avatar), Is.False);
             Swing();
             Assert.That(em.HasComponent<PirateBitrunningMinerWardComponent>(avatar), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task CrusherTrophiesConsumeMarksAndStopWorkingWhenRemoved()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var slots = server.System<ItemSlotsSystem>();
+            EntityUid Spawn(string id) => em.SpawnAttachedTo(id, map.GridCoords);
+            var avatar = Spawn("MobHuman");
+            em.EnsureComponent<PirateBitrunningAvatarComponent>(avatar);
+            em.EnsureComponent<PirateBitrunningCombatantComponent>(avatar);
+            var weapon = Spawn("WeaponCrusher");
+            var target = Spawn("MobBearSpace");
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(avatar, weapon), Is.True);
+
+            void Swing() => em.EventBus.RaiseLocalEvent(weapon,
+                new MeleeHitEvent([target], avatar, weapon, new DamageSpecifier(), null, map.GridCoords));
+            void Counter() => em.EventBus.RaiseLocalEvent(avatar, new DamageChangedEvent(
+                em.GetComponent<DamageableComponent>(avatar), new DamageSpecifier { DamageDict = { ["Blunt"] = 1 } }, false, target));
+            float Damage() => em.GetComponent<DamageableComponent>(target).TotalDamage.Float();
+            float SwingDelay()
+            {
+                var rate = new GetMeleeAttackRateEvent(weapon, 1, 1, avatar);
+                em.EventBus.RaiseLocalEvent(weapon, ref rate);
+                return 1 / (rate.Rate * rate.Multipliers);
+            }
+
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_blade", Spawn("PirateBitrunnerMagmaWing"), null), Is.True);
+            Swing();
+            Counter();
+            var blast = Damage();
+            Assert.That(blast, Is.Positive);
+            Counter();
+            Assert.That(Damage(), Is.EqualTo(blast));
+            Swing();
+            Assert.That(slots.TryEject(weapon, "upgrade_slot_blade", null, out _, doAfter: false), Is.True);
+            Counter();
+            Assert.That(Damage(), Is.EqualTo(blast));
+
+            var ranged = em.EnsureComponent<NPCRangedCombatComponent>(target);
+            var effects = server.System<StatusEffectsSystem>();
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_blade", Spawn("PirateBitrunnerWatcherWing"), null), Is.True);
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_handle", Spawn("PirateBitrunnerWolfEar"), null), Is.True);
+            Swing();
+            Assert.That(effects.TryGetStatusEffect(avatar, "PirateBitrunningWolfSpeed", out _), Is.False);
+            Swing();
+            Assert.That(ranged.ShootAccumulator, Is.EqualTo(-0.5f));
+            Assert.That(effects.TryGetStatusEffect(avatar, "PirateBitrunningWolfSpeed", out _), Is.True);
+
+            Assert.That(slots.TryEject(weapon, "upgrade_slot_handle", null, out _, doAfter: false), Is.True);
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_main", Spawn("PirateBitrunnerBlasterTubes"), null), Is.True);
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_handle", Spawn("PirateBitrunnerLegionSkull"), null), Is.True);
+            Assert.That(SwingDelay(), Is.EqualTo(0.7f).Within(0.001f));
+            var gun = em.GetComponent<GunComponent>(weapon);
+            Assert.That(gun.FireRateModified, Is.EqualTo(5f));
+            var shot = new GunShotEvent(avatar, []);
+            em.EventBus.RaiseLocalEvent(weapon, ref shot);
+            Assert.That(em.GetComponent<RechargeBasicEntityAmmoComponent>(weapon).NextCharge,
+                Is.EqualTo(server.Timing.CurTime + TimeSpan.FromSeconds(0.2)));
+            Assert.That(slots.TryEject(weapon, "upgrade_slot_handle", null, out _, doAfter: false), Is.True);
+            Assert.That(SwingDelay(), Is.EqualTo(1f));
+            Assert.That(gun.FireRateModified, Is.EqualTo(2f));
         });
         await pair.CleanReturnAsync();
     }

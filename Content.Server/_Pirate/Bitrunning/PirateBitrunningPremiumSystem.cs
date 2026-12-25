@@ -2,14 +2,18 @@
 
 using System.Numerics;
 using Content.Goobstation.Common.Stunnable;
+using Content.Server.NPC.Components;
 using Content.Shared._Lavaland.TileChaser;
 using Content.Shared._Pirate.Bitrunning;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Systems;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Projectiles;
@@ -18,6 +22,9 @@ using Content.Shared.Weapons.Marker;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
@@ -37,8 +44,14 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly ThrowingSystem _throwing = default!;
     [Dependency] private readonly NpcFactionSystem _factions = default!;
+    [Dependency] private readonly ItemSlotsSystem _slots = default!;
+    [Dependency] private readonly SharedHandsSystem _hands = default!;
+    [Dependency] private readonly MovementModStatusSystem _movement = default!;
+    [Dependency] private readonly SharedAudioSystem _audio = default!;
 
     private static readonly ProtoId<NpcFactionPrototype> Lavafauna = "Lavafauna";
+    private static readonly EntProtoId WolfSpeed = "PirateBitrunningWolfSpeed";
+    private static readonly SoundSpecifier MagmaSound = new SoundPathSpecifier("/Audio/Weapons/Guns/Gunshots/kinetic_accel.ogg");
 
     public override void Initialize()
     {
@@ -49,6 +62,8 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
         SubscribeLocalEvent<PirateBitrunningOffensiveBlastComponent, TimedDespawnEvent>(OnBlastExpired);
         SubscribeLocalEvent<PirateBitrunningBountyTargetComponent, MobStateChangedEvent>(OnDeath);
         SubscribeLocalEvent<PirateBitrunningPremiumComponent, MeleeHitEvent>(OnMelee);
+        SubscribeLocalEvent<PirateBitrunningPremiumComponent, EntGotRemovedFromContainerMessage>(OnRemoved);
+        SubscribeLocalEvent<PirateBitrunningCombatantComponent, DamageChangedEvent>(OnCombatantDamaged);
         SubscribeLocalEvent<PirateBitrunningMinerWardComponent, BeforeStunEvent>(OnStun);
         SubscribeLocalEvent<PirateBitrunningMinerWardComponent, DamageModifyEvent>(OnDamage);
     }
@@ -90,8 +105,19 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
 
     private void OnShot(Entity<PirateBitrunningPremiumComponent> ent, ref GunShotEvent args)
     {
-        if (!HasComp<PirateBitrunningAvatarComponent>(args.User) ||
-            ent.Comp.Effect is not (PirateBitrunningUpgrade.Repeater or PirateBitrunningUpgrade.Bounty or PirateBitrunningUpgrade.Resonator))
+        if (!HasComp<PirateBitrunningAvatarComponent>(args.User))
+            return;
+
+        if (ent.Comp.Effect == PirateBitrunningUpgrade.LegionSkull)
+        {
+            // Single-shot recharge resets to the base cooldown even with a fire rate upgrade.
+            var weapon = Transform(ent).ParentUid;
+            if (TryComp<RechargeBasicEntityAmmoComponent>(weapon, out var recharge))
+                SetRecharge(weapon, Math.Max(0, recharge.RechargeCooldown - 0.3));
+            return;
+        }
+
+        if (ent.Comp.Effect is not (PirateBitrunningUpgrade.Repeater or PirateBitrunningUpgrade.Bounty or PirateBitrunningUpgrade.Resonator))
             return;
 
         foreach (var (ammo, _) in args.Ammo)
@@ -179,9 +205,23 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
         return false;
     }
 
+    private void OnRemoved(Entity<PirateBitrunningPremiumComponent> ent, ref EntGotRemovedFromContainerMessage args)
+    {
+        ClearMagmaMark(ent);
+        ent.Comp.LastTarget = null;
+    }
+
+    private void ClearMagmaMark(Entity<PirateBitrunningPremiumComponent> ent)
+    {
+        if (ent.Comp.Effect == PirateBitrunningUpgrade.MagmaWing && ent.Comp.LastTarget is { } previous &&
+            TryComp<PirateBitrunningMagmaMarkComponent>(previous, out var mark) && mark.Trophy == ent.Owner)
+            RemComp<PirateBitrunningMagmaMarkComponent>(previous);
+    }
+
     private void OnMelee(Entity<PirateBitrunningPremiumComponent> ent, ref MeleeHitEvent args)
     {
-        if (!args.IsHit || !HasComp<PirateBitrunningAvatarComponent>(args.User))
+        if (!args.IsHit || ent.Comp.Effect == PirateBitrunningUpgrade.LegionSkull ||
+            !HasComp<PirateBitrunningAvatarComponent>(args.User))
             return;
 
         foreach (var target in args.HitEntities)
@@ -189,8 +229,16 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
             if (!_mob.IsAlive(target) || target == args.User || _factions.IsEntityFriendly(args.User, target))
                 continue;
 
+            ClearMagmaMark(ent);
             var detonate = TryComp<DamageMarkerComponent>(target, out var marker) && marker.Marker == args.Weapon ||
                 MarkHit(ent.Comp, target);
+            if (!detonate && ent.Comp.Effect == PirateBitrunningUpgrade.MagmaWing)
+            {
+                var mark = EnsureComp<PirateBitrunningMagmaMarkComponent>(target);
+                mark.Weapon = args.Weapon;
+                mark.Trophy = ent.Owner;
+            }
+
             if (ent.Comp.Effect == PirateBitrunningUpgrade.DemonClaws)
             {
                 var multiplier = detonate ? 5 : 1;
@@ -212,10 +260,70 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
         }
     }
 
+    // Damage includes scripted boss attacks, which do not raise normal melee hit events.
+    private void OnCombatantDamaged(Entity<PirateBitrunningCombatantComponent> ent, ref DamageChangedEvent args)
+    {
+        if (!args.DamageIncreased || args.Origin is not { } attacker || attacker == ent.Owner)
+            return;
+
+        DamageSpecifier damage;
+        EntityUid weapon;
+        PirateBitrunningPremiumComponent? wing;
+        var sound = MagmaSound;
+        if (TryComp<DamageMarkerComponent>(attacker, out var marker) && marker.EndTime > _timing.CurTime)
+        {
+            weapon = marker.Marker;
+            if (!TryComp<PirateBitrunningPremiumComponent>(_slots.GetItemOrNull(weapon, "upgrade_slot_blade"), out wing) ||
+                wing.Effect != PirateBitrunningUpgrade.MagmaWing)
+                return;
+
+            damage = marker.Damage;
+            sound = marker.Sound ?? sound;
+            RemComp<DamageMarkerComponent>(attacker);
+        }
+        else
+        {
+            if (!TryComp<PirateBitrunningMagmaMarkComponent>(attacker, out var mark) ||
+                !TryComp<PirateBitrunningPremiumComponent>(mark.Trophy, out wing) || wing.LastTarget != attacker ||
+                wing.MarkExpires <= _timing.CurTime ||
+                _slots.GetItemOrNull(mark.Weapon, "upgrade_slot_blade") != mark.Trophy)
+                return;
+
+            weapon = mark.Weapon;
+            // Match the virtual blaster's BulletCharge bonus.
+            damage = new DamageSpecifier { DamageDict = { ["Blunt"] = 15, ["Slash"] = 5 } };
+        }
+
+        wing.LastTarget = null;
+        RemComp<PirateBitrunningMagmaMarkComponent>(attacker);
+        var user = _hands.GetActiveItem(ent.Owner) == weapon ? ent.Owner : (EntityUid?) null;
+        if (user is { } wielder &&
+            TryComp<PirateBitrunningPremiumComponent>(_slots.GetItemOrNull(weapon, "upgrade_slot_handle"), out var handle))
+        {
+            handle.LastTarget = null;
+            Detonate(handle, wielder, attacker);
+        }
+
+        _audio.PlayPvs(sound, attacker);
+        _damage.TryChangeDamage(attacker, damage, origin: user);
+    }
+
     private void Detonate(PirateBitrunningPremiumComponent upgrade, EntityUid user, EntityUid target)
     {
         switch (upgrade.Effect)
         {
+            case PirateBitrunningUpgrade.WatcherWing:
+                if (TryComp<PirateBitrunningBossComponent>(target, out var boss))
+                {
+                    var now = _timing.CurTime;
+                    boss.NextAttack = (boss.NextAttack > now ? boss.NextAttack : now) + TimeSpan.FromSeconds(0.5);
+                }
+                if (TryComp<NPCRangedCombatComponent>(target, out var ranged))
+                    ranged.ShootAccumulator = Math.Min(ranged.ShootAccumulator, ranged.ShootDelay) - 0.5f;
+                break;
+            case PirateBitrunningUpgrade.WolfEar:
+                _movement.TryUpdateMovementSpeedModDuration(user, WolfSpeed, TimeSpan.FromSeconds(1), 1.25f);
+                break;
             case PirateBitrunningUpgrade.IceWing:
                 Push(user, target, 1);
                 break;

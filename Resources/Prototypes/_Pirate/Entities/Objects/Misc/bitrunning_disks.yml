@@ -145,10 +145,10 @@
   components:
   - type: PirateBitrunnerDisk
     choices:
-    - CrusherUpgradeBladeIceFrost
-    - CrusherUpgradeBladeLavaAspect
-    - CrusherUpgradeBladeSharpness
-    - CrusherUpgradeHandleLight
+    - PirateBitrunnerWatcherWing
+    - PirateBitrunnerMagmaWing
+    - PirateBitrunnerLegionSkull
+    - PirateBitrunnerWolfEar
 
 - type: entity
   parent: BaseAction

@@ -15,6 +15,10 @@ public enum PirateBitrunningUpgrade : byte
     DemonClaws,
     VortexTalisman,
     DemonCube,
+    WatcherWing,
+    MagmaWing,
+    LegionSkull,
+    WolfEar,
 }
 
 [RegisterComponent]
@@ -47,4 +51,12 @@ public sealed partial class PirateBitrunningBountyTargetComponent : Component
 public sealed partial class PirateBitrunningMinerWardComponent : Component
 {
     public TimeSpan Expires;
+}
+
+// The local two-hit alternative to a blaster mark needs a reverse lookup for counterattacks.
+[RegisterComponent, UnsavedComponent]
+public sealed partial class PirateBitrunningMagmaMarkComponent : Component
+{
+    public EntityUid Weapon;
+    public EntityUid Trophy;
 }
