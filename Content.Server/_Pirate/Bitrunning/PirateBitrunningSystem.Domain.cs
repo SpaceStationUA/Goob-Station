@@ -166,6 +166,22 @@ public sealed partial class PirateBitrunningSystem
     private bool IsAvailable(EntityUid uid)
         => !TerminatingOrDeleted(uid) && !EntityManager.IsQueuedForDeletion(uid);
 
+    private bool IsStandbyAvatar(EntityUid avatar)
+        => IsAvailable(avatar) && Transform(avatar).GridUid == _grid && _mobState.IsAlive(avatar);
+
+    private bool HasLivingStandbyAvatar()
+    {
+        foreach (var (mind, avatar) in _standby)
+        {
+            if (IsStandbyAvatar(avatar))
+                return true;
+
+            _standby.Remove(mind);
+        }
+
+        return false;
+    }
+
     private bool InDomainRange(EntityUid entity, EntityUid marker, float radius)
         => _grid != null && IsAvailable(entity) && IsAvailable(marker) &&
            Transform(marker).GridUid == _grid && Transform(entity).GridUid == _grid &&
@@ -276,7 +292,7 @@ public sealed partial class PirateBitrunningSystem
             // Once a shutdown has begun it remains interruptible, even if every runner leaves.
             if (_completed || now >= _idleDeadline)
                 UnloadDomain();
-            else if (_standby.Count == 0)
+            else if (!HasLivingStandbyAvatar())
                 _threats.SleepIfEmpty();
             return;
         }

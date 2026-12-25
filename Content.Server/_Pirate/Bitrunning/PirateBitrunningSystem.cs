@@ -268,8 +268,7 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         }
 
         args.Handled = true;
-        var returning = _standby.Remove(mindId, out var avatar) && IsAvailable(avatar) &&
-            Transform(avatar).GridUid == _grid && _mobState.IsAlive(avatar) &&
+        var returning = _standby.Remove(mindId, out var avatar) && IsStandbyAvatar(avatar) &&
             !_mind.TryGetMind(avatar, out _, out _) && !HasComp<VisitingMindComponent>(avatar);
         if (!returning)
         {

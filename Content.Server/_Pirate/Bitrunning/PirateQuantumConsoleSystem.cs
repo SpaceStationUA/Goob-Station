@@ -296,7 +296,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
             return;
 
         ent.Comp.NextRefresh[args.Actor] = _timing.CurTime + TimeSpan.FromSeconds(1);
-        UpdateConsole(ent, args.RosterOnly, args.Actor);
+        UpdateConsole(ent, healthOnly: true, recipient: args.Actor);
     }
 
     private void OnStopDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleStopDomainMessage args)

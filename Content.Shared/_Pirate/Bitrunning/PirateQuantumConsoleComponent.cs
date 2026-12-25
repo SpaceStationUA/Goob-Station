@@ -138,9 +138,6 @@ public sealed class PirateQuantumConsoleBroadcastMessage(bool enabled) : BoundUs
 }
 
 [Serializable, NetSerializable]
-public sealed class PirateQuantumConsoleRefreshMessage(bool rosterOnly = false) : BoundUserInterfaceMessage
-{
-    public readonly bool RosterOnly = rosterOnly;
-}
+public sealed class PirateQuantumConsoleRefreshMessage : BoundUserInterfaceMessage;
 
 public readonly record struct PirateQuantumAvatarHealthChangedEvent;
