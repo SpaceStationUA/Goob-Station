@@ -171404,7 +171404,6 @@ entities:
   - uid: 23331
     components:
     - type: Transform
-      rot: 3.141592653589793 rad
       pos: 11.5,-13.5
       parent: 2
   - uid: 23332
