@@ -55847,7 +55847,8 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 25.5,39.5
+      rot: 1.5707963267948966 rad
+      pos: 24.5,36.5
 - proto: ComputerCloningConsole
   entities:
   - uid: 7302
@@ -90551,7 +90552,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 24.5,37.5
+      pos: 30.5,38.5
   - uid: 19241
     components:
     - type: Transform

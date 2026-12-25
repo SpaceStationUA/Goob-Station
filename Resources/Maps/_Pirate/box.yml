@@ -140846,7 +140846,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 36.5,15.5
+      pos: 37.5,16.5
 - proto: KitchenCoffeemaker
   entities:
   - uid: 43518
