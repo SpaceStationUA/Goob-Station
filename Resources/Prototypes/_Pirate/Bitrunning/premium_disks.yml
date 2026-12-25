@@ -32,6 +32,56 @@
     - PirateBitrunnerVortexTalisman
     - PirateBitrunnerDemonCube
 
+# The two base accelerator mods without a station equivalent.
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerOffensiveExplosion
+  name: offensive explosion
+  description: The bolt deals its damage to mining fauna adjacent to its impact or the end of its range.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#FF863D"
+    - state: overlay-3
+      color: "#DA3A21"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerOffensiveExplosion
+    uniqueGroup: bitrunner-offensive-explosion
+  - type: GunUpgradeProjectileComponents
+    components:
+    - type: PirateBitrunningOffensiveBlast
+
+- type: entity
+  parent: BulletImpactEffectKinetic
+  id: PirateBitrunningBlastEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 2,2
+    color: "#FFAB67"
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerHumanPassthrough
+  name: human passthrough
+  description: Kinetic bolts pass through humanoids without hitting them.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#66D1EC"
+    - state: overlay-2
+      color: "#348ECA"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerHumanPassthrough
+    uniqueGroup: bitrunner-human-passthrough
+  - type: GunUpgradeProjectileComponents
+    components:
+    - type: PirateBitrunningHumanPassthrough
+
 - type: entity
   parent: BasePKAUpgrade
   id: PirateBitrunnerRepeater

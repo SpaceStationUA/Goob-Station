@@ -10,6 +10,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Projectiles;
 using Content.Shared.Throwing;
@@ -17,16 +18,19 @@ using Content.Shared.Weapons.Marker;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
-using Robust.Shared.Containers;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Pirate.Bitrunning;
+
+[RegisterComponent]
+public sealed partial class PirateBitrunningOffensiveBlastComponent : Component;
 
 /// <summary>Lavaland relays shots and melee hits only to the installed upgrades.</summary>
 public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
 {
     [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedGunSystem _gun = default!;
     [Dependency] private readonly MobStateSystem _mob = default!;
     [Dependency] private readonly DamageableSystem _damage = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
@@ -34,25 +38,54 @@ public sealed partial class PirateBitrunningPremiumSystem : EntitySystem
     [Dependency] private readonly ThrowingSystem _throwing = default!;
     [Dependency] private readonly NpcFactionSystem _factions = default!;
 
+    private static readonly ProtoId<NpcFactionPrototype> Lavafauna = "Lavafauna";
+
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<PirateBitrunningPremiumComponent, EntGotRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<PirateBitrunningPremiumComponent, GunShotEvent>(OnShot);
         SubscribeLocalEvent<PirateBitrunningShotComponent, ProjectileHitEvent>(OnHit);
+        SubscribeLocalEvent<PirateBitrunningOffensiveBlastComponent, ProjectileHitEvent>(OnBlastHit);
+        SubscribeLocalEvent<PirateBitrunningOffensiveBlastComponent, TimedDespawnEvent>(OnBlastExpired);
         SubscribeLocalEvent<PirateBitrunningBountyTargetComponent, MobStateChangedEvent>(OnDeath);
         SubscribeLocalEvent<PirateBitrunningPremiumComponent, MeleeHitEvent>(OnMelee);
         SubscribeLocalEvent<PirateBitrunningMinerWardComponent, BeforeStunEvent>(OnStun);
         SubscribeLocalEvent<PirateBitrunningMinerWardComponent, DamageModifyEvent>(OnDamage);
     }
 
-    private void OnRemoved(Entity<PirateBitrunningPremiumComponent> ent, ref EntGotRemovedFromContainerMessage args)
+    private void OnBlastHit(Entity<PirateBitrunningOffensiveBlastComponent> ent, ref ProjectileHitEvent args)
     {
-        // Lavaland refreshes gun modifiers on insertion. Ejecting a repeater can leave the gun in hand.
-        var owner = args.Container.Owner;
-        if (ent.Comp.Effect == PirateBitrunningUpgrade.Repeater && !TerminatingOrDeleted(owner) &&
-            TryComp<GunComponent>(owner, out var gun))
-            _gun.RefreshModifiers((owner, gun));
+        // The normal projectile event already damages its direct target.
+        RemComp<PirateBitrunningOffensiveBlastComponent>(ent);
+        Blast(args.Target, args.Shooter, args.Damage);
+    }
+
+    private void OnBlastExpired(Entity<PirateBitrunningOffensiveBlastComponent> ent, ref TimedDespawnEvent args)
+    {
+        if (TryComp<ProjectileComponent>(ent, out var bolt) && !bolt.ProjectileSpent)
+            Blast(ent.Owner, bolt.Shooter, bolt.Damage * _damage.UniversalProjectileDamageModifier);
+    }
+
+    private void Blast(EntityUid center, EntityUid? shooter, DamageSpecifier damage)
+    {
+        var transform = Transform(center);
+        var position = _transform.GetGridOrMapTilePosition(center, transform);
+        SpawnAttachedTo("PirateBitrunningBlastEffect", transform.Coordinates);
+
+        // Nova checks the nine surrounding tiles and the MOB_MINING biotype.
+        // Pirate's virtual megafauna are isolated from the normal Lavafauna faction.
+        foreach (var (uid, state) in _lookup.GetEntitiesInRange<MobStateComponent>(
+                     transform.Coordinates, 3f, LookupFlags.Uncontained))
+        {
+            if (uid == shooter || uid == center || !_mob.IsAlive(uid, state) ||
+                Transform(uid).GridUid != transform.GridUid ||
+                !HasComp<PirateBitrunningBossComponent>(uid) && !_factions.IsMember(uid, Lavafauna))
+                continue;
+
+            var offset = _transform.GetGridOrMapTilePosition(uid) - position;
+            if (Math.Abs(offset.X) <= 1 && Math.Abs(offset.Y) <= 1)
+                _damage.TryChangeDamage(uid, damage, origin: shooter);
+        }
     }
 
     private void OnShot(Entity<PirateBitrunningPremiumComponent> ent, ref GunShotEvent args)

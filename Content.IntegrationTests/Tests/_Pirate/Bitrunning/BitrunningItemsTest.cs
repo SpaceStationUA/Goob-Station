@@ -7,6 +7,7 @@ using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Actions;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -19,6 +20,12 @@ using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Events;
+using Robust.Shared.Spawners;
 
 namespace Content.IntegrationTests.Tests._Pirate.Bitrunning;
 
@@ -71,7 +78,7 @@ public sealed class BitrunningItemsTest
     }
 
     [Test]
-    public async Task RepeaterShortensHitCooldownAndRevertsWhenEjectedInHand()
+    public async Task AcceleratorRechargesOnHitAndRefreshesModifiersOnEjection()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var map = await pair.CreateTestMap();
@@ -87,6 +94,7 @@ public sealed class BitrunningItemsTest
             var gun = em.GetComponent<GunComponent>(weapon);
             var recharge = em.GetComponent<RechargeBasicEntityAmmoComponent>(weapon);
             var initialRate = gun.FireRateModified;
+            var initialSpeed = gun.ProjectileSpeedModified;
             var repeater = em.SpawnAttachedTo("PirateBitrunnerRepeater", map.GridCoords);
             Assert.That(slots.TryInsert(weapon, "upgrade_slot_1", repeater, null), Is.True);
             Assert.That(gun.FireRateModified, Is.GreaterThan(initialRate));
@@ -107,6 +115,83 @@ public sealed class BitrunningItemsTest
             Assert.That(slots.TryEject(weapon, "upgrade_slot_1", null, out var removed, doAfter: false), Is.True);
             Assert.That(removed, Is.EqualTo(repeater));
             Assert.That(gun.FireRateModified, Is.EqualTo(initialRate));
+
+            var rapid = em.SpawnAttachedTo("PKAUpgradeFireRate", map.GridCoords);
+            var range = em.SpawnAttachedTo("PKAUpgradeRange", map.GridCoords);
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_1", rapid, null), Is.True);
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_2", range, null), Is.True);
+            Assert.That(gun.FireRateModified, Is.GreaterThan(initialRate));
+            Assert.That(slots.TryEject(weapon, "upgrade_slot_1", null, out _, doAfter: false), Is.True);
+            Assert.That(gun.FireRateModified, Is.EqualTo(initialRate));
+            Assert.That(gun.ProjectileSpeedModified, Is.GreaterThan(initialSpeed));
+            Assert.That(slots.TryEject(weapon, "upgrade_slot_2", null, out _, doAfter: false), Is.True);
+            Assert.That(gun.ProjectileSpeedModified, Is.EqualTo(initialSpeed));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task KineticShotsPassThroughHumanoidsAndBlastNearbyFaunaOnce()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var slots = server.System<ItemSlotsSystem>();
+            var tile = server.System<SharedMapSystem>();
+            tile.SetTile(map.Grid, new Vector2i(1, 0), map.Tile.Tile);
+            tile.SetTile(map.Grid, new Vector2i(1, 1), map.Tile.Tile);
+            tile.SetTile(map.Grid, new Vector2i(2, 0), map.Tile.Tile);
+            EntityUid Spawn(string id, int x = 0, int y = 0) =>
+                em.SpawnAttachedTo(id, new EntityCoordinates(map.Grid.Owner, x + 0.5f, y + 0.5f));
+
+            var avatar = Spawn("MobHuman");
+            em.EnsureComponent<PirateBitrunningAvatarComponent>(avatar);
+            var weapon = Spawn("WeaponProtoKineticAccelerator");
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_1", Spawn("PirateBitrunnerHumanPassthrough"), null), Is.True);
+            Assert.That(slots.TryInsert(weapon, "upgrade_slot_2", Spawn("PirateBitrunnerOffensiveExplosion"), null), Is.True);
+            var human = Spawn("MobHuman");
+            var direct = Spawn("MobGoliath");
+            var adjacent = Spawn("MobGoliath", 1, 1);
+            var far = Spawn("MobGoliath", 2);
+
+            EntityUid Fire()
+            {
+                var bolt = Spawn("BulletKinetic");
+                var shot = new GunShotEvent(avatar, [(bolt, server.System<SharedGunSystem>().EnsureShootable(bolt))]);
+                em.EventBus.RaiseLocalEvent(weapon, ref shot);
+                return bolt;
+            }
+
+            var projectile = Fire();
+            bool Skips(EntityUid other)
+            {
+                var collision = new PreventCollideEvent(projectile, other,
+                    em.GetComponent<PhysicsComponent>(projectile), em.GetComponent<PhysicsComponent>(other),
+                    em.GetComponent<FixturesComponent>(projectile).Fixtures["projectile"],
+                    em.GetComponent<FixturesComponent>(other).Fixtures.Values.First());
+                em.EventBus.RaiseLocalEvent(projectile, ref collision);
+                return collision.Cancelled;
+            }
+
+            Assert.That(Skips(human), Is.True);
+            Assert.That(Skips(direct), Is.False);
+
+            float Damage(EntityUid uid) => em.GetComponent<DamageableComponent>(uid).TotalDamage.Float();
+            var hit = new ProjectileHitEvent(em.GetComponent<ProjectileComponent>(projectile).Damage, direct, avatar);
+            em.EventBus.RaiseLocalEvent(projectile, ref hit);
+            var splash = Damage(adjacent);
+            Assert.That(splash, Is.Positive);
+            Assert.That(Damage(direct), Is.Zero, "The normal projectile hit supplies the direct damage.");
+            var expired = new TimedDespawnEvent();
+            em.EventBus.RaiseLocalEvent(projectile, ref expired);
+            Assert.That(Damage(adjacent), Is.EqualTo(splash));
+            em.EventBus.RaiseLocalEvent(Fire(), ref expired);
+            Assert.That(Damage(adjacent), Is.GreaterThan(splash));
+            Assert.That(Damage(human), Is.Zero);
+            Assert.That(Damage(far), Is.Zero);
         });
         await pair.CleanReturnAsync();
     }

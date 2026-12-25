@@ -135,6 +135,8 @@
     - PKAUpgradeRange
     - PKAUpgradeDamage
     - PKAUpgradeFireRate
+    - PirateBitrunnerOffensiveExplosion
+    - PirateBitrunnerHumanPassthrough
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
