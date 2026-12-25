@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Content.IntegrationTests;
 using Content.IntegrationTests.Pair;
 using Content.Server.Mind;
+using Content.Shared.Power;
 using Content.Shared.Warps;
 using Robust.Shared;
 using Robust.Shared.EntitySerialization;
@@ -92,6 +93,24 @@ public static class PvsFixtureDumper
             pair.Server.PvsTick(players);
             pair.Server.PvsTick(players);
 
+            // A shared entity with recipient-dependent UI state, so the two sessions cannot share
+            // its EntityState. Only player 0 has BatteryUiKey open.
+            EntityUid uiUid = default;
+            await pair.Server.WaitPost(() =>
+            {
+                uiUid = entMan.SpawnEntity("MobHuman", spawn);
+                var ui = entMan.EnsureComponent<UserInterfaceComponent>(uiUid);
+                var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                var interfaces = (Dictionary<Enum, InterfaceData>)typeof(UserInterfaceComponent)
+                    .GetField("Interfaces", flags)!
+                    .GetValue(ui)!;
+                interfaces[BatteryUiKey.Key] = new InterfaceData("Content.Client.Power.BatteryMenu", 10f, false);
+                var actors = (Dictionary<Enum, HashSet<EntityUid>>)typeof(UserInterfaceComponent)
+                    .GetField("Actors", flags)!
+                    .GetValue(ui)!;
+                actors[BatteryUiKey.Key] = new HashSet<EntityUid> { playerUids[0] };
+            });
+
             // Pick deterministic entities near the spawn point and dirty their transforms.
             var spawnPos = transformSys.GetWorldPosition(entMan.GetComponent<TransformComponent>(playerUids[0]));
             var near = entMan.AllComponentsList<TransformComponent>()
@@ -101,9 +120,11 @@ public static class PvsFixtureDumper
                 .Select(t => t.Uid)
                 .ToList();
 
-            // Always include the player mobs; limit the rest to keep the fixture small and stable.
-            var dirtyUids = near
-                .Concat(playerUids)
+            // Always include the player mobs and recipient-dependent UI target;
+            // limit the rest to keep the fixture small and stable.
+            var dirtyUids = playerUids
+                .Concat(new[] { uiUid })
+                .Concat(near)
                 .Distinct()
                 .Take(12)
                 .ToArray();

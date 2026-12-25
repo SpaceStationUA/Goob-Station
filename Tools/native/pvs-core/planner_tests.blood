@@ -3,13 +3,21 @@ namespace pvs_core
 test "planner matches golden PVS toSend list" {
     provide { std.sys.Host } {
         let pack = std.sys.Fs.read("fixtures/box-2p/planner-0.pack")?
-        let parsed = parse_and_plan(pack.view_of()) ?? (Vec.new<Vec<PlanEntry>>(), Vec.new<Vec<u32>>())
+        let parsed = match parse_and_plan(pack.view_of()) {
+            .Some(v) => v,
+            .None => {
+                assert false
+                (Vec.new<Vec<PlanEntry>>(), Vec.new<Vec<u32>>())
+            },
+        }
         let actual = parsed.0
         let expected = parsed.1
-        assert actual.len() == expected.len()
+        assert actual.len() == 2
+        assert expected.len() == 2
         for s in 0..expected.len() {
             let a = actual[s]
             let e = expected[s]
+            assert a.len() == 150
             assert a.len() == e.len()
             for i in 0..e.len() {
                 assert a[i].index == e[i]

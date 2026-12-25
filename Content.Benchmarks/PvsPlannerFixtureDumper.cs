@@ -95,12 +95,12 @@ public static class PvsPlannerFixtureDumper
             pair.Server.PvsTick(players);
 
             var spawnPos = transformSys.GetWorldPosition(entMan.GetComponent<TransformComponent>(playerUids[0]));
-            var dirtyUids = entMan.AllComponentsList<TransformComponent>()
-                .Select(t => (t.Uid, t.Component, Pos: transformSys.GetWorldPosition(t.Component)))
-                .Where(t => (t.Pos - spawnPos).LengthSquared() <= 6 * 6)
-                .OrderBy(t => t.Uid)
-                .Select(t => t.Uid)
-                .Concat(playerUids)
+            var dirtyUids = playerUids
+                .Concat(entMan.AllComponentsList<TransformComponent>()
+                    .Select(t => (t.Uid, t.Component, Pos: transformSys.GetWorldPosition(t.Component)))
+                    .Where(t => (t.Pos - spawnPos).LengthSquared() <= 6 * 6)
+                    .OrderBy(t => t.Uid)
+                    .Select(t => t.Uid))
                 .Distinct()
                 .Take(12)
                 .ToArray();

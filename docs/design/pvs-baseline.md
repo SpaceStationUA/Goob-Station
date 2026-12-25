@@ -446,3 +446,92 @@ baseline: 5.11 vs 6.84 ms static і 38.98 vs 56.47 ms dirty (10 ітерацій
   `uniqueEntities=6279`; 40 гравців — `61440` / `33232` в обох режимах. На 40 гравцях
   (`PVS_PARALLEL=8`, 10 ітерацій) baseline 7.83 / 61.71 ms static/dirty, Blood cutover
   4.80 / 43.66 ms.
+
+
+## Виправлення review v0idRift (2026-12-25)
+
+Оновлено Blood `0.0.22 → 0.0.23`; `libpvs_core.dylib` і крос-компільований Linux
+`libpvs_core.so` перезібрано. ABI лишився `2`; `.so` експортує всі 5 функцій, залежності
+лише `libc.so.6`/`ld-linux-x86-64.so.2`, max glibc `GLIBC_2.34`. Production не змінювався й
+не перезапускався.
+
+### P1 — UI `EntityState` не шариться між сесіями
+
+`UserInterfaceComponent` генерує recipient-залежний `Actors`-стан, але не має
+`MetaDataFlags.SessionSpecific`. Додано `PvsSystem.CanShareNativeEntityState(uid, meta)`:
+спільний кеш `EntityState` у native cutover (і в діагностичному C#-контролі) відхиляє
+`UserInterfaceComponent`. `PvsFixtureDumper`/`PvsPlannerFixtureDumper` ставлять player UID
+першими й додають UI-ціль із різним `Actors` для двох сесій; фікстури регенеровано
+(`session-*.bin` 57 900 байт, `planner-0.pack` 442 852 байти, SHA-256
+`529a5617…b524b`). `planner_tests.blood` відхиляє `.None`, `wire_tests.blood` перевіряє
+обидві сесії й відмінність `session-0.bin`/`session-1.bin`. Інтеграційний
+`TestUiStateNotSharedAcrossSessionOrdersCutover` проходить для обох порядків сесій і для
+full (`UserInterfaceComponentState`) та delta (`UserInterfaceActorsDeltaState`) станів.
+
+### P1 — часткова відмова, rollback, retry
+
+- `direct.blood` більше не пише `PvsData`/`LastSeen` і не веде undo; `DirectRun`
+  використовує `std.Set<u32> seen`. `pvs_core_plan_direct` read-only, при `-2` дані не
+  змінюються.
+- C# `SerializeStatesNative` спочатку планує всі сесії; `PvsData.LastSeen` комітиться в
+  Phase 2 лише після успіху всіх сесій. На помилці `AbortNativeCutoverSessions` чистить
+  `ToSend`/`States`/`Chunks`/shadow-поля, `ClearNativeReferences` — кеші, задачі, результати
+  й chunk-мапи; `SerializeStatesNative` повертає `false`, і `SerializeStates` у той самий
+  тік виконує C# baseline. `_replay.Update()` викликається лише після успішного планування,
+  історія видалень не втрачається.
+- Out-буфер росте динамічно (`GrowNativeOutputBytes`) аж до `NativeMaxOutputBytes` замість
+  3 фіксованих спроб 16/32/64 KiB; перевірено stub-тестом із вимогою >64 KiB.
+
+### P2 — retention, shadow snapshot, loader retry
+
+- `NativeSessionPack` більше не тримає `PvsSession`.
+- Shadow-снапшот `PvsSession.NativeDataSnapshot` — `Dictionary<int, PvsData>` лише зі
+  зміненими pre-tick записами; `NativeShadowActive` записує їх в обох `AddEntity`-шляхах;
+  після перевірки словник і `NativeExpectedPlan` чистяться.
+- Shadow-сесії ротуються за `net.pvs_native_shadow_sessions` (default `4`, `0` = усі),
+  `NativeShadowIndex` виставляється в `UpdateSessions`.
+- `EnsureNativeLoaded` скидає retry-gate при зміні `net.pvs_native`/`net.pvs_native_lib`;
+  додано серверний тестовий хук `ResetNativeForTests`.
+
+### P3 — глибокий обхід expand-груп
+
+`direct_apply_children` і `apply_children` замінено лінійним DFS pre-order замість
+квадратичних рекурсивних сканів; семантика бюджетного обрізання на вкладеній глибині
+збережена. `direct_stress.py` перевіряє вкладений budget-cut (`enter_limit=7`:
+`[[3,4,5,100,101,102,103,104]]` для 4-сесійного batch).
+
+### Перевірки
+
+- `blood check` ok; `blood test`: 4/4 pass (2 виконані, 2 з кешу).
+- `direct_stress.py` (4 потоки, 5 і 10 ітерацій, з/без `--enter`): batch/per-session parity,
+  `-2` retry + deferred commit, вкладений budget-cut, concurrency — OK.
+- `--native-plan-test` на `planner-0.pack`: ABI 2, `plan_pack=1212`, 2 сесії × 150,
+  `MATCH`.
+- `PvsNativeTest`: 6/6 pass з `PVS_CORE_LIB=…/libpvs_core.dylib` (UI state, partial fallback,
+  buffer >64 KiB, loader retry, UI cutover order/full/delta, direct shadow leave/re-entry).
+- `PvsQuickBench`: mode2 з відсутньою бібліотекою падає з explicit `InvalidOperationException`
+  (`0/3 ticks used native cutover`); mode1 з відсутньою бібліотекою теж падає
+  (`no native shadow checks ran`), щоб не видавати C# baseline за shadow-прогін.
+- Mode1: 8 гравців — static/dirty по 80 shadow + 80 direct + 160 wire, 0 mismatch;
+  40 гравців — по 80 shadow + 80 direct + 800 wire, 0 mismatch (4 shadow-сесії ротуються).
+
+### Локальні цифри (2026-12-25, Blood 0.0.23, Release, `PvsQuickBench`)
+
+40 гравців, `PVS_PARALLEL=8`, `PVS_ITERS=20`:
+
+| Режим | StaticTick | Static alloc | DirtyTick | Dirty alloc | gen0 (dirty) |
+|---|---:|---:|---:|---:|---:|
+| baseline C# (`native=0`) | 7.346 ms | 1.15 MB | 86.810 ms | 26.93 MB | 4.65 |
+| C# shared cache (`native=0`, `PVS_CSHARP_SHARED=1`) | 8.740 ms | 2.02 MB | 95.822 ms | 28.07 MB | 4.45 |
+| Blood cutover (`native=2`, 20/20 тіків) | **5.239 ms** | 1.25 MB | **74.021 ms** | **19.56 MB** | **3.40** |
+
+3 гравці, `PVS_PARALLEL=2`, `PVS_ITERS=100`: baseline 1.279 / 21.011 ms (static/dirty),
+shared control 1.570 / 36.066 ms, Blood cutover 1.355 / 16.618 ms (100/100 тіків).
+Static на малому сценарії в межах шуму (у цьому прогоні +6%); dirty — ~21% швидше.
+`toSend`/`uniqueEntities` однакові між режимами.
+
+### Статус
+
+`net.pvs_native = 2` лишається експериментальним draft-режимом (default `0`); після
+виправлень P1/P2/P3 потрібен повторний review і окремий дозвіл на будь-яке production
+ввімкнення.

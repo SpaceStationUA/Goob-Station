@@ -1,10 +1,18 @@
 namespace pvs_core
 
-test "assembles golden game state bytes" {
+test "assembles both golden game state byte streams" {
     provide { std.sys.Host } {
-        let pack = std.sys.Fs.read("fixtures/box-2p/session-0.pack")?
-        let expected = std.sys.Fs.read("fixtures/box-2p/session-0.bin")?
-        let actual = assemble_from_pack(pack.view_of()) ?? std.bytes.Bytes.new()
-        assert actual.view_of() == expected.view_of()
+        let pack0 = std.sys.Fs.read("fixtures/box-2p/session-0.pack")?
+        let expected0 = std.sys.Fs.read("fixtures/box-2p/session-0.bin")?
+        let actual0 = assemble_from_pack(pack0.view_of()) ?? std.bytes.Bytes.new()
+        assert actual0.view_of() == expected0.view_of()
+
+        let pack1 = std.sys.Fs.read("fixtures/box-2p/session-1.pack")?
+        let expected1 = std.sys.Fs.read("fixtures/box-2p/session-1.bin")?
+        let actual1 = assemble_from_pack(pack1.view_of()) ?? std.bytes.Bytes.new()
+        assert actual1.view_of() == expected1.view_of()
+
+        // The fixture deliberately has recipient-specific UI state.
+        assert expected0.view_of() != expected1.view_of()
     }
 }

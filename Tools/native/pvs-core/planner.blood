@@ -149,27 +149,24 @@ fn apply_children(
     start: u64,
     end: u64,
 ) {
+    // DFS pre-order with a single linear pass. A failed node skips the rest of
+    // its sibling list/subtree, matching the recursive traversal semantics.
     let i = start
     while i < end {
         let idx = nodes[i].0
         let depth = nodes[i].1
+        let ok = false
         if lookup_meta(entities, pos_map, idx) is .Some((pos, meta)) {
-            if !add_entity(mut run, meta, pos) {
-                return
+            ok = add_entity(mut run, meta, pos)
+        }
+        if !ok {
+            i += 1
+            while i < end && nodes[i].1 >= depth {
+                i += 1
             }
         } else {
-            return
+            i += 1
         }
-
-        let child_start = i + 1
-        let child_end = child_start
-        while child_end < end && nodes[child_end].1 > depth {
-            child_end += 1
-        }
-        if child_end > child_start {
-            apply_children(mut run, entities, pos_map, nodes, child_start, child_end)
-        }
-        i = child_end
     }
 }
 

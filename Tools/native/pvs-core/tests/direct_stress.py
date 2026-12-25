@@ -174,6 +174,42 @@ def split_sessions(out, count):
     return blocks
 
 
+def commit_plan(out, data_arrays, cur_tick):
+    """Mirror the C# commit phase: set LastSeen only after every plan succeeded."""
+    at = 0
+    sessions = struct.unpack_from("<I", out, at)[0]
+    at += 4
+    assert sessions == len(data_arrays), (sessions, len(data_arrays))
+    for s in range(sessions):
+        index_count = struct.unpack_from("<I", out, at)[0]
+        at += 4
+        indices = struct.unpack_from(f"<{index_count}I", out, at)
+        at += index_count * 4
+        data = data_arrays[s]
+        for idx in indices:
+            struct.pack_into("<I", data, idx * 16, cur_tick)
+        state_count = struct.unpack_from("<I", out, at)[0]
+        at += 4 + state_count * 12
+    assert at == len(out), (at, len(out))
+
+
+def decode_plan(out):
+    at = 0
+    sessions = struct.unpack_from("<I", out, at)[0]
+    at += 4
+    result = []
+    for _ in range(sessions):
+        index_count = struct.unpack_from("<I", out, at)[0]
+        at += 4
+        indices = list(struct.unpack_from(f"<{index_count}I", out, at))
+        at += index_count * 4
+        state_count = struct.unpack_from("<I", out, at)[0]
+        at += 4 + state_count * 12
+        result.append(indices)
+    assert at == len(out), (at, len(out))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("lib", nargs="?", default=os.environ.get("PVS_CORE_LIB", "libpvs_core.dylib"))
@@ -214,7 +250,7 @@ def main():
     session_count = 4
     sessions = [session_inputs(i) for i in range(session_count)]
 
-    # Per-session references.
+    # Per-session references. Planning is read-only; LastSeen is committed only after success.
     ref_outputs = []
     ref_data = []
     for i in range(session_count):
@@ -222,24 +258,30 @@ def main():
         packed = build_pack([sessions[i]])
         written, out = call(lib, meta, chunks, contents, [data], packed, OUT_LEN)
         assert written > 0, (i, written)
+        assert bytes(data) == initial, "plan_direct must not mutate PvsData"
         ref_outputs.append(split_sessions(out, 1)[0])
+        commit_plan(out, [data], 100)
         ref_data.append(bytes(data))
 
-    # Batch output must match per-session output.
+    # Batch output must match per-session output and batch commit must match per-session commit.
     batch_data = [(ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(initial) for _ in range(session_count)]
     written, batch_out = call(lib, meta, chunks, contents, batch_data, build_pack(sessions), OUT_LEN)
     assert written > 0, written
     assert split_sessions(batch_out, session_count) == ref_outputs
+    assert all(bytes(d) == initial for d in batch_data), "batch plan_direct must not mutate PvsData"
+    commit_plan(batch_out, batch_data, 100)
     assert [bytes(d) for d in batch_data] == ref_data
     print(f"batch vs per-session parity OK ({written} bytes, {session_count} sessions)")
 
-    # -2 must roll back LastSeen for all sessions, then retry with a larger buffer.
+    # -2 leaves all sessions untouched (nothing to roll back), then retry commits correctly.
     rollback_data = [(ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(initial) for _ in range(session_count)]
     written, _ = call(lib, meta, chunks, contents, rollback_data, build_pack(sessions), 8)
     assert written == -2, written
     assert [bytes(d) for d in rollback_data] == [initial] * session_count
     written, retry_out = call(lib, meta, chunks, contents, rollback_data, build_pack(sessions), OUT_LEN)
     assert written > 0 and retry_out == batch_out
+    assert [bytes(d) for d in rollback_data] == [initial] * session_count
+    commit_plan(retry_out, rollback_data, 100)
     assert [bytes(d) for d in rollback_data] == ref_data
 
     single_data = [(ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(initial)]
@@ -250,8 +292,36 @@ def main():
     written, retry_single = call(lib, meta, chunks, contents, single_data, single_pack, OUT_LEN)
     assert written > 0
     assert split_sessions(retry_single, 1)[0] == ref_outputs[1]
+    assert bytes(single_data[0]) == initial
+    commit_plan(retry_single, single_data, 100)
     assert bytes(single_data[0]) == ref_data[1]
-    print("-2 rollback + retry OK (batch and per-session)")
+    print("-2 retry + deferred commit OK (batch and per-session)")
+
+    # Budget cut inside a nested branch must match recursive traversal semantics:
+    # failure at depth 1 skips the rest of that node's siblings/subtree, resumes at depth 0.
+    nested_nodes = [
+        (100, 0), (101, 1), (102, 2), (103, 3), (104, 4),
+        (105, 1), (106, 2), (107, 0), (108, 1), (109, 2), (110, 3),
+    ]
+    nested_session = {
+        "vis_mask": 1,
+        "from_tick": 99,
+        "requested_full": 0,
+        "new_limit": 1_000_000,
+        "enter_limit": 7,
+        "forced_chains": [],
+        "expand_mask": 1,
+        "expand_flat": [],
+        "expand_groups": [([], nested_nodes)],
+        "session_overrides": [],
+        "chunk_inputs": [],
+    }
+    nested_data = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(initial)
+    written, nested_out = call(lib, meta, chunks, contents, [nested_data], build_pack([nested_session]), OUT_LEN)
+    assert written > 0, written
+    assert decode_plan(nested_out) == [[3, 4, 5, 100, 101, 102, 103, 104]], decode_plan(nested_out)
+    assert bytes(nested_data) == initial, "nested budget plan must be read-only"
+    print("nested budget-cut traversal OK")
 
     # Concurrent calls share meta/chunks/contents; each worker owns data/pack/out.
     errors = []
@@ -273,8 +343,11 @@ def main():
                     written, out = call(lib, meta, chunks, contents, [data], packed, OUT_LEN)
                     if written <= 0 or split_sessions(out, 1)[0] != ref:
                         raise RuntimeError(f"tid={tid} it={it} output mismatch (written={written})")
+                    if bytes(data) != initial:
+                        raise RuntimeError(f"tid={tid} it={it} planner mutated data")
+                    commit_plan(out, [data], 100)
                     if bytes(data) != ref_data[tid % session_count]:
-                        raise RuntimeError(f"tid={tid} it={it} data mismatch")
+                        raise RuntimeError(f"tid={tid} it={it} committed data mismatch")
             finally:
                 if args.enter:
                     lib.blood_thread_leave()

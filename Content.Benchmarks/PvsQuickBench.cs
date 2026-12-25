@@ -65,14 +65,18 @@ public static class PvsQuickBench
             var parallelEnv = Environment.GetEnvironmentVariable("PVS_PARALLEL");
             pair.Server.CfgMan.SetCVar(CVars.ThreadParallelCount, parallelEnv != null ? int.Parse(parallelEnv) : 0);
             pair.Server.CfgMan.SetCVar(CVars.NetPvsAsync, false);
-            var nativeMode = Environment.GetEnvironmentVariable("PVS_NATIVE");
-            if (!string.IsNullOrEmpty(nativeMode))
+            var nativeModeEnv = Environment.GetEnvironmentVariable("PVS_NATIVE");
+            var nativeMode = string.IsNullOrEmpty(nativeModeEnv) ? 0 : int.Parse(nativeModeEnv);
+            if (!string.IsNullOrEmpty(nativeModeEnv))
             {
-                pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, int.Parse(nativeMode));
+                pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, nativeMode);
                 var lib = Environment.GetEnvironmentVariable("PVS_NATIVE_LIB") ?? Environment.GetEnvironmentVariable("PVS_CORE_LIB");
                 if (!string.IsNullOrEmpty(lib))
                     pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, lib);
             }
+            var csharpShared = Environment.GetEnvironmentVariable("PVS_CSHARP_SHARED") == "1";
+            if (csharpShared)
+                pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsCSharpSharedCache, true);
             var transformSys = entMan.System<SharedTransformSystem>();
             pair.Server.ResolveDependency<IRobustRandom>().SetSeed(42);
 
@@ -193,11 +197,14 @@ public static class PvsQuickBench
                 Thread.Sleep(traceDelay);
             }
 
+            var pvsType = FindPvsType();
+            var pvs = pvsType == null ? null : GetPvsInstance(pair, pvsType);
+
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);
 
-            var staticResult = Measure(pair, players, dirtyTargets, entMan, dirty: false, staticIterations);
+            var staticResult = Measure(pair, players, dirtyTargets, entMan, dirty: false, staticIterations, pvs);
 
             // Warm up dirty ticks.
             for (var i = 0; i < 3; i++)
@@ -206,7 +213,7 @@ public static class PvsQuickBench
                 pair.Server.PvsTick(players);
             }
 
-            var dirtyResult = Measure(pair, players, dirtyTargets, entMan, dirty: true, dirtyIterations);
+            var dirtyResult = Measure(pair, players, dirtyTargets, entMan, dirty: true, dirtyIterations, pvs);
 
             if (Environment.GetEnvironmentVariable("PVS_OVERLAP") != null)
                 PrintOverlapStats(pair, players);
@@ -231,7 +238,14 @@ public static class PvsQuickBench
                 Console.WriteLine($"DEBUG one tick alloc={(GC.GetTotalAllocatedBytes(true) - alloc0) / 1024.0:F1} KB");
             }
 
+            var nativeLoaded = ReadBackendSignal(pvs, "_nativeAvailable") != 0;
+            ValidateBackend(nativeMode, nativeLoaded, staticResult.Backend, staticIterations, "static");
+            ValidateBackend(nativeMode, nativeLoaded, dirtyResult.Backend, dirtyIterations, "dirty");
+
             Console.WriteLine($"=== PVS quick bench: {playerCount} players, dirty targets: {dirtyTargets.Length} ===");
+            Console.WriteLine($"Backend: requested={nativeMode}, nativeLoaded={nativeLoaded}, csharpShared={csharpShared}");
+            PrintBackend("static", staticResult.Backend, staticIterations, nativeMode);
+            PrintBackend("dirty", dirtyResult.Backend, dirtyIterations, nativeMode);
             Console.WriteLine($"StaticTick: {staticResult.MsPerTick:F3} ms/tick, alloc {staticResult.BytesPerTick / 1024.0 / 1024.0:F2} MB/tick, gen0 {staticResult.Gen0PerTick:F2}");
             Console.WriteLine($"DirtyTick : {dirtyResult.MsPerTick:F3} ms/tick, alloc {dirtyResult.BytesPerTick / 1024.0 / 1024.0:F2} MB/tick, gen0 {dirtyResult.Gen0PerTick:F2}");
         }
@@ -334,17 +348,135 @@ public static class PvsQuickBench
         }).Wait();
     }
 
-    private static (double MsPerTick, double BytesPerTick, double Gen0PerTick) Measure(
+    private readonly record struct BackendCounters(
+        int CutoverTicks,
+        int CutoverFallbacks,
+        long ShadowChecks,
+        long ShadowMismatches,
+        long DirectShadowChecks,
+        long DirectShadowMismatches,
+        long WireChecks,
+        long WireMismatches);
+
+    private static BackendCounters ReadBackendCounters(object? pvs)
+    {
+        if (pvs == null)
+            return default;
+        return new BackendCounters(
+            (int)(ReadBackendSignal(pvs, "_nativeCutoverTicks")),
+            (int)(ReadBackendSignal(pvs, "_nativeCutoverFallbacks")),
+            ReadBackendSignal(pvs, "_nativeShadowChecks"),
+            ReadBackendSignal(pvs, "_nativeShadowMismatches"),
+            ReadBackendSignal(pvs, "_nativeDirectShadowChecks"),
+            ReadBackendSignal(pvs, "_nativeDirectShadowMismatches"),
+            ReadBackendSignal(pvs, "_nativeWireShadowChecks"),
+            ReadBackendSignal(pvs, "_nativeWireShadowMismatches"));
+    }
+
+    private static long ReadBackendSignal(object? pvs, string name)
+    {
+        if (pvs == null)
+            return 0;
+        var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var field = pvs.GetType().GetField(name, flags);
+        if (field?.GetValue(pvs) is IConvertible value)
+            return value.ToInt64(System.Globalization.CultureInfo.InvariantCulture);
+        return 0;
+    }
+
+    private static BackendCounters Delta(BackendCounters before, BackendCounters after) =>
+        new(
+            after.CutoverTicks - before.CutoverTicks,
+            after.CutoverFallbacks - before.CutoverFallbacks,
+            after.ShadowChecks - before.ShadowChecks,
+            after.ShadowMismatches - before.ShadowMismatches,
+            after.DirectShadowChecks - before.DirectShadowChecks,
+            after.DirectShadowMismatches - before.DirectShadowMismatches,
+            after.WireChecks - before.WireChecks,
+            after.WireMismatches - before.WireMismatches);
+
+    private static void ValidateBackend(
+        int requestedMode,
+        bool nativeLoaded,
+        BackendCounters counters,
+        int iterations,
+        string label)
+    {
+        if (requestedMode == 2 && counters.CutoverTicks != iterations)
+        {
+            throw new InvalidOperationException(
+                $"Requested PVS_NATIVE=2 ({label}): only {counters.CutoverTicks}/{iterations} ticks used native cutover " +
+                $"(nativeLoaded={nativeLoaded}, engineFallbacks={counters.CutoverFallbacks}, " +
+                $"cutoverTicks={counters.CutoverTicks}); refusing to report a C# baseline measurement as native.");
+        }
+
+        if (requestedMode == 1)
+        {
+            if (counters.ShadowChecks == 0 || counters.DirectShadowChecks == 0 || counters.WireChecks == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Requested PVS_NATIVE=1 ({label}): no native shadow checks ran " +
+                    $"(nativeLoaded={nativeLoaded}, shadowChecks={counters.ShadowChecks}, " +
+                    $"directChecks={counters.DirectShadowChecks}, wireChecks={counters.WireChecks}).");
+            }
+
+            if (counters.ShadowMismatches != 0
+                || counters.DirectShadowMismatches != 0
+                || counters.WireMismatches != 0)
+            {
+                throw new InvalidOperationException(
+                    $"Requested PVS_NATIVE=1 ({label}): shadow mismatches={counters.ShadowMismatches}, " +
+                    $"directShadowMismatches={counters.DirectShadowMismatches}, " +
+                    $"wireMismatches={counters.WireMismatches}.");
+            }
+        }
+    }
+
+    private static void PrintBackend(string label, BackendCounters counters, int iterations, int requestedMode)
+    {
+        if (requestedMode == 2)
+        {
+            Console.WriteLine(
+                $"  {label}: nativeCutoverTicks={counters.CutoverTicks}/{iterations}, " +
+                $"fallbackTicks={iterations - counters.CutoverTicks}, engineFallbacks={counters.CutoverFallbacks}");
+        }
+        else if (requestedMode == 1)
+        {
+            Console.WriteLine(
+                $"  {label}: shadowChecks={counters.ShadowChecks}, shadowMismatches={counters.ShadowMismatches}, " +
+                $"directChecks={counters.DirectShadowChecks}, directMismatches={counters.DirectShadowMismatches}, " +
+                $"wireChecks={counters.WireChecks}, wireMismatches={counters.WireMismatches}");
+        }
+        else
+        {
+            Console.WriteLine($"  {label}: backend=csharp");
+        }
+    }
+
+    private static Type? FindPvsType() =>
+        AppDomain.CurrentDomain.GetAssemblies()
+            .Select(a => a.GetType("Robust.Server.GameStates.PvsSystem"))
+            .FirstOrDefault(t => t != null);
+
+    private static object? GetPvsInstance(TestPair pair, Type pvsType)
+    {
+        var sysMan = pair.Server.ResolveDependency<IEntitySystemManager>();
+        return sysMan.GetEntitySystem(pvsType);
+    }
+
+    private static (double MsPerTick, double BytesPerTick, double Gen0PerTick, BackendCounters Backend) Measure(
         TestPair pair,
         ICommonSession[] players,
         (EntityUid Uid, TransformComponent Comp)[] targets,
         IEntityManager entMan,
         bool dirty,
-        int iterations)
+        int iterations,
+        object? pvs)
     {
         var sw = new Stopwatch();
         long allocTotal = 0;
         var gen0Total = 0;
+        var backendBefore = ReadBackendCounters(pvs);
 
         for (var i = 0; i < iterations; i++)
         {
@@ -360,8 +492,10 @@ public static class PvsQuickBench
             gen0Total += GC.CollectionCount(0) - gen0Start;
         }
 
+        var backendAfter = ReadBackendCounters(pvs);
         return (sw.Elapsed.TotalMilliseconds / iterations,
             allocTotal / (double)iterations,
-            gen0Total / (double)iterations);
+            gen0Total / (double)iterations,
+            Delta(backendBefore, backendAfter));
     }
 }
