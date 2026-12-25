@@ -28,6 +28,14 @@ public sealed class PirateBitrunningEcholocationSystem : EntitySystem
         SubscribeLocalEvent<PirateBitrunningEcholocationComponent, LocalPlayerDetachedEvent>(OnDetached);
     }
 
+    public override void Shutdown()
+    {
+        if (_overlay != null)
+            Hide(_overlay.Avatar);
+
+        base.Shutdown();
+    }
+
     private void OnStartup(Entity<PirateBitrunningEcholocationComponent> ent, ref ComponentStartup args)
     {
         if (_players.LocalEntity == ent.Owner)
@@ -60,6 +68,7 @@ public sealed class PirateBitrunningEcholocationSystem : EntitySystem
             return;
 
         _overlays.RemoveOverlay(_overlay);
+        _overlay.Dispose();
         _overlay = null;
     }
 
@@ -68,6 +77,12 @@ public sealed class PirateBitrunningEcholocationSystem : EntitySystem
         public EntityUid Avatar;
         public override bool RequestScreenTexture => true;
         public override OverlaySpace Space => OverlaySpace.WorldSpace;
+
+        protected override void DisposeBehavior()
+        {
+            shader.Dispose();
+            base.DisposeBehavior();
+        }
 
         protected override bool BeforeDraw(in OverlayDrawArgs args)
             => entities.TryGetComponent<EyeComponent>(Avatar, out var eye) && args.Viewport.Eye == eye.Eye;

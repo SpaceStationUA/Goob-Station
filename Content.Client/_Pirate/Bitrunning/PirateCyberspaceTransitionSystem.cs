@@ -87,6 +87,7 @@ public sealed class PirateCyberspaceTransitionSystem : EntitySystem
     public override void Shutdown()
     {
         Stop();
+        _overlay.Dispose();
         base.Shutdown();
     }
 

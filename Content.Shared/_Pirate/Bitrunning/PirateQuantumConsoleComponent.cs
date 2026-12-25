@@ -21,7 +21,7 @@ public sealed partial class PirateQuantumConsoleComponent : Component
     public string? ActiveDomain;
     public bool Randomized;
     public bool Completed;
-    public TimeSpan NextRefresh;
+    public readonly Dictionary<EntityUid, TimeSpan> NextRefresh = new();
     public TimeSpan NextBroadcast;
 }
 

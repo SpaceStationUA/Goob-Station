@@ -185,11 +185,12 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         if (!CanUse(ent, args.Actor))
             return;
 
-        UpdateConsole(ent);
+        UpdateConsole(ent, recipient: args.Actor);
     }
 
     private void OnClosed(Entity<PirateQuantumConsoleComponent> ent, ref BoundUIClosedEvent args)
     {
+        ent.Comp.NextRefresh.Remove(args.Actor);
         StopWatching(args.Actor, ent.Owner);
         _bitrunning.OnOperatorClosed(ent.Owner, args.Actor);
         if (!TerminatingOrDeleted(ent.Owner) && !_ui.IsUiOpen(ent.Owner, Key))
@@ -288,11 +289,11 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
 
     private void OnRefresh(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleRefreshMessage args)
     {
-        if (_timing.CurTime < ent.Comp.NextRefresh || !CanUse(ent, args.Actor))
+        if (_timing.CurTime < ent.Comp.NextRefresh.GetValueOrDefault(args.Actor) || !CanUse(ent, args.Actor))
             return;
 
-        ent.Comp.NextRefresh = _timing.CurTime + TimeSpan.FromSeconds(1);
-        UpdateConsole(ent);
+        ent.Comp.NextRefresh[args.Actor] = _timing.CurTime + TimeSpan.FromSeconds(1);
+        UpdateConsole(ent, recipient: args.Actor);
     }
 
     private void OnStopDomain(Entity<PirateQuantumConsoleComponent> ent, ref PirateQuantumConsoleStopDomainMessage args)
@@ -365,7 +366,7 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
         return true;
     }
 
-    private void UpdateConsole(Entity<PirateQuantumConsoleComponent> ent, bool healthOnly = false)
+    private void UpdateConsole(Entity<PirateQuantumConsoleComponent> ent, bool healthOnly = false, EntityUid? recipient = null)
     {
         var source = ent.Comp.Monitor && TryGetBroadcast(ent.Owner, out var host) ? host : ent;
         if (!healthOnly)
@@ -375,6 +376,12 @@ public sealed partial class PirateQuantumConsoleSystem : EntitySystem
             return;
 
         var roster = BuildRoster(source.Owner, ent.Comp.Monitor);
+        if (recipient is { } actor)
+        {
+            _ui.ServerSendUiMessage(ent.Owner, Key, roster, actor);
+            return;
+        }
+
         foreach (var viewer in _ui.GetActors(ent.Owner, Key))
         {
             if (ent.Comp.Monitor || _access.IsAllowed(viewer, ent.Owner))

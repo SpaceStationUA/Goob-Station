@@ -22,6 +22,7 @@ using Content.Shared.Verbs;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Utility;
+using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
@@ -73,6 +74,7 @@ public sealed class BitrunningTest
         var server = pair.Server;
         var em = server.EntMan;
         var player = pair.Player!;
+        var observer = disconnect == "delete" ? await server.AddDummySession("HostViewer") : null;
         var minds = server.System<MindSystem>();
         var transform = server.System<SharedTransformSystem>();
         var running = server.System<PirateBitrunningSystem>();
@@ -137,6 +139,31 @@ public sealed class BitrunningTest
             Assert.That(player.AttachedEntity, Is.EqualTo(avatar));
             virtualMap = em.GetComponent<TransformComponent>(avatar).MapUid!.Value;
             Assert.That(virtualMap, Is.Not.EqualTo(map.MapUid));
+
+            if (observer != null)
+            {
+                if (observer.Status == SessionStatus.Connected)
+                    server.PlayerMan.JoinGame(observer);
+                var tiles = server.System<SharedMapSystem>();
+                tiles.SetTile(map.Grid, new Vector2i(6, 0), map.Tile.Tile);
+                tiles.SetTile(map.Grid, new Vector2i(7, 0), map.Tile.Tile);
+                var monitor = Machine("PirateHostMonitor", 6);
+                var viewer = em.SpawnAttachedTo("MobHuman", Tile(7));
+                server.PlayerMan.SetAttachedEntity(observer, viewer);
+                var ui = server.System<SharedUserInterfaceSystem>();
+                const PirateQuantumConsoleUiKey key = PirateQuantumConsoleUiKey.Key;
+                var host = em.GetComponent<PirateQuantumConsoleComponent>(console);
+                host.Broadcast = true;
+                ui.OpenUi(monitor, key, viewer);
+                Assert.That(ui.IsUiOpen(monitor, key, viewer), Is.True);
+                var request = new PirateQuantumWatchMessage(em.GetNetEntity(avatar)) { Actor = viewer, UiKey = key };
+                em.EventBus.RaiseLocalEvent(monitor, request);
+                var eye = observer.ViewSubscriptions.Single(uid => em.GetComponent<TransformComponent>(uid).ParentUid == avatar);
+                Assert.That(em.HasComponent<EyeComponent>(eye), Is.True);
+                ui.CloseUi(monitor, key, viewer);
+                Assert.That(observer.ViewSubscriptions, Does.Not.Contain(eye));
+                host.Broadcast = false;
+            }
 
             if (domainId == "gondola_asteroid")
             {

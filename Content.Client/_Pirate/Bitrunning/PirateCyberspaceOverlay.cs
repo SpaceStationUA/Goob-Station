@@ -31,6 +31,12 @@ public sealed class PirateCyberspaceOverlay : Overlay
         _shader = _proto.Index(ShaderProto).InstanceUnique();
     }
 
+    protected override void DisposeBehavior()
+    {
+        _shader.Dispose();
+        base.DisposeBehavior();
+    }
+
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
         var local = _player.LocalEntity;
