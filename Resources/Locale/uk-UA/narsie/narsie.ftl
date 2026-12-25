@@ -1,2 +1,2 @@
-narsie-has-risen = НАР'СІ ПІДНЕСЛАСЯ
+narsie-has-risen = НАР'СІ ВОСКРЕСЛА
 narsie-has-risen-sender = ???

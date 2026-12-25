@@ -4,14 +4,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <Document>
 # СОП Інженерного відділу
-Це перелік СОП, яких повинен дотримуватися інженерний персонал. Як вже зазначалося, це [bold]не контрольні списки[/bold] і їх слід розглядати як керівні принципи.
+Це перелік СОП, яких повинен дотримуватися інженерний персонал. Як уже зазначалося, це [bold]не контрольні списки[/bold], і їх слід розглядати як керівні принципи.
 
 Для роз'яснення, [color=#c8a404][bold]Інженер станції[/bold][/color] та [color=#c8a404][bold]Технічний асистент[/bold][/color] об'єднані в один запис, і їх слід дотримуватися як таких.
 
 Наступні посади мають записи в цьому відділі, з [color=#1b67a5][bold]Головним інженером[/bold][/color] на чолі:
-- [textlink="Головний інженер" link="ChiefEngineer SOP"]
-- [textlink="Атмосферний технік" link="AtmosTech SOP"]
-- [textlink="Інженер станції" link="StationEngineer SOP"]
-- [textlink="Технічний асистент" link="StationEngineer SOP"]
+- [textlink="Головний інженер" link="ChiefEngineerSOP"]
+- [textlink="Атмосферний технік" link="AtmosTechSOP"]
+- [textlink="Інженер станції" link="StationEngineerSOP"]
+- [textlink="Технічний асистент" link="StationEngineerSOP"]
 
 </Document>
