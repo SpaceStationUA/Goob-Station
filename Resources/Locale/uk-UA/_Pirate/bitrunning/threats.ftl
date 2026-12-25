@@ -1,0 +1,21 @@
+ent-PirateBitrunningGlitchOffer = цифрова аномалія
+ent-PirateBitrunningTacticalOffer = цифрова аномалія
+ent-PirateBitrunningGuardianOffer = цифрова аномалія
+ent-PirateBitrunningNetguardian = мережевий вартовий
+    .desc = Остання лінія оборони мережі від органічних загарбників.
+
+pirate-bitrunner-threat-police = Кіберполіцейський
+pirate-bitrunner-threat-tac = Боєць кіберспецпідрозділу
+pirate-bitrunner-threat-netguardian = Мережевий вартовий
+pirate-bitrunner-threat-description = Ви — збій у віртуальному домені. Знищте бітранерів, перш ніж вони викрадуть дані.
+pirate-bitrunner-threat-rules = Захищайте домен від бітранерів. Не переміщуйте вантаж. Після загибелі або завершення забігу ви знову станете привидом. Якщо сервер зламано, можна прорватися на станцію і залишитися антагоністом до кінця зміни. Повернутися до попереднього тіла після прориву неможливо.
+pirate-bitrunner-threat-emag = Захист квантового сервера вимкнено.
+pirate-bitrunner-threat-jailbreak = Захист сервера вимкнено! Станьте на майданчик доставки вантажу для виходу на станцію. Після виходу повернутися до попереднього тіла неможливо.
+pirate-bitrunner-threat-scanning = Триває сканування. Стійте на місці. Кожен активний бітранер збільшує час сканування вп’ятеро.
+pirate-bitrunner-threat-warning = Увага! Цифрова аномалія намагається вийти через байт-кузню. Зупиніть її!
+pirate-bitrunner-threat-breach = Порушено захист квантового сервера. Виявлено несанкціоновану спробу матеріалізації через байт-кузню.
+pirate-bitrunner-threat-mechanical = Критичний збій протоколів матеріалізації. Негайно покиньте зону байт-кузні!
+pirate-bitrunner-threat-deployed = На станції матеріалізувалася незареєстрована механічна істота!
+pirate-bitrunner-threat-escaped = Ви прорвалися на станцію. Тепер ваше існування залежить від байт-кузні.
+pirate-bitrunner-threat-forge-lost = Байт-кузня втратила живлення. Рухатися стало важче.
+pirate-bitrunner-threat-detected = Виявлено аномалію в потоці даних. У домені з’явився глітч!

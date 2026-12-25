@@ -66,6 +66,7 @@
     - FoodBoxPizzaFilled
     - MedicalBeamGun
     - C4
+    - PirateBitrunnerHelpBeacon
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
@@ -92,6 +93,7 @@
     - WeaponEnergyGun
     - EnergySwordDouble
     - SyndieMiniBomb
+    - PirateBitrunnerDomainAnchor
 
 - type: entity
   parent: PirateBaseBitrunnerDisk
