@@ -97,10 +97,12 @@ public sealed partial class GuideMealEmbed : PanelContainer, IDocumentTag, ISear
             if (other.Result is not { } otherResult || !_proto.TryIndex(otherResult, out var otherProto))
                 continue;
 
-            var name = FormattedMessage.EscapeText(otherProto.Name);
+            // Pirate: textlink wraps the dish name in quotes, which can also occur in the name itself.
             var entry = _proto.TryIndex<CookingGroupPrototype>(other.Group, out var group)
-                ? Loc.GetString("guidebook-meal-used-in-link", ("name", name), ("guide", group.Guide.Id))
-                : name;
+                ? Loc.GetString("guidebook-meal-used-in-link",
+                    ("name", FormattedMessage.EscapeStringParameter(otherProto.Name)),
+                    ("guide", group.Guide.Id))
+                : FormattedMessage.EscapeText(otherProto.Name);
 
             if (!uses.Contains(entry))
                 uses.Add(entry);
