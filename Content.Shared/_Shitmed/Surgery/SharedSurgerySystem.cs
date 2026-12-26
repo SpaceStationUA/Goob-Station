@@ -219,8 +219,10 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
     private void OnWoundedValid(Entity<SurgeryWoundedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (!_wounds.HasHealableDamageOfGroup(args.Part, ent.Comp.DamageGroup)
-            && !HasComp<IncisionOpenComponent>(args.Part))
+        // Pirate: an open incision only allows finishing treatment on a woundable part.
+        if (!HasComp<WoundableComponent>(args.Part)
+            || (!HasComp<IncisionOpenComponent>(args.Part)
+                && !_wounds.HasHealableDamageOfGroup(args.Part, ent.Comp.DamageGroup)))
             args.Cancelled = true;
     }
 
