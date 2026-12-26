@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2024-2026 Starlight
+# SPDX-License-Identifier: MIT
+# Ported from ss14Starlight/space-station-14 #5700 (a20579381e35).
+
+# Pirate uses the local versions of the same five station layouts.
+# Ruin maps used as flood-fill sources for WreckSwarm ruin chunks.
+# Keep the list small (~5); more maps slow round-start costmap builds.
+# Prefer station-like maps; avoid asteroid/xeno-wall heavy layouts.
+
+- type: ruinMap
+  id: RuinBagel
+  mapPath: /Maps/_Goobstation/bagel.yml
+
+- type: ruinMap
+  id: RuinBox
+  mapPath: /Maps/_Goobstation/box.yml
+
+- type: ruinMap
+  id: RuinPacked
+  mapPath: /Maps/_Goobstation/packed.yml
+
+- type: ruinMap
+  id: RuinFland
+  mapPath: /Maps/_Goobstation/fland.yml
+
+- type: ruinMap
+  id: RuinCog
+  mapPath: /Maps/_Goobstation/cog.yml

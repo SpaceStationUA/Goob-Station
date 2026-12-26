@@ -14,6 +14,10 @@ public sealed partial class BiomeEntityLayer : IBiomeWorldLayer
     [DataField]
     public List<ProtoId<ContentTileDefinition>> AllowedTiles { get; private set; } = new();
 
+    // Pirate: wrecks use the tiles from a station map.
+    [DataField]
+    public bool AllowAllTiles { get; private set; }
+
     [DataField("noise")] public FastNoiseLite Noise { get; private set; } = new(0);
 
     /// <inheritdoc/>
