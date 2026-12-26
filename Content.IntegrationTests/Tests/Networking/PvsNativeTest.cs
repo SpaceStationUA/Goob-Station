@@ -39,6 +39,10 @@ public sealed class PvsNativeTest
     private const int StubInvalidIndex = 4;
     private const int StubOverflowCount = 5;
     private const int StubOversizedResult = 6;
+    private const int StubFullMissingState = 7;
+    private const int StubFullWithDelta = 8;
+    private const int StubUnexpectedFull = 9;
+    private const int StubValidFull = 10;
     private const int StubAssembleFailure = 1;
 
     private static int _stubIndex;
@@ -167,6 +171,10 @@ public sealed class PvsNativeTest
     [TestCase(StubInvalidIndex)]
     [TestCase(StubOverflowCount)]
     [TestCase(StubOversizedResult)]
+    [TestCase(StubFullMissingState)]
+    [TestCase(StubFullWithDelta)]
+    [TestCase(StubUnexpectedFull)]
+    [TestCase(StubValidFull)]
     public async Task TestNativeFailureRetriesBothSessionsBeforeUpdatingHistory(int mode)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
@@ -210,8 +218,11 @@ public sealed class PvsNativeTest
         await server.WaitPost(() => leaving = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords));
         server.PvsTick(players);
         var oldIndex = GetIndex(leaving);
+        var requestFull = mode is StubFullMissingState or StubFullWithDelta or StubValidFull;
         await server.WaitPost(() =>
         {
+            if (requestFull)
+                pvsType.GetMethod("ForceFullState", Flags)!.Invoke(pvs, new[] { playerData[players[1]] });
             server.System<SharedTransformSystem>().SetCoordinates(leaving, map.GridCoords.Offset(new Vector2(250f, 0f)));
             entering = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords);
             server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
@@ -230,7 +241,7 @@ public sealed class PvsNativeTest
             log.Level = oldLevel;
 
             Assert.That((int)fallbacks.GetValue(pvs)!, Is.EqualTo(before + 1));
-            Assert.That(nativeStreams, Has.Count.EqualTo(mode == StubTwoSessions ? 2 : 0));
+            Assert.That(nativeStreams, Has.Count.EqualTo(mode is StubTwoSessions or StubValidFull ? 2 : 0));
             foreach (var stream in nativeStreams)
                 Assert.That(stream.CanRead, Is.False, "An abandoned native stream was not disposed.");
 
@@ -243,6 +254,9 @@ public sealed class PvsNativeTest
                 var sent = (IList)history.GetType().GetProperty("Item")!.GetValue(history, new object[] { tick })!;
                 Assert.That(sent.Contains(newIndex), Is.True, "The failed attempt changed LastSeen before retry.");
                 Assert.That(sent.Contains(oldIndex), Is.False);
+                // ForceFullState intentionally discards the previous visibility history.
+                if (requestFull && player == players[1])
+                    continue;
                 var memory = session.GetType().GetField("DataMemory", Flags)!.GetValue(session)!;
                 var getRef = memory.GetType().GetMethod("GetRef", 0, new[] { typeof(int) })!;
                 var oldData = getRef.Invoke(memory, new[] { index.GetValue(oldIndex) })!;
@@ -948,6 +962,14 @@ public sealed class PvsNativeTest
                 Marshal.WriteInt32(outPtr, offset + 20, 0);
             }
 
+            // Only the second session changes. Keep each block structurally well-formed.
+            if (mode == StubFullMissingState)
+            {
+                Marshal.WriteInt32(outPtr, 36, 0);
+                return 40;
+            }
+            if (mode is StubUnexpectedFull or StubValidFull)
+                Marshal.WriteInt32(outPtr, 44, 1);
             if (mode == StubInvalidIndex)
                 Marshal.WriteInt32(outPtr, 32, (int)metaLen);
             if (mode == StubOverflowCount)
