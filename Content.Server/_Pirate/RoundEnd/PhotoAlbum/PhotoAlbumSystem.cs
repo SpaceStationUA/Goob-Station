@@ -10,7 +10,9 @@ using Content.Server._Pirate.Photo;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.GameTicking;
 using Content.Server.Popups;
+using Content.Shared._Pirate.Photo;
 using Content.Shared._Pirate.RoundEnd;
+using Content.Shared.UserInterface;
 using Content.Shared.Atmos;
 using Content.Shared.Damage;
 using Content.Shared.Destructible;
@@ -26,7 +28,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Utility;
 
 namespace Content.Server._Pirate.RoundEnd.PhotoAlbum;
-public sealed class PhotoAlbumSystem : EntitySystem
+public sealed partial class PhotoAlbumSystem : EntitySystem
 {
     [Dependency] private readonly ContainerSystem _container = default!;
     [Dependency] private readonly IPlayerManager _player = default!;
@@ -47,6 +49,8 @@ public sealed class PhotoAlbumSystem : EntitySystem
         SubscribeLocalEvent<AutoSignPhotoAlbumComponent, ComponentStartup>(OnAutoSignStartup);
         SubscribeLocalEvent<AutoSignPhotoAlbumComponent, ComponentShutdown>(OnAutoSignShutdown);
 
+        SubscribeLocalEvent<PhotoCardComponent, ActivatableUIOpenAttemptEvent>(OnCardOpenAttempt);
+        SubscribeLocalEvent<PhotoCardComponent, BoundUserInterfaceMessageAttempt>(OnCardMessageAttempt);
         SubscribeLocalEvent<PhotoAlbumComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
         SubscribeLocalEvent<PhotoAlbumComponent, ExaminedEvent>(OnExamine);
         SubscribeLocalEvent<PhotoAlbumComponent, ComponentStartup>(OnPhotoAlbumStartup);
@@ -96,7 +100,14 @@ public sealed class PhotoAlbumSystem : EntitySystem
     private void OnPhotoAlbumInserted(EntityUid uid, PhotoAlbumComponent component, EntInsertedIntoContainerMessage args)
     {
         if (args.Container.ID == component.ContainerId)
+        {
             ProtectStoredPhoto(args.Entity);
+            if (HasComp<PhotoAlbumLockComponent>(uid) && TryComp<PhotoCardComponent>(args.Entity, out var photo))
+            {
+                ClosePhoto(args.Entity);
+                _photos.UpdatePhotoCardAppearance(args.Entity, photo);
+            }
+        }
 
         RefreshUnsignedAutoSignTracking(uid, component);
     }
@@ -184,6 +195,8 @@ public sealed class PhotoAlbumSystem : EntitySystem
             if (!IsOwnedBy(uid, ev.Mob))
                 continue;
 
+            BindPersonalAlbum(uid, ev.Player.UserId);
+
             SignPhotoAlbum((uid, photoAlbum), ev.Mob, ev.Player.Data.UserName, usePossessiveSignerName: true);
         }
     }
@@ -210,6 +223,8 @@ public sealed class PhotoAlbumSystem : EntitySystem
         if (!args.CanAccess || !args.CanInteract || args.Hands == null)
             return;
 
+        AddLockVerb(entity.Owner, args.User, args);
+
         if (args.Using is not { } pen || !_tags.HasTag(pen, "Write"))
             return;
 
@@ -225,7 +240,7 @@ public sealed class PhotoAlbumSystem : EntitySystem
             args.Verbs.Add(signVerb);
         }
 
-        if (TryComp<PersistentPhotoAlbumComponent>(entity, out var persistent) && persistent.SupportsPrivacy)
+        if (TryComp<PersistentPhotoAlbumComponent>(entity, out var persistent) && IsOwner(entity, user))
         {
             var privacyVerb = new Verb
             {
@@ -247,8 +262,11 @@ public sealed class PhotoAlbumSystem : EntitySystem
         {
             args.PushMarkup(Loc.GetString("photoalbum-persistent-examine"));
 
-            if (persistent.SupportsPrivacy && !persistent.EffectiveIsPublic)
-                args.PushMarkup(Loc.GetString("photoalbum-private-examine"));
+            if (persistent.OwnerUserId != null)
+                args.PushMarkup(Loc.GetString(HasComp<PhotoAlbumLockComponent>(entity) ? "photoalbum-locked" : "photoalbum-unlocked"));
+
+            if (persistent.SupportsPrivacy)
+                args.PushMarkup(Loc.GetString(persistent.EffectiveIsPublic ? "photoalbum-public-examine" : "photoalbum-private-examine"));
         }
 
         if (entity.Comp.IsSigned && SupportsSigning(entity.Owner))
@@ -304,7 +322,7 @@ public sealed class PhotoAlbumSystem : EntitySystem
         PersistentPhotoAlbumComponent persistent,
         EntityUid user)
     {
-        if (!persistent.SupportsPrivacy)
+        if (!IsOwner(entity, user))
             return;
 
         persistent.IsPublic = !persistent.EffectiveIsPublic;

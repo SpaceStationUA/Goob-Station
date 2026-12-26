@@ -324,7 +324,8 @@ public sealed partial class PhotoSystem : SharedPhotoSystem
         if (!TryComp<AppearanceComponent>(uid, out var appearance))
             return;
 
-        _appearance.SetData(uid, PhotoCardVisuals.PreviewImage, component.PreviewData ?? Array.Empty<byte>(), appearance);
+        var preview = HasComp<PhotoAlbumLockComponent>(Transform(uid).ParentUid) ? null : component.PreviewData;
+        _appearance.SetData(uid, PhotoCardVisuals.PreviewImage, preview ?? Array.Empty<byte>(), appearance);
     }
 
     public bool TryPreparePhotoCardData(byte[] imageData, byte[]? previewData, out byte[] preparedImageData, out byte[]? preparedPreviewData)
@@ -882,7 +883,7 @@ public sealed partial class PhotoSystem : SharedPhotoSystem
         if (_hands.IsHolding(user, photo))
             return true;
 
-        return _interactionSystem.InRangeUnobstructed(user, photo);
+        return _interactionSystem.InRangeAndAccessible(user, photo);
     }
 
     private static string? TrimToLength(string? value, int maxLength)
@@ -935,6 +936,9 @@ public sealed partial class PhotoSystem : SharedPhotoSystem
 
     private void UpdatePhotoCardInterface(EntityUid uid, PhotoCardComponent component)
     {
+        if (!_userInterface.IsUiOpen(uid, PhotoCardUiKey.Key))
+            return;
+
         var state = new PhotoCardUiState(component.ImageData, component.CustomName, component.Caption);
         _userInterface.SetUiState(uid, PhotoCardUiKey.Key, state);
     }
