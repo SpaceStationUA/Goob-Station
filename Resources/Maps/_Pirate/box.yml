@@ -11335,19 +11335,19 @@ entities:
     paused: true
     components:
     - type: MetaData
-      name: solution - spray
+      name: solution - drink
     - type: Transform
       parent: 11890
     - type: Solution
       solution:
-        name: spray
+        name: drink
         maxVol: 100
         reagents:
         - ReagentId: Water
           data: []
           Quantity: 100
     - type: ContainedSolution
-      containerName: spray
+      containerName: drink
       container: 11890
   - uid: 12870
     mapInit: true
@@ -168673,7 +168673,7 @@ entities:
     - type: SolutionContainerManager
       solutions: null
       containers:
-      - spray
+      - drink
     - type: UseDelay
       delays:
         default:
@@ -168684,7 +168684,7 @@ entities:
       nextSound: -2739.6750268
     - type: ContainerContainer
       containers:
-        solution@spray: !type:ContainerSlot
+        solution@drink: !type:ContainerSlot
           ent: 11891
     - type: Forensics
       residues: []
