@@ -29,9 +29,9 @@ public sealed class FpvDroneSystem : SharedFpvDroneSystem
     protected override void OnDroneDisabled(EntityUid uid)
     {
         base.OnDroneDisabled(uid);
-        if (TerminatingOrDeleted(uid))
+        if (TerminatingOrDeleted(uid) || !TryComp<SurveillanceCameraMonitorComponent>(uid, out var monitor))
             return;
 
-        _surveillanceMonitorSystem.DisconnectCamera(uid, true);
+        _surveillanceMonitorSystem.DisconnectCamera(uid, true, monitor);
     }
 }

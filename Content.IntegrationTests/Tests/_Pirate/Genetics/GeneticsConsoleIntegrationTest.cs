@@ -150,6 +150,18 @@ public sealed class GeneticsConsoleIntegrationTest
                 Assert.That(materials.GetMaterialAmount(console, "Biomass"), Is.EqualTo(print.Cost), "Cooldown must prevent another print.");
                 entities.DeleteEntity(injector.Item2.Owner);
             }
+            disks.SetMutation((disk, diskComp), "MutationHulk");
+#pragma warning disable RA0002 // Reset the cooldown for the second disk.
+            comp.NextPrint = timing.CurTime;
+#pragma warning restore RA0002
+            var hulkCost = comp.Prints[0].Cost * 4;
+            materials.TrySetMaterialAmount(console, "Biomass", hulkCost - 1);
+            Send(0);
+            Assert.That(materials.GetMaterialAmount(console, "Biomass"), Is.EqualTo(hulkCost - 1));
+            materials.TrySetMaterialAmount(console, "Biomass", hulkCost);
+            Send(0);
+            Assert.That(materials.GetMaterialAmount(console, "Biomass"), Is.Zero);
+
             disks.SetMutation((disk, diskComp), null);
 #pragma warning disable RA0002 // Deterministic fixture setup for protected timing/genome state.
             comp.NextPrint = timing.CurTime;

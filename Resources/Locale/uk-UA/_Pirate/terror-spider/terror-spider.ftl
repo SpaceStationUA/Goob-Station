@@ -1,6 +1,7 @@
 spider-web-action-fail-single = Тут не можна розмістити павутину!
 spider-web-action-incontainer = Ви не можете плести павутину, перебуваючи всередині контейнера!
 terror-spider-egg-inject-already-has-eggs = У цілі вже є яйця.
+terror-spider-egg-inject-too-far-away = До кокона не дотягнутися!
 terror-spider-egg-inject-cocoon-empty = Цей кокон порожній!
 terror-princess-round-end-agent-name = принцеса жахливих павуків
 roles-antag-terror-princess-name = Принцеса жахливих павуків

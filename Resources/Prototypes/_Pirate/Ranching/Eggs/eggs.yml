@@ -316,13 +316,20 @@
     entity: MobChickOnagadori
 
 - type: entity
-  parent: BaseRanchingEgg
+  parent: [BaseRanchingEgg, BaseMagicalContraband]
   id: WizardEgg
   components:
   - type: Sprite
     state: egg-wizard
   - type: RanchingHatchable
     entity: MobChickWizard
+  - type: EntityEffectOnTrigger
+    targetUser: true
+    effects:
+    - !type:ModifyStatusEffect
+      effectProto: StatusEffectWizardChickenPower
+      time: 60
+      type: Add
 
 - type: entity
   parent: BaseRanchingEgg

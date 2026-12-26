@@ -47,7 +47,7 @@ public sealed partial class FpvDroneComponent : Component
 ///         This is used to store battery state of the FPV drone, without
 ///         having to override PVS just for the drone to be networked to everyone.
 /// </summary>
-[RegisterComponent, NetworkedComponent]
+[RegisterComponent, NetworkedComponent, UnsavedComponent]
 [Access(typeof(SharedFpvDroneSystem))]
 [AutoGenerateComponentState]
 public sealed partial class FpvDroneControllerComponent : Component

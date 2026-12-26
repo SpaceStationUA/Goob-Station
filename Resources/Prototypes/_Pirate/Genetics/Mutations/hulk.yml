@@ -8,6 +8,7 @@
   components:
   - type: Mutation
     instability: 35
+    biomassMultiplier: 4
     difficulty: 14
     rarity: Mythical
     conflicts:
