@@ -15,7 +15,7 @@ usage() {
 Usage: Tools/native/build_native.sh [options]
 
 Options:
-  --rid <rid>   Target RID (linux-x64, linux-arm64, osx-arm64, osx-x64, win-x64)
+  --rid <rid>   Host RID (linux-x64, linux-arm64, osx-arm64, osx-x64, win-x64)
   --check       Run `blood check .` for each core
   --test        Run `blood test . --release` for each core
   --stress      Run Python stress suite for each core
@@ -66,15 +66,20 @@ detect_rid() {
     Linux:aarch64|Linux:arm64) echo "linux-arm64" ;;
     Darwin:arm64) echo "osx-arm64" ;;
     Darwin:x86_64) echo "osx-x64" ;;
+    MINGW*:x86_64|MSYS*:x86_64|CYGWIN*:x86_64) echo "win-x64" ;;
     *)
-      echo "Unsupported host platform: $os:$arch (pass --rid explicitly)" >&2
+      echo "Unsupported host platform: $os:$arch" >&2
       exit 1
       ;;
   esac
 }
 
-if [[ -z "$RID" ]]; then
-  RID="$(detect_rid)"
+# This build uses the host compiler. Never label its output as a different architecture.
+HOST_RID="$(detect_rid)"
+RID="${RID:-$HOST_RID}"
+if [[ "$RID" != "$HOST_RID" ]]; then
+  echo "Cannot build $RID on $HOST_RID without a cross toolchain." >&2
+  exit 2
 fi
 
 case "$RID" in
@@ -174,7 +179,13 @@ build_core() {
       "$BLOOD_BIN" test . --release
     fi
 
-    "$BLOOD_BIN" build . --release --opt 3 --emit cdylib --emit-header "$out_header" -o "$out_lib"
+    # Each status-returning core needs its own trap record. PVS already rejects
+    # zero-length results and keeps the original runtime symbol names.
+    local runtime_args=()
+    if [[ "$stress_mode" != "pvs" ]]; then
+      runtime_args=(--rt-prefix "$base_name")
+    fi
+    "$BLOOD_BIN" build . --release --opt 3 --emit cdylib "${runtime_args[@]}" --emit-header "$out_header" -o "$out_lib"
     cp "$out_lib" "$DIST_DIR/$out_lib"
 
     if [[ "$DO_STRESS" -eq 1 ]]; then

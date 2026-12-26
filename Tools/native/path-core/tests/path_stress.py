@@ -1410,6 +1410,12 @@ def test_microbenchmark(lib):
 def main():
     lib_path = sys.argv[1]
     lib = ctypes.CDLL(lib_path)
+    # CI builds prefix the runtime symbols. Standalone builds use Blood's defaults.
+    if hasattr(lib, "path_core_thread_enter"):
+        lib.blood_thread_enter = lib.path_core_thread_enter
+        lib.blood_thread_leave = lib.path_core_thread_leave
+    lib.blood_thread_enter.restype = ctypes.c_int32
+    lib.blood_thread_leave.restype = None
     lib.path_core_abi_version.argtypes = []
     lib.path_core_abi_version.restype = ctypes.c_uint32
     lib.path_core_solve_astar.argtypes = [ctypes.c_void_p]

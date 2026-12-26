@@ -92,10 +92,9 @@ jobs:
         if: matrix.target.name == 'linux'
         run: |
           set -euo pipefail
-          x64_list="$(unzip -Z1 release/SS14.Server_linux-x64.zip)"
+          python3 Tools/native/verify_package.py release/SS14.Server_linux-x64.zip
           arm64_list="$(unzip -Z1 release/SS14.Server_linux-arm64.zip)"
           for lib in libpvs_core.so libpower_core.so libatmos_core.so libpath_core.so libphysics_core.so; do
-            grep -Fxq "native/$lib" <<< "$x64_list"
             if grep -Fxq "native/$lib" <<< "$arm64_list"; then
               echo "Unexpected linux-x64 library native/$lib in linux-arm64 package" >&2
               exit 1

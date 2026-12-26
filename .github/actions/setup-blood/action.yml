@@ -20,7 +20,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: ${{ runner.tool_cache }}/blood/${{ inputs.version }}
-        key: blood-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
+        key: blood-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ inputs.sha256 }}
 
     - name: Download and verify Blood toolchain
       if: steps.cache-blood.outputs.cache-hit != 'true'

@@ -293,6 +293,8 @@ jobs:
             separator="|"
             ;;
           unmapped)
+            # Pirate: capture the executing tests if the native test host terminates.
+            test_args+=(--blame --results-directory "${RUNNER_TEMP}/test-sequence")
             patterns=(
               "${entity_patterns[@]}"
               "${atmos_core_patterns[@]}"
@@ -330,6 +332,14 @@ jobs:
         if [[ "$TEST_SHARD" == "world-unit" ]]; then
           dotnet test bin/Content.Tests/Content.Tests.dll -- NUnit.ConsoleOut=0
         fi
+    - name: Keep test sequence after a host crash
+      if: failure() && matrix.shard == 'unmapped'
+      uses: actions/upload-artifact@v4
+      with:
+        name: unmapped-test-sequence
+        path: ${{ runner.temp }}/test-sequence/**/Sequence*.xml
+        if-no-files-found: ignore
+        retention-days: 7
   ci-success:
     name: Build & Test Debug
     needs:

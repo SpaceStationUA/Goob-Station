@@ -44,12 +44,7 @@ jobs:
       - name: Package server
         run: dotnet run --project Content.Packaging --configuration Release --no-build -- server --platform linux-x64
       - name: Verify Blood cores in server package
-        run: |
-          set -euo pipefail
-          pkg_list="$(unzip -Z1 release/SS14.Server_linux-x64.zip)"
-          for lib in libpvs_core.so libpower_core.so libatmos_core.so libpath_core.so libphysics_core.so; do
-            grep -Fxq "native/$lib" <<< "$pkg_list"
-          done
+        run: python3 Tools/native/verify_package.py release/SS14.Server_linux-x64.zip
       - name: Package client
         run: dotnet run --project Content.Packaging --configuration Release --no-build -- client --no-wipe-release
       - uses: actions/upload-artifact@v4

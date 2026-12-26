@@ -215,17 +215,17 @@ public static class ServerPackaging
         var nativeDistDir = Path.Combine(contentDir, "Tools", "native", "dist", platform.Rid);
         if (Directory.Exists(nativeDistDir))
         {
-            foreach (var nativeFile in Directory.EnumerateFiles(nativeDistDir).OrderBy(f => f, StringComparer.Ordinal))
+            // Pirate: only ship the cores built for this platform, never stray files from dist.
+            var windows = platform.Rid.StartsWith("win-", StringComparison.Ordinal);
+            var prefix = windows ? "" : "lib";
+            var extension = windows ? ".dll" : platform.Rid.StartsWith("osx-", StringComparison.Ordinal) ? ".dylib" : ".so";
+            foreach (var core in new[] { "atmos", "path", "physics", "power", "pvs" })
             {
-                var ext = Path.GetExtension(nativeFile);
-                if (!string.Equals(ext, ".so", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(ext, ".dylib", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(ext, ".dll", StringComparison.OrdinalIgnoreCase))
-                {
+                var fileName = $"{prefix}{core}_core{extension}";
+                var nativeFile = Path.Combine(nativeDistDir, fileName);
+                if (!File.Exists(nativeFile))
                     continue;
-                }
 
-                var fileName = Path.GetFileName(nativeFile);
                 logger.Info($"Bundling native core native/{fileName} into {platform.Rid} server package...");
                 inputPassCore.InjectFileFromDisk($"native/{fileName}", nativeFile);
             }

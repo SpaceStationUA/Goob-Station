@@ -334,6 +334,12 @@ def test_concurrency(lib, enter_rt):
 def main():
     lib_path = sys.argv[1]
     lib = ctypes.CDLL(lib_path)
+    # CI builds prefix the runtime symbols. Standalone builds use Blood's defaults.
+    if hasattr(lib, "atmos_core_thread_enter"):
+        lib.blood_thread_enter = lib.atmos_core_thread_enter
+        lib.blood_thread_leave = lib.atmos_core_thread_leave
+    lib.blood_thread_enter.restype = ctypes.c_int32
+    lib.blood_thread_leave.restype = None
     lib.atmos_core_abi_version.argtypes = []
     lib.atmos_core_abi_version.restype = ctypes.c_uint32
     lib.atmos_core_delta_pressure.argtypes = [ctypes.c_void_p]
