@@ -50,13 +50,38 @@ public sealed class ShadowkinLightSystem : EntitySystem
     [Dependency] private readonly GameTicker _ticker = default!;
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
 
+    private readonly record struct LightCandidate(Vector2 Pos, float Radius, float Potential);
+
     private static readonly TimeSpan UpdateCooldown = TimeSpan.FromSeconds(1);
     private const float LightLookupRange = 20f;
+    private const float ExposureEpsilon = 1e-5f;
+    private static readonly Comparison<LightCandidate> ComparePotentialDesc =
+        static (a, b) => b.Potential.CompareTo(a.Potential);
+
     private readonly HashSet<Entity<PointLightComponent>> _nearbyLights = [];
+    private readonly List<LightCandidate> _lightCandidates = [];
+
+    private EntityQuery<HumanoidAppearanceComponent> _humanoidQuery;
+    private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<MapLightComponent> _mapLightQuery;
+    private EntityQuery<LightCycleComponent> _lightCycleQuery;
+    private EntityQuery<MapGridComponent> _gridQuery;
+    private EntityQuery<RoofComponent> _roofQuery;
+    private EntityQuery<ImplicitRoofComponent> _implicitRoofQuery;
+    private EntityQuery<PassiveDamageComponent> _passiveDamageQuery;
 
     public override void Initialize()
     {
         base.Initialize();
+
+        _humanoidQuery = GetEntityQuery<HumanoidAppearanceComponent>();
+        _xformQuery = GetEntityQuery<TransformComponent>();
+        _mapLightQuery = GetEntityQuery<MapLightComponent>();
+        _lightCycleQuery = GetEntityQuery<LightCycleComponent>();
+        _gridQuery = GetEntityQuery<MapGridComponent>();
+        _roofQuery = GetEntityQuery<RoofComponent>();
+        _implicitRoofQuery = GetEntityQuery<ImplicitRoofComponent>();
+        _passiveDamageQuery = GetEntityQuery<PassiveDamageComponent>();
 
         SubscribeLocalEvent<ShadowkinComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ShadowkinComponent, ComponentShutdown>(OnShutdown);
@@ -86,7 +111,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
     {
         _alerts.ClearAlert(uid, comp.LightAlert);
 
-        if (TryComp<PassiveDamageComponent>(uid, out var passive))
+        if (_passiveDamageQuery.TryComp(uid, out var passive))
         {
             passive.AllowedStates = new List<MobState> { MobState.Alive };
             passive.Interval = 1f;
@@ -165,7 +190,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
     private bool IsLightSensitive(EntityUid uid)
     {
-        return TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
+        return _humanoidQuery.TryComp(uid, out var humanoid)
             && humanoid.Species.Id is "Shadowkin" or "NeoKin";
     }
 
@@ -178,8 +203,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
         if (_container.IsEntityInContainer(ent.Owner))
             return 0f;
 
-        var xform = Transform(ent.Owner);
-        if (xform.MapID == MapId.Nullspace)
+        if (!_xformQuery.TryComp(ent.Owner, out var xform) || xform.MapID == MapId.Nullspace)
             return 0f;
 
         var worldPos = _transform.GetWorldPosition(xform);
@@ -197,11 +221,12 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
         var exposure = 0f;
         var cap = GetMaxThreshold(ent.Comp);
+        var minThreshold = GetMinThreshold(ent.Comp);
 
         // Ambient map light is not a point light, but it still lights the room.
         // Scale it to the same threshold range; a black night map adds nothing.
         if (xform.MapUid is { } mapUid
-            && TryComp<MapLightComponent>(mapUid, out var mapLight))
+            && _mapLightQuery.TryComp(mapUid, out var mapLight))
         {
             var ambient = GetAmbientColor(mapUid, mapLight);
             var brightness = MathF.Max(ambient.R, MathF.Max(ambient.G, ambient.B));
@@ -216,48 +241,79 @@ public sealed class ShadowkinLightSystem : EntitySystem
             return cap;
 
         var origin = new MapCoordinates(worldPos, xform.MapID);
-        _lookup.GetEntitiesInRange(origin, LightLookupRange, _nearbyLights);
-        foreach (var light in _nearbyLights)
+        try
         {
-            var lightComp = light.Comp;
+            _lookup.GetEntitiesInRange(origin, LightLookupRange, _nearbyLights);
+            var remainingPotential = 0f;
 
-            if (!lightComp.Enabled
-                || lightComp.Radius < 1f
-                || lightComp.Energy <= 0f
-                || lightComp.Color is { R: 0f, G: 0f, B: 0f }
-                || lightComp.ContainerOccluded)
-                continue;
+            foreach (var light in _nearbyLights)
+            {
+                var lightComp = light.Comp;
 
-            var (lightPos, lightRot) = _transform.GetWorldPositionRotation(light.Owner);
-            if (lightComp.Offset != default)
-                lightPos += lightRot.RotateVec(lightComp.Offset);
+                if (!lightComp.Enabled
+                    || lightComp.Radius < 1f
+                    || lightComp.Energy <= 0f
+                    || lightComp.Color is { R: 0f, G: 0f, B: 0f }
+                    || lightComp.ContainerOccluded)
+                    continue;
 
-            var delta = worldPos - lightPos;
-            var distanceSquared = delta.LengthSquared();
-            var radiusSquared = lightComp.Radius * lightComp.Radius;
-            if (distanceSquared >= radiusSquared)
-                continue;
+                var (lightPos, lightRot) = _transform.GetWorldPositionRotation(light.Owner);
+                if (lightComp.Offset != default)
+                    lightPos += lightRot.RotateVec(lightComp.Offset);
 
-            var mask = GetMaskFactor(lightComp, delta, lightRot);
-            if (mask <= 0f)
-                continue;
+                var delta = worldPos - lightPos;
+                var distanceSquared = delta.LengthSquared();
+                var radiusSquared = lightComp.Radius * lightComp.Radius;
+                if (distanceSquared >= radiusSquared)
+                    continue;
 
-            if (!_examine.InRangeUnOccluded(
-                    new MapCoordinates(lightPos, xform.MapID),
-                    origin,
-                    lightComp.Radius,
-                    null))
-                continue;
+                var mask = GetMaskFactor(lightComp, delta, lightRot);
+                if (mask <= 0f)
+                    continue;
 
-            var attenuation = 1f - distanceSquared / radiusSquared;
-            exposure += lightComp.Energy * mask * attenuation * attenuation;
+                var attenuation = 1f - distanceSquared / radiusSquared;
+                var potential = lightComp.Energy * mask * attenuation * attenuation;
+                if (potential <= 0f)
+                    continue;
 
-            if (exposure >= cap)
-                break;
+                _lightCandidates.Add(new LightCandidate(lightPos, lightComp.Radius, potential));
+                remainingPotential += potential;
+            }
+
+            if (_lightCandidates.Count == 0 || exposure + remainingPotential + ExposureEpsilon < minThreshold)
+                return MathF.Min(exposure, cap);
+
+            _lightCandidates.Sort(ComparePotentialDesc);
+
+            for (var i = 0; i < _lightCandidates.Count; i++)
+            {
+                var nextThreshold = GetNextHigherThreshold(ent.Comp, exposure);
+                if (exposure + remainingPotential + ExposureEpsilon < nextThreshold)
+                    break;
+
+                var candidate = _lightCandidates[i];
+                remainingPotential -= candidate.Potential;
+
+                if (!_examine.InRangeUnOccluded(
+                        new MapCoordinates(candidate.Pos, xform.MapID),
+                        origin,
+                        candidate.Radius,
+                        null))
+                    continue;
+
+                exposure += candidate.Potential;
+
+                if (exposure >= cap)
+                    break;
+            }
+
+            return MathF.Min(exposure, cap);
         }
-
-        _nearbyLights.Clear();
-        return MathF.Min(exposure, cap);
+        finally
+        {
+            _nearbyLights.Clear();
+            _lightCandidates.Clear();
+        }
     }
 
     // Match Robust's LightLevelSystem cone angles while keeping the Shadowkin attenuation curve.
@@ -286,7 +342,7 @@ public sealed class ShadowkinLightSystem : EntitySystem
 
     private Color GetAmbientColor(EntityUid mapUid, MapLightComponent mapLight)
     {
-        if (!TryComp<LightCycleComponent>(mapUid, out var cycle) || !cycle.Enabled)
+        if (!_lightCycleQuery.TryComp(mapUid, out var cycle) || !cycle.Enabled)
             return mapLight.AmbientLightColor;
 
         var pausedTime = _metadata.GetPauseTime(mapUid);
@@ -299,18 +355,18 @@ public sealed class ShadowkinLightSystem : EntitySystem
         brightness = 1f;
 
         if (xform.GridUid is not { } gridUid
-            || !TryComp<MapGridComponent>(gridUid, out var grid))
+            || !_gridQuery.TryComp(gridUid, out var grid))
             return false;
 
         Color? roofColor = null;
 
-        if (TryComp<RoofComponent>(gridUid, out var roof))
+        if (_roofQuery.TryComp(gridUid, out var roof))
         {
             var tile = _maps.LocalToTile(gridUid, grid, xform.Coordinates);
             roofColor = _roof.GetColor((gridUid, grid, roof), tile);
         }
 
-        if (roofColor == null && TryComp<ImplicitRoofComponent>(gridUid, out var implicitRoof))
+        if (roofColor == null && _implicitRoofQuery.TryComp(gridUid, out var implicitRoof))
             roofColor = implicitRoof.Color;
 
         if (roofColor is not { } color)
@@ -340,6 +396,28 @@ public sealed class ShadowkinLightSystem : EntitySystem
             max = MathF.Max(max, threshold.Float());
 
         return max;
+    }
+
+    private static float GetMinThreshold(ShadowkinComponent comp)
+    {
+        var min = float.PositiveInfinity;
+        foreach (var threshold in comp.LightThresholds.Keys)
+            min = MathF.Min(min, threshold.Float());
+
+        return min;
+    }
+
+    private static float GetNextHigherThreshold(ShadowkinComponent comp, float exposure)
+    {
+        var next = float.PositiveInfinity;
+        foreach (var threshold in comp.LightThresholds.Keys)
+        {
+            var value = threshold.Float();
+            if (value > exposure && value < next)
+                next = value;
+        }
+
+        return next;
     }
 
     private void ToggleNightVision(EntityUid uid, ShadowkinComponent comp, ShadowkinLightState state)

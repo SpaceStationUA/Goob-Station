@@ -28,6 +28,9 @@ public sealed partial class DeltaPressureComponent : Component
     [ViewVariables(VVAccess.ReadOnly)]
     public bool InProcessingList;
 
+    // Pirate: invalidate queued damage even if the same component rejoins before processing resumes.
+    public uint ProcessingVersion;
+
     /// <summary>
     /// Whether this entity is currently taking damage from pressure.
     /// </summary>

@@ -46,6 +46,10 @@ public sealed partial class BodyComponent : Component
     [DataField, AutoNetworkedField]
     public HashSet<EntityUid> LegEntities = new();
 
+    // Pirate: server update phase belongs to the body, even if its respirator is removed.
+    [Access(typeof(SharedMetabolizerSystem))]
+    public int MetabolismPhaseSlot = -1;
+
     // WD EDIT START
     [DataField, AutoNetworkedField]
     public bool ThermalVisibility = true;

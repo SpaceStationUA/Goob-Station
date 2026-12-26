@@ -25,6 +25,11 @@ public sealed class PathPoly : IEquatable<PathPoly>
     [ViewVariables]
     public readonly HashSet<PathPoly> Neighbors;
 
+    /// <summary>
+    /// Node slot in the owning grid's <see cref="GridNativeGraph"/>, or -1 when not registered.
+    /// </summary>
+    internal int NativeNodeId = -1;
+
     public PathPoly(EntityUid graphUid, Vector2i chunkOrigin, byte tileIndex, Box2 vertices, PathfindingData data, HashSet<PathPoly> neighbors)
     {
         GraphUid = graphUid;

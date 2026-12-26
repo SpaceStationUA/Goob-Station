@@ -1,0 +1,65 @@
+namespace physics_core
+
+/// C ABI: builds a 32-byte-node DFS pre-order flat BVH.
+/// Returns STATUS_OK(0) or STATUS_INVALID_ARGS(-1) (with zero mutations on invalid args).
+@export("physics_core_bvh_build")
+pub fn bvh_build_abi(args: Option<std.ffi.Ptr<RawBvhBuildArgs>>) -> i32 {
+    if args is .Some(ptr) {
+        provide { std.Unsafe } {
+            bvh_build_impl(ptr.raw())
+        }
+    } else {
+        STATUS_INVALID_ARGS
+    }
+}
+
+/// C ABI: single AABB query against a flat BVH.
+/// Returns STATUS_OK(0), STATUS_OVERFLOW(1), or STATUS_INVALID_ARGS(-1).
+@export("physics_core_bvh_query_aabb")
+pub fn bvh_query_aabb_abi(args: Option<std.ffi.Ptr<RawBvhQueryArgs>>) -> i32 {
+    if args is .Some(ptr) {
+        provide { std.Unsafe } {
+            bvh_query_aabb_impl(ptr.raw())
+        }
+    } else {
+        STATUS_INVALID_ARGS
+    }
+}
+
+/// C ABI: read-only lock-free batch AABB query over queries [query_start, query_end).
+/// Returns STATUS_OK(0), STATUS_OVERFLOW(1), or STATUS_INVALID_ARGS(-1).
+@export("physics_core_bvh_query_batch")
+pub fn bvh_query_batch_abi(args: Option<std.ffi.Ptr<RawBvhBatchQueryArgs>>) -> i32 {
+    if args is .Some(ptr) {
+        provide { std.Unsafe } {
+            bvh_query_batch_impl(ptr.raw())
+        }
+    } else {
+        STATUS_INVALID_ARGS
+    }
+}
+
+/// C ABI: solves disjoint SoA Box2D islands [island_start, island_end).
+/// Returns STATUS_OK(0), STATUS_FALLBACK(2), or STATUS_INVALID_ARGS(-1).
+@export("physics_core_solve_islands")
+pub fn solve_islands_abi(args: Option<std.ffi.Ptr<RawIslandSolveArgs>>) -> i32 {
+    if args is .Some(ptr) {
+        provide { std.Unsafe } {
+            solve_islands_impl(ptr.raw())
+        }
+    } else {
+        STATUS_INVALID_ARGS
+    }
+}
+
+/// C ABI helper that keeps BvhNode / RawContactScratch ABI declarations in the generated header.
+/// Returns 0 when both optional pointers are null or valid (no memory is dereferenced).
+@export("physics_core_abi_layout_probe")
+pub fn abi_layout_probe(
+    node: Option<std.ffi.Ptr<BvhNode>>,
+    scratch: Option<std.ffi.Ptr<RawContactScratch>>,
+) -> u32 {
+    let n = if node is .Some(_) { 1u32 } else { 0u32 }
+    let s = if scratch is .Some(_) { 2u32 } else { 0u32 }
+    n | s
+}

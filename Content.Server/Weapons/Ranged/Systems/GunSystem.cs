@@ -7,6 +7,7 @@ using Content.Server.Cargo.Systems;
 using Content.Server.Weapons.Ranged.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Melee;
@@ -44,9 +45,14 @@ public sealed partial class GunSystem : SharedGunSystem
     // Goobstation
     [Dependency] private readonly FlammableSystem _flammable = default!;
 
+    private EntityQuery<AutoShootGunComponent> _autoShootQuery;
+    private EntityQuery<DamageableComponent> _damageableQuery;
+
     public override void Initialize()
     {
         base.Initialize();
+        _autoShootQuery = GetEntityQuery<AutoShootGunComponent>();
+        _damageableQuery = GetEntityQuery<DamageableComponent>();
         SubscribeLocalEvent<BallisticAmmoProviderComponent, PriceCalculationEvent>(OnBallisticPrice);
     }
 

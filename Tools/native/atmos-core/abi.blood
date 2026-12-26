@@ -1,0 +1,145 @@
+namespace atmos_core
+
+/// Version of the C ABI contract. Bump whenever the layout of any exported struct or function changes.
+pub const ABI_VERSION: u32 = 1u32
+
+pub const GAS_COUNT: u32 = 14u32
+pub const GAS_STRIDE: u32 = 16u32
+pub const TICK_FLAG_VALIDATE_INDICES: u32 = 1u32
+pub const INVALID_SLOT: u32 = 0xFFFFFFFFu32
+
+// Tile flags (u8)
+pub const TILE_HAS_AIR: u8 = 1u8
+pub const TILE_IMMUTABLE: u8 = 2u8
+pub const TILE_SPACE: u8 = 4u8
+pub const TILE_EXCITED: u8 = 8u8
+pub const TILE_MODIFIED: u8 = 16u8
+pub const TILE_NEEDS_REACT: u8 = 32u8
+pub const TILE_ACTIVATED: u8 = 64u8
+pub const TILE_DEACTIVATED: u8 = 128u8
+
+// Excited group flags (u8)
+pub const GROUP_RESET_COOLDOWNS: u8 = 1u8
+pub const GROUP_RESET_DISMANTLE: u8 = 2u8
+pub const GROUP_MERGED: u8 = 4u8
+
+/// One DeltaPressure entity entry (36 bytes).
+@repr(C) @derive(Copy)
+pub struct RawDeltaPressureEntry {
+    pub t0: u32
+    pub t1: u32
+    pub t2: u32
+    pub t3: u32
+    pub center_slot: u32
+    pub min_pressure: f32
+    pub min_pressure_delta: f32
+    pub entity_index: u32
+    pub air_blocked_dir: u8
+    pub no_air_when_blocked: u8
+    pub is_taking_damage: u8
+    pub _pad: u8
+}
+
+/// Output candidate from atmos_core_delta_pressure (12 bytes).
+@repr(C) @derive(Copy)
+pub struct RawDeltaPressureOut {
+    pub entity_index: u32
+    pub max_pressure: f32
+    pub max_delta: f32
+}
+
+/// Argument block for atmos_core_delta_pressure (48 bytes).
+@repr(C) @derive(Copy)
+pub struct RawDeltaPressureArgs {
+    pub tile_pressures_ptr: u64
+    pub entries_ptr: u64
+    pub out_candidates_ptr: u64
+    pub out_count_ptr: u64
+    pub tile_count: u32
+    pub entry_count: u32
+    pub out_cap: u32
+    pub flags: u32
+}
+
+/// Dynamic reaction pre-filter header matching GasReactionPrototype thresholds (16 bytes).
+@repr(C) @derive(Copy)
+pub struct RawReactionHeader {
+    pub min_temp: f32
+    pub max_temp: f32
+    pub min_energy: f32
+    pub _pad: u32
+}
+
+/// Argument block for atmos_core_linda_step (216 bytes).
+@repr(C) @derive(Copy)
+pub struct RawLindaArgs {
+    pub moles_ptr: u64
+    pub archived_moles_ptr: u64
+    pub temp_ptr: u64
+    pub archived_temp_ptr: u64
+    pub vol_ptr: u64
+    pub tile_flags_ptr: u64
+    pub adj_bits_ptr: u64
+    pub adj_slots_ptr: u64
+    pub current_cycle_ptr: u64
+    pub archived_cycle_ptr: u64
+    pub last_share_ptr: u64
+    pub group_id_ptr: u64
+    pub group_parent_ptr: u64
+    pub group_size_ptr: u64
+    pub group_flags_ptr: u64
+    pub pressure_diff_ptr: u64
+    pub pressure_dir_ptr: u64
+    pub specific_heats_ptr: u64
+    pub reactions_ptr: u64
+    pub reaction_min_reqs_ptr: u64
+    pub out_react_tiles_ptr: u64
+    pub out_counts_ptr: u64
+    pub active_slots_ptr: u64
+
+    pub tile_count: u32
+    pub active_count: u32
+    pub group_count: u32
+    pub max_groups: u32
+    pub reaction_count: u32
+    pub fire_count: i32
+    pub monstermos_eq: u8
+    pub excited_groups: u8
+    pub superconduction: u8
+    pub _pad0: u8
+    pub flags: u32
+}
+
+/// Argument block for atmos_core_equalize_zone (168 bytes).
+@repr(C) @derive(Copy)
+pub struct RawMonstermosArgs {
+    pub moles_ptr: u64
+    pub temp_ptr: u64
+    pub vol_ptr: u64
+    pub tile_flags_ptr: u64
+    pub adj_bits_ptr: u64
+    pub adj_slots_ptr: u64
+    pub specific_heats_ptr: u64
+    pub mole_delta_ptr: u64
+    pub transfer_dirs_ptr: u64
+    pub fast_done_ptr: u64
+    pub slow_cycle_ptr: u64
+    pub cur_dir_ptr: u64
+    pub cur_amt_ptr: u64
+    pub giver_buf_ptr: u64
+    pub taker_buf_ptr: u64
+    pub queue_buf_ptr: u64
+    pub sort_idx_ptr: u64
+    pub pressure_diff_ptr: u64
+    pub pressure_dir_ptr: u64
+    pub out_counts_ptr: u64
+
+    pub tile_count: u32
+    pub flags: u32
+}
+
+/// Returns the version of the C ABI implemented by this library.
+@export("atmos_core_abi_version")
+pub fn abi_version() -> u32 {
+    ABI_VERSION
+}

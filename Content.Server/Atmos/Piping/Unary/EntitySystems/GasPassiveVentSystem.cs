@@ -25,13 +25,22 @@ namespace Content.Server.Atmos.Piping.Unary.EntitySystems
 
         private void OnPassiveVentUpdated(EntityUid uid, GasPassiveVentComponent vent, ref AtmosDeviceUpdateEvent args)
         {
-            var environment = _atmosphereSystem.GetContainingMixture(uid, args.Grid, args.Map, true, true);
+            var fast = _atmosphereSystem.FastAtmos;
+            var hasZAtmos = fast && _atmosphereSystem.HasZAtmosCandidates;
+            var environment = _atmosphereSystem.GetContainingMixture(uid, args.Grid, args.Map, true, !fast || hasZAtmos);
 
             if (environment == null)
                 return;
 
             if (!_nodeContainer.TryGetNode(uid, vent.InletName, out PipeNode? inlet))
                 return;
+
+            if (fast)
+            {
+                if (_atmosphereSystem.EqualizePassiveVent(inlet.Air, environment) && !hasZAtmos)
+                    _atmosphereSystem.ExciteContainingTile(uid, args.Grid);
+                return;
+            }
 
             var inletAir = inlet.Air.RemoveRatio(1f);
             var envAir = environment.RemoveRatio(1f);

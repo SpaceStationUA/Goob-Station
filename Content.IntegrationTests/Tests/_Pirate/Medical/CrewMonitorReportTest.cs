@@ -10,7 +10,10 @@ using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants.Components;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
 using Content.Shared.Medical.CrewMonitoring;
+using Content.Shared.Medical.SuitSensor;
+using Content.Shared.Medical.SuitSensors;
 using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -167,6 +170,32 @@ public sealed class CrewMonitorReportTest
         {
             var implants = em.GetComponent<ImplantedComponent>(commander).ImplantContainer;
             Assert.That(implants.ContainedEntities.Count(id => em.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID == "CommandTrackingImplant"), Is.EqualTo(1));
+        });
+
+        // A suit taken off and put back on between ticks must refresh immediately.
+        EntityUid uniform = default;
+        TimeSpan deadline = default;
+        var inventory = server.System<InventorySystem>();
+        var sensors = server.System<SharedSuitSensorSystem>();
+        await server.WaitAssertion(() =>
+        {
+            uniform = em.SpawnEntity("ClothingUniformJumpsuitCaptain", upper.GridCoords);
+            Assert.That(inventory.TryEquip(wearer, uniform, "jumpsuit", silent: true, force: true), Is.True);
+            sensors.SetSensor(uniform, SuitSensorMode.SensorVitals);
+        });
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            deadline = em.GetComponent<SuitSensorComponent>(uniform).NextUpdate;
+            Assert.That(deadline, Is.GreaterThan(server.Timing.CurTime));
+            Assert.That(inventory.TryUnequip(wearer, "jumpsuit", silent: true, force: true), Is.True);
+            Assert.That(inventory.TryEquip(wearer, uniform, "jumpsuit", silent: true, force: true), Is.True);
+        });
+        await pair.RunTicksSync(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<SuitSensorComponent>(uniform).NextUpdate, Is.GreaterThan(deadline));
+
             var transform = server.System<SharedTransformSystem>();
             transform.SetCoordinates(relay, upper.GridCoords);
             transform.SetCoordinates(wearer, lower.GridCoords);

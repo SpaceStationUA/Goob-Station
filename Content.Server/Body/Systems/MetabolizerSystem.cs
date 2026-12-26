@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Linq;
 using Content.Server.Body.Components;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Bed.Sleep; // Shitmed Change
+using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Prototypes;
@@ -19,6 +19,7 @@ using Content.Shared.EntityEffects;
 using Content.Shared.EntityEffects.Effects.Body;
 using Content.Shared.EntityEffects.Effects.Solution;
 using Content.Shared.FixedPoint;
+using Content.Shared.GameTicking;
 using Content.Shared.Heretic;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
@@ -41,25 +42,105 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
 
     private EntityQuery<OrganComponent> _organQuery;
     private EntityQuery<SolutionContainerManagerComponent> _solutionQuery;
+    private EntityQuery<MobStateComponent> _mobStateQuery;
+    private EntityQuery<SleepingComponent> _sleepingQuery;
     private static readonly ProtoId<MetabolismGroupPrototype> Gas = "Gas";
     private readonly List<ReagentQuantity> _metabolizeList = new(); // Goob
     private readonly List<Entity<MetabolizerComponent>> _dueMetabolizers = new(); // Pirate
+    private EntityQuery<BodyComponent> _bodyQuery;
+    private int _nextBodySlot;
 
     public override void Initialize()
     {
         base.Initialize();
 
+        _bodyQuery = GetEntityQuery<BodyComponent>();
         _organQuery = GetEntityQuery<OrganComponent>();
         _solutionQuery = GetEntityQuery<SolutionContainerManagerComponent>();
+        _mobStateQuery = GetEntityQuery<MobStateComponent>();
+        _sleepingQuery = GetEntityQuery<SleepingComponent>();
 
         SubscribeLocalEvent<MetabolizerComponent, ComponentInit>(OnMetabolizerInit);
         SubscribeLocalEvent<MetabolizerComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<MetabolizerComponent, OrganAddedToBodyEvent>(OnOrganAddedToBody);
         SubscribeLocalEvent<MetabolizerComponent, ApplyMetabolicMultiplierEvent>(OnApplyMetabolicMultiplier);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
+    }
+
+    public TimeSpan GetBodyPhaseOffset(EntityUid owner, TimeSpan interval, TimeSpan? maxWindow = null)
+    {
+        var tickPeriod = _gameTiming.TickPeriod;
+        if (tickPeriod <= TimeSpan.Zero || interval <= tickPeriod)
+            return TimeSpan.Zero;
+
+        // Pirate: standalone metabolizers have no body to own a slot.
+        var slot = owner.Id;
+        if (_bodyQuery.TryComp(owner, out var body))
+        {
+            if (body.MetabolismPhaseSlot < 0)
+                body.MetabolismPhaseSlot = _nextBodySlot++;
+
+            slot = body.MetabolismPhaseSlot;
+        }
+
+        var window = maxWindow ?? TimeSpan.FromSeconds(1);
+        if (window > interval)
+            window = interval;
+
+        var slots = Math.Max(1, (int) Math.Floor(window.TotalSeconds / tickPeriod.TotalSeconds));
+        var offset = tickPeriod * (slot % slots);
+        var maxOffset = interval - tickPeriod;
+        return offset > maxOffset ? maxOffset : offset;
+    }
+
+    private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
+    {
+        _nextBodySlot = 0;
     }
 
     private void OnMapInit(Entity<MetabolizerComponent> ent, ref MapInitEvent args)
     {
-        ent.Comp.NextUpdate = _gameTiming.CurTime + ent.Comp.AdjustedUpdateInterval;
+        var interval = ent.Comp.AdjustedUpdateInterval;
+        if (_organQuery.TryComp(ent, out var organ))
+        {
+            if (organ.Body is not { } body)
+            {
+                // Avoid allocating orphan phase slots before AddOrgan assigns the body.
+                // OnOrganAddedToBody aligns NextUpdate to the body's shared phase.
+                ent.Comp.NextUpdate = _gameTiming.CurTime + interval;
+                return;
+            }
+
+            ScheduleOrgan(ent, body);
+            return;
+        }
+
+        ent.Comp.NextUpdate = _gameTiming.CurTime + interval - GetBodyPhaseOffset(ent.Owner, interval);
+    }
+
+    private void OnOrganAddedToBody(Entity<MetabolizerComponent> ent, ref OrganAddedToBodyEvent args)
+    {
+        if (MetaData(ent).EntityLifeStage < EntityLifeStage.MapInitialized)
+            return;
+
+        ScheduleOrgan(ent, args.Body);
+    }
+
+    private void ScheduleOrgan(Entity<MetabolizerComponent> ent, EntityUid body)
+    {
+        var interval = ent.Comp.AdjustedUpdateInterval;
+        var next = _gameTiming.CurTime + interval - GetBodyPhaseOffset(body, interval);
+
+        // Pirate: a transplanted lung joins the recipient's breathing phase without advancing its first tick.
+        if (interval > TimeSpan.Zero && HasComp<LungComponent>(ent) &&
+            TryComp<RespiratorComponent>(body, out var respirator) && respirator.NextUpdate > TimeSpan.Zero &&
+            respirator.AdjustedUpdateInterval.Ticks % interval.Ticks == 0)
+        {
+            var delta = (respirator.NextUpdate - next).Ticks % interval.Ticks;
+            next += TimeSpan.FromTicks(delta < 0 ? delta + interval.Ticks : delta);
+        }
+
+        ent.Comp.NextUpdate = next;
     }
 
     private void OnMetabolizerInit(Entity<MetabolizerComponent> entity, ref ComponentInit args)
@@ -161,15 +242,26 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
         list.Clear(); // Goob
         list.AddRange(solution.Contents); // Goob
 
+        var solUid = solutionEntityUid.Value;
+        var actualEntity = ent.Comp2?.Body ?? solUid;
+
         // Collecting blood reagent for filtering
         var ev = new MetabolismExclusionEvent();
-        RaiseLocalEvent(solutionEntityUid.Value, ref ev);
+        RaiseLocalEvent(solUid, ref ev);
 
         // randomize the reagent list so we don't have any weird quirks
         // like alphabetical order or insertion order mattering for processing
         _random.Shuffle(list);
 
-        bool isDead = _mobStateSystem.IsDead(solutionEntityUid.Value);
+        var hasMobState = _mobStateQuery.TryComp(solUid, out var mobState);
+
+        List<ProtoId<MetabolismGroupPrototype>>? exclude = null;
+        if (ent.Comp1.MetabolismGroups is not null)
+        {
+            var ev2 = new ExcludeMetabolismGroupsEvent(ent.Owner);
+            RaiseLocalEvent(solUid, ref ev2);
+            exclude = ev2.Groups;
+        }
 
         int reagents = 0;
         foreach (var (reagent, quantity) in list)
@@ -201,14 +293,12 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
             if (ent.Comp1.MetabolismGroups is null)
                 continue;
 
-            // Goob edit start
-            var ev2 = new ExcludeMetabolismGroupsEvent(ent.Owner);
-            RaiseLocalEvent(solutionEntityUid.Value, ref ev2);
-            var exclude = ev2.Groups ?? new();
-
             // TODO: Kill MetabolismGroups!
-            foreach (var group in ent.Comp1.MetabolismGroups.ExceptBy(exclude, x => x.Id)) // Goob edit end
+            foreach (var group in ent.Comp1.MetabolismGroups)
             {
+                if (exclude != null && exclude.Contains(group.Id))
+                    continue;
+
                 if (!proto.Metabolisms.TryGetValue(group.Id, out var entry))
                     continue;
 
@@ -228,26 +318,22 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
                 // then we shouldn't process any effects, but should probably
                 // still remove reagents
                 // todo marty clean this up.
-                if (isDead && !proto.WorksOnTheDead)
-                    continue;
                 // Goob start
-                if (TryComp<MobStateComponent>(solutionEntityUid.Value, out var state))
+                if (hasMobState)
                 {
                     // Shitmed Change Start
 
-                    if (!proto.WorksOnTheDead && _mobStateSystem.IsDead(solutionEntityUid.Value, state))
+                    if (!proto.WorksOnTheDead && _mobStateSystem.IsDead(solUid, mobState))
                         continue;
 
                     if (proto.WorksOnUnconscious == true &&
-                        (_mobStateSystem.IsCritical(solutionEntityUid.Value, state) ||
-                         HasComp<SleepingComponent>(solutionEntityUid.Value)))
+                        (_mobStateSystem.IsCritical(solUid, mobState) ||
+                         _sleepingQuery.HasComp(solUid)))
                         continue;
 
                     // Shitmed Change End
                 }
                 // Goob end
-
-                var actualEntity = ent.Comp2?.Body ?? solutionEntityUid.Value;
 
                 // Pirate: bridge metabolism to legacy downstream reagent-effect handlers.
                 using var legacyReagent = LegacyEntityEffectContext.PushReagent(

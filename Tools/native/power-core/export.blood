@@ -1,0 +1,10 @@
+namespace power_core
+
+/// C ABI: runs one retained SoA Pow3r tick and writes changed load/battery slot lists.
+/// Returns 0 on success, -1 on invalid arguments/bounds (with zero mutations on error).
+@export("power_core_tick")
+pub fn power_tick_abi(args_ptr: u64) -> i32 {
+    provide { std.Unsafe } {
+        power_tick_impl(args_ptr)
+    }
+}

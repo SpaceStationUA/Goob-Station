@@ -1,0 +1,1384 @@
+namespace atmos_core
+
+// Constants matching Content.Shared.Atmos.Atmospherics
+const ATMOS_R: f32 = 8.314462618f32
+const ONE_ATMOS: f32 = 101.325f32
+const TCMB: f32 = 2.7f32
+const T20C: f32 = 293.15f32
+const TMAX: f32 = 262144000000.0f32
+const CELL_VOLUME: f32 = 2500.0f32
+const MOLES_CELL_STANDARD: f32 = 101.325f32 * 2500.0f32 / (293.15f32 * 8.314462618f32)
+const GAS_MIN_MOLES: f32 = 0.00000005f32
+const OPEN_HEAT_TRANSFER_COEFF: f32 = 0.4f32
+const MIN_AIR_RATIO_TO_SUSPEND: f32 = 0.1f32
+const MIN_AIR_RATIO_TO_MOVE: f32 = 0.001f32
+const MIN_AIR_TO_SUSPEND: f32 = MOLES_CELL_STANDARD * MIN_AIR_RATIO_TO_SUSPEND
+const MIN_TEMP_TO_MOVE: f32 = T20C + 100.0f32
+const MIN_MOLES_DELTA_TO_MOVE: f32 = MOLES_CELL_STANDARD * MIN_AIR_RATIO_TO_MOVE
+const MIN_TEMP_DELTA_TO_SUSPEND: f32 = 4.0f32
+const MIN_TEMP_DELTA_TO_CONSIDER: f32 = 0.01f32
+const MIN_TEMP_START_SUPERCOND: f32 = T20C + 400.0f32
+const MIN_HEAT_CAPACITY: f32 = 0.0003f32
+const SPACE_HEAT_CAPACITY: f32 = 7000.0f32
+
+fn f32_min(a: f32, b: f32) -> f32 {
+    if a < b { a } else { b }
+}
+
+fn f32_max(a: f32, b: f32) -> f32 {
+    if a > b { a } else { b }
+}
+
+fn f32_abs(x: f32) -> f32 {
+    if x < 0.0f32 { -x } else { x }
+}
+
+fn clamp_temp(t: f32) -> f32 {
+    f32_min(f32_max(t, TCMB), TMAX)
+}
+
+fn opposite_dir_idx(i: u64) -> u64 {
+    i ^ 1u64
+}
+
+fn total_moles_at(moles: std.ffi.Ptr<f32>, tile_slot: u64) -> f32 needs { std.Unsafe } {
+    let base = tile_slot * GAS_STRIDE.to_u64()
+    let sum = 0.0f32
+    for g in 0..GAS_STRIDE.to_u64() {
+        sum = sum + moles.read_at(base + g)
+    }
+    sum
+}
+
+/// Exact match to AtmosphereSystem.GetHeatCapacityCalculation.
+fn get_heat_capacity(
+    moles: std.ffi.Ptr<f32>,
+    specific_heats: std.ffi.Ptr<f32>,
+    tile_slot: u64,
+    is_space: bool,
+) -> f32 needs { std.Unsafe } {
+    let base = tile_slot * GAS_STRIDE.to_u64()
+    if is_space {
+        let tm = total_moles_at(moles, tile_slot)
+        if f32_abs(tm) <= 0.00001f32 {
+            return SPACE_HEAT_CAPACITY
+        }
+    }
+    let hc = 0.0f32
+    for g in 0..GAS_COUNT.to_u64() {
+        hc = hc + moles.read_at(base + g) * specific_heats.read_at(g)
+    }
+    f32_max(hc, MIN_HEAT_CAPACITY)
+}
+
+fn archive_tile(
+    moles_ro: std.ffi.Ptr<f32>,
+    arch_moles: std.ffi.MutPtr<f32>,
+    temp_ro: std.ffi.Ptr<f32>,
+    arch_temp: std.ffi.MutPtr<f32>,
+    tile_flags: std.ffi.Ptr<u8>,
+    arch_cycle: std.ffi.MutPtr<i32>,
+    slot: u64,
+    fire_count: i32,
+) needs { std.Unsafe } {
+    if (tile_flags.read_at(slot) & TILE_HAS_AIR) != 0u8 {
+        let base = slot * GAS_STRIDE.to_u64()
+        for g in 0..GAS_STRIDE.to_u64() {
+            arch_moles.write_at(base + g, moles_ro.read_at(base + g))
+        }
+        arch_temp.write_at(slot, temp_ro.read_at(slot))
+    }
+    arch_cycle.write_at(slot, fire_count)
+}
+
+fn compare_exchange(
+    arch_moles: std.ffi.Ptr<f32>,
+    arch_temp: std.ffi.Ptr<f32>,
+    tile_flags: std.ffi.Ptr<u8>,
+    s1: u64,
+    s2: u64,
+) -> i32 needs { std.Unsafe } {
+    if (tile_flags.read_at(s1) & TILE_HAS_AIR) == 0u8 || (tile_flags.read_at(s2) & TILE_HAS_AIR) == 0u8 {
+        return -2i32
+    }
+    let b1 = s1 * GAS_STRIDE.to_u64()
+    let b2 = s2 * GAS_STRIDE.to_u64()
+    let moles_sum = 0.0f32
+    for g in 0..GAS_COUNT.to_u64() {
+        let gm = arch_moles.read_at(b1 + g)
+        let delta = f32_abs(gm - arch_moles.read_at(b2 + g))
+        if delta > MIN_MOLES_DELTA_TO_MOVE && delta > gm * MIN_AIR_RATIO_TO_MOVE {
+            return g.to_i32()
+        }
+        moles_sum = moles_sum + gm
+    }
+    if moles_sum > MIN_MOLES_DELTA_TO_MOVE {
+        let temp_delta = f32_abs(arch_temp.read_at(s1) - arch_temp.read_at(s2))
+        if temp_delta > MIN_TEMP_DELTA_TO_SUSPEND {
+            return -1i32
+        }
+    }
+    -2i32
+}
+
+fn consider_pressure_diff(
+    pressure_diff: std.ffi.MutPtr<f32>,
+    pressure_dir: std.ffi.MutPtr<u8>,
+    slot: u64,
+    dir_bit: u8,
+    diff: f32,
+) -> bool needs { std.Unsafe } {
+    let pd_ro = std.ffi.Ptr.as_const<f32>(pressure_diff)
+    let was_new = pressure_dir.read_at(slot) == 0u8 && pd_ro.read_at(slot) == 0.0f32
+    if diff > pd_ro.read_at(slot) {
+        pressure_diff.write_at(slot, diff)
+        pressure_dir.write_at(slot, dir_bit)
+    }
+    was_new
+}
+
+fn find_group_root(
+    group_parent: std.ffi.MutPtr<i32>,
+    id: i32,
+) -> i32 needs { std.Unsafe } {
+    if id < 0i32 {
+        return -1i32
+    }
+    let parent_ro = std.ffi.Ptr.as_const<i32>(group_parent)
+    let cur = id
+    while cur >= 0i32 {
+        let p = parent_ro.read_at(cur.to_u64())
+        if p == cur {
+            break
+        }
+        cur = p
+    }
+    // Path compression
+    let c2 = id
+    while c2 != cur {
+        let next = parent_ro.read_at(c2.to_u64())
+        group_parent.write_at(c2.to_u64(), cur)
+        c2 = next
+    }
+    cur
+}
+
+fn temperature_share(
+    moles_ro: std.ffi.Ptr<f32>,
+    arch_moles_ro: std.ffi.Ptr<f32>,
+    temp: std.ffi.MutPtr<f32>,
+    arch_temp_ro: std.ffi.Ptr<f32>,
+    tile_flags: std.ffi.Ptr<u8>,
+    specific_heats: std.ffi.Ptr<f32>,
+    recv_slot: u64,
+    sharer_slot: u64,
+    coeff: f32,
+) needs { std.Unsafe } {
+    let rf = tile_flags.read_at(recv_slot)
+    let sf = tile_flags.read_at(sharer_slot)
+    if (rf & TILE_HAS_AIR) == 0u8 || (sf & TILE_HAS_AIR) == 0u8 {
+        return
+    }
+    let temp_delta = arch_temp_ro.read_at(recv_slot) - arch_temp_ro.read_at(sharer_slot)
+    if f32_abs(temp_delta) > MIN_TEMP_DELTA_TO_CONSIDER {
+        // Baseline Archive() creates a mutable GasMixture via new GasMixture(tile.Air), so AirArchived.Immutable is false.
+        let hc = get_heat_capacity(arch_moles_ro, specific_heats, recv_slot, false)
+        let shc = get_heat_capacity(arch_moles_ro, specific_heats, sharer_slot, false)
+        if shc > MIN_HEAT_CAPACITY && hc > MIN_HEAT_CAPACITY {
+            let heat = coeff * temp_delta * (hc * shc / (hc + shc))
+            let temp_ro = std.ffi.Ptr.as_const<f32>(temp)
+            if (rf & TILE_IMMUTABLE) == 0u8 {
+                let nt = f32_abs(f32_max(temp_ro.read_at(recv_slot) - heat / hc, TCMB))
+                temp.write_at(recv_slot, clamp_temp(nt))
+            }
+            if (sf & TILE_IMMUTABLE) == 0u8 {
+                let nt = f32_abs(f32_max(temp_ro.read_at(sharer_slot) + heat / shc, TCMB))
+                temp.write_at(sharer_slot, clamp_temp(nt))
+            }
+        }
+    }
+}
+
+fn share_tiles(
+    moles: std.ffi.MutPtr<f32>,
+    arch_moles_ro: std.ffi.Ptr<f32>,
+    temp: std.ffi.MutPtr<f32>,
+    arch_temp_ro: std.ffi.Ptr<f32>,
+    vol_ro: std.ffi.Ptr<f32>,
+    tile_flags: std.ffi.Ptr<u8>,
+    last_share: std.ffi.MutPtr<f32>,
+    specific_heats: std.ffi.Ptr<f32>,
+    recv_slot: u64,
+    sharer_slot: u64,
+    adj_turfs: i32,
+) -> f32 needs { std.Unsafe } {
+    let rf = tile_flags.read_at(recv_slot)
+    let sf = tile_flags.read_at(sharer_slot)
+    if (rf & TILE_HAS_AIR) == 0u8 || (sf & TILE_HAS_AIR) == 0u8 {
+        return 0.0f32
+    }
+    let moles_ro = std.ffi.Ptr.as_const<f32>(moles)
+    let temp_ro = std.ffi.Ptr.as_const<f32>(temp)
+
+    let arch_tr = arch_temp_ro.read_at(recv_slot)
+    let arch_ts = arch_temp_ro.read_at(sharer_slot)
+    let temp_delta = arch_tr - arch_ts
+    let abs_temp_delta = f32_abs(temp_delta)
+
+    let old_hc = 0.0f32
+    let old_shc = 0.0f32
+    if abs_temp_delta > MIN_TEMP_DELTA_TO_CONSIDER {
+        old_hc = get_heat_capacity(moles_ro, specific_heats, recv_slot, (rf & TILE_IMMUTABLE) != 0u8)
+        old_shc = get_heat_capacity(moles_ro, specific_heats, sharer_slot, (sf & TILE_IMMUTABLE) != 0u8)
+    }
+
+    let hc_to_sharer = 0.0f32
+    let hc_sharer_to_this = 0.0f32
+    let moved_moles = 0.0f32
+    let abs_moved_moles = 0.0f32
+    let denom = (adj_turfs + 1i32).to_f32()
+    let rb = recv_slot * GAS_STRIDE.to_u64()
+    let sb = sharer_slot * GAS_STRIDE.to_u64()
+    let r_imm = (rf & TILE_IMMUTABLE) != 0u8
+    let s_imm = (sf & TILE_IMMUTABLE) != 0u8
+
+    for g in 0..GAS_COUNT.to_u64() {
+        let rv = moles_ro.read_at(rb + g)
+        let sv = moles_ro.read_at(sb + g)
+        let delta = (rv - sv) / denom
+        if !(f32_abs(delta) >= GAS_MIN_MOLES) {
+            continue
+        }
+        if abs_temp_delta > MIN_TEMP_DELTA_TO_CONSIDER {
+            let ghc = delta * specific_heats.read_at(g)
+            if delta > 0.0f32 {
+                hc_to_sharer = hc_to_sharer + ghc
+            } else {
+                hc_sharer_to_this = hc_sharer_to_this - ghc
+            }
+        }
+        if !r_imm {
+            moles.write_at(rb + g, rv - delta)
+        }
+        if !s_imm {
+            moles.write_at(sb + g, sv + delta)
+        }
+        moved_moles = moved_moles + delta
+        abs_moved_moles = abs_moved_moles + f32_abs(delta)
+    }
+
+    last_share.write_at(recv_slot, abs_moved_moles)
+
+    if abs_temp_delta > MIN_TEMP_DELTA_TO_CONSIDER {
+        let new_hc = old_hc + hc_sharer_to_this - hc_to_sharer
+        let new_shc = old_shc + hc_to_sharer - hc_sharer_to_this
+        if !r_imm && new_hc > MIN_HEAT_CAPACITY {
+            let nt = ((old_hc * temp_ro.read_at(recv_slot)) - (hc_to_sharer * arch_tr) + (hc_sharer_to_this * arch_ts)) / new_hc
+            temp.write_at(recv_slot, clamp_temp(nt))
+        }
+        if !s_imm && new_shc > MIN_HEAT_CAPACITY {
+            let nt = ((old_shc * temp_ro.read_at(sharer_slot)) - (hc_sharer_to_this * arch_ts) + (hc_to_sharer * arch_tr)) / new_shc
+            temp.write_at(sharer_slot, clamp_temp(nt))
+        }
+        if f32_abs(old_shc) > MIN_HEAT_CAPACITY {
+            if f32_abs(new_shc / old_shc - 1.0f32) < 0.1f32 {
+                temperature_share(moles_ro, arch_moles_ro, temp, arch_temp_ro, tile_flags, specific_heats, recv_slot, sharer_slot, OPEN_HEAT_TRANSFER_COEFF)
+            }
+        }
+    }
+
+    if !(temp_delta > MIN_TEMP_TO_MOVE) && !(f32_abs(moved_moles) > MIN_MOLES_DELTA_TO_MOVE) {
+        return 0.0f32
+    }
+    let rm = total_moles_at(moles_ro, recv_slot)
+    let sm = total_moles_at(moles_ro, sharer_slot)
+    // Exact precedence match to AtmosphereSystem.LINDA.cs line 287.
+    (arch_tr * (rm + moved_moles)) - (arch_ts * (sm - moved_moles)) * ATMOS_R / vol_ro.read_at(recv_slot)
+}
+
+// =========================================================================
+// 1. DeltaPressure batch evaluator
+// =========================================================================
+
+fn validate_dp_header(a: RawDeltaPressureArgs) -> bool {
+    if a.out_count_ptr == 0u64 {
+        return false
+    }
+    if a.entry_count > 0u32 {
+        if a.tile_pressures_ptr == 0u64 || a.entries_ptr == 0u64 || a.out_candidates_ptr == 0u64 {
+            return false
+        }
+        if a.out_cap < a.entry_count {
+            return false
+        }
+    }
+    true
+}
+
+fn validate_dp_indices(a: RawDeltaPressureArgs) -> bool needs { std.Unsafe } {
+    if a.entry_count == 0u32 {
+        return true
+    }
+    let tile_count = a.tile_count
+    let entries = std.ffi.Ptr.from_raw<RawDeltaPressureEntry>(a.entries_ptr)
+    for i in 0..a.entry_count.to_u64() {
+        let e = entries.read_at(i)
+        if e.t0 != INVALID_SLOT && e.t0 >= tile_count { return false }
+        if e.t1 != INVALID_SLOT && e.t1 >= tile_count { return false }
+        if e.t2 != INVALID_SLOT && e.t2 >= tile_count { return false }
+        if e.t3 != INVALID_SLOT && e.t3 >= tile_count { return false }
+        if e.center_slot != INVALID_SLOT && e.center_slot >= tile_count { return false }
+    }
+    true
+}
+
+pub fn delta_pressure_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return -1i32
+    }
+    let a = std.ffi.Ptr.from_raw<RawDeltaPressureArgs>(args_ptr).read()
+    if !validate_dp_header(a) {
+        return -1i32
+    }
+    if (a.flags & TICK_FLAG_VALIDATE_INDICES) != 0u32 && !validate_dp_indices(a) {
+        return -1i32
+    }
+
+    let out_count_ptr = std.ffi.MutPtr.from_raw<u32>(a.out_count_ptr)
+    if a.entry_count == 0u32 {
+        out_count_ptr.write_at(0u64, 0u32)
+        return 0i32
+    }
+
+    let pressures = std.ffi.Ptr.from_raw<f32>(a.tile_pressures_ptr)
+    let entries = std.ffi.Ptr.from_raw<RawDeltaPressureEntry>(a.entries_ptr)
+    let out_cands = std.ffi.MutPtr.from_raw<RawDeltaPressureOut>(a.out_candidates_ptr)
+    let out_count = 0u64
+
+    for i in 0..a.entry_count.to_u64() {
+        let e = entries.read_at(i)
+        let p0 = if e.t0 != INVALID_SLOT { pressures.read_at(e.t0.to_u64()) } else { 0.0f32 }
+        let p1 = if e.t1 != INVALID_SLOT { pressures.read_at(e.t1.to_u64()) } else { 0.0f32 }
+        let p2 = if e.t2 != INVALID_SLOT { pressures.read_at(e.t2.to_u64()) } else { 0.0f32 }
+        let p3 = if e.t3 != INVALID_SLOT { pressures.read_at(e.t3.to_u64()) } else { 0.0f32 }
+
+        if e.no_air_when_blocked == 0u8 {
+            let cp = if e.center_slot != INVALID_SLOT { pressures.read_at(e.center_slot.to_u64()) } else { 0.0f32 }
+            let blk = e.air_blocked_dir
+            if (blk & 1u8) == 0u8 { p0 = cp }
+            if (blk & 2u8) == 0u8 { p1 = cp }
+            if (blk & 4u8) == 0u8 { p2 = cp }
+            if (blk & 8u8) == 0u8 { p3 = cp }
+        }
+
+        // Exact match to AtmosphereSystem.DeltaPressure.cs lines 79-83: compares i vs i+2 (0 vs 2, 1 vs 3).
+        let max_p = f32_max(f32_max(p0, p2), f32_max(p1, p3))
+        let max_d = f32_max(f32_abs(p0 - p2), f32_abs(p1 - p3))
+
+        if max_p > e.min_pressure || max_d > e.min_pressure_delta || e.is_taking_damage != 0u8 {
+            out_cands.write_at(
+                out_count,
+                RawDeltaPressureOut {
+                    entity_index: e.entity_index,
+                    max_pressure: max_p,
+                    max_delta: max_d,
+                },
+            )
+            out_count = out_count + 1u64
+        }
+    }
+
+    out_count_ptr.write_at(0u64, out_count.to_u32())
+    0i32
+}
+
+// =========================================================================
+// 2. LINDA ActiveTiles step
+// =========================================================================
+
+fn validate_linda_header(a: RawLindaArgs) -> bool {
+    if a.out_counts_ptr == 0u64 {
+        return false
+    }
+    if a.active_count > 0u32 {
+        if a.moles_ptr == 0u64
+            || a.archived_moles_ptr == 0u64
+            || a.temp_ptr == 0u64
+            || a.archived_temp_ptr == 0u64
+            || a.vol_ptr == 0u64
+            || a.tile_flags_ptr == 0u64
+            || a.adj_bits_ptr == 0u64
+            || a.adj_slots_ptr == 0u64
+            || a.current_cycle_ptr == 0u64
+            || a.archived_cycle_ptr == 0u64
+            || a.last_share_ptr == 0u64
+            || a.pressure_diff_ptr == 0u64
+            || a.pressure_dir_ptr == 0u64
+            || a.specific_heats_ptr == 0u64
+            || a.out_react_tiles_ptr == 0u64
+            || a.active_slots_ptr == 0u64 {
+            return false
+        }
+        if a.excited_groups != 0u8 {
+            if a.group_id_ptr == 0u64
+                || a.group_parent_ptr == 0u64
+                || a.group_size_ptr == 0u64
+                || a.group_flags_ptr == 0u64
+                || a.group_count > a.max_groups {
+                return false
+            }
+        }
+        if a.reaction_count > 0u32 {
+            if a.reactions_ptr == 0u64 || a.reaction_min_reqs_ptr == 0u64 {
+                return false
+            }
+        }
+    }
+    true
+}
+
+fn validate_linda_indices(a: RawLindaArgs) -> bool needs { std.Unsafe } {
+    if a.active_count == 0u32 {
+        return true
+    }
+    let tc = a.tile_count
+    let active_slots = std.ffi.Ptr.from_raw<u32>(a.active_slots_ptr)
+    for i in 0..a.active_count.to_u64() {
+        if active_slots.read_at(i) >= tc {
+            return false
+        }
+    }
+    let adj_slots = std.ffi.Ptr.from_raw<u32>(a.adj_slots_ptr)
+    for i in 0..tc.to_u64() * 4u64 {
+        let s = adj_slots.read_at(i)
+        if s != INVALID_SLOT && s >= tc {
+            return false
+        }
+    }
+    if a.excited_groups != 0u8 {
+        let gids = std.ffi.Ptr.from_raw<i32>(a.group_id_ptr)
+        let gc = a.group_count.to_i32()
+        for i in 0..tc.to_u64() {
+            let gid = gids.read_at(i)
+            if gid < -1i32 || gid >= gc {
+                return false
+            }
+        }
+        let gparents = std.ffi.Ptr.from_raw<i32>(a.group_parent_ptr)
+        for i in 0..a.group_count.to_u64() {
+            let p = gparents.read_at(i)
+            if p < 0i32 || p >= gc {
+                return false
+            }
+        }
+    }
+    true
+}
+
+fn tile_can_react(
+    moles_ro: std.ffi.Ptr<f32>,
+    temp_ro: std.ffi.Ptr<f32>,
+    tile_flags_ro: std.ffi.Ptr<u8>,
+    specific_heats: std.ffi.Ptr<f32>,
+    reactions: std.ffi.Ptr<RawReactionHeader>,
+    min_reqs: std.ffi.Ptr<f32>,
+    reaction_count: u64,
+    slot: u64,
+) -> bool needs { std.Unsafe } {
+    let t = temp_ro.read_at(slot)
+    let is_imm = (tile_flags_ro.read_at(slot) & TILE_IMMUTABLE) != 0u8
+    let hc = get_heat_capacity(moles_ro, specific_heats, slot, is_imm)
+    let energy = t * hc
+    let base = slot * GAS_STRIDE.to_u64()
+
+    for r in 0..reaction_count {
+        let hdr = reactions.read_at(r)
+        if energy < hdr.min_energy || t < hdr.min_temp || t > hdr.max_temp {
+            continue
+        }
+        let rb = r * GAS_STRIDE.to_u64()
+        let ok = true
+        for g in 0..GAS_COUNT.to_u64() {
+            if moles_ro.read_at(base + g) < min_reqs.read_at(rb + g) {
+                ok = false
+                break
+            }
+        }
+        if ok {
+            return true
+        }
+    }
+    false
+}
+
+pub fn linda_step_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return -1i32
+    }
+    let a = std.ffi.Ptr.from_raw<RawLindaArgs>(args_ptr).read()
+    if !validate_linda_header(a) {
+        return -1i32
+    }
+    if (a.flags & TICK_FLAG_VALIDATE_INDICES) != 0u32 && !validate_linda_indices(a) {
+        return -1i32
+    }
+
+    let out_counts = std.ffi.MutPtr.from_raw<u32>(a.out_counts_ptr)
+    if a.active_count == 0u32 {
+        out_counts.write_at(0u64, 0u32)
+        out_counts.write_at(1u64, 0u32)
+        out_counts.write_at(2u64, 0u32)
+        out_counts.write_at(3u64, 0u32)
+        return 0i32
+    }
+
+    let moles = std.ffi.MutPtr.from_raw<f32>(a.moles_ptr)
+    let arch_moles = std.ffi.MutPtr.from_raw<f32>(a.archived_moles_ptr)
+    let temp = std.ffi.MutPtr.from_raw<f32>(a.temp_ptr)
+    let arch_temp = std.ffi.MutPtr.from_raw<f32>(a.archived_temp_ptr)
+    let vol_ro = std.ffi.Ptr.from_raw<f32>(a.vol_ptr)
+    let tile_flags = std.ffi.MutPtr.from_raw<u8>(a.tile_flags_ptr)
+    let adj_bits = std.ffi.Ptr.from_raw<u8>(a.adj_bits_ptr)
+    let adj_slots = std.ffi.Ptr.from_raw<u32>(a.adj_slots_ptr)
+    let cur_cycle = std.ffi.MutPtr.from_raw<i32>(a.current_cycle_ptr)
+    let arch_cycle = std.ffi.MutPtr.from_raw<i32>(a.archived_cycle_ptr)
+    let last_share = std.ffi.MutPtr.from_raw<f32>(a.last_share_ptr)
+    let group_id = std.ffi.MutPtr.from_raw<i32>(a.group_id_ptr)
+    let group_parent = std.ffi.MutPtr.from_raw<i32>(a.group_parent_ptr)
+    let group_size = std.ffi.MutPtr.from_raw<i32>(a.group_size_ptr)
+    let group_flags = std.ffi.MutPtr.from_raw<u8>(a.group_flags_ptr)
+    let pressure_diff = std.ffi.MutPtr.from_raw<f32>(a.pressure_diff_ptr)
+    let pressure_dir = std.ffi.MutPtr.from_raw<u8>(a.pressure_dir_ptr)
+    let specific_heats = std.ffi.Ptr.from_raw<f32>(a.specific_heats_ptr)
+    let reactions = std.ffi.Ptr.from_raw<RawReactionHeader>(a.reactions_ptr)
+    let min_reqs = std.ffi.Ptr.from_raw<f32>(a.reaction_min_reqs_ptr)
+    let out_react = std.ffi.MutPtr.from_raw<u32>(a.out_react_tiles_ptr)
+    let active_slots = std.ffi.Ptr.from_raw<u32>(a.active_slots_ptr)
+
+    let moles_ro = std.ffi.Ptr.as_const<f32>(moles)
+    let arch_moles_ro = std.ffi.Ptr.as_const<f32>(arch_moles)
+    let temp_ro = std.ffi.Ptr.as_const<f32>(temp)
+    let arch_temp_ro = std.ffi.Ptr.as_const<f32>(arch_temp)
+    let tile_flags_ro = std.ffi.Ptr.as_const<u8>(tile_flags)
+    let arch_cycle_ro = std.ffi.Ptr.as_const<i32>(arch_cycle)
+    let cur_cycle_ro = std.ffi.Ptr.as_const<i32>(cur_cycle)
+    let last_share_ro = std.ffi.Ptr.as_const<f32>(last_share)
+    let gid_ro = std.ffi.Ptr.as_const<i32>(group_id)
+    let gsize_ro = std.ffi.Ptr.as_const<i32>(group_size)
+    let gflags_ro = std.ffi.Ptr.as_const<u8>(group_flags)
+
+    let fire_count = a.fire_count
+    let use_monstermos = a.monstermos_eq != 0u8
+    let use_excited = a.excited_groups != 0u8
+    let use_supercond = a.superconduction != 0u8
+    let reaction_count = a.reaction_count.to_u64()
+    let next_group = a.group_count
+    let max_groups = a.max_groups
+    let react_count = 0u64
+    let new_groups = 0u32
+    let hp_count = 0u32
+
+    for idx in 0..a.active_count.to_u64() {
+        let slot_u32 = active_slots.read_at(idx)
+        let slot = slot_u32.to_u64()
+        let tf = tile_flags_ro.read_at(slot)
+
+        if (tf & TILE_HAS_AIR) == 0u8 {
+            tile_flags.write_at(slot, (tf & (0xffu8 ^ TILE_EXCITED)) | TILE_DEACTIVATED)
+            continue
+        }
+
+        if arch_cycle_ro.read_at(slot) < fire_count {
+            archive_tile(moles_ro, arch_moles, temp_ro, arch_temp, tile_flags_ro, arch_cycle, slot, fire_count)
+            tf = tf | TILE_MODIFIED
+            tile_flags.write_at(slot, tf)
+        }
+
+        cur_cycle.write_at(slot, fire_count)
+        let ab = adj_bits.read_at(slot)
+        let adj_len = 0i32
+        for d in 0..4u64 {
+            let bit: u8 = 1u8 << d.to_u8()
+            if (ab & bit) != 0u8 {
+                adj_len = adj_len + 1i32
+            }
+        }
+
+        for d in 0..4u64 {
+            let bit: u8 = 1u8 << d.to_u8()
+            if (ab & bit) == 0u8 {
+                continue
+            }
+            let enemy_u32 = adj_slots.read_at(slot * 4u64 + d)
+            if enemy_u32 == INVALID_SLOT {
+                continue
+            }
+            let enemy = enemy_u32.to_u64()
+            let ef = tile_flags_ro.read_at(enemy)
+            if (ef & TILE_HAS_AIR) == 0u8 {
+                continue
+            }
+            if fire_count <= cur_cycle_ro.read_at(enemy) {
+                continue
+            }
+
+            archive_tile(moles_ro, arch_moles, temp_ro, arch_temp, tile_flags_ro, arch_cycle, enemy, fire_count)
+            ef = ef | TILE_MODIFIED
+            tile_flags.write_at(enemy, ef)
+
+            let should_share = false
+            let t_root = if use_excited { find_group_root(group_parent, gid_ro.read_at(slot)) } else { -1i32 }
+            let e_root = if use_excited { find_group_root(group_parent, gid_ro.read_at(enemy)) } else { -1i32 }
+
+            if use_excited && t_root >= 0i32 && e_root >= 0i32 {
+                if t_root != e_root {
+                    let s1 = gsize_ro.read_at(t_root.to_u64())
+                    let s2 = gsize_ro.read_at(e_root.to_u64())
+                    let winner = if s1 > s2 { t_root } else { e_root }
+                    let loser = if s1 > s2 { e_root } else { t_root }
+                    group_parent.write_at(loser.to_u64(), winner)
+                    group_size.write_at(winner.to_u64(), s1 + s2)
+                    group_flags.write_at(loser.to_u64(), gflags_ro.read_at(loser.to_u64()) | GROUP_MERGED)
+                    group_flags.write_at(winner.to_u64(), gflags_ro.read_at(winner.to_u64()) | GROUP_RESET_COOLDOWNS)
+                }
+                should_share = true
+            } else if compare_exchange(arch_moles_ro, arch_temp_ro, tile_flags_ro, slot, enemy) != -2i32 {
+                if (ef & TILE_EXCITED) == 0u8 {
+                    ef = ef | TILE_EXCITED | TILE_ACTIVATED | TILE_MODIFIED
+                    tile_flags.write_at(enemy, ef)
+                }
+                if use_excited {
+                    let grp = if t_root >= 0i32 {
+                        t_root
+                    } else if e_root >= 0i32 {
+                        e_root
+                    } else if next_group < max_groups {
+                        let ng = next_group.to_i32()
+                        next_group = next_group + 1u32
+                        new_groups = new_groups + 1u32
+                        group_parent.write_at(ng.to_u64(), ng)
+                        group_size.write_at(ng.to_u64(), 0i32)
+                        group_flags.write_at(ng.to_u64(), GROUP_RESET_COOLDOWNS)
+                        ng
+                    } else {
+                        -1i32
+                    }
+
+                    if grp >= 0i32 {
+                        let added = 0i32
+                        if t_root < 0i32 {
+                            group_id.write_at(slot, grp)
+                            added = added + 1i32
+                        }
+                        if e_root < 0i32 {
+                            group_id.write_at(enemy, grp)
+                            added = added + 1i32
+                        }
+                        group_size.write_at(grp.to_u64(), gsize_ro.read_at(grp.to_u64()) + added)
+                        group_flags.write_at(grp.to_u64(), gflags_ro.read_at(grp.to_u64()) | GROUP_RESET_COOLDOWNS)
+                    }
+                }
+                should_share = true
+            }
+
+            if should_share {
+                let diff = share_tiles(
+                    moles,
+                    arch_moles_ro,
+                    temp,
+                    arch_temp_ro,
+                    vol_ro,
+                    tile_flags_ro,
+                    last_share,
+                    specific_heats,
+                    slot,
+                    enemy,
+                    adj_len,
+                )
+                tf = tile_flags_ro.read_at(slot) | TILE_MODIFIED
+                tile_flags.write_at(slot, tf)
+                tile_flags.write_at(enemy, tile_flags_ro.read_at(enemy) | TILE_MODIFIED)
+
+                if !use_monstermos {
+                    if diff >= 0.0f32 {
+                        if consider_pressure_diff(pressure_diff, pressure_dir, slot, bit, diff) {
+                            hp_count = hp_count + 1u32
+                        }
+                    } else {
+                        let opp_bit: u8 = 1u8 << opposite_dir_idx(d).to_u8()
+                        if consider_pressure_diff(pressure_diff, pressure_dir, enemy, opp_bit, -diff) {
+                            hp_count = hp_count + 1u32
+                        }
+                    }
+                }
+
+                if use_excited {
+                    let cur_grp = find_group_root(group_parent, gid_ro.read_at(slot))
+                    if cur_grp >= 0i32 {
+                        let ls = last_share_ro.read_at(slot)
+                        if ls > MIN_AIR_TO_SUSPEND {
+                            group_flags.write_at(cur_grp.to_u64(), gflags_ro.read_at(cur_grp.to_u64()) | GROUP_RESET_COOLDOWNS)
+                        } else if ls > MIN_MOLES_DELTA_TO_MOVE {
+                            group_flags.write_at(cur_grp.to_u64(), gflags_ro.read_at(cur_grp.to_u64()) | GROUP_RESET_DISMANTLE)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Reaction pre-filter
+        if reaction_count > 0u64 {
+            if tile_can_react(moles_ro, temp_ro, tile_flags_ro, specific_heats, reactions, min_reqs, reaction_count, slot) {
+                tf = tile_flags_ro.read_at(slot) | TILE_NEEDS_REACT | TILE_MODIFIED
+                tile_flags.write_at(slot, tf)
+                out_react.write_at(react_count, slot_u32)
+                react_count = react_count + 1u64
+            }
+        }
+
+        // Mark modified for visual invalidation + cycle sync
+        tf = tile_flags_ro.read_at(slot) | TILE_MODIFIED
+
+        // Keep active if hot enough for superconduction (C# re-checks exact heat capacity).
+        let keep = use_supercond && temp_ro.read_at(slot) > MIN_TEMP_START_SUPERCOND
+        if use_excited && find_group_root(group_parent, gid_ro.read_at(slot)) < 0i32 && !keep {
+            tf = (tf & (0xffu8 ^ TILE_EXCITED)) | TILE_DEACTIVATED
+        }
+        tile_flags.write_at(slot, tf)
+    }
+
+    let modified_count = 0u32
+    for i in 0..a.tile_count.to_u64() {
+        if (tile_flags_ro.read_at(i) & TILE_MODIFIED) != 0u8 {
+            modified_count = modified_count + 1u32
+        }
+    }
+
+    out_counts.write_at(0u64, modified_count)
+    out_counts.write_at(1u64, react_count.to_u32())
+    out_counts.write_at(2u64, new_groups)
+    out_counts.write_at(3u64, hp_count)
+    0i32
+}
+
+// =========================================================================
+// 3. Monstermos EqualizePressureInZone (on tile_count <= 200)
+// =========================================================================
+
+fn validate_monstermos_header(a: RawMonstermosArgs) -> bool {
+    if a.out_counts_ptr == 0u64 {
+        return false
+    }
+    if a.tile_count > 0u32 {
+        if a.moles_ptr == 0u64
+            || a.temp_ptr == 0u64
+            || a.vol_ptr == 0u64
+            || a.tile_flags_ptr == 0u64
+            || a.adj_bits_ptr == 0u64
+            || a.adj_slots_ptr == 0u64
+            || a.specific_heats_ptr == 0u64
+            || a.mole_delta_ptr == 0u64
+            || a.transfer_dirs_ptr == 0u64
+            || a.fast_done_ptr == 0u64
+            || a.slow_cycle_ptr == 0u64
+            || a.cur_dir_ptr == 0u64
+            || a.cur_amt_ptr == 0u64
+            || a.giver_buf_ptr == 0u64
+            || a.taker_buf_ptr == 0u64
+            || a.queue_buf_ptr == 0u64
+            || a.sort_idx_ptr == 0u64
+            || a.pressure_diff_ptr == 0u64
+            || a.pressure_dir_ptr == 0u64 {
+            return false
+        }
+    }
+    true
+}
+
+fn validate_monstermos_indices(a: RawMonstermosArgs) -> bool needs { std.Unsafe } {
+    if a.tile_count == 0u32 {
+        return true
+    }
+    let tc = a.tile_count
+    let adj_slots = std.ffi.Ptr.from_raw<u32>(a.adj_slots_ptr)
+    for i in 0..tc.to_u64() * 4u64 {
+        let s = adj_slots.read_at(i)
+        if s != INVALID_SLOT && s >= tc {
+            return false
+        }
+    }
+    true
+}
+
+/// Exact integer equivalent of `k > MathF.Log2(n)` for integers k >= 0, n >= 1.
+fn gt_log2(k: u64, n: u64) -> bool {
+    if k >= 63u64 {
+        return true
+    }
+    (1u64 << k) > n
+}
+
+fn sift_down_delta(
+    sort_idx: std.ffi.MutPtr<u32>,
+    mole_delta: std.ffi.Ptr<f32>,
+    root_in: u64,
+    end: u64,
+) needs { std.Unsafe } {
+    let root = root_in
+    let idx_ro = std.ffi.Ptr.as_const<u32>(sort_idx)
+    while root * 2u64 + 1u64 < end {
+        let child = root * 2u64 + 1u64
+        let swap = root
+        let swap_val = mole_delta.read_at(idx_ro.read_at(swap).to_u64())
+        let c_val = mole_delta.read_at(idx_ro.read_at(child).to_u64())
+        if c_val > swap_val {
+            swap = child
+            swap_val = c_val
+        }
+        if child + 1u64 < end {
+            let r_val = mole_delta.read_at(idx_ro.read_at(child + 1u64).to_u64())
+            if r_val > swap_val {
+                swap = child + 1u64
+            }
+        }
+        if swap == root {
+            return
+        }
+        let tmp = idx_ro.read_at(root)
+        sort_idx.write_at(root, idx_ro.read_at(swap))
+        sort_idx.write_at(swap, tmp)
+        root = swap
+    }
+}
+
+fn heapsort_by_delta(
+    sort_idx: std.ffi.MutPtr<u32>,
+    mole_delta: std.ffi.Ptr<f32>,
+    n: u64,
+) needs { std.Unsafe } {
+    if n < 2u64 {
+        return
+    }
+    let idx_ro = std.ffi.Ptr.as_const<u32>(sort_idx)
+    let start = n / 2u64
+    while start > 0u64 {
+        start = start - 1u64
+        sift_down_delta(sort_idx, mole_delta, start, n)
+    }
+    let end = n
+    while end > 1u64 {
+        end = end - 1u64
+        let tmp = idx_ro.read_at(0u64)
+        sort_idx.write_at(0u64, idx_ro.read_at(end))
+        sort_idx.write_at(end, tmp)
+        sift_down_delta(sort_idx, mole_delta, 0u64, end)
+    }
+}
+
+fn adjust_eq_movement(
+    transfer_dirs: std.ffi.MutPtr<f32>,
+    t1: u64,
+    t2: u64,
+    dir_idx: u64,
+    amount: f32,
+) needs { std.Unsafe } {
+    let ro = std.ffi.Ptr.as_const<f32>(transfer_dirs)
+    let opp = opposite_dir_idx(dir_idx)
+    let i1 = t1 * 4u64 + dir_idx
+    let i2 = t2 * 4u64 + opp
+    transfer_dirs.write_at(i1, ro.read_at(i1) + amount)
+    transfer_dirs.write_at(i2, ro.read_at(i2) - amount)
+}
+
+fn dir_bit_to_idx(dir_bit: u8) -> u64 {
+    if dir_bit == 1u8 { 0u64 }
+    else if dir_bit == 2u8 { 1u64 }
+    else if dir_bit == 4u8 { 2u64 }
+    else { 3u64 }
+}
+
+fn eq_neighbor(
+    adj_bits: std.ffi.Ptr<u8>,
+    adj_slots: std.ffi.Ptr<u32>,
+    slot: u64,
+    dir_idx: u64,
+) -> u32 needs { std.Unsafe } {
+    let bit: u8 = 1u8 << dir_idx.to_u8()
+    if (adj_bits.read_at(slot) & bit) == 0u8 {
+        return INVALID_SLOT
+    }
+    let nb = adj_slots.read_at(slot * 4u64 + dir_idx)
+    if nb == INVALID_SLOT {
+        return INVALID_SLOT
+    }
+    let opp = opposite_dir_idx(dir_idx)
+    let opp_bit: u8 = 1u8 << opp.to_u8()
+    if (adj_bits.read_at(nb.to_u64()) & opp_bit) == 0u8 {
+        return INVALID_SLOT
+    }
+    if adj_slots.read_at(nb.to_u64() * 4u64 + opp) != slot.to_u32() {
+        return INVALID_SLOT
+    }
+    nb
+}
+
+fn transfer_moles_inplace(
+    moles: std.ffi.MutPtr<f32>,
+    temp: std.ffi.MutPtr<f32>,
+    tile_flags: std.ffi.Ptr<u8>,
+    specific_heats: std.ffi.Ptr<f32>,
+    src: u64,
+    dst: u64,
+    amount: f32,
+) needs { std.Unsafe } {
+    let moles_ro = std.ffi.Ptr.as_const<f32>(moles)
+    let temp_ro = std.ffi.Ptr.as_const<f32>(temp)
+    let sf = tile_flags.read_at(src)
+    let df = tile_flags.read_at(dst)
+    let s_imm = (sf & TILE_IMMUTABLE) != 0u8
+    let d_imm = (df & TILE_IMMUTABLE) != 0u8
+    let tm = total_moles_at(moles_ro, src)
+    if tm <= 0.0f32 {
+        return
+    }
+    let ratio = amount / tm
+    if ratio <= 0.0f32 {
+        return
+    }
+    if ratio > 1.0f32 {
+        ratio = 1.0f32
+    }
+
+    let sb = src * GAS_STRIDE.to_u64()
+    let db = dst * GAS_STRIDE.to_u64()
+
+    // Compute heat capacities before mutating if destination is mutable and temperatures differ.
+    let src_t = temp_ro.read_at(src)
+    let dst_t = temp_ro.read_at(dst)
+    let mix_temp = !d_imm && f32_abs(dst_t - src_t) > MIN_TEMP_DELTA_TO_CONSIDER
+    let dst_hc = if mix_temp {
+        get_heat_capacity(moles_ro, specific_heats, dst, d_imm)
+    } else {
+        0.0f32
+    }
+    let rem_hc = 0.0f32
+    let rem_total = 0.0f32
+
+    for g in 0..GAS_STRIDE.to_u64() {
+        let cur = moles_ro.read_at(sb + g)
+        let rem = cur * ratio
+        if !s_imm {
+            let left = cur - rem
+            if left < GAS_MIN_MOLES || !std.f32.is_finite(left) {
+                left = 0.0f32
+            }
+            moles.write_at(sb + g, left)
+        }
+        if rem < GAS_MIN_MOLES || !std.f32.is_finite(rem) {
+            rem = 0.0f32
+        }
+        if mix_temp && g < GAS_COUNT.to_u64() {
+            rem_hc = rem_hc + rem * specific_heats.read_at(g)
+            rem_total = rem_total + rem
+        }
+        if !d_imm {
+            moles.write_at(db + g, moles_ro.read_at(db + g) + rem)
+        }
+    }
+
+    if mix_temp {
+        let giver_hc = f32_max(rem_hc, MIN_HEAT_CAPACITY)
+        let combined_hc = dst_hc + giver_hc
+        if combined_hc > MIN_HEAT_CAPACITY {
+            let nt = (src_t * giver_hc + dst_t * dst_hc) / combined_hc
+            temp.write_at(dst, clamp_temp(nt))
+        }
+    }
+}
+
+fn finalize_tile_rec(
+    moles: std.ffi.MutPtr<f32>,
+    temp: std.ffi.MutPtr<f32>,
+    tile_flags: std.ffi.MutPtr<u8>,
+    adj_bits: std.ffi.Ptr<u8>,
+    adj_slots: std.ffi.Ptr<u32>,
+    specific_heats: std.ffi.Ptr<f32>,
+    transfer_dirs: std.ffi.MutPtr<f32>,
+    pressure_diff: std.ffi.MutPtr<f32>,
+    pressure_dir: std.ffi.MutPtr<u8>,
+    slot: u64,
+    depth: u32,
+    max_depth: u32,
+) needs { std.Unsafe } {
+    if depth >= max_depth {
+        return
+    }
+    let td_ro = std.ffi.Ptr.as_const<f32>(transfer_dirs)
+    let tf_ro = std.ffi.Ptr.as_const<u8>(tile_flags)
+    let moles_ro = std.ffi.Ptr.as_const<f32>(moles)
+
+    let d0 = td_ro.read_at(slot * 4u64 + 0u64)
+    let d1 = td_ro.read_at(slot * 4u64 + 1u64)
+    let d2 = td_ro.read_at(slot * 4u64 + 2u64)
+    let d3 = td_ro.read_at(slot * 4u64 + 3u64)
+    let has_any = false
+    if d0 != 0.0f32 { transfer_dirs.write_at(slot * 4u64 + 0u64, 0.0f32); has_any = true }
+    if d1 != 0.0f32 { transfer_dirs.write_at(slot * 4u64 + 1u64, 0.0f32); has_any = true }
+    if d2 != 0.0f32 { transfer_dirs.write_at(slot * 4u64 + 2u64, 0.0f32); has_any = true }
+    if d3 != 0.0f32 { transfer_dirs.write_at(slot * 4u64 + 3u64, 0.0f32); has_any = true }
+
+    if !has_any || (tf_ro.read_at(slot) & TILE_HAS_AIR) == 0u8 {
+        return
+    }
+
+    let ab = adj_bits.read_at(slot)
+    for dir_idx in 0..4u64 {
+        let amt = if dir_idx == 0u64 { d0 }
+                  else if dir_idx == 1u64 { d1 }
+                  else if dir_idx == 2u64 { d2 }
+                  else { d3 }
+        let bit: u8 = 1u8 << dir_idx.to_u8()
+        if (ab & bit) == 0u8 || amt <= 0.0f32 {
+            continue
+        }
+        let nb_u32 = adj_slots.read_at(slot * 4u64 + dir_idx)
+        if nb_u32 == INVALID_SLOT {
+            continue
+        }
+        let nb = nb_u32.to_u64()
+        if (tf_ro.read_at(nb) & TILE_HAS_AIR) == 0u8 {
+            continue
+        }
+
+        if total_moles_at(moles_ro, slot) < amt {
+            // Finalize incoming negative neighbors first.
+            for nd in 0..4u64 {
+                let namt = if nd == 0u64 { d0 }
+                           else if nd == 1u64 { d1 }
+                           else if nd == 2u64 { d2 }
+                           else { d3 }
+                let nbit: u8 = 1u8 << nd.to_u8()
+                if namt < 0.0f32 && (ab & nbit) != 0u8 {
+                    let nnb = adj_slots.read_at(slot * 4u64 + nd)
+                    if nnb != INVALID_SLOT {
+                        finalize_tile_rec(
+                            moles, temp, tile_flags, adj_bits, adj_slots, specific_heats,
+                            transfer_dirs, pressure_diff, pressure_dir, nnb.to_u64(), depth + 1u32, max_depth,
+                        )
+                    }
+                }
+            }
+        }
+
+        transfer_dirs.write_at(nb * 4u64 + opposite_dir_idx(dir_idx), 0.0f32)
+        transfer_moles_inplace(moles, temp, tf_ro, specific_heats, slot, nb, amt)
+        tile_flags.write_at(slot, tf_ro.read_at(slot) | TILE_MODIFIED)
+        tile_flags.write_at(nb, tf_ro.read_at(nb) | TILE_MODIFIED)
+        let _ = consider_pressure_diff(pressure_diff, pressure_dir, slot, bit, amt)
+    }
+}
+
+pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return -1i32
+    }
+    let a = std.ffi.Ptr.from_raw<RawMonstermosArgs>(args_ptr).read()
+    if !validate_monstermos_header(a) {
+        return -1i32
+    }
+    if (a.flags & TICK_FLAG_VALIDATE_INDICES) != 0u32 && !validate_monstermos_indices(a) {
+        return -1i32
+    }
+
+    let out_counts = std.ffi.MutPtr.from_raw<u32>(a.out_counts_ptr)
+    let tc = a.tile_count.to_u64()
+    if tc == 0u64 {
+        out_counts.write_at(0u64, 0u32)
+        out_counts.write_at(1u64, 0u32)
+        return 0i32
+    }
+
+    let moles = std.ffi.MutPtr.from_raw<f32>(a.moles_ptr)
+    let temp = std.ffi.MutPtr.from_raw<f32>(a.temp_ptr)
+    let tile_flags = std.ffi.MutPtr.from_raw<u8>(a.tile_flags_ptr)
+    let adj_bits = std.ffi.Ptr.from_raw<u8>(a.adj_bits_ptr)
+    let adj_slots = std.ffi.Ptr.from_raw<u32>(a.adj_slots_ptr)
+    let specific_heats = std.ffi.Ptr.from_raw<f32>(a.specific_heats_ptr)
+    let mole_delta = std.ffi.MutPtr.from_raw<f32>(a.mole_delta_ptr)
+    let transfer_dirs = std.ffi.MutPtr.from_raw<f32>(a.transfer_dirs_ptr)
+    let fast_done = std.ffi.MutPtr.from_raw<u8>(a.fast_done_ptr)
+    let slow_cycle = std.ffi.MutPtr.from_raw<i32>(a.slow_cycle_ptr)
+    let cur_dir = std.ffi.MutPtr.from_raw<u8>(a.cur_dir_ptr)
+    let cur_amt = std.ffi.MutPtr.from_raw<f32>(a.cur_amt_ptr)
+    let giver_buf = std.ffi.MutPtr.from_raw<u32>(a.giver_buf_ptr)
+    let taker_buf = std.ffi.MutPtr.from_raw<u32>(a.taker_buf_ptr)
+    let queue_buf = std.ffi.MutPtr.from_raw<u32>(a.queue_buf_ptr)
+    let sort_idx = std.ffi.MutPtr.from_raw<u32>(a.sort_idx_ptr)
+    let pressure_diff = std.ffi.MutPtr.from_raw<f32>(a.pressure_diff_ptr)
+    let pressure_dir = std.ffi.MutPtr.from_raw<u8>(a.pressure_dir_ptr)
+
+    let moles_ro = std.ffi.Ptr.as_const<f32>(moles)
+    let md_ro = std.ffi.Ptr.as_const<f32>(mole_delta)
+    let fd_ro = std.ffi.Ptr.as_const<u8>(fast_done)
+    let sc_ro = std.ffi.Ptr.as_const<i32>(slow_cycle)
+    let cd_ro = std.ffi.Ptr.as_const<u8>(cur_dir)
+    let ca_ro = std.ffi.Ptr.as_const<f32>(cur_amt)
+    let giver_ro = std.ffi.Ptr.as_const<u32>(giver_buf)
+    let taker_ro = std.ffi.Ptr.as_const<u32>(taker_buf)
+    let q_ro = std.ffi.Ptr.as_const<u32>(queue_buf)
+    let sidx_ro = std.ffi.Ptr.as_const<u32>(sort_idx)
+    let tf_ro = std.ffi.Ptr.as_const<u8>(tile_flags)
+
+    // Initialize scratch buffers and compute average moles.
+    let total_moles = 0.0f32
+    for i in 0..tc {
+        let tm = total_moles_at(moles_ro, i)
+        mole_delta.write_at(i, tm)
+        total_moles = total_moles + tm
+        transfer_dirs.write_at(i * 4u64 + 0u64, 0.0f32)
+        transfer_dirs.write_at(i * 4u64 + 1u64, 0.0f32)
+        transfer_dirs.write_at(i * 4u64 + 2u64, 0.0f32)
+        transfer_dirs.write_at(i * 4u64 + 3u64, 0.0f32)
+        fast_done.write_at(i, 0u8)
+        slow_cycle.write_at(i, 0i32)
+        cur_dir.write_at(i, 0u8)
+        cur_amt.write_at(i, 0.0f32)
+        sort_idx.write_at(i, i.to_u32())
+        pressure_diff.write_at(i, 0.0f32)
+        pressure_dir.write_at(i, 0u8)
+    }
+
+    let avg_moles = total_moles / tc.to_f32()
+    let giver_len = 0u64
+    let taker_len = 0u64
+    for i in 0..tc {
+        let d = md_ro.read_at(i) - avg_moles
+        mole_delta.write_at(i, d)
+        if d > 0.0f32 {
+            giver_buf.write_at(giver_len, i.to_u32())
+            giver_len = giver_len + 1u64
+        } else {
+            taker_buf.write_at(taker_len, i.to_u32())
+            taker_len = taker_len + 1u64
+        }
+    }
+
+    // Fast-pass O(n log n) distribution when both givers and takers > log2(tc).
+    let did_sort = false
+    if gt_log2(giver_len, tc) && gt_log2(taker_len, tc) {
+        did_sort = true
+        heapsort_by_delta(sort_idx, md_ro, tc)
+        for i in 0..tc {
+            let slot = sidx_ro.read_at(i).to_u64()
+            fast_done.write_at(slot, 1u8)
+            let d = md_ro.read_at(slot)
+            if !(d > 0.0f32) {
+                continue
+            }
+            let eligible_mask: u8 = 0u8
+            let eligible_cnt = 0i32
+            for dir_idx in 0..4u64 {
+                let nb_u32 = eq_neighbor(adj_bits, adj_slots, slot, dir_idx)
+                if nb_u32 == INVALID_SLOT {
+                    continue
+                }
+                if fd_ro.read_at(nb_u32.to_u64()) != 0u8 {
+                    continue
+                }
+                eligible_mask = eligible_mask | (1u8 << dir_idx.to_u8())
+                eligible_cnt = eligible_cnt + 1i32
+            }
+            if eligible_cnt <= 0i32 {
+                continue
+            }
+            let move_amt = d / eligible_cnt.to_f32()
+            for dir_idx in 0..4u64 {
+                if (eligible_mask & (1u8 << dir_idx.to_u8())) == 0u8 {
+                    continue
+                }
+                let nb_u32 = adj_slots.read_at(slot * 4u64 + dir_idx)
+                let nb = nb_u32.to_u64()
+                adjust_eq_movement(transfer_dirs, slot, nb, dir_idx, move_amt)
+                mole_delta.write_at(slot, md_ro.read_at(slot) - move_amt)
+                mole_delta.write_at(nb, md_ro.read_at(nb) + move_amt)
+            }
+        }
+
+        giver_len = 0u64
+        taker_len = 0u64
+        for i in 0..tc {
+            let slot = sidx_ro.read_at(i).to_u64()
+            if md_ro.read_at(slot) > 0.0f32 {
+                giver_buf.write_at(giver_len, slot.to_u32())
+                giver_len = giver_len + 1u64
+            } else {
+                taker_buf.write_at(taker_len, slot.to_u32())
+                taker_len = taker_len + 1u64
+            }
+        }
+    }
+
+    // Slow-pass BFS from the smaller side.
+    let slow_gen = 0i32
+    if giver_len < taker_len {
+        for j in 0..giver_len {
+            let giver = giver_ro.read_at(j).to_u64()
+            cur_dir.write_at(giver, 0u8)
+            cur_amt.write_at(giver, 0.0f32)
+            slow_gen = slow_gen + 1i32
+            let qlen = 0u64
+            queue_buf.write_at(qlen, giver.to_u32())
+            qlen = qlen + 1u64
+            slow_cycle.write_at(giver, slow_gen)
+            let qi = 0u64
+            while qi < qlen {
+                if md_ro.read_at(giver) <= 0.0f32 {
+                    break
+                }
+                let cur = q_ro.read_at(qi).to_u64()
+                qi = qi + 1u64
+                for k in 0..4u64 {
+                    if md_ro.read_at(giver) <= 0.0f32 {
+                        break
+                    }
+                    let nb_u32 = eq_neighbor(adj_bits, adj_slots, cur, k)
+                    if nb_u32 == INVALID_SLOT {
+                        continue
+                    }
+                    let nb = nb_u32.to_u64()
+                    if sc_ro.read_at(nb) == slow_gen {
+                        continue
+                    }
+                    queue_buf.write_at(qlen, nb_u32)
+                    qlen = qlen + 1u64
+                    slow_cycle.write_at(nb, slow_gen)
+                    cur_dir.write_at(nb, 1u8 << opposite_dir_idx(k).to_u8())
+                    cur_amt.write_at(nb, 0.0f32)
+                    let nd = md_ro.read_at(nb)
+                    if nd < 0.0f32 {
+                        let gd = md_ro.read_at(giver)
+                        if -nd > gd {
+                            cur_amt.write_at(nb, -gd)
+                            mole_delta.write_at(nb, nd + gd)
+                            mole_delta.write_at(giver, 0.0f32)
+                        } else {
+                            cur_amt.write_at(nb, nd)
+                            mole_delta.write_at(giver, gd + nd)
+                            mole_delta.write_at(nb, 0.0f32)
+                        }
+                    }
+                }
+            }
+            let back = qlen
+            while back > 0u64 {
+                back = back - 1u64
+                let t = q_ro.read_at(back).to_u64()
+                let db = cd_ro.read_at(t)
+                let amt = ca_ro.read_at(t)
+                if db == 0u8 || amt == 0.0f32 {
+                    continue
+                }
+                let dir_idx = dir_bit_to_idx(db)
+                let nb_u32 = eq_neighbor(adj_bits, adj_slots, t, dir_idx)
+                if nb_u32 != INVALID_SLOT {
+                    let nb = nb_u32.to_u64()
+                    adjust_eq_movement(transfer_dirs, t, nb, dir_idx, amt)
+                    cur_amt.write_at(nb, ca_ro.read_at(nb) + amt)
+                }
+                cur_amt.write_at(t, 0.0f32)
+            }
+        }
+    } else {
+        for j in 0..taker_len {
+            let taker = taker_ro.read_at(j).to_u64()
+            cur_dir.write_at(taker, 0u8)
+            cur_amt.write_at(taker, 0.0f32)
+            slow_gen = slow_gen + 1i32
+            let qlen = 0u64
+            queue_buf.write_at(qlen, taker.to_u32())
+            qlen = qlen + 1u64
+            slow_cycle.write_at(taker, slow_gen)
+            let qi = 0u64
+            while qi < qlen {
+                if md_ro.read_at(taker) >= 0.0f32 {
+                    break
+                }
+                let cur = q_ro.read_at(qi).to_u64()
+                qi = qi + 1u64
+                for k in 0..4u64 {
+                    if md_ro.read_at(taker) >= 0.0f32 {
+                        break
+                    }
+                    let nb_u32 = eq_neighbor(adj_bits, adj_slots, cur, k)
+                    if nb_u32 == INVALID_SLOT {
+                        continue
+                    }
+                    let nb = nb_u32.to_u64()
+                    if adj_bits.read_at(nb) == 0u8 || sc_ro.read_at(nb) == slow_gen {
+                        continue
+                    }
+                    queue_buf.write_at(qlen, nb_u32)
+                    qlen = qlen + 1u64
+                    slow_cycle.write_at(nb, slow_gen)
+                    cur_dir.write_at(nb, 1u8 << opposite_dir_idx(k).to_u8())
+                    cur_amt.write_at(nb, 0.0f32)
+                    let nd = md_ro.read_at(nb)
+                    if nd > 0.0f32 {
+                        let td = md_ro.read_at(taker)
+                        if nd > -td {
+                            cur_amt.write_at(nb, -td)
+                            mole_delta.write_at(nb, nd + td)
+                            mole_delta.write_at(taker, 0.0f32)
+                        } else {
+                            cur_amt.write_at(nb, nd)
+                            mole_delta.write_at(taker, td + nd)
+                            mole_delta.write_at(nb, 0.0f32)
+                        }
+                    }
+                }
+            }
+            let back = qlen
+            while back > 0u64 {
+                back = back - 1u64
+                let t = q_ro.read_at(back).to_u64()
+                let db = cd_ro.read_at(t)
+                let amt = ca_ro.read_at(t)
+                if db == 0u8 || amt == 0.0f32 {
+                    continue
+                }
+                let dir_idx = dir_bit_to_idx(db)
+                let nb_u32 = eq_neighbor(adj_bits, adj_slots, t, dir_idx)
+                if nb_u32 != INVALID_SLOT {
+                    let nb = nb_u32.to_u64()
+                    adjust_eq_movement(transfer_dirs, t, nb, dir_idx, amt)
+                    cur_amt.write_at(nb, ca_ro.read_at(nb) + amt)
+                }
+                cur_amt.write_at(t, 0.0f32)
+            }
+        }
+    }
+
+    // Finalize all transfers across the zone (in sorted order if fast-pass ran, matching EqualizePressureInZone).
+    for i in 0..tc {
+        let slot = if did_sort { sidx_ro.read_at(i).to_u64() } else { i }
+        finalize_tile_rec(
+            moles, temp, tile_flags, adj_bits, adj_slots, specific_heats,
+            transfer_dirs, pressure_diff, pressure_dir, slot, 0u32, a.tile_count + 4u32,
+        )
+    }
+
+    let modified = 0u32
+    let hp = 0u32
+    for i in 0..tc {
+        if (tf_ro.read_at(i) & TILE_MODIFIED) != 0u8 {
+            modified = modified + 1u32
+        }
+        if pressure_dir.read_at(i) != 0u8 {
+            hp = hp + 1u32
+        }
+    }
+
+    out_counts.write_at(0u64, modified)
+    out_counts.write_at(1u64, hp)
+    0i32
+}

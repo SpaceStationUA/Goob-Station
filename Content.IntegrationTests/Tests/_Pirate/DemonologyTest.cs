@@ -1843,33 +1843,15 @@ public sealed class DemonologyTest : InteractionTest
         await Server.WaitPost(() =>
             SEntMan.System<MobStateSystem>().ChangeMobState(victimUid, MobState.Dead));
 
-        var bloodstream = SEntMan.System<SharedSolutionContainerSystem>();
-        FixedPoint2 beforeIchor = FixedPoint2.Zero;
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(bloodstream.TryGetSolution(demonUid, BloodstreamComponent.DefaultBloodSolutionName,
-                out _, out var solution), Is.True);
-            beforeIchor = solution!.GetTotalPrototypeQuantity("Ichor");
-            var action = SEntMan.GetComponent<ActionComponent>(devourer.DevourActionEntity!.Value);
-            var ev = new DevourActionEvent { Target = victimUid };
-            actions.PerformAction(demonUid, (devourer.DevourActionEntity.Value, action), ev, predicted: false);
-            Assert.That(ev.Handled, Is.True, $"{prototype} did not handle its devour action");
-        });
-        await RunTicks(3);
-
+        await PerformDevourAction(demonUid, devourer, victimUid, actions, FixedPoint2.New(7.5f));
         Assert.That(devourer.Stomach.ContainedEntities, Does.Contain(victimUid), $"{prototype} did not store a humanoid");
         Assert.That(SEntMan.HasComponent<PreventSelfRevivalComponent>(victimUid));
-        Assert.That(GetBloodstreamReagent(bloodstream, demonUid, "Ichor") - beforeIchor,
-            Is.EqualTo(FixedPoint2.New(7.5f)), $"{prototype} did not receive Ichor from humanoid food");
 
         var targetCoordinates = AbilityCoordinates(includeWalls ? 51 : 61, 0);
         var item = await Spawn("DemonologyTestItem", targetCoordinates);
         var itemUid = ToServer(item);
-        var beforeItemIchor = GetBloodstreamReagent(bloodstream, demonUid, "Ichor");
-        await PerformDevourAction(demonUid, devourer, itemUid, actions);
+        await PerformDevourAction(demonUid, devourer, itemUid, actions, FixedPoint2.Zero);
         Assert.That(devourer.Stomach.ContainedEntities, Does.Contain(itemUid), $"{prototype} did not store an item");
-        Assert.That(GetBloodstreamReagent(bloodstream, demonUid, "Ichor"), Is.EqualTo(beforeItemIchor),
-            $"{prototype} incorrectly rewarded an item as preferred food");
 
         var door = await Spawn("Airlock", targetCoordinates);
         var doorUid = ToServer(door);
@@ -1888,15 +1870,23 @@ public sealed class DemonologyTest : InteractionTest
     }
 
     private async Task PerformDevourAction(EntityUid demonUid, DevourerComponent devourer, EntityUid target,
-        SharedActionsSystem actions)
+        SharedActionsSystem actions, FixedPoint2? expectedIchor = null)
     {
         await Server.WaitAssertion(() =>
         {
+            // Pirate: both test devour delays are zero. Measure the reward before metabolism can consume it.
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            var before = GetBloodstreamReagent(solutions, demonUid, "Ichor");
             var actionUid = devourer.DevourActionEntity!.Value;
             var action = SEntMan.GetComponent<ActionComponent>(actionUid);
             var ev = new DevourActionEvent { Target = target };
             actions.PerformAction(demonUid, (actionUid, action), ev, predicted: false);
             Assert.That(ev.Handled, Is.True, $"{PrototypeId(demonUid)} did not handle devour target");
+            if (expectedIchor is { } reward)
+            {
+                Assert.That(GetBloodstreamReagent(solutions, demonUid, "Ichor") - before, Is.EqualTo(reward),
+                    $"{PrototypeId(demonUid)} gave an unexpected Ichor reward for {PrototypeId(target)}");
+            }
         });
         await RunTicks(3);
     }

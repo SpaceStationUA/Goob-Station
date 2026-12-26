@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Robust.Shared.CPUJob.JobQueues;
@@ -83,7 +82,7 @@ public sealed class HTNPlanJob : Job<HTNPlan>
                         // Don't need to copy taskstoprocess as we can just clear it and set it to the compound task we roll back to.
                         // Don't need to copy finalplan as we can just count how many primitives we've added since last record
 
-                        decompHistory.Push(new DecompositionState()
+                        decompHistory.Push(new DecompositionState
                         {
                             Blackboard = _blackboard.ShallowClone(),
                             CompoundTask = compound,
@@ -104,7 +103,43 @@ public sealed class HTNPlanJob : Job<HTNPlan>
                     }
                     break;
                 case HTNPrimitiveTask primitive:
-                    if (await WaitAsyncTask(PrimitiveConditionMet(primitive, _blackboard, appliedStates)))
+                {
+                    var primitiveMet = false;
+
+                    if (PreconditionsMet(primitive, _blackboard))
+                    {
+                        var planTask = primitive.Operator.Plan(_blackboard, Cancellation);
+                        (bool Valid, Dictionary<string, object>? Effects) planResult;
+
+                        if (planTask.IsCompletedSuccessfully)
+                        {
+#pragma warning disable RA0004
+                            planResult = planTask.Result;
+#pragma warning restore RA0004
+                        }
+                        else
+                        {
+                            planResult = await WaitAsyncTask(planTask);
+                        }
+
+                        if (planResult.Valid)
+                        {
+                            _blackboard.ReadOnly = false;
+
+                            if (planResult.Effects != null)
+                            {
+                                foreach (var (key, value) in planResult.Effects)
+                                {
+                                    _blackboard.SetValue(key, value);
+                                }
+                            }
+
+                            appliedStates.Add(planResult.Effects);
+                            primitiveMet = true;
+                        }
+                    }
+
+                    if (primitiveMet)
                     {
                         primitiveCount++;
                         finalPlan.Add(primitive);
@@ -115,6 +150,7 @@ public sealed class HTNPlanJob : Job<HTNPlan>
                     }
 
                     break;
+                }
             }
         }
 
@@ -123,12 +159,17 @@ public sealed class HTNPlanJob : Job<HTNPlan>
             return null;
         }
 
-        var branchTraversalRecord = decompHistory.Reverse().Select(o => o.BranchTraversal).ToList();
+        var branchTraversalRecord = new List<int>(decompHistory.Count);
+        foreach (var decomp in decompHistory)
+        {
+            branchTraversalRecord.Add(decomp.BranchTraversal);
+        }
+        branchTraversalRecord.Reverse();
 
         return new HTNPlan(finalPlan, branchTraversalRecord, appliedStates);
     }
 
-    private async Task<bool> PrimitiveConditionMet(HTNPrimitiveTask primitive, NPCBlackboard blackboard, List<Dictionary<string, object>?> appliedStates)
+    private static bool PreconditionsMet(HTNPrimitiveTask primitive, NPCBlackboard blackboard)
     {
         blackboard.ReadOnly = true;
 
@@ -139,23 +180,6 @@ public sealed class HTNPlanJob : Job<HTNPlan>
 
             return false;
         }
-
-        var (valid, effects) = await primitive.Operator.Plan(blackboard, Cancellation);
-
-        if (!valid)
-            return false;
-
-        blackboard.ReadOnly = false;
-
-        if (effects != null)
-        {
-            foreach (var (key, value) in effects)
-            {
-                blackboard.SetValue(key, value);
-            }
-        }
-
-        appliedStates.Add(effects);
 
         return true;
     }
@@ -184,9 +208,10 @@ public sealed class HTNPlanJob : Job<HTNPlan>
             if (!isValid)
                 continue;
 
-            foreach (var task in branch.Tasks.AsEnumerable().Reverse())
+            var tasks = branch.Tasks;
+            for (var i = tasks.Count - 1; i >= 0; i--)
             {
-                tasksToProcess.Push(task);
+                tasksToProcess.Push(tasks[i]);
             }
 
             return true;
@@ -231,12 +256,12 @@ public sealed class HTNPlanJob : Job<HTNPlan>
     /// <summary>
     /// Stores the state of an HTN Plan while planning it. This is so we can rollback if a particular branch is unsuitable.
     /// </summary>
-    private sealed class DecompositionState
+    private struct DecompositionState
     {
         /// <summary>
         /// Blackboard as at decomposition.
         /// </summary>
-        public NPCBlackboard Blackboard = default!;
+        public NPCBlackboard Blackboard;
 
         /// <summary>
         /// How many primitive tasks we've added since last decompositionstate.
@@ -246,7 +271,7 @@ public sealed class HTNPlanJob : Job<HTNPlan>
         /// <summary>
         /// The task that owns this decomposition.
         /// </summary>
-        public HTNCompoundTask CompoundTask = default!;
+        public HTNCompoundTask CompoundTask;
 
         // This may not be necessary for planning but may be useful for debugging so I didn't remove it.
         /// <summary>

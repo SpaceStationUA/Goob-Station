@@ -85,6 +85,7 @@ namespace Content.Server.Atmos.EntitySystems
                 ChunkViewerPool = _chunkViewerPool,
                 LastSentChunks = _lastSentChunks,
                 GridQuery = _gridQuery,
+                OverlayQuery = _query,
             };
 
             _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
@@ -411,6 +412,7 @@ namespace Content.Server.Atmos.EntitySystems
             public List<ICommonSession> Sessions;
 
             public EntityQuery<MapGridComponent> GridQuery;
+            public EntityQuery<GasTileOverlayComponent> OverlayQuery;
 
             public void Execute(int index)
             {
@@ -418,7 +420,6 @@ namespace Content.Server.Atmos.EntitySystems
                 var chunksInRange = ChunkingSys.GetChunksForSession(playerSession, ChunkSize, ChunkIndexPool, ChunkViewerPool);
                 var previouslySent = LastSentChunks[playerSession];
 
-                // Pirate: allocate and send an overlay event only for actual changes.
                 GasOverlayUpdateEvent? ev = null;
 
                 foreach (var (netGrid, oldIndices) in previouslySent)
@@ -457,7 +458,7 @@ namespace Content.Server.Atmos.EntitySystems
                 foreach (var (netGrid, gridChunks) in chunksInRange)
                 {
                     // Not all grids have atmospheres.
-                    if (!EntManager.TryGetEntity(netGrid, out var grid) || !EntManager.TryGetComponent(grid, out GasTileOverlayComponent? overlay))
+                    if (!EntManager.TryGetEntity(netGrid, out var grid) || !OverlayQuery.TryGetComponent(grid, out var overlay))
                     {
                         gridChunks.Clear();
                         ChunkIndexPool.Return(gridChunks);
@@ -487,7 +488,7 @@ namespace Content.Server.Atmos.EntitySystems
                     }
                 }
 
-                // Pirate: the retained sets now belong to previouslySent.
+                // Ownership of each kept HashSet moved into previouslySent; return only the outer dictionary.
                 chunksInRange.Clear();
                 ChunkViewerPool.Return(chunksInRange);
 

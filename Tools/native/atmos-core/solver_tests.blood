@@ -1,0 +1,39 @@
+namespace atmos_core
+
+fn approx_eq(a: f32, b: f32, eps: f32) -> bool {
+    f32_abs(a - b) <= eps
+}
+
+test "abi version is 1" {
+    assert abi_version() == 1u32
+}
+
+test "gt_log2 matches exact threshold" {
+    assert !gt_log2(0u64, 1u64)
+    assert gt_log2(1u64, 1u64)
+    assert !gt_log2(2u64, 4u64)
+    assert gt_log2(3u64, 4u64)
+    assert !gt_log2(2u64, 5u64)
+    assert gt_log2(3u64, 5u64)
+    assert !gt_log2(7u64, 200u64)
+    assert gt_log2(8u64, 200u64)
+}
+
+test "clamp_temp and direction helpers" {
+    assert approx_eq(clamp_temp(0.0f32), TCMB, 0.001f32)
+    assert approx_eq(clamp_temp(300.0f32), 300.0f32, 0.001f32)
+    assert approx_eq(clamp_temp(1e20f32), TMAX, 1.0f32)
+    assert opposite_dir_idx(0u64) == 1u64
+    assert opposite_dir_idx(1u64) == 0u64
+    assert opposite_dir_idx(2u64) == 3u64
+    assert opposite_dir_idx(3u64) == 2u64
+}
+
+test "entry points reject null args pointer" {
+    let r1 = provide { std.Unsafe } { delta_pressure_impl(0u64) }
+    let r2 = provide { std.Unsafe } { linda_step_impl(0u64) }
+    let r3 = provide { std.Unsafe } { equalize_zone_impl(0u64) }
+    assert r1 == -1i32
+    assert r2 == -1i32
+    assert r3 == -1i32
+}

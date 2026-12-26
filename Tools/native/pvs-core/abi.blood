@@ -1,0 +1,17 @@
+namespace pvs_core
+
+/// <summary>
+/// Version of the C ABI contract. Bump whenever the layout of any exported structure or function changes.
+/// </summary>
+pub const ABI_VERSION: u32 = 3
+
+/// Returns the version of the C ABI implemented by this library.
+@export("pvs_core_abi_version")
+pub fn abi_version() -> u32 {
+    ABI_VERSION
+}
+
+test "abi version is non-zero" {
+    assert abi_version() == ABI_VERSION
+    assert ABI_VERSION > 0
+}

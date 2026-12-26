@@ -72,7 +72,17 @@ namespace Content.Server.Atmos.Piping.Binary.EntitySystems
                 return;
 
             // We multiply the transfer rate in L/s by the seconds passed since the last process to get the liters.
-            var removed = inlet.Air.RemoveVolume(pump.TransferRate * _atmosphereSystem.PumpSpeedup() * args.dt);
+            var transferVolume = pump.TransferRate * _atmosphereSystem.PumpSpeedup() * args.dt;
+            if (_atmosphereSystem.FastAtmos && !pump.Overclocked)
+            {
+                var ratio = inlet.Air.Volume > 0f ? transferVolume / inlet.Air.Volume : 0f;
+                var moved = _atmosphereSystem.TransferRatio(inlet.Air, outlet.Air, ratio);
+                pump.LastMolesTransferred = moved;
+                _ambientSoundSystem.SetAmbience(uid, moved > 0f);
+                return;
+            }
+
+            var removed = inlet.Air.RemoveVolume(transferVolume);
 
             // Some of the gas from the mixture leaks when overclocked.
             if (pump.Overclocked)

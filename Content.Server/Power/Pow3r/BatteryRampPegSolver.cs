@@ -269,7 +269,7 @@ namespace Content.Server.Power.Pow3r
                     continue;
 
                 battery.SupplyingMarked = true;
-                battery.CurrentSupply = battery.AvailableSupply * relativeBatteryOutput;
+                battery.SetSolvedSupply(battery.AvailableSupply * relativeBatteryOutput);
                 // Note that because available supply is always greater than or equal to the current ramp target, if you
                 // have multiple batteries running at less than 100% output, then batteries with greater ramp tolerances
                 // will contribute a larger relative fraction of output power. This is because while they will both ramp
@@ -305,7 +305,7 @@ namespace Content.Server.Power.Pow3r
 
                 if (!battery.SupplyingMarked)
                 {
-                    battery.CurrentSupply = 0;
+                    battery.SetSolvedSupply(0);
                     battery.SupplyRampTarget = 0;
                     battery.LoadingNetworkDemand = 0;
                 }
@@ -323,7 +323,7 @@ namespace Content.Server.Power.Pow3r
             }
         }
 
-        private List<List<Network>> GroupByNetworkDepth(PowerState state)
+        internal List<List<Network>> GroupByNetworkDepth(PowerState state)
         {
             List<List<Network>> groupedNetworks = new();
             foreach (var network in state.Networks.Values)

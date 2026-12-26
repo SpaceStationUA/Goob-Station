@@ -207,6 +207,12 @@ public sealed partial class TileAtmosphere : IGasMixtureHolder
     /// </summary>
     public AtmosphereSystem.AirtightData AirtightData;
 
+    /// <summary>Scratch slot index used by Atmos native/SoA batch packing.</summary>
+    internal int NativeSlot;
+
+    /// <summary>Scratch stamp used to deduplicate tiles during Atmos native/SoA packing.</summary>
+    internal int NativeStamp;
+
     /// <summary>
     /// Creates a new TileAtmosphere.
     /// </summary>
