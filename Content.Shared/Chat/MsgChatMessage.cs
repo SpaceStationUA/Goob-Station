@@ -27,6 +27,8 @@ namespace Content.Shared.Chat
         public string WrappedMessage;
 
         public NetEntity SenderEntity;
+        // Pirate: anonymous speech still needs SenderEntity for speech bubbles.
+        public bool CanFollowSender;
 
         /// <summary>
         ///     Identifier sent when <see cref="SenderEntity"/> is <see cref="NetEntity.Invalid"/>

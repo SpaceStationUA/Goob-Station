@@ -753,6 +753,8 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         // Goobstation End
 
+        // Pirate: only a clear whisper identifies its speaker.
+        var namedSpeaker = HasComp<ActorComponent>(source) && name == FormattedMessage.EscapeText(Name(source));
         foreach (var (session, data) in GetRecipients(source, WhisperMuffledRange))
         {
             if (session.AttachedEntity is not { Valid: true } listener)
@@ -780,6 +782,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             // Wrapped message is the result wrapped in an "x says y" string
             // Floof: handle languages that require LOS
             string result, wrappedMessage;
+            var canFollow = false; // Pirate
             // Pirate: preserve Starlight lagomorph hearing without changing language or line-of-sight rules.
             var clearRange = ListenerRange(listener, WhisperClearRange);
             var muffledRange = ListenerRange(listener, WhisperMuffledRange);
@@ -788,6 +791,7 @@ public sealed partial class ChatSystem : SharedChatSystem
                 || data.Observer)
             {
                 // Scenario 1: the listener can clearly understand the message
+                canFollow = namedSpeaker; // Pirate
                 result = perceivedMessage;
                 wrappedMessage = WrapWhisperMessage(source, "chat-manager-entity-whisper-wrap-message", name, result, language, colorOverride);
             }
@@ -807,7 +811,8 @@ public sealed partial class ChatSystem : SharedChatSystem
                 wrappedMessage = WrapWhisperMessage(source, "chat-manager-entity-whisper-unknown-wrap-message", string.Empty, result, language, colorOverride);
             }
 
-            _chatManager.ChatMessageToOne(ChatChannel.Whisper, result, wrappedMessage, source, false, session.Channel);
+            _chatManager.ChatMessageToOne(ChatChannel.Whisper, result, wrappedMessage, source, false, session.Channel,
+                canFollowSender: canFollow); // Pirate
         }
 
         var replayWrap = WrapWhisperMessage(source, "chat-manager-entity-whisper-wrap-message", name, message, language, colorOverride);
@@ -1134,6 +1139,8 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         var language = languageOverride ?? _language.GetLanguage(source); // Einstein Engines - Language
 
+        // Pirate: use the source id, but don't expose a disguised speaker.
+        var canFollow = HasComp<ActorComponent>(source) && name == FormattedMessage.EscapeText(Name(source));
         foreach (var (session, data) in GetRecipients(source, VoiceRange))
         {
             var entRange = MessageRangeCheck(session, data, range);
@@ -1159,9 +1166,9 @@ public sealed partial class ChatSystem : SharedChatSystem
 
             // If the channel does not support languages, or the entity can understand the message, send the original message, otherwise send the obfuscated version
             if (channel == ChatChannel.LOOC || channel == ChatChannel.Emotes || _language.CanUnderstand(listener, language.ID))
-                _chatManager.ChatMessageToOne(channel, message, wrappedMessage, source, entHideChat, session.Channel, author: author);
+                _chatManager.ChatMessageToOne(channel, message, wrappedMessage, source, entHideChat, session.Channel, author: author, canFollowSender: canFollow); // Pirate
             else
-                _chatManager.ChatMessageToOne(channel, obfuscated, obfuscatedWrappedMessage, source, entHideChat, session.Channel, author: author);
+                _chatManager.ChatMessageToOne(channel, obfuscated, obfuscatedWrappedMessage, source, entHideChat, session.Channel, author: author, canFollowSender: canFollow); // Pirate
             // Einstein Engines - Language end
         }
 

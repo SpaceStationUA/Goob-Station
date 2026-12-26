@@ -377,6 +377,11 @@ namespace Content.Server.Ghost
             }
 
             var target = GetEntity(msg.Target);
+            if (msg.FollowOnly) // Pirate: stale chat lines are expected.
+            {
+                FollowChatSender(attached, target);
+                return;
+            }
 
             if (!Exists(target))
             {

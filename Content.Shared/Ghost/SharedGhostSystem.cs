@@ -268,9 +268,13 @@ namespace Content.Shared.Ghost
     {
         public NetEntity Target { get; }
 
-        public GhostWarpToTargetRequestEvent(NetEntity target)
+        // Pirate: chat clicks should never teleport to a device's coordinates.
+        public bool FollowOnly { get; }
+
+        public GhostWarpToTargetRequestEvent(NetEntity target, bool followOnly = false)
         {
             Target = target;
+            FollowOnly = followOnly;
         }
     }
 

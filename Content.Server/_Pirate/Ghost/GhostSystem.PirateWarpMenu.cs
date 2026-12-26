@@ -246,6 +246,23 @@ public sealed partial class GhostSystem
         return TryComp<OrganComponent>(uid, out var organ) && organ.Body is { Valid: true };
     }
 
+    private void FollowChatSender(EntityUid observer, EntityUid sender)
+    {
+        // The original speaker may have disconnected or been replaced, and radios also relay devices.
+        if (observer == sender || !TryComp<ActorComponent>(sender, out var actor) ||
+            actor.PlayerSession.AttachedEntity != sender || TerminatingOrDeleted(sender) || IsPaused(sender) ||
+            (IsStealthedAdmin(sender) && !_adminManager.HasAdminFlag(observer, AdminFlags.Stealth)) ||
+            !_followerSystem.CanGhostFollow(observer, sender))
+            return;
+
+        var target = ResolvePlayerWarpTarget(sender);
+        if (target == observer || TerminatingOrDeleted(target) || IsPaused(target) ||
+            !_followerSystem.CanGhostFollow(observer, target))
+            return;
+
+        _followerSystem.StartFollowingEntity(observer, target);
+    }
+
     private EntityUid ResolvePlayerWarpTarget(EntityUid attached)
     {
         if (!TryComp<StationAiHeldComponent>(attached, out _))

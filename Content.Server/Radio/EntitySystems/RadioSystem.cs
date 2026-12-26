@@ -216,6 +216,9 @@ public sealed partial class RadioSystem : EntitySystem
         // Added GetNetEntity(messageSource), to source
         var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, frequency, jobIcon, jobName); // Pirate - frequency
         var notUdsMsg = new ChatMessage(ChatChannel.Radio, obfuscated, obfuscatedWrapped, GetNetEntity(messageSource), null);
+        // Pirate: a voice mask hides the speaker, language obfuscation does not.
+        msg.CanFollowSender = notUdsMsg.CanFollowSender =
+            HasComp<ActorComponent>(messageSource) && evt.VoiceName == Name(messageSource);
         var ev = new RadioReceiveEvent(messageSource, channel, msg, notUdsMsg, language, radioSource);
         // Einstein Engines - Language end
 
@@ -308,7 +311,10 @@ public sealed partial class RadioSystem : EntitySystem
                 {
                     var link = $"[airadiolink target=\"{GetNetEntity(messageSource)}\" channel=\"{FormattedMessage.EscapeStringParameter(channel.ID)}\"]{name}[/airadiolink]";
                     var wrapped = WrapRadioMessage(messageSource, channel, link, original.Message, language, frequency, jobIcon, jobName);
-                    return new ChatMessage(original.Channel, original.Message, wrapped, original.SenderEntity, original.SenderKey);
+                    return new ChatMessage(original.Channel, original.Message, wrapped, original.SenderEntity, original.SenderKey)
+                    {
+                        CanFollowSender = original.CanFollowSender, // Pirate
+                    };
                 }
             }
             else
