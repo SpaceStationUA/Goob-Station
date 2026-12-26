@@ -117,6 +117,29 @@ public sealed class PokerTest
     }
 
     [Test]
+    public void LeavingRaiserCannotForceACallAgainstAnAllIn()
+    {
+        var game = Deal(100, 1000, 1000);
+        var allIn = game.Players[0];
+        var raiser = game.Players[1];
+        var remaining = game.Players[2];
+        Assert.That(game.Act(allIn, PokerAction.Call), Is.True);
+        Assert.That(game.Act(raiser, PokerAction.Call), Is.True);
+        Assert.That(game.Act(remaining, PokerAction.Check), Is.True);
+        Assert.That(game.Act(raiser, PokerAction.Raise, 500), Is.True);
+        Assert.That(game.Current, Is.SameAs(remaining));
+
+        game.Leave(raiser);
+
+        Assert.That(game.Phase, Is.EqualTo(PokerRoundPhase.Showdown));
+        Assert.That(game.Current, Is.Null);
+        Assert.That(remaining.Hand, Is.Not.Null);
+        Assert.That(raiser.Stack, Is.EqualTo(900)); // Only the unmatched 500 is refunded.
+        Assert.That(allIn.Payout + remaining.Payout, Is.EqualTo(300));
+        Assert.That(game.Players.Sum(p => p.Stack), Is.EqualTo(2100));
+    }
+
+    [Test]
     public void ShortBlindsAndLeavingOutOfTurnPreserveBank()
     {
         var game = Deal(100, 30);

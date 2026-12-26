@@ -9,6 +9,7 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Stacks;
+using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -45,6 +46,8 @@ public sealed class PokerTableSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PokerTableComponent, EntityTerminatingEvent>(OnTerminating);
+        // Detachment normally preserves open UIs. Cash out disconnected seats through OnClosed.
+        SubscribeLocalEvent<PlayerDetachedEvent>(ev => _ui.CloseUserUis<PokerUiKey>(ev.Entity));
         Subs.BuiEvents<PokerTableComponent>(Key, subs =>
         {
             subs.Event<BoundUIClosedEvent>(OnClosed);

@@ -150,7 +150,7 @@ public sealed class PokerGame
         if (active == 1)
         {
             // No further betting against all-in opponents. Only match their actual stakes.
-            CurrentBet = Players.Max(p => p.CurrentBet);
+            CurrentBet = Players.Where(p => p.Status != PokerPlayerStatus.Folded).Max(p => p.CurrentBet);
         }
 
         for (var i = 0; i < Players.Count; i++)
