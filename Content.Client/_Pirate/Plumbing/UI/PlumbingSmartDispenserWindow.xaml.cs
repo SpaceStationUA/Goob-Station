@@ -28,7 +28,7 @@ public sealed partial class PlumbingSmartDispenserWindow : DefaultWindow
     private ContainerInfo? _outputContainer;
     private NetEntity? _outputContainerEntity;
 
-    public event Action<string>? OnDispenseReagentPressed;
+    public event Action<ReagentId>? OnDispenseReagentPressed;
 
     public PlumbingSmartDispenserWindow()
     {
@@ -112,7 +112,6 @@ public sealed partial class PlumbingSmartDispenserWindow : DefaultWindow
         var localizedName = GetLocalizedReagentName(entry);
         var chart = new ClickableBeakerBarChart
         {
-            ReagentId = entry.ReagentId,
             Capacity = maxPerReagent,
             HorizontalExpand = true,
             MinHeight = ReagentRowHeight,
@@ -141,7 +140,7 @@ public sealed partial class PlumbingSmartDispenserWindow : DefaultWindow
             ("max", maxPerReagent));
 
     private string GetLocalizedReagentName(PlumbingSmartDispenserReagentEntry entry)
-        => _prototypeManager.TryIndex<ReagentPrototype>(entry.ReagentId, out var reagent)
+        => _prototypeManager.TryIndex(entry.ReagentId.Prototype, out var reagent)
             ? reagent.LocalizedName
             : entry.LocalizedName;
 
