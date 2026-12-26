@@ -10,6 +10,8 @@ using Content.Shared._Pirate.Lockpicking;
 using Content.Shared.Access.Components;
 using Content.Shared.ActionBlocker;
 using Content.Shared.DoAfter;
+using Content.Shared.Doors.Components;
+using Content.Shared.Doors.Systems;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Lock;
@@ -63,7 +65,7 @@ public sealed class LockpickTest : InteractionTest
         Assert.That(IsTargetLocked(), Is.False);
         Assert.That(SEntMan.EntityExists(pick));
         Assert.That(SEntMan.HasComponent<ActiveLockpickComponent>(pick), Is.False);
-        Assert.That(SEntMan.GetComponent<LockpickableComponent>(STarget!.Value).HasTraces, Is.False);
+        Assert.That(HasComp<LockpickTracesComponent>(), Is.False);
     }
 
     [Test]
@@ -102,7 +104,7 @@ public sealed class LockpickTest : InteractionTest
 
     [TestCase(true)]
     [TestCase(false)]
-    public async Task ElectronicLockpickIsUsedUpAndLeavesTraces(bool success)
+    public async Task ElectronicLockpickOnlyBreaksOnFailureAndLeavesTraces(bool success)
     {
         await SpawnTarget("LockerHeadOfPersonnel");
         var pick = ToServer(await PlaceInHands(Electronic));
@@ -130,7 +132,7 @@ public sealed class LockpickTest : InteractionTest
         await RunTicks(5);
 
         Assert.That(IsTargetLocked(), Is.EqualTo(!success));
-        Assert.That(SEntMan.Deleted(pick));
+        Assert.That(SEntMan.EntityExists(pick), Is.EqualTo(success));
         await Server.WaitAssertion(() =>
         {
             var text = SEntMan.System<ExamineSystemShared>().GetExamineText(STarget!.Value, SPlayer).ToString();
@@ -172,7 +174,7 @@ public sealed class LockpickTest : InteractionTest
         await RunTicks(5);
 
         Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
-        Assert.That(SEntMan.GetComponent<LockpickableComponent>(STarget!.Value).HasTraces, Is.False);
+        Assert.That(HasComp<LockpickTracesComponent>(), Is.False);
 
         Assert.That(IsTargetLocked());
         Assert.That(SEntMan.EntityExists(pick));
@@ -210,7 +212,7 @@ public sealed class LockpickTest : InteractionTest
 
         Assert.That(SEntMan.GetComponent<LockComponent>(first).Locked);
         Assert.That(IsTargetLocked(), Is.False);
-        Assert.That(SEntMan.Deleted(pick));
+        Assert.That(SEntMan.EntityExists(pick));
     }
 
     [Test]
@@ -307,6 +309,112 @@ public sealed class LockpickTest : InteractionTest
 
         Assert.That(IsTargetLocked(), Is.False);
         Assert.That(radio.Heard, Is.Empty);
+    }
+
+    [TestCase(Basic, "AirlockMaintLocked", 3, 20)]
+    [TestCase(Basic, "AirlockEngineeringGlassLocked", 3, 20)]
+    [TestCase(Basic, "WindoorBarLocked", 3, 20)]
+    [TestCase(Electronic, "AirlockEngineeringLocked", 3, 20)]
+    [TestCase(Electronic, "AirlockSecurityLocked", 5, 40)]
+    [TestCase(Electronic, "AirlockChiefEngineerLocked", 5, 40)]
+    [TestCase(Electronic, "AirlockCaptainLocked", 6, 60)]
+    public async Task PickOpensDoorWithoutChangingAccess(string tool, string prototype, int rounds, int seconds)
+    {
+        await SpawnPoweredDoor(prototype);
+        var pick = ToServer(await PlaceInHands(tool));
+        await Interact(awaitDoAfters: false);
+
+        Assert.That(ActiveDoAfters.Single().Args.Delay, Is.EqualTo(TimeSpan.FromSeconds(seconds)));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Game.Rounds, Is.EqualTo(rounds));
+            for (var i = 0; i < rounds; i++)
+            {
+                Assert.That(Comp<DoorComponent>().State, Is.EqualTo(DoorState.Closed));
+                Assert.That(Game.Sequence, Has.Length.EqualTo(Math.Min(6 + i, 8)));
+                EnterRow();
+            }
+        });
+        await RunTicks(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var doors = SEntMan.System<SharedDoorSystem>();
+            Assert.That(Comp<DoorComponent>().State, Is.AnyOf(DoorState.Opening, DoorState.Open));
+            Assert.That(doors.HasAccess(STarget!.Value, SPlayer), Is.False);
+            Assert.That(Comp<AirlockComponent>().EmergencyAccess, Is.False);
+            Assert.That(HasComp<LockpickTracesComponent>(), Is.EqualTo(tool == Electronic));
+            Assert.That(SEntMan.EntityExists(pick));
+        });
+    }
+
+    [TestCase(Basic, "AirlockSecurityLocked")]
+    [TestCase(Basic, "AirlockCommandLocked")]
+    [TestCase(Basic, "AirlockHeadOfPersonnelLocked")]
+    [TestCase(Basic, "AirlockCaptainLocked")]
+    [TestCase(Electronic, "AirlockArmoryLocked")]
+    [TestCase(Electronic, "WindoorSecureArmoryLocked")]
+    [TestCase(Electronic, "AirlockCentralCommandLocked")]
+    [TestCase(Electronic, "AirlockSyndicateLocked")]
+    [TestCase(Electronic, "Airlock")]
+    public async Task UnsuitableDoorDoesNotStartGame(string tool, string prototype)
+    {
+        await SpawnPoweredDoor(prototype);
+        var pick = ToServer(await PlaceInHands(tool));
+        await Interact(awaitDoAfters: false);
+
+        Assert.That(ActiveDoAfters, Is.Empty);
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
+        Assert.That(SEntMan.EntityExists(pick));
+        Assert.That(Comp<DoorComponent>().State, Is.EqualTo(DoorState.Closed));
+    }
+
+    [Test]
+    public async Task BoltingDuringPickingStopsGameWithoutBreakingPick()
+    {
+        await SpawnPoweredDoor("AirlockSecurityLocked");
+        var pick = ToServer(await PlaceInHands(Electronic));
+        await Interact(awaitDoAfters: false);
+        await Server.WaitAssertion(() =>
+        {
+            EnterRow();
+            SEntMan.System<SharedDoorSystem>().SetBoltsDown((STarget!.Value, Comp<DoorBoltComponent>()), true);
+        });
+        await RunTicks(5);
+
+        Assert.That(ActiveDoAfters, Is.Empty);
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
+        Assert.That(SEntMan.EntityExists(pick));
+        Assert.That(HasComp<LockpickTracesComponent>(), Is.False);
+        Assert.That(Comp<DoorComponent>().State, Is.EqualTo(DoorState.Closed));
+    }
+
+    [Test]
+    public async Task ThirdMistakeLeavesDoorClosed()
+    {
+        await SpawnPoweredDoor("AirlockSecurityLocked");
+        var pick = ToServer(await PlaceInHands(Electronic));
+        await Interact(awaitDoAfters: false);
+        await Server.WaitAssertion(() =>
+        {
+            Fumble();
+            EnterRow();
+            Fumble();
+            Fumble();
+        });
+        await RunTicks(5);
+
+        Assert.That(Comp<DoorComponent>().State, Is.EqualTo(DoorState.Closed));
+        Assert.That(SEntMan.Deleted(pick));
+        Assert.That(HasComp<LockpickTracesComponent>());
+    }
+
+    private async Task SpawnPoweredDoor(string prototype)
+    {
+        await SpawnTarget(prototype);
+        await SpawnEntity("APCBasic", SEntMan.GetCoordinates(TargetCoords));
+        await RunTicks(5);
+        Assert.That(Comp<AirlockComponent>().Powered, Is.True);
     }
 
     [Test]

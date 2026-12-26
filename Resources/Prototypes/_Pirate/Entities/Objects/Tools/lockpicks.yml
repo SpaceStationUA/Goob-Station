@@ -2,7 +2,7 @@
   parent: [ BaseItem, BaseMinorContraband ]
   id: LockpickBasic
   name: lockpick
-  description: A sharpened and bent piece of a metal rod. Opens simple locks, but breaks easily.
+  description: A sharpened and bent piece of a metal rod. Opens simple storage locks and ordinary department doors. Three mistakes or running out of time will break it.
   components:
   - type: Sprite
     sprite: _Pirate/Objects/Tools/lockpick.rsi
@@ -31,7 +31,7 @@
   parent: [ BaseItem, BaseMajorContraband ]
   id: LockpickElectronic
   name: electronic lockpick
-  description: A multitool, a power cell and a lockpick wired together. Copes even with the lockers of the command staff, but burns out after one attempt.
+  description: A multitool, a power cell and a lockpick wired together. Opens Security and command doors and lockers. Leaves traces and burns out if you make three mistakes or run out of time.
   components:
   - type: Sprite
     sprite: _Goobstation/Objects/Tools/doorjack.rsi
@@ -45,7 +45,6 @@
   - type: Lockpick
     tier: Electronic
     timeLimit: 40
-    singleUse: true
     leavesTraces: true
     effectInterval: 15
     effect: EffectSparks

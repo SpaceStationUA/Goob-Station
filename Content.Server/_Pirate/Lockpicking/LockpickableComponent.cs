@@ -3,7 +3,7 @@
 namespace Content.Server._Pirate.Lockpicking;
 
 /// <summary>
-/// A lock that can be picked. Locks without this component cannot be.
+/// Opt-in for storage locks. Airlocks use the permissions of their door electronics.
 /// </summary>
 [RegisterComponent]
 public sealed partial class LockpickableComponent : Component
@@ -22,7 +22,10 @@ public sealed partial class LockpickableComponent : Component
 
     [DataField]
     public int? Rounds;
-
-    [ViewVariables]
-    public bool HasTraces;
 }
+
+/// <summary>
+/// Visible during close examination of a picked door or storage lock.
+/// </summary>
+[RegisterComponent]
+public sealed partial class LockpickTracesComponent : Component;
