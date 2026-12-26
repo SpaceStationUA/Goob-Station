@@ -10,6 +10,7 @@ using Content.Shared.Preferences;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Configuration;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Utility;
@@ -20,8 +21,10 @@ namespace Content.Client._Pirate.CustomMarkings.UI;
 /// A player's library of custom markings, opened from the character creator: draw or import new ones, change or
 /// remove old ones, and pick which the character being edited wears.
 /// </summary>
-public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
+public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow, IWindowWithClosePrompt
 {
+    public BaseWindow? ClosePrompt => _editor?.ClosePrompt;
+
     private const int ThumbnailScale = 2;
 
     [Dependency] private IConfigurationManager _cfg = default!;

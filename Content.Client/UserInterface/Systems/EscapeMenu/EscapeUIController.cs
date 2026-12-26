@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Client._Pirate.CustomMarkings.UI; // Pirate
 using Content.Client.Gameplay;
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.Guidebook;
@@ -292,7 +293,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
                 _characterSetup.ReloadCharacterPickers();
         };
 
-        _characterWindow = new CharacterSetupWindow(CanCloseCharacterSetup) // Pirate
+        _characterWindow = new CharacterSetupWindow(this) // Pirate
         {
             Title = Loc.GetString("ui-escape-character"),
             Resizable = true,
@@ -317,11 +318,13 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
     }
 
     // Pirate: the title bar and Esc must also respect an open drawing.
-    private sealed class CharacterSetupWindow(Func<bool> canClose) : DefaultWindow
+    private sealed class CharacterSetupWindow(EscapeUIController owner) : DefaultWindow, IWindowWithClosePrompt
     {
+        public BaseWindow? ClosePrompt => owner._profileEditor?.CustomMarkingPrompt ?? owner._characterSavePanel;
+
         public override void Close()
         {
-            if (IsOpen && canClose())
+            if (IsOpen && owner.CanCloseCharacterSetup())
                 base.Close();
         }
     }
@@ -334,9 +337,6 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         if (_profileEditor.Profile == null || !_profileEditor.IsDirty)
             return true;
 
-        // Pirate: keep this window in the Esc order when closing opens a prompt.
-        if (_characterWindow is { IsOpen: true } window)
-            UIManager.GetUIController<CloseRecentWindowUIController>().SetMostRecentlyInteractedWindow(window);
         OpenCharacterSavePanel();
         return false;
     }
@@ -373,7 +373,6 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         if (_characterSavePanel is { IsOpen: true }) // Pirate
         {
             _characterSavePanel.MoveToFront();
-            UIManager.GetUIController<CloseRecentWindowUIController>().SetMostRecentlyInteractedWindow(_characterSavePanel); // Pirate
             return;
         }
 

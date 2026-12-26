@@ -21,6 +21,7 @@ using Robust.Client.Player;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Input;
@@ -121,14 +122,16 @@ public sealed class CustomMarkingWindowsTest
                     prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
                 }
 
-                // Clicking the editor behind a prompt must not trap all subsequent Esc presses.
-                recent.SetMostRecentlyInteractedWindow(editor);
-                recent.CloseMostRecentWindow();
-                Assert.That(prompt.IsOpen, Is.True);
-                recent.CloseMostRecentWindow();
-                Assert.That(prompt.IsOpen, Is.False);
-                recent.CloseMostRecentWindow();
-                prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
+                // The UI gives the window under the cursor focus before every key press.
+                foreach (var parent in new BaseWindow[] { editor, library })
+                {
+                    recent.SetMostRecentlyInteractedWindow(parent);
+                    recent.CloseMostRecentWindow();
+                    Assert.That(prompt.IsOpen, Is.False);
+                    recent.SetMostRecentlyInteractedWindow(parent);
+                    recent.CloseMostRecentWindow();
+                    prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
+                }
 
                 var beforeReset = creator.Profile;
                 creator.ResetToDefault();

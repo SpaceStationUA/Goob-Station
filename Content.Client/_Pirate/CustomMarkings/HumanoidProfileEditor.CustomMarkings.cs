@@ -2,6 +2,7 @@
 
 using Content.Client._Pirate.CustomMarkings.UI;
 using Content.Shared._Pirate.CustomMarkings;
+using Robust.Client.UserInterface.CustomControls;
 
 namespace Content.Client.Lobby.UI;
 
@@ -12,6 +13,7 @@ namespace Content.Client.Lobby.UI;
 public sealed partial class HumanoidProfileEditor
 {
     private CustomMarkingLibraryWindow? _customMarkingWindow;
+    internal BaseWindow? CustomMarkingPrompt => _customMarkingWindow?.ClosePrompt;
     private int? _customMarkingSlot;
     private CustomMarkingQuickList? _customMarkingList;
 

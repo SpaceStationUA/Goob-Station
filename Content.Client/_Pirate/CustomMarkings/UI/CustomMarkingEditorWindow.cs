@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Content.Client.Lobby;
-using Content.Client.UserInterface.Systems.Info;
+using Robust.Client.UserInterface.CustomControls;
 using Content.Shared._Pirate.CustomMarkings;
 using Content.Shared.Preferences;
 using Robust.Client.GameObjects;
@@ -21,7 +21,7 @@ namespace Content.Client._Pirate.CustomMarkings.UI;
 /// The pixel editor for one custom marking: four facings drawn over the character's body, one frame at a time for
 /// an animated marking, then saved to the player's library under a name and a placement.
 /// </summary>
-public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
+public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow, IWindowWithClosePrompt
 {
     private enum Tool
     {
@@ -81,6 +81,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     private readonly CustomMarkingColorPicker _colour;
     private readonly Slider _opacity;
     private CustomMarkingCloseWindow? _closePrompt;
+    public BaseWindow? ClosePrompt => _closePrompt;
     private readonly LineEdit _name;
     private readonly OptionButton _placement;
     private readonly RichTextLabel _placementHint;
@@ -1166,16 +1167,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     internal void FocusEditor()
     {
         MoveToFront();
-        FocusClosePrompt();
-    }
-
-    private void FocusClosePrompt()
-    {
-        if (_closePrompt is not { IsOpen: true } prompt)
-            return;
-
-        prompt.MoveToFront();
-        UserInterfaceManager.GetUIController<CloseRecentWindowUIController>().SetMostRecentlyInteractedWindow(prompt);
+        _closePrompt?.MoveToFront();
     }
 
     internal void DiscardAndClose()
@@ -1196,11 +1188,9 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
             return;
         }
 
-        // Esc removes its target from the recent list. Keep this editor directly behind its prompt.
-        UserInterfaceManager.GetUIController<CloseRecentWindowUIController>().SetMostRecentlyInteractedWindow(this);
         if (_closePrompt is { IsOpen: true })
         {
-            FocusClosePrompt();
+            _closePrompt.MoveToFront();
             return;
         }
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Client._Pirate.CustomMarkings.UI; // Pirate
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controllers;
@@ -41,6 +42,20 @@ public sealed class CloseRecentWindowUIController : UIController
         for (int i=recentlyInteractedWindows.Count-1; i>=0; i--)
         {
             var window = recentlyInteractedWindows[i];
+            // Pirate: keyboard input can refocus the editor under the mouse before every Esc.
+            // Close its prompt first and keep an editor which has vetoed the close in the list.
+            if (window.IsOpen && window is IWindowWithClosePrompt editor)
+            {
+                if (editor.ClosePrompt is { IsOpen: true } prompt)
+                    prompt.Close();
+                else
+                    window.Close();
+
+                if (!window.IsOpen)
+                    recentlyInteractedWindows.Remove(window);
+                return;
+            }
+
             recentlyInteractedWindows.RemoveAt(i); // Should always be removed as either the reference is stale or we're closing it
             if (window.IsOpen)
             {
