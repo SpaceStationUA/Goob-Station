@@ -46,13 +46,10 @@ public sealed class CloseRecentWindowUIController : UIController
             // Close its prompt first and keep an editor which has vetoed the close in the list.
             if (window.IsOpen && window is IWindowWithClosePrompt editor)
             {
-                if (editor.ClosePrompt is { IsOpen: true } prompt)
-                    prompt.Close();
-                else
-                    window.Close();
-
-                if (!window.IsOpen)
-                    recentlyInteractedWindows.Remove(window);
+                var target = editor.ClosePrompt is { IsOpen: true } prompt ? prompt : window;
+                target.Close();
+                if (!target.IsOpen)
+                    recentlyInteractedWindows.Remove(target);
                 return;
             }
 

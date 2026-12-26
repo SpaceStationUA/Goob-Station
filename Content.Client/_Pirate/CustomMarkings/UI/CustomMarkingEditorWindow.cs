@@ -2,13 +2,14 @@
 
 using System.Numerics;
 using Content.Client.Lobby;
-using Robust.Client.UserInterface.CustomControls;
+using Content.Client.UserInterface.Systems.Info;
 using Content.Shared._Pirate.CustomMarkings;
 using Content.Shared.Preferences;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -1167,7 +1168,13 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow, IWi
     internal void FocusEditor()
     {
         MoveToFront();
-        _closePrompt?.MoveToFront();
+        var recent = UserInterfaceManager.GetUIController<CloseRecentWindowUIController>();
+        recent.SetMostRecentlyInteractedWindow(this);
+        if (_closePrompt is { IsOpen: true } prompt)
+        {
+            prompt.MoveToFront();
+            recent.SetMostRecentlyInteractedWindow(prompt);
+        }
     }
 
     internal void DiscardAndClose()
