@@ -9,6 +9,7 @@ using Content.Server.Salvage.Magnet;
 using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Physics;
+using Content.Shared.Shuttles.Systems;
 using Content.Shared.Station.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;

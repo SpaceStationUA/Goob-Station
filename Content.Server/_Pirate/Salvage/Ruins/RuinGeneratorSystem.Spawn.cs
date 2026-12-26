@@ -171,7 +171,7 @@ public sealed partial class RuinGeneratorSystem
             if (ruinResult.Config is { SpawnMobs: false } && IsMobSpawnerPrototype(entityProto))
                 continue;
 
-            if (!_anchorable.TileFree((gridUid, grid), pos, (int)CollisionGroup.MachineLayer, (int)CollisionGroup.MachineLayer))
+            if (!_anchorable.TileFree(grid, pos, (int)CollisionGroup.MachineLayer, (int)CollisionGroup.MachineLayer))
                 continue;
 
             var entity = SpawnAttachedTo(entityProto, new EntityCoordinates(gridUid, pos + grid.TileSizeHalfVector));
