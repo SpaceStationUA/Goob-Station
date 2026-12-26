@@ -155,10 +155,10 @@ public sealed partial class ThermalVisionOverlay : Overlay
         {
             // Layer shaders break handle shader so we have to do this. It has a side effect of clothing not rendering
             // on some species or on female characters but its fine cause shader itself makes things hard to see
-            var allLayers = sprite.AllLayers.ToList();
-            for (var i = 0; i < allLayers.Count; i++)
+            var layers = sprite.LayerData;
+            for (var i = 0; i < layers.Count; i++)
             {
-                if (allLayers[i] is not SpriteComponent.Layer { Visible: true } layer)
+                if (layers[i] is not SpriteComponent.Layer { Visible: true } layer)
                     continue;
 
                 if (layer.ShaderPrototype?.Id is "DisplacedDraw" or "DisplacedStencilDraw")

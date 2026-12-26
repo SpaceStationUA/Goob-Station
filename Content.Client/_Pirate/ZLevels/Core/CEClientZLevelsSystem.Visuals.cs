@@ -32,16 +32,28 @@ public sealed partial class CEClientZLevelsSystem
     private EntityQuery<SpriteComponent> _spriteQuery;
     private EntityQuery<BeingCarriedComponent> _carriedQuery;
     private EntityQuery<BuckleComponent> _buckleQuery;
+    private EntityQuery<CEZItemPhysicsComponent> _zItemQuery;
+    private EntityQuery<StaminaComponent> _staminaQuery;
 
     // Continue driving bodies with pending visual offsets after deactivation.
     private readonly HashSet<EntityUid> _inactiveVisuals = new();
     private readonly List<EntityUid> _inactiveVisualScratch = new();
+
+    private readonly HashSet<EntityUid> _buckledZEntities = new();
+    private readonly List<EntityUid> _buckledZScratch = new();
+    private readonly HashSet<EntityUid> _pendingBuckleRefresh = new();
+    private readonly HashSet<EntityUid> _activeZItems = new();
+    private readonly List<EntityUid> _activeZItemScratch = new();
+    private readonly HashSet<EntityUid> _staminaAnimEntities = new();
+    private readonly List<EntityUid> _staminaAnimScratch = new();
 
     private void InitializeVisuals()
     {
         _spriteQuery = GetEntityQuery<SpriteComponent>();
         _carriedQuery = GetEntityQuery<BeingCarriedComponent>();
         _buckleQuery = GetEntityQuery<BuckleComponent>();
+        _zItemQuery = GetEntityQuery<CEZItemPhysicsComponent>();
+        _staminaQuery = GetEntityQuery<StaminaComponent>();
 
         _cfg.OnValueChanged(CCVars.CEZLevelsRenderSmoothing,
             value => _renderSmoothingTau = MathF.Max(0f, value),
@@ -58,11 +70,17 @@ public sealed partial class CEClientZLevelsSystem
         SubscribeLocalEvent<CEZPhysicsComponent, CEZPhysicsActivationChangedEvent>(OnActivationChanged);
         SubscribeLocalEvent<CEZItemPhysicsComponent, ComponentStartup>(OnItemZPhysicsStartup);
         SubscribeLocalEvent<CEZItemPhysicsComponent, ComponentRemove>(OnItemZPhysicsRemove);
+        SubscribeLocalEvent<CEZItemPhysicsComponent, AfterAutoHandleStateEvent>(OnItemZPhysicsHandleState);
+        SubscribeLocalEvent<BuckleComponent, ComponentStartup>(OnBuckleStartup);
+        SubscribeLocalEvent<StrapComponent, StrappedEvent>(OnStrapped);
+        SubscribeLocalEvent<StrapComponent, UnstrappedEvent>(OnUnstrapped);
     }
 
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
+
+        FlushPendingBuckleRefresh();
 
         foreach (var uid in ActiveBodies)
         {
@@ -116,6 +134,7 @@ public sealed partial class CEClientZLevelsSystem
             buckle.BuckledTo is { } strap &&
             ZPhysQuery.HasComp(strap))
         {
+            _buckledZEntities.Add(uid);
             return false;
         }
 
@@ -138,6 +157,9 @@ public sealed partial class CEClientZLevelsSystem
 
     private void DriveCarriedVisuals(float frameTime)
     {
+        if (Count<BeingCarriedComponent>() == 0)
+            return;
+
         var query = EntityQueryEnumerator<BeingCarriedComponent, CEZPhysicsComponent, SpriteComponent>();
         while (query.MoveNext(out var uid, out var carried, out var zPhys, out var sprite))
         {
@@ -168,13 +190,22 @@ public sealed partial class CEClientZLevelsSystem
     /// <summary>Updates mounted riders from their Z-physics strap.</summary>
     private void DriveBuckledVisuals(float frameTime)
     {
-        var query = EntityQueryEnumerator<BuckleComponent, CEZPhysicsComponent, SpriteComponent>();
-        while (query.MoveNext(out var uid, out var buckle, out var riderZ, out var sprite))
+        if (_buckledZEntities.Count == 0)
+            return;
+
+        _buckledZScratch.Clear();
+        _buckledZScratch.AddRange(_buckledZEntities);
+
+        foreach (var uid in _buckledZScratch)
         {
-            if (buckle.BuckledTo is not { } strap ||
+            if (!_buckleQuery.TryComp(uid, out var buckle) ||
+                buckle.BuckledTo is not { } strap ||
                 !ZPhysQuery.TryComp(strap, out var strapZ) ||
-                !TransformQuery.TryComp(strap, out var strapXform))
+                !TransformQuery.TryComp(strap, out var strapXform) ||
+                !ZPhysQuery.TryComp(uid, out var riderZ) ||
+                !_spriteQuery.TryComp(uid, out var sprite))
             {
+                _buckledZEntities.Remove(uid);
                 continue;
             }
 
@@ -198,9 +229,21 @@ public sealed partial class CEClientZLevelsSystem
 
     private void DriveItemVisuals()
     {
-        var query = EntityQueryEnumerator<CEZItemPhysicsComponent, SpriteComponent>();
-        while (query.MoveNext(out var uid, out var zItem, out var sprite))
+        if (_activeZItems.Count == 0)
+            return;
+
+        _activeZItemScratch.Clear();
+        _activeZItemScratch.AddRange(_activeZItems);
+
+        foreach (var uid in _activeZItemScratch)
         {
+            if (!_zItemQuery.TryComp(uid, out var zItem) ||
+                !_spriteQuery.TryComp(uid, out var sprite))
+            {
+                _activeZItems.Remove(uid);
+                continue;
+            }
+
             var height = MathF.Max(zItem.LocalPosition, 0f);
 
             // Do not compete with throw animations until the item has fallen.
@@ -212,6 +255,8 @@ public sealed partial class CEClientZLevelsSystem
                     zItem.VisualsApplied = false;
                 }
 
+                if (!zItem.VisualsApplied)
+                    _activeZItems.Remove(uid);
                 continue;
             }
 
@@ -225,12 +270,33 @@ public sealed partial class CEClientZLevelsSystem
 
     private void TrackStaminaAnimationOffsets()
     {
-        var query = EntityQueryEnumerator<StaminaComponent, SpriteComponent, CEZPhysicsComponent>();
-        while (query.MoveNext(out var uid, out var stamina, out var sprite, out _))
+        if (_staminaAnimEntities.Count == 0)
+            return;
+
+        _staminaAnimScratch.Clear();
+        _staminaAnimScratch.AddRange(_staminaAnimEntities);
+
+        foreach (var uid in _staminaAnimScratch)
         {
-            if (_animation.HasRunningAnimation(uid, StaminaSystem.StaminaAnimationKey))
-                stamina.StartOffset = sprite.Offset;
+            if (!_staminaQuery.TryComp(uid, out var stamina) ||
+                !_spriteQuery.TryComp(uid, out var sprite) ||
+                !ZPhysQuery.HasComp(uid) ||
+                !_animation.HasRunningAnimation(uid, StaminaSystem.StaminaAnimationKey))
+            {
+                _staminaAnimEntities.Remove(uid);
+                continue;
+            }
+
+            stamina.StartOffset = sprite.Offset;
         }
+    }
+
+    internal void SetStaminaAnimationTracking(EntityUid uid, bool active)
+    {
+        if (active)
+            _staminaAnimEntities.Add(uid);
+        else
+            _staminaAnimEntities.Remove(uid);
     }
 
     /// <summary>Smooths render height, snapping on first sample, Z changes, and large corrections.</summary>
@@ -339,6 +405,8 @@ public sealed partial class CEClientZLevelsSystem
 
     private void OnBodyStartup(Entity<CEZPhysicsComponent> ent, ref ComponentStartup args)
     {
+        RefreshBuckledTracking(ent.Owner);
+
         if (_spriteQuery.TryComp(ent, out var sprite))
             EnsureBodyVisualDefaults(ent, sprite);
     }
@@ -346,6 +414,8 @@ public sealed partial class CEClientZLevelsSystem
     private void OnBodyRemove(Entity<CEZPhysicsComponent> ent, ref ComponentRemove args)
     {
         _inactiveVisuals.Remove(ent.Owner);
+        _buckledZEntities.Remove(ent.Owner);
+        _staminaAnimEntities.Remove(ent.Owner);
 
         if (!ent.Comp.VisualsInitialized || !_spriteQuery.TryComp(ent, out var sprite))
             return;
@@ -353,8 +423,67 @@ public sealed partial class CEClientZLevelsSystem
         RestoreBodyVisuals(ent.Comp, (ent.Owner, sprite));
     }
 
+    private void OnBuckleStartup(Entity<BuckleComponent> ent, ref ComponentStartup args)
+    {
+        RefreshBuckledTracking(ent.Owner);
+    }
+
+    private void OnStrapped(Entity<StrapComponent> ent, ref StrappedEvent args)
+    {
+        RefreshBuckledTracking(args.Buckle.Owner);
+    }
+
+    private void OnUnstrapped(Entity<StrapComponent> ent, ref UnstrappedEvent args)
+    {
+        RefreshBuckledTracking(args.Buckle.Owner);
+    }
+
+    // BuckleSystem owns BuckleComponent's component-event subscriptions, so remote buckles are
+    // discovered via activation changes and one-frame revalidation instead of duplicating them.
+    private void FlushPendingBuckleRefresh()
+    {
+        if (_pendingBuckleRefresh.Count == 0)
+            return;
+
+        foreach (var uid in _pendingBuckleRefresh)
+            RefreshBuckledTracking(uid);
+
+        _pendingBuckleRefresh.Clear();
+    }
+
+    private void RefreshBuckledTracking(EntityUid uid)
+    {
+        if (_buckleQuery.TryComp(uid, out var buckle) &&
+            buckle.BuckledTo is { } strap &&
+            ZPhysQuery.HasComp(uid) &&
+            ZPhysQuery.HasComp(strap))
+        {
+            _buckledZEntities.Add(uid);
+        }
+        else
+        {
+            _buckledZEntities.Remove(uid);
+        }
+    }
+
+    private void RefreshItemZTracking(EntityUid uid)
+    {
+        if (_zItemQuery.TryComp(uid, out var zItem) &&
+            (zItem.LocalPosition > 0f || zItem.VisualsApplied))
+        {
+            _activeZItems.Add(uid);
+        }
+        else
+        {
+            _activeZItems.Remove(uid);
+        }
+    }
+
     private void OnActivationChanged(Entity<CEZPhysicsComponent> ent, ref CEZPhysicsActivationChangedEvent args)
     {
+        RefreshBuckledTracking(ent.Owner);
+        _pendingBuckleRefresh.Add(ent.Owner);
+
         if (args.Active)
         {
             _inactiveVisuals.Remove(ent.Owner);
@@ -410,12 +539,19 @@ public sealed partial class CEClientZLevelsSystem
     {
         if (_spriteQuery.TryComp(ent, out var sprite))
             EnsureItemVisualDefaults(ent, sprite);
+        RefreshItemZTracking(ent.Owner);
     }
 
     private void OnItemZPhysicsRemove(Entity<CEZItemPhysicsComponent> ent, ref ComponentRemove args)
     {
+        _activeZItems.Remove(ent.Owner);
         if (ent.Comp.VisualsInitialized && _spriteQuery.TryComp(ent, out var sprite))
             RestoreItemVisuals(ent, sprite);
+    }
+
+    private void OnItemZPhysicsHandleState(Entity<CEZItemPhysicsComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        RefreshItemZTracking(ent.Owner);
     }
 
     private void RestoreItemVisuals(Entity<CEZItemPhysicsComponent> ent, SpriteComponent sprite)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Goobstation.Shared.StatusIcon.Components;
 using Content.Shared.CCVar;
 using Content.Shared.Ghost;
 using Content.Shared.StatusIcon;
@@ -25,10 +26,19 @@ public sealed class StatusIconSystem : SharedStatusIconSystem
 
     private bool _globalEnabled;
     private bool _localEnabled;
+    private EntityQuery<StealthComponent> _stealthQuery;
+    private EntityQuery<SpriteComponent> _spriteQuery;
+    private EntityQuery<GhostComponent> _ghostQuery;
+    private EntityQuery<ForceHideIconsComponent> _forceHideQuery;
 
     /// <inheritdoc/>
     public override void Initialize()
     {
+        base.Initialize();
+        _stealthQuery = GetEntityQuery<StealthComponent>();
+        _spriteQuery = GetEntityQuery<SpriteComponent>();
+        _ghostQuery = GetEntityQuery<GhostComponent>();
+        _forceHideQuery = GetEntityQuery<ForceHideIconsComponent>();
         Subs.CVar(_configuration, CCVars.LocalStatusIconsEnabled, OnLocalStatusIconChanged, true);
         Subs.CVar(_configuration, CCVars.GlobalStatusIconsEnabled, OnGlobalStatusIconChanged, true);
     }
@@ -57,15 +67,24 @@ public sealed class StatusIconSystem : SharedStatusIconSystem
     public List<StatusIconData> GetStatusIcons(EntityUid uid, MetaDataComponent? meta = null)
     {
         var list = new List<StatusIconData>();
+        GetStatusIcons(uid, list, meta);
+        return list;
+    }
+
+    public void GetStatusIcons(EntityUid uid, List<StatusIconData> target, MetaDataComponent? meta = null)
+    {
+        target.Clear();
         if (!Resolve(uid, ref meta))
-            return list;
+            return;
 
         if (meta.EntityLifeStage >= EntityLifeStage.Terminating)
-            return list;
+            return;
 
-        var ev = new GetStatusIconsEvent(uid, list); // Goob edit
+        if (uid != _playerManager.LocalEntity && _forceHideQuery.HasComp(uid))
+            return;
+
+        var ev = new GetStatusIconsEvent(uid, target); // Goob edit
         RaiseLocalEvent(uid, ref ev, true); // Goob - broadcast
-        return ev.StatusIcons;
     }
 
     /// <summary>
@@ -74,25 +93,28 @@ public sealed class StatusIconSystem : SharedStatusIconSystem
     public bool IsVisible(Entity<MetaDataComponent> ent, StatusIconData data)
     {
         var viewer = _playerManager.LocalSession?.AttachedEntity;
+        return IsVisible(ent, data, viewer, _ghostQuery.HasComp(viewer));
+    }
 
-
+    public bool IsVisible(Entity<MetaDataComponent> ent, StatusIconData data, EntityUid? viewer, bool viewerIsGhost)
+    {
         if (data.VisibleToOwner && viewer == ent.Owner) // WD EDIT: not always show our icons to our entity
             return true;
 
         if (data.HideInContainer && (ent.Comp.Flags & MetaDataFlags.InContainer) != 0)
             return false;
 
-        if (data.HideOnStealth && TryComp<StealthComponent>(ent, out var stealth) && stealth.Enabled)
+        if (data.HideOnStealth && _stealthQuery.TryComp(ent.Owner, out var stealth) && stealth.Enabled)
             return false;
 
-        if (TryComp<SpriteComponent>(ent, out var sprite) && !sprite.Visible)
+        if (_spriteQuery.TryComp(ent.Owner, out var sprite) && !sprite.Visible)
             return false;
 
         if (data.ShowTo != null && !_entityWhitelist.IsValid(data.ShowTo, viewer))
             return false;
 
         // Pirate: apply the viewer whitelist before allowing ghost visibility.
-        if (HasComp<GhostComponent>(viewer))
+        if (viewerIsGhost)
             return data.VisibleToGhosts;
 
         return true;

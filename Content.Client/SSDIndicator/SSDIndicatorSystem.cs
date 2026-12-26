@@ -20,20 +20,27 @@ public sealed class SSDIndicatorSystem : EntitySystem
     [Dependency] private readonly IConfigurationManager _cfg = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
 
+    private bool _showSsdIndicator;
+    private EntityQuery<ActiveNPCComponent> _activeNpcQuery;
+    private EntityQuery<MindExaminableComponent> _mindExaminableQuery;
+
     public override void Initialize()
     {
         base.Initialize();
 
+        _activeNpcQuery = GetEntityQuery<ActiveNPCComponent>();
+        _mindExaminableQuery = GetEntityQuery<MindExaminableComponent>();
+        Subs.CVar(_cfg, CCVars.ICShowSSDIndicator, value => _showSsdIndicator = value, true);
         SubscribeLocalEvent<SSDIndicatorComponent, GetStatusIconsEvent>(OnGetStatusIcon);
     }
 
     private void OnGetStatusIcon(EntityUid uid, SSDIndicatorComponent component, ref GetStatusIconsEvent args)
     {
         if (component.IsSSD &&
-            _cfg.GetCVar(CCVars.ICShowSSDIndicator) &&
+            _showSsdIndicator &&
             !_mobState.IsDead(uid) &&
-            !HasComp<ActiveNPCComponent>(uid) &&
-            HasComp<MindExaminableComponent>(uid))
+            !_activeNpcQuery.HasComp(uid) &&
+            _mindExaminableQuery.HasComp(uid))
         {
             args.StatusIcons.Add(_prototype.Index(component.Icon));
         }

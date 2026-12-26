@@ -7,8 +7,8 @@ using Content.Shared.Body.Organ;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Robust.Shared.Containers;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Timing;
-using Robust.Shared.Utility;
 
 namespace Content.Shared.Body.Systems
 {
@@ -19,17 +19,74 @@ namespace Content.Shared.Body.Systems
 
         public const string DefaultSolutionName = "stomach";
 
+        private readonly HashSet<EntityUid> _activeStomachs = new();
+        private readonly List<EntityUid> _stomachRemovals = new();
+        private readonly List<EntityUid> _pendingStomachAdds = new();
+        private readonly List<StomachComponent.ReagentDelta> _expiredDeltas = new();
+        private readonly Solution _transferSolution = new();
+        private EntityQuery<StomachComponent> _stomachQuery;
+        private EntityQuery<OrganComponent> _organQuery;
+        private EntityQuery<SolutionContainerManagerComponent> _solutionManagerQuery;
+        private EntityQuery<MetaDataComponent> _metaQuery;
+        private bool _updatingStomachs;
+
         public override void Initialize()
         {
+            _stomachQuery = GetEntityQuery<StomachComponent>();
+            _organQuery = GetEntityQuery<OrganComponent>();
+            _solutionManagerQuery = GetEntityQuery<SolutionContainerManagerComponent>();
+            _metaQuery = GetEntityQuery<MetaDataComponent>();
+
             SubscribeLocalEvent<StomachComponent, MapInitEvent>(OnMapInit);
+            SubscribeLocalEvent<StomachComponent, ComponentStartup>(OnStomachStartup);
+            SubscribeLocalEvent<StomachComponent, ComponentRemove>(OnStomachRemove);
             SubscribeLocalEvent<StomachComponent, EntityUnpausedEvent>(OnUnpaused);
             SubscribeLocalEvent<StomachComponent, EntRemovedFromContainerMessage>(OnEntRemoved);
             SubscribeLocalEvent<StomachComponent, ApplyMetabolicMultiplierEvent>(OnApplyMetabolicMultiplier);
         }
 
+        public override void Shutdown()
+        {
+            base.Shutdown();
+            _activeStomachs.Clear();
+            _stomachRemovals.Clear();
+            _pendingStomachAdds.Clear();
+            _expiredDeltas.Clear();
+            _updatingStomachs = false;
+        }
+
         private void OnMapInit(Entity<StomachComponent> ent, ref MapInitEvent args)
         {
             ent.Comp.NextUpdate = _gameTiming.CurTime + ent.Comp.AdjustedUpdateInterval;
+            TrackStomach(ent.Owner, ent.Comp);
+        }
+
+        private void OnStomachStartup(Entity<StomachComponent> ent, ref ComponentStartup args)
+        {
+            TrackStomach(ent.Owner, ent.Comp);
+        }
+
+        private void OnStomachRemove(Entity<StomachComponent> ent, ref ComponentRemove args)
+        {
+            if (_updatingStomachs)
+                _stomachRemovals.Add(ent.Owner);
+            else
+                _activeStomachs.Remove(ent.Owner);
+        }
+
+        private void TrackStomach(EntityUid uid, StomachComponent stomach)
+        {
+            if (stomach.ReagentDeltas.Count == 0)
+            {
+                if (!_updatingStomachs)
+                    _activeStomachs.Remove(uid);
+                return;
+            }
+
+            if (_updatingStomachs)
+                _pendingStomachAdds.Add(uid);
+            else
+                _activeStomachs.Add(uid);
         }
 
         private void OnUnpaused(Entity<StomachComponent> ent, ref EntityUnpausedEvent args)
@@ -49,51 +106,100 @@ namespace Content.Shared.Body.Systems
 
         public override void Update(float frameTime)
         {
-            var query = EntityQueryEnumerator<StomachComponent, OrganComponent, SolutionContainerManagerComponent>();
-            while (query.MoveNext(out var uid, out var stomach, out var organ, out var sol))
+            base.Update(frameTime);
+
+            if (_activeStomachs.Count == 0)
+                return;
+
+            var curTime = _gameTiming.CurTime;
+            _updatingStomachs = true;
+
+            try
             {
-                if (_gameTiming.CurTime < stomach.NextUpdate)
-                    continue;
+                _stomachRemovals.Clear();
 
-                stomach.NextUpdate += stomach.AdjustedUpdateInterval;
-
-                // Get our solutions
-                if (!_solutionContainerSystem.ResolveSolution((uid, sol), DefaultSolutionName, ref stomach.Solution, out var stomachSolution))
-                    continue;
-
-                if (organ.Body is not { } body || !_solutionContainerSystem.TryGetSolution(body, stomach.BodySolutionName, out var bodySolution))
-                    continue;
-
-                var transferSolution = new Solution();
-
-                var queue = new RemQueue<StomachComponent.ReagentDelta>();
-                foreach (var delta in stomach.ReagentDeltas)
+                foreach (var uid in _activeStomachs)
                 {
-                    delta.Increment(stomach.AdjustedUpdateInterval);
-                    if (delta.Lifetime > stomach.DigestionDelay)
-                    {
-                        if (stomachSolution.TryGetReagent(delta.ReagentQuantity.Reagent, out var reagent))
-                        {
-                            if (reagent.Quantity > delta.ReagentQuantity.Quantity)
-                                reagent = new(reagent.Reagent, delta.ReagentQuantity.Quantity);
+                    if (!_metaQuery.TryComp(uid, out var meta) || meta.EntityPaused)
+                        continue;
 
-                            stomachSolution.RemoveReagent(reagent);
-                            transferSolution.AddReagent(reagent);
+                    if (!_stomachQuery.TryComp(uid, out var stomach) ||
+                        !_organQuery.TryComp(uid, out var organ) ||
+                        !_solutionManagerQuery.TryComp(uid, out var sol))
+                    {
+                        _stomachRemovals.Add(uid);
+                        continue;
+                    }
+
+                    if (curTime < stomach.NextUpdate)
+                        continue;
+
+                    stomach.NextUpdate += stomach.AdjustedUpdateInterval;
+
+                    // Get our solutions
+                    if (!_solutionContainerSystem.ResolveSolution((uid, sol), DefaultSolutionName, ref stomach.Solution, out var stomachSolution))
+                        continue;
+
+                    if (organ.Body is not { } body || !_solutionContainerSystem.TryGetSolution(body, stomach.BodySolutionName, out var bodySolution))
+                        continue;
+
+                    _expiredDeltas.Clear();
+                    foreach (var delta in stomach.ReagentDeltas)
+                    {
+                        delta.Increment(stomach.AdjustedUpdateInterval);
+                        if (delta.Lifetime > stomach.DigestionDelay)
+                            _expiredDeltas.Add(delta);
+                    }
+
+                    var hasTransfer = _expiredDeltas.Count > 0;
+                    if (hasTransfer)
+                    {
+                        _transferSolution.RemoveAllSolution();
+
+                        foreach (var delta in _expiredDeltas)
+                        {
+                            if (stomachSolution.TryGetReagent(delta.ReagentQuantity.Reagent, out var reagent))
+                            {
+                                if (reagent.Quantity > delta.ReagentQuantity.Quantity)
+                                    reagent = new(reagent.Reagent, delta.ReagentQuantity.Quantity);
+
+                                stomachSolution.RemoveReagent(reagent);
+                                _transferSolution.AddReagent(reagent);
+                            }
                         }
 
-                        queue.Add(delta);
+                        foreach (var delta in _expiredDeltas)
+                        {
+                            stomach.ReagentDeltas.Remove(delta);
+                        }
                     }
+
+                    _solutionContainerSystem.UpdateChemicals(stomach.Solution.Value);
+
+                    // Transfer everything to the body solution!
+                    if (hasTransfer)
+                        _solutionContainerSystem.TryAddSolution(bodySolution.Value, _transferSolution);
+
+                    if (stomach.ReagentDeltas.Count == 0)
+                        _stomachRemovals.Add(uid);
                 }
 
-                foreach (var item in queue)
+                foreach (var uid in _stomachRemovals)
+                    _activeStomachs.Remove(uid);
+
+                _stomachRemovals.Clear();
+
+                if (_pendingStomachAdds.Count > 0)
                 {
-                    stomach.ReagentDeltas.Remove(item);
+                    foreach (var uid in _pendingStomachAdds)
+                        _activeStomachs.Add(uid);
+
+                    _pendingStomachAdds.Clear();
                 }
-
-                _solutionContainerSystem.UpdateChemicals(stomach.Solution.Value);
-
-                // Transfer everything to the body solution!
-                _solutionContainerSystem.TryAddSolution(bodySolution.Value, transferSolution);
+            }
+            finally
+            {
+                _updatingStomachs = false;
             }
         }
 
@@ -128,11 +234,18 @@ namespace Content.Shared.Body.Systems
             }
 
             _solutionContainerSystem.TryAddSolution(stomach.Solution.Value, solution);
+            var wasEmpty = stomach.ReagentDeltas.Count == 0;
+
             // Add each reagent to ReagentDeltas. Used to track how long each reagent has been in the stomach
             foreach (var reagent in solution.Contents)
             {
                 stomach.ReagentDeltas.Add(new StomachComponent.ReagentDelta(reagent));
             }
+
+            if (wasEmpty && stomach.ReagentDeltas.Count > 0)
+                stomach.NextUpdate = _gameTiming.CurTime + stomach.AdjustedUpdateInterval;
+
+            TrackStomach(uid, stomach);
 
             return true;
         }

@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Client.Stunnable;
+using Content.Client._Pirate.ZLevels.Core;
 using Content.Goobstation.Shared.Emoting;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -18,6 +19,7 @@ public sealed partial class StaminaSystem : SharedStaminaSystem
     [Dependency] private readonly MobStateSystem _mobState = default!;
     [Dependency] private readonly SpriteSystem _sprite = default!;
     [Dependency] private readonly StunSystem _stun = default!; // Clientside Stun System
+    [Dependency] private readonly CEClientZLevelsSystem _zLevels = default!;
 
     public const string StaminaAnimationKey = "stamina"; // Pirate: multiz
 
@@ -84,6 +86,7 @@ public sealed partial class StaminaSystem : SharedStaminaSystem
         if(!Resolve(entity, ref entity.Comp2))
             return;
 
+        _zLevels.SetStaminaAnimationTracking(entity.Owner, false);
         _animation.Stop(entity.Owner, StaminaAnimationKey);
         entity.Comp1.StartOffset = Vector2.Zero; // Goob edit
         // entity.Comp2.Offset;
@@ -98,6 +101,7 @@ public sealed partial class StaminaSystem : SharedStaminaSystem
         // stop looping if we're below the threshold
         if (entity.Comp.AnimationThreshold > entity.Comp.StaminaDamage)
         {
+            _zLevels.SetStaminaAnimationTracking(entity.Owner, false);
             _animation.Stop(entity.Owner, StaminaAnimationKey);
             _sprite.SetOffset((entity, sprite), entity.Comp.StartOffset);
             return;
@@ -129,6 +133,7 @@ public sealed partial class StaminaSystem : SharedStaminaSystem
         var jitter = entity.Comp1.JitterAmplitudeMin + step * entity.Comp1.JitterAmplitudeMod;
         var breathing = entity.Comp1.BreathingAmplitudeMin + step * entity.Comp1.BreathingAmplitudeMod;
 
+        _zLevels.SetStaminaAnimationTracking(entity.Owner, true);
         _animation.Play(entity.Owner,
             _stun.GetFatigueAnimation(entity.Comp2,
                 frequency,

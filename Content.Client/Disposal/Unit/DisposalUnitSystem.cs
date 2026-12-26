@@ -32,6 +32,7 @@ public sealed class DisposalUnitSystem : SharedDisposalUnitSystem
     private void OnHandleState(EntityUid uid, DisposalUnitComponent component, ref AfterAutoHandleStateEvent args)
     {
         UpdateUI((uid, component));
+        RefreshDisposalTracking(uid, component);
     }
 
     protected override void UpdateUI(Entity<DisposalUnitComponent> entity)

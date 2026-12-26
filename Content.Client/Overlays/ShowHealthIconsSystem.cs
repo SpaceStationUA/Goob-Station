@@ -18,6 +18,9 @@ public sealed partial class ShowHealthIconsSystem : EquipmentHudSystem<ShowHealt
 {
     [Dependency] private readonly IPrototypeManager _prototypeMan = default!;
 
+    private EntityQuery<MobStateComponent> _mobStateQuery;
+    private EntityQuery<RottingComponent> _rottingQuery;
+
     [ViewVariables]
     public HashSet<string> DamageContainers = new();
 
@@ -27,6 +30,8 @@ public sealed partial class ShowHealthIconsSystem : EquipmentHudSystem<ShowHealt
     {
         base.Initialize();
 
+        _mobStateQuery = GetEntityQuery<MobStateComponent>();
+        _rottingQuery = GetEntityQuery<RottingComponent>();
         SubscribeLocalEvent<DamageableComponent, GetStatusIconsEvent>(OnGetStatusIconsEvent);
         SubscribeLocalEvent<ShowHealthIconsComponent, AfterAutoHandleStateEvent>(OnHandleState);
     }
@@ -62,36 +67,24 @@ public sealed partial class ShowHealthIconsSystem : EquipmentHudSystem<ShowHealt
         if (!IsActive)
             return;
 
-        var healthIcons = DecideHealthIcons(entity);
-
-        args.StatusIcons.AddRange(healthIcons);
-    }
-
-    private IReadOnlyList<HealthIconPrototype> DecideHealthIcons(Entity<DamageableComponent> entity)
-    {
         var damageableComponent = entity.Comp;
-
         if (damageableComponent.DamageContainerID == null ||
             !DamageContainers.Contains(damageableComponent.DamageContainerID))
         {
-            return Array.Empty<HealthIconPrototype>();
+            return;
         }
-
-        var result = new List<HealthIconPrototype>();
 
         // Here you could check health status, diseases, mind status, etc. and pick a good icon, or multiple depending on whatever.
-        if (damageableComponent?.DamageContainerID == "Biological")
-        {
-            if (TryComp<MobStateComponent>(entity, out var state))
-            {
-                // Since there is no MobState for a rotting mob, we have to deal with this case first.
-                if (HasComp<RottingComponent>(entity) && _prototypeMan.Resolve(damageableComponent.RottingIcon, out var rottingIcon))
-                    result.Add(rottingIcon);
-                else if (damageableComponent.HealthIcons.TryGetValue(state.CurrentState, out var value) && _prototypeMan.Resolve(value, out var icon))
-                    result.Add(icon);
-            }
-        }
+        if (damageableComponent.DamageContainerID != "Biological")
+            return;
 
-        return result;
+        if (!_mobStateQuery.TryComp(entity.Owner, out var state))
+            return;
+
+        // Since there is no MobState for a rotting mob, we have to deal with this case first.
+        if (_rottingQuery.HasComp(entity.Owner) && _prototypeMan.Resolve(damageableComponent.RottingIcon, out var rottingIcon))
+            args.StatusIcons.Add(rottingIcon);
+        else if (damageableComponent.HealthIcons.TryGetValue(state.CurrentState, out var value) && _prototypeMan.Resolve(value, out var icon))
+            args.StatusIcons.Add(icon);
     }
 }

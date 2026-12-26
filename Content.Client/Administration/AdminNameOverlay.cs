@@ -39,6 +39,8 @@ internal sealed class AdminNameOverlay : Overlay
     private float _ghostHideDistance;
     private int _overlayStackMax;
     private float _overlayMergeDistance;
+    private readonly List<(Vector2, Vector2)> _drawnOverlays = new();
+    private readonly List<(PlayerInfo, Box2, EntityUid, Vector2)> _sortable = new();
 
     // Goobstation - Start
     private bool _showCharacterName;
@@ -114,10 +116,10 @@ internal sealed class AdminNameOverlay : Overlay
         var colorDisconnected = Color.White;
         var uiScale = _userInterfaceManager.RootControl.UIScale;
         var lineoffset = new Vector2(0f, 14f) * uiScale;
-        var drawnOverlays = new List<(Vector2,Vector2)>() ; // A saved list of the overlays already drawn
+        _drawnOverlays.Clear(); // A saved list of the overlays already drawn
+        _sortable.Clear();
 
         // Get all player positions before drawing overlays, so they can be sorted before iteration
-        var sortable = new List<(PlayerInfo, Box2, EntityUid, Vector2)>();
         foreach (var info in _system.PlayerList)
         {
             var entity = _entityManager.GetEntity(info.NetEntity);
@@ -136,11 +138,12 @@ internal sealed class AdminNameOverlay : Overlay
             // Get on-screen coordinates of player
             var screenCoordinates = _eyeManager.WorldToScreen(aabb.Center).Rounded();
 
-            sortable.Add((info, aabb, entity.Value, screenCoordinates));
+            _sortable.Add((info, aabb, entity.Value, screenCoordinates));
         }
 
         // Draw overlays for visible players, starting from the top of the screen
-        foreach (var info in sortable.OrderBy(s => s.Item4.Y).ToList())
+        _sortable.Sort((a, b) => a.Item4.Y.CompareTo(b.Item4.Y));
+        foreach (var info in _sortable)
         {
             var playerInfo = info.Item1;
             var rolePrototype = playerInfo.RoleProto == null
@@ -180,7 +183,7 @@ internal sealed class AdminNameOverlay : Overlay
 
             // If the new overlay text block is within merge distance of any previous ones
             // merge them into a stack so they don't hide each other
-            var stack = drawnOverlays.FindAll(x =>
+            var stack = _drawnOverlays.FindAll(x =>
                 Vector2.Distance(_eyeManager.ScreenToMap(x.Item1).Position, aabb.Center) <= _overlayMergeDistance);
             if (stack.Count > 0)
             {
@@ -292,7 +295,7 @@ internal sealed class AdminNameOverlay : Overlay
             currentOffset += lineoffset;
 
             //Save the coordinates and size of the text block, for stack merge check
-            drawnOverlays.Add((screenCoordinatesCenter, currentOffset));
+            _drawnOverlays.Add((screenCoordinatesCenter, currentOffset));
         }
     }
 
