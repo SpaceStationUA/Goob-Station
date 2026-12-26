@@ -43,9 +43,8 @@ namespace Content.Goobstation.Server.ServerCurrency
         }
 
         /// <inheritdoc/>
-        public string Stringify(int amount) => amount == 1
-            ? $"{amount} {Loc.GetString("server-currency-name-singular")}"
-            : $"{amount} {Loc.GetString("server-currency-name-plural")}";
+        // Pirate: let Fluent select the Ukrainian plural form.
+        public string Stringify(int amount) => Loc.GetString("pirate-currency-amount", ("amount", amount));
 
         /// <inheritdoc/>
         public int AddCurrency(NetUserId userId, int amount)

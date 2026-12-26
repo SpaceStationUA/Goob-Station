@@ -72,7 +72,7 @@ public sealed partial class ResearchSystem
                 "research-console-unlock-technology-radio-broadcast",
                 ("technology", Loc.GetString(technologyPrototype.Name)),
                 ("amount", technologyPrototype.Cost),
-                ("approver", getIdentityEvent.Title ?? string.Empty)
+                ("approver", getIdentityEvent.Title ?? Loc.GetString("generic-unknown")) // Pirate: keep the radio announcement readable without an ID.
             );
             _radio.SendRadioMessage(uid, message, component.AnnouncementChannel, uid, escapeMarkup: false);
         }

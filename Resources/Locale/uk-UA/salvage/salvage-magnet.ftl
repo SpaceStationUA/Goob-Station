@@ -1,9 +1,9 @@
-salvage-system-announcement-losing = Магніт більше не може утримувати придатні для утилізації уламки. Приблизний час до втрати: {$timeLeft} секунд.
-salvage-system-announcement-spawn-debris-disintegrated = Уламок розвалився при орбітальному переміщенні.
+salvage-system-announcement-losing = Магніт втрачає зчеплення з уламками. До їх втрати орієнтовно {$timeLeft} с.
+salvage-system-announcement-spawn-debris-disintegrated = Уламок розпався під час переміщення по орбіті.
 salvage-system-announcement-spawn-no-debris-available = Немає уламків, які можна притягнути магнітом.
-salvage-system-announcement-arrived = Притягнуто уламок, придатний для утилізації. Приблизний час утримання: {$timeLeft} секунд.
+salvage-system-announcement-arrived = Магніт притягнув уламок і утримуватиме його орієнтовно {$timeLeft} с.
 salvage-asteroid-name = Астероїд
-salvage-magnet-window-title = Утилізаційний магніт
+salvage-magnet-window-title = Магніт брухту
 salvage-expedition-window-progression = Прогрес
 salvage-magnet-resources = {$resource ->
     [OreIron] Залізо
@@ -11,11 +11,13 @@ salvage-magnet-resources = {$resource ->
     [OreQuartz] Кварц
     [OreSalt] Сіль
     [OreGold] Золото
+    [OreDiamond] Алмази
+    [OreBananium] Бананіум
     [OreTitanium] Титан
     [OreSilver] Срібло
     [OrePlasma] Плазма
     [OreUranium] Уран
-    [OreArtifactFragment] Фрагменти артефактів
+    [OreArtifactFragment] Уламки артефактів
     *[other] {$resource}
 }
 salvage-magnet-resources-count = {$count ->
@@ -24,13 +26,13 @@ salvage-magnet-resources-count = {$count ->
     [3] (Середньо)
     [4] (Багато)
     [5] (Багато)
-    *[other] (Надзвичайно Багато)
+    *[other] (Дуже багато)
 }
 
 # Астероїди
-dungeon-config-proto-BlobAsteroid = Скупчення астероїдів
+dungeon-config-proto-BlobAsteroid = Група астероїдів
 dungeon-config-proto-ClusterAsteroid = Скупчення астероїдів
-dungeon-config-proto-SpindlyAsteroid = Спіраль астероїда
+dungeon-config-proto-SpindlyAsteroid = Спіраль астероїдів
 dungeon-config-proto-SwissCheeseAsteroid = Уламки астероїда
 
 # Уламки
@@ -47,7 +49,7 @@ salvage-map-proto-SmallParty = Вечірка на день народження
 salvage-map-proto-SmallSyndicate = Зруйнований Корабель Синдикату
 salvage-map-proto-SmallTesla = Стримувач Тесли
 salvage-map-proto-SmallA1 = Астероїд Плазмафайр
-salvage-map-proto-Medium1 = Кеш із Плазмовою Пасткою
+salvage-map-proto-Medium1 = Сховок із плазмовою пасткою
 salvage-map-proto-MediumVault1 = Сховище
 salvage-map-proto-MediumOrchestra = Тихий Оркестр
 salvage-map-proto-MediumLibraryWreck = Покинута Бібліотека

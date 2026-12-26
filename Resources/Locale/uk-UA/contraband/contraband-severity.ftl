@@ -17,8 +17,8 @@ contraband-examine-text-Restricted = { $type ->
         [reagent] [color=yellow]Цей реагент має відомчі обмеження.[/color]
     }
 contraband-examine-text-Restricted-department = { $type ->
-        *[item] [color=yellow]Цей предмет обмежений для {$departments} і може вважатися контрабандою.[/color]
-        [reagent] [color=yellow]Цей реагент обмежений для {$departments} і може вважатися контрабандою.[/color]
+        *[item] [color=yellow]Цей предмет може вважатися контрабандою. Дозволені відділи й посади: {$departments}.[/color]
+        [reagent] [color=yellow]Цей реагент може вважатися контрабандою. Дозволені відділи й посади: {$departments}.[/color]
     }
 contraband-examine-text-Major = { $type ->
         *[item] [color=red]Цей предмет вважається серйозною контрабандою.[/color]
@@ -37,7 +37,7 @@ contraband-examine-text-in-the-clear = [color=green][italic]Ви можете в
 contraband-examinable-verb-text = Законність
 contraband-examinable-verb-message = Перевірити законність цього предмета.
 contraband-department-plural = {$department}
-contraband-job-plural = {MAKEPLURAL($job)}
+contraband-job-plural = {$job}
 contraband-examine-text-Magical = { $type ->
         *[item] [color=#b337b3]Цей предмет є вкрай незаконною магічною контрабандою![/color]
         [reagent] [color=#b337b3]Цей реагент є вкрай незаконною магічною контрабандою![/color]

@@ -61,14 +61,14 @@ entity-condition-guidebook-body-temperature = температура тіла { 
                         *[other] від {NATURALFIXED($min, 2)}k до {NATURALFIXED($max, 2)}k
                      }
     }
-entity-condition-guidebook-organ-type = орган, що метаболізує, { $shouldhave ->
-                                [true] є
-                                *[false] не є
-                           } органом {INDEFINITE($name)} {$name}
+entity-condition-guidebook-organ-type = орган, що переробляє речовину, { $shouldhave ->
+                                [true] належить
+                                *[false] не належить
+                           } до типу «{$name}»
 entity-condition-guidebook-has-tag = ціль { $invert ->
-                 [true] не має
-                 *[false] має
-                } тег {$tag}
+                 [true] не має тегу
+                 *[false] має тег
+                } {$tag}
 entity-condition-guidebook-this-reagent = цей реагент
 entity-condition-guidebook-blood-reagent-threshold = { $max ->
         [2147483648] є щонайменше {NATURALFIXED($min, 2)}u {$reagent}

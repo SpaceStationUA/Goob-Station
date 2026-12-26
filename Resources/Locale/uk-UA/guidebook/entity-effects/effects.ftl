@@ -34,8 +34,8 @@ entity-effect-guidebook-spawn-entity = { $chance ->
         [1] Створює
         *[other] створити
     } { $amount ->
-        [1] {INDEFINITE($entname)}
-        *[other] {$amount} {MAKEPLURAL($entname)}
+        [1] «{$entname}»
+        *[other] «{$entname}» × {$amount}
     }
 entity-effect-guidebook-destroy = { $chance ->
         [1] Знищує
