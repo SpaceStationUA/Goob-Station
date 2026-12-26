@@ -9,6 +9,7 @@ using Content.Shared._Pirate.Supermatter;
 using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
+using Content.Shared.Station;
 using Robust.Shared.Prototypes;
 using Content.Server.Communications;
 using Content.Server.GameTicking.Rules;
@@ -36,6 +37,8 @@ public sealed class CascadeRuleSystem : GameRuleSystem<CascadeRuleComponent>
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SupermatterSystem _supermatter = default!;
+    [Dependency] private readonly SharedStationSystem _stations = default!;
+
     private static readonly EntProtoId CascadeRule = "SupermatterCascadeDelamRule";
 
     public override void Initialize()
@@ -58,7 +61,9 @@ public sealed class CascadeRuleSystem : GameRuleSystem<CascadeRuleComponent>
         comp.TimeUntilInitialAnnouncements = Timing.CurTime + initialWindow;
         comp.TimeUntilEndRound = comp.DurationToRoundEnd + Timing.CurTime;
 
-        SetAlertLevelDelta();
+        // An admin-started cascade may have no crystal.
+        if (comp.PendingOrigins.Count == 0 && TryGetRandomStation(out var station))
+            SetAlertLevelDelta(station.Value);
 
         var tile = new Tile(_tileDefManager[comp.CrystalMassPlating].TileId);
         foreach (var origin in comp.PendingOrigins)
@@ -152,6 +157,7 @@ public sealed class CascadeRuleSystem : GameRuleSystem<CascadeRuleComponent>
 
         args.Handled = true;
         ent.Comp.Destabilized = true;
+        AlertCrystalStation(ent.Owner);
         QueueDel(used);
         Announce("supermatter-announcement-cascade-destabalize");
         _popup.PopupEntity(Loc.GetString("supermatter-destabalize-end"), ent, args.User);
@@ -162,6 +168,7 @@ public sealed class CascadeRuleSystem : GameRuleSystem<CascadeRuleComponent>
         if (TerminatingOrDeleted(ev.Core))
             return;
 
+        AlertCrystalStation(ev.Core);
         EntityUid? rule = null;
         var existing = EntityQueryEnumerator<CascadeRuleComponent>();
         while (existing.MoveNext(out var uid, out _))
@@ -239,12 +246,16 @@ public sealed class CascadeRuleSystem : GameRuleSystem<CascadeRuleComponent>
         }
     }
 
-    private void SetAlertLevelDelta()
+    private void AlertCrystalStation(EntityUid core)
     {
-        if (!TryGetRandomStation(out var station))
-            return;
-        if (_alertLevelSystem.GetLevel(station.Value) == "delta") // Don't delta if already delta
-            return;
-        _alertLevelSystem.SetLevel(station.Value, "delta", true, true, true);
+        var station = _stations.GetOwningStation(core) ?? _stations.GetStationInMap(Transform(core).MapID);
+        if (station is { } uid)
+            SetAlertLevelDelta(uid);
+    }
+
+    private void SetAlertLevelDelta(EntityUid station)
+    {
+        if (_alertLevelSystem.GetLevel(station) != "delta")
+            _alertLevelSystem.SetLevel(station, "delta", true, true, true);
     }
 }

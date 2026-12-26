@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 12:45:02
-  entityCount: 28597
+  entityCount: 28603
 maps:
 - 3
 grids:
@@ -29155,6 +29155,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 17.639904,-3.6445923
+- proto: ArmWrestlingTable
+  entities:
+  - uid: 7036
+    components:
+    - type: Transform
+      parent: 2
+      pos: -46.5,-5.5
 - proto: Ashtray
   entities:
   - uid: 6772
@@ -32973,6 +32980,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -17.452503,-9.465671
+- proto: BoxGeneticsDisk
+  entities:
+  - uid: 28624
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.78,43.25
 - proto: BoxLatexGloves
   entities:
   - uid: 11208
@@ -74563,6 +74577,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 4.6547194,44.95561
+- proto: ChemistryColdplate
+  entities:
+  - uid: 28625
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,25.5
 - proto: ChemistryHotplate
   entities:
   - uid: 8148
@@ -74638,7 +74659,7 @@ entities:
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
-      pos: -47.372025,-15.22089
+      pos: -47.15,-15.14
   - uid: 26840
     components:
     - type: Transform
@@ -80519,22 +80540,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 1.6305234,44.469975
-    - type: Physics
-      canCollide: False
-      bodyType: Static
-  - uid: 12356
-    components:
-    - type: Transform
-      parent: 2
-      pos: -3.2914023,60.56361
-    - type: Physics
-      canCollide: False
-      bodyType: Static
-  - uid: 12357
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.7164102,60.579235
     - type: Physics
       canCollide: False
       bodyType: Static
@@ -94021,7 +94026,7 @@ entities:
     - type: Transform
       parent: 2
       rot: -1.5707963267948966 rad
-      pos: -47.565884,-15.4949045
+      pos: -47.87,-15.14
   - uid: 26833
     components:
     - type: Transform
@@ -139367,12 +139372,12 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -15.5637,33.502007
+      pos: -15.82,33.82
   - uid: 11856
     components:
     - type: Transform
       parent: 2
-      pos: -15.40745,33.61138
+      pos: -15.18,33.82
   - uid: 27046
     components:
     - type: Transform
@@ -139619,7 +139624,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -15.509012,33.494194
+      pos: -15.8,33.18
   - uid: 11858
     components:
     - type: Transform
@@ -139954,6 +139959,24 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 10564
+- proto: PirateCargoBell
+  entities:
+  - uid: 12356
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.2914023,60.56361
+    - type: Physics
+      canCollide: False
+      bodyType: Static
+  - uid: 12357
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.7164102,60.579235
+    - type: Physics
+      canCollide: False
+      bodyType: Static
 - proto: PirateExpansionSpiderDress
   entities:
   - uid: 28254
@@ -139970,6 +139993,20 @@ entities:
       pos: 48.5,-10.5
     - type: Fixtures
       fixtures: {}
+- proto: PirateGlassDryingRack
+  entities:
+  - uid: 28627
+    components:
+    - type: Transform
+      parent: 2
+      pos: -47.5,-15.5
+- proto: PirateMedicalBell
+  entities:
+  - uid: 28626
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.35,35.28
 - proto: Pitcher
   entities:
   - uid: 8276
@@ -158669,7 +158706,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -46.5,-5.5
+      pos: -48.19,-8.38
   - uid: 28568
     components:
     - type: Transform
@@ -163583,6 +163620,20 @@ entities:
     - type: Transform
       parent: 2
       pos: -53.64,17.21
+- proto: RotaryPhoneStandMedical
+  entities:
+  - uid: 28629
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.5,33.5
+- proto: RotaryPhoneStandWallService
+  entities:
+  - uid: 28628
+    components:
+    - type: Transform
+      parent: 2
+      pos: -47.5,-12.5
 - proto: RPD
   entities:
   - uid: 13556
@@ -164585,7 +164636,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -5.46322,25.456112
+      pos: -5.17,25.21
   - uid: 12440
     components:
     - type: Transform
@@ -169332,7 +169383,7 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 28624
+  - uid: 28630
     components:
     - type: Transform
       parent: 2
@@ -173728,12 +173779,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -54.5,-5.5
-  - uid: 7036
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -46.5,-5.5
   - uid: 7037
     components:
     - type: Transform

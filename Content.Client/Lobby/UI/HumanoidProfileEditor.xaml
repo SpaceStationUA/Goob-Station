@@ -37,6 +37,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     <Button Name="ResetButton" Disabled="True" Text="{Loc 'humanoid-profile-editor-reset-button'}"
                             StyleClasses="HullPlate" VerticalAlignment="Center" />
                 </BoxContainer>
+                <RichTextLabel Name="SaveStatus" Visible="False" MaxWidth="290" /> <!-- Pirate -->
                 <GridContainer Columns="2" HSeparationOverride="4" VSeparationOverride="4">
                     <Button Name="ImportButton" Text="{Loc 'humanoid-profile-editor-import-button'}" StyleClasses="HullPlate" HorizontalExpand="True" />
                     <Button Name="ExportButton" Text="{Loc 'humanoid-profile-editor-export-button'}" StyleClasses="HullPlate" HorizontalExpand="True" />
@@ -162,14 +163,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
         <!-- Jobs -->
         <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="6">
-            <BoxContainer Orientation="Horizontal" SeparationOverride="6">
-                <!-- Pirate: employer selection. -->
+            <!-- Pirate: keep the employer and filter separate from the fallback job choices. -->
+            <WrapContainer SeparationOverride="6" CrossSeparationOverride="6">
                 <Button Name="EmployerButton" MinWidth="200" StyleClasses="HullPlate" />
+                <Button Name="HideLockedJobsCheck" ToggleMode="True" StyleClasses="HullTab" Text="{Loc 'humanoid-profile-editor-hide-locked-jobs'}"
+                        HorizontalExpand="True" HorizontalAlignment="Right" />
+            </WrapContainer>
+            <WrapContainer SeparationOverride="6" CrossSeparationOverride="6">
                 <Label Text="{Loc 'humanoid-profile-editor-jobs-unavailable-label'}" StyleClasses="HullFieldLabel" VAlign="Center" />
                 <hull:SegmentedOptions Name="PreferenceUnavailableButton" />
-                <Control HorizontalExpand="True" />
-                <Button Name="HideLockedJobsCheck" ToggleMode="True" StyleClasses="HullTab" Text="{Loc 'humanoid-profile-editor-hide-locked-jobs'}" />
-            </BoxContainer>
+            </WrapContainer>
             <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
                 <BoxContainer Name="JobList" Orientation="Vertical" />
             </ScrollContainer>

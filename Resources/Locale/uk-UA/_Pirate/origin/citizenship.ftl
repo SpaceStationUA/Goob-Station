@@ -1,9 +1,9 @@
 humanoid-profile-editor-citizenship-label = Громадянство:
 humanoid-profile-editor-citizenship-hint = Поточне громадянство персонажа
-character-citizenship-requirement = Ви повинні{$inverted ->
-    [true]{" "}{" "}не
-    *[other]{""}
-} мати одне з цих громадянств: {$citizenships}
+character-citizenship-requirement = { $inverted ->
+    [true] Недоступно для громадян
+   *[other] Потрібне громадянство
+} {$citizenships}
 citizenship_name_bieselite = Республіки Бізель
 citizenship_name_nralakk = Федерації Нраллак
 citizenship_name_solarian = Соларіанського Альянсу

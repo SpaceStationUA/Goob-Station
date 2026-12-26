@@ -13,6 +13,8 @@ using Content.Server.Shuttles.Systems;
 using Content.Server.Spawners.Components;
 using Content.Server.Station.Components;
 using Content.Shared.CCVar;
+using Content.Shared.Chemistry.EntitySystems; // Pirate
+using Content.Shared.Fluids.Components; // Pirate
 using Content.Shared.Maps;
 using Content.Shared.Roles;
 using Content.Shared.Station.Components;
@@ -546,6 +548,20 @@ namespace Content.IntegrationTests.Tests
                 catch (Exception ex)
                 {
                     throw new Exception($"Failed to load map {mapProto}", ex);
+                }
+
+                // Pirate: map-initialized bottles can still have a legacy solution overriding the prototype.
+                var solutions = server.System<SharedSolutionContainerSystem>();
+                var bottles = entManager.AllEntityQueryEnumerator<SprayComponent, MetaDataComponent>();
+                while (bottles.MoveNext(out var uid, out var spray, out var meta))
+                {
+                    if (meta.EntityPrototype?.ID != "SprayBottleWater")
+                        continue;
+
+                    var context = $"SprayBottleWater {uid} on {mapProto}";
+                    Assert.That(solutions.TryGetSolution(uid, spray.Solution, out _, out var tank), Is.True, context);
+                    Assert.That(solutions.TryGetRefillableSolution(uid, out _, out var refill), Is.True, context);
+                    Assert.That(refill, Is.SameAs(tank), context);
                 }
 
                 mapSystem.CreateMap(out var shuttleMap);

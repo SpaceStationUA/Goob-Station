@@ -231,8 +231,7 @@ public sealed class PhotoAlbumPersistenceSystem : EntitySystem
         {
             var photoUid = Spawn("PhotoCard", coords);
             if (!TryComp<PhotoCardComponent>(photoUid, out var photoCard) ||
-                !_photo.TryApplyPersistentPhotoData(photoUid, photoCard, photoData) ||
-                !InsertRestoredPhoto(uid, photoUid, container))
+                !_photo.TryApplyPersistentPhotoData(photoUid, photoCard, photoData))
             {
                 Del(photoUid);
                 continue;
@@ -240,6 +239,9 @@ public sealed class PhotoAlbumPersistenceSystem : EntitySystem
 
             photoCard.IsArchivedAlbumPhoto = true;
             _photo.UpdatePhotoCardExamineDescription(photoUid, photoCard);
+            // Insertion into a locked album hides the completed description until it is unlocked.
+            if (!InsertRestoredPhoto(uid, photoUid, container))
+                Del(photoUid);
         }
     }
 

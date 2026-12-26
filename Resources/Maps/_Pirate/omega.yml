@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 19:14:53
-  entityCount: 14336
+  entityCount: 14348
 maps:
 - 1
 grids:
@@ -9612,6 +9612,13 @@ entities:
       - - Engineering
     - type: Fixtures
       fixtures: {}
+- proto: ArmWrestlingTable
+  entities:
+  - uid: 14338
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,5.5
 - proto: ArrivalsShuttleTimer
   entities:
   - uid: 511
@@ -13077,21 +13084,17 @@ entities:
 
         Джеймса охопила лють, але йому було страшно. Сліпа лють змусила його стиснути кулак.
 
-        — В-ви не сміє-…
-        — Тихо! — Його голос жорстко зайшов в череп Джеймса та луною відбивався від внутрішніх стінок. — Вашій родині нічого не загрожує, якщо ви добиратимете слова, Джеймсе. Вони не в нас. Але ми маємо звʼязки.
+        — В-ви не сміє-…         — Тихо! — Його голос жорстко зайшов в череп Джеймса та луною відбивався від внутрішніх стінок. — Вашій родині нічого не загрожує, якщо ви добиратимете слова, Джеймсе. Вони не в нас. Але ми маємо звʼязки.
 
         Джеймса ледь відпустило, але він все ще гнівався та стискав кулак.
 
         — Ви памʼятаєте, хто ви?
 
-        — Т-так…
-        Карл поглянув просто в очі Джеймса, зробивши ще одну, лякаючу, паузу.
-        — Хто ви?
+        — Т-так…         Карл поглянув просто в очі Джеймса, зробивши ще одну, лякаючу, паузу.         — Хто ви?
 
         — Я Джеймс Б-Браун… молодший підполковник… другого батальйону Британської армії…
 
-        — Досить. — він ввів ще кілька слів на машинці, — Ви розумієте, що ви маєте цінну інформацію, і що ми її отримаємо… Яких би способів це не потребувало. Ви це розумієте?
-
+        — Досить. — він ввів ще кілька слів на машинці, — Ви розумієте, що ви маєте цінну інформацію, і що ми її отримаємо… Яких би способів це не потребувало. Ви це розумієте? 
         Він відчув як крапля холодного поту стікала по лобу та потрапляла йому до ока, але він боявся звернути на це увагу.
 
         Перший раз у житті Джеймс боявся чогось більше, ніж смерті.
@@ -36286,6 +36289,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5,15.5
+- proto: DefaultStationBeaconGenetics
+  entities:
+  - uid: 14349
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,-41.5
 - proto: DefaultStationBeaconGravGen
   entities:
   - uid: 5416
@@ -36576,14 +36586,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 2.5,-15.5
-    - type: Physics
-      canCollide: False
-      bodyType: Static
-  - uid: 5458
-    components:
-    - type: Transform
-      parent: 2
-      pos: 15.5,16.5
     - type: Physics
       canCollide: False
       bodyType: Static
@@ -63786,6 +63788,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -30.406057,10.489904
+- proto: HandheldGeneticsScanner
+  entities:
+  - uid: 14340
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,-42.5
 - proto: HandheldGPSBasic
   entities:
   - uid: 9323
@@ -65493,6 +65502,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -23.51768,-6.333922
+- proto: LinenBinFilled
+  entities:
+  - uid: 14347
+    components:
+    - type: Transform
+      parent: 2
+      pos: -18.5,5.5
 - proto: LiveLetLiveCircuitBoard
   entities:
   - uid: 9548
@@ -66154,7 +66170,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -18.5,5.5
+      pos: -18.83,5.83
   - uid: 9622
     components:
     - type: Transform
@@ -66267,7 +66283,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 1.5470195,6.5276203
+      pos: 1.75,9.25
   - uid: 9643
     components:
     - type: Transform
@@ -67468,6 +67484,30 @@ entities:
     - type: Transform
       parent: 2
       pos: -1.524637,24.582329
+- proto: PirateCargoBell
+  entities:
+  - uid: 5458
+    components:
+    - type: Transform
+      parent: 2
+      pos: 15.5,16.5
+    - type: Physics
+      canCollide: False
+      bodyType: Static
+- proto: PirateGlassDryingRack
+  entities:
+  - uid: 14343
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,6.5
+- proto: PirateMedicalBell
+  entities:
+  - uid: 14341
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.5,-24.5
 - proto: PlantBGoneSpray
   entities:
   - uid: 9835
@@ -71259,6 +71299,11 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -47.5,-13.5
+  - uid: 14348
+    components:
+    - type: Transform
+      parent: 2
+      pos: 12.5,6.5
 - proto: RadioHandheld
   entities:
   - uid: 10349
@@ -74564,6 +74609,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 6.36,-1.79
+- proto: RotaryPhoneStandMedical
+  entities:
+  - uid: 14345
+    components:
+    - type: Transform
+      parent: 2
+      pos: -10.5,-24.5
 - proto: RotaryPhoneStandWallSecurity911
   entities:
   - uid: 14308
@@ -74572,6 +74624,14 @@ entities:
       rot: 3.141592653589793 rad
       pos: -25.5,12.5
       parent: 2
+- proto: RotaryPhoneStandWallService
+  entities:
+  - uid: 14344
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 4.5,3.5
 - proto: SalvageMagnet
   entities:
   - uid: 10948
@@ -77986,7 +78046,7 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 14338
+  - uid: 14350
     components:
     - type: Transform
       parent: 2
@@ -78075,7 +78135,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 7.5,-20.5
+      pos: 6.5,-41.5
 - proto: SpawnPointHeadOfPersonnel
   entities:
   - uid: 11425
@@ -78582,6 +78642,14 @@ entities:
     - type: Transform
       parent: 2
       pos: -17.5,-20.5
+- proto: StationAiFixerComputer
+  entities:
+  - uid: 14342
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 7.5,51.5
 - proto: StationAiUploadCircuitboard
   entities:
   - uid: 11513
@@ -81489,6 +81557,11 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -31.5,3.5
+  - uid: 14339
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,-42.5
 - proto: TableReinforcedGlass
   entities:
   - uid: 11943
@@ -82192,6 +82265,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 3.550879,-14.237183
+- proto: TowelBinFilled
+  entities:
+  - uid: 14346
+    components:
+    - type: Transform
+      parent: 2
+      pos: 12.5,6.5
 - proto: ToyAmongPequeno
   entities:
   - uid: 12061

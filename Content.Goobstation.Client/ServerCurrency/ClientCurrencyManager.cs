@@ -71,7 +71,7 @@ public sealed partial class ClientCurrencyManager : ICommonCurrencyManager, IEnt
     /// <inheritdoc/>
     public string Stringify(int amount) => amount == 1
         ? $"{amount} {Loc.GetString("server-currency-name-singular")}"
-        : $"{amount} {Loc.GetString("server-currency-name-plural")}";
+        : $"{amount} {Loc.GetString("server-currency-name-plural", ("amount", amount))}"; // Pirate: Ukrainian plural forms
 
     public int AddCurrency(NetUserId userId, int amount)
     {

@@ -141,6 +141,8 @@
     mixerType: None
     reactionTypes:
     - Shake
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: DrinkShaker
 
 - type: entity
   parent: DrinkShaker

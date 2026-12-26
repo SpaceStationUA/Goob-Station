@@ -24,7 +24,7 @@
   id: ScarTopSurgeryShort
   bodyPart: Chest
   markingCategory: Chest
-  speciesRestriction: [ Human, Dwarf, Oni, Feroxi, Yowie] # DeltaV - Feroxi; Goob - Yowies
+  speciesRestriction: [ Human, Dwarf, Oni, Feroxi, Yowie, Lagomorph] # DeltaV - Feroxi; Goob - Yowies, Pirate - Lagomorph
   followSkinColor: true
   sprites:
   - sprite: Mobs/Customization/scars.rsi
@@ -34,7 +34,7 @@
   id: ScarTopSurgeryLong
   bodyPart: Chest
   markingCategory: Chest
-  speciesRestriction: [Human, Dwarf, Oni, Feroxi, Yowie] # DeltaV - Feroxi; Goob - Yowies
+  speciesRestriction: [Human, Dwarf, Oni, Feroxi, Yowie, Lagomorph] # DeltaV - Feroxi; Goob - Yowies, Pirate - Lagomorph
   sexRestriction: [Male]
   followSkinColor: true
   sprites:
@@ -65,7 +65,7 @@
   id: ScarChestBullets
   bodyPart: Chest
   markingCategory: Chest
-  speciesRestriction: [Human, Dwarf]
+  speciesRestriction: [Human, Dwarf, Lagomorph] # Pirate - Lagomorph
   followSkinColor: true
   sprites:
   - sprite: Mobs/Customization/scars.rsi

@@ -157,6 +157,7 @@ public sealed partial class PhotoAlbumSystem : EntitySystem
         if (!HasComp<PhotoAlbumProtectionComponent>(photo))
             return;
 
+        RestorePhotoMetadata(photo);
         _flammable.Extinguish(photo);
         RemComp<PhotoAlbumProtectionComponent>(photo);
     }

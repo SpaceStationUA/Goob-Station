@@ -123,6 +123,9 @@ namespace Content.Client.Lobby
 
         private void OnSetupPressed(BaseButton.ButtonEventArgs args)
         {
+            if (Lobby?.CharacterSetupState.Visible == true) // Pirate: keep the current draft.
+                return;
+
             SetReady(false);
             Lobby?.SwitchState(LobbyGui.LobbyGuiState.CharacterSetup);
         }
@@ -139,11 +142,29 @@ namespace Content.Client.Lobby
                 return;
             }
 
-            new LateJoinGui().OpenCentered();
+            // Pirate: a save prompt can outlive the current round.
+            if (Lobby?.CharacterSetupState.Visible == true)
+                _userInterfaceManager.GetUIController<LobbyUIController>().RequestCloseProfileEditor(Join);
+            else
+                Join();
+
+            void Join()
+            {
+                if (_gameTicker.IsGameStarted && !_gameTicker.DisallowedLateJoin)
+                    new LateJoinGui().OpenCentered();
+            }
         }
 
         private void OnReadyToggled(BaseButton.ButtonToggledEventArgs args)
         {
+            // Pirate: keep the player unready if the save prompt is cancelled.
+            if (args.Pressed && Lobby?.CharacterSetupState.Visible == true)
+            {
+                Lobby.ReadyButton.Pressed = false;
+                _userInterfaceManager.GetUIController<LobbyUIController>().RequestCloseProfileEditor(() => SetReady(true));
+                return;
+            }
+
             SetReady(args.Pressed);
         }
 

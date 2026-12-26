@@ -15,6 +15,10 @@ public sealed partial class BiomeDecalLayer : IBiomeWorldLayer
     [DataField]
     public List<ProtoId<ContentTileDefinition>> AllowedTiles { get; private set; } = new();
 
+    // Pirate: wrecks use the tiles from a station map.
+    [DataField]
+    public bool AllowAllTiles { get; private set; }
+
     /// <summary>
     /// Divide each tile up by this amount.
     /// </summary>

@@ -1,3 +1,4 @@
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
 
 namespace Content.Server._Pirate.Plumbing;
@@ -8,7 +9,7 @@ namespace Content.Server._Pirate.Plumbing;
 ///     or set <see cref="Cancelled"/> to deny the pull entirely.
 /// </summary>
 [ByRefEvent]
-public struct PlumbingPullIntoAttemptEvent(EntityUid source, string reagentPrototype, FixedPoint2 amount)
+public struct PlumbingPullIntoAttemptEvent(EntityUid source, ReagentId reagent, FixedPoint2 amount)
 {
     /// <summary>
     ///     The source entity being pulled from.
@@ -16,9 +17,9 @@ public struct PlumbingPullIntoAttemptEvent(EntityUid source, string reagentProto
     public EntityUid Source = source;
 
     /// <summary>
-    ///     The reagent prototype ID being pulled.
+    ///     The reagent being pulled, including sample-specific data.
     /// </summary>
-    public string ReagentPrototype = reagentPrototype;
+    public ReagentId Reagent = reagent;
 
     /// <summary>
     ///     The amount the system wants to pull. Read-only reference value.

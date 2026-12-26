@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Content.Server.Preferences.Managers;
+using Content.Shared.Preferences;
+using Lidgren.Network;
 using NUnit.Framework;
 using Robust.Shared.Network;
 
@@ -12,6 +14,18 @@ namespace Content.Tests._Pirate.Preferences;
 [TestFixture]
 public sealed class CharacterSlotQueueTest
 {
+    [Test]
+    public void SlotOperationsShareOneOrderedNetworkChannel()
+    {
+        NetMessage[] operations = [new MsgUpdateCharacter(), new MsgSelectCharacter(), new MsgDeleteCharacter()];
+
+        foreach (var message in operations)
+        {
+            Assert.That(message.DeliveryMethod, Is.EqualTo(NetDeliveryMethod.ReliableOrdered), message.GetType().Name);
+            Assert.That(message.SequenceChannel, Is.EqualTo(operations[0].SequenceChannel), message.GetType().Name);
+        }
+    }
+
     [Test]
     public async Task SaveBeforeSelectionAndDeletionOnlyBlocksTheSamePlayer()
     {

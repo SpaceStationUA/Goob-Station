@@ -1,4 +1,5 @@
 using Content.Shared.Actions;
+using Content.Shared.Damage;
 using Content.Shared.DoAfter;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
@@ -15,10 +16,29 @@ public sealed partial class ToggleLightModuleEvent : InstantActionEvent
     public SoundSpecifier TurnOffSound = new SoundPathSpecifier("/Audio/Items/flashlight_off.ogg");
 }
 
-public sealed partial class ActivateTeleporterModuleEvent : InstantActionEvent
+public sealed partial class ActivateTeleporterModuleEvent : WorldTargetActionEvent
 {
     [DataField]
     public SoundSpecifier ActivationSound = new SoundCollectionSpecifier("RadiationPulse");
+}
+
+public sealed partial class AntiGravitationEvent : InstantActionEvent
+{
+    [DataField]
+    public SoundSpecifier ActivationSound = new SoundCollectionSpecifier("RadiationPulse");
+}
+
+public sealed partial class ModuleHealSurgeyEvent : InstantActionEvent;
+
+public sealed partial class ModuleEMPEvent : InstantActionEvent;
+
+public sealed partial class DamageOnActionModuleEvent : InstantActionEvent
+{
+    [DataField(required: true)]
+    public DamageSpecifier Damage = default!;
+
+    [DataField]
+    public float HungerPerUse = 35f;
 }
 
 public sealed partial class ToggleMagbootsModuleEvent : InstantActionEvent

@@ -54,7 +54,8 @@ public sealed partial class SwallowerSystem : EntitySystem
             DuplicateCondition = DuplicateConditions.SameEvent
         };
 
-        _doAfter.TryStartDoAfter(doAfterArgs);
+        if (!_doAfter.TryStartDoAfter(doAfterArgs)) // Pirate: don't announce a cancelled swallow.
+            return;
 
         _popup.PopupPredicted(Loc.GetString("swallower-begin"), Loc.GetString("swallower-begin-others", ("user", Identity.Entity(ent.Owner, EntityManager))), ent.Owner, ent.Owner);
     }
@@ -123,13 +124,6 @@ public sealed partial class SwallowerSystem : EntitySystem
             if (!_container.Remove(item, ent.Comp.Stomach))
                 continue;
 
-            if (!HasComp<DamageOtherOnHitComponent>(item))
-            {
-                var damageOther = EnsureComp<DamageOtherOnHitComponent>(item);
-                _damageOtherOnHit.SetDamage((item, damageOther), ent.Comp.SpitDamage);
-                EnsureComp<TemporaryDamageOtherOnHitComponent>(item);
-            }
-
             var itemDirection = direction;
 
             if (spitCount > 1)
@@ -139,6 +133,14 @@ public sealed partial class SwallowerSystem : EntitySystem
             }
 
             _throwing.TryThrow(item, itemDirection, ent.Comp.SpitSpeed, ent.Owner);
+
+            // Pirate: only a successful throw will clear temporary damage on landing.
+            if (HasComp<ThrownItemComponent>(item) && !HasComp<DamageOtherOnHitComponent>(item))
+            {
+                var damageOther = EnsureComp<DamageOtherOnHitComponent>(item);
+                _damageOtherOnHit.SetDamage((item, damageOther), ent.Comp.SpitDamage);
+                EnsureComp<TemporaryDamageOtherOnHitComponent>(item);
+            }
 
             spat++;
         }

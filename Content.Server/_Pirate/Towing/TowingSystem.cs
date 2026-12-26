@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Adapted from Far Horizons and Starlight #7442 (wonderfulnewworld).
 
+using System.Linq;
 using Content.Shared._Pirate.Towing;
 using Content.Shared.Charges.Components;
 using Content.Shared.Charges.Systems;
@@ -25,6 +26,7 @@ public sealed partial class TowingSystem : EntitySystem
 {
     private static readonly EntProtoId HitchHook = "HitchHook";
 
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly JointSystem _joint = default!;
     [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
@@ -166,7 +168,8 @@ public sealed partial class TowingSystem : EntitySystem
             return;
 
         if (!HasComp<HitchComponent>(target) || !CanTieTo(target) ||
-            IsHeldInside(hook, target) || Transform(hook).MapID != Transform(target).MapID)
+            IsHeldInside(hook, target) ||
+            !_transform.GetMapCoordinates(hook).InRange(_transform.GetMapCoordinates(target), 3f))
         {
             QueueDel(hook);
             return;
@@ -226,6 +229,26 @@ public sealed partial class TowingSystem : EntitySystem
     {
         if (ent.Comp.Joint == args.Joint)
             ClearEndpoints(ent, args.Joint);
+    }
+
+    public void UnlinkForTransport(EntityUid uid)
+    {
+        UnlinkCarriedHooks(uid);
+        if (TryComp<TiedComponent>(uid, out var tied))
+            Unlink((uid, tied));
+    }
+
+    public void UnlinkCarriedHooks(EntityUid holder)
+    {
+        if (!TryComp<JointRelayTargetComponent>(holder, out var relay))
+            return;
+
+        // Clearing a joint can change the relay's collection.
+        foreach (var item in relay.Relayed.ToArray())
+        {
+            if (TryComp<TiedComponent>(item, out var tied))
+                Unlink((item, tied));
+        }
     }
 
     private void Unlink(Entity<TiedComponent> ent)

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "storage, activate, activate-ready, panel, deploy and retract taken from tgstation (icons/mob/actions/actions_mod.dmi), other created by zekins3366 (580828258124431370) on discord",
+  "copyright": "storage, activate, activate-ready, panel, deploy and retract taken from tgstation (icons/mob/actions/actions_mod.dmi), other created by zekins3366 (580828258124431370) on discord, kinetic_holster-in and kinetic_holster-out modified from holster-in and holster-out by depsad. Ukrainian lettering by Pirate (activate-ready, activate, deploy, retract).",
   "size": {
     "x": 32,
     "y": 32
@@ -54,6 +54,15 @@
     },
     {
       "name": "retract"
+    },
+    {
+      "name": "kinetic_holster-in"
+    },
+    {
+      "name": "kinetic_holster-out"
+    },
+    {
+      "name": "antigrav_core"
     }
   ]
 }

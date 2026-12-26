@@ -1,49 +1,49 @@
-whitelist-not-whitelisted = Ви не у вайтлісті.
+whitelist-not-whitelisted = Вас немає в білому списку.
 
 # proper handling for having a min/max or not
 whitelist-playercount-invalid = {$min ->
-    [0] Білий список для цього сервера застосовується лише до гравців нижче {$max}.
-    *[other] Білий список для цього сервера застосовується лише до гравців вище {$min}. {$max ->
-        [2147483647] -> гравців, тому ви зможете приєднатися пізніше.
-       *[other] -> гравці та нижче {$max} гравців, тому ви зможете приєднатися пізніше.
+    [0] Білий список діє, коли на сервері менш як {$max} гравців.
+    *[other] {$max ->
+        [2147483647] Білий список діє, коли на сервері більш як {$min} гравців. Спробуйте приєднатися пізніше.
+       *[other] Білий список діє, коли на сервері більш як {$min} і менш як {$max} гравців. Спробуйте приєднатися пізніше.
     }
 }
-whitelist-not-whitelisted-rp = Ви не у вайтлісті. Якщо ви досвідчений гравець і хочете потрапити до вайтліста, зайдіть у наш Discord (посилання в лаунчері) та створіть тікет.
-cmd-whitelistadd-desc = Додає гравця із зазначеним ніком до вайтліста.
+whitelist-not-whitelisted-rp = Вас немає в білому списку. Якщо ви досвідчений гравець, подайте заявку в нашому Discord за посиланням у лаунчері.
+cmd-whitelistadd-desc = Додає гравця із зазначеним ніком до білого списку.
 cmd-whitelistadd-help = Використання: whitelistadd <нік або ID користувача>
-cmd-whitelistadd-existing = {$username} вже у вайтлісті!
-cmd-whitelistadd-added = {$username} додано у вайтліст
-cmd-whitelistadd-not-found = Не вийшло знайти '{$username}'
+cmd-whitelistadd-existing = {$username} уже в білому списку!
+cmd-whitelistadd-added = {$username} додано до білого списку
+cmd-whitelistadd-not-found = Не вдалося знайти «{$username}»
 cmd-whitelistadd-arg-player = [гравець]
-cmd-whitelistremove-description = Видалити гравця з таким ніком з вайтлісту.
+cmd-whitelistremove-description = Вилучає гравця із зазначеним ніком із білого списку.
 cmd-whitelistremove-help = Використання: whitelistremove <нік або ID користувача>
-cmd-whitelistremove-existing = {$username} не у вайтлісті!
-cmd-whitelistremove-removed = {$username} видалено з вайтліста
-cmd-whitelistremove-not-found = Неможливо знайти '{$username}'
+cmd-whitelistremove-existing = {$username} немає в білому списку!
+cmd-whitelistremove-removed = {$username} вилучено з білого списку
+cmd-whitelistremove-not-found = Не вдалося знайти «{$username}»
 cmd-whitelistremove-arg-player = [гравець]
-cmd-kicknonwhitelisted-description = Виганяє із сервера всіх гравців, яких немає у вайтлісті.
+cmd-kicknonwhitelisted-description = Від’єднує від сервера всіх гравців, яких немає в білому списку.
 cmd-kicknonwhitelisted-help = Використання: kicknonwhitelisted
-ban-banned-permanent = Цей бан можна зняти лише оскарженням.
-ban-banned-permanent-appeal = Цей бан можна зняти лише оскарженням. Подати апеляцію можна тут: {$link}.
-ban-expires = Цей бан триватиме {$duration} хвилин і закінчиться о {$time} за UTC.
+ban-banned-permanent = Бан безстроковий. Щоб його зняти, потрібно подати апеляцію.
+ban-banned-permanent-appeal = Бан безстроковий. Подати апеляцію можна тут: {$link}
+ban-expires = Тривалість бану: {$duration} хв. Дата й час завершення: {$time} (UTC).
 ban-banned-1 = Ви або інший користувач цього пристрою чи мережі забанені на цьому сервері.
 ban-banned-2 = Адміністратор: "{$adminName}"
 ban-banned-3 = Причина бану: "{$reason}"
 ban-banned-4 = Спроби обійти бан, наприклад створивши новий обліковий запис, буде зафіксовано.
 soft-player-cap-full = Сервер повний!
-panic-bunker-account-denied = Сервер у режимі панічного бункера. Нові підключення не будуть прийняті. Спробуйте пізніше
-panic-bunker-account-denied-reason = Сервер у режимі панічного бункера, підключення відхилено. Причина: "{$reason}"
-panic-bunker-account-reason-account = Акаунт SS14 має бути старшим за {$minutes} хвилин
+panic-bunker-account-denied = На сервері ввімкнено режим бункера. Вхід тимчасово обмежено. Спробуйте пізніше.
+panic-bunker-account-denied-reason = На сервері ввімкнено режим бункера. Вхід обмежено. {$reason}
+panic-bunker-account-reason-account = З вашого першого входу на цей сервер має минути щонайменше {$minutes} хв.
 panic-bunker-account-reason-overall = Загальний час гри на сервері має перевищувати {$minutes} хв.
-cmd-whitelistremove-desc = Видаляє гравця з вказаним іменем користувача з білого списку сервера.
-cmd-kicknonwhitelisted-desc = Виганяє з сервера всіх гравців, які не входять до білого списку.
-whitelist-playtime = У вас недостатньо ігрового часу для підключення до цього сервера. Потрібно щонайменше {$minutes} хв. гри.
+cmd-whitelistremove-desc = Вилучає гравця із зазначеним ніком із білого списку.
+cmd-kicknonwhitelisted-desc = Від’єднує від сервера всіх гравців, яких немає в білому списку.
+whitelist-playtime = Щоб приєднатися, потрібно зіграти на цьому сервері щонайменше {$minutes} хв.
 whitelist-player-count = Цей сервер зараз не приймає гравців. Будь ласка, спробуйте пізніше.
-whitelist-notes = Наразі ви маєте занадто багато приміток адміністратора, щоб приєднатися до цього сервера. Ви можете перевірити свої нотатки, набравши /adminremarks у чаті.
+whitelist-notes = Ви маєте забагато зауважень від адміністрації, щоб приєднатися. Переглянути їх можна за допомогою команди /adminremarks у чаті.
 whitelist-manual = Вас не внесено до білого списку на цьому сервері.
 whitelist-blacklisted = Вас внесено до чорного списку цього сервера.
 whitelist-always-deny = Вам не дозволено приєднатися до цього сервера.
-whitelist-fail-prefix = Не внесено до білого списку: {$msg}
+whitelist-fail-prefix = Вхід обмежено. {$msg}
 whitelist-misconfigured = Сервер неправильно налаштований і не приймає гравців. Будь ласка, зв'яжіться з власником сервера і повторіть спробу пізніше.
 cmd-blacklistadd-desc = Додає гравця з вказаним іменем користувача до чорного списку сервера.
 cmd-blacklistadd-help = Використання: blacklistadd <ім'я користувача>

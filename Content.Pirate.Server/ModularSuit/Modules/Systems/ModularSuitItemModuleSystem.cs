@@ -116,8 +116,10 @@ public sealed partial class ModularSuitItemModuleSystem : EntitySystem
             _toggle.TryDeactivate(item);
             RemComp<UnremoveableComponent>(item);
             RaiseLocalEvent(item, new HandDeselectedEvent(suitComp.Wearer.Value));
-            var container = _container.GetContainer(module.Owner, module.Comp.ContainerId);
-            _container.Insert(item, container);
+            if (TerminatingOrDeleted(module.Owner))
+                QueueDel(item);
+            else
+                _container.Insert(item, _container.GetContainer(module.Owner, module.Comp.ContainerId));
 
             module.Comp.HandItem = null;
         }

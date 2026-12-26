@@ -76,6 +76,8 @@ public sealed partial class PhotoAlbumSystem
 
             if (locked)
                 ClosePhoto(card);
+            else
+                RestorePhotoMetadata(card);
 
             _photos.UpdatePhotoCardAppearance(card, photo);
         }
@@ -85,6 +87,24 @@ public sealed partial class PhotoAlbumSystem
     {
         _ui.CloseUi(card, PhotoCardUiKey.Key);
         _ui.SetUiState(card, PhotoCardUiKey.Key, null);
+
+        // Metadata is replicated to nearby clients even for cards inside closed storage.
+        var metadata = MetaData(card);
+        var protection = EnsureComp<PhotoAlbumProtectionComponent>(card);
+        protection.HiddenMetadata ??= (metadata.EntityName, metadata.EntityDescription);
+        _metaData.SetEntityName(card, metadata.EntityPrototype?.Name ?? string.Empty, metadata, raiseEvents: false);
+        _metaData.SetEntityDescription(card, string.Empty, metadata);
+    }
+
+    private void RestorePhotoMetadata(EntityUid card)
+    {
+        if (!TryComp<PhotoAlbumProtectionComponent>(card, out var protection) ||
+            protection.HiddenMetadata is not { } text || TerminatingOrDeleted(card))
+            return;
+
+        protection.HiddenMetadata = null;
+        _metaData.SetEntityName(card, text.Name, raiseEvents: false);
+        _metaData.SetEntityDescription(card, text.Description);
     }
 
     private void OnCardOpenAttempt(Entity<PhotoCardComponent> card, ref ActivatableUIOpenAttemptEvent args)

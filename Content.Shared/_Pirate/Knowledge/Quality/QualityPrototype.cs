@@ -17,11 +17,11 @@ public sealed partial class QualityPrototype : IPrototype
     [DataField] public float StaminaResist = 0.87f;
     [DataField] public float Health = 1.201f;
     [DataField] public float SelfDamage = 0.87f;
-    [DataField] public float Damage = 1f;
+    [DataField] public float Damage = 1.05f;
     [DataField] public float Projectile = 1f;
     [DataField] public float Durability = 1.12f;
     [DataField] public float Shield = 0.89f;
     [DataField] public float ShieldFlat = 1.12f;
-    [DataField] public float MeleeDamage = 1f;
-    [DataField] public float Price = 1.5f;
+    [DataField] public float MeleeDamage = 1.05f;
+    [DataField] public float Price = 1.05f;
 }

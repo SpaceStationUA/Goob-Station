@@ -53,12 +53,16 @@ public sealed partial class ChargedHeadbuttSystem : EntitySystem
         if (args.Cancelled || args.Handled)
             return;
 
-        ent.Comp.IsCharging = true;
-        Dirty(ent);
+        // Pirate: the target grid can disappear while the headbutt is charging.
+        var target = GetCoordinates(args.TargetCoordinates);
+        if (!_transform.IsValid(target))
+            return;
 
         var selfMap = _transform.GetMapCoordinates(ent.Owner);
-        var targetMap = _transform.ToMapCoordinates(GetCoordinates(args.TargetCoordinates));
+        var targetMap = _transform.ToMapCoordinates(target);
         var direction = targetMap.Position - selfMap.Position;
+        if (targetMap.MapId != selfMap.MapId || direction.LengthSquared() <= 0f)
+            return;
 
         if (direction.Length() > ent.Comp.DashDistance)
         {
@@ -66,14 +70,19 @@ public sealed partial class ChargedHeadbuttSystem : EntitySystem
         }
 
         _throwing.TryThrow(ent.Owner, direction, ent.Comp.DashSpeed);
+        // Pirate: a rejected throw has no StopThrowEvent to clear the charge.
+        if (!HasComp<ThrownItemComponent>(ent.Owner))
+            return;
 
+        ent.Comp.IsCharging = true;
+        Dirty(ent);
         args.Handled = true;
     }
 
     [SubscribeLocalEvent]
     private void OnCollide(Entity<ChargedHeadbuttComponent> ent, ref StartCollideEvent args)
     {
-        if (!ent.Comp.IsCharging)
+        if (!ent.Comp.IsCharging || !args.OtherFixture.Hard) // Pirate: ignore sensor contacts.
             return;
 
         var other = args.OtherEntity;

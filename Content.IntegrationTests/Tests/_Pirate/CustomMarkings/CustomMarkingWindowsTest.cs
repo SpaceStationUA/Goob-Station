@@ -8,6 +8,7 @@ using System.Reflection;
 using Content.Client.Lobby;
 using Content.Client.Lobby.UI;
 using Content.Client.Players.PlayTimeTracking;
+using Content.Client.UserInterface.Systems.Info;
 using Content.Client._Pirate.CustomMarkings;
 using Content.Client._Pirate.CustomMarkings.UI;
 using Content.IntegrationTests.Pair;
@@ -20,6 +21,7 @@ using Robust.Client.Player;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Input;
@@ -69,6 +71,7 @@ public sealed class CustomMarkingWindowsTest
                 var reload = type.GetMethod("ReloadPreview", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 var slim = type.GetMethod("ReloadProfilePreview", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 creator.Profile = HumanoidCharacterProfile.DefaultWithSpecies("Human");
+                creator.CharacterSlot = 0;
                 reload.Invoke(creator, null);
                 type.GetMethod("OpenCustomMarkings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(creator, null);
                 var library = (CustomMarkingLibraryWindow) type.GetField("_customMarkingWindow", BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -94,6 +97,63 @@ public sealed class CustomMarkingWindowsTest
                     Assert.That(client.EntMan.GetComponent<HumanoidAppearanceComponent>(afterSkin).SkinColor,
                         Is.EqualTo(creator.Profile.Appearance.SkinColor), "the slim appearance refresh also updates library thumbnails");
                     Assert.That(client.EntMan.EntityExists(afterSpecies), Is.False);
+                });
+
+                var ui = client.ResolveDependency<IUserInterfaceManager>();
+                typeof(CustomMarkingLibraryWindow).GetMethod("OpenEditor", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(library, new object[] { null, art, "Leaf" });
+                var editor = ui.WindowRoot.Children.OfType<CustomMarkingEditorWindow>().Single();
+                var sampler = ui.RootControl.Children.OfType<CustomMarkingBodySampler>().Single();
+                var drawing = Descendants(editor).OfType<CustomMarkingCanvas>().First().Art!;
+                drawing.AddFrame(0);
+                library.Close();
+                var prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
+                type.GetMethod("OpenCustomMarkings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(creator, null);
+                Assert.That(ui.WindowRoot.Children.OfType<CustomMarkingLibraryWindow>().Single(), Is.SameAs(library));
+                Assert.That(editor.IsOpen && prompt.IsOpen, Is.True, "a vetoed close keeps the original windows");
+
+                // Repeated Esc must keep opening the prompt after each cancellation, without a mouse click.
+                var recent = ui.GetUIController<CloseRecentWindowUIController>();
+                for (var i = 0; i < 3; i++)
+                {
+                    recent.CloseMostRecentWindow();
+                    Assert.That(prompt.IsOpen, Is.False);
+                    recent.CloseMostRecentWindow();
+                    prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
+                }
+
+                // The UI gives the window under the cursor focus before every key press.
+                foreach (var parent in new BaseWindow[] { editor, library })
+                {
+                    recent.SetMostRecentlyInteractedWindow(parent);
+                    recent.CloseMostRecentWindow();
+                    Assert.That(prompt.IsOpen, Is.False);
+                    recent.SetMostRecentlyInteractedWindow(parent);
+                    recent.CloseMostRecentWindow();
+                    prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
+                }
+
+                var beforeReset = creator.Profile;
+                creator.ResetToDefault();
+                type.GetMethod("RandomizeEverything", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(creator, null);
+                Assert.That(creator.Profile, Is.SameAs(beforeReset), "a pending drawing blocks replacing the character");
+                Assert.That(library.IsOpen && editor.IsOpen && prompt.IsOpen, Is.True);
+
+                creator.SetProfile(creator.Profile.WithCustomMarkings([system.Library![0].Marking]), 0);
+                Assert.That(library.IsOpen && editor.IsOpen && prompt.IsOpen, Is.True, "saving the same slot keeps the drawing open");
+                Assert.That(drawing.Frames, Is.EqualTo(2));
+                Assert.That(Descendants(library).OfType<Button>().Any(button =>
+                    button.Pressed && button.Text == Loc.GetString("wf-custom-marking-library-take-off")), Is.True);
+                var afterSave = Descendants(library).OfType<CustomMarkingCanvas>().First().Body!.Value;
+                Assert.That(client.EntMan.EntityExists(afterSkin), Is.False);
+
+                creator.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), 1);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(library.IsOpen || editor.IsOpen || prompt.IsOpen, Is.False);
+                    Assert.That(editor.OnSaved, Is.Null, "a late save cannot reach the replacement profile");
+                    Assert.That(sampler.Parent, Is.Null);
+                    Assert.That(client.EntMan.EntityExists(afterSave), Is.False);
                 });
             }
             finally
@@ -121,13 +181,17 @@ public sealed class CustomMarkingWindowsTest
         var accepted = submitted.Clone();
         if (!eraseEnabled)
             accepted.ClearErase(CustomMarkingArt.South);
-        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(CustomMarkingCVars.EraseBody, eraseEnabled));
+        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(CustomMarkingCVars.EraseBody, true));
         await pair.RunTicksSync(10);
 
         CustomMarkingEditorWindow editor = default!;
+        CustomMarkingSketch sketch = default!;
         CustomMarkingArt edited = default!;
+        byte[] mask = default!;
         CustomMarkingEntry? saved = null;
         Button save = default!;
+        Button discard = default!;
+        var windows = client.ResolveDependency<IUserInterfaceManager>().WindowRoot;
         await client.WaitPost(() =>
         {
             localization.SetCulture(CultureInfo.GetCultureInfo("uk-UA"));
@@ -135,19 +199,39 @@ public sealed class CustomMarkingWindowsTest
             editor.OnSaved += (_, entry) => saved = entry;
             editor.OpenCentered();
             save = Descendants(editor).OfType<Button>().Single(button => button.Text == Loc.GetString("wf-custom-marking-editor-save"));
-            edited = Descendants(editor).OfType<CustomMarkingCanvas>().First().Art!;
+            sketch = (CustomMarkingSketch) typeof(CustomMarkingEditorWindow)
+                .GetField("_sketch", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!;
+            edited = sketch.Art;
+            mask = Descendants(editor).OfType<CustomMarkingCanvas>().First().Erase!;
+            Assert.That(CustomMarkingErase.Any(mask), Is.True);
             // Edit immediately after submission, before the network reply can run on the client thread.
             save.OnPressed += _ =>
             {
-                edited.SetPixel(0, CustomMarkingArt.South, 16, 12, new Rgba32(200, 10, 10, 255));
-                edited.AddFrame(0);
-                edited.SetFrameTime(1, 750);
-                edited.SetErased(CustomMarkingArt.South, 1, 1, true);
+                sketch.Change(art =>
+                {
+                    art.SetPixel(0, CustomMarkingArt.South, 16, 12, new Rgba32(200, 10, 10, 255));
+                    art.AddFrame(0);
+                    art.SetFrameTime(1, 750);
+                });
+                sketch.Change(art => art.SetErased(CustomMarkingArt.South, 2, 1, true));
+                sketch.Undo();
+                editor.Close();
+                Assert.That(editor.IsOpen, Is.True);
+                Assert.That(windows.Children.OfType<CustomMarkingCloseWindow>(), Is.Empty, "a submitted save is pending");
             };
         });
 
+        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(CustomMarkingCVars.EraseBody, eraseEnabled));
         await Click(pair, save);
         await pair.RunTicksSync(30);
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(CustomMarkingErase.Any(mask), Is.EqualTo(eraseEnabled));
+            foreach (var canvas in Descendants(editor).OfType<CustomMarkingCanvas>())
+                Assert.That(canvas.Erase, Is.SameAs(eraseEnabled ? mask : null));
+            var sampler = client.ResolveDependency<IUserInterfaceManager>().RootControl.Children.OfType<CustomMarkingBodySampler>().Single();
+            Assert.That(sampler.Erase, Is.SameAs(eraseEnabled ? mask : null));
+        });
         // Re-enabling erasure must not reveal a mask that the server discarded while saving.
         await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(CustomMarkingCVars.EraseBody, true));
         await pair.RunTicksSync(10);
@@ -159,7 +243,26 @@ public sealed class CustomMarkingWindowsTest
             Assert.That(entry.Hash, Is.EqualTo(Content.Server._Pirate.CustomMarkings.CustomMarkingSystem.Hash(accepted)));
             Assert.That(system.TryReadArt(entry.Hash, out var cached), Is.True);
             Assert.That(cached!.Same(accepted), Is.True, "the cache matches the submitted snapshot as accepted by the server");
+            Assert.That(editor.IsOpen, Is.True, "the reply cannot discard newer edits");
+            Assert.That(edited.GetFrameTime(1), Is.EqualTo(750));
+            Assert.That(edited.HasErase(), Is.EqualTo(eraseEnabled), "a discarded mask stays out of later saves");
+            Assert.That(CustomMarkingErase.Any(mask), Is.EqualTo(eraseEnabled));
+            sketch.Redo();
+            Assert.That(edited.IsErased(CustomMarkingArt.South, 1, 1), Is.EqualTo(eraseEnabled));
+            Assert.That(edited.IsErased(CustomMarkingArt.South, 2, 1), Is.True, "redo preserves later erase bits");
+            sketch.Undo();
+            sketch.Undo();
+            Assert.That(edited.Same(accepted), Is.True, "undo returns to the accepted drawing");
+            sketch.Redo();
+            editor.Close();
+            var prompt = windows.Children.OfType<CustomMarkingCloseWindow>().Single();
+            discard = Descendants(prompt).OfType<Button>().Single(button => button.Text == Loc.GetString("wf-custom-marking-close-discard"));
+        });
+        await Click(pair, discard);
+        await client.WaitAssertion(() =>
+        {
             Assert.That(editor.IsOpen, Is.False);
+            Assert.That(windows.Children.OfType<CustomMarkingCloseWindow>(), Is.Empty);
             localization.SetCulture(previousCulture!);
         });
         await pair.CleanReturnAsync();
@@ -280,6 +383,54 @@ public sealed class CustomMarkingWindowsTest
     }
 
     [Test]
+    public async Task UnsavedChangesPromptTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var client = pair.Client;
+        var localization = client.ResolveDependency<ILocalizationManager>();
+        var previousCulture = localization.DefaultCulture;
+        var windows = client.ResolveDependency<IUserInterfaceManager>().WindowRoot;
+        CustomMarkingEditorWindow editor = default!;
+        Button keep = default!;
+        Button discard = default!;
+        await client.WaitAssertion(() =>
+        {
+            localization.SetCulture(CultureInfo.GetCultureInfo("uk-UA"));
+            editor = new CustomMarkingEditorWindow(null, new CustomMarkingArt(), "Leaf", null);
+            editor.OpenCentered();
+            var glow = Descendants(editor).OfType<CheckBox>().Single(box => box.Text == Loc.GetString("wf-custom-marking-editor-glow"));
+            glow.Pressed = true;
+            editor.Close();
+            editor.Close();
+            var prompt = windows.Children.OfType<CustomMarkingCloseWindow>().Single();
+            Assert.That(editor.IsOpen, Is.True);
+            keep = Descendants(prompt).OfType<Button>().Single(button => button.Text == Loc.GetString("wf-custom-marking-close-keep"));
+        });
+
+        await Click(pair, keep);
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(editor.IsOpen, Is.True);
+            Assert.That(windows.Children.OfType<CustomMarkingCloseWindow>(), Is.Empty);
+            editor.Close();
+            var prompt = windows.Children.OfType<CustomMarkingCloseWindow>().Single();
+            discard = Descendants(prompt).OfType<Button>().Single(button => button.Text == Loc.GetString("wf-custom-marking-close-discard"));
+        });
+        await Click(pair, discard);
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(editor.IsOpen, Is.False);
+            Assert.That(windows.Children.OfType<CustomMarkingCloseWindow>(), Is.Empty);
+            editor = new CustomMarkingEditorWindow(null, new CustomMarkingArt(), "Leaf", null);
+            editor.OpenCentered();
+            editor.Close();
+            Assert.That(editor.IsOpen, Is.False, "an unchanged marking closes immediately");
+            localization.SetCulture(previousCulture!);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task WindowsOpenTest()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
@@ -361,8 +512,13 @@ public sealed class CustomMarkingWindowsTest
                 Assert.That(Icon(editor, "wf-custom-marking-editor-frame-remove").Disabled, Is.True);
                 Assert.That(Icon(editor, "wf-custom-marking-editor-frame-previous").Disabled, Is.True);
                 Assert.That(Icon(editor, "wf-custom-marking-editor-frame-play").Disabled, Is.True);
-                Assert.That(Descendants(editor).OfType<FloatSpinBox>().Single().Parent!.Visible, Is.False);
+                Assert.That(Descendants(editor).OfType<FloatSpinBox>().Single(box => box.Name != "OpacityValue").Parent!.Visible, Is.False);
             });
+
+            var opacityBox = Descendants(editor).OfType<FloatSpinBox>().Single(box => box.Name == "OpacityValue");
+            var opacitySlider = Descendants(editor).OfType<Slider>().Single(slider => slider.MaxValue == 100);
+            opacitySlider.Value = 40;
+            Assert.That(opacityBox.Value, Is.EqualTo(40f));
 
             // The body's hair can be left out of the picture, to see what is under it; it is there to start with.
             Assert.That(Descendants(editor).OfType<CheckBox>().Count(box => box.Text == Loc.GetString("wf-custom-marking-editor-show-hair")),
@@ -436,7 +592,7 @@ public sealed class CustomMarkingWindowsTest
                     Assert.That(Icon(animated, loc).Disabled, Is.False, loc);
                 }
 
-                var time = Descendants(animated).OfType<FloatSpinBox>().Single();
+                var time = Descendants(animated).OfType<FloatSpinBox>().Single(box => box.Name != "OpacityValue");
                 Assert.That(time.Parent!.Visible, Is.True, "each frame of an animated marking has its time");
                 Assert.That(time.Value, Is.EqualTo(CustomMarkingRules.DefaultFrameTime / 1000f).Within(0.001f), "the first frame's");
                 Assert.That(Descendants(animated).OfType<Label>().Select(label => label.Text),
