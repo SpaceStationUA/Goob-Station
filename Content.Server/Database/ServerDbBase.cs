@@ -136,7 +136,7 @@ namespace Content.Server.Database
             await db.DbContext.SaveChangesAsync();
         }
 
-        private static async Task DeleteCharacterSlot(ServerDbContext db, NetUserId userId, int slot)
+        private static async Task DeleteCharacterSlot(ServerDbContext db, NetUserId userId, int slot, int? nextSlot = null)
         {
             var profile = await db.Profile.Include(p => p.Preference)
                 .Where(p => p.Preference.UserId == userId.UserId && p.Slot == slot)
@@ -145,6 +145,22 @@ namespace Content.Server.Database
             if (profile == null)
             {
                 return;
+            }
+
+            // Pirate: a previous slot write may have failed. Keep a real selection and never delete the last profile.
+            if (nextSlot != null || profile.Preference.SelectedCharacterSlot == slot)
+            {
+                var remaining = await db.Profile
+                    .Where(p => p.PreferenceId == profile.PreferenceId && p.Slot != slot)
+                    .OrderBy(p => p.Slot)
+                    .Select(p => p.Slot)
+                    .ToListAsync();
+                if (remaining.Count == 0)
+                    return;
+
+                profile.Preference.SelectedCharacterSlot = nextSlot is { } selected && remaining.Contains(selected)
+                    ? selected
+                    : remaining[0];
             }
 
             db.Profile.Remove(profile);
@@ -175,10 +191,10 @@ namespace Content.Server.Database
 
         public async Task DeleteSlotAndSetSelectedIndex(NetUserId userId, int deleteSlot, int newSlot)
         {
+            using var customMarkings = await LockCustomMarkingProfilesAsync(); // Pirate: same guard as saving a slot.
             await using var db = await GetDb();
 
-            await DeleteCharacterSlot(db.DbContext, userId, deleteSlot);
-            await SetSelectedCharacterSlotAsync(userId, newSlot, db.DbContext);
+            await DeleteCharacterSlot(db.DbContext, userId, deleteSlot, newSlot);
 
             await db.DbContext.SaveChangesAsync();
         }

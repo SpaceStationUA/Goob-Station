@@ -159,7 +159,7 @@ namespace Content.Server.Preferences.Managers
 
             // If they try to delete the slot they have selected then we switch to another one.
             // Of course, that's only if they HAVE another slot.
-            int? nextSlot = null;
+            var nextSlot = curPrefs.SelectedCharacterIndex;
             if (curPrefs.SelectedCharacterIndex == slot)
             {
                 // That ! on the end is because Rider doesn't like .NET 5.
@@ -176,14 +176,12 @@ namespace Content.Server.Preferences.Managers
             var arr = new Dictionary<int, ICharacterProfile>(curPrefs.Characters);
             arr.Remove(slot);
 
-            prefsData.Prefs = new PlayerPreferences(arr, nextSlot ?? curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
+            prefsData.Prefs = new PlayerPreferences(arr, nextSlot, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
-                // Pirate: neither deletion path may overtake a pending save or selection.
-                await _characterSlots.RunAsync(userId, () => nextSlot is { } selected
-                    ? _db.DeleteSlotAndSetSelectedIndex(userId, slot, selected)
-                    : _db.SaveCharacterSlotAsync(userId, null, slot));
+                // Pirate: persist the selection with every deletion, even if a previous selection failed.
+                await _characterSlots.RunAsync(userId, () => _db.DeleteSlotAndSetSelectedIndex(userId, slot, nextSlot));
             }
         }
 

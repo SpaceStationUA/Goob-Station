@@ -103,8 +103,10 @@ public sealed class TypingIndicatorSystem : SharedTypingIndicatorSystem
         if (prototype != null || _isClientChatFocused)
             state = _isClientTyping ? TypingIndicatorState.Typing : TypingIndicatorState.Idle;
 
-        // Pirate: each key still extends the timeout, but only a change needs a packet.
-        if (state == TypingIndicatorState.Typing && IsTypingWith(uid, prototype))
+        // Pirate: without prediction the visible state may predate the last submit.
+        if (state == TypingIndicatorState.Typing &&
+            _cfg.GetCVar(Robust.Shared.CVars.NetPredict) &&
+            IsTypingWith(uid, prototype))
             return;
 
         RaisePredictiveEvent(new TypingChangedEvent(state, prototype));
