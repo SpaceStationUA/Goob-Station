@@ -12,7 +12,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components; // Goobstation
 using Content.Shared.Mobs.Systems;
-using Content.Shared.NPC.Systems;
+using Content.Shared.NPC.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Storage.Components;
@@ -25,10 +25,11 @@ using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Whitelist;
 using Microsoft.Extensions.ObjectPool;
 using Robust.Server.Containers;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using Content.Shared.Atmos.Components;
-using System.Linq;
+using System.Numerics;
 using Content.Shared.Damage.Components;
 using Content.Shared.Temperature.Components;
 using Content.Server._Goobstation.Wizard.NPC;
@@ -47,6 +48,8 @@ using Content.Shared.Chemistry.Components;
 using Content.Shared.EntityEffects.Effects.Body;
 using Content.Shared.EntityEffects.Effects.Solution;
 using Content.Shared.EntityEffects.Effects.Damage; // Goobstation end
+using Content.Shared.Stealth.Components;
+using Content.Shared._Pirate.Coffeemaker.Components;
 
 namespace Content.Server.NPC.Systems;
 
@@ -62,7 +65,6 @@ public sealed class NPCUtilitySystem : EntitySystem
     [Dependency] private readonly InventorySystem _inventory = default!;
     [Dependency] private readonly IngestionSystem _ingestion = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly NpcFactionSystem _npcFaction = default!;
     [Dependency] private readonly PuddleSystem _puddle = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
@@ -78,20 +80,79 @@ public sealed class NPCUtilitySystem : EntitySystem
 
     private EntityQuery<PuddleComponent> _puddleQuery;
     private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<DamageableComponent> _damageableQuery;
+    private EntityQuery<MobThresholdsComponent> _mobThresholdsQuery;
+    private EntityQuery<HungerComponent> _hungerQuery;
+    private EntityQuery<ThirstComponent> _thirstQuery;
+    private EntityQuery<BadFoodComponent> _badFoodQuery;
+    private EntityQuery<BadDrinkComponent> _badDrinkQuery;
+    private EntityQuery<IgnoreBadFoodComponent> _ignoreBadFoodQuery;
+    private EntityQuery<MeleeWeaponComponent> _meleeWeaponQuery;
+    private EntityQuery<FoldableComponent> _foldableQuery;
+    private EntityQuery<FlammableComponent> _flammableQuery;
+    private EntityQuery<StunnedComponent> _stunnedQuery;
+    private EntityQuery<TemperatureComponent> _temperatureQuery;
+    private EntityQuery<GunComponent> _gunQuery;
+    private EntityQuery<WieldableComponent> _wieldableQuery;
+    private EntityQuery<GunRequiresWieldComponent> _gunRequiresWieldQuery;
+    private EntityQuery<TurretTargetSettingsComponent> _turretTargetSettingsQuery;
+    private EntityQuery<EntityStorageComponent> _entityStorageQuery;
+    private EntityQuery<BallisticAmmoProviderComponent> _ballisticAmmoProviderQuery;
+    private EntityQuery<EdibleComponent> _edibleQuery;
+    private EntityQuery<NpcFactionMemberComponent> _npcFactionMemberQuery;
+    private EntityQuery<FactionExceptionComponent> _factionExceptionQuery;
+    private EntityQuery<StealthComponent> _stealthQuery;
+    private EntityQuery<OpenableComponent> _openableQuery;
+    private EntityQuery<DrinkableThroughLidComponent> _drinkableThroughLidQuery;
 
     private ObjectPool<HashSet<EntityUid>> _entPool =
         new DefaultObjectPool<HashSet<EntityUid>>(new SetPolicy<EntityUid>(), 256);
 
     // Temporary caches.
     private List<EntityUid> _entityList = new();
-    private HashSet<Entity<IComponent>> _entitySet = new();
-    private List<EntityPrototype.ComponentRegistryEntry> _compTypes = new();
+    private List<Type> _compTypes = new();
+    private HashSet<Entity<NpcFactionMemberComponent>> _factionLookup = new();
+    private readonly Dictionary<Type, IComponentLookup> _componentLookups = new();
+    private readonly Queue<ReagentQuantity> _reagentQueue = new();
+    private readonly HashSet<ReagentPrototype> _checkedReagents = new();
+    private readonly Dictionary<ProtoId<UtilityCurvePresetPrototype>, IUtilityCurve> _curvePresetCache = new();
 
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
+
         _puddleQuery = GetEntityQuery<PuddleComponent>();
         _xformQuery = GetEntityQuery<TransformComponent>();
+        _damageableQuery = GetEntityQuery<DamageableComponent>();
+        _mobThresholdsQuery = GetEntityQuery<MobThresholdsComponent>();
+        _hungerQuery = GetEntityQuery<HungerComponent>();
+        _thirstQuery = GetEntityQuery<ThirstComponent>();
+        _badFoodQuery = GetEntityQuery<BadFoodComponent>();
+        _badDrinkQuery = GetEntityQuery<BadDrinkComponent>();
+        _ignoreBadFoodQuery = GetEntityQuery<IgnoreBadFoodComponent>();
+        _meleeWeaponQuery = GetEntityQuery<MeleeWeaponComponent>();
+        _foldableQuery = GetEntityQuery<FoldableComponent>();
+        _flammableQuery = GetEntityQuery<FlammableComponent>();
+        _stunnedQuery = GetEntityQuery<StunnedComponent>();
+        _temperatureQuery = GetEntityQuery<TemperatureComponent>();
+        _gunQuery = GetEntityQuery<GunComponent>();
+        _wieldableQuery = GetEntityQuery<WieldableComponent>();
+        _gunRequiresWieldQuery = GetEntityQuery<GunRequiresWieldComponent>();
+        _turretTargetSettingsQuery = GetEntityQuery<TurretTargetSettingsComponent>();
+        _entityStorageQuery = GetEntityQuery<EntityStorageComponent>();
+        _ballisticAmmoProviderQuery = GetEntityQuery<BallisticAmmoProviderComponent>();
+        _edibleQuery = GetEntityQuery<EdibleComponent>();
+        _npcFactionMemberQuery = GetEntityQuery<NpcFactionMemberComponent>();
+        _factionExceptionQuery = GetEntityQuery<FactionExceptionComponent>();
+        _stealthQuery = GetEntityQuery<StealthComponent>();
+        _openableQuery = GetEntityQuery<OpenableComponent>();
+        _drinkableThroughLidQuery = GetEntityQuery<DrinkableThroughLidComponent>();
+    }
+
+    private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        _curvePresetCache.Clear();
     }
 
     /// <summary>
@@ -105,18 +166,42 @@ public sealed class NPCUtilitySystem : EntitySystem
     {
         // TODO: PickHostilesop or whatever needs to juse be UtilityQueryOperator
 
+        RunQuery(blackboard, proto, bestOnly, highestOnly: false, out var result, out _);
+        return result;
+    }
+
+    /// <summary>
+    /// Runs the UtilityQueryPrototype and returns only the best-matching entity without allocating a result dictionary.
+    /// </summary>
+    public EntityUid GetHighestEntity(NPCBlackboard blackboard, string proto)
+    {
+        RunQuery(blackboard, proto, bestOnly: true, highestOnly: true, out _, out var highest);
+        return highest;
+    }
+
+    private void RunQuery(
+        NPCBlackboard blackboard,
+        string proto,
+        bool bestOnly,
+        bool highestOnly,
+        out UtilityResult result,
+        out EntityUid highest)
+    {
+        highest = EntityUid.Invalid;
+
         var weh = _proto.Index<UtilityQueryPrototype>(proto);
         var ents = _entPool.Get();
+        var ctx = new QueryContext(this, blackboard);
 
         foreach (var query in weh.Query)
         {
             switch (query)
             {
                 case UtilityQueryFilter filter:
-                    Filter(blackboard, ents, filter);
+                    Filter(ref ctx, ents, filter);
                     break;
                 default:
-                    Add(blackboard, ents, query);
+                    Add(ref ctx, ents, query);
                     break;
             }
         }
@@ -124,28 +209,33 @@ public sealed class NPCUtilitySystem : EntitySystem
         if (ents.Count == 0)
         {
             _entPool.Return(ents);
-            return UtilityResult.Empty;
+            result = UtilityResult.Empty;
+            return;
         }
 
-        var results = new Dictionary<EntityUid, float>();
+        var considerations = weh.Considerations;
+        var invConsiderations = considerations.Count > 0 ? 1f / considerations.Count : 1f;
+        Dictionary<EntityUid, float>? results = null;
+        var highestEntity = EntityUid.Invalid;
         var highestScore = 0f;
+        var resultCount = 0;
         // Pirate: all candidates in this query have the same consumer.
         List<Entity<MetabolizerComponent, OrganComponent>>? metabolizers = null;
 
         foreach (var ent in ents)
         {
-            if (results.Count > weh.Limit)
+            if (resultCount > weh.Limit)
                 break;
 
             var score = 1f;
 
-            foreach (var con in weh.Considerations)
+            foreach (var con in considerations)
             {
-                var conScore = GetScore(blackboard, ent, con, ref metabolizers);
+                var conScore = GetScore(ref ctx, ent, con, ref metabolizers);
                 var curve = con.Curve;
                 var curveScore = GetScore(curve, conScore);
 
-                var adjusted = GetAdjustedScore(curveScore, weh.Considerations.Count);
+                var adjusted = GetAdjustedScore(curveScore, invConsiderations);
                 score *= adjusted;
 
                 // If the score is too low OR we only care about best entity then early out.
@@ -159,14 +249,35 @@ public sealed class NPCUtilitySystem : EntitySystem
             if (score <= 0f)
                 continue;
 
-            highestScore = MathF.Max(score, highestScore);
-            results.Add(ent, score);
+            if (score > highestScore)
+            {
+                highestScore = score;
+                highestEntity = ent;
+            }
+
+            if (!highestOnly)
+            {
+                results ??= new Dictionary<EntityUid, float>(bestOnly ? 4 : 0);
+                results.Add(ent, score);
+            }
+
+            resultCount++;
         }
 
-        var result = new UtilityResult(results);
+        if (!highestOnly)
+        {
+            result = results == null
+                ? UtilityResult.Empty
+                : new UtilityResult(results);
+        }
+        else
+        {
+            result = UtilityResult.Empty;
+            highest = highestEntity;
+        }
+
         blackboard.Remove<EntityUid>(NPCBlackboard.UtilityTarget);
         _entPool.Return(ents);
-        return result;
     }
 
     private float GetScore(IUtilityCurve curve, float conScore)
@@ -178,7 +289,7 @@ public sealed class NPCUtilitySystem : EntitySystem
             case InverseBoolCurve:
                 return conScore.Equals(0f) ? 1f : 0f;
             case PresetCurve presetCurve:
-                return GetScore(_proto.Index<UtilityCurvePresetPrototype>(presetCurve.Preset).Curve, conScore);
+                return GetScore(ResolveCurvePreset(presetCurve.Preset), conScore);
             case QuadraticCurve quadraticCurve:
                 return Math.Clamp(
                     quadraticCurve.Slope * MathF.Pow(conScore - quadraticCurve.XOffset, quadraticCurve.Exponent) +
@@ -190,30 +301,49 @@ public sealed class NPCUtilitySystem : EntitySystem
         }
     }
 
+    private IUtilityCurve ResolveCurvePreset(ProtoId<UtilityCurvePresetPrototype> preset)
+    {
+        if (_curvePresetCache.TryGetValue(preset, out var curve))
+            return curve;
+
+        curve = _proto.Index<UtilityCurvePresetPrototype>(preset).Curve;
+        _curvePresetCache[preset] = curve;
+        return curve;
+    }
+
     private float GetScore(
-        NPCBlackboard blackboard,
+        ref QueryContext ctx,
         EntityUid targetUid,
         UtilityConsideration consideration,
         ref List<Entity<MetabolizerComponent, OrganComponent>>? metabolizers)
     {
-        var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
+        var owner = ctx.Owner;
         switch (consideration)
         {
             case FoodValueCon:
             {
-                // do we have a mouth available? Is the food item opened?
-                if (!_ingestion.CanConsume(owner, targetUid))
-                    return 0f;
-
-                var avoidBadFood = !HasComp<IgnoreBadFoodComponent>(owner);
+                var avoidBadFood = ctx.OwnerAvoidBadFood;
 
                 // only eat when hungry or if it will eat anything
-                if (TryComp<HungerComponent>(owner, out var hunger) && hunger.CurrentThreshold > HungerThreshold.Okay &&
-                    avoidBadFood)
+                if (avoidBadFood)
+                {
+                    var hunger = ctx.OwnerHunger;
+                    if (hunger != null && hunger.CurrentThreshold > HungerThreshold.Okay)
+                        return 0f;
+
+                    // no mouse don't eat the uranium-235
+                    if (_badFoodQuery.HasComponent(targetUid)) // Goobstation edit
+                        return 0f;
+                }
+
+                // CanConsume cancels for closed openables (after building a local popup string).
+                if (_openableQuery.TryGetComponent(targetUid, out var openable) &&
+                    !openable.Opened &&
+                    !_drinkableThroughLidQuery.HasComponent(targetUid))
                     return 0f;
 
-                // no mouse don't eat the uranium-235
-                if (avoidBadFood && HasComp<BadFoodComponent>(targetUid)) // Goobstation edit
+                // do we have a mouth available? Is the food item opened?
+                if (!_ingestion.CanConsume(owner, targetUid))
                     return 0f;
 
                 var foodUtility = TotalFoodUtilityConditioned(targetUid, owner, ref metabolizers); // Pirate
@@ -228,17 +358,22 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case DrinkValueCon:
             {
-                // can't drink closed drinks and can't drink with a mask on...
-                if (!_ingestion.CanConsume(owner, targetUid))
-                    return 0f;
-
                 // only drink when thirsty
-                if (TryComp<ThirstComponent>(owner, out var thirst) &&
-                    thirst.CurrentThirstThreshold > ThirstThreshold.Okay)
+                var thirst = ctx.OwnerThirst;
+                if (thirst != null && thirst.CurrentThirstThreshold > ThirstThreshold.Okay)
                     return 0f;
 
                 // no janicow don't drink the blood puddle
-                if (HasComp<BadDrinkComponent>(targetUid)) // Goobstation edit
+                if (_badDrinkQuery.HasComponent(targetUid)) // Goobstation edit
+                    return 0f;
+
+                // can't drink closed drinks and can't drink with a mask on...
+                if (_openableQuery.TryGetComponent(targetUid, out var openable) &&
+                    !openable.Opened &&
+                    !_drinkableThroughLidQuery.HasComponent(targetUid))
+                    return 0f;
+
+                if (!_ingestion.CanConsume(owner, targetUid))
                     return 0f;
 
                 var drinkUtility = TotalFoodUtilityConditioned(targetUid, owner, ref metabolizers); // Pirate
@@ -256,9 +391,7 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case OrderedTargetCon:
             {
-                if (!blackboard.TryGetValue<EntityUid>(NPCBlackboard.CurrentOrderedTarget,
-                        out var orderedTarget,
-                        EntityManager))
+                if (!ctx.TryGetOrderedTarget(out var orderedTarget))
                     return 0f;
 
                 if (targetUid != orderedTarget)
@@ -273,7 +406,7 @@ public sealed class NPCUtilitySystem : EntitySystem
                     if (container.Owner == owner)
                         return 0f;
 
-                    if (TryComp<EntityStorageComponent>(container.Owner, out var storageComponent))
+                    if (_entityStorageQuery.TryGetComponent(container.Owner, out var storageComponent))
                     {
                         if (storageComponent is { Open: false } && _weldable.IsWelded(container.Owner))
                         {
@@ -294,12 +427,9 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetAmmoMatchesCon:
             {
-                if (!blackboard.TryGetValue(NPCBlackboard.ActiveHand, out string? activeHand, EntityManager) ||
-                    !_hands.TryGetHeldItem(owner, activeHand, out var heldEntity) ||
-                    !TryComp<BallisticAmmoProviderComponent>(heldEntity, out var heldGun))
-                {
+                var heldGun = ctx.HeldGun;
+                if (heldGun == null)
                     return 0f;
-                }
 
                 if (_whitelistSystem.IsWhitelistFailOrNull(heldGun.Whitelist, targetUid))
                 {
@@ -310,19 +440,9 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetDistanceCon:
             {
-                var radius =
-                    blackboard.GetValueOrDefault<float>(blackboard.GetVisionRadiusKey(EntityManager), EntityManager);
+                var radius = ctx.VisionRadius;
 
-                if (!TryComp(targetUid, out TransformComponent? targetXform) ||
-                    !TryComp(owner, out TransformComponent? xform))
-                {
-                    return 0f;
-                }
-
-                if (!targetXform.Coordinates.TryDistance(EntityManager,
-                        _transform,
-                        xform.Coordinates,
-                        out var distance))
+                if (!TryGetDistance(ref ctx, targetUid, out var distance))
                 {
                     return 0f;
                 }
@@ -331,8 +451,8 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetRequiresWieldAndCanWieldCon: // Goobstation
             {
-                if (!HasComp<GunRequiresWieldComponent>(targetUid) ||
-                    !TryComp(targetUid, out WieldableComponent? wieldable))
+                if (!_gunRequiresWieldQuery.HasComponent(targetUid) ||
+                    !_wieldableQuery.TryGetComponent(targetUid, out var wieldable))
                     return 1f;
 
                 if (!_wieldable.CanWield(targetUid, wieldable, owner, true, false))
@@ -345,7 +465,7 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetAmmoCon:
             {
-                if (!HasComp<GunComponent>(targetUid))
+                if (!_gunQuery.HasComponent(targetUid))
                     return 0f;
 
                 var ev = new GetAmmoCountEvent();
@@ -362,10 +482,10 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetHealthCon con:
             {
-                if (!TryComp(targetUid, out DamageableComponent? damage))
+                if (!_damageableQuery.TryGetComponent(targetUid, out var damage))
                     return 0f;
                 // Goobstation
-                if (!TryComp(targetUid, out MobThresholdsComponent? thresholds))
+                if (!_mobThresholdsQuery.TryGetComponent(targetUid, out var thresholds))
                     return 1f; // a bit of a hack but works
                 if (con.TargetState != MobState.Invalid && _thresholdSystem.TryGetPercentageForState(targetUid,
                         con.TargetState,
@@ -379,25 +499,18 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetInLOSCon:
             {
-                var radius =
-                    blackboard.GetValueOrDefault<float>(blackboard.GetVisionRadiusKey(EntityManager), EntityManager);
+                var radius = ctx.VisionRadius;
 
                 return _examine.InRangeUnOccluded(owner, targetUid, radius + 0.5f, null) ? 1f : 0f;
             }
             case TargetInLOSOrCurrentCon:
             {
-                var radius =
-                    blackboard.GetValueOrDefault<float>(blackboard.GetVisionRadiusKey(EntityManager), EntityManager);
+                var radius = ctx.VisionRadius;
                 const float bufferRange = 0.5f;
 
-                if (blackboard.TryGetValue<EntityUid>("Target", out var currentTarget, EntityManager) &&
+                if (ctx.TryGetCurrentTarget(out var currentTarget) &&
                     currentTarget == targetUid &&
-                    TryComp(owner, out TransformComponent? xform) &&
-                    TryComp(targetUid, out TransformComponent? targetXform) &&
-                    xform.Coordinates.TryDistance(EntityManager,
-                        _transform,
-                        targetXform.Coordinates,
-                        out var distance) &&
+                    TryGetDistance(ref ctx, targetUid, out var distance) &&
                     distance <= radius + bufferRange)
                 {
                     return 1f;
@@ -419,8 +532,8 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetMeleeCon:
             {
-                if (TryComp<MeleeWeaponComponent>(targetUid, out var melee) &&
-                    (!TryComp<FoldableComponent>(targetUid, out var foldable) || foldable.IsFolded)) // Goobstation
+                if (_meleeWeaponQuery.TryGetComponent(targetUid, out var melee) &&
+                    (!_foldableQuery.TryGetComponent(targetUid, out var foldable) || foldable.IsFolded)) // Goobstation
                 {
                     return melee.Damage.GetTotal().Float() * melee.AttackRate / 100f;
                 }
@@ -429,17 +542,18 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetOnFireCon:
             {
-                if (TryComp(targetUid, out FlammableComponent? fire) && fire.OnFire)
+                if (_flammableQuery.TryGetComponent(targetUid, out var fire) && fire.OnFire)
                     return 1f;
                 return 0f;
             }
             case TargetIsStunnedCon:
             {
-                return HasComp<StunnedComponent>(targetUid) ? 1f : 0f;
+                return _stunnedQuery.HasComponent(targetUid) ? 1f : 0f;
             }
             case TurretTargetingCon:
             {
-                if (!TryComp<TurretTargetSettingsComponent>(owner, out var turretTargetSettings) ||
+                var turretTargetSettings = ctx.OwnerTurretSettings;
+                if (turretTargetSettings == null ||
                     _turretTargetSettings.EntityIsTargetForTurret((owner, turretTargetSettings), targetUid))
                     return 1f;
 
@@ -447,7 +561,7 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case TargetLowTempCon con:
             {
-                if (!TryComp<TemperatureComponent>(targetUid, out var temperature))
+                if (!_temperatureQuery.TryGetComponent(targetUid, out var temperature))
                     return 0f;
 
                 return temperature.CurrentTemperature <= con.MinTemp ? 1f : 0f;
@@ -457,7 +571,28 @@ public sealed class NPCUtilitySystem : EntitySystem
         }
     }
 
-    private float GetAdjustedScore(float score, int considerations)
+    private bool TryGetDistance(ref QueryContext ctx, EntityUid targetUid, out float distance)
+    {
+        var ownerXform = ctx.OwnerXform;
+        if (ownerXform == null || !_xformQuery.TryGetComponent(targetUid, out var targetXform))
+        {
+            distance = 0f;
+            return false;
+        }
+
+        if (targetXform.ParentUid == ownerXform.ParentUid)
+        {
+            distance = Vector2.Distance(targetXform.LocalPosition, ownerXform.LocalPosition);
+            return true;
+        }
+
+        return targetXform.Coordinates.TryDistance(EntityManager,
+            _transform,
+            ownerXform.Coordinates,
+            out distance);
+    }
+
+    private float GetAdjustedScore(float score, float invConsiderations)
     {
         /*
          * Now using the geometric mean
@@ -469,14 +604,19 @@ public sealed class NPCUtilitySystem : EntitySystem
          * "running geometric mean" which can only ever go down (and by the final value will equal the actual geometric mean).
          */
 
-        var adjusted = MathF.Pow(score, 1 / (float) considerations);
+        if (score <= 0f)
+            return 0f;
+        if (score >= 1f)
+            return 1f;
+
+        var adjusted = MathF.Pow(score, invConsiderations);
         return Math.Clamp(adjusted, 0f, 1f);
     }
 
-    private void Add(NPCBlackboard blackboard, HashSet<EntityUid> entities, UtilityQuery query)
+    private void Add(ref QueryContext ctx, HashSet<EntityUid> entities, UtilityQuery query)
     {
-        var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
-        var vision = blackboard.GetValueOrDefault<float>(blackboard.GetVisionRadiusKey(EntityManager), EntityManager);
+        var owner = ctx.Owner;
+        var vision = ctx.VisionRadius;
 
         switch (query)
         {
@@ -485,50 +625,28 @@ public sealed class NPCUtilitySystem : EntitySystem
                 if (compQuery.Components.Count == 0)
                     return;
 
-                var mapPos = _transform.GetMapCoordinates(owner, xform: _xformQuery.GetComponent(owner));
+                var mapPos = ctx.OwnerMapPos;
                 _compTypes.Clear();
-                var i = -1;
-                EntityPrototype.ComponentRegistryEntry compZero = default!;
+                Type? compZeroType = null;
 
                 foreach (var compType in compQuery.Components.Values)
                 {
-                    i++;
-
-                    if (i == 0)
+                    var type = compType.Component.GetType();
+                    if (compZeroType == null)
                     {
-                        compZero = compType;
+                        compZeroType = type;
                         continue;
                     }
 
-                    _compTypes.Add(compType);
+                    _compTypes.Add(type);
                 }
 
-                _entitySet.Clear();
-                _lookup.GetEntitiesInRange(compZero.Component.GetType(), mapPos, vision, _entitySet);
+                if (compZeroType == null)
+                    return;
 
-                foreach (var comp in _entitySet)
-                {
-                    var ent = comp.Owner;
-
-                    if (ent == owner)
-                        continue;
-
-                    var othersFound = true;
-
-                    foreach (var compOther in _compTypes)
-                    {
-                        if (!HasComp(ent, compOther.Component.GetType()))
-                        {
-                            othersFound = false;
-                            break;
-                        }
-                    }
-
-                    if (!othersFound)
-                        continue;
-
-                    entities.Add(ent);
-                }
+                var lookup = GetComponentLookup(compZeroType);
+                lookup.Query(_lookup, mapPos, vision);
+                lookup.AddMatches(this, owner, _compTypes, entities);
 
                 break;
             }
@@ -549,15 +667,131 @@ public sealed class NPCUtilitySystem : EntitySystem
             }
             case NearbyHostilesQuery:
             {
-                foreach (var ent in _npcFaction.GetNearbyHostiles(owner, vision))
-                {
-                    entities.Add(ent);
-                }
-
+                AddNearbyHostiles(ref ctx, entities);
                 break;
             }
             default:
                 throw new NotImplementedException();
+        }
+    }
+
+    private IComponentLookup GetComponentLookup(Type componentType)
+    {
+        if (_componentLookups.TryGetValue(componentType, out var lookup))
+            return lookup;
+
+        var lookupType = typeof(ComponentLookup<>).MakeGenericType(componentType);
+        lookup = (IComponentLookup) Activator.CreateInstance(lookupType, nonPublic: true)!;
+        _componentLookups.Add(componentType, lookup);
+        return lookup;
+    }
+
+    private bool HasComponentType(EntityUid uid, Type type)
+    {
+        return HasComp(uid, type);
+    }
+
+    private interface IComponentLookup
+    {
+        void Query(EntityLookupSystem lookup, MapCoordinates coordinates, float range);
+        void AddMatches(NPCUtilitySystem system, EntityUid owner, List<Type> otherTypes, HashSet<EntityUid> entities);
+    }
+
+    private sealed class ComponentLookup<T> : IComponentLookup where T : IComponent
+    {
+        private readonly HashSet<Entity<T>> _entities = new();
+
+        public void Query(EntityLookupSystem lookup, MapCoordinates coordinates, float range)
+        {
+            _entities.Clear();
+            lookup.GetEntitiesInRange(coordinates, range, _entities, LookupFlags.All);
+        }
+
+        public void AddMatches(NPCUtilitySystem system, EntityUid owner, List<Type> otherTypes, HashSet<EntityUid> entities)
+        {
+            foreach (var comp in _entities)
+            {
+                var ent = comp.Owner;
+                if (ent == owner)
+                    continue;
+
+                var othersFound = true;
+                foreach (var compOther in otherTypes)
+                {
+                    if (!system.HasComponentType(ent, compOther))
+                    {
+                        othersFound = false;
+                        break;
+                    }
+                }
+
+                if (!othersFound)
+                    continue;
+
+                entities.Add(ent);
+            }
+        }
+    }
+
+    private void AddNearbyHostiles(ref QueryContext ctx, HashSet<EntityUid> entities)
+    {
+        var owner = ctx.Owner;
+        if (!_npcFactionMemberQuery.TryGetComponent(owner, out var ownerFaction))
+            return;
+
+        var mapPos = ctx.OwnerMapPos;
+        var vision = ctx.VisionRadius;
+
+        _factionLookup.Clear();
+        _lookup.GetEntitiesInRange(mapPos, vision, _factionLookup, LookupFlags.Uncontained);
+
+        var ownerHostileFactions = ownerFaction.HostileFactions;
+        var ownerFactions = ownerFaction.Factions;
+        var ownerFriendlyFactions = ownerFaction.FriendlyFactions;
+
+        _factionExceptionQuery.TryGetComponent(owner, out var exception);
+        var ignored = exception?.Ignored;
+        var explicitHostiles = exception?.Hostiles;
+
+        foreach (var ent in _factionLookup)
+        {
+            var target = ent.Owner;
+            if (target == owner)
+                continue;
+
+            var targetFactions = ent.Comp.Factions;
+            if (!ownerHostileFactions.Overlaps(targetFactions))
+                continue;
+
+            // ignore mobs that have both hostile faction and the same faction,
+            // otherwise having multiple factions is strictly negative
+            if (ownerFactions.Overlaps(targetFactions) ||
+                ownerFriendlyFactions.Overlaps(targetFactions))
+            {
+                continue;
+            }
+
+            if (ignored != null && ignored.Contains(target))
+                continue;
+
+            if (_stealthQuery.TryGetComponent(target, out var stealth) && stealth.Enabled)
+                continue;
+
+            entities.Add(target);
+        }
+
+        if (explicitHostiles == null)
+            return;
+
+        foreach (var target in explicitHostiles)
+        {
+            if (ignored != null && ignored.Contains(target))
+                continue;
+
+            if (_stealthQuery.TryGetComponent(target, out var stealth) && stealth.Enabled)
+                continue;
+
+            entities.Add(target);
         }
     }
 
@@ -574,20 +808,25 @@ public sealed class NPCUtilitySystem : EntitySystem
         }
     }
 
-    private void Filter(NPCBlackboard blackboard, HashSet<EntityUid> entities, UtilityQueryFilter filter)
+    private void Filter(ref QueryContext ctx, HashSet<EntityUid> entities, UtilityQueryFilter filter)
     {
         switch (filter)
         {
             case ComponentFilter compFilter:
             {
                 _entityList.Clear();
+                _compTypes.Clear();
+
+                foreach (var comp in compFilter.Components)
+                {
+                    _compTypes.Add(comp.Value.Component.GetType());
+                }
 
                 foreach (var ent in entities)
                 {
-                    foreach (var comp in compFilter.Components)
+                    foreach (var compType in _compTypes)
                     {
-                        var hasComp = HasComp(ent, comp.Value.Component.GetType())
-                                      ^ compFilter.Invert; // Goob edit
+                        var hasComp = HasComp(ent, compType) ^ compFilter.Invert; // Goob edit
                         if (!compFilter.RetainWithComp == hasComp)
                         {
                             _entityList.Add(ent);
@@ -609,7 +848,7 @@ public sealed class NPCUtilitySystem : EntitySystem
 
                 foreach (var ent in entities)
                 {
-                    if (!TryComp(ent, out TransformComponent? xform))
+                    if (!_xformQuery.TryGetComponent(ent, out var xform))
                         continue;
 
                     if (xform.Anchored)
@@ -658,29 +897,32 @@ public sealed class NPCUtilitySystem : EntitySystem
     /// <param name="metabolizers">The consumer's organs, resolved once per utility query.</param>
     /// <returns>The amount of nutrition the consumable is worth</returns>
     private FoodUtilityParams TotalFoodUtilityConditioned(
-        Entity<EdibleComponent?> ingestable,
+        EntityUid ingestable,
         EntityUid consumer,
         ref List<Entity<MetabolizerComponent, OrganComponent>>? metabolizers)
     {
         var utilityParams = new FoodUtilityParams(0f, 0f, false);
-        if (!Resolve(ingestable, ref ingestable.Comp))
+        if (!_edibleQuery.TryGetComponent(ingestable, out var edible))
             return utilityParams;
 
-        if (!_solutions.TryGetSolution(ingestable.Owner, ingestable.Comp.Solution, out var solutionComp, out var solution))
+        if (!_solutions.TryGetSolution(ingestable, edible.Solution, out var solutionComp, out var solution))
             return utilityParams;
 
-        Queue<ReagentQuantity> queue = [];
-        HashSet<ReagentPrototype> alreadychecked = [];
+        _reagentQueue.Clear();
+        _checkedReagents.Clear();
+
+        if (solution.Contents.Count == 0)
+            return utilityParams;
 
         foreach (var quantity in solution.Contents)
-            queue.Enqueue(quantity);
+            _reagentQueue.Enqueue(quantity);
 
-        while (queue.Count > 0) // Pirate: performance
+        while (_reagentQueue.Count > 0) // Pirate: performance
         {
-            var quantity = queue.Dequeue();
+            var quantity = _reagentQueue.Dequeue();
             var reagent = _proto.Index<ReagentPrototype>(quantity.Reagent.Prototype);
 
-            if (!alreadychecked.Add(reagent))
+            if (!_checkedReagents.Add(reagent))
                 continue;
 
             if (reagent.Metabolisms == null)
@@ -689,26 +931,34 @@ public sealed class NPCUtilitySystem : EntitySystem
             foreach (var (metabolism, entry) in reagent.Metabolisms)
             {
                 #region Pirate: performance
-                metabolizers ??= _body.GetBodyOrganEntityComps<MetabolizerComponent>(consumer);
-                // The metabolizing organ depends only on the metabolism group, so find it once for all effects.
+                // The metabolizing organ depends only on the metabolism group, so find it once for all conditional effects.
                 Entity<MetabolizerComponent>? metabolizingOrgan = null;
-                foreach (var met in metabolizers)
-                {
-                    if (!HasMetabolismGroup(met.Comp1, metabolism))
-                        continue;
-
-                    metabolizingOrgan = met;
-                    break;
-                }
+                var organResolved = false;
                 #endregion
 
                 foreach (var effect in entry.Effects)
                 {
-                    if (effect.Conditions != null
-                        && metabolizingOrgan != null
-                        && solutionComp != null
-                        && !_metabolizer.CanMetabolizeEffect(consumer, metabolizingOrgan.Value, solutionComp.Value, effect.Conditions))
-                        continue;
+                    if (effect.Conditions != null && solutionComp != null)
+                    {
+                        if (!organResolved)
+                        {
+                            metabolizers ??= _body.GetBodyOrganEntityComps<MetabolizerComponent>(consumer);
+                            foreach (var met in metabolizers)
+                            {
+                                if (!HasMetabolismGroup(met.Comp1, metabolism))
+                                    continue;
+
+                                metabolizingOrgan = met;
+                                break;
+                            }
+
+                            organResolved = true;
+                        }
+
+                        if (metabolizingOrgan != null &&
+                            !_metabolizer.CanMetabolizeEffect(consumer, metabolizingOrgan.Value, solutionComp.Value, effect.Conditions))
+                            continue;
+                    }
 
                     switch (effect)
                     {
@@ -724,7 +974,7 @@ public sealed class NPCUtilitySystem : EntitySystem
                             break;
                         case AdjustReagent newReagent
                             when newReagent.Amount > FixedPoint2.Zero:
-                            queue.Enqueue(new ReagentQuantity(newReagent.Reagent,
+                            _reagentQueue.Enqueue(new ReagentQuantity(newReagent.Reagent,
                                 quantity.Quantity * (newReagent.Amount / entry.MetabolismRate)));
                             break;
                     }
@@ -750,6 +1000,230 @@ public sealed class NPCUtilitySystem : EntitySystem
         return false;
     }
     #endregion
+
+    /// <summary>
+    /// Per-query cache of owner and query invariants.
+    /// </summary>
+    private ref struct QueryContext
+    {
+        private readonly NPCUtilitySystem _system;
+        private readonly NPCBlackboard _blackboard;
+        private EntityUid _owner;
+        private bool _ownerResolved;
+        private TransformComponent? _ownerXform;
+        private bool _ownerXformResolved;
+        private MapCoordinates _ownerMapPos;
+        private bool _ownerMapPosResolved;
+        private float _visionRadius;
+        private bool _visionRadiusResolved;
+        private EntityUid _currentTarget;
+        private bool _hasCurrentTarget;
+        private bool _currentTargetResolved;
+        private EntityUid _orderedTarget;
+        private bool _hasOrderedTarget;
+        private bool _orderedTargetResolved;
+        private BallisticAmmoProviderComponent? _heldGun;
+        private bool _heldGunResolved;
+        private bool _avoidBadFood;
+        private bool _avoidBadFoodResolved;
+        private HungerComponent? _hunger;
+        private bool _hungerResolved;
+        private ThirstComponent? _thirst;
+        private bool _thirstResolved;
+        private TurretTargetSettingsComponent? _turretSettings;
+        private bool _turretSettingsResolved;
+
+        public QueryContext(NPCUtilitySystem system, NPCBlackboard blackboard)
+        {
+            _system = system;
+            _blackboard = blackboard;
+            _owner = default;
+            _ownerResolved = false;
+            _ownerXform = null;
+            _ownerXformResolved = false;
+            _ownerMapPos = default;
+            _ownerMapPosResolved = false;
+            _visionRadius = 0f;
+            _visionRadiusResolved = false;
+            _currentTarget = default;
+            _hasCurrentTarget = false;
+            _currentTargetResolved = false;
+            _orderedTarget = default;
+            _hasOrderedTarget = false;
+            _orderedTargetResolved = false;
+            _heldGun = null;
+            _heldGunResolved = false;
+            _avoidBadFood = false;
+            _avoidBadFoodResolved = false;
+            _hunger = null;
+            _hungerResolved = false;
+            _thirst = null;
+            _thirstResolved = false;
+            _turretSettings = null;
+            _turretSettingsResolved = false;
+        }
+
+        public EntityUid Owner
+        {
+            get
+            {
+                if (!_ownerResolved)
+                {
+                    _owner = _blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
+                    _ownerResolved = true;
+                }
+
+                return _owner;
+            }
+        }
+
+        public TransformComponent? OwnerXform
+        {
+            get
+            {
+                if (!_ownerXformResolved)
+                {
+                    _system._xformQuery.TryGetComponent(Owner, out _ownerXform);
+                    _ownerXformResolved = true;
+                }
+
+                return _ownerXform;
+            }
+        }
+
+        public MapCoordinates OwnerMapPos
+        {
+            get
+            {
+                if (!_ownerMapPosResolved)
+                {
+                    _ownerMapPos = _system._transform.GetMapCoordinates(Owner, xform: OwnerXform);
+                    _ownerMapPosResolved = true;
+                }
+
+                return _ownerMapPos;
+            }
+        }
+
+        public float VisionRadius
+        {
+            get
+            {
+                if (!_visionRadiusResolved)
+                {
+                    _visionRadius = _blackboard.GetValueOrDefault<float>(
+                        _blackboard.GetVisionRadiusKey(_system.EntityManager),
+                        _system.EntityManager);
+                    _visionRadiusResolved = true;
+                }
+
+                return _visionRadius;
+            }
+        }
+
+        public bool TryGetCurrentTarget(out EntityUid target)
+        {
+            if (!_currentTargetResolved)
+            {
+                _hasCurrentTarget = _blackboard.TryGetValue<EntityUid>("Target", out var currentTarget, _system.EntityManager);
+                _currentTarget = _hasCurrentTarget ? currentTarget : default;
+                _currentTargetResolved = true;
+            }
+
+            target = _currentTarget;
+            return _hasCurrentTarget;
+        }
+
+        public bool TryGetOrderedTarget(out EntityUid target)
+        {
+            if (!_orderedTargetResolved)
+            {
+                _hasOrderedTarget = _blackboard.TryGetValue<EntityUid>(NPCBlackboard.CurrentOrderedTarget, out var orderedTarget, _system.EntityManager);
+                _orderedTarget = _hasOrderedTarget ? orderedTarget : default;
+                _orderedTargetResolved = true;
+            }
+
+            target = _orderedTarget;
+            return _hasOrderedTarget;
+        }
+
+        public BallisticAmmoProviderComponent? HeldGun
+        {
+            get
+            {
+                if (!_heldGunResolved)
+                {
+                    _heldGun = null;
+                    if (_blackboard.TryGetValue(NPCBlackboard.ActiveHand, out string? activeHand, _system.EntityManager) &&
+                        _system._hands.TryGetHeldItem(Owner, activeHand, out var heldEntity) &&
+                        _system._ballisticAmmoProviderQuery.TryGetComponent(heldEntity, out var heldGun))
+                    {
+                        _heldGun = heldGun;
+                    }
+
+                    _heldGunResolved = true;
+                }
+
+                return _heldGun;
+            }
+        }
+
+        public bool OwnerAvoidBadFood
+        {
+            get
+            {
+                if (!_avoidBadFoodResolved)
+                {
+                    _avoidBadFood = !_system._ignoreBadFoodQuery.HasComponent(Owner);
+                    _avoidBadFoodResolved = true;
+                }
+
+                return _avoidBadFood;
+            }
+        }
+
+        public HungerComponent? OwnerHunger
+        {
+            get
+            {
+                if (!_hungerResolved)
+                {
+                    _system._hungerQuery.TryGetComponent(Owner, out _hunger);
+                    _hungerResolved = true;
+                }
+
+                return _hunger;
+            }
+        }
+
+        public ThirstComponent? OwnerThirst
+        {
+            get
+            {
+                if (!_thirstResolved)
+                {
+                    _system._thirstQuery.TryGetComponent(Owner, out _thirst);
+                    _thirstResolved = true;
+                }
+
+                return _thirst;
+            }
+        }
+
+        public TurretTargetSettingsComponent? OwnerTurretSettings
+        {
+            get
+            {
+                if (!_turretSettingsResolved)
+                {
+                    _system._turretTargetSettingsQuery.TryGetComponent(Owner, out _turretSettings);
+                    _turretSettingsResolved = true;
+                }
+
+                return _turretSettings;
+            }
+        }
+    }
 }
 
 public readonly record struct UtilityResult(Dictionary<EntityUid, float> Entities)
@@ -766,7 +1240,19 @@ public readonly record struct UtilityResult(Dictionary<EntityUid, float> Entitie
         if (Entities.Count == 0)
             return EntityUid.Invalid;
 
-        return Entities.MaxBy(x => x.Value).Key;
+        var highest = EntityUid.Invalid;
+        var highestScore = float.NegativeInfinity;
+
+        foreach (var (uid, score) in Entities)
+        {
+            if (score > highestScore)
+            {
+                highestScore = score;
+                highest = uid;
+            }
+        }
+
+        return highest;
     }
 
     /// <summary>
@@ -777,7 +1263,19 @@ public readonly record struct UtilityResult(Dictionary<EntityUid, float> Entitie
         if (Entities.Count == 0)
             return EntityUid.Invalid;
 
-        return Entities.MinBy(x => x.Value).Key;
+        var lowest = EntityUid.Invalid;
+        var lowestScore = float.PositiveInfinity;
+
+        foreach (var (uid, score) in Entities)
+        {
+            if (score < lowestScore)
+            {
+                lowestScore = score;
+                lowest = uid;
+            }
+        }
+
+        return lowest;
     }
 }
 

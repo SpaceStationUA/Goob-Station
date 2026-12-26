@@ -381,3 +381,50 @@ Backend counters: mode `3` — `A*=3760 BFS=1920 fallbacks=0`; mode `2` — `A*=
 + Phase 2A standalone Blood `path-core` ABI 1 + Phase 2B інтеграція `path.native` і `PATH_COMPARE=1`,
 `0` shadow mismatches). Далі: задеплоїти/профілювати stacked стек на проді (живий A/B-замір
 `20 Hz` vs `30 Hz`) або профілювати `PhysicsSystem` internals (Етап 4).
+
+---
+
+## Живий production-знімок 38.5-ї хвилини раунду (`2026-12-25`, `32p`)
+
+### Знімок прода на 38.5-й хвилині раунду (`2026-12-25`, `33→32p`, `170k` сутностей, `20 Hz`)
+
+- **Вікно:** `dt_wall=30.230s`, `dt_sim=29.750s`, `d_ticks=595`, `effective_tickrate=19.68 Hz` (втрата `0.48s` за `30s` — сервер уже лагає на `20 Hz`).
+- **Гістограма `robust_game_loop_frametime`:** `mean=27.045 ms`, `p50=23.829 ms`, `p95=38.443 ms`, `p99=38.443 ms`, `>33.3 ms: 109.7` (`18.4%`), **`>50.0 ms: 35.0` (`5.9%`)**.
+- **Сумарний update:** `SUM=27.340 ms/t`: `EntitySystems 22.439 ms/t (82.1%, p95=39.756, p99=40.960)`, `GameState 3.830 ms/t (14.0%, p95=8.453, p99=17.459)`, `EntityNet 0.602 ms/t`, `Inputs 0.310 ms/t`.
+- **`GameState` (`SUM=3.662 ms/t`):** `Serialize States 2.541 ms/t (p99=10.512)`, `Update Chunks & Overrides 0.980 ms/t (p99=4.177)`, `Get Chunks 0.118 ms/t`.
+- **CPU/RAM/GC:** `1.218` ядра (`20.3%` від 6 vCPU), `169 987 -> 169 997` сутностей, `dotnet_total_memory_bytes: 4687.25 -> 4170.83 MB`, `gen0=1, gen1=0, gen2=1`. Мережа out: `774.4 KB/s` (`2456.00 pkt/s`).
+- **Ключові базові системи на 38.5-й хв:**
+  - `PhysicsSystem 6.507 ms/t` (`p95=10.568, p99=16.834, >10ms: 37.3`, 2 substeps `n=1190`: `MoverController 1.515 ms`, інші контролери `0.313 ms`, Box2D core `4.679 ms`);
+  - `PowerNetSystem 2.309 ms` + `BatterySystem 0.317 ms` = `2.626 ms/t` (`PowerNet p99=10.334`);
+  - NPC-тріада `2.209 ms/t` (`NPCSystem 1.300 ms / p99=4.898`, `NPCSteeringSystem 0.456 ms`, `PathfindingSystem 0.453 ms / p99=3.907`);
+  - `AtmosphereSystem 1.107 ms` + `TemperatureSystem 0.124 ms` = `1.231 ms/t` (`Atmos p99=5.019`);
+  - Цільові системи хвоста 38.5-ї хв: `SpreaderSystem 0.178 ms (p99=1.422)`, `PollenEmitterSystem 0.154 ms`, `OreSiloSystem 0.144 ms`, `IgnitionSourceSystem 0.120 ms`, `BiomeSystem 0.117 ms`, `SolutionInjectWhileEmbeddedSystem 0.083 ms`.
+
+---
+
+## Результати Пункту 1 (`feat/server-midround-tail-optim`)
+
+100% server-only, `--quick-tail delta`, `warmup=40, iters=120, dt=0.05s, seed=42`:
+
+| Система | Phase 0 (`mean us / B/t`) | Phase 1A (`mean us / B/t`) | Phase 1B (`mean us / p99 / B/t`) | Ефект |
+|---|---:|---:|---:|---|
+| `NPCUtilitySystem` (60 q/t) | `13 729.5 / 625 176` | `8 626.2 / 387 816` *(run5: `7 650.3`)* | `8 635.3 / 11 323.6 / 387 816` | **−37…−44% mean, −38.0% alloc** |
+| `SpreaderSystem` (Idle 0) | `0.1 / 54` | `0.1 / 54` | `0.1 / 0.1 / 0` | **`0 B/t` на простої** |
+| `SpreaderSystem` (Active 50) | `26.9 / 2 458` | `38.1 / 2 458` | `11.2 / 75.0 / 2 280` | **2.4× mean, p99 `183 → 75 us`** |
+| `PollenEmitterSystem` (250+150) | `51.3 / 6 039` | `28.3 / 6 033` | `8.8 / 49.8 / 6 033` *(max `2177.5 → 146.5`)* | **5.8× mean, 14.9× max** |
+| `IgnitionSourceSystem` (715/6) | `30.5 / 0` | `16.7 / 0` | `11.4 / 13.1 / 0` | **2.7× mean, `0 B/t`** |
+| `SolutionInjectWhileEmbedded` (300/4) | `40.9 / 1 555` | `31.5 / 1 555` | `27.6 / 54.5 / 1 555` | **−32.5% mean** |
+| `OreSiloSystem` (`32p × 30`) | `75.4 / 4 704` | `62.4 / 4 704` | `20.1 / 23.2 / 0` | **3.8× mean, `4 704 → 0 B/t`** |
+| `OreSiloSystem` (`64p × 30`) | `92.9 / 9 408` | `79.8 / 9 408` | `25.6 / 26.6 / 0` | **3.6× mean, `9 408 → 0 B/t`** |
+| `BiomeSystem.Update` | — (`biomeComponents=0` на `delta`) | — | early-out + reuse `_unloadTiles` + skip `LoadChunkMarkers` без pending | Безпечний server-only фікс для біом-мап |
+
+- **Паритет:** `nonEmpty=4800`, `entityHits=37800`, `winnerSum(all)=324626760`, `winnerXor(tick0)=4245`, `emitted=90, expired=56`, **21/21** тестів passed (`MidRoundTailOptimizationsTest` + `NPCTest` + `MomentumSteeringTest` + `PathfindingNativeParityTest` + `OreSilo|Biome|Spreader|Pollen|Ignition`), `0 Error(s)`, `0` нових warnings, `0` `unsafe`.
+- **Ключовий інсайт з профілю Фази 1A:** приблизно `~5.2 ms/t` (~60% решти часу `NPCUtilitySystem`) сидить у **`EntityLookupSystem.GetEntitiesInRange<T>`** — це прямо підсилює пріоритет **Пункту 2 (`PhysicsQuickBench` → Blood `broadphase-core`)**, який одночасно прискорить і `PhysicsSystem`, і всі NPC-сенсори.
+
+### Оновлений прогноз бюджету тіку на `32p / 38.5 хв` (`27.34 ms/t` baseline)
+
+Додаючи до стеку `#1452+#1456+#1458+#1460+#1463` (`~20.9–22.6 ms/t` @ `20 Hz`, `~16.9–18.8 ms/t` @ `30 Hz`) ще `~0.7–1.1 ms/t` економії від `NPCUtilitySystem` + 5 систем хвоста:
+
+- **`20 Hz` (бюджет `50.0 ms`):** **`~19.9–21.8 ms/t`** (проти `27.34 ms/t` з лагом `19.68 Hz` зараз).
+- **`30 Hz` (бюджет `33.3 ms`, 1 substep фізики):** **`~16.0–18.0 ms/t`** (~50–54% бюджету на 32 гравцях посеред раунду).
+- **Статус roadmap:** Пункт 1 **виконано й перевірено**; далі — **Пункт 2** (`PhysicsQuickBench` фазова розбивка `Broadphase` / `Collide` / `Solve` → Blood `broadphase-core`, опційно `Solve` на сервері) та збірка Linux `.so` + живий canary.

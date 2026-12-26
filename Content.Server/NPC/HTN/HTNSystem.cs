@@ -444,8 +444,8 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
             {
                 foreach (var service in currentTask.Services)
                 {
-                    var serviceResult = _utility.GetEntities(blackboard, service.Prototype);
-                    blackboard.SetValue(service.Key, serviceResult.GetHighest());
+                    var serviceTarget = _utility.GetHighestEntity(blackboard, service.Prototype);
+                    blackboard.SetValue(service.Key, serviceTarget);
                 }
 
                 component.CheckServices = false;
