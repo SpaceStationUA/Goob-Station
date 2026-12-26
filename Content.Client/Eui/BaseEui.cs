@@ -11,6 +11,7 @@ namespace Content.Client.Eui
 
         public EuiManager Manager { get; private set; } = default!;
         public uint Id { get; private set; }
+        private bool _closed; // Pirate
 
         protected BaseEui()
         {
@@ -28,6 +29,13 @@ namespace Content.Client.Eui
         /// </summary>
         public virtual void Opened()
         {
+        }
+
+        // Pirate: closing a window can trigger callbacks that normally reply to the server.
+        internal void Shutdown()
+        {
+            _closed = true;
+            Closed();
         }
 
         /// <summary>
@@ -56,6 +64,9 @@ namespace Content.Client.Eui
         /// </summary>
         protected void SendMessage(EuiMessageBase msg)
         {
+            if (_closed) // Pirate: the server has already removed this UI.
+                return;
+
             var netMsg = new MsgEuiMessage();
             netMsg.Id = Id;
             netMsg.Message = msg;

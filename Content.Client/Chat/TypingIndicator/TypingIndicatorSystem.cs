@@ -48,7 +48,7 @@ public sealed class TypingIndicatorSystem : SharedTypingIndicatorSystem
 
         _isClientTyping = true;
         _lastTextChange = _time.CurTime;
-        RaisePredictiveEvent(new TypingChangedEvent(TypingIndicatorState.Typing, prototype));
+        ClientUpdateTyping(prototype);
     }
 
     public void ClientSubmittedChatText()
@@ -93,18 +93,21 @@ public sealed class TypingIndicatorSystem : SharedTypingIndicatorSystem
         }
     }
 
-    private void ClientUpdateTyping()
+    private void ClientUpdateTyping(ProtoId<TypingIndicatorPrototype>? prototype = null)
     {
-        // check if player controls any pawn
-        if (_playerManager.LocalEntity == null)
+        // Pirate: chat and AAC can stay open while the player detaches.
+        if (_playerManager.LocalEntity is not { } uid || TerminatingOrDeleted(uid))
             return;
 
         var state = TypingIndicatorState.None;
-        if (_isClientChatFocused)
+        if (prototype != null || _isClientChatFocused)
             state = _isClientTyping ? TypingIndicatorState.Typing : TypingIndicatorState.Idle;
 
-        // send a networked event to server
-        RaisePredictiveEvent(new TypingChangedEvent(state));
+        // Pirate: each key still extends the timeout, but only a change needs a packet.
+        if (state == TypingIndicatorState.Typing && IsTypingWith(uid, prototype))
+            return;
+
+        RaisePredictiveEvent(new TypingChangedEvent(state, prototype));
     }
 
     private void OnShowTypingChanged(bool showTyping)
