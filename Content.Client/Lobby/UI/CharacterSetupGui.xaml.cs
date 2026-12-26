@@ -60,9 +60,22 @@ namespace Content.Client.Lobby.UI
             RulesButton.OnPressed += _ => new RulesAndInfoWindow().Open();
 
             StatsButton.OnPressed += _ => new PlaytimeStatsWindow().OpenCentered();
-
-            _cfg.OnValueChanged(CCVars.SeeOwnNotes, p => AdminRemarksButton.Visible = p, true);
         }
+
+        // Pirate: release the character editor when leaving the lobby or closing the in-game window.
+        protected override void EnteredTree()
+        {
+            base.EnteredTree();
+            _cfg.OnValueChanged(CCVars.SeeOwnNotes, UpdateRemarksButton, true);
+        }
+
+        protected override void ExitedTree()
+        {
+            _cfg.UnsubValueChanged(CCVars.SeeOwnNotes, UpdateRemarksButton);
+            base.ExitedTree();
+        }
+
+        private void UpdateRemarksButton(bool visible) => AdminRemarksButton.Visible = visible;
 
         /// <summary>
         /// Disposes and reloads all character picker buttons from the preferences data.

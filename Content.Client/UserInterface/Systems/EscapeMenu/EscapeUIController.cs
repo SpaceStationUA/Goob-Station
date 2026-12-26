@@ -55,6 +55,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
     private Options.UI.EscapeMenu? _escapeWindow;
     // Goobstation - Character customization in escape menu
     private DefaultWindow? _characterWindow;
+    private CharacterSetupGuiSavePanel? _characterSavePanel; // Pirate
     private CharacterSetupGui? _characterSetup;
     private HumanoidProfileEditor? _profileEditor;
 
@@ -273,19 +274,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
 
         _characterSetup = new CharacterSetupGui(_profileEditor);
 
-        _characterSetup.CloseButton.OnPressed += _ =>
-        {
-            if (!_profileEditor.TryCloseCustomMarkings()) // Pirate
-                return;
-
-            if (_profileEditor.Profile != null && _profileEditor.IsDirty)
-            {
-                OpenCharacterSavePanel();
-                return;
-            }
-
-            CloseCharacterSetup();
-        };
+        _characterSetup.CloseButton.OnPressed += _ => _characterWindow?.Close(); // Pirate
 
         _characterSetup.SelectCharacter += slot =>
         {
@@ -303,7 +292,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
                 _characterSetup.ReloadCharacterPickers();
         };
 
-        _characterWindow = new CharacterSetupWindow(_profileEditor) // Pirate
+        _characterWindow = new CharacterSetupWindow(CanCloseCharacterSetup) // Pirate
         {
             Title = Loc.GetString("ui-escape-character"),
             Resizable = true,
@@ -328,17 +317,30 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
     }
 
     // Pirate: the title bar and Esc must also respect an open drawing.
-    private sealed class CharacterSetupWindow(HumanoidProfileEditor editor) : DefaultWindow
+    private sealed class CharacterSetupWindow(Func<bool> canClose) : DefaultWindow
     {
         public override void Close()
         {
-            if (editor.TryCloseCustomMarkings())
+            if (IsOpen && canClose())
                 base.Close();
         }
     }
 
+    private bool CanCloseCharacterSetup()
+    {
+        if (_profileEditor == null || !_profileEditor.TryCloseCustomMarkings())
+            return false;
+
+        if (_profileEditor.Profile == null || !_profileEditor.IsDirty)
+            return true;
+
+        OpenCharacterSavePanel();
+        return false;
+    }
+
     private void CloseCharacterSetup()
     {
+        _characterSavePanel?.Close(); // Pirate
         _characterWindow?.Dispose();
         _characterWindow = null;
         _characterSetup = null;
@@ -356,6 +358,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
 
     private void ReloadCharacterSetup()
     {
+        _characterSavePanel?.Close(); // Pirate: a prompt belongs to the previous profile.
         _characterSetup?.ReloadCharacterPickers();
         _profileEditor?.SetProfile(
             (HumanoidCharacterProfile?) _preferencesManager.Preferences?.SelectedCharacter,
@@ -364,13 +367,19 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
 
     private void OpenCharacterSavePanel()
     {
-        var savePanel = new CharacterSetupGuiSavePanel();
-        var editor = _profileEditor; // Pirate: the panel can outlive the window that opened it.
+        if (_characterSavePanel is { IsOpen: true }) // Pirate
+        {
+            _characterSavePanel.MoveToFront();
+            return;
+        }
+
+        var savePanel = _characterSavePanel = new CharacterSetupGuiSavePanel();
+        savePanel.OnClose += () => _characterSavePanel = null; // Pirate
 
         savePanel.SaveButton.OnPressed += _ =>
         {
             savePanel.Close();
-            if (editor == null || editor != _profileEditor || !editor.TryCloseCustomMarkings()) // Pirate
+            if (_profileEditor == null || !_profileEditor.TryCloseCustomMarkings()) // Pirate
                 return;
 
             SaveCharacterProfile();
@@ -380,7 +389,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         savePanel.NoSaveButton.OnPressed += _ =>
         {
             savePanel.Close();
-            if (editor == null || editor != _profileEditor || !editor.TryCloseCustomMarkings()) // Pirate
+            if (_profileEditor == null || !_profileEditor.TryCloseCustomMarkings()) // Pirate
                 return;
 
             CloseCharacterSetup();
