@@ -565,16 +565,32 @@ public sealed class AtmosNativeTest
             bool StepDamage() => atmosSys.RunProcessingStage(process, AtmosphereProcessingState.DeltaPressure);
             Assert.That(StepDamage(), Is.False);
             Assert.That(atmosphere.DeltaPressureCursor, Is.EqualTo(50));
+
+            // Remove two scanned windows. Neither tail entry may be moved behind the cursor.
+            var removed = atmosphere.DeltaPressureEntities[0];
+            var rejoined = atmosphere.DeltaPressureEntities[1];
+            Assert.That(atmosSys.TryRemoveDeltaPressureEntity(gridUid, removed), Is.True);
+            Assert.That(atmosSys.TryRemoveDeltaPressureEntity(gridUid, rejoined), Is.True);
+            Assert.That(atmosSys.TryAddDeltaPressureEntity(gridUid, rejoined), Is.True);
+            Assert.That(atmosphere.DeltaPressureCursor, Is.EqualTo(48));
             Assert.That(StepDamage(), Is.False);
             Assert.That(StepDamage(), Is.False);
             var damaged = windows.Where((uid, i) => Damage(uid) > before[i]).Count();
             Assert.That(damaged, Is.InRange(1, count - 1));
 
+            // Simulate another damage handler removing a queued window during the damage phase.
+            var pending = atmosphere.DeltaPressureDamageResults.First(result =>
+                result.Ent.Owner != removed.Owner && result.Ent.Owner != rejoined.Owner);
+            Assert.That(atmosSys.TryRemoveDeltaPressureEntity(gridUid, pending.Ent), Is.True);
+
             server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, nextMode);
             server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
             Assert.That(StepDamage(), Is.True);
             for (var i = 0; i < count; i++)
-                Assert.That(Damage(windows[i]) - before[i], Is.EqualTo(10f), $"Window {i} must be damaged once.");
+            {
+                var expected = windows[i] == removed.Owner || windows[i] == pending.Ent.Owner ? 0f : 10f;
+                Assert.That(Damage(windows[i]) - before[i], Is.EqualTo(expected), $"Window {i}");
+            }
 
             server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 3);
             server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 0f);

@@ -584,12 +584,13 @@ namespace Content.Server.Atmos.EntitySystems
                     return false;
             }
 
+            atmosphere.ApplyingDeltaPressureDamage = true;
             var timeCheck2 = 0;
             while (atmosphere.DeltaPressureDamageResults.TryDequeue(out var result))
             {
-                PerformDamage(result.Ent,
-                    result.Pressure,
-                    result.DeltaPressure);
+                // Pirate: a pause or an earlier damage handler can remove or move another window.
+                if (result.Ent.Comp.GridUid == ent.Owner && result.Ent.Comp.ProcessingVersion == result.ProcessingVersion)
+                    PerformDamage(result.Ent, result.Pressure, result.DeltaPressure);
 
                 if (timeCheck2++ < LagCheckIterations)
                     continue;

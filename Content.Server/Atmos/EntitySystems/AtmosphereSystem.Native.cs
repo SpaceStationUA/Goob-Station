@@ -1824,6 +1824,7 @@ public sealed partial class AtmosphereSystem
 
     private sealed class AtmosDeltaPressureCache
     {
+        public int Start;
         public int EntityCount;
         public Entity<DeltaPressureComponent>[] Entities = [];
         public AirtightComponent[] Airtights = [];
@@ -1853,10 +1854,17 @@ public sealed partial class AtmosphereSystem
             atmosphere.DeltaPressureCacheDirty = false;
         }
 
-        if (!batches.TryGetValue(start, out var cache))
-            batches[start] = cache = new AtmosDeltaPressureCache();
-        else if (cache.EntityCount == count)
+        // Removals during a pause can shift the cursor. Keep one set of pinned buffers per batch.
+        var batch = start / atmosphere.DeltaPressureCachedBatchSize;
+        if (!batches.TryGetValue(batch, out var cache))
+            batches[batch] = cache = new AtmosDeltaPressureCache();
+        else if (cache.Start == start && cache.EntityCount == count)
             return cache;
+        else if (cache.EntityCount > count)
+        {
+            Array.Clear(cache.Entities, count, cache.EntityCount - count);
+            Array.Clear(cache.Airtights, count, cache.EntityCount - count);
+        }
 
         if (cache.Entities.Length < count)
         {
@@ -1920,6 +1928,7 @@ public sealed partial class AtmosphereSystem
         cache.UniqueTiles = uniqueList.ToArray();
         cache.Buffers.EnsureTileCapacity(Math.Max(1, cache.UniqueTiles.Length));
         cache.Buffers.IndicesValidated = false;
+        cache.Start = start;
         cache.EntityCount = count;
         return cache;
     }

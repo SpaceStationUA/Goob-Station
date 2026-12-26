@@ -664,6 +664,17 @@ public partial class AtmosphereSystem
         if (lastIndex < 0)
             return false;
 
+        // Pirate: keep unprocessed entries at or after the cursor across a budget pause.
+        // Fill a hole in the processed prefix from that prefix before swapping in the tail.
+        if (index < grid.Comp.DeltaPressureCursor)
+        {
+            var processed = --grid.Comp.DeltaPressureCursor;
+            var moved = grid.Comp.DeltaPressureEntities[processed];
+            grid.Comp.DeltaPressureEntities[index] = moved;
+            grid.Comp.DeltaPressureEntityLookup[moved.Owner] = index;
+            index = processed;
+        }
+
         if (index != lastIndex)
         {
             var lastEnt = grid.Comp.DeltaPressureEntities[lastIndex];
@@ -674,9 +685,7 @@ public partial class AtmosphereSystem
         grid.Comp.DeltaPressureEntities.RemoveAt(lastIndex);
         grid.Comp.DeltaPressureEntityLookup.Remove(ent.Owner);
 
-        if (grid.Comp.DeltaPressureCursor > grid.Comp.DeltaPressureEntities.Count)
-            grid.Comp.DeltaPressureCursor = grid.Comp.DeltaPressureEntities.Count;
-
+        ent.Comp.ProcessingVersion++;
         ent.Comp.InProcessingList = false;
         ent.Comp.GridUid = null;
         grid.Comp.DeltaPressureCacheDirty = true;
