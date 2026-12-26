@@ -394,32 +394,18 @@ public sealed partial class PathfindingSystem
                 mask &= mask - 1;
                 var polys = chunk.Polygons[index];
                 for (var i = 0; i < polys.Count; i++)
-                    graph.AddNode(polys[i]);
-            }
-        }
-
-        for (var d = 0; d < dirt.Count; d++)
-        {
-            var chunk = dirt[d];
-            var mask = chunk.DirtyTileMask;
-            while (mask != 0)
-            {
-                var index = BitOperations.TrailingZeroCount(mask);
-                mask &= mask - 1;
-                var polys = chunk.Polygons[index];
-                for (var i = 0; i < polys.Count; i++)
                 {
                     var poly = polys[i];
-                    graph.SyncNodeNeighbors(poly);
+                    graph.AddNode(poly);
+                    graph.QueueNeighborResync(poly);
                     foreach (var neighbor in poly.Neighbors)
-                    {
-                        if (graph.Owns(neighbor))
+                        if (!ReferenceEquals(neighbor, poly))
                             graph.QueueNeighborResync(neighbor);
-                    }
                 }
             }
         }
 
+        // Build each affected row once, in live neighbor order, after all node IDs exist.
         graph.FlushPendingNeighborResync();
     }
 

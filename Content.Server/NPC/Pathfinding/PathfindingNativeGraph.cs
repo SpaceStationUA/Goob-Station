@@ -377,10 +377,7 @@ internal sealed class GridNativeGraph : IDisposable
         if (_disposed || poly == null || poly.GraphUid != GridUid)
             return;
 
-        var id = poly.NativeNodeId;
-        if (id < 0 || id >= _nextSlot || !ReferenceEquals(NodePolys[id], poly))
-            return;
-
+        // An adjacent dirty tile may not have its IDs yet. SyncNodeNeighbors validates them at flush.
         _pendingResync.Add(poly);
     }
 

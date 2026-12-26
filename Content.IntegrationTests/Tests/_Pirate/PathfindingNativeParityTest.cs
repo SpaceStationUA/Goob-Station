@@ -369,6 +369,7 @@ public sealed class PathfindingNativeParityTest
         const int height = 5;
         var (gridUid, gridComp) = await CreateTiledGrid(pair, width, height);
         EntityUid middleWall = default;
+        EntityUid adjacentWall = default;
 
         await server.WaitAssertion(() =>
         {
@@ -395,6 +396,7 @@ public sealed class PathfindingNativeParityTest
                 if (y == 2)
                     middleWall = wall;
             }
+            adjacentWall = entMan.SpawnAtPosition("WallSolid", TileCenter(gridUid, 11, 2));
         });
 
         await WaitGridSettle(pair);
@@ -420,13 +422,16 @@ public sealed class PathfindingNativeParityTest
             Assert.That(pathSys.NativeFallbacks, Is.EqualTo(0));
         });
 
-        // Disable the middle wall collision -> incremental rebuild should open the path without replacing the graph.
+        // Two adjacent replacements must link even when the second has no node ID yet.
         var wallFixtures = entMan.GetComponent<FixturesComponent>(middleWall);
         var wallFixture = wallFixtures.Fixtures["fix1"];
+        var adjacentFixtures = entMan.GetComponent<FixturesComponent>(adjacentWall);
+        var adjacentFixture = adjacentFixtures.Fixtures["fix1"];
         var wallLayer = wallFixture.CollisionLayer;
         await server.WaitAssertion(() =>
         {
             physicsSys.SetCollisionLayer(middleWall, "fix1", wallFixture, 0, wallFixtures);
+            physicsSys.SetCollisionLayer(adjacentWall, "fix1", adjacentFixture, 0, adjacentFixtures);
         });
         await WaitGridSettle(pair);
 
@@ -439,6 +444,18 @@ public sealed class PathfindingNativeParityTest
         {
             var comp = entMan.GetComponent<GridPathfindingComponent>(gridUid);
             Assert.That(comp.NativeGraph, Is.SameAs(graphBefore), "UpdateGrid rebuilt NativeGraph instead of syncing incrementally");
+            var graph = comp.NativeGraph!;
+            // Check the new nodes and both unchanged neighbors, including traversal order.
+            for (var x = 9; x <= 12; x++)
+            {
+                var poly = pathSys.GetPoly(TileCenter(gridUid, x, 2))!;
+                var id = poly.NativeNodeId;
+                Assert.That(graph.GetPoly(id), Is.SameAs(poly));
+                Assert.That(graph.NeighborCount[id], Is.EqualTo(poly.Neighbors.Count));
+                var row = id * PathNativeConstants.NeighborStride;
+                foreach (var neighbor in poly.Neighbors)
+                    Assert.That(graph.Neighbors[row++], Is.EqualTo(neighbor.NativeNodeId));
+            }
             Assert.That(pathSys.NativeAStarRuns, Is.GreaterThan(0));
             Assert.That(pathSys.NativeFallbacks, Is.EqualTo(0));
         });
@@ -461,6 +478,7 @@ public sealed class PathfindingNativeParityTest
         await server.WaitAssertion(() =>
         {
             physicsSys.SetCollisionLayer(middleWall, "fix1", wallFixture, wallLayer, wallFixtures);
+            physicsSys.SetCollisionLayer(adjacentWall, "fix1", adjacentFixture, wallLayer, adjacentFixtures);
         });
         await WaitGridSettle(pair);
 

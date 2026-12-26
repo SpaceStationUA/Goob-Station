@@ -291,11 +291,12 @@ public sealed partial class NPCUtilitySystem : EntitySystem // Goob
             case PresetCurve presetCurve:
                 return GetScore(ResolveCurvePreset(presetCurve.Preset), conScore);
             case QuadraticCurve quadraticCurve:
-                return Math.Clamp(
-                    quadraticCurve.Slope * MathF.Pow(conScore - quadraticCurve.XOffset, quadraticCurve.Exponent) +
-                    quadraticCurve.YOffset,
-                    0f,
-                    1f);
+            {
+                // Pirate: TargetDistance is linear and evaluated for each candidate.
+                var x = conScore - quadraticCurve.XOffset;
+                var power = quadraticCurve.Exponent == 1f ? x : MathF.Pow(x, quadraticCurve.Exponent);
+                return Math.Clamp(quadraticCurve.Slope * power + quadraticCurve.YOffset, 0f, 1f);
+            }
             default:
                 throw new NotImplementedException();
         }
