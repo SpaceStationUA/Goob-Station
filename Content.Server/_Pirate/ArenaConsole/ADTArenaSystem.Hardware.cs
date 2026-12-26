@@ -106,6 +106,7 @@ public sealed partial class ADTArenaSystem
         if (pad.Comp.Console is not { } consoleUid)
             return;
 
+        DetachPadPlayer(consoleUid, pad);
         pad.Comp.Console = null;
         Dirty(pad);
 
@@ -116,6 +117,14 @@ public sealed partial class ADTArenaSystem
             console.Pads.Remove(pad.Comp.Team);
 
         SyncConsole((consoleUid, console));
+    }
+
+    private void DetachPadPlayer(EntityUid console, Entity<ADTArenaGamepadComponent> pad)
+    {
+        if (TryComp<ADTArenaSessionComponent>(console, out var session) &&
+            session.Players.TryGetValue(pad.Comp.Team, out var user) &&
+            TryComp<ADTArenaPlayerComponent>(user, out var player) && player.Pad == pad.Owner)
+            Detach(user);
     }
 
     private void OnConsoleExamined(Entity<ADTArenaConsoleComponent> ent, ref ExaminedEvent args)
@@ -272,11 +281,16 @@ public sealed partial class ADTArenaSystem
         if (!CheckPicture((consoleUid, console), user))
             return;
 
-        JoinRunning(ent, user);
-
-        if (HasComp<ADTArenaPlayerComponent>(user))
+        if (!TryComp<ADTArenaPlayerComponent>(user, out var player))
+        {
+            JoinRunning(ent, user);
+            if (HasComp<ADTArenaPlayerComponent>(user))
+                return;
+        }
+        else if (player.Console != consoleUid)
             return;
 
+        // Pirate: allow a player to return to the tanks window after closing it.
         _ui.OpenUi(consoleUid, ADTArenaConsoleUiKey.Key, user);
     }
 
@@ -353,6 +367,7 @@ public sealed partial class ADTArenaSystem
 
         if (console.Pads.TryGetValue(ent.Comp.Team, out var current) && current == ent.Owner)
         {
+            DetachPadPlayer(consoleUid, ent);
             console.Pads.Remove(ent.Comp.Team);
             Dirty(consoleUid, console);
         }

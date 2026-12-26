@@ -36,6 +36,7 @@ public sealed partial class ADTArenaSystem
         SubscribeLocalEvent<ADTArenaPlayerComponent, DamageChangedEvent>(OnPlayerDamaged);
         SubscribeLocalEvent<ADTArenaPlayerComponent, MobStateChangedEvent>(OnPlayerMobState);
         SubscribeLocalEvent<ADTArenaPlayerComponent, MindRemovedMessage>(OnPlayerMindRemoved);
+        SubscribeLocalEvent<ADTArenaPlayerComponent, PlayerDetachedEvent>(OnPlayerDetached);
         SubscribeLocalEvent<ADTArenaPlayerComponent, ComponentShutdown>(OnPlayerShutdown);
 
         SubscribeLocalEvent<ADTArenaAvatarComponent, ADTArenaExitActionEvent>(OnExitAction);
@@ -64,7 +65,8 @@ public sealed partial class ADTArenaSystem
 
     private void OnLeaveMessage(Entity<ADTArenaConsoleComponent> ent, ref ADTArenaLeaveMessage args)
     {
-        Detach(args.Actor);
+        if (TryComp<ADTArenaPlayerComponent>(args.Actor, out var player) && player.Console == ent.Owner)
+            Detach(args.Actor);
     }
 
     private Entity<ADTArenaGamepadComponent>? FindHeldPad(EntityUid console, EntityUid user)
@@ -174,7 +176,7 @@ public sealed partial class ADTArenaSystem
     {
         var team = pad.Comp.Team;
 
-        if (game.Map != null && !_mind.TryGetMind(user, out _, out _))
+        if (!HasComp<ActorComponent>(user) || game.Map != null && !_mind.TryGetMind(user, out _, out _))
             return;
 
         if (session.Comp.Players.ContainsKey(team))
@@ -217,6 +219,15 @@ public sealed partial class ADTArenaSystem
         EntityUid user,
         ADTArenaPlayerComponent player)
     {
+        // Pirate: the pad can change hands or lose its pairing during the countdown.
+        if (!HasComp<ActorComponent>(user) || player.Pad is not { } pad ||
+            !TryComp<ADTArenaGamepadComponent>(pad, out var controller) || controller.Console != console.Owner ||
+            !_hands.IsHolding(user, pad) || !_transform.InRange(console.Owner, user, console.Comp.PadRange))
+        {
+            Detach(user);
+            return;
+        }
+
         if (game.Map == null)
         {
             _ui.OpenUi(console.Owner, ADTArenaConsoleUiKey.Key, user);
@@ -233,7 +244,11 @@ public sealed partial class ADTArenaSystem
             if (!game.Teamplay)
                 session.Comp.Scores.TryAdd(team, 0);
 
-            ControlAvatar(user, player, avatar);
+            if (!ControlAvatar(user, player, avatar))
+            {
+                Detach(user);
+                return;
+            }
             _ui.CloseUi(console.Owner, ADTArenaConsoleUiKey.Key, user);
             _audio.PlayPvs(game.RoundStartSound, avatar);
         }
@@ -395,10 +410,13 @@ public sealed partial class ADTArenaSystem
         return avatar;
     }
 
-    private void ControlAvatar(EntityUid user, ADTArenaPlayerComponent player, EntityUid avatar)
+    private bool ControlAvatar(EntityUid user, ADTArenaPlayerComponent player, EntityUid avatar)
     {
-        if (!_mind.TryGetMind(user, out var mindId, out var mind))
-            return;
+        // Pirate: replace only this player's previous arena visit, never a ghost or remote control session.
+        if (!_mind.TryGetMind(user, out var mindId, out var mind) || mind.OwnedEntity != user ||
+            (mind.VisitingEntity != null && mind.VisitingEntity != player.Avatar) ||
+            !_players.TryGetSessionById(mind.UserId, out var session) || session.AttachedEntity != mind.CurrentEntity)
+            return false;
 
         if (mind.VisitingEntity != null)
             _mind.UnVisit(mindId, mind);
@@ -407,6 +425,8 @@ public sealed partial class ADTArenaSystem
         Comp<ADTArenaAvatarComponent>(avatar).Player = user;
 
         _mind.Visit(mindId, avatar, mind);
+        if (session.AttachedEntity != avatar)
+            return false;
 
         if (TryComp<SSDIndicatorComponent>(user, out var ssd))
         {
@@ -416,6 +436,8 @@ public sealed partial class ADTArenaSystem
 
         if (TryComp<MindExaminableComponent>(user, out var examinable))
             _mindExamine.SetShowExamineInfo((user, examinable), MindState.None);
+
+        return true;
     }
 
     public void Detach(EntityUid user)
@@ -485,6 +507,13 @@ public sealed partial class ADTArenaSystem
             Detach(player);
     }
 
+    private void OnPlayerDetached(Entity<ADTArenaPlayerComponent> ent, ref PlayerDetachedEvent args)
+    {
+        // Tank matches and the countdown use the real player body, without a visiting mind.
+        if (args.Player.Status == SessionStatus.Disconnected)
+            Detach(ent.Owner);
+    }
+
     private void OnAvatarGibbed(Entity<ADTArenaAvatarComponent> ent, ref BeingGibbedEvent args)
     {
         if (ent.Comp.Player is { } player && _mind.TryGetMind(player, out var mindId, out var mind) && mind.VisitingEntity == ent.Owner)
@@ -516,8 +545,8 @@ public sealed partial class ADTArenaSystem
         if (!args.DamageIncreased)
             return;
 
-        _popup.PopupEntity(Loc.GetString("adt-arena-exit-damaged"), ent, ent);
         Detach(ent);
+        _popup.PopupEntity(Loc.GetString("adt-arena-exit-damaged"), ent.Owner, ent.Owner);
     }
 
     private void OnPlayerMobState(Entity<ADTArenaPlayerComponent> ent, ref MobStateChangedEvent args)
@@ -557,10 +586,14 @@ public sealed partial class ADTArenaSystem
 
         foreach (var (team, user) in session.Comp.Players.ToArray())
         {
-            if (!TryComp<ADTArenaPlayerComponent>(user, out var player) || SpawnAvatar(session, game, team) is not { } avatar)
+            if (!TryComp<ADTArenaPlayerComponent>(user, out var player))
                 continue;
 
-            ControlAvatar(user, player, avatar);
+            if (SpawnAvatar(session, game, team) is not { } avatar || !ControlAvatar(user, player, avatar))
+            {
+                Detach(user);
+                continue;
+            }
             _audio.PlayPvs(game.RoundStartSound, avatar);
         }
 
@@ -578,6 +611,8 @@ public sealed partial class ADTArenaSystem
         if (session.Comp.Camera is not { } camera)
             return;
 
+        // The engine removes disconnected viewers from the old camera, but not from this set.
+        session.Comp.Viewers.RemoveWhere(viewer => viewer.Status == SessionStatus.Disconnected);
         foreach (var viewer in session.Comp.Viewers)
         {
             _viewSubscriber.AddViewSubscriber(camera, viewer);
@@ -757,12 +792,11 @@ public sealed partial class ADTArenaSystem
 
             var tvPos = _transform.GetMapCoordinates(uid, xform);
 
+            session.Viewers.RemoveWhere(viewer => viewer.Status == SessionStatus.Disconnected);
             foreach (var playerSession in _players.Sessions)
             {
-                if (playerSession.AttachedEntity is not { } attached)
-                    continue;
-
-                var near = _transform.GetMapCoordinates(attached).InRange(tvPos, tv.ViewerRange);
+                var near = playerSession.AttachedEntity is { } attached &&
+                    _transform.GetMapCoordinates(attached).InRange(tvPos, tv.ViewerRange);
 
                 if (near && session.Viewers.Add(playerSession))
                     _viewSubscriber.AddViewSubscriber(camera, playerSession);
