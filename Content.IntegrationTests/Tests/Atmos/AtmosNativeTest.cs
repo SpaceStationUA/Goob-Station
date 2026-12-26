@@ -691,10 +691,12 @@ public sealed class AtmosNativeTest
             }
 
             // Restore one tile to the live set during the call. It belongs to the next stage snapshot.
-            var late = atmosphere.Tiles[new Vector2i(count, 1)];
-            Assert.That(atmosphere.ActiveTiles.Remove(late), Is.True);
-            var snapshot = atmosphere.ActiveTiles.ToArray();
+            var latePosition = new Vector2i(count, 1);
+            var late = atmosphere.Tiles[latePosition];
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(AtmosphereSystem).GetMethod("RemoveActiveTile", flags)!.Invoke(atmos, [atmosphere, late, false]);
+            Assert.That(atmosphere.ActiveTiles, Does.Not.Contain(late));
+            var snapshot = atmosphere.ActiveTiles.ToArray();
             var linda = (LindaSoABuffers)typeof(AtmosphereSystem).GetField("_lindaBuffers", flags)!.GetValue(atmos)!;
             var zone = (MonstermosSoABuffers)typeof(AtmosphereSystem).GetField("_monstermosBuffers", flags)!.GetValue(atmos)!;
             atmos.ResetNativeForTests();
@@ -703,7 +705,7 @@ public sealed class AtmosNativeTest
                 (ref RawDeltaPressureArgs _) => -1,
                 (ref RawLindaArgs args) =>
                 {
-                    atmosphere.ActiveTiles.Add(late);
+                    atmos.GetTileMixture(grid, map, latePosition, excite: true);
                     AtmosSoASolver.LindaStep(linda, (int)args.TileCount, (int)args.ActiveCount, (int)args.GroupCount,
                         (int)args.MaxGroups, (int)args.ReactionCount, args.FireCount, args.MonstermosEq != 0,
                         args.ExcitedGroups != 0, args.Superconduction != 0);
@@ -712,7 +714,7 @@ public sealed class AtmosNativeTest
                 },
                 (ref RawMonstermosArgs args) =>
                 {
-                    atmosphere.ActiveTiles.Add(late);
+                    atmos.GetTileMixture(grid, map, latePosition, excite: true);
                     if (!corruptOutput)
                         return -1;
                     AtmosSoASolver.EqualizeZone(zone, (int)args.TileCount);
@@ -729,7 +731,7 @@ public sealed class AtmosNativeTest
                 Assert.That(atmos.RunProcessingStage(process, stage), Is.False);
                 Assert.That(atmos.NativeFallbacks, Is.EqualTo(1));
                 Assert.That(atmosphere.CurrentRunTiles, Is.EqualTo(snapshot.Skip(31)));
-                Assert.That(atmosphere.ActiveTiles.Contains(late), Is.True);
+                Assert.That(atmosphere.ActiveTiles, Does.Contain(late));
                 server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
                 Assert.That(atmos.RunProcessingStage(process, stage), Is.True);
                 Assert.That(atmosphere.CurrentRunTiles, Is.Empty);
