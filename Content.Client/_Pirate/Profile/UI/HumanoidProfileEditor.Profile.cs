@@ -13,6 +13,22 @@ public sealed partial class HumanoidProfileEditor
         InitializeEmployerSelector();
     }
 
+    internal bool TrySave()
+    {
+        if (Profile == null || CharacterSlot == null)
+            return false;
+
+        RefreshTraits();
+        if (!TraitsTab.CanSave)
+        {
+            TabContainer.CurrentTab = TraitsTab.GetPositionInParent();
+            return false;
+        }
+
+        Save?.Invoke();
+        return true;
+    }
+
     private void RefreshRequirementDependentOptions()
     {
         for (var i = 0; i < 3; i++)

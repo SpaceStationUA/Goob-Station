@@ -222,10 +222,7 @@ namespace Content.Client.Lobby.UI
                 ResetToDefault(); // Pirate: respect an open drawing.
             };
 
-            SaveButton.OnPressed += args =>
-            {
-                Save?.Invoke();
-            };
+            SaveButton.OnPressed += args => TrySave(); // Pirate: validate the draft before saving.
 
             #region Left
 
