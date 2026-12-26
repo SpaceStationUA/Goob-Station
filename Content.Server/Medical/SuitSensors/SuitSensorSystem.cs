@@ -28,8 +28,6 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
     /// transitions bypass the normal UpdateRate timer.
     /// </summary>
     private readonly Dictionary<EntityUid, (SuitSensorMode Mode, EntityUid User, MobState MobState)> _lastReported = new();
-    private readonly List<EntityUid> _staleReported = new();
-    private EntityQuery<SuitSensorComponent> _sensorQuery;
     private EntityQuery<TransformComponent> _xformQuery;
     private EntityQuery<MobStateComponent> _mobStateQuery;
     // ADT-Tweak End
@@ -38,7 +36,6 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
     public override void Initialize()
     {
         base.Initialize();
-        _sensorQuery = GetEntityQuery<SuitSensorComponent>();
         _xformQuery = GetEntityQuery<TransformComponent>();
         _mobStateQuery = GetEntityQuery<MobStateComponent>();
         // Crit/dead must hit monitors on the same tick as MobState changes —
@@ -93,6 +90,13 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
     }
     // ADT-Tweak End
 
+    // Pirate: unequipping and container removal both clear the cached report immediately.
+    protected override void ClearSensorUser(Entity<SuitSensorComponent> ent)
+    {
+        _lastReported.Remove(ent.Owner);
+        base.ClearSensorUser(ent);
+    }
+
     // ADT-Tweak Start - New Monitor: clear report cache on shutdown
     protected override void OnShutdown(Entity<SuitSensorComponent> ent, ref ComponentShutdown args)
     {
@@ -120,19 +124,6 @@ public sealed class SuitSensorSystem : SharedSuitSensorSystem
         var now = _gameTiming.CurTime;
         var wakeAll = !_wasReporting;
         _wasReporting = true;
-
-        if (_lastReported.Count > 0)
-        {
-            _staleReported.Clear();
-            foreach (var uid in _lastReported.Keys)
-            {
-                if (!_sensorQuery.TryComp(uid, out var cached) || cached.User == null)
-                    _staleReported.Add(uid);
-            }
-
-            foreach (var uid in _staleReported)
-                _lastReported.Remove(uid);
-        }
 
         var query = EntityQueryEnumerator<SuitSensorComponent>();
         while (query.MoveNext(out var uid, out var sensor))
