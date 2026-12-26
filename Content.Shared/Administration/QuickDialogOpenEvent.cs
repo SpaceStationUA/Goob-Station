@@ -145,4 +145,5 @@ public enum QuickDialogEntryType
     /// Maximum of 2,000 characters string.
     /// </summary>
     LongText,
+    Message, // Pirate: confirmation without a text input.
 }
