@@ -1,0 +1,514 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# NovaSector/NovaSector@987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/bitrunning/code/
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerProgramCantrip
+  name: "bitrunning program: cantrip"
+  components:
+  - type: Sprite
+    state: datadisk0
+  - type: PirateBitrunnerDisk
+    isProgram: true
+    choices:
+    - ActionPirateBitrunnerMinorIllusion
+    - ActionPirateBitrunnerProduceFlame
+    - ActionPirateBitrunnerProduceWater
+    - ActionPirateBitrunnerCheese
+
+- type: entity
+  parent: BaseActionPolymorph
+  id: ActionPirateBitrunnerMinorIllusion
+  name: Minor Illusion
+  description: Hide in plain sight as a palm tree, a crate or a watermelon.
+  components:
+  - type: Action
+    raiseOnUser: true
+    useDelay: 10
+    icon:
+      sprite: _Pirate/Objects/Decoration/Flora/flora_treepalm.rsi
+      state: treepalm01
+  - type: Magic
+    school: Transmutation
+  - type: InstantAction
+    event: !type:PolymorphActionEvent
+      protoId: PirateBitrunnerMinorIllusion
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerProduceFlame
+  name: Produce Flame
+  description: Conjure a flame that lasts twelve seconds. Throw it to set a target on fire.
+  components:
+  - type: Action
+    raiseOnUser: true
+    useDelay: 5
+    sound: !type:SoundPathSpecifier
+      path: /Audio/Items/match_strike.ogg
+    icon:
+      sprite: Objects/Magic/magicactions.rsi
+      state: fireball
+  - type: Magic
+    school: Conjuration
+  - type: InstantAction
+    event: !type:PirateBitrunningSpellEvent
+      spell: ProduceFlame
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunningColdFire
+  name: cold fire
+  description: A thin barrier keeps this flame cool until it hits something.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Effects/fire.rsi
+    state: fire
+  - type: Item
+    size: Huge
+    sprite: Objects/Misc/flare.rsi
+    heldPrefix: lit
+  - type: PointLight
+    radius: 4
+    color: "#ff9240"
+  - type: TimedDespawn
+    lifetime: 12
+  - type: AlwaysHot
+  - type: PirateBitrunningColdFire
+  - type: IgniteOnMeleeHit
+    fireStacks: 2
+  - type: MeleeWeapon
+    damage:
+      types:
+        Heat: 3
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerProduceWater
+  name: Produce Water
+  description: Gather moisture from the air to fill half a glass with water.
+  components:
+  - type: Action
+    raiseOnUser: true
+    useDelay: 5
+    icon:
+      sprite: Objects/Consumable/Drinks/glass_clear.rsi
+      state: icon
+  - type: Magic
+    school: Conjuration
+  - type: InstantAction
+    event: !type:PirateBitrunningSpellEvent
+      spell: ProduceWater
+
+- type: entity
+  parent: DrinkGlass
+  id: PirateBitrunningWaterGlass
+  name: half-full glass
+  description: A glass of freshly conjured water.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 30
+        reagents:
+        - ReagentId: Water
+          Quantity: 15
+
+- type: entity
+  parent: ActionPirateBitrunnerHeal
+  id: ActionPirateBitrunnerMendingTouch
+  name: Mending Touch
+  description: Touch someone to stem bleeding, mend wounds and soothe burns.
+  components:
+  - type: Action
+    useDelay: 30
+    icon:
+      sprite: Objects/Magic/magicactions.rsi
+      state: heal
+  - type: Magic
+    school: Restoration
+  - type: TargetAction
+    range: 1.5
+  - type: EffectAction
+    effects:
+    - !type:ModifyBleed
+      amount: -5
+    - !type:HealthChange
+      damage:
+        types:
+          Blunt: -15
+          Slash: -15
+          Piercing: -15
+          Heat: -15
+          Cold: -15
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerFlare
+  name: Summon Light Source
+  description: Create a bright green flare at your feet.
+  components:
+  - type: Action
+    useDelay: 10
+    sound: !type:SoundPathSpecifier
+      path: /Audio/Items/match_strike.ogg
+    icon:
+      sprite: Objects/Misc/flare.rsi
+      state: flare_burn
+  - type: Magic
+    school: Conjuration
+  - type: InstantAction
+    event: !type:InstantSpawnSpellEvent
+      prototype: PirateBitrunningGreenFlare
+      preventCollideWithCaster: false
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunningGreenFlare
+  name: green flare
+  description: A magical flare that shines with a green light.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/flare.rsi
+    layers:
+    - state: flare_base
+    - state: flare_burn
+      color: "#64ff80"
+      shader: unshaded
+  - type: Item
+    sprite: Objects/Misc/flare.rsi
+    heldPrefix: lit
+  - type: PointLight
+    radius: 7
+    color: "#64ff80"
+  - type: TimedDespawn
+    lifetime: 60
+
+# Virtual programs do not require wizard robes.
+- type: entity
+  parent: ActionBlinkSpell
+  id: ActionPirateBitrunnerBlink
+  name: Corrupt Position
+  description: Teleport a short distance in a random direction.
+  components:
+  - type: Magic
+    requiresClothes: false
+
+- type: entity
+  parent: ActionSanguineStrike
+  id: ActionPirateBitrunnerSanguineStrike
+  name: Sanguine Strike
+  description: Empower your next melee strike to deal extra damage and restore your blood and health.
+  components:
+  - type: Magic
+    requiresClothes: false
+
+- type: entity
+  parent: ActionSoulTap
+  id: ActionPirateBitrunnerDataTap
+  name: Data Tap
+  description: Reset your spell cooldowns at the cost of some of your avatar's maximum health.
+  components:
+  - type: Magic
+    requiresClothes: false
+
+- type: entity
+  parent: ActionChuuniInvocations
+  id: ActionPirateBitrunnerDataTorrent
+  name: Slice of Life Data Torrent
+  description: Make your spell invocations theatrical and heal a little after casting.
+  components:
+  - type: LimitedCharges
+    maxCharges: 1
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerDeathLoop
+  name: Death Loop
+  description: Keep your avatar in critical condition instead of dying from its injuries.
+  components:
+  - type: Action
+    raiseOnUser: true
+    useDelay: 10
+    sound: !type:SoundPathSpecifier
+      path: /Audio/Magic/staff_healing.ogg
+    icon:
+      sprite: _Goobstation/Wizard/actions.rsi
+      state: soultap
+  - type: LimitedCharges
+    maxCharges: 1
+  - type: Magic
+    school: Necromancy
+  - type: InstantAction
+    event: !type:PirateBitrunningSpellEvent
+      spell: DeathLoop
+
+- type: entity
+  parent: BaseActionPolymorph
+  id: ActionPirateBitrunnerJuggernaut
+  name: Juggernaut Form
+  description: Become a holy juggernaut capable of tearing down walls and raising new ones.
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: _Pirate/BloodCult/Mobs/constructs.rsi
+      state: juggernaut
+  - type: Magic
+    school: Transmutation
+  - type: InstantAction
+    event: !type:PolymorphActionEvent
+      protoId: PirateBitrunnerJuggernaut
+
+- type: entity
+  parent: BaseActionPolymorph
+  id: ActionPirateBitrunnerWraith
+  name: Wraith Form
+  description: Become a holy wraith. Cloak yourself, dash and fire magic missiles.
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: _Pirate/BloodCult/Mobs/Construct/wraith.rsi
+      state: construct
+  - type: Magic
+    school: Transmutation
+  - type: InstantAction
+    event: !type:PolymorphActionEvent
+      protoId: PirateBitrunnerWraith
+
+- type: weightedRandomEntity
+  id: PirateBitrunnerMinorIllusion
+  weights:
+    PirateBitrunningPalm: 1
+    PirateBitrunningCrateMimic: 1
+    PirateBitrunningMelon: 1
+
+- type: polymorph
+  id: PirateBitrunnerMinorIllusion
+  configuration:
+    entities: PirateBitrunnerMinorIllusion
+    delay: 10
+    inventory: None
+    transferDamage: true
+    allowRepeatedMorphs: false
+    revertOnDeath: true
+    revertOnCrit: true
+    revertOnDelete: true
+
+- type: polymorph
+  id: PirateBitrunnerJuggernaut
+  configuration:
+    entity: PirateBitrunningJuggernaut
+    delay: 10
+    inventory: None
+    transferDamage: true
+    allowRepeatedMorphs: false
+    revertOnDeath: true
+    revertOnCrit: true
+    revertOnDelete: true
+
+- type: polymorph
+  id: PirateBitrunnerWraith
+  configuration:
+    entity: PirateBitrunningWraith
+    delay: 10
+    inventory: None
+    transferDamage: true
+    allowRepeatedMorphs: false
+    revertOnDeath: true
+    revertOnCrit: true
+    revertOnDelete: true
+
+# Use controllable virtual forms without any cult membership, conversion or ghost roles.
+- type: entity
+  parent: PirateBitrunningForm
+  id: PirateBitrunningJuggernaut
+  name: holy juggernaut
+  description: An armoured construct with fists of stone.
+  components:
+  - type: Sprite
+    sprite: _Pirate/BloodCult/Mobs/constructs.rsi
+    state: juggernaut
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      300: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2
+    baseSprintSpeed: 3
+  - type: MeleeWeapon
+    animation: WeaponArcSmash
+    damage:
+      types:
+        Blunt: 30
+        Structural: 40
+  - type: ActionGrant
+    actions:
+    - ActionPirateBitrunnerGauntlet
+    - ActionPirateBitrunnerShield
+    - ActionBloodCultSummonWall
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerGauntlet
+  name: Gauntlet Echo
+  description: Launch a shock wave that shatters stone.
+  components:
+  - type: Action
+    raiseOnUser: true
+    useDelay: 15
+    icon:
+      sprite: Objects/Weapons/Guns/Projectiles/magic.rsi
+      state: blastwave
+    sound: !type:SoundPathSpecifier
+      path: /Audio/Effects/break_stone.ogg
+  - type: Magic
+    school: Evocation
+  - type: TargetAction
+    range: 10
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ProjectileSpellEvent
+      prototype: PirateBitrunningGauntletEcho
+      speed: 15
+
+- type: entity
+  parent: BaseBullet
+  id: PirateBitrunningGauntletEcho
+  name: gauntlet echo
+  description: A rippling wave of force.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/magic.rsi
+    layers:
+    - state: blastwave
+      shader: unshaded
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 30
+        Structural: 150
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: ActionForceWall
+  id: ActionPirateBitrunnerShield
+  name: Shield
+  description: Create a short-lived magical barrier before you.
+  components:
+  - type: Magic
+    requiresSpeech: false
+
+- type: entity
+  parent: PirateBitrunningForm
+  id: PirateBitrunningWraith
+  name: holy wraith
+  description: A swift, elusive construct.
+  components:
+  - type: Sprite
+    sprite: _Pirate/BloodCult/Mobs/Construct/wraith.rsi
+    layers:
+    - state: construct
+    - state: glow_holy
+      shader: unshaded
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      150: Dead
+  - type: Cloak
+  - type: ActionGrant
+    actions:
+    - ActionCloak
+    - ActionDashGeneric
+    - ActionPirateBitrunnerMissiles
+
+- type: entity
+  parent: ActionMagicMissile
+  id: ActionPirateBitrunnerMissiles
+  name: Lesser Magic Missiles
+  description: Fire homing stamina missiles at nearby enemies. Domain bosses are immune.
+  components:
+  - type: InstantAction
+    event: !type:MagicMissileEvent
+      proto: ProjectileMagicMissileLesser
+      blacklist:
+        components: [ PirateBitrunningCombatant ]
+  - type: Magic
+    requiresClothes: false
+    requiresSpeech: false
+
+- type: entity
+  parent: PirateBitrunningForm
+  id: PirateBitrunningIllusionBase
+  abstract: true
+  components:
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      100: Dead
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 5
+        Structural: 5
+
+- type: entity
+  parent: PirateBitrunningIllusionBase
+  id: PirateBitrunningPalm
+  name: palm tree
+  description: A tree straight from the tropics.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Decoration/Flora/flora_treepalm.rsi
+    state: treepalm01
+
+- type: entity
+  parent: PirateBitrunningIllusionBase
+  id: PirateBitrunningCrateMimic
+  name: crate
+  description: A steel storage crate.
+  components:
+  - type: Sprite
+    sprite: Structures/Storage/Crates/generic.rsi
+    layers:
+    - state: base
+    - state: closed
+
+- type: entity
+  parent: PirateBitrunningIllusionBase
+  id: PirateBitrunningMelon
+  name: watermelon
+  description: Full of watery goodness. This one seems ready to roll.
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Hydroponics/watermelon.rsi
+    state: produce
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      50: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4
+    baseSprintSpeed: 6
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerAdrenaline
+  name: Adrenaline rush
+  description: Overclock your avatar for a brief surge of energy, followed by fatigue.
+  components:
+  - type: Action
+    raiseOnUser: true
+    checkCanInteract: false
+    useDelay: 2m
+    icon:
+      sprite: _Pirate/Genetics/Actions/mutations.rsi
+      state: adrenaline
+  - type: InstantAction
+    event: !type:PirateBitrunningSpellEvent
+      spell: Adrenaline

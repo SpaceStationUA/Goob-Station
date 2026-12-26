@@ -1,0 +1,365 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerPkaPremium
+  name: "bitrunning gear: premium accelerator mods"
+  components:
+  - type: Sprite
+    state: datadisk7
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerRepeater
+    - PirateBitrunnerLifesteal
+    - PirateBitrunnerResonator
+    - PirateBitrunnerBounty
+    - PKAUpgradePressure
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerPkcPremium
+  name: "bitrunning gear: premium crusher trophies"
+  components:
+  - type: Sprite
+    state: datadisk6
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerIceWing
+    - PirateBitrunnerBlasterTubes
+    - PirateBitrunnerMinerEye
+    - PirateBitrunnerTailSpike
+    - PirateBitrunnerDemonClaws
+    - PirateBitrunnerVortexTalisman
+    - PirateBitrunnerDemonCube
+
+# The two base accelerator mods without a station equivalent.
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerOffensiveExplosion
+  name: offensive explosion
+  description: The bolt deals its damage to mining fauna adjacent to its impact or the end of its range.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#FF863D"
+    - state: overlay-3
+      color: "#DA3A21"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerOffensiveExplosion
+    uniqueGroup: bitrunner-offensive-explosion
+  - type: GunUpgradeProjectileComponents
+    components:
+    - type: PirateBitrunningOffensiveBlast
+
+- type: entity
+  parent: BulletImpactEffectKinetic
+  id: PirateBitrunningBlastEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 2,2
+    color: "#FFAB67"
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerHumanPassthrough
+  name: human passthrough
+  description: Kinetic bolts pass through humanoids without hitting them.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#66D1EC"
+    - state: overlay-2
+      color: "#348ECA"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerHumanPassthrough
+    uniqueGroup: bitrunner-human-passthrough
+  - type: GunUpgradeProjectileComponents
+    components:
+    - type: PirateBitrunningHumanPassthrough
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerRepeater
+  name: rapid repeater
+  description: Hitting a living target shortens the recharge to a quarter of the usual delay. Missing costs three seconds.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#71ED32"
+    - state: overlay-2
+      color: "#145838"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerRepeater
+    uniqueGroup: bitrunner-repeater
+  # A follow-up hit recharges in 0.75 s. The gun's own 0.8 Hz firing limit must allow it.
+  - type: GunUpgradeFireRate
+    coefficient: 1.667
+  - type: PirateBitrunningPremium
+    effect: Repeater
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerLifesteal
+  name: lifesteal crystal
+  description: Hitting a living target restores some health to the shooter.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#E53C59"
+    - state: overlay-2
+      color: "#98283C"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerLifesteal
+    uniqueGroup: bitrunner-lifesteal
+  - type: GunUpgradeVampirism
+    damageOnHit:
+      types:
+        Blunt: -1
+        Slash: -0.75
+        Piercing: -0.75
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerResonator
+  name: resonator blast
+  description: A second shot at the same target detonates the first shot's resonance field.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#9766E9"
+    - state: overlay-2
+      color: "#363B9B"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerResonator
+    uniqueGroup: bitrunner-resonance
+  - type: PirateBitrunningPremium
+    effect: Resonator
+
+- type: entity
+  parent: BasePKAUpgrade
+  id: PirateBitrunnerBounty
+  name: death syphon
+  description: Each kill or assist permanently increases damage against that type of creature, up to 25 bonus damage.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay-1
+      color: "#F4BF40"
+    - state: overlay-2
+      color: "#9C4C19"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerBounty
+    uniqueGroup: bitrunner-bounty
+  - type: PirateBitrunningPremium
+    effect: Bounty
+
+# Crusher attachments use the local main, blade and handle slots.
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerWatcherWing
+  name: watcher wing
+  description: Detonating a mark delays ranged attacks and boss abilities by half a second.
+  components:
+  - type: Sprite
+    state: ice-shard
+    color: "#BB99FF"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerWatcherWing
+  - type: PirateBitrunningPremium
+    effect: WatcherWing
+
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerMagmaWing
+  name: magmawing watcher wing
+  description: A marked enemy that damages a runner detonates its own mark.
+  components:
+  - type: Sprite
+    state: lava-shard
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerMagmaWing
+  - type: PirateBitrunningPremium
+    effect: MagmaWing
+
+- type: entity
+  parent: BaseCrusherUpgradeHandle
+  id: PirateBitrunnerLegionSkull
+  name: legion skull
+  description: Shortens the crusher's attack and blaster recharge times by 0.3 seconds.
+  components:
+  - type: Sprite
+    state: handle-weights
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerLegionSkull
+  # The virtual crusher's base swing takes 1 s, the optional blaster tubes take 0.5 s.
+  - type: WeaponUpgradeSpeed
+    attackRateMultiplier: 1.4285714
+  - type: GunUpgradeFireRate
+    coefficient: 2.5
+  - type: PirateBitrunningPremium
+    effect: LegionSkull
+
+- type: entity
+  parent: BaseCrusherUpgradeHandle
+  id: PirateBitrunnerWolfEar
+  name: wolf ear
+  description: Detonating a mark makes you move 25% faster for one second.
+  components:
+  - type: Sprite
+    state: handle-lightweight
+    color: "#D3B08C"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerWolfEar
+  - type: PirateBitrunningPremium
+    effect: WolfEar
+
+- type: entity
+  parent: StatusEffectSpeed
+  id: PirateBitrunningWolfSpeed
+  name: wolf's speed
+
+- type: entity
+  parent: CrusherUpgradeHandleRange
+  id: PirateBitrunnerIceWing
+  name: icewing watcher wing
+  description: Detonating a mark makes you step back one tile.
+  components:
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerIceWing
+  - type: PirateBitrunningPremium
+    effect: IceWing
+
+# Unlike the station's mining marker this works on a simulated grid, which has no Biome.
+- type: entity
+  parent: CrusherUpgradeMainMarker
+  id: PirateBitrunnerBlasterTubes
+  name: colossus blaster tubes
+  description: Fire destabilizer shots between crusher swings.
+  components:
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerBlasterTubes
+  - type: GunUpgradeComponents
+    components:
+    - type: AmmoCounter
+    - type: Gun
+      soundGunshot: /Audio/Weapons/plasma_cutter.ogg
+      fireRate: 2
+      useKey: false
+    - type: RechargeBasicEntityAmmo
+      rechargeCooldown: 0.5
+      rechargeSound:
+        path: /Audio/Weapons/Guns/MagIn/kinetic_reload.ogg
+    - type: BasicEntityAmmoProvider
+      proto: BulletCharge
+      capacity: 1
+      count: 1
+
+- type: entity
+  parent: BaseCrusherUpgradeHandle
+  id: PirateBitrunnerMinerEye
+  name: eye of a blood-drunk hunter
+  description: Detonating a mark grants one second of stun immunity and 90% damage reduction.
+  components:
+  - type: Sprite
+    state: handle-lightweight
+    color: "#DD5544"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerMinerEye
+  - type: PirateBitrunningPremium
+    effect: MinerEye
+
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerTailSpike
+  name: ash drake tail spike
+  description: Detonating a mark damages nearby enemies and knocks them back.
+  components:
+  - type: Sprite
+    state: lava-shard
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerTailSpike
+  - type: PirateBitrunningPremium
+    effect: TailSpike
+
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerDemonClaws
+  name: demon claws
+  description: Your hits drain health. Detonating a mark increases the effect fivefold.
+  components:
+  - type: Sprite
+    state: black-shard
+    color: "#FF6454"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerDemonClaws
+  - type: PirateBitrunningPremium
+    effect: DemonClaws
+
+- type: entity
+  parent: BaseCrusherUpgradeBlade
+  id: PirateBitrunnerVortexTalisman
+  name: vortex talisman
+  description: Detonating a mark sends a hierophant chaser after the target.
+  components:
+  - type: Sprite
+    state: black-shard
+    color: "#D496FF"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerVortexTalisman
+  - type: PirateBitrunningPremium
+    effect: VortexTalisman
+
+- type: entity
+  parent: BaseCrusherUpgradeHandle
+  id: PirateBitrunnerDemonCube
+  name: demonic ice cube
+  description: Detonating a mark summons two ice spirits once every thirty seconds.
+  components:
+  - type: Sprite
+    state: handle-weights
+    color: "#72DFFF"
+  - type: ItemUpgrade
+    name: ent-PirateBitrunnerDemonCube
+  - type: PirateBitrunningPremium
+    effect: DemonCube
+
+- type: entity
+  parent: MobWhiteWolf
+  id: PirateBitrunnerIceSpirit
+  name: ice spirit
+  components:
+  - type: NpcFactionMember
+    factions: [ NanoTrasen ]
+  - type: Sprite
+    color: "#86EEFFCC"
+  - type: TimedDespawn
+    lifetime: 10
+
+- type: entity
+  parent: LavalandHierophantChaser
+  id: PirateBitrunnerVortexChaser
+  components:
+  - type: TileChaser
+    spawn: PirateBitrunnerVortexSquare
+    maxSteps: 8
+
+- type: entity
+  parent: LavalandHierophantSquare
+  id: PirateBitrunnerVortexSquare
+  components:
+  - type: DamageSquare
+    damageWhitelist:
+      components:
+      - MobState

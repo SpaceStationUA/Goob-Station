@@ -70,6 +70,7 @@
           #logistics
             SalvageSpecialist: [ 3, 3 ]
             CargoTechnician: [ 2, 3 ]
+            Bitrunner: [ 1, 2 ] # Pirate
           #civilian
             Passenger: [ -1, -1 ]
             Clown: [ 1, 1 ]

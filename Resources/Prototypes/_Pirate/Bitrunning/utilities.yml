@@ -1,0 +1,262 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Nova Sector modular_nova/modules/bitrunning/code/disks.dm
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerTrinket
+  name: "bitrunning gear: trinket"
+  components:
+  - type: PirateBitrunnerDisk
+    choices:
+    - Binoculars
+    - BoxMarkerBeacons
+    - PirateBitrunnerSnackBelt
+    - d20Dice
+    - MedkitBruteFilled
+    - Medkit
+    - MedkitBSOIPCFilled
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerRelax
+  name: "bitrunning gear: relaxation"
+  components:
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerRelaxBeacon
+    - NaniteMenderImplanter
+    - ClothingBackpackChameleonFillAgent
+    - PirateBitrunnerShelter
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerRelaxBeacon
+  name: relaxation machine beacon
+  components:
+  - type: Sprite
+    sprite: Objects/Devices/door_remote.rsi
+    state: door_remotebase
+  - type: UserInterface
+    interfaces:
+      enum.RadialSelectorUiKey.Key:
+        type: AttachedRadialSelectorMenuBUI
+  - type: ActivatableUI
+    key: enum.RadialSelectorUiKey.Key
+    inHandsOnly: true
+    singleUser: true
+  - type: RadialItemSelector
+    entries:
+    - prototype: PirateBitrunnerAutoDrobe
+      icon:
+        sprite: Structures/Machines/VendingMachines/theater.rsi
+        state: "off"
+    - prototype: PirateBitrunnerGames
+      icon:
+        sprite: Structures/Machines/VendingMachines/games.rsi
+        state: "off"
+    - prototype: PirateBitrunnerClothes
+      icon:
+        sprite: Structures/Machines/VendingMachines/clothing.rsi
+        state: "off"
+
+- type: entity
+  parent: VendingMachineTheater
+  id: PirateBitrunnerAutoDrobe
+  suffix: Virtual
+  components:
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: VendingMachineClothing
+  id: PirateBitrunnerClothes
+  suffix: Virtual
+  components:
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: VendingMachineGames
+  id: PirateBitrunnerGames
+  suffix: Virtual
+  components:
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: ClothingBeltMilitaryWebbing
+  id: PirateBitrunnerSnackBelt
+  name: snack rig
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: FoodSnackBoritos
+        - id: FoodDonkpocketWarm
+        - id: DrinkEnergyDrinkCan
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerInfinitePizza
+  name: infinite pizza box
+  components:
+  - type: Sprite
+    sprite: Objects/Consumable/Food/Baked/pizza.rsi
+    state: box
+  - type: PirateBitrunningUtility
+    effect: Pizza
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerBabel
+  name: book of Babel
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/books.rsi
+    layers:
+    - state: paper
+    - state: cover_base
+      color: "#31517C"
+    - state: decor_wingette
+  - type: PirateBitrunningUtility
+    effect: Languages
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerHackingArm
+  name: virtual hacking arm
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Medical/implanter.rsi
+    state: implanter1
+  - type: PirateBitrunningUtility
+    effect: Access
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerAntiDrop
+  name: virtual anti-drop implant
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Medical/implanter.rsi
+    state: implanter1
+    color: "#83FFCC"
+  - type: PirateBitrunningUtility
+    effect: Grip
+
+- type: entity
+  parent: BoxCardboard
+  id: PirateBitrunnerPistolCase
+  name: pistol case
+  components:
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,5,2
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponPistolMk58
+        - id: MagazinePistol
+
+- type: entity
+  parent: BoxCardboard
+  id: PirateBitrunnerRifleCase
+  name: WT550 case
+  components:
+  - type: Item
+    size: Huge
+  - type: Storage
+    maxItemSize: Large
+    grid:
+    - 0,0,6,3
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponSubMachineGunWt550
+        - id: MagazinePistolSubMachineGunTopMounted
+
+- type: entity
+  parent: ClothingBeltHolster
+  id: PirateBitrunnerHolster
+  name: twin laser holsters
+  components:
+  - type: Storage
+    maxItemSize: Normal
+    whitelist:
+      components:
+      - Gun
+    grid:
+    - 0,0,5,2
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WeaponLaserSvalinn
+          amount: 2
+
+- type: entity
+  parent: BoxCardboard
+  id: PirateBitrunnerShelter
+  name: virtual camping kit
+  components:
+  - type: Item
+    size: Huge
+  - type: Storage
+    maxItemSize: Large
+    grid:
+    - 0,0,6,4
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: EmergencyRollerBedSpawnFolded
+        - id: FlashlightLantern
+        - id: FoodSnackBoritos
+        - id: DrinkSpaceMountainWindCan
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerDodgeChip
+  name: BULLET_DODGER skillchip
+  description: Activate in hand to learn how to dodge projectiles by doing a flip.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/floppy_disks.rsi
+    state: datadisk4
+  - type: Item
+    size: Tiny
+  - type: PirateBitrunningDodgeChip
+
+- type: entity
+  parent: FlashlightSeclite
+  id: PirateBitrunnerFlashdark
+  name: flashdark
+  description: An experimental flashlight that absorbs light.
+  components:
+  - type: PointLight
+    energy: -2
+    radius: 3
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunningHostMeter
+  name: portable host monitor
+  description: Reports the physical health of the pilot linked to this avatar.
+  components:
+  - type: PirateBitrunningHostMeter
+  - type: Sprite
+    sprite: Objects/Specific/Medical/healthanalyzer.rsi
+    layers:
+    - state: icon
+    - state: analyzer
+      shader: unshaded
+  - type: Item
+    size: Tiny
+  - type: Clothing
+    slots:
+    - Belt
+    quickEquip: false

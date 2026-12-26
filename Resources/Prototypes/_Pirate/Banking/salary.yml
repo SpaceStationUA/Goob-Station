@@ -25,6 +25,7 @@
     # Карго
     SalvageSpecialist: 490
     ShaftMiner: 490
+    Bitrunner: 400
     CargoTechnician: 360
     # Інженерний відділ
     AtmosphericTechnician: 500

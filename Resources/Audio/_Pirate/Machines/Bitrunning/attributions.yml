@@ -1,0 +1,9 @@
+- files: ["tramopen.ogg", "tramclose.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from tgstation"
+  source: "https://github.com/tgstation/tgstation/blob/master/sound/machines/tram/tramopen.ogg"
+
+- files: ["submerge.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from tgstation"
+  source: "https://github.com/tgstation/tgstation/blob/master/sound/effects/submerge.ogg"

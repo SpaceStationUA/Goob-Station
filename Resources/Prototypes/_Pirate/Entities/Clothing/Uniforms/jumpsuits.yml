@@ -124,3 +124,24 @@
     sprite: _Pirate/Nyanotrasen/Clothing/Uniforms/Jumpskirt/mantis_jumpskirt.rsi
   - type: Clothing
     sprite: _Pirate/Nyanotrasen/Clothing/Uniforms/Jumpskirt/mantis_jumpskirt.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: PirateClothingUniformJumpsuitBitrunner
+  name: bitrunner's jumpsuit
+  description: A leathery jumpsuit worn by a bitrunner. Tacky, but comfortable to wear if sitting for prolonged periods of time.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/bitrunner.rsi
+  - type: Clothing
+    sprite: _Pirate/Clothing/Uniforms/Jumpsuit/bitrunner.rsi
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+        sprite: _Goobstation/Clothing/Uniforms/Jumpsuit/Cargo/cargotech.rsi
+        color: "#5a3a7a"
+      right:
+      - state: inhand-right
+        sprite: _Goobstation/Clothing/Uniforms/Jumpsuit/Cargo/cargotech.rsi
+        color: "#5a3a7a"

@@ -1,0 +1,170 @@
+- type: entity
+  abstract: true
+  parent: BaseStructureDynamic
+  id: PirateLootCrateEncryptedBase
+  name: encrypted cache
+  description: Sealed with quantum encryption and impossible to open. Deliver it to the safehouse delivery point to decrypt it.
+  components:
+  - type: Transform
+    noRot: true
+  - type: InteractionOutline
+  - type: Sprite
+    noRot: true
+    sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
+    layers:
+    - state: bitrunning
+    - state: locked
+      sprite: Structures/Storage/Crates/secure.rsi
+      shader: unshaded
+  - type: Icon
+    sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
+    state: icon
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.29"
+        density: 50
+        mask:
+        - CrateMask
+        layer:
+        - MachineLayer
+
+- type: entity
+  parent: PirateLootCrateEncryptedBase
+  id: PirateLootCrateEncryptedTier1
+  name: encrypted cache (tier 1)
+  components:
+  - type: PirateBitrunningCrate
+    decryptedCrate: PirateLootCrateDecryptedTier1
+
+- type: entity
+  parent: PirateLootCrateEncryptedBase
+  id: PirateLootCrateEncryptedTier2
+  name: encrypted cache (tier 2)
+  components:
+  - type: PirateBitrunningCrate
+    decryptedCrate: PirateLootCrateDecryptedTier2
+
+- type: entity
+  parent: PirateLootCrateEncryptedBase
+  id: PirateLootCrateEncryptedTier3
+  name: encrypted cache (tier 3)
+  components:
+  - type: PirateBitrunningCrate
+    decryptedCrate: PirateLootCrateDecryptedTier3
+
+- type: entity
+  parent: PirateLootCrateEncryptedBase
+  id: PirateLootCrateEncryptedTier4
+  name: encrypted cache (tier 4)
+  components:
+  - type: PirateBitrunningCrate
+    decryptedCrate: PirateLootCrateDecryptedTier4
+
+- type: entity
+  parent: PirateLootCrateEncryptedBase
+  id: PirateLootCrateEncryptedTier5
+  name: encrypted cache (tier 5)
+  components:
+  - type: PirateBitrunningCrate
+    decryptedCrate: PirateLootCrateDecryptedTier5
+
+- type: entity
+  parent: PirateLootCrateEncryptedBase
+  id: PirateLootCrateEncryptedGondola
+  name: encrypted cache (gondola)
+  description: Sealed with quantum encryption and impossible to open. Only a gondola can move it. Deliver it to the safehouse delivery point to decrypt it.
+  components:
+  - type: PirateBitrunningCrate
+    decryptedCrate: PirateLootCrateDecryptedGondola
+  - type: PirateGondolaCrate
+
+- type: entity
+  abstract: true
+  parent: CrateBaseWeldable
+  id: PirateLootCrateDecryptedBase
+  name: decrypted cache
+  description: Compiled from the virtual domain. The reward of a successful bitrunner.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
+    layers:
+    - state: bitrunning
+      map: ["enum.StorageVisualLayers.Base"]
+    - state: bitrunning
+      map: ["enum.StorageVisualLayers.Door"]
+    - state: welded
+      sprite: Structures/Storage/Crates/secure.rsi
+      visible: false
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: paper
+      sprite: Structures/Storage/Crates/labels.rsi
+      visible: false
+      map: ["enum.PaperLabelVisuals.Layer"]
+  - type: Icon
+    sprite: _Pirate/Structures/Storage/Crates/bitrunning.rsi
+    state: icon
+  - type: EntityStorageVisuals
+    stateDoorOpen: bitrunningopen
+    stateDoorClosed: bitrunning
+
+- type: entity
+  parent: PirateLootCrateDecryptedBase
+  id: PirateLootCrateDecryptedTier1
+  name: decrypted cache (tier 1)
+  components:
+  - type: StaticPrice
+    price: 10000
+  - type: PirateBitrunningReward
+    cash: SpaceCash500
+    stars: 1
+
+- type: entity
+  parent: PirateLootCrateDecryptedBase
+  id: PirateLootCrateDecryptedTier2
+  name: decrypted cache (tier 2)
+  components:
+  - type: StaticPrice
+    price: 20000
+  - type: PirateBitrunningReward
+    cash: SpaceCash1000
+    stars: 2
+
+- type: entity
+  parent: PirateLootCrateDecryptedBase
+  id: PirateLootCrateDecryptedTier3
+  name: decrypted cache (tier 3)
+  components:
+  - type: StaticPrice
+    price: 35000
+  - type: PirateBitrunningReward
+    cash: SpaceCash2500
+    stars: 3
+
+- type: entity
+  parent: PirateLootCrateDecryptedBase
+  id: PirateLootCrateDecryptedTier4
+  name: decrypted cache (tier 4)
+  components:
+  - type: StaticPrice
+    price: 55000
+  - type: PirateBitrunningReward
+    cash: SpaceCash5000
+    stars: 4
+
+- type: entity
+  parent: PirateLootCrateDecryptedBase
+  id: PirateLootCrateDecryptedTier5
+  name: decrypted cache (tier 5)
+  components:
+  - type: StaticPrice
+    price: 80000
+  - type: PirateBitrunningReward
+    cash: SpaceCash10000
+    stars: 5
+
+- type: entity
+  parent: PirateLootCrateDecryptedTier1
+  id: PirateLootCrateDecryptedGondola
+  name: decrypted cache (gondola)

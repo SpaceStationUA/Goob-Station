@@ -166,3 +166,14 @@
   - type: Icon
     sprite: _Pirate/Objects/Devices/pda.rsi
     state: pda-securityinstructor
+
+- type: entity
+  parent: CargoPDA
+  id: PirateBitrunnerPDA
+  name: bitrunner PDA
+  description: A PDA for explorers of virtual domains.
+  components:
+  - type: Pda
+    id: PirateBitrunnerIDCard
+  - type: PdaBorderColor
+    borderColor: "#7a5a9a"

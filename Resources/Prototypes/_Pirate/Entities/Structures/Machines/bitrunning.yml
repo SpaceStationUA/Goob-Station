@@ -1,0 +1,379 @@
+- type: entity
+  parent: BaseMachinePowered
+  id: PirateNetpod
+  name: netpod
+  description: A pod that lets a bitrunner enter the virtual domain.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    layers:
+    - state: netpod
+      map: ["base"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PirateNetpodVisuals.State:
+        base:
+          Open: { state: netpod_open_active }
+          Closing: { state: netpod_closing }
+          Closed: { state: netpod_closed }
+          ClosedActive: { state: netpod_closed_active }
+          Opening: { state: netpod_opening }
+          Off: { state: netpod }
+  - type: Strap
+    position: Stand
+    buckleOffset: "-0.0625,0"
+    setVisible: true
+  - type: PirateNetpod
+  - type: StasisBed
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [Destruction]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+
+- type: entity
+  id: PirateNetpodOverlay
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    drawdepth: OverMobs
+    noRot: true
+    layers:
+    - state: netpod_front
+      map: ["base"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PirateNetpodVisuals.State:
+        base:
+          Open: { visible: false }
+          Off: { visible: false }
+          Closing: { state: netpod_front_closing, visible: true }
+          Closed: { state: netpod_front, visible: true }
+          ClosedActive: { state: netpod_front_active, visible: true }
+          Opening: { state: netpod_front_opening, visible: true }
+
+- type: entity
+  id: PirateBitrunningExitMarker
+  parent: MarkerBase
+  name: domain exit marker
+  description: Stand here to leave the virtual domain.
+  components:
+  - type: Clickable
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    layers:
+    - state: perm_exit
+      shader: unshaded
+  - type: PirateBitrunningExitMarker
+
+- type: entity
+  id: PirateBitrunningDeliveryPoint
+  parent: MarkerBase
+  name: delivery point
+  description: Deliver the encrypted crate here.
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    layers:
+    - state: goal
+      shader: unshaded
+  - type: PirateBitrunningDeliveryPoint
+
+- type: entity
+  parent: BaseMachinePowered
+  id: PirateByteforge
+  name: byteforge
+  description: Quantum code converges here, materializing decrypted assets from the virtual abyss.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    layers:
+    - state: byteforge
+      map: ["base"]
+    - state: on_particles
+      map: ["particles"]
+      visible: false
+    - state: on_overlay
+      map: ["overlay"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        particles:
+          True: { visible: true }
+          False: { visible: false }
+      enum.PirateByteforgeVisuals.Flicker:
+        overlay:
+          True: { visible: true }
+          False: { visible: false }
+  - type: PirateByteforge
+
+- type: entity
+  parent: VendingMachine
+  id: PirateBitrunnerVendor
+  name: bitrunning supplies order console
+  description: NexaCache(tm)! Dubiously authentic gear for the digital daredevil.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    layers:
+    - state: vendor_off
+      map: ["enum.VendingMachineVisualLayers.Base"]
+    - state: vendor
+      map: ["enum.VendingMachineVisualLayers.BaseUnshaded"]
+    - state: netpod_panel
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+  - type: ShopVendor
+    pack: PirateBitrunnerDisks
+    offState: vendor_off
+    normalState: vendor
+    brokenState: vendor_off
+    denyState: vendor
+  - type: PirateBitrunnerPointsVendor
+  - type: UserInterface
+    interfaces:
+      enum.VendingMachineUiKey.Key:
+        type: PirateBitrunnerVendorBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+  - type: Wires
+    layoutId: ShopVendor
+  - type: AccessReader
+    access: [[Cargo]]
+
+- type: shopInventory
+  id: PirateBitrunnerDisks
+  listings:
+  - id: PirateBitrunnerProgramBasic
+    cost: 750
+  - id: PirateBitrunnerProgramComplex
+    cost: 1500
+  - id: PirateBitrunnerProgramElite
+    cost: 2500
+  - id: PirateBitrunnerGearSimple
+    cost: 750
+  - id: PirateBitrunnerGearComplex
+    cost: 1250
+  - id: PirateBitrunnerGearAdvanced
+    cost: 2000
+  - id: PirateBitrunnerPkaMods
+    cost: 750
+  - id: PirateBitrunnerPkcMods
+    cost: 750
+  - id: PirateBitrunnerPkaPremium
+    cost: 1600
+  - id: PirateBitrunnerPkcPremium
+    cost: 1600
+  - id: PirateBitrunnerProgramCantrip
+    cost: 350
+  - id: PirateBitrunnerTrinket
+    cost: 350
+  - id: PirateBitrunnerRelax
+    cost: 250
+  - id: PirateBitrunnerSports
+    cost: 750
+  - id: PirateBitrunnerDungeon
+    cost: 1250
+  - id: PirateBitrunnerProfileDisk
+    cost: 500
+  - id: PirateBitrunnerDodgeChip
+    cost: 1500
+  - id: FoodSnackBoritos
+    cost: 50
+  - id: FoodBoxDonkpocket
+    cost: 150
+  - id: FoodDonkpocketWarm
+    cost: 100
+  - id: FoodBoxPizzaFilled
+    cost: 150
+  - id: DrinkSpaceMountainWindCan
+    cost: 50
+  - id: DrinkPwrGameCan
+    cost: 50
+  - id: DrinkEnergyDrinkCan
+    cost: 150
+  - id: DrinkFourteenLokoCan
+    cost: 150
+  - id: DrinkSpaceUpCan
+    cost: 50
+  - id: DrinkCanPack
+    cost: 150
+  - id: Joint
+    cost: 100
+  - id: PillCanisterSpaceDrugsMantis
+    cost: 200
+  - id: MedkitBruteFilled
+    cost: 500
+  - id: MedkitBurnFilled
+    cost: 500
+  - id: ClothingEyesGlassesSunglasses
+    cost: 1000
+  - id: ClothingOuterCoatTrench
+    cost: 1000
+  - id: ClothingShoesBootsJack
+    cost: 1000
+  - id: MicroManipulatorStockPart
+    cost: 150
+  - id: PenFuture
+    cost: 150
+  - id: JukeboxCircuitBoard
+    cost: 750
+  - id: SprayPainter
+    cost: 750
+  - id: PirateBitrunnerFlashdark
+    cost: 750
+
+- type: entity
+  parent: BaseMachinePowered
+  id: PirateQuantumServer
+  name: quantum server
+  description: A hulking computational machine designed to fabricate virtual domains.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    layers:
+    - state: qserver
+      map: ["base"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        base:
+          True: { state: qserver_on }
+          False: { state: qserver }
+  - type: PirateQuantumServer
+  - type: AccessReader
+    access: [[Cargo]]
+
+- type: entity
+  parent: BaseComputer
+  id: PirateQuantumConsole
+  name: quantum console
+  description: Even in the distant year, Nanotrasen is still using REST APIs. How grim.
+  components:
+  - type: Sprite
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: mining_keyboard
+    - map: ["computerLayerScreen"]
+      state: bitrunning
+    - map: ["computerLayerKeys"]
+      state: generic_keys
+    - map: ["enum.WiresVisualLayers.MaintenancePanel"]
+      state: generic_panel_open
+  - type: PirateQuantumConsole
+  - type: AccessReader
+    access: [[Cargo]]
+  - type: ActivatableUIRequiresAccess
+  - type: ActivatableUI
+    key: enum.PirateQuantumConsoleUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.PirateQuantumConsoleUiKey.Key:
+        type: PirateQuantumConsoleBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+
+- type: entity
+  parent: BaseComputer
+  id: PirateHostMonitor
+  name: host monitor
+  description: Monitors the status of the virtual domain host.
+  components:
+  - type: PirateQuantumConsole
+    monitor: true
+  - type: ActivatableUI
+    key: enum.PirateQuantumConsoleUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.PirateQuantumConsoleUiKey.Key:
+        type: PirateQuantumConsoleBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+  - type: Sprite
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerScreen"]
+      state: generic
+    - map: ["computerLayerKeys"]
+      state: generic_keys
+    - map: ["enum.WiresVisualLayers.MaintenancePanel"]
+      state: generic_panel_open
+
+- type: entity
+  parent: MobGondola
+  id: PirateGondola
+  components:
+  - type: Tag
+    tags:
+    - VimPilot
+    - DoorBumpOpener # A solo gondola has no hands to open the airlock on the return trip.
+  - type: ComplexInteraction
+  - type: Puller
+    needsHands: false
+
+- type: entity
+  parent: MarkerBase
+  id: PirateGondolaSpawner
+  name: gondola spawner
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - state: ai
+  - type: ConditionalSpawner
+    prototypes:
+    - PirateGondola
+
+- type: entity
+  id: PirateBitrunningSpawnMarker
+  parent: MarkerBase
+  name: spawn marker
+  description: Stand here to enter the virtual domain.
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    layers:
+    - state: safehouse
+      shader: unshaded
+  - type: PirateBitrunningSpawnMarker

@@ -1,0 +1,9 @@
+- type: cargoProduct
+  id: PirateCargoBitrunning
+  icon:
+    sprite: _Pirate/Bitrunning/machines_bitrunning.rsi
+    state: netpod
+  product: PirateCrateBitrunning
+  cost: 2000
+  category: cargoproduct-category-name-cargo
+  group: market

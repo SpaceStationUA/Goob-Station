@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Nova Sector ancient_milsim/choice_beacon.dm. Local MODsuits use loose consumables
+# for the dispensers unavailable on this server.
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunningMilsimBeacon
+  name: early access equipment beacon
+  description: Claim one of seven field loadouts from the Time of Valor 2 team.
+  components:
+  - type: Sprite
+    sprite: Objects/Devices/door_remote.rsi
+    layers:
+    - state: door_remotebase
+    - state: door_remotelightscolour
+      color: "#7AEADD"
+    - state: door_remotescreencolour
+      color: "#31675C"
+  - type: UserInterface
+    interfaces:
+      enum.RadialSelectorUiKey.Key:
+        type: AttachedRadialSelectorMenuBUI
+  - type: ActivatableUI
+    key: enum.RadialSelectorUiKey.Key
+    inHandsOnly: true
+    singleUser: true
+  - type: RadialItemSelector
+    entries:
+    - prototype: PirateBitrunningMechanicCrate
+      icon:
+        sprite: Structures/Storage/Crates/engineering.rsi
+        state: icon
+    - prototype: PirateBitrunningMarksmanCrate
+      icon:
+        sprite: Structures/Storage/Crates/weapon.rsi
+        state: icon
+    - prototype: PirateBitrunningMedicCrate
+      icon:
+        sprite: Structures/Storage/Crates/medical.rsi
+        state: icon
+    - prototype: PirateBitrunningTrapperCrate
+      icon:
+        sprite: Structures/Storage/Crates/electrical.rsi
+        state: icon
+    - prototype: PirateBitrunningSaboteurCrate
+      icon:
+        sprite: Structures/Storage/Crates/syndicate.rsi
+        state: icon
+    - prototype: PirateBitrunningSentinelCrate
+      icon:
+        sprite: Structures/Storage/Crates/sec_gear.rsi
+        state: icon
+    - prototype: PirateBitrunningTrooperCrate
+      icon:
+        sprite: Structures/Storage/Crates/command.rsi
+        state: icon
+
+- type: entityTable
+  id: PirateBitrunningMilsimEquipment
+  table: !type:AllSelector
+    children:
+    - id: CombatKnife
+    - id: WeaponLaserCarbine
+    - id: ClothingHeadsetGrey
+
+- type: entity
+  abstract: true
+  parent: CrateSecure
+  id: PirateBitrunningMilsimCrate
+  components:
+  - type: PirateBitrunningScenarioKit
+  - type: Lock
+    locked: false
+
+- type: entity
+  parent: PirateBitrunningMilsimCrate
+  id: PirateBitrunningMechanicCrate
+  name: mechanic kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - !type:NestedSelector
+          tableId: PirateBitrunningMilsimEquipment
+        - id: ClothingModularControllerERTEngineerPreassembled
+        - id: ClothingAbductorBeltFilled
+        - id: CableApcStack
+        - id: ClothingEyesHudMedical
+
+- type: entity
+  parent: PirateBitrunningMilsimCrate
+  id: PirateBitrunningMarksmanCrate
+  name: marksman kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - !type:NestedSelector
+          tableId: PirateBitrunningMilsimEquipment
+        - id: ClothingModularControllerERTSecurityPreassembled
+        - id: BarricadeSteelFolding
+        - id: ThrowingKnife
+          amount: 3
+        - id: ClothingEyesNightVisionGoggles
+
+- type: entity
+  parent: PirateBitrunningMilsimCrate
+  id: PirateBitrunningMedicCrate
+  name: medic kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - !type:NestedSelector
+          tableId: PirateBitrunningMilsimEquipment
+        - id: ClothingModularControllerERTMedicalPreassembled
+        - id: MedicalHyposprayFilled
+        - id: CombatMedipen
+          amount: 3
+        - id: ClothingEyesHudMedical
+
+- type: entity
+  parent: PirateBitrunningMilsimCrate
+  id: PirateBitrunningTrapperCrate
+  name: trapper kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - !type:NestedSelector
+          tableId: PirateBitrunningMilsimEquipment
+        - id: ClothingModularControllerERTSecurityPreassembled
+        - id: ChameleonProjector
+        - id: LandMineExplosiveUnarmed
+          amount: 3
+        - id: ClothingEyesThermalVisionGoggles
+
+- type: entity
+  parent: PirateBitrunningMilsimCrate
+  id: PirateBitrunningSaboteurCrate
+  name: saboteur kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - !type:NestedSelector
+          tableId: PirateBitrunningMilsimEquipment
+        - id: ClothingModularControllerERTEngineerPreassembled
+        - id: EmpGrenade
+          amount: 3
+        - id: ClothingEyesGlassesMeson
+        - id: MultitoolAbductor
+
+- type: entity
+  parent: PirateBitrunningMilsimCrate
+  id: PirateBitrunningSentinelCrate
+  name: sentinel kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - !type:NestedSelector
+          tableId: PirateBitrunningMilsimEquipment
+        - id: ClothingModularControllerERTSecurityPreassembled
+        - id: WeaponLightMachineGunL6
+        - id: FoodBurgerPlain
+          amount: 3
+        - id: ClothingEyesNightVisionGoggles
+
+- type: entity
+  parent: PirateBitrunningMilsimCrate
+  id: PirateBitrunningTrooperCrate
+  name: trooper kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - !type:NestedSelector
+          tableId: PirateBitrunningMilsimEquipment
+        - id: ClothingModularControllerERTSecurityPreassembled
+        - id: WeaponRifleLecter
+        - id: MagazineRifle
+          amount: 3
+        - id: ClothingEyesNightVisionGoggles

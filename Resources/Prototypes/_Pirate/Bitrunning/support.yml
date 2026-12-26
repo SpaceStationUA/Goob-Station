@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerHelpBeacon
+  name: subcontracted assistance request beacon
+  description: Use in hand to recruit another bitrunner. One connection is spent only when someone accepts.
+  components:
+  - type: Sprite
+    sprite: Objects/Devices/signaller.rsi
+    state: signaller
+    color: "#82ecff"
+  - type: PirateBitrunningSupport
+
+- type: entity
+  parent: PirateBitrunnerHelpBeacon
+  id: PirateBitrunnerDomainAnchor
+  name: domain connection anchor
+  description: Use in hand to create an extra connection point on the current tile.
+  components:
+  - type: Sprite
+    color: "#7df4a1"
+  - type: PirateBitrunningSupport
+    anchor: true
+
+- type: entity
+  id: PirateBitrunningHelperOffer
+  name: bitrunner assistance request
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    state: redshift
+    color: "#72ffffaa"
+  - type: GhostRole
+    name: pirate-bitrunner-support-role
+    description: pirate-bitrunner-support-description
+    rules: pirate-bitrunner-support-rules
+    reregister: false
+  - type: PirateBitrunningThreatOffer

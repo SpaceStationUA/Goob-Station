@@ -1,0 +1,196 @@
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: PirateBaseBitrunnerDisk
+  name: bitrunning program disk
+  description: Use in hand to choose a program or item. Carry the disk into a netpod to load it onto your avatar.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/floppy_disks.rsi
+    state: datadisk0
+  - type: Item
+    size: Small
+  - type: StaticPrice
+    price: 0
+  - type: PirateBitrunnerDisk
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerProgramBasic
+  name: "bitrunning program: basic"
+  components:
+  - type: Sprite
+    state: datadisk1
+  - type: PirateBitrunnerDisk
+    isProgram: true
+    choices:
+    - ActionPirateBitrunnerHeal
+    - ActionPirateBitrunnerMendingTouch
+    - ActionPirateBitrunnerFlare
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerProgramComplex
+  name: "bitrunning program: complex"
+  components:
+  - type: Sprite
+    state: datadisk2
+  - type: PirateBitrunnerDisk
+    isProgram: true
+    choices:
+    - ActionFireball
+    - ActionLightningBolt
+    - ActionForceWall
+    - ActionPirateBitrunnerAdrenaline
+    - ActionChargeSpell
+    - ActionDashGeneric
+    - ActionPirateBitrunnerBlink
+    - ActionPirateBitrunnerSanguineStrike
+    - ActionPirateBitrunnerDataTap
+    - ActionInstantSummons
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerProgramElite
+  name: "bitrunning program: elite"
+  components:
+  - type: Sprite
+    state: datadisk3
+  - type: PirateBitrunnerDisk
+    isProgram: true
+    choices:
+    - ActionPirateBitrunnerDrake
+    - ActionPirateBitrunnerPolarBear
+    - ActionPirateBitrunnerJuggernaut
+    - ActionPirateBitrunnerWraith
+    - ActionPirateBitrunnerDeathLoop
+    - ActionPirateBitrunnerDataTorrent
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerGearSimple
+  name: "bitrunning gear: simple"
+  components:
+  - type: Sprite
+    state: datadisk4
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerInfinitePizza
+    - MedicalBeamGun
+    - C4
+    - PirateBitrunnerHelpBeacon
+    - ClothingBeltMilitaryWebbing
+    - PirateBitrunnerBabel
+    - ToolboxSyndicateFilled
+    - CombatKnife
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerGearComplex
+  name: "bitrunning gear: complex"
+  components:
+  - type: Sprite
+    state: datadisk5
+  - type: PirateBitrunnerDisk
+    choices:
+    - LuxuryMedipen
+    - PirateBitrunnerPistolCase
+    - ClothingOuterArmorBasic
+    - PirateBitrunnerRifleCase
+    - PirateBitrunnerHackingArm
+    - ClothingHeadHelmetBasic
+    - EnergySwordBlue
+    - MedkitCombatFilled
+    - Katana
+    - TelescopicShield
+    - WeaponLaserCarbine
+    - ClothingEyesGlassesSunglasses
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerGearAdvanced
+  name: "bitrunning gear: advanced"
+  components:
+  - type: Sprite
+    state: datadisk6
+  - type: PirateBitrunnerDisk
+    choices:
+    - EnergySwordDouble
+    - SyndieMiniBomb
+    - PirateBitrunnerDomainAnchor
+    - PirateBitrunnerAntiDrop
+    - WeaponLaserCannon
+    - PirateBitrunnerHolster
+    - WeaponLaserLMG
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerPkaMods
+  name: "bitrunning gear: proto-kinetic accelerator mods"
+  components:
+  - type: Sprite
+    state: datadisk7
+  - type: PirateBitrunnerDisk
+    choices:
+    - PKAUpgradeRange
+    - PKAUpgradeDamage
+    - PKAUpgradeFireRate
+    - PirateBitrunnerOffensiveExplosion
+    - PirateBitrunnerHumanPassthrough
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerPkcMods
+  name: "bitrunning gear: proto-kinetic crusher mods"
+  components:
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerWatcherWing
+    - PirateBitrunnerMagmaWing
+    - PirateBitrunnerLegionSkull
+    - PirateBitrunnerWolfEar
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerCheese
+  name: Summon cheese
+  description: Create a wheel of cheese at your feet.
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: Objects/Consumable/Food/ingredients.rsi
+      state: cheesewheel
+  - type: InstantAction
+    event: !type:InstantSpawnSpellEvent
+      prototype: FoodCheese
+      preventCollideWithCaster: false
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerHeal
+  name: Basic heal
+  description: Treat the physical wounds of an avatar.
+  components:
+  - type: Action
+    useDelay: 30
+    icon:
+      sprite: Objects/Magic/magicactions.rsi
+      state: heal
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    canTargetSelf: true
+    whitelist:
+      components:
+      - Body
+    event: !type:EffectTargetActionEvent
+  - type: EffectAction
+    onPerformed: false
+    effects:
+    - !type:HealthChange
+      damage:
+        types:
+          Blunt: -10
+          Slash: -10
+          Piercing: -10

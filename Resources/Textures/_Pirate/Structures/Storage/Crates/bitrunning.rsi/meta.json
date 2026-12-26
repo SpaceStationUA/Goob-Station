@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Adapted from Nova Sector (https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/obj/storage/crates.dmi). Cropped and adapted from bitrunning and bitrunningopen. Ukrainian lettering by Pirate (bitrunning, icon).",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "bitrunning"
+    },
+    {
+      "name": "bitrunningopen"
+    },
+    {
+      "name": "icon"
+    }
+  ]
+}

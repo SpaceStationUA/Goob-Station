@@ -456,6 +456,8 @@ public sealed partial class RadioSystem : EntitySystem
         // Pirate: the welcome channel shares Common's relay, not its audience.
         if (channelId == "PirateGreeting")
             channelId = SharedChatSystem.CommonChannel;
+        else if (channelId == "PirateBitrunning")
+            channelId = "Supply"; // Pirate: Nova routes bitrunner traffic through the cargo relay.
 
         var servers = EntityQueryEnumerator<TelecomServerComponent, EncryptionKeyHolderComponent, ApcPowerReceiverComponent, TransformComponent>(); // Pirate: multiz
         while (servers.MoveNext(out var server, out _, out var keys, out var power, out var transform)) // Pirate: multiz

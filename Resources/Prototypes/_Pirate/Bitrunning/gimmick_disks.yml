@@ -1,0 +1,403 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Nova Sector code/modules/bitrunning/objects/gimmick_disks.
+# Each selection is an ordinary disk item, containing the entire loadout.
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerSports
+  name: "bitrunning gimmick: sports"
+  components:
+  - type: Sprite
+    state: datadisk4
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerBoxerKit
+    - PirateBitrunnerSkaterKit
+    - PirateBitrunnerArcherKit
+    - PirateBitrunnerFisherKit
+    - PirateBitrunnerGamerKit
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerDungeon
+  name: "bitrunning gimmick: dungeon crawling"
+  components:
+  - type: Sprite
+    state: datadisk5
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunnerAlchemistKit
+    - PirateBitrunnerRogueKit
+    - PirateBitrunnerHealerKit
+    - PirateBitrunnerWizardKit
+
+- type: entity
+  abstract: true
+  parent: BriefcaseBrown
+  id: PirateBitrunnerGimmickKit
+  description: A digital equipment case for use inside a virtual domain.
+  components:
+  - type: Storage
+    grid:
+    - 0,0,9,8
+    maxItemSize: Ginormous
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerBoxerKit
+  name: boxer kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingHandsGlovesBoxingRigged
+        - id: ClothingUniformJumpsuitColorRed
+        - id: FoodCondimentPacketProtein
+        - id: PirateBitrunnerProteinBlend
+
+- type: entity
+  parent: DrinkGlass
+  id: PirateBitrunnerProteinBlend
+  name: protein blend
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 50
+        reagents:
+        - ReagentId: Milk
+          Quantity: 40
+        - ReagentId: Protein
+          Quantity: 10
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerSkaterKit
+  name: skater kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingShoesSkates
+        - id: BaseBallBat
+        - id: ClothingUniformJumpsuitTshirtJeansGray
+        - id: ClothingHeadHatBlacksoft
+        - id: ClothingShoesSkater
+        - id: DrinkEnergyDrinkCan
+          amount: 6
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerArcherKit
+  name: archer kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingUniformJumpsuitKimono
+        - id: ClothingShoesSandals
+        - id: PirateBitrunnerQuiver
+        - id: BowImprovised
+        - id: ArrowFiery
+
+- type: entity
+  parent: ClothingBeltQuiver
+  id: PirateBitrunnerQuiver
+  name: virtual quiver
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ArrowRegular
+          amount: 12
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerFisherKit
+  name: fisher kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingUniformOveralls
+        - id: ClothingOuterCoatBomber
+        - id: ClothingHeadHatBlacksoft
+        - id: ClothingShoesBootsJack
+        - id: FishingRodGolden
+        - id: FoodTinBeans
+        - id: PipeBomb
+        - id: PowerCellHigh
+        - id: DrinkBeerCan
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerGamerKit
+  name: gamer kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingUniformJumpsuitSuitBlack
+        - id: ClothingShoesBootsLaceup
+        - id: ClothingHandsGlovesColorBlack
+        - id: ClothingEyesGlassesSunglasses
+        - id: PirateBitrunnerGamerLaptop
+        - id: DrinkEnergyDrinkCan
+          amount: 6
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerGamerLaptop
+  name: gaming laptop
+  description: A high-end laptop with a single game installed.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Misc/modular_laptop.rsi
+    layers:
+    - state: laptop
+    - state: hostile
+      shader: unshaded
+  - type: Item
+    size: Normal
+  - type: BlockGameArcade
+  - type: ActivatableUI
+    key: enum.BlockGameUiKey.Key
+    inHandsOnly: true
+  - type: UserInterface
+    interfaces:
+      enum.BlockGameUiKey.Key:
+        type: BlockGameBoundUserInterface
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerAlchemistKit
+  name: alchemist kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingOuterPlagueSuit
+        - id: ClothingMaskPlague
+        - id: ClothingHeadHatPlaguedoctor
+        - id: PirateBitrunnerBasicChemBox
+          amount: 2
+        - id: PirateBitrunnerMysteryChemBox
+        - id: BoxBeaker
+        - id: Dropper
+
+- type: entity
+  parent: BoxCardboard
+  id: PirateBitrunnerBasicChemBox
+  name: basic chemistry set
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: PirateBitrunnerAlchemistBottle
+          amount: 5
+
+- type: entity
+  parent: BoxCardboard
+  id: PirateBitrunnerMysteryChemBox
+  name: mystery chemistry set
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: PirateBitrunnerMysteryBottle
+          amount: 5
+
+- type: entity
+  parent: ChemistryEmptyBottle01
+  id: PirateBitrunnerAlchemistBottle
+  name: unlabeled bottle
+  description: You cannot remember what you put in here.
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 50
+  - type: RandomFillSolution
+    solution: drink
+    weightedRandomId: PirateBitrunningBasicReagents
+
+- type: entity
+  parent: PirateBitrunnerAlchemistBottle
+  id: PirateBitrunnerMysteryBottle
+  name: skull-labeled bottle
+  components:
+  - type: RandomFillSolution
+    weightedRandomId: PirateBitrunningMysteryReagents
+
+- type: weightedRandomFillSolution
+  id: PirateBitrunningBasicReagents
+  fills:
+  - quantity: 50
+    weight: 1
+    reagents:
+    - Aluminium
+    - Carbon
+    - Chlorine
+    - Copper
+    - Ethanol
+    - Fluorine
+    - Hydrogen
+    - Iodine
+    - Iron
+    - Lithium
+    - Mercury
+    - Nitrogen
+    - Oxygen
+    - Phosphorus
+    - Potassium
+    - Radium
+    - Silicon
+    - Sodium
+    - Plasma
+    - Sugar
+    - Sulfur
+    - SulfuricAcid
+    - Water
+    - WeldingFuel
+    - Blood
+    - Nutriment
+    - Coffee
+
+- type: weightedRandomFillSolution
+  id: PirateBitrunningMysteryReagents
+  fills:
+  - quantity: 20
+    weight: 1
+    reagents: [ Omnizine, Stimulants, Nocturine, Epinephrine ]
+  - quantity: 30
+    weight: 1
+    reagents: [ TranexamicAcid, Bicaridine, Dexalin, Kelotane ]
+  - quantity: 40
+    weight: 1
+    reagents: [ Ethanol, Iodine, WeldingFuel, Sugar ]
+  - quantity: 50
+    weight: 1
+    reagents: [ Water, Blood, Milk, Coffee ]
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerRogueKit
+  name: rogue kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingUniformJumpsuitColorBlack
+        - id: ClothingShoesColorBlack
+        - id: ClothingMaskNeckGaiter
+        - id: ClothingEyesEyepatch
+        - id: ClothingNeckCloakColorableBlack
+        - id: ClothingBeltStorageWaistbag
+        - id: CombatKnife
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerHealerKit
+  name: healer kit
+  components:
+  # Leave a contiguous 6x6 space for the surgical belt after the staff.
+  - type: Storage
+    grid:
+    - 0,0,11,11
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingUniformJumpsuitColorYellow
+        - id: ClothingShoesColorYellow
+        - id: WeaponStaffHealing
+        - id: ClothingBeltCombatSurgeryFilledBlue
+        - id: EmergencyRollerBedSpawnFolded
+        - id: FoodTinMRE
+        - id: Dropper
+
+- type: entity
+  parent: PirateBitrunnerGimmickKit
+  id: PirateBitrunnerWizardKit
+  name: wizard kit
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingHeadHatWizardFake
+        - id: PirateBitrunnerWizardRobe
+        - id: ClothingEyesEyepatchHudMedical
+        - id: MonkStaff
+        - id: d20Dice
+        - id: CigPackGreen
+        - id: Matchbox
+
+# Grant spells only while wearing the costume.
+- type: entity
+  parent: ClothingOuterWizard
+  id: PirateBitrunnerWizardRobe
+  name: digital wizard robe
+  description: Wear this robe to conjure smoke and trip opponents.
+  components:
+  - type: ActionGrant
+    actions: [ ActionPirateBitrunnerUntieShoes, ActionPirateBitrunnerSmoke ]
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots: [ OUTERCLOTHING ]
+    actions: [ ActionPirateBitrunnerUntieShoes, ActionPirateBitrunnerSmoke ]
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerUntieShoes
+  name: Untie digi-shoes
+  description: Slow another avatar by tangling their shoelaces.
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: Clothing/Shoes/Boots/jackboots.rsi
+      state: icon
+  - type: TargetAction
+    range: 6
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components:
+      - Inventory
+    event: !type:EffectTargetActionEvent
+  - type: EffectAction
+    onPerformed: false
+    effects:
+    - !type:MovementSpeedModifier
+      walkSpeedModifier: 0.45
+      sprintSpeedModifier: 0.45
+      time: 5
+
+- type: entity
+  parent: BaseAction
+  id: ActionPirateBitrunnerSmoke
+  name: Digi-smoke
+  description: Conjure a small smoke cloud at your feet.
+  components:
+  - type: Action
+    raiseOnUser: true
+    useDelay: 36
+    sound: !type:SoundPathSpecifier
+      path: /Audio/_Goobstation/Wizard/smoke.ogg
+    icon:
+      sprite: _Goobstation/Wizard/actions.rsi
+      state: smoke
+  - type: InstantAction
+    event: !type:SmokeSpellEvent
+      spreadAmount: 2

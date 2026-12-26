@@ -22,3 +22,4 @@ job-name-syndicate-miner = Офіцер видобутку Синдикату
 job-name-syndicate-prisoner = Вʼязень Синдикату
 job-name-cybersun-team-leader = Лідер команди Кіберсан
 job-name-cybersun-command = Командування Кіберсан
+job-name-bitrunner = Бітранер

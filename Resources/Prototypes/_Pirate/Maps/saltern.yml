@@ -63,6 +63,7 @@
             SalvageSpecialist: [ 1, 3 ]
             ## ShaftMiner:  [ 2, 2 ] delete them already
             CargoTechnician: [ 2, 2 ]
+            Bitrunner: [ 1, 2 ] # Pirate
             #civillian
             Passenger: [ -1, -1 ]
             Clown: [ 1, 1 ]

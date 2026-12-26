@@ -243,3 +243,16 @@
     layers:
     - state: default
     - state: idvisitor
+
+- type: entity
+  parent: IDCardStandard
+  id: PirateBitrunnerIDCard
+  name: bitrunner ID card
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - sprite: _Pirate/Objects/Misc/id_cards.rsi
+      state: idbitrunner
+  - type: PresetIdCard
+    job: Bitrunner

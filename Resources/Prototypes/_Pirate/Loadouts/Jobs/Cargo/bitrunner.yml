@@ -1,0 +1,29 @@
+# Jumpsuit
+- type: loadout
+  id: BitrunnerJumpsuit
+  equipment:
+    jumpsuit: PirateClothingUniformJumpsuitBitrunner
+
+- type: loadout
+  id: BitrunnerJumpskirt
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtCargo
+
+# ID
+- type: loadout
+  id: BitrunnerPDA
+  equipment:
+    id: PirateBitrunnerPDA
+
+- type: loadoutGroup
+  id: BitrunnerJumpsuit
+  name: loadout-group-bitrunner-jumpsuit
+  loadouts:
+  - BitrunnerJumpsuit
+  - BitrunnerJumpskirt
+
+- type: loadoutGroup
+  id: BitrunnerID
+  name: loadout-group-bitrunner-id
+  loadouts:
+  - BitrunnerPDA
