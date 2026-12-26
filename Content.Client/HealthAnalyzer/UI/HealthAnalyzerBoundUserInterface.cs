@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.MedicalScanner;
+using Content.Shared._Pirate.Medical; // Pirate
 using Content.Shared._Pirate.Triage.MedicalRecords; // Pirate
 using Content.Shared._Shitmed.Targeting; // Shitmed Change
 using Content.Shared._Shitmed.Medical.HealthAnalyzer; // Shitmed Change
@@ -26,6 +27,7 @@ namespace Content.Client.HealthAnalyzer.UI
             _window = this.CreateWindow<HealthAnalyzerWindow>();
             _window.OnBodyPartSelected += SendBodyPartMessage; // Shitmed Change
             _window.OnModeChanged += SendModeMessage;
+            _window.PrintReport.OnPressed += _ => SendMessage(new HealthAnalyzerPrintReportMessage()); // Pirate
             _window.Triage.OnStatusChanged += status => SendMessage(new HealthAnalyzerTriageStatusMessage(status)); // Pirate
             _window.Triage.OnClaim += () => SendMessage(new HealthAnalyzerTriageClaimMessage()); // Pirate
             _window.Title = EntMan.GetComponent<MetaDataComponent>(Owner).EntityName;
@@ -39,6 +41,12 @@ namespace Content.Client.HealthAnalyzer.UI
 
             switch (message)
             {
+                case HealthAnalyzerReportReadyMessage: // Pirate
+                    _window.PrintReport.Text = Loc.TryGetString("analyzer-print-last-report", out var label)
+                        ? label
+                        : Loc.GetString("forensic-scanner-interface-print");
+                    _window.PrintReport.Visible = true;
+                    break;
                 case HealthAnalyzerTriageUpdateMessage triage: // Pirate
                     _window.Triage.Populate(triage);
                     break;

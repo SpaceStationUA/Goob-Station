@@ -34,6 +34,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 MinHeight="30"
                 HorizontalExpand="True"
                 StyleClasses="OpenLeft"/>
+            <!-- Pirate: enabled for the operator of a handheld scanner after a completed scan. -->
+            <Button Name="PrintReport" Access="Public" Visible="False" Margin="8 0 0 0"/>
         </BoxContainer>
         <triage:MedicalTriageControl Name="Triage" Access="Public"/> <!-- Pirate: Delta-V medical triage -->
         <PanelContainer StyleClasses="LowDivider"/>
