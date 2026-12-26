@@ -42,7 +42,8 @@ public sealed class PathfindingNativeParityTest
             return env;
         }
 
-        var fileName = OperatingSystem.IsMacOS() ? "libpath_core.dylib" : "libpath_core.so";
+        var fileName = OperatingSystem.IsWindows() ? "path_core.dll" :
+            OperatingSystem.IsMacOS() ? "libpath_core.dylib" : "libpath_core.so";
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 8 && dir != null; i++)
         {
@@ -51,6 +52,9 @@ public sealed class PathfindingNativeParityTest
                 return candidate;
             dir = dir.Parent;
         }
+
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CI")))
+            Assert.Ignore($"Local native test requires {fileName}. Build it or set PATH_CORE_LIB.");
 
         Assert.Fail($"Could not locate {fileName} under Tools/native/path-core/. Build it with blood build first or set PATH_CORE_LIB.");
         return string.Empty;
@@ -540,6 +544,22 @@ public sealed class PathfindingNativeParityTest
             Assert.That(pathSys.NativeFallbacks, Is.EqualTo(0));
         });
 
+        // Utility operators chase entities. The target's local zero must resolve to its grid tile.
+        EntityUid target = default;
+        await server.WaitAssertion(() =>
+        {
+            target = entMan.SpawnAttachedTo(null, end);
+            pathSys.ResetNativeCounters();
+        });
+        var chase = await RunPathQuery(pair, new AStarPathRequest(
+            start, new EntityCoordinates(target, Vector2.Zero), RequestFlags, 1.6f, layer, mask, CancellationToken.None));
+        await ValidateRouteAsync(pair, chase, start, end, 1.6f, true);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(pathSys.NativeAStarRuns, Is.GreaterThan(0));
+            Assert.That(pathSys.NativeFallbacks, Is.Zero);
+        });
+
         // Invalid library path falls back to baseline cleanly.
         var pathLog = server.ResolveDependency<ILogManager>().GetSawmill("system.pathfinding");
         var oldLogLevel = pathLog.Level;
@@ -548,7 +568,7 @@ public sealed class PathfindingNativeParityTest
             await server.WaitAssertion(() => pathLog.Level = LogLevel.Fatal);
             await server.WaitAssertion(() =>
             {
-                pathSys.ResetNativeForTests();
+                pathSys.ResetNativeCounters();
                 server.CfgMan.SetCVar(PathfindingNativeCVars.PathNativeLib, "/nonexistent/libpath_core_missing.dylib");
             });
 
@@ -571,7 +591,7 @@ public sealed class PathfindingNativeParityTest
         // Restore valid library.
         await server.WaitAssertion(() =>
         {
-            pathSys.ResetNativeForTests();
+            pathSys.ResetNativeCounters();
             server.CfgMan.SetCVar(PathfindingNativeCVars.PathNativeLib, libPath);
         });
 
@@ -624,8 +644,38 @@ public sealed class PathfindingNativeParityTest
         {
             Assert.That(pathSys.NativeFallbacks, Is.EqualTo(0));
             Assert.That(pathSys.NativeAStarRuns, Is.GreaterThan(0));
-            server.CfgMan.SetCVar(PathfindingNativeCVars.PathNative, 0);
         });
+
+        // A trapped export returns zero (STATUS_PATH) without touching the previous output.
+        // Force a different destination so a stale result is also visible in the route.
+        try
+        {
+            var closer = TileCenter(gridUid, 5, 1);
+            await server.WaitAssertion(() =>
+            {
+                pathLog.Level = LogLevel.Fatal;
+                pathSys.ResetNativeCounters();
+                pathSys.SetNativeForTests((ref RawPathArgs _) => 0, (ref RawPathArgs _) => 0, () => 1);
+            });
+            var trapped = await RunPathQuery(pair, new AStarPathRequest(
+                start, closer, RequestFlags, 0.5f, layer, mask, CancellationToken.None));
+            await ValidateRouteAsync(pair, trapped, start, closer, 0.5f, true);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(pathSys.NativeFallbacks, Is.GreaterThan(0));
+                Assert.That(pathSys.NativeAStarRuns, Is.Zero);
+            });
+        }
+        finally
+        {
+            await server.WaitAssertion(() =>
+            {
+                pathLog.Level = oldLogLevel;
+                pathSys.ResetNativeForTests();
+                server.CfgMan.SetCVar(PathfindingNativeCVars.PathNative, 0);
+            });
+        }
+
         await pair.CleanReturnAsync();
     }
 
@@ -684,6 +734,7 @@ public sealed class PathfindingNativeParityTest
         {
             var comp = entMan.GetComponent<GridPathfindingComponent>(gridUid);
             Assert.That(comp.NativeGraph, Is.Null);
+            Assert.That(pathSys.NativeScratchCount, Is.Zero);
             var startPoly = pathSys.GetPoly(start);
             Assert.That(startPoly, Is.Not.Null);
             Assert.That(startPoly!.NativeNodeId, Is.EqualTo(-1));
@@ -695,6 +746,7 @@ public sealed class PathfindingNativeParityTest
         {
             var comp = entMan.GetComponent<GridPathfindingComponent>(gridUid);
             Assert.That(comp.NativeGraph, Is.Not.Null);
+            Assert.That(pathSys.NativeScratchCount, Is.GreaterThan(0));
             var startPoly = pathSys.GetPoly(start);
             Assert.That(startPoly, Is.Not.Null);
             Assert.That(startPoly!.NativeNodeId, Is.GreaterThanOrEqualTo(0));
@@ -708,6 +760,7 @@ public sealed class PathfindingNativeParityTest
         {
             var comp = entMan.GetComponent<GridPathfindingComponent>(gridUid);
             Assert.That(comp.NativeGraph, Is.Null);
+            Assert.That(pathSys.NativeScratchCount, Is.Zero);
             var startPoly = pathSys.GetPoly(start);
             Assert.That(startPoly, Is.Not.Null);
             Assert.That(startPoly!.NativeNodeId, Is.EqualTo(-1));
@@ -741,6 +794,7 @@ public sealed class PathfindingNativeParityTest
             server.CfgMan.SetCVar(PathfindingNativeCVars.PathNative, 0);
             var comp = entMan.GetComponent<GridPathfindingComponent>(gridUid);
             Assert.That(comp.NativeGraph, Is.Null);
+            Assert.That(pathSys.NativeScratchCount, Is.Zero);
         });
         await pair.CleanReturnAsync();
     }

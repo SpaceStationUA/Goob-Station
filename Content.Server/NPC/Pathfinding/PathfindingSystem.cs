@@ -127,13 +127,24 @@ namespace Content.Server.NPC.Pathfinding
             if (_pathRequests.Count == 0)
                 return;
 
-            if (_nativeMode != 0)
-                EnsureNativeGraphsReady();
-
             _stopwatch.Restart();
             var amount = Math.Min(PathTickLimit, _pathRequests.Count);
-            var results = ArrayPool<PathResult>.Shared.Rent(amount);
+            if (_nativeMode != 0)
+                EnsureNativeGraphsReady(amount);
 
+            var results = ArrayPool<PathResult>.Shared.Rent(amount);
+            try
+            {
+                ProcessPathBatch(amount, options, results);
+            }
+            finally
+            {
+                ArrayPool<PathResult>.Shared.Return(results);
+            }
+        }
+
+        private void ProcessPathBatch(int amount, ParallelOptions options, PathResult[] results)
+        {
             if (amount == 1 || options.MaxDegreeOfParallelism <= 1)
             {
                 for (var i = 0; i < amount; i++)
@@ -198,8 +209,6 @@ namespace Content.Server.NPC.Pathfinding
             var newCount = writeIndex + tailCount;
             if (newCount < totalCount)
                 _pathRequests.RemoveRange(newCount, totalCount - newCount);
-
-            ArrayPool<PathResult>.Shared.Return(results);
         }
 
         private void ProcessPathRequest(int index, PathResult[] results)
@@ -212,29 +221,32 @@ namespace Content.Server.NPC.Pathfinding
             }
 
             var request = _pathRequests[index];
-
+            PathNativeScratch? scratch = null;
             try
             {
-                switch (request)
+                if (_nativeMode != 0)
                 {
-                    case AStarPathRequest astar:
-                        results[index] = _nativeMode == 0
-                            ? UpdateAStarPath(astar)
-                            : ProcessNativeAStarPath(astar);
-                        break;
-                    case BFSPathRequest bfs:
-                        results[index] = _nativeMode == 0
-                            ? UpdateBFSPath(_random, bfs)
-                            : ProcessNativeBFSPath(bfs);
-                        break;
-                    default:
-                        throw new NotImplementedException();
+                    if (_nativeMode == 3 || _nativeAvailable)
+                        scratch = RentNativeScratch();
+                    else
+                        Interlocked.Increment(ref _nativeFallbacks);
                 }
+
+                results[index] = request switch
+                {
+                    AStarPathRequest astar => scratch == null
+                        ? UpdateAStarPath(astar)
+                        : ProcessNativeAStarPath(astar, scratch),
+                    BFSPathRequest bfs => scratch == null
+                        ? UpdateBFSPath(_random, bfs)
+                        : ProcessNativeBFSPath(bfs, scratch),
+                    _ => throw new NotImplementedException(),
+                };
             }
-            catch (Exception)
+            finally
             {
-                results[index] = PathResult.NoPath;
-                throw;
+                if (scratch != null)
+                    ReturnNativeScratch(scratch);
             }
         }
 

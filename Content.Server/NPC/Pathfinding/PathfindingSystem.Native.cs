@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Content.Server._Pirate.Native;
 using Content.Shared.NPC;
 using Robust.Shared.Map;
 
@@ -27,7 +28,7 @@ public sealed partial class PathfindingSystem
     private readonly object _nativeInitLock = new();
     private bool _nativeInitAttempted;
     private bool _nativeAvailable;
-    private nint _nativeLib;
+    private BloodRuntime.ReadTrap? _readTrap;
     private PathCoreSolveDelegate? _nativeSolveAStar;
     private PathCoreSolveDelegate? _nativeSolveBfs;
     private bool _nativeFailureLogged;
@@ -42,7 +43,10 @@ public sealed partial class PathfindingSystem
     private float _nativeShadowMaxCostDiff;
     private long _nativeFallbacks;
 
-    private ThreadLocal<PathNativeScratch>? _nativeScratch;
+    // Pirate: retain buffers by concurrent search count, not by every ThreadPool
+    // thread ever used. The main thread drains this pool after workers have joined.
+    private readonly Stack<PathNativeScratch> _nativeScratch = new();
+    internal int NativeScratchCount => _nativeScratch.Count;
 
     internal int NativeMode => _nativeMode;
     internal bool NativeAvailable => _nativeAvailable;
@@ -57,12 +61,16 @@ public sealed partial class PathfindingSystem
 
     internal Task<PathResultEvent> GetPathForTests(PathRequest request) => GetPath(request);
 
-    internal void SetNativeForTests(PathCoreSolveDelegate? astar, PathCoreSolveDelegate? bfs)
+    internal void SetNativeForTests(
+        PathCoreSolveDelegate? astar,
+        PathCoreSolveDelegate? bfs,
+        BloodRuntime.ReadTrap? readTrap = null)
     {
         lock (_nativeInitLock)
         {
             _nativeSolveAStar = astar;
             _nativeSolveBfs = bfs;
+            _readTrap = readTrap;
             _nativeAvailable = astar != null && bfs != null;
             _nativeInitAttempted = true;
             _nativeFailureLogged = false;
@@ -83,27 +91,26 @@ public sealed partial class PathfindingSystem
 
     internal void ResetNativeForTests()
     {
+        ResetNativeBindings();
+        ResetNativeCounters();
+    }
+
+    // Pirate: a new path must invalidate a successful binding as well as a failed load.
+    private void ResetNativeBindings()
+    {
         lock (_nativeInitLock)
         {
             _nativeSolveAStar = null;
             _nativeSolveBfs = null;
             _nativeAvailable = false;
+            _readTrap = null;
             _nativeInitAttempted = false;
             _nativeFailureLogged = false;
-            if (_nativeLib != 0)
-            {
-                NativeLibrary.Free(_nativeLib);
-                _nativeLib = 0;
-            }
         }
-        ResetNativeCounters();
     }
 
     private void InitializeNative()
     {
-        _nativeScratch ??= new ThreadLocal<PathNativeScratch>(
-            () => new PathNativeScratch(),
-            trackAllValues: true);
         Subs.CVar(_cfg, PathfindingNativeCVars.PathNative, OnPathNativeModeChanged, true);
         Subs.CVar(_cfg, PathfindingNativeCVars.PathNativeLib, OnPathNativeLibChanged, true);
     }
@@ -111,28 +118,8 @@ public sealed partial class PathfindingSystem
     private void ShutdownNative()
     {
         DisposeAllNativeGraphs();
-
-        var scratch = _nativeScratch;
-        _nativeScratch = null;
-        if (scratch != null)
-        {
-            foreach (var value in scratch.Values)
-                value.Dispose();
-            scratch.Dispose();
-        }
-
-        lock (_nativeInitLock)
-        {
-            _nativeSolveAStar = null;
-            _nativeSolveBfs = null;
-            _nativeAvailable = false;
-            _nativeInitAttempted = false;
-            if (_nativeLib != 0)
-            {
-                NativeLibrary.Free(_nativeLib);
-                _nativeLib = 0;
-            }
-        }
+        DisposeNativeScratch();
+        ResetNativeBindings();
     }
 
     private void OnPathNativeModeChanged(int mode)
@@ -141,10 +128,13 @@ public sealed partial class PathfindingSystem
         _nativeMode = mode;
         ResetNativeInit();
         if (mode == 0 && previous != 0)
+        {
             DisposeAllNativeGraphs();
+            DisposeNativeScratch();
+        }
     }
 
-    private void OnPathNativeLibChanged(string _) => ResetNativeInit();
+    private void OnPathNativeLibChanged(string _) => ResetNativeBindings();
 
     private void ResetNativeInit()
     {
@@ -156,16 +146,27 @@ public sealed partial class PathfindingSystem
         }
     }
 
-    private ThreadLocal<PathNativeScratch> GetScratchLocal()
+    private PathNativeScratch RentNativeScratch()
     {
-        return _nativeScratch ??= new ThreadLocal<PathNativeScratch>(
-            () => new PathNativeScratch(),
-            trackAllValues: true);
+        lock (_nativeScratch)
+        {
+            if (_nativeScratch.TryPop(out var value))
+                return value;
+        }
+
+        return new PathNativeScratch();
     }
 
-    private PathNativeScratch GetNativeScratch()
+    private void ReturnNativeScratch(PathNativeScratch value)
     {
-        return GetScratchLocal().Value!;
+        lock (_nativeScratch)
+            _nativeScratch.Push(value);
+    }
+
+    private void DisposeNativeScratch()
+    {
+        while (_nativeScratch.TryPop(out var value))
+            value.Dispose();
     }
 
     private string ResolveNativeLibraryPath()
@@ -230,6 +231,14 @@ public sealed partial class PathfindingSystem
                 return false;
             }
 
+            if (Marshal.SizeOf<RawPathArgs>() != 200 ||
+                !BloodRuntime.TryBind(handle, "path_core", out var readTrap))
+            {
+                Log.Error($"Native path core '{path}' has incompatible ABI layout or no trap reader.");
+                NativeLibrary.Free(handle);
+                return false;
+            }
+
             if (!NativeLibrary.TryGetExport(handle, "path_core_abi_version", out var versionPtr)
                 || !NativeLibrary.TryGetExport(handle, "path_core_solve_astar", out var astarPtr)
                 || !NativeLibrary.TryGetExport(handle, "path_core_solve_bfs", out var bfsPtr))
@@ -241,14 +250,15 @@ public sealed partial class PathfindingSystem
 
             var abiFn = Marshal.GetDelegateForFunctionPointer<PathCoreAbiVersionDelegate>(versionPtr);
             var abi = abiFn();
-            if (abi != ExpectedPathCoreAbi)
+            if (readTrap() != 0 || abi != ExpectedPathCoreAbi)
             {
                 Log.Error($"Native Path library '{path}' ABI version mismatch: got {abi}, expected {ExpectedPathCoreAbi}.");
                 NativeLibrary.Free(handle);
                 return false;
             }
 
-            _nativeLib = handle;
+            BloodRuntime.Retain(handle);
+            _readTrap = readTrap;
             _nativeSolveAStar = Marshal.GetDelegateForFunctionPointer<PathCoreSolveDelegate>(astarPtr);
             _nativeSolveBfs = Marshal.GetDelegateForFunctionPointer<PathCoreSolveDelegate>(bfsPtr);
             _nativeAvailable = true;
@@ -288,16 +298,24 @@ public sealed partial class PathfindingSystem
         return graph;
     }
 
-    private void EnsureNativeGraphsReady()
+    // Build only graphs requested by this tick's batch. Graph mutation must be
+    // complete before the parallel read phase starts.
+    private void EnsureNativeGraphsReady(int amount)
     {
-        if (_nativeMode == 0)
+        if (_nativeMode != 3 && !EnsureNativeLoaded())
             return;
 
-        var query = AllEntityQuery<GridPathfindingComponent>();
-        while (query.MoveNext(out var uid, out var comp))
+        for (var i = 0; i < amount; i++)
         {
-            if (comp.NativeGraph == null && comp.Chunks.Count > 0)
-                EnsureNativeGraph(uid, comp);
+            var request = _pathRequests[i];
+            if (request.Task.IsCanceled || _transform.GetGrid(request.Start) is not { } gridUid ||
+                !TryComp<GridPathfindingComponent>(gridUid, out var comp) ||
+                comp.NativeGraph != null || comp.Chunks.Count == 0)
+                continue;
+
+            EnsureNativeGraph(gridUid, comp);
+            if (_stopwatch.Elapsed >= PathTime)
+                break;
         }
     }
 
@@ -424,7 +442,7 @@ public sealed partial class PathfindingSystem
         }
     }
 
-    private bool TryPrepareAStar(AStarPathRequest request, out PreparedQuery query)
+    private bool TryPrepareAStar(AStarPathRequest request, PathNativeScratch scratch, out PreparedQuery query)
     {
         query = default;
         var startPoly = GetPoly(request.Start);
@@ -433,9 +451,9 @@ public sealed partial class PathfindingSystem
             return false;
         if (startPoly.GraphUid != endPoly.GraphUid)
             return false;
-        // Native distance arrival assumes the request target is expressed on the same grid.
-        if (request.End.EntityId != endPoly.GraphUid)
-            return false;
+        // UtilityOperator uses coordinates relative to a moving target entity.
+        // Resolve the requested point in the graph's local frame for the distance test.
+        var endPosition = _transform.WithEntityId(request.End, endPoly.GraphUid).Position;
         if (!TryComp<GridPathfindingComponent>(startPoly.GraphUid, out var comp) || comp.NativeGraph == null)
             return false;
 
@@ -450,8 +468,8 @@ public sealed partial class PathfindingSystem
         if (!ReferenceEquals(graph.GetPoly(startId), startPoly) || !ReferenceEquals(graph.GetPoly(endId), endPoly))
             return false;
 
-        var scratch = GetNativeScratch();
         scratch.EnsureNodeCapacity(graph.NodeCount);
+        scratch.OutCounts[0] = 0;
         var distanceSq = request.Distance > 0f ? request.Distance * request.Distance : 0f;
         var parameters = new PathSolveParams(
             startId,
@@ -461,8 +479,8 @@ public sealed partial class PathfindingSystem
             request.CollisionLayer,
             request.CollisionMask,
             (uint) request.Flags,
-            request.End.Position.X,
-            request.End.Position.Y,
+            endPosition.X,
+            endPosition.Y,
             distanceSq,
             0u,
             PathNativeConstants.SolveFlagValidateIndices);
@@ -470,7 +488,7 @@ public sealed partial class PathfindingSystem
         return true;
     }
 
-    private bool TryPrepareBfs(BFSPathRequest request, uint pickSeed, out PreparedQuery query)
+    private bool TryPrepareBfs(BFSPathRequest request, PathNativeScratch scratch, uint pickSeed, out PreparedQuery query)
     {
         query = default;
         var startPoly = GetPoly(request.Start);
@@ -489,8 +507,8 @@ public sealed partial class PathfindingSystem
         if (!ReferenceEquals(graph.GetPoly(startId), startPoly))
             return false;
 
-        var scratch = GetNativeScratch();
         scratch.EnsureNodeCapacity(graph.NodeCount);
+        scratch.OutCounts[0] = 0;
         var limit = (uint) Math.Clamp(request.ExpansionLimit, 0, PathNativeConstants.NodeLimit);
         var parameters = new PathSolveParams(
             startId,
@@ -596,13 +614,13 @@ public sealed partial class PathfindingSystem
         return PathResult.Path;
     }
 
-    private PathResult ProcessNativeAStarPath(AStarPathRequest request)
+    private PathResult ProcessNativeAStarPath(AStarPathRequest request, PathNativeScratch scratch)
     {
         if (_nativeMode == 1)
         {
             var baseline = UpdateAStarPath(request);
             if (baseline == PathResult.Path || baseline == PathResult.NoPath)
-                VerifyShadowAStar(request, baseline);
+                VerifyShadowAStar(request, scratch, baseline);
             return baseline;
         }
 
@@ -613,7 +631,7 @@ public sealed partial class PathfindingSystem
 
         if (_nativeMode == 3)
         {
-            if (!TryPrepareAStar(request, out var query))
+            if (!TryPrepareAStar(request, scratch, out var query))
             {
                 Interlocked.Increment(ref _nativeFallbacks);
                 return UpdateAStarPath(request);
@@ -636,7 +654,7 @@ public sealed partial class PathfindingSystem
             return UpdateAStarPath(request);
         }
 
-        if (!TryPrepareAStar(request, out var nativeQuery))
+        if (!TryPrepareAStar(request, scratch, out var nativeQuery))
         {
             Interlocked.Increment(ref _nativeFallbacks);
             return UpdateAStarPath(request);
@@ -644,7 +662,9 @@ public sealed partial class PathfindingSystem
 
         var args = BuildRawArgs(nativeQuery);
         var status = _nativeSolveAStar(ref args);
-        if (status == PathNativeConstants.StatusFallback || status == PathNativeConstants.StatusInvalidArgs)
+        if (_readTrap?.Invoke() is > 0)
+            status = -1;
+        if (status != PathNativeConstants.StatusPath && status != PathNativeConstants.StatusNoPath)
         {
             Interlocked.Increment(ref _nativeFallbacks);
             if (!_nativeFailureLogged)
@@ -659,13 +679,13 @@ public sealed partial class PathfindingSystem
         return ApplyNativeRouteResult(request, nativeQuery, status);
     }
 
-    private PathResult ProcessNativeBFSPath(BFSPathRequest request)
+    private PathResult ProcessNativeBFSPath(BFSPathRequest request, PathNativeScratch scratch)
     {
         if (_nativeMode == 1)
         {
             var baseline = UpdateBFSPath(_random, request);
             if (baseline == PathResult.Path || baseline == PathResult.NoPath)
-                VerifyShadowBfs(request, baseline);
+                VerifyShadowBfs(request, scratch, baseline);
             return baseline;
         }
 
@@ -675,7 +695,7 @@ public sealed partial class PathfindingSystem
         if (_nativeMode == 3)
         {
             var seed = NextBfsPickSeed();
-            if (!TryPrepareBfs(request, seed, out var query))
+            if (!TryPrepareBfs(request, scratch, seed, out var query))
             {
                 Interlocked.Increment(ref _nativeFallbacks);
                 return UpdateBFSPath(_random, request);
@@ -699,7 +719,7 @@ public sealed partial class PathfindingSystem
         }
 
         var pickSeed = NextBfsPickSeed();
-        if (!TryPrepareBfs(request, pickSeed, out var nativeQuery))
+        if (!TryPrepareBfs(request, scratch, pickSeed, out var nativeQuery))
         {
             Interlocked.Increment(ref _nativeFallbacks);
             return UpdateBFSPath(_random, request);
@@ -707,7 +727,9 @@ public sealed partial class PathfindingSystem
 
         var args = BuildRawArgs(nativeQuery);
         var status = _nativeSolveBfs(ref args);
-        if (status == PathNativeConstants.StatusFallback || status == PathNativeConstants.StatusInvalidArgs)
+        if (_readTrap?.Invoke() is > 0)
+            status = -1;
+        if (status != PathNativeConstants.StatusPath && status != PathNativeConstants.StatusNoPath)
         {
             Interlocked.Increment(ref _nativeFallbacks);
             if (!_nativeFailureLogged)
@@ -742,6 +764,12 @@ public sealed partial class PathfindingSystem
         }
     }
 
+    private bool TryGetRouteEdgeCost(PathRequest request, PathPoly from, PathPoly to, out float cost)
+    {
+        cost = from.Neighbors.Contains(to) ? GetTileCost(request, from, to) : 0f;
+        return cost > 0f && float.IsFinite(cost);
+    }
+
     private bool TryValidateAStarRoute(
         AStarPathRequest request,
         List<PathPoly> route,
@@ -767,8 +795,8 @@ public sealed partial class PathfindingSystem
         var distanceSq = request.Distance > 0f ? request.Distance * request.Distance : 0f;
         var arrived = ReferenceEquals(last, endPoly) ||
                       (distanceSq > 0f &&
-                       last.GraphUid == request.End.EntityId &&
-                       Vector2.DistanceSquared(last.Box.Center, request.End.Position) <= distanceSq);
+                       Vector2.DistanceSquared(last.Box.Center,
+                           _transform.WithEntityId(request.End, last.GraphUid).Position) <= distanceSq);
         if (!arrived)
         {
             error = "route does not arrive at end or within distance";
@@ -788,12 +816,12 @@ public sealed partial class PathfindingSystem
                 continue;
 
             var prev = route[i - 1];
-            if (!prev.Neighbors.Contains(poly))
+            if (!TryGetRouteEdgeCost(request, prev, poly, out var tileCost))
             {
-                error = $"route missing edge {i - 1}->{i}";
+                error = $"route missing or impassable edge {i - 1}->{i}";
                 return false;
             }
-            cost += GetTileCost(request, prev, poly);
+            cost += tileCost;
         }
 
         return true;
@@ -835,12 +863,12 @@ public sealed partial class PathfindingSystem
                 error = $"native route node {i} is invalid";
                 return false;
             }
-            if (!prev.Neighbors.Contains(poly))
+            if (!TryGetRouteEdgeCost(request, prev, poly, out var tileCost))
             {
-                error = $"native route missing edge {i - 1}->{i}";
+                error = $"native route missing or impassable edge {i - 1}->{i}";
                 return false;
             }
-            cost += GetTileCost(request, prev, poly);
+            cost += tileCost;
             prev = poly;
         }
 
@@ -848,8 +876,8 @@ public sealed partial class PathfindingSystem
         var distanceSq = request.Distance > 0f ? request.Distance * request.Distance : 0f;
         var arrived = (endPoly != null && ReferenceEquals(prev, endPoly)) ||
                       (distanceSq > 0f &&
-                       prev.GraphUid == request.End.EntityId &&
-                       Vector2.DistanceSquared(prev.Box.Center, request.End.Position) <= distanceSq);
+                       Vector2.DistanceSquared(prev.Box.Center,
+                           _transform.WithEntityId(request.End, prev.GraphUid).Position) <= distanceSq);
         if (!arrived)
         {
             error = "native route does not arrive at end or within distance";
@@ -859,7 +887,7 @@ public sealed partial class PathfindingSystem
         return true;
     }
 
-    private void VerifyShadowAStar(AStarPathRequest request, PathResult baselineResult)
+    private void VerifyShadowAStar(AStarPathRequest request, PathNativeScratch scratch, PathResult baselineResult)
     {
         if (request.Start.Equals(request.End))
             return;
@@ -868,7 +896,7 @@ public sealed partial class PathfindingSystem
             Interlocked.Increment(ref _nativeFallbacks);
             return;
         }
-        if (!TryPrepareAStar(request, out var query))
+        if (!TryPrepareAStar(request, scratch, out var query))
         {
             Interlocked.Increment(ref _nativeFallbacks);
             return;
@@ -876,6 +904,8 @@ public sealed partial class PathfindingSystem
 
         var args = BuildRawArgs(query);
         var status = _nativeSolveAStar(ref args);
+        if (_readTrap?.Invoke() is > 0)
+            status = -1;
         if (status != PathNativeConstants.StatusPath && status != PathNativeConstants.StatusNoPath)
         {
             Interlocked.Increment(ref _nativeFallbacks);
@@ -903,6 +933,12 @@ public sealed partial class PathfindingSystem
         if (!TryValidateNativeAStarRoute(request, query, out var nativeCost, out var nativeError))
         {
             RecordShadowMismatch($"A* native route invalid: {nativeError}");
+            return;
+        }
+
+        if (!float.IsFinite(baselineCost) || !float.IsFinite(nativeCost))
+        {
+            RecordShadowMismatch("Non-finite A* route cost");
             return;
         }
 
@@ -940,16 +976,16 @@ public sealed partial class PathfindingSystem
                 error = $"BFS route node {i} invalid";
                 return false;
             }
-            if (i > 0 && !route[i - 1].Neighbors.Contains(poly))
+            if (i > 0 && !TryGetRouteEdgeCost(request, route[i - 1], poly, out _))
             {
-                error = $"BFS route missing edge {i - 1}->{i}";
+                error = $"BFS route missing or impassable edge {i - 1}->{i}";
                 return false;
             }
         }
         return true;
     }
 
-    private bool TryValidateNativeBfsRoute(in PreparedQuery query, out string error)
+    private bool TryValidateNativeBfsRoute(BFSPathRequest request, in PreparedQuery query, out string error)
     {
         error = string.Empty;
         var scratch = query.Scratch;
@@ -980,9 +1016,9 @@ public sealed partial class PathfindingSystem
                 error = $"native BFS route node {i} invalid";
                 return false;
             }
-            if (!prev.Neighbors.Contains(poly))
+            if (!TryGetRouteEdgeCost(request, prev, poly, out _))
             {
-                error = $"native BFS route missing edge {i - 1}->{i}";
+                error = $"native BFS route missing or impassable edge {i - 1}->{i}";
                 return false;
             }
             prev = poly;
@@ -991,14 +1027,14 @@ public sealed partial class PathfindingSystem
         return true;
     }
 
-    private void VerifyShadowBfs(BFSPathRequest request, PathResult baselineResult)
+    private void VerifyShadowBfs(BFSPathRequest request, PathNativeScratch scratch, PathResult baselineResult)
     {
         if (!EnsureNativeLoaded() || _nativeSolveBfs == null)
         {
             Interlocked.Increment(ref _nativeFallbacks);
             return;
         }
-        if (!TryPrepareBfs(request, ShadowBfsPickSeed, out var query))
+        if (!TryPrepareBfs(request, scratch, ShadowBfsPickSeed, out var query))
         {
             Interlocked.Increment(ref _nativeFallbacks);
             return;
@@ -1006,6 +1042,8 @@ public sealed partial class PathfindingSystem
 
         var args = BuildRawArgs(query);
         var status = _nativeSolveBfs(ref args);
+        if (_readTrap?.Invoke() is > 0)
+            status = -1;
         if (status != PathNativeConstants.StatusPath && status != PathNativeConstants.StatusNoPath)
         {
             Interlocked.Increment(ref _nativeFallbacks);
@@ -1029,7 +1067,7 @@ public sealed partial class PathfindingSystem
             RecordShadowMismatch($"BFS baseline route invalid: {baselineError}");
             return;
         }
-        if (!TryValidateNativeBfsRoute(query, out var nativeError))
+        if (!TryValidateNativeBfsRoute(request, query, out var nativeError))
         {
             RecordShadowMismatch($"BFS native route invalid: {nativeError}");
         }

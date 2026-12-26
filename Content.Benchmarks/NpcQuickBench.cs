@@ -532,11 +532,25 @@ public static class NpcQuickBench
         }
     }
 
+    private static void DrainWarmup(PathfindingSystem pathSys, IGameTiming timing, float dt,
+        List<Task<PathResultEvent>> pending)
+    {
+        int completed = 0, ok = 0, failed = 0;
+        for (var i = 0; i < 500 && pending.Count > 0; i++)
+        {
+            timing.CurTick = new GameTick(timing.CurTick.Value + 1);
+            pathSys.Update(dt);
+            CompletePendingPaths(pending, ref completed, ref ok, ref failed);
+        }
+
+        if (pending.Count != 0)
+            throw new InvalidOperationException($"Path warmup left {pending.Count} pending queries.");
+    }
+
     private sealed class NativePathProbe
     {
         private readonly PathfindingSystem _pathSys;
         private readonly MethodInfo? _resetCounters;
-        private readonly MethodInfo? _ensureGraphs;
         private readonly PropertyInfo? _nativeAStarRuns;
         private readonly PropertyInfo? _nativeBfsRuns;
         private readonly PropertyInfo? _csharpSoAAStarRuns;
@@ -551,7 +565,6 @@ public static class NpcQuickBench
             _pathSys = pathSys;
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             _resetCounters = typeof(PathfindingSystem).GetMethod("ResetNativeCounters", flags);
-            _ensureGraphs = typeof(PathfindingSystem).GetMethod("EnsureNativeGraphsReady", flags);
             _nativeAStarRuns = typeof(PathfindingSystem).GetProperty("NativeAStarRuns", flags);
             _nativeBfsRuns = typeof(PathfindingSystem).GetProperty("NativeBfsRuns", flags);
             _csharpSoAAStarRuns = typeof(PathfindingSystem).GetProperty("CSharpSoAAStarRuns", flags);
@@ -564,7 +577,6 @@ public static class NpcQuickBench
 
         public void ResetCounters() => _resetCounters?.Invoke(_pathSys, null);
 
-        public void EnsureGraphs() => _ensureGraphs?.Invoke(_pathSys, null);
 
         private long ReadLong(PropertyInfo? property)
         {
@@ -847,7 +859,6 @@ public static class NpcQuickBench
                     foreach (var mode in modes)
                     {
                         pair.Server.CfgMan.SetCVar(PathfindingNativeCVars.PathNative, mode);
-                        probe.EnsureGraphs();
                         rng.SetSeed(DefaultSeed);
                         var stats = new CompareModeStats { Mode = mode };
 
@@ -943,7 +954,7 @@ public static class NpcQuickBench
                             timing.CurTick = new GameTick(timing.CurTick.Value + 1);
                             SubmitPathBurst(tickIndex, c1Pending);
                             if (sampleIdx >= 0)
-                                c1Submitted += DefaultAStarPerTick + bfsSources.Count;
+                                c1Submitted += DefaultAStarPerTick + (bfsSources.Count == 0 ? 0 : DefaultBfsPerTick);
                             var b0 = GC.GetAllocatedBytesForCurrentThread();
                             var t0 = Stopwatch.GetTimestamp();
                             pathSys.Update(dt);
@@ -958,6 +969,7 @@ public static class NpcQuickBench
 
                         for (var w = 0; w < warmupTicks; w++)
                             StepC1(-1, w);
+                        DrainWarmup(pathSys, timing, dt, c1Pending);
                         c1Completed = 0; c1PathOk = 0; c1PathNo = 0; c1Submitted = 0; c1Alloc = 0;
                         probe.ResetCounters();
                         for (var t = 0; t < measureTicks; t++)
@@ -1022,7 +1034,7 @@ public static class NpcQuickBench
 
                             SubmitPathBurst(tickIndex, c2Pending);
                             if (sampleIdx >= 0)
-                                c2Submitted += DefaultAStarPerTick + bfsSources.Count;
+                                c2Submitted += DefaultAStarPerTick + (bfsSources.Count == 0 ? 0 : DefaultBfsPerTick);
 
                             var dirtyBefore = gridPath1.DirtyChunks.Count;
                             var gridDue = timing.CurTime >= gridPath1.NextUpdate && !pathSys.PauseUpdating;
@@ -1059,6 +1071,7 @@ public static class NpcQuickBench
 
                         for (var w = 0; w < warmupTicks; w++)
                             StepC2(-1, w);
+                        DrainWarmup(pathSys, timing, dt, c2Pending);
                         c2Completed = 0; c2PathOk = 0; c2PathNo = 0; c2Submitted = 0; c2Alloc = 0; c2GridAlloc = 0; c2GridUsList.Clear();
                         probe.ResetCounters();
                         for (var t = 0; t < measureTicks; t++)
@@ -1121,6 +1134,7 @@ public static class NpcQuickBench
                         PrintCompareRow("A", stats.A);
                         PrintCompareRow("C1", stats.C1);
                         PrintCompareRow("C2", stats.C2);
+                        Console.WriteLine($"Unfinished queries at sample end: C1={stats.C1.Submitted - stats.C1.Completed}, C2={stats.C2.Submitted - stats.C2.Completed}");
                         var c = stats.AggregateCounters;
                         if (stats.Mode == 1)
                         {
@@ -1134,6 +1148,11 @@ public static class NpcQuickBench
                         {
                             Console.WriteLine($"C# SoA runs: A*={c.CSharpSoAAStarRuns} BFS={c.CSharpSoABfsRuns} fallbacks={c.Fallbacks}");
                         }
+                        if (stats.Mode == 1 && (c.ShadowChecks == 0 || c.ShadowMismatches != 0) ||
+                            stats.Mode == 2 && (c.NativeAStarRuns == 0 || c.NativeBfsRuns == 0) ||
+                            stats.Mode == 3 && (c.CSharpSoAAStarRuns == 0 || c.CSharpSoABfsRuns == 0))
+                            throw new InvalidOperationException($"Path mode {stats.Mode} failed activity or parity checks.");
+
                         Console.WriteLine();
                     }
                     _ = steeringAccess;
@@ -1560,7 +1579,7 @@ public static class NpcQuickBench
                         timing.CurTick = new GameTick(timing.CurTick.Value + 1);
                         SubmitPathBurst(tickIndex, c1Pending);
                         if (sampleIdx >= 0)
-                            c1Submitted += DefaultAStarPerTick + bfsSources.Count;
+                            c1Submitted += DefaultAStarPerTick + (bfsSources.Count == 0 ? 0 : DefaultBfsPerTick);
 
                         var b0 = GC.GetAllocatedBytesForCurrentThread();
                         var t0 = Stopwatch.GetTimestamp();
@@ -1580,6 +1599,7 @@ public static class NpcQuickBench
 
                     for (var w = 0; w < warmupTicks; w++)
                         StepScenarioC1(-1, w);
+                    DrainWarmup(pathSys, timing, dt, c1Pending);
                     c1Completed = 0;
                     c1PathOk = 0;
                     c1PathNo = 0;
@@ -1691,7 +1711,7 @@ public static class NpcQuickBench
 
                         SubmitPathBurst(tickIndex, c2Pending);
                         if (sampleIdx >= 0)
-                            c2Submitted += DefaultAStarPerTick + bfsSources.Count;
+                            c2Submitted += DefaultAStarPerTick + (bfsSources.Count == 0 ? 0 : DefaultBfsPerTick);
 
                         var dirtyBefore = gridPath1.DirtyChunks.Count;
                         var gridDue = timing.CurTime >= gridPath1.NextUpdate && !pathSys.PauseUpdating;
@@ -1736,6 +1756,7 @@ public static class NpcQuickBench
 
                     for (var w = 0; w < warmupTicks; w++)
                         StepScenarioC2(-1, w);
+                    DrainWarmup(pathSys, timing, dt, c2Pending);
                     c2Completed = 0;
                     c2PathOk = 0;
                     c2PathNo = 0;
