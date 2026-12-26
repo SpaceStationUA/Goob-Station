@@ -78,9 +78,27 @@ public sealed partial class BwoinkSystem
         _pendingRatingTargets.Remove(e.Session.UserId);
     }
 
+    internal static bool IsGuideReply(BwoinkParams message)
+    {
+        return message is { FromWebhook: true, SenderName: "Шептик", RoleName: "Бот" };
+    }
+
+    internal static bool? NeedsOnCall(IEnumerable<DiscordRelayedData> messages)
+    {
+        // Null leaves the existing on-call state untouched for a guide-only batch.
+        bool? notify = null;
+        foreach (var message in messages)
+        {
+            if (!message.IsGuideReply)
+                notify = !message.Receivers;
+        }
+
+        return notify;
+    }
+
     private void PirateOnBwoinkInternal(BwoinkParams bwoinkParams)
     {
-        if (bwoinkParams.Message.AdminOnly)
+        if (bwoinkParams.Message.AdminOnly || IsGuideReply(bwoinkParams))
             return;
 
         // Private webhook messages include automated Discord linking codes.
