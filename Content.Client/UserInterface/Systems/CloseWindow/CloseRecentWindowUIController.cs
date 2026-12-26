@@ -41,13 +41,17 @@ public sealed class CloseRecentWindowUIController : UIController
         for (int i=recentlyInteractedWindows.Count-1; i>=0; i--)
         {
             var window = recentlyInteractedWindows[i];
-            recentlyInteractedWindows.RemoveAt(i); // Should always be removed as either the reference is stale or we're closing it
-            if (window.IsOpen)
+            if (!window.IsOpen)
             {
-                window.Close();
-                return;
+                recentlyInteractedWindows.RemoveAt(i);
+                continue;
             }
-            // continue going down the list, hoping to find a still-open window
+
+            // Pirate: a window can stay open and put a save prompt above itself.
+            window.Close();
+            if (!window.IsOpen)
+                recentlyInteractedWindows.Remove(window);
+            return;
         }
     }
 

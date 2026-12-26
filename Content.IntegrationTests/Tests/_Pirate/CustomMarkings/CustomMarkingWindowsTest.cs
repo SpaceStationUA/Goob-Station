@@ -8,6 +8,7 @@ using System.Reflection;
 using Content.Client.Lobby;
 using Content.Client.Lobby.UI;
 using Content.Client.Players.PlayTimeTracking;
+using Content.Client.UserInterface.Systems.Info;
 using Content.Client._Pirate.CustomMarkings;
 using Content.Client._Pirate.CustomMarkings.UI;
 using Content.IntegrationTests.Pair;
@@ -109,6 +110,16 @@ public sealed class CustomMarkingWindowsTest
                 type.GetMethod("OpenCustomMarkings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(creator, null);
                 Assert.That(ui.WindowRoot.Children.OfType<CustomMarkingLibraryWindow>().Single(), Is.SameAs(library));
                 Assert.That(editor.IsOpen && prompt.IsOpen, Is.True, "a vetoed close keeps the original windows");
+
+                // Repeated Esc must keep opening the prompt after each cancellation, without a mouse click.
+                var recent = ui.GetUIController<CloseRecentWindowUIController>();
+                for (var i = 0; i < 3; i++)
+                {
+                    recent.CloseMostRecentWindow();
+                    Assert.That(prompt.IsOpen, Is.False);
+                    recent.CloseMostRecentWindow();
+                    prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
+                }
 
                 var beforeReset = creator.Profile;
                 creator.ResetToDefault();
