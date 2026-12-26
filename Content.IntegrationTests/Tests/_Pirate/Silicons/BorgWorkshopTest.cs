@@ -15,6 +15,7 @@ using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.Borgs;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.Laws;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Wires;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -36,7 +37,7 @@ public sealed class BorgWorkshopTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             var slots = Server.System<ItemSlotsSystem>();
-            var item = SEntMan.SpawnEntity(board, MapData.GridCoords);
+            var item = SEntMan.SpawnAttachedTo(board, MapData.GridCoords);
             Assert.That(slots.TryInsert(tool, "law_board_slot", item, null), Is.True);
         });
         return tool;
@@ -68,7 +69,7 @@ public sealed class BorgWorkshopTest : InteractionTest
         await RunTicks(10);
         await SendBui(BorgUiKey.Key, new BorgResetChassisBuiMessage());
         Assert.That(ActiveDoAfters, Is.Empty);
-        Assert.That(chassis.ModuleContainer.Contains(extra), Is.True);
+        Assert.That(chassis.ModuleContainer.ContainedEntities, Does.Contain(extra));
         await Server.WaitAssertion(() => Assert.That(containers.Remove(extra, chassis.ModuleContainer), Is.True));
 
         SiliconLawset original = default!;
@@ -96,6 +97,17 @@ public sealed class BorgWorkshopTest : InteractionTest
             Assert.That(type.SelectTypeAction, Is.Null);
             Assert.That(chassis.ModuleCount, Is.GreaterThan(0));
             Assert.That(laws.GetLaws(borg).Laws, Is.EqualTo(original.Laws));
+
+            // A permanently mounted bag goes away with its module, but its contents must survive.
+            var modules = Server.System<BorgSystem>();
+            string? Prototype(EntityUid id) => SEntMan.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID;
+            var mining = chassis.ModuleContainer.ContainedEntities.Single(id => Prototype(id) == "BorgModuleMining");
+            modules.SelectModule(borg, mining);
+            var bag = HandSys.EnumerateHeld(borg).Single(id => Prototype(id) == "BorgOreBag");
+            var ore = SEntMan.SpawnAttachedTo("SteelOre1", MapData.GridCoords);
+            Assert.That(Server.System<SharedStorageSystem>().Insert(bag, ore, out _, playSound: false), Is.True);
+            modules.RemoveChassisModules((borg, chassis));
+            Assert.That(containers.IsEntityInContainer(ore), Is.False);
         });
     }
 
@@ -170,7 +182,7 @@ public sealed class BorgWorkshopTest : InteractionTest
         await Interact();
         await Server.WaitAssertion(() =>
         {
-            var borg = SEntMan.SpawnEntity("BorgChassisGeneric", MapData.GridCoords);
+            var borg = SEntMan.SpawnAttachedTo("BorgChassisGeneric", MapData.GridCoords);
             var slot = SEntMan.GetComponent<BorgChassisComponent>(borg).BrainContainer;
             var containers = Server.System<SharedContainerSystem>();
             var laws = Server.System<SiliconLawSystem>();
