@@ -5,6 +5,8 @@ using System.Globalization;
 using System.Linq;
 using Content.Client._Pirate.MarkingToggles;
 using Content.Shared._Pirate.CustomMarkings;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Verbs;
@@ -90,6 +92,14 @@ public sealed class MarkingToggleTest
             var head = entMan.GetComponent<HumanoidAppearanceComponent>(body).MarkingSet.Markings[MarkingCategories.Head];
             Assert.That(head, Has.Count.EqualTo(3));
             Assert.That(head.Select(m => m.Visible), Has.All.True, "forced markings cannot be hidden through a network request");
+            var trauma = entMan.SpawnEntity("FaceMutilation", map.GridCoords);
+            var injury = entMan.GetComponent<TraumaComponent>(trauma);
+            injury.TraumaTarget = body;
+            injury.MarkingId = Injury;
+            var healed = new TraumaBeingRemovedEvent((trauma, injury), body, injury.TraumaSeverity, injury.TraumaType);
+            entMan.EventBus.RaiseLocalEvent(trauma, ref healed);
+            Assert.That(head.Single(marking => marking.MarkingId == Injury).Forced, Is.False, "healing leaves the cosmetic intact");
+            entMan.DeleteEntity(trauma);
             Assert.That(Hidden(entMan, body), Is.True);
             Assert.That(entMan.GetComponent<HumanoidAppearanceComponent>(body).CustomMarkings, Does.Contain(Custom),
                 "a hidden custom marking is still worn");

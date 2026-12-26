@@ -177,15 +177,13 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         var drawing = ToolGrid();
         foreach (var tool in Enum.GetValues<Tool>())
         {
-            if (tool == Tool.BodyEraser && !_system.EraseEnabled)
-                continue;
-
             var icon = tool.ToString().ToLowerInvariant();
             var button = new CustomMarkingIconButton(icon, Loc.GetString($"wf-custom-marking-tool-{icon}"))
             {
                 ToggleMode = true,
                 Group = toolGroup,
                 Pressed = tool == _tool,
+                Visible = tool != Tool.BodyEraser || _system.EraseEnabled,
             };
             button.AddStyleClass(CustomMarkingStylesheet.StyleClassCreatorToggle);
             button.OnPressed += _ => SetTool(tool);
@@ -561,10 +559,12 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         });
 
         _system.SaveAnswered += OnSaveAnswered;
+        _cfg.OnValueChanged(CustomMarkingCVars.EraseBody, OnEraseEnabledChanged);
         OnClose += () =>
         {
             _closePrompt?.Close();
             _system.SaveAnswered -= OnSaveAnswered;
+            _cfg.UnsubValueChanged(CustomMarkingCVars.EraseBody, OnEraseEnabledChanged);
             DeleteBody();
             _sampler.Orphan();
         };
@@ -1005,20 +1005,36 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
             : (facing, x, y) => sections[CustomMarkingSections.Index(facing, x, y)] != CustomMarkingSections.None;
     }
 
+    private void OnEraseEnabledChanged(bool enabled)
+    {
+        _toolButtons[Tool.BodyEraser].Visible = enabled;
+        if (!enabled && Masking)
+        {
+            SetTool(Tool.Pencil);
+            _toolButtons[Tool.Pencil].Pressed = true;
+        }
+
+        UpdateErase();
+        UpdateBody();
+    }
+
     /// <summary>
     /// Works out what is erased from the body shown, which the canvases draw it without, and says so when it is
     /// more than a body may lose.
     /// </summary>
     private void UpdateErase()
     {
-        if (!_system.EraseEnabled)
-            return;
-
-        _othersErase.CopyTo(_erase, 0);
-        CustomMarkingErase.Add(_erase, Art.Erase);
+        var enabled = _system.EraseEnabled;
+        if (enabled)
+        {
+            _othersErase.CopyTo(_erase, 0);
+            CustomMarkingErase.Add(_erase, Art.Erase);
+        }
+        else
+            _erase.AsSpan().Clear();
 
         var tooMuch = false;
-        if (Art.HasErase()
+        if (enabled && Art.HasErase()
             && _body is { } body
             && _entMan.TryGetComponent(body, out SpriteComponent? sprite)
             && _system.GetBodyMask((body, sprite)) is { } bodyMask)
@@ -1124,11 +1140,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         // The server may have disabled erasing before our request arrived. Retain any newly drawn mask bits.
         if (ev.EraseDiscarded)
         {
-            for (var i = 0; i < Art.Erase.Length; i++)
-            {
-                Art.Erase[i] = (byte) (Art.Erase[i] & ~_savedArt.Erase[i]);
-            }
-
+            _sketch.DiscardErase(_savedArt.Erase);
             _savedArt.Erase.AsSpan().Clear();
             UpdateErase();
         }

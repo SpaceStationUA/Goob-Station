@@ -12,6 +12,7 @@ namespace Content.Client.Lobby.UI;
 public sealed partial class HumanoidProfileEditor
 {
     private CustomMarkingLibraryWindow? _customMarkingWindow;
+    private int? _customMarkingSlot;
     private CustomMarkingQuickList? _customMarkingList;
 
     private void InitializeCustomMarkings()
@@ -26,7 +27,10 @@ public sealed partial class HumanoidProfileEditor
     /// <summary>Syncs the button with the loaded profile and closes a library opened for the previous one.</summary>
     private void UpdateCustomMarkings()
     {
-        CloseCustomMarkings();
+        // Saving reloads the same slot. ReloadPreview will refresh its library without losing a drawing.
+        if (Profile == null || CharacterSlot != _customMarkingSlot)
+            CloseCustomMarkings();
+
         CustomMarkingsCard.Visible = _cfgManager.GetCVar(CustomMarkingCVars.Enabled);
         UpdateCustomMarkingsButton();
         _customMarkingList?.SetWorn(Profile?.CustomMarkings ?? new List<CustomMarking>());
@@ -54,6 +58,7 @@ public sealed partial class HumanoidProfileEditor
             return;
         }
 
+        _customMarkingSlot = CharacterSlot;
         _customMarkingWindow = new CustomMarkingLibraryWindow(() => Profile);
         _customMarkingWindow.SetWorn(Profile.CustomMarkings);
         _customMarkingWindow.OnWornChanged += SetCustomMarkings;
@@ -75,7 +80,7 @@ public sealed partial class HumanoidProfileEditor
 
     private void RefreshCustomMarkingsPreview()
     {
-        if (Profile != null)
+        if (Profile != null && CharacterSlot == _customMarkingSlot)
             _customMarkingWindow?.SetWorn(Profile.CustomMarkings);
     }
 

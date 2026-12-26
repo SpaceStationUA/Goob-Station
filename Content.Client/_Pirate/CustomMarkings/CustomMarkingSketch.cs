@@ -85,6 +85,22 @@ public sealed class CustomMarkingSketch
         End();
     }
 
+    /// <summary>Remove rejected erase bits from the drawing and every step, including an open stroke.</summary>
+    internal void DiscardErase(byte[] submitted)
+    {
+        ClearSubmitted(Art);
+        foreach (var snapshot in _undo)
+            ClearSubmitted(snapshot);
+        foreach (var snapshot in _redo)
+            ClearSubmitted(snapshot);
+
+        void ClearSubmitted(CustomMarkingArt art)
+        {
+            for (var i = 0; i < art.Erase.Length; i++)
+                art.Erase[i] = (byte) (art.Erase[i] & ~submitted[i]);
+        }
+    }
+
     /// <summary>The column a column mirrors to. It may lie off the facing, where nothing is drawn.</summary>
     public int MirrorX(int x)
     {
