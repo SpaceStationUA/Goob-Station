@@ -592,6 +592,68 @@ public sealed class PvsNativeTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase(2)]
+    [TestCase(4)]
+    public async Task TestDirectPackKeepsPerSessionOverrideScopes(int count)
+    {
+        var libPath = GetNativeLibPath();
+        if (libPath == null)
+            Assert.Ignore("Set PVS_CORE_LIB to run the direct override packing test.");
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, count);
+        var (pvs, pvsType) = GetPvs(server);
+        var hook = pvsType.GetField("GameStateTestHook", Flags)!;
+        var ticks = pvsType.GetField("_nativeCutoverTicks", Flags)!;
+        var before = (int)ticks.GetValue(pvs)!;
+        var sent = new ConcurrentDictionary<ICommonSession, HashSet<NetEntity>>();
+        NetEntity parentNet = default;
+        NetEntity childNet = default;
+
+        void Capture(ICommonSession player, GameState state)
+        {
+            var ids = new HashSet<NetEntity>();
+            foreach (var entity in state.EntityStates.Value!)
+                ids.Add(entity.NetEntity);
+            sent[player] = ids;
+        }
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath!);
+            var far = map.GridCoords.Offset(new Vector2(250f, 0f));
+            var parent = server.EntMan.SpawnAtPosition("Crowbar", far);
+            var child = server.EntMan.SpawnAtPosition("Crowbar", far);
+            server.System<SharedTransformSystem>().SetParent(child, parent);
+            parentNet = server.EntMan.GetNetEntity(parent);
+            childNet = server.EntMan.GetNetEntity(child);
+            var overrides = server.System<PvsOverrideSystem>();
+            overrides.AddForceSend(parent, players[0]);
+            overrides.AddSessionOverride(parent, players[1]);
+        });
+
+        hook.SetValue(pvs, (Action<ICommonSession, GameState>)Capture);
+        try
+        {
+            server.PvsTick(players);
+            Assert.That((int)ticks.GetValue(pvs)!, Is.EqualTo(before + 1));
+            for (var i = 0; i < count; i++)
+            {
+                Assert.That(sent[players[i]].Contains(parentNet), Is.EqualTo(i < 2));
+                Assert.That(sent[players[i]].Contains(childNet), Is.EqualTo(i == 1));
+            }
+        }
+        finally
+        {
+            hook.SetValue(pvs, null);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task TestNativeWireAssemblyMatchesSerializeDirectByteForByte()
     {
