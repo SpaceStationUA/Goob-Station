@@ -62,10 +62,22 @@ public sealed class ObraDinnAppearance(HumanoidAppearanceComponent source)
     private readonly MarkingSet _markings = new(source.MarkingSet);
     private readonly Dictionary<HumanoidVisualLayers, CustomBaseLayerInfo>? _layers =
         source.CustomBaseLayers.Count == 0 ? null : new(source.CustomBaseLayers);
-    private readonly List<CustomMarking>? _custom =
-        source.CustomMarkings.Count == 0 ? null : new(source.CustomMarkings);
+    private readonly List<CustomMarking>? _custom = VisibleMarkings(source);
     private readonly HashSet<HumanoidVisualLayers>? _hidden =
         source.PermanentlyHidden.Count == 0 ? null : new(source.PermanentlyHidden);
+
+    // The wearer can hide artwork without removing it from CustomMarkings.
+    private static List<CustomMarking>? VisibleMarkings(HumanoidAppearanceComponent source)
+    {
+        List<CustomMarking>? visible = null;
+        foreach (var marking in source.CustomMarkings)
+        {
+            if (!source.HiddenCustomMarkings.Contains(marking))
+                (visible ??= new()).Add(marking);
+        }
+
+        return visible;
+    }
 
     public void ApplyTo(HumanoidAppearanceComponent echo)
     {

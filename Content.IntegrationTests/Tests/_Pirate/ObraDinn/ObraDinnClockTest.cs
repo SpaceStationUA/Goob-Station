@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Goobstation.Shared.ObraDinn;
+using Content.Shared._Pirate.CustomMarkings;
 using Content.Shared.Body.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
@@ -42,10 +43,15 @@ public sealed class ObraDinnClockTest
             transforms.SetLocalRotation(doll, facing);
             var original = em.GetComponent<HumanoidAppearanceComponent>(doll);
             original.EyeColor = Color.Blue;
+            var hidden = new CustomMarking(new string('a', 64), CustomMarkingPlacement.Skin);
+            original.CustomMarkings.Add(hidden);
+            original.HiddenCustomMarkings.Add(hidden);
             server.System<MobStateSystem>().ChangeMobState(victim, MobState.Dead);
             var body = em.GetComponent<ObraDinnBodyComponent>(victim);
             Assert.That(body.Witnesses.Select(w => w.Prototype.Id), Is.EquivalentTo(new[] { "MobHuman", "MobDoll", "MobCat" }));
             original.EyeColor = Color.Red;
+            original.HiddenCustomMarkings.Clear();
+            original.CustomMarkings.Clear();
             em.DeleteEntity(cat);
             transforms.SetLocalRotation(doll, Angle.Zero);
 
@@ -88,7 +94,9 @@ public sealed class ObraDinnClockTest
             dollEcho = echoes.Single(e => e.Comp.SpritePrototype?.Id == "MobDoll").Owner;
             catEcho = echoes.Single(e => e.Comp.SpritePrototype?.Id == "MobCat").Owner;
             Assert.That(em.GetComponent<TransformComponent>(dollEcho).LocalRotation, Is.EqualTo(facing));
-            Assert.That(em.GetComponent<HumanoidAppearanceComponent>(dollEcho).EyeColor, Is.EqualTo(Color.Blue));
+            var appearance = em.GetComponent<HumanoidAppearanceComponent>(dollEcho);
+            Assert.That(appearance.EyeColor, Is.EqualTo(Color.Blue));
+            Assert.That(appearance.CustomMarkings, Does.Not.Contain(hidden));
             var name = body.Witnesses.Single(w => w.Prototype.Id == "MobDoll").Name;
             em.EventBus.RaiseLocalEvent(dollEcho, new ListenEvent(name.ToUpperInvariant(), user));
             Assert.That(em.GetComponent<MetaDataComponent>(dollEcho).EntityName, Is.EqualTo(name));
