@@ -15,10 +15,13 @@ public sealed partial class LockpickableComponent : Component
     public LockpickTier Tier;
 
     /// <summary>
-    /// Replaces the delay of the lockpick.
+    /// Overrides for particularly difficult locks.
     /// </summary>
     [DataField]
-    public TimeSpan? Delay;
+    public TimeSpan? TimeLimit;
+
+    [DataField]
+    public int? Rounds;
 
     [ViewVariables]
     public bool HasTraces;

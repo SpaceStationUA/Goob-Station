@@ -15,8 +15,7 @@
     - Lockpick
   - type: Lockpick
     tier: Basic
-    delay: 10
-    successChance: 0.67
+    timeLimit: 10
     effectInterval: 1.5
     sound:
       path: /Audio/Items/pen_click.ogg
@@ -45,8 +44,7 @@
     node: lockpick
   - type: Lockpick
     tier: Electronic
-    delay: 40
-    successChance: 0.75
+    timeLimit: 40
     singleUse: true
     leavesTraces: true
     effectInterval: 15

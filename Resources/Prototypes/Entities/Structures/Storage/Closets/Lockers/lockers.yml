@@ -94,7 +94,8 @@
   components:
   - type: Lockpickable # Pirate: lockpicks
     tier: Electronic
-    delay: 90
+    timeLimit: 90
+    rounds: 5
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: cap

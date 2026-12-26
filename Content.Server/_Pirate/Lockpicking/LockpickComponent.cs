@@ -28,10 +28,7 @@ public sealed partial class LockpickComponent : Component
     public LockpickTier Tier;
 
     [DataField(required: true)]
-    public TimeSpan Delay;
-
-    [DataField(required: true)]
-    public float SuccessChance;
+    public TimeSpan TimeLimit;
 
     /// <summary>
     /// Used up by every finished attempt, rather than only by a failed one.

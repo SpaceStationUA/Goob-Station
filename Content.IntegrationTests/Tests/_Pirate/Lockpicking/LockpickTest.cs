@@ -8,6 +8,7 @@ using Content.Server._Pirate.Lockpicking;
 using Content.Server.Radio;
 using Content.Shared._Pirate.Lockpicking;
 using Content.Shared.Access.Components;
+using Content.Shared.ActionBlocker;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
@@ -15,7 +16,9 @@ using Content.Shared.Lock;
 using Content.Shared.Stacks;
 using Content.Shared.Storage.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Localization;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Pirate.Lockpicking;
@@ -30,10 +33,32 @@ public sealed class LockpickTest : InteractionTest
     public async Task BasicLockpickSurvivesSuccess()
     {
         await SpawnTarget("LockerEngineer");
-        var pick = await HoldLockpick(Basic, 1f);
+        var pick = ToServer(await PlaceInHands(Basic));
 
-        await Interact();
+        await Interact(awaitDoAfters: false);
+        await RunTicks(5);
+        Assert.That(ActiveDoAfters.Single().Args.Delay, Is.EqualTo(TimeSpan.FromSeconds(10)));
+        Assert.That(CEntMan.GetComponent<LockpickingComponent>(CPlayer).Sequence, Is.EqualTo(Game.Sequence));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Game.Rounds, Is.EqualTo(1));
+            Assert.That(Game.Sequence, Has.Length.EqualTo(4));
+            Press(Game.Sequence[0], BoundKeyState.Up);
+            Assert.That(Game.Progress, Is.Zero);
+            Press(Game.Sequence[0]);
+            Assert.That(Game.Progress, Is.EqualTo(1));
+            Fumble();
+            Assert.That(Game.Progress, Is.Zero);
+            Fumble();
+            Assert.That(Game.Fumbles, Is.EqualTo(2));
+            Assert.That(IsTargetLocked());
+            EnterRow();
+        });
+        await RunTicks(5);
 
+        Assert.That(ActiveDoAfters, Is.Empty);
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
+        Assert.That(CEntMan.HasComponent<LockpickingComponent>(CPlayer), Is.False);
         Assert.That(IsTargetLocked(), Is.False);
         Assert.That(SEntMan.EntityExists(pick));
         Assert.That(SEntMan.HasComponent<ActiveLockpickComponent>(pick), Is.False);
@@ -41,27 +66,69 @@ public sealed class LockpickTest : InteractionTest
     }
 
     [Test]
-    public async Task BasicLockpickBreaksOnFailure()
+    public async Task ThirdMistakeBreaksBasicLockpick()
     {
         await SpawnTarget("LockerEngineer");
-        var pick = await HoldLockpick(Basic, 0f);
+        var pick = ToServer(await PlaceInHands(Basic));
+
+        await Interact(awaitDoAfters: false);
+        await Server.WaitAssertion(() =>
+        {
+            Fumble();
+            Fumble();
+            Fumble();
+            EnterRow(); // More input in the same tick cannot turn a failure into a success.
+        });
+        await RunTicks(5);
+
+        Assert.That(IsTargetLocked());
+        Assert.That(SEntMan.Deleted(pick));
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
+    }
+
+    [Test]
+    public async Task WaitingAloneNeverUnlocks()
+    {
+        await SpawnTarget("LockerEngineer");
+        var pick = ToServer(await PlaceInHands(Basic));
 
         await Interact();
 
         Assert.That(IsTargetLocked());
         Assert.That(SEntMan.Deleted(pick));
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
     }
 
-    [TestCase(1f)]
-    [TestCase(0f)]
-    public async Task ElectronicLockpickIsUsedUpAndLeavesTraces(float chance)
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ElectronicLockpickIsUsedUpAndLeavesTraces(bool success)
     {
         await SpawnTarget("LockerHeadOfPersonnel");
-        var pick = await HoldLockpick(Electronic, chance);
+        var pick = ToServer(await PlaceInHands(Electronic));
 
-        await Interact();
+        await Interact(awaitDoAfters: false);
+        await Server.WaitAssertion(() =>
+        {
+            Fumble();
+            EnterRow();
+            Assert.That(Game.Round, Is.EqualTo(2));
+            Press(Game.Sequence[0]);
+            Fumble();
+            Assert.That(Game.Round, Is.EqualTo(2));
+            Assert.That(Game.Progress, Is.Zero);
+            Assert.That(Game.Fumbles, Is.EqualTo(2));
+            Assert.That(IsTargetLocked());
+            if (success)
+            {
+                EnterRow();
+                EnterRow();
+            }
+            else
+                Fumble();
+        });
+        await RunTicks(5);
 
-        Assert.That(IsTargetLocked(), Is.EqualTo(chance == 0f));
+        Assert.That(IsTargetLocked(), Is.EqualTo(!success));
         Assert.That(SEntMan.Deleted(pick));
         await Server.WaitAssertion(() =>
         {
@@ -82,7 +149,7 @@ public sealed class LockpickTest : InteractionTest
     {
         await SpawnTarget(locker);
         await Server.WaitPost(() => SEntMan.System<LockSystem>().Lock(STarget!.Value, null));
-        var pick = await HoldLockpick(lockpick, 1f);
+        var pick = ToServer(await PlaceInHands(lockpick));
 
         await Interact(awaitDoAfters: false);
 
@@ -95,13 +162,16 @@ public sealed class LockpickTest : InteractionTest
     public async Task InterruptedAttemptCostsNothing()
     {
         await SpawnTarget("LockerHeadOfPersonnel");
-        var pick = await HoldLockpick(Electronic, 1f);
+        var pick = ToServer(await PlaceInHands(Electronic));
 
         await Interact(awaitDoAfters: false);
         Assert.That(ActiveDoAfters, Is.Not.Empty);
         Assert.That(SEntMan.HasComponent<ActiveLockpickComponent>(pick));
         await CancelDoAfters();
         await RunTicks(5);
+
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
+        Assert.That(SEntMan.GetComponent<LockpickableComponent>(STarget!.Value).HasTraces, Is.False);
 
         Assert.That(IsTargetLocked());
         Assert.That(SEntMan.EntityExists(pick));
@@ -113,7 +183,7 @@ public sealed class LockpickTest : InteractionTest
     {
         await SpawnTarget("LockerHeadOfPersonnel");
         var first = STarget!.Value;
-        var pick = await HoldLockpick(Electronic, 1f);
+        var pick = ToServer(await PlaceInHands(Electronic));
         await Interact(awaitDoAfters: false);
         Assert.That(ActiveDoAfters.Count(), Is.EqualTo(1));
 
@@ -121,21 +191,32 @@ public sealed class LockpickTest : InteractionTest
         await SpawnTarget("LockerHeadOfPersonnel", SEntMan.GetNetCoordinates(coords));
         Assert.That(STarget, Is.Not.EqualTo(first));
 
-        for (var i = 0; i < 2; i++)
+        await Server.WaitAssertion(() =>
         {
-            await Interact(awaitDoAfters: false);
-            await RunTicks(5);
-            Assert.That(ActiveDoAfters.Count(), Is.LessThanOrEqualTo(1));
-            Assert.That(SEntMan.HasComponent<ActiveLockpickComponent>(pick), Is.EqualTo(ActiveDoAfters.Any()),
-                "a lock must not be picked silently");
-        }
+            StartPicking(SPlayer, pick, STarget!.Value);
+            Assert.That(ActiveDoAfters, Is.Empty, "a second click stops picking");
+            Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
+            Assert.That(SEntMan.HasComponent<ActiveLockpickComponent>(pick), Is.False);
+
+            StartPicking(SPlayer, pick, STarget!.Value);
+            Assert.That(ActiveDoAfters.Single().Args.Target, Is.EqualTo(STarget));
+            Assert.That(SEntMan.GetComponent<ActiveLockpickComponent>(pick).Target, Is.EqualTo(STarget));
+            EnterRow();
+            EnterRow();
+            EnterRow();
+        });
+        await RunTicks(5);
+
+        Assert.That(SEntMan.GetComponent<LockComponent>(first).Locked);
+        Assert.That(IsTargetLocked(), Is.False);
+        Assert.That(SEntMan.Deleted(pick));
     }
 
     [Test]
     public async Task HandingLockpickOverKeepsOnlyTheNewAttempt()
     {
         await SpawnTarget("LockerHeadOfPersonnel");
-        var pick = await HoldLockpick(Electronic, 1f);
+        var pick = ToServer(await PlaceInHands(Electronic));
         var coords = SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(1, 1));
         var other = await SpawnEntity("MobHuman", coords);
         var system = SEntMan.System<SharedDoAfterSystem>();
@@ -159,45 +240,70 @@ public sealed class LockpickTest : InteractionTest
             Assert.That(SEntMan.TryGetComponent<ActiveLockpickComponent>(pick, out var active), "the new attempt must stay noticeable");
             Assert.That(active!.DoAfter.Uid, Is.EqualTo(other));
             Assert.That(system.IsRunning(active.DoAfter));
+            Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
+            var blocker = SEntMan.System<ActionBlockerSystem>();
+            Assert.That(blocker.CanMove(other), Is.False);
+            system.Cancel(active.DoAfter);
+            Assert.That(blocker.CanMove(other), Is.True);
         });
     }
 
     [Test]
-    public async Task ElectronicLockpickOpensOneLockEvenIfTwoAttemptsFinishTogether()
+    public async Task DroppingPickOnLastKeyCancelsBeforeUnlock()
     {
-        await SpawnTarget("LockerHeadOfPersonnel");
-        var first = STarget!.Value;
-        var pick = await HoldLockpick(Electronic, 1f);
-        var second = await SpawnEntity("LockerHeadOfPersonnel", SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(0, 1)));
-
+        await SpawnTarget("LockerEngineer");
+        var pick = ToServer(await PlaceInHands(Basic));
+        await Interact(awaitDoAfters: false);
         await Server.WaitAssertion(() =>
         {
-            foreach (var target in new[] { first, second })
-            {
-                var ev = new LockpickDoAfterEvent();
-                var args = new DoAfterArgs(SEntMan, SPlayer, 40f, ev, pick, target, pick);
-                ev.DoAfter = new Content.Shared.DoAfter.DoAfter(0, args, TimeSpan.Zero);
-                SEntMan.EventBus.RaiseLocalEvent(pick, ev);
-            }
-
-            Assert.That(SEntMan.GetComponent<LockComponent>(first).Locked, Is.False);
-            Assert.That(SEntMan.GetComponent<LockComponent>(second).Locked);
+            EnterRow();
+            Assert.That(HandSys.TryDrop(SPlayer, pick, checkActionBlocker: false));
         });
+        await RunTicks(5);
+
+        Assert.That(IsTargetLocked());
+        Assert.That(SEntMan.EntityExists(pick));
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
     }
 
-    [TestCase("LockerHeadOfSecurity", 40)]
-    [TestCase("LockerCaptain", 90)]
-    public async Task HeadLockersArePickedWithoutRadioAlert(string locker, int seconds)
+    [Test]
+    public async Task DeletingPickReleasesUser()
+    {
+        await SpawnTarget("LockerEngineer");
+        var pick = ToServer(await PlaceInHands(Basic));
+        await Interact(awaitDoAfters: false);
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer));
+        await Server.WaitPost(() => SEntMan.DeleteEntity(pick));
+        await RunTicks(5);
+
+        Assert.That(IsTargetLocked());
+        Assert.That(SEntMan.HasComponent<LockpickingComponent>(SPlayer), Is.False);
+    }
+
+    [TestCase("LockerHeadOfSecurity", 40, 3)]
+    [TestCase("LockerCaptain", 90, 5)]
+    public async Task HeadLockersArePickedWithoutRadioAlert(string locker, int seconds, int rounds)
     {
         await SpawnTarget(locker);
-        await HoldLockpick(Electronic, 1f);
+        await PlaceInHands(Electronic);
         var radio = SEntMan.System<LockpickRadioListenerSystem>();
         radio.Heard.Clear();
 
         await Interact(awaitDoAfters: false);
         Assert.That(ActiveDoAfters.Single().Args.Delay, Is.EqualTo(TimeSpan.FromSeconds(seconds)));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Game.Rounds, Is.EqualTo(rounds));
+            for (var i = 0; i < rounds; i++)
+            {
+                Assert.That(IsTargetLocked());
+                Assert.That(Game.Round, Is.EqualTo(i + 1));
+                Assert.That(Game.Sequence, Has.Length.EqualTo(4 + i));
+                EnterRow();
+            }
+        });
+        await RunTicks(5);
 
-        await AwaitDoAfters();
         Assert.That(IsTargetLocked(), Is.False);
         Assert.That(radio.Heard, Is.Empty);
     }
@@ -274,11 +380,31 @@ public sealed class LockpickTest : InteractionTest
         return SEntMan.GetComponent<LockComponent>(STarget!.Value).Locked;
     }
 
-    private async Task<EntityUid> HoldLockpick(string prototype, float successChance)
+    private LockpickingComponent Game => SEntMan.GetComponent<LockpickingComponent>(SPlayer);
+
+    private void EnterRow()
     {
-        var pick = ToServer(await PlaceInHands(prototype));
-        await Server.WaitPost(() => SEntMan.GetComponent<LockpickComponent>(pick).SuccessChance = successChance);
-        return pick;
+        foreach (var direction in Game.Sequence)
+            Press(direction);
+    }
+
+    private void Fumble()
+    {
+        Press(Game.Sequence[Game.Progress] == Direction.North ? Direction.South : Direction.North);
+    }
+
+    private void Press(Direction direction, BoundKeyState state = BoundKeyState.Down)
+    {
+        var key = direction switch
+        {
+            Direction.West => EngineKeyFunctions.MoveLeft,
+            Direction.East => EngineKeyFunctions.MoveRight,
+            Direction.South => EngineKeyFunctions.MoveDown,
+            _ => EngineKeyFunctions.MoveUp,
+        };
+        var message = new ClientFullInputCmdMessage(STiming.CurTick, 0, default) { State = state };
+        foreach (var handler in SEntMan.System<SharedInputSystem>().BindRegistry.GetHandlers(key))
+            handler.HandleCmdMessage(SEntMan, ServerSession, message);
     }
 
     private sealed class LockpickRadioListenerSystem : EntitySystem
