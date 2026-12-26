@@ -29,6 +29,9 @@ public sealed class VoiceRadioButton : Button
     private ProtoId<RadioChannelPrototype>? _shownActive;
     private bool _initialized;
     private uint _frameLastPopupChanged;
+    private GameTick _lastTick;
+    private EntityUid? _lastLocal;
+    private bool _cvarsDirty = true;
 
     public VoiceRadioButton()
     {
@@ -43,10 +46,44 @@ public sealed class VoiceRadioButton : Button
         Popup = UserInterfaceManager.CreatePopup<VoiceRadioPopup>();
         Popup.OnVisibilityChanged += OnPopupVisibilityChanged;
         Popup.TalkSelected += OnTalkSelected;
+
+        _cfg.OnValueChanged(GoobCVars.VoiceChatEnabled, OnVoiceChatEnabledChanged, invokeImmediately: true);
+        _cfg.OnValueChanged(GoobCVars.VoiceChatRadioEnabled, OnVoiceChatRadioEnabledChanged, invokeImmediately: true);
+        _cfg.OnValueChanged(GoobCVars.VoiceChatRadioMuted, OnVoiceChatRadioMutedChanged, invokeImmediately: true);
     }
+
+    [Obsolete("Controls should only be removed from UI tree instead of being disposed")]
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _cfg.UnsubValueChanged(GoobCVars.VoiceChatEnabled, OnVoiceChatEnabledChanged);
+            _cfg.UnsubValueChanged(GoobCVars.VoiceChatRadioEnabled, OnVoiceChatRadioEnabledChanged);
+            _cfg.UnsubValueChanged(GoobCVars.VoiceChatRadioMuted, OnVoiceChatRadioMutedChanged);
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void OnVoiceChatEnabledChanged(bool _) => _cvarsDirty = true;
+
+    private void OnVoiceChatRadioEnabledChanged(bool _) => _cvarsDirty = true;
+
+    private void OnVoiceChatRadioMutedChanged(string _) => _cvarsDirty = true;
 
     public void UpdateState()
     {
+        if (!_cvarsDirty &&
+            _timing.CurTick == _lastTick &&
+            _lastLocal == _player.LocalEntity)
+        {
+            return;
+        }
+
+        _lastTick = _timing.CurTick;
+        _lastLocal = _player.LocalEntity;
+        _cvarsDirty = false;
+
         if (!_cfg.GetCVar(GoobCVars.VoiceChatEnabled) ||
             !_cfg.GetCVar(GoobCVars.VoiceChatRadioEnabled) ||
             _player.LocalEntity is not { } local ||
@@ -247,7 +284,7 @@ public sealed class VoiceRadioPopup : Popup
             _muted = ParseMuted(mutedValue);
         }
 
-        if (!_built || !_talkChannels.SequenceEqual(radio.Channels))
+        if (!_built || !ListEqual(_talkChannels, radio.Channels))
         {
             RebuildTalk(radio.Channels);
             _active = null;
@@ -259,7 +296,7 @@ public sealed class VoiceRadioPopup : Popup
             UpdateTalkHighlight(radio.Active);
         }
 
-        if (!_hearChannels.SequenceEqual(radio.Receive))
+        if (!ListEqual(_hearChannels, radio.Receive))
         {
             RebuildHear(radio.Receive);
             mutedChanged = true;
@@ -272,6 +309,20 @@ public sealed class VoiceRadioPopup : Popup
                 box.Pressed = !_muted.Contains(id.Id);
             }
         }
+    }
+
+    private static bool ListEqual(List<ProtoId<RadioChannelPrototype>> a, List<ProtoId<RadioChannelPrototype>> b)
+    {
+        if (a.Count != b.Count)
+            return false;
+
+        for (var i = 0; i < a.Count; i++)
+        {
+            if (a[i] != b[i])
+                return false;
+        }
+
+        return true;
     }
 
     private BoxContainer CreateRow(string label, Control items)

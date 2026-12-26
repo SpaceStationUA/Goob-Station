@@ -41,6 +41,37 @@ public sealed class SuitWrapSystem : EntitySystem
     private readonly Dictionary<EntityUid, WrapState> _active = new();
     private readonly HashSet<EntityUid> _seen = new();
     private readonly List<EntityUid> _stale = new();
+    private readonly HashSet<EntityUid> _trackedSuits = new();
+    private readonly Dictionary<(string ProtoId, string State), string> _layerKeyCache = new();
+
+    private EntityQuery<SuitWrapComponent> _suitWrapQuery;
+    private EntityQuery<ClothingComponent> _clothingQuery;
+    private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<HumanoidAppearanceComponent> _humanoidQuery;
+    private EntityQuery<SpriteComponent> _spriteQuery;
+    private EntityQuery<ModPartComponent> _modPartQuery;
+    private EntityQuery<ModularSuitPartComponent> _modularSuitPartQuery;
+    private EntityQuery<ToggleableClothingComponent> _toggleableClothingQuery;
+    private EntityQuery<ItemToggleComponent> _itemToggleQuery;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        _suitWrapQuery = GetEntityQuery<SuitWrapComponent>();
+        _clothingQuery = GetEntityQuery<ClothingComponent>();
+        _xformQuery = GetEntityQuery<TransformComponent>();
+        _humanoidQuery = GetEntityQuery<HumanoidAppearanceComponent>();
+        _spriteQuery = GetEntityQuery<SpriteComponent>();
+        _modPartQuery = GetEntityQuery<ModPartComponent>();
+        _modularSuitPartQuery = GetEntityQuery<ModularSuitPartComponent>();
+        _toggleableClothingQuery = GetEntityQuery<ToggleableClothingComponent>();
+        _itemToggleQuery = GetEntityQuery<ItemToggleComponent>();
+
+        SubscribeLocalEvent<SuitWrapComponent, ComponentStartup>(OnSuitWrapStartup);
+        SubscribeLocalEvent<SuitWrapComponent, ComponentRemove>(OnSuitWrapRemove);
+        SubscribeLocalEvent<SuitWrapComponent, EntParentChangedMessage>(OnSuitWrapParentChanged);
+    }
 
     public override void Shutdown()
     {
@@ -57,22 +88,62 @@ public sealed class SuitWrapSystem : EntitySystem
         }
 
         _stale.Clear();
+        _seen.Clear();
+        _trackedSuits.Clear();
+        _layerKeyCache.Clear();
+    }
+
+    private void OnSuitWrapStartup(Entity<SuitWrapComponent> ent, ref ComponentStartup args)
+    {
+        RefreshSuitTracking(ent.Owner);
+    }
+
+    private void OnSuitWrapRemove(Entity<SuitWrapComponent> ent, ref ComponentRemove args)
+    {
+        _trackedSuits.Remove(ent.Owner);
+    }
+
+    private void OnSuitWrapParentChanged(Entity<SuitWrapComponent> ent, ref EntParentChangedMessage args)
+    {
+        RefreshSuitTracking(ent.Owner);
+    }
+
+    private void RefreshSuitTracking(EntityUid uid)
+    {
+        if (_xformQuery.TryComp(uid, out var xform) &&
+            _humanoidQuery.HasComp(xform.ParentUid))
+        {
+            _trackedSuits.Add(uid);
+        }
+        else
+        {
+            _trackedSuits.Remove(uid);
+        }
     }
 
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
 
+        if (_trackedSuits.Count == 0 && _active.Count == 0)
+            return;
+
         _seen.Clear();
-        var query = EntityQueryEnumerator<SuitWrapComponent, ClothingComponent, TransformComponent>();
-        while (query.MoveNext(out var suit, out var wrap, out var clothing, out var xform))
+        foreach (var suit in _trackedSuits)
         {
+            if (!_suitWrapQuery.TryComp(suit, out var wrap) ||
+                !_clothingQuery.TryComp(suit, out var clothing) ||
+                !_xformQuery.TryComp(suit, out var xform))
+            {
+                continue;
+            }
+
             if (clothing.InSlot != OuterSlot || !IsSealed(suit))
                 continue;
 
             var wearer = xform.ParentUid;
-            if (!TryComp<HumanoidAppearanceComponent>(wearer, out var humanoid)
-                || !TryComp<SpriteComponent>(wearer, out var sprite))
+            if (!_humanoidQuery.TryComp(wearer, out var humanoid)
+                || !_spriteQuery.TryComp(wearer, out var sprite))
             {
                 continue;
             }
@@ -114,10 +185,10 @@ public sealed class SuitWrapSystem : EntitySystem
     // EVA suits and helmets are separate items with no link.
     private bool IsSuitHelmet(EntityUid suit, EntityUid head)
     {
-        if (HasComp<ModPartComponent>(head) || HasComp<ModularSuitPartComponent>(head))
+        if (_modPartQuery.HasComp(head) || _modularSuitPartQuery.HasComp(head))
             return IsSealed(head);
 
-        if (TryComp<ToggleableClothingComponent>(suit, out var toggleable))
+        if (_toggleableClothingQuery.TryComp(suit, out var toggleable))
         {
             IReadOnlyDictionary<EntityUid, string> deployed = toggleable.ClothingUids;
             if (deployed.ContainsKey(head))
@@ -130,11 +201,11 @@ public sealed class SuitWrapSystem : EntitySystem
     // Hardsuits and EVA suits have no seal; wearing them closes them.
     private bool IsSealed(EntityUid uid)
     {
-        if (TryComp<ModPartComponent>(uid, out var part))
+        if (_modPartQuery.TryComp(uid, out var part))
             return part.Sealed;
 
-        if (HasComp<ModularSuitPartComponent>(uid))
-            return TryComp<ItemToggleComponent>(uid, out var toggle) && toggle.Activated;
+        if (_modularSuitPartQuery.HasComp(uid))
+            return _itemToggleQuery.TryComp(uid, out var toggle) && toggle.Activated;
 
         return true;
     }
@@ -180,7 +251,7 @@ public sealed class SuitWrapSystem : EntitySystem
                     if (spriteSpec is not SpriteSpecifier.Rsi rsi)
                         continue;
 
-                    var layerKey = $"{proto.ID}-{rsi.RsiState}";
+                    var layerKey = GetLayerKey(proto.ID, rsi.RsiState);
                     if (!_sprite.LayerMapTryGet((wearer.Owner, sprite), layerKey, out var index, false))
                         continue;
 
@@ -197,6 +268,17 @@ public sealed class SuitWrapSystem : EntitySystem
                 }
             }
         }
+    }
+
+    private string GetLayerKey(string protoId, string state)
+    {
+        var key = (protoId, state);
+        if (_layerKeyCache.TryGetValue(key, out var layerKey))
+            return layerKey;
+
+        layerKey = $"{protoId}-{state}";
+        _layerKeyCache[key] = layerKey;
+        return layerKey;
     }
 
     private ShaderInstance? GetShader(WrapState state, string layerKey, SpriteComponent.Layer layer, Vector2 anchor)
@@ -247,8 +329,8 @@ public sealed class SuitWrapSystem : EntitySystem
         }
 
         if (!TerminatingOrDeleted(wearer)
-            && TryComp<HumanoidAppearanceComponent>(wearer, out var humanoid)
-            && TryComp<SpriteComponent>(wearer, out var sprite))
+            && _humanoidQuery.TryComp(wearer, out var humanoid)
+            && _spriteQuery.TryComp(wearer, out var sprite))
         {
             _humanoid.UpdateSprite((wearer, humanoid, sprite));
         }

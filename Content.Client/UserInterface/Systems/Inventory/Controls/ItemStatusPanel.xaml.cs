@@ -17,9 +17,13 @@ namespace Content.Client.UserInterface.Systems.Inventory.Controls;
 public sealed partial class ItemStatusPanel : Control
 {
     [Dependency] private readonly IEntityManager _entityManager = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
 
     [ViewVariables] private EntityUid? _entity;
     [ViewVariables] private Hand? _hand;
+    [ViewVariables] private EntityUid? _lastNameEntity;
+    [ViewVariables] private GameTick _lastCheckedTick;
+    [ViewVariables] private string? _lastItemName;
 
     // Tracked so we can re-run SetSide() if the theme changes.
     private HandUILocation _side;
@@ -104,7 +108,8 @@ public sealed partial class ItemStatusPanel : Control
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        UpdateItemName(_hand);
+        if (_entity != _lastNameEntity || _timing.CurTick != _lastCheckedTick)
+            UpdateItemName(_hand);
     }
 
     public void Update(EntityUid? entity, Hand? hand)
@@ -112,9 +117,11 @@ public sealed partial class ItemStatusPanel : Control
         if (entity == _entity && hand == _hand)
             return;
 
+        var entityChanged = entity != _entity;
         _hand = hand;
         if (entity == null)
         {
+            ClearNameCache();
             ClearOldStatus();
             _entity = null;
 
@@ -136,6 +143,9 @@ public sealed partial class ItemStatusPanel : Control
             return;
         }
 
+        if (entityChanged)
+            ClearNameCache();
+
         ItemNameLabel.Visible = true;
         NoItemLabel.Visible = false;
 
@@ -153,7 +163,11 @@ public sealed partial class ItemStatusPanel : Control
     private void UpdateItemName(Hand? hand)
     {
         if (_entity == null)
+        {
+            _lastNameEntity = null;
+            _lastCheckedTick = _timing.CurTick;
             return;
+        }
 
         if (!_entityManager.TryGetComponent<MetaDataComponent>(_entity, out var meta) || meta.Deleted)
         {
@@ -161,16 +175,32 @@ public sealed partial class ItemStatusPanel : Control
             return;
         }
 
+        string name;
         if (_entityManager.TryGetComponent(_entity, out VirtualItemComponent? virtualItem)
             && _entityManager.EntityExists(virtualItem.BlockingEntity))
         {
             // Uses identity because we can be blocked by pulling someone
-            ItemNameLabel.Text = Identity.Name(virtualItem.BlockingEntity, _entityManager);
+            name = Identity.Name(virtualItem.BlockingEntity, _entityManager);
         }
         else
         {
-            ItemNameLabel.Text = Identity.Name(_entity.Value, _entityManager);
+            name = Identity.Name(_entity.Value, _entityManager);
         }
+
+        _lastNameEntity = _entity;
+        _lastCheckedTick = _timing.CurTick;
+        if (string.Equals(_lastItemName, name, StringComparison.Ordinal))
+            return;
+
+        _lastItemName = name;
+        ItemNameLabel.Text = name;
+    }
+
+    private void ClearNameCache()
+    {
+        _lastNameEntity = null;
+        _lastCheckedTick = default;
+        _lastItemName = null;
     }
 
     private void ClearOldStatus()

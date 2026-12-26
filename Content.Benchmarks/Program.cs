@@ -12,6 +12,18 @@ namespace Content.Benchmarks
 
         public static void Main(string[] args)
         {
+            for (var i = 0; i < args.Length; i++)
+            {
+                if (args[i] != "--quick-client")
+                    continue;
+
+                var map = i + 1 < args.Length && !args[i + 1].StartsWith("-")
+                    ? args[i + 1]
+                    : "delta";
+                ClientQuickBench.RunAsync(map).GetAwaiter().GetResult();
+                return;
+            }
+
 #if DEBUG
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine("\nWARNING: YOU ARE RUNNING A DEBUG BUILD, USE A RELEASE BUILD FOR AN ACCURATE BENCHMARK");

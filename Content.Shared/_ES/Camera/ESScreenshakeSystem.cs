@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Numerics;
 using Content.Shared.Camera;
 using Content.Shared.CCVar;
@@ -24,6 +23,17 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
     private bool _reducedMotion;
     private float _intensity = 1f;
 
+    private readonly List<ESScreenshakeCommand> _expiredCommands = new();
+    private readonly FastNoiseLite _offsetNoise = CreateNoise(67);
+    private readonly FastNoiseLite _rotationNoise = CreateNoise(67 + 420);
+
+    private static FastNoiseLite CreateNoise(int seed)
+    {
+        var noise = new FastNoiseLite(seed);
+        noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+        return noise;
+    }
+
     #region Internal
 
     public override void Initialize()
@@ -46,6 +56,9 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        if (Count<ESScreenshakeComponent>() == 0)
+            return;
+
         // TODO mirror might make sense to never remove individual commands and only remove the comp if theyre all > calculatedend instead.
         var shakers = EntityQueryEnumerator<EyeComponent, ESScreenshakeComponent>();
         while (shakers.MoveNext(out var ent, out var eye, out var shake))
@@ -56,14 +69,24 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
                 continue;
             }
 
-            foreach (var command in shake.Commands.ToList())
+            _expiredCommands.Clear();
+            foreach (var command in shake.Commands)
             {
                 // handle removing old commands
                 if (_timing.CurTime < command.CalculatedEnd)
                     continue;
-                shake.Commands.Remove(command);
-                Dirty(ent, shake);
+                _expiredCommands.Add(command);
             }
+
+            if (_expiredCommands.Count == 0)
+                continue;
+
+            foreach (var command in _expiredCommands)
+            {
+                shake.Commands.Remove(command);
+            }
+
+            Dirty(ent, shake);
         }
     }
 
@@ -75,8 +98,8 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
         if (!TryComp<EyeComponent>(ent, out var eye))
             return;
 
-        var noise = new FastNoiseLite(67);
-        noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+        var noise = _offsetNoise;
+        noise.SetSeed(67);
 
         var accumulatedOffset = Vector2.Zero;
         var maxOffset = new Vector2(0.15f, 0.15f);
@@ -112,8 +135,8 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
         if (!TryComp<EyeComponent>(ent, out var eye))
             return;
 
-        var noise = new FastNoiseLite(67 + 420); // Epic bacon
-        noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+        var noise = _rotationNoise; // Epic bacon
+        noise.SetSeed(67 + 420);
 
         // 20deg max
         var accumulatedAngle = Angle.Zero;

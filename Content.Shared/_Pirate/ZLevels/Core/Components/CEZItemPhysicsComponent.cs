@@ -11,7 +11,7 @@ namespace Content.Shared._Pirate.ZLevels.Core.Components;
 /// <summary>
 /// Tracks lightweight vertical z-physics for loose items.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true)]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true, fieldDeltas: true)]
 public sealed partial class CEZItemPhysicsComponent : Component
 {
     /// <summary>

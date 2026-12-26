@@ -105,9 +105,7 @@ public sealed class AudioMuffleOverlay : Overlay
         var offset = new Vector2(0, lineHeight);
         var offset2 = new Vector2(lineHeight, 0);
 
-        var blockerSet =
-            _system.ReverseBlockerIndicesDict.GetValueOrDefault(index, new HashSet<Entity<SoundBlockerComponent>>());
-        var blockersCount = blockerSet.Count;
+        var blockersCount = _system.ReverseBlockerIndicesDict.TryGetValue(index, out var blockerSet) ? blockerSet.Count : 0;
         var hasTileData = _system.TileDataDict.TryGetValue(index, out var data);
 
         handle.DrawString(_font, pos, $"Indices: {index}");

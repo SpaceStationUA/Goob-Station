@@ -1,18 +1,12 @@
-using Content.Client._Shitcode.Heretic;
 using Content.Goobstation.Shared.StatusIcon.Components;
-using Content.Shared.StatusIcon.Components;
-using Robust.Client.Player;
 
 namespace Content.Goobstation.Client.StatusIcon.Systems;
 
+/// <summary>
+/// Status icon hiding for <see cref="ForceHideIconsComponent"/> is handled in
+/// <see cref="Content.Client.StatusIcon.StatusIconSystem"/> so the subscription does not
+/// force ordered-event dispatch allocations on every status icon query.
+/// </summary>
 public sealed partial class ForceHideIconsSystem : EntitySystem
 {
-    [Dependency] private IPlayerManager _player = default!;
-
-    [SubscribeLocalEvent(after: [typeof(GhoulSystem)])]
-    private void OnGetStatusIcons(ref GetStatusIconsEvent args)
-    {
-        if (args.Uid != _player.LocalEntity && HasComp<ForceHideIconsComponent>(args.Uid))
-            args.StatusIcons.Clear();
-    }
 }

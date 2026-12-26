@@ -18,6 +18,7 @@ using Content.Shared.UserInterface;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.GameStates;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -39,10 +40,24 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
     [Dependency] protected readonly SharedUserInterfaceSystem UISystem = default!;
     [Dependency] protected readonly IRobustRandom Randomizer = default!;
     [Dependency] private readonly EmagSystem _emag = default!;
+    [Dependency] private readonly INetManager _net = default!;
+
+    private readonly HashSet<EntityUid> _activeVendors = new();
+    private readonly List<EntityUid> _vendorRemovals = new();
+    private readonly List<(EntityUid Uid, bool Active)> _pendingVendorUpdates = new();
+    private EntityQuery<VendingMachineComponent> _vendorQuery;
+    private EntityQuery<MetaDataComponent> _metaQuery;
+    private bool _updatingVendors;
 
     public override void Initialize()
     {
         base.Initialize();
+
+        _vendorQuery = GetEntityQuery<VendingMachineComponent>();
+        _metaQuery = GetEntityQuery<MetaDataComponent>();
+
+        SubscribeLocalEvent<VendingMachineComponent, ComponentStartup>(OnVendingStartup);
+        SubscribeLocalEvent<VendingMachineComponent, ComponentRemove>(OnVendingRemove);
         SubscribeLocalEvent<VendingMachineComponent, ComponentGetState>(OnVendingGetState);
         SubscribeLocalEvent<VendingMachineComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<VendingMachineComponent, GotEmaggedEvent>(OnEmagged);
@@ -57,6 +72,48 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
         {
             subs.Event<VendingMachineEjectMessage>(OnInventoryEjectMessage);
         });
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _activeVendors.Clear();
+        _vendorRemovals.Clear();
+        _pendingVendorUpdates.Clear();
+        _updatingVendors = false;
+    }
+
+    private static bool IsVendorActive(VendingMachineComponent component)
+    {
+        return component.Ejecting || component.Denying || component.DispenseOnHitCoolingDown;
+    }
+
+    protected void RefreshVendorTracking(EntityUid uid, VendingMachineComponent component)
+    {
+        var active = _net.IsServer || IsVendorActive(component);
+        if (_updatingVendors)
+        {
+            _pendingVendorUpdates.Add((uid, active));
+            return;
+        }
+
+        if (active)
+            _activeVendors.Add(uid);
+        else
+            _activeVendors.Remove(uid);
+    }
+
+    private void OnVendingStartup(Entity<VendingMachineComponent> ent, ref ComponentStartup args)
+    {
+        RefreshVendorTracking(ent.Owner, ent.Comp);
+    }
+
+    private void OnVendingRemove(Entity<VendingMachineComponent> ent, ref ComponentRemove args)
+    {
+        if (_updatingVendors)
+            _vendorRemovals.Add(ent.Owner);
+        else
+            _activeVendors.Remove(ent.Owner);
     }
 
     private void OnVendingGetState(Entity<VendingMachineComponent> entity, ref ComponentGetState args)
@@ -99,42 +156,81 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
     {
         base.Update(frameTime);
 
-        var query = EntityQueryEnumerator<VendingMachineComponent>();
-        var curTime = Timing.CurTime;
+        if (_activeVendors.Count == 0)
+            return;
 
-        while (query.MoveNext(out var uid, out var comp))
+        _updatingVendors = true;
+
+        try
         {
-            if (comp.Ejecting)
-            {
-                if (curTime > comp.EjectEnd)
-                {
-                    comp.EjectEnd = null;
-                    Dirty(uid, comp);
+            _vendorRemovals.Clear();
+            var curTime = Timing.CurTime;
 
-                    EjectItem(uid, comp);
-                    UpdateUI((uid, comp));
+            foreach (var uid in _activeVendors)
+            {
+                if (!_metaQuery.TryComp(uid, out var meta) || meta.EntityPaused)
+                    continue;
+
+                if (!_vendorQuery.TryComp(uid, out var comp))
+                {
+                    _vendorRemovals.Add(uid);
+                    continue;
                 }
+
+                if (comp.Ejecting)
+                {
+                    if (curTime > comp.EjectEnd)
+                    {
+                        comp.EjectEnd = null;
+                        Dirty(uid, comp);
+
+                        EjectItem(uid, comp);
+                        UpdateUI((uid, comp));
+                    }
+                }
+
+                if (comp.Denying)
+                {
+                    if (curTime > comp.DenyEnd)
+                    {
+                        comp.DenyEnd = null;
+                        Dirty(uid, comp);
+
+                        TryUpdateVisualState((uid, comp));
+                    }
+                }
+
+                if (comp.DispenseOnHitCoolingDown)
+                {
+                    if (curTime > comp.DispenseOnHitEnd)
+                    {
+                        comp.DispenseOnHitEnd = null;
+                        Dirty(uid, comp);
+                    }
+                }
+
+                if (!_net.IsServer && !IsVendorActive(comp))
+                    _vendorRemovals.Add(uid);
             }
 
-            if (comp.Denying)
-            {
-                if (curTime > comp.DenyEnd)
-                {
-                    comp.DenyEnd = null;
-                    Dirty(uid, comp);
+            foreach (var uid in _vendorRemovals)
+                _activeVendors.Remove(uid);
 
-                    TryUpdateVisualState((uid, comp));
-                }
+            _vendorRemovals.Clear();
+
+            foreach (var (uid, active) in _pendingVendorUpdates)
+            {
+                if (active)
+                    _activeVendors.Add(uid);
+                else
+                    _activeVendors.Remove(uid);
             }
 
-            if (comp.DispenseOnHitCoolingDown)
-            {
-                if (curTime > comp.DispenseOnHitEnd)
-                {
-                    comp.DispenseOnHitEnd = null;
-                    Dirty(uid, comp);
-                }
-            }
+            _pendingVendorUpdates.Clear();
+        }
+        finally
+        {
+            _updatingVendors = false;
         }
     }
 
@@ -152,6 +248,7 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
     protected virtual void OnMapInit(EntityUid uid, VendingMachineComponent component, MapInitEvent args)
     {
         RestockInventoryFromPrototype(uid, component, component.InitialStockQuality);
+        RefreshVendorTracking(uid, component);
     }
 
     private void OnEmpPulse(Entity<VendingMachineComponent> ent, ref EmpPulseEvent args)
@@ -250,6 +347,7 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
 
         entry.Amount--;
         Dirty(uid, vendComponent);
+        RefreshVendorTracking(uid, vendComponent);
         UpdateUI((uid, vendComponent));
         TryUpdateVisualState((uid, vendComponent));
         Audio.PlayPredicted(vendComponent.SoundVend, uid, user);
@@ -265,6 +363,7 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
 
         entity.Comp.DenyEnd = Timing.CurTime + entity.Comp.DenyDelay;
         Audio.PlayPredicted(entity.Comp.SoundDeny, entity.Owner, user, AudioParams.Default.WithVolume(-2f));
+        RefreshVendorTracking(entity.Owner, entity.Comp);
         TryUpdateVisualState(entity);
         Dirty(entity);
     }

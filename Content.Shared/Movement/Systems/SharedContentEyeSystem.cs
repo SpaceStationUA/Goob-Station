@@ -31,6 +31,9 @@ public abstract class SharedContentEyeSystem : EntitySystem
 
     [Dependency] private readonly SharedEyeSystem _eye = default!;
 
+    private readonly GetEyeOffsetRelayedEvent _relayedEyeOffsetEv = new();
+    private readonly GetEyePvsScaleRelayedEvent _relayedPvsScaleEv = new();
+
     public override void Initialize()
     {
         base.Initialize();
@@ -158,7 +161,8 @@ public abstract class SharedContentEyeSystem : EntitySystem
         var ev = new GetEyeOffsetEvent();
         RaiseLocalEvent(eye, ref ev);
 
-        var evRelayed = new GetEyeOffsetRelayedEvent();
+        var evRelayed = _relayedEyeOffsetEv;
+        evRelayed.Offset = Vector2.Zero;
         RaiseLocalEvent(eye, ref evRelayed);
 
         _eye.SetOffset(eye, ev.Offset + evRelayed.Offset, eye);
@@ -181,7 +185,8 @@ public abstract class SharedContentEyeSystem : EntitySystem
         var ev = new GetEyePvsScaleEvent();
         RaiseLocalEvent(uid, ref ev);
 
-        var evRelayed = new GetEyePvsScaleRelayedEvent();
+        var evRelayed = _relayedPvsScaleEv;
+        evRelayed.Scale = 0f;
         RaiseLocalEvent(uid, ref evRelayed);
 
         _eye.SetPvsScale((uid, eye), 1 + ev.Scale + evRelayed.Scale);

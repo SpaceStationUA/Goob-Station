@@ -13,10 +13,13 @@ public sealed class GhoulSystem : EntitySystem
     [Dependency] private readonly IPrototypeManager _prototype = default!;
     [Dependency] private readonly IPlayerManager _player = default!;
 
+    private EntityQuery<HereticMinionComponent> _minionQuery;
+
     public override void Initialize()
     {
         base.Initialize();
 
+        _minionQuery = GetEntityQuery<HereticMinionComponent>();
         SubscribeLocalEvent<GetStatusIconsEvent>(OnGetIcons);
     }
 
@@ -25,9 +28,9 @@ public sealed class GhoulSystem : EntitySystem
         if (_player.LocalEntity is not { } player)
             return;
 
-        if (TryComp(player, out HereticMinionComponent? minion) && minion.BoundHeretic == args.Uid)
+        if (_minionQuery.TryComp(player, out var minion) && minion.BoundHeretic == args.Uid)
             args.StatusIcons.Add(_prototype.Index(minion.MasterIcon));
-        else if (TryComp(args.Uid, out minion) && minion.BoundHeretic == player)
+        else if (_minionQuery.TryComp(args.Uid, out minion) && minion.BoundHeretic == player)
             args.StatusIcons.Add(_prototype.Index(minion.GhoulIcon));
     }
 }

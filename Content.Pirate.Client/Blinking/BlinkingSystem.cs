@@ -2,6 +2,7 @@ using Content.Pirate.Shared.Blinking;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Humanoid;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -15,16 +16,27 @@ namespace Content.Pirate.Client.Blinking;
 /// Client-side blink visuals using transient, skin-tinted eyelid layers.
 /// Passive blinks stay local; blink emotes only schedule visible client effects.
 /// </summary>
-public sealed class BlinkingSystem : EntitySystem
+public sealed partial class BlinkingSystem : EntitySystem
 {
     [Dependency] private readonly SpriteSystem _sprite = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
     [Dependency] private readonly IPrototypeManager _prototype = default!;
 
+    private static readonly HumanoidVisualLayers[] HumanoidLayers = Enum.GetValues<HumanoidVisualLayers>();
+
+    private EntityQuery<BlinkingVisualsComponent> _visualsQuery;
+    private EntityQuery<SleepingComponent> _sleepingQuery;
+    private EntityQuery<EyeClosingComponent> _eyeClosingQuery;
+    private EntityQuery<MobStateComponent> _mobStateQuery;
+
     public override void Initialize()
     {
         base.Initialize();
+        _visualsQuery = GetEntityQuery<BlinkingVisualsComponent>();
+        _sleepingQuery = GetEntityQuery<SleepingComponent>();
+        _eyeClosingQuery = GetEntityQuery<EyeClosingComponent>();
+        _mobStateQuery = GetEntityQuery<MobStateComponent>();
         SubscribeAllEvent<BlinkEffectEvent>(OnBlinkEffect);
     }
 
@@ -36,17 +48,23 @@ public sealed class BlinkingSystem : EntitySystem
         var query = AllEntityQuery<BlinkingComponent, SpriteComponent, HumanoidAppearanceComponent>();
         while (query.MoveNext(out var uid, out var blink, out var sprite, out var humanoid))
         {
+            _visualsQuery.TryComp(uid, out var visuals);
+
             if (!blink.Enabled)
             {
-                RemoveAllEyelids(uid, sprite);
+                if (visuals != null && visuals.HasEyelidLayers)
+                    RemoveAllEyelids(uid, sprite, visuals);
                 continue;
             }
 
             var async = IsAsync(blink);
 
             // Stagger first blinks so crowds do not synchronize.
-            if (!EnsureComp<BlinkingVisualsComponent>(uid, out var visuals))
+            if (visuals == null)
+            {
+                visuals = AddComp<BlinkingVisualsComponent>(uid);
                 visuals.MasterDelay = NextDelay(blink);
+            }
 
             UpdateEntity(uid, blink, sprite, humanoid, visuals, async, frameTime);
         }
@@ -61,35 +79,56 @@ public sealed class BlinkingSystem : EntitySystem
         bool async,
         float frameTime)
     {
+        // Closed-eye states hold eyelids shut and pause passive blinking.
+        var closed = _sleepingQuery.HasComp(uid) ||
+                     (_eyeClosingQuery.TryComp(uid, out var closing) && closing.EyesClosed);
+        var dead = _mobStateQuery.TryComp(uid, out var mobState) && _mobState.IsDead(uid, mobState);
+        if (closed || dead)
+        {
+            if (dead && !blink.CloseOnDeath)
+            {
+                if (visuals.HasEyelidLayers || visuals.HoldingClosed)
+                    RemoveAllEyelids(uid, sprite, visuals);
+                return;
+            }
+
+            // Missing or hidden eyes should not keep stale eyelid layers.
+            if (!TryGetEyelidColor(uid, sprite, humanoid, out var closedColor))
+            {
+                if (visuals.HasEyelidLayers || visuals.HoldingClosed)
+                    RemoveAllEyelids(uid, sprite, visuals);
+                return;
+            }
+
+            visuals.EyelidColor = closedColor;
+            HoldClosed(uid, sprite, blink, visuals, async, closedColor);
+            return;
+        }
+
+        if (visuals.HoldingClosed)
+        {
+            visuals.HoldingClosed = false;
+            RemoveAllEyelids(uid, sprite, visuals);
+        }
+
+        visuals.MasterDelay -= frameTime;
+        if (visuals.MasterDelay > 0f && AllEyesIdle(visuals, async))
+        {
+            if (visuals.HasEyelidLayers)
+                RemoveAllEyelids(uid, sprite, visuals);
+            return;
+        }
+
         // Missing or hidden eyes should not keep stale eyelid layers.
         if (!TryGetEyelidColor(uid, sprite, humanoid, out var color))
         {
-            RemoveAllEyelids(uid, sprite);
+            if (visuals.HasEyelidLayers)
+                RemoveAllEyelids(uid, sprite, visuals);
             return;
         }
 
         visuals.EyelidColor = color;
 
-        // Closed-eye states hold eyelids shut and pause passive blinking.
-        if (HasComp<SleepingComponent>(uid) ||
-            (TryComp<EyeClosingComponent>(uid, out var closing) && closing.EyesClosed))
-        {
-            HoldClosed(uid, sprite, blink, async, color);
-            return;
-        }
-
-        // Dead mobs never blink; CloseOnDeath controls whether lids stay shut.
-        if (_mobState.IsDead(uid))
-        {
-            if (blink.CloseOnDeath)
-                HoldClosed(uid, sprite, blink, async, color);
-            else
-                RemoveAllEyelids(uid, sprite);
-
-            return;
-        }
-
-        visuals.MasterDelay -= frameTime;
         if (visuals.MasterDelay <= 0f && AllEyesIdle(visuals, async))
             LaunchEvent(blink, visuals, async);
 
@@ -159,20 +198,21 @@ public sealed class BlinkingSystem : EntitySystem
             // No visible eyelid until this eye actually starts closing.
             if (!visuals.Pending[eye])
             {
-                RemoveEyelid(uid, sprite, layerKey);
+                RemoveEyelid(uid, sprite, layerKey, visuals);
                 return;
             }
 
             visuals.StartDelay[eye] -= frameTime;
             if (visuals.StartDelay[eye] > 0f)
             {
-                RemoveEyelid(uid, sprite, layerKey);
+                RemoveEyelid(uid, sprite, layerKey, visuals);
                 return;
             }
 
             visuals.Pending[eye] = false;
             visuals.Progress[eye] = 0f;
             EnsureEyelidLayer(uid, sprite, blink, async, layerKey);
+            RefreshHasEyelidLayers(uid, sprite, visuals);
         }
 
         visuals.Progress[eye] += frameTime;
@@ -181,7 +221,7 @@ public sealed class BlinkingSystem : EntitySystem
         if (visuals.Progress[eye] >= duration)
         {
             visuals.Progress[eye] = -1f;
-            RemoveEyelid(uid, sprite, layerKey);
+            RemoveEyelid(uid, sprite, layerKey, visuals);
             return;
         }
 
@@ -275,7 +315,7 @@ public sealed class BlinkingSystem : EntitySystem
     private int EyelidInsertIndex(EntityUid uid, SpriteComponent sprite, int eyesIndex)
     {
         var insert = int.MaxValue;
-        foreach (var layer in Enum.GetValues<HumanoidVisualLayers>())
+        foreach (var layer in HumanoidLayers)
         {
             if (_sprite.LayerMapTryGet((uid, sprite), layer, out var idx, false) && idx > eyesIndex && idx < insert)
                 insert = idx;
@@ -301,36 +341,72 @@ public sealed class BlinkingSystem : EntitySystem
     /// <summary>
     /// Removes an eyelid layer; the map key must go first because RemoveLayer mutates layer maps.
     /// </summary>
-    private void RemoveEyelid(EntityUid uid, SpriteComponent sprite, string layerKey)
+    private void RemoveEyelid(EntityUid uid, SpriteComponent sprite, string layerKey, BlinkingVisualsComponent? visuals = null)
     {
         if (!_sprite.LayerMapTryGet((uid, sprite), layerKey, out var index, false))
             return;
 
         _sprite.LayerMapRemove((uid, sprite), layerKey);
         _sprite.RemoveLayer((uid, sprite), index, false);
+        if (visuals != null)
+            RefreshHasEyelidLayers(uid, sprite, visuals);
     }
 
-    private void HoldClosed(EntityUid uid, SpriteComponent sprite, BlinkingComponent blink, bool async, Color color)
+    private void HoldClosed(
+        EntityUid uid,
+        SpriteComponent sprite,
+        BlinkingComponent blink,
+        BlinkingVisualsComponent visuals,
+        bool async,
+        Color color)
     {
+        if (visuals.HoldingClosed &&
+            visuals.ClosedAsync == async &&
+            visuals.ClosedColor.Equals(color) &&
+            visuals.HasEyelidLayers)
+        {
+            return;
+        }
+
+        visuals.HoldingClosed = true;
+        visuals.ClosedAsync = async;
+        visuals.ClosedColor = color;
+        visuals.EyelidColor = color;
+
         if (async)
         {
             EnsureEyelidLayer(uid, sprite, blink, true, BlinkingVisualsComponent.LeftKey);
             EnsureEyelidLayer(uid, sprite, blink, true, BlinkingVisualsComponent.RightKey);
+            RefreshHasEyelidLayers(uid, sprite, visuals);
             ShowEyelid(uid, sprite, BlinkingVisualsComponent.LeftKey, color);
             ShowEyelid(uid, sprite, BlinkingVisualsComponent.RightKey, color);
         }
         else
         {
             EnsureEyelidLayer(uid, sprite, blink, false, BlinkingVisualsComponent.UnifiedKey);
+            RefreshHasEyelidLayers(uid, sprite, visuals);
             ShowEyelid(uid, sprite, BlinkingVisualsComponent.UnifiedKey, color);
         }
     }
 
-    private void RemoveAllEyelids(EntityUid uid, SpriteComponent sprite)
+    private void RefreshHasEyelidLayers(EntityUid uid, SpriteComponent sprite, BlinkingVisualsComponent visuals)
+    {
+        visuals.HasEyelidLayers =
+            _sprite.LayerExists((uid, sprite), BlinkingVisualsComponent.UnifiedKey) ||
+            _sprite.LayerExists((uid, sprite), BlinkingVisualsComponent.LeftKey) ||
+            _sprite.LayerExists((uid, sprite), BlinkingVisualsComponent.RightKey);
+    }
+
+    private void RemoveAllEyelids(EntityUid uid, SpriteComponent sprite, BlinkingVisualsComponent? visuals = null)
     {
         RemoveEyelid(uid, sprite, BlinkingVisualsComponent.UnifiedKey);
         RemoveEyelid(uid, sprite, BlinkingVisualsComponent.LeftKey);
         RemoveEyelid(uid, sprite, BlinkingVisualsComponent.RightKey);
+        if (visuals != null)
+        {
+            visuals.HasEyelidLayers = false;
+            visuals.HoldingClosed = false;
+        }
     }
 
     private static bool IsAsync(BlinkingComponent blink)
