@@ -72,15 +72,18 @@ public sealed class UkrainianMenusTest
 
     private static void CheckSetSelector(SelectableSetPrototype set)
     {
-        using var menu = new SetSelectorMenu();
         foreach (var selected in new[] { false, true })
         {
+            // Detached windows have no UI tick to propagate layout changes after the rows are replaced.
+            using var menu = new SetSelectorMenu();
             // Use a full localized paragraph in the title slot to exercise the worst case.
             var info = new SelectableSetInfo(set.Description, set.Description, set.Sprite, selected);
             menu.UpdateState(new SetSelectorBoundUserInterfaceState(new() { [0] = info }, 1));
-            Layout(menu, menu.MinSize);
             var row = menu.FindControl<BoxContainer>("SetsGrid").Children.OfType<SelectableSet>().Single();
             var title = row.FindControl<RichTextLabel>("SetName");
+            title.MinHeight = 44; // Reserve two lines with headless fonts.
+            menu.ApproveButton.MinSize = new Vector2(150, 32);
+            Layout(menu, menu.MinSize);
             Assert.That(title.Width, Is.Positive);
             Assert.That(title.Rect.Right, Is.LessThanOrEqualTo(row.SetButton.Rect.Left));
             Assert.That(row.SetButton.Width, Is.GreaterThanOrEqualTo(130));
@@ -100,7 +103,7 @@ public sealed class UkrainianMenusTest
         foreach (var row in bindings)
         {
             var name = row.Children.OfType<RichTextLabel>().Single();
-            name.MinWidth = name.MaxWidth;
+            name.MinSize = new Vector2(name.MaxWidth, 44);
             row.Children.OfType<Button>().Single().MinWidth = 100;
         }
 
@@ -109,8 +112,10 @@ public sealed class UkrainianMenusTest
         foreach (var row in bindings)
         {
             var name = row.Children.OfType<RichTextLabel>().Single();
+            Assert.That(name.Width, Is.EqualTo(name.MaxWidth));
             Assert.That(name.Rect.Right, Is.LessThanOrEqualTo(row.Children[2].Rect.Left));
             Assert.That(row.Children.Last().Rect.Right, Is.LessThanOrEqualTo(row.Width));
+            Assert.That(row.Children.Last().GlobalRect.Right, Is.LessThanOrEqualTo(tab.GlobalRect.Right));
         }
     }
 
