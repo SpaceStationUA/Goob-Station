@@ -1,1 +1,1 @@
-objective-terminate-title = Завершити {$targetName}, {CAPITALIZE($job)}
+objective-terminate-title = Ліквідувати ціль: {$targetName}, {CAPITALIZE($job)}

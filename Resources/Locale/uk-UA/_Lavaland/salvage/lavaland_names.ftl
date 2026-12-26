@@ -1,16 +1,16 @@
-lavaland-planet-name-unknown = Невідома Планета
+lavaland-planet-name-unknown = Невідома планета
 lavaland-planet-name-lavaland = Планета Лаваленд
-lavaland-planet-name-icemoon = Крижаний Місяць
+lavaland-planet-name-icemoon = Крижаний місяць
 
 # GPS Сигнали
-lavaland-planet-outpost = Головний Аванпост
+lavaland-planet-outpost = Головний аванпост
 lavaland-ruin-unknown = Невідомо
 lavaland-ruin-cargo = Вантажні уламки
 lavaland-ruin-arrivals-shuttle = Уламки шатла прибуття
 lavaland-ruin-wooden = Дерев'яна будівля
 lavaland-ruin-seed-graveyard = Кладовище
 lavaland-ruin-seed-vault = Сховище насіння
-lavaland-ruin-anomalous-landscape = Аномальний Ландшафт
+lavaland-ruin-anomalous-landscape = Аномальний ландшафт
 lavaland-ruin-shelter = Покинутий притулок
 lavaland-ruin-laboratory = Зруйнована лабораторія
 lavaland-ruin-station = Зруйнована дослідницька станція
@@ -36,4 +36,4 @@ lavaland-ruin-mug = Фабрика кухлів
 lavaland-ruin-temple = Храм Нар'Сі
 lavaland-ruin-flock-large = Дивні скляні руїни
 lavaland-ruin-reclaimer = НТ-утилізатор
-lavaland-ruin-lizard-gas-station = Заправка Ящірок
+lavaland-ruin-lizard-gas-station = Заправка ящірок

@@ -1,11 +1,11 @@
 reagent-name-eggcream = яєчний крем
-reagent-desc-eggcream = Не містить ні яєць, ні вершків. Жадана спеціальність содового бармена.
+reagent-desc-eggcream = Не містить ні яєць, ні вершків. Бажаний фірмовий напій бармена, який спеціалізується на газованих напоях.
 milkshake-desc = Вершина молочної справи
 reagent-name-vanillamilkshake = ванільний мілкшейк
-reagent-desc-vanillamilkshake = {milkshake-desc}. Мабуть, все ще варто для тих, хто не переносить лактозу.
+reagent-desc-vanillamilkshake = {milkshake-desc}. Мабуть, навіть за непереносимості лактози воно того варте.
 reagent-name-chocolatemilkshake = шоколадний мілкшейк
-reagent-desc-chocolatemilkshake = {milkshake-desc}, але шоколаду ніщо не може зіпсувати.
+reagent-desc-chocolatemilkshake = {milkshake-desc}, але шоколадом нічого не зіпсуєш.
 reagent-name-berrymilkshake = ягідний мілкшейк
 reagent-desc-berrymilkshake = {milkshake-desc}. Додавання ягідного сиропу перетворило скромний мілкшейк.
 reagent-name-cottonmilkshake = бавовняний мілкшейк
-reagent-desc-cottonmilkshake = {milkshake-desc}. Ручного приготування для максимальної насолоди метеликів!
+reagent-desc-cottonmilkshake = {milkshake-desc}. Приготовано вручну для максимальної насолоди метеликів!

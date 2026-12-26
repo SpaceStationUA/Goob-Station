@@ -3,8 +3,8 @@
 interaction-PinchSelf-name = Вщипнути себе
 interaction-PinchSelf-description = Кажуть, це допомагає переконатися, що пекло навколо — не сон.
 interaction-PinchSelf-success-self-popup = Ви щипаєте себе... Ой!
-interaction-PinchSelf-success-others-popup = {THE($user)} щипає {REFLEXIVE($user)}... Виглядає боляче!
-interaction-PinchSelf-fail-self-popup = Вам чомусь не вдається щипнути себе. І на краще.
+interaction-PinchSelf-success-others-popup = {THE($user)} щипає {REFLEXIVE($user)}... Здається, боляче!
+interaction-PinchSelf-fail-self-popup = Вам чомусь не вдається вщипнути себе. І це на краще.
 interaction-PinchSelf-delayed-self-popup = Ви щипаєте себе...
 interaction-PinchSelf-message-1 = Ойй!!
 interaction-PinchSelf-message-2 = Аааа!!

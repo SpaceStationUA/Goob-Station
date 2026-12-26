@@ -1,4 +1,4 @@
-ent-BaseWeaponHeavyMachineGun = BaseWeaponHeavyMachineGun
+ent-BaseWeaponHeavyMachineGun = базовий важкий кулемет
     .desc = Стріляй і молись.
 ent-WeaponMinigun = мініган
     .desc = Взззззз! Rahrahrahrahrah! Врррррр! Використовує гвинтівкові патрони 10-го калібру.

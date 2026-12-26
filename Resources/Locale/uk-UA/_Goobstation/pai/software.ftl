@@ -1,0 +1,11 @@
+pai-manifest-name = Список екіпажу
+pai-manifest-desc = Дає змогу шукати членів екіпажу за іменем і посадою.
+pai-manifest-unavailable = Поблизу немає доступного списку екіпажу.
+pai-news-name = Новини станції
+pai-news-desc = Дає змогу читати власникові останні новини станції.
+pai-news-notification = Нова стаття: {$title}
+pai-host-scan-name = Перевірка здоров’я носія
+pai-host-scan-desc = Дає змогу перевірити стан здоров’я того, хто вас носить.
+pai-host-scan-no-host = Вашу картку ніхто не носить.
+pai-light-name = Вбудований ліхтарик
+pai-light-desc = Дає змогу випромінювати м’яке світло.

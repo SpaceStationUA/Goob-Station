@@ -1,3 +1,4 @@
+using Content.Goobstation.Server.Stains;
 using Content.Pirate.Shared.Fluids;
 using Content.Pirate.Shared.Wetness.Systems;
 using Content.Shared.Fluids.Components;
@@ -9,6 +10,7 @@ namespace Content.Pirate.Server.Fluids;
 
 public sealed class FloorWaterSystem : EntitySystem
 {
+    [Dependency] private readonly StainSystem _stains = null!;
     [Dependency] private readonly SharedWetnessSystem _wetness = null!;
     [Dependency] private readonly SharedMapSystem _map = null!;
     [Dependency] private readonly WaterBridgeSystem _waterBridge = null!;
@@ -90,7 +92,10 @@ public sealed class FloorWaterSystem : EntitySystem
     private void OnStepTriggered(Entity<FloorWaterComponent> ent, ref StepTriggeredOffEvent args)
     {
         if (HasComp<InventoryComponent>(args.Tripper))
+        {
             _wetness.ImmerseInWater(args.Tripper, ent.Comp.ImmersionFlow);
+            _stains.WashPersonVolume(args.Tripper, ent.Comp.ImmersionFlow.Float());
+        }
     }
 
     public override void Update(float frameTime)

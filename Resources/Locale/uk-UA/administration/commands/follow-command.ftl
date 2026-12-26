@@ -1,2 +1,2 @@
-follow-command-description = Змушує вас почати стежити за об'єктом
-follow-command-help = Використання: follow [netEntity] (слідувати за [netEntity])
+follow-command-description = Починає стежити за сутністю.
+follow-command-help = Використання: follow [netEntity] (стежити за [netEntity])

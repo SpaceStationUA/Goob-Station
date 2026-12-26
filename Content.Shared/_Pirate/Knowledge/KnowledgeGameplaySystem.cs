@@ -50,7 +50,7 @@ public sealed class KnowledgeGameplaySystem : EntitySystem
 
         SubscribeLocalEvent<KnowledgeHolderComponent, GetRecoilModifiersEvent>(OnGetRecoilModifiers);
         SubscribeLocalEvent<KnowledgeHolderComponent, AmmoShotUserEvent>(OnAmmoShot);
-        // Pirate: EnergyDomeSystem owns ProjectileComponent/ProjectileHitEvent on the server.
+        // Pirate: ImpactMarksSystem handles ProjectileComponent/ProjectileHitEvent.
         // Projectile hits originate from physics collisions, so use that component as the event anchor.
         SubscribeLocalEvent<PhysicsComponent, ProjectileHitEvent>(OnProjectileHit);
         SubscribeLocalEvent<KnowledgeHolderComponent, UserModifyInjectTimeEvent>(OnModifyInjectTime);

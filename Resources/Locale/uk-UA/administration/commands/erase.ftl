@@ -6,8 +6,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # erase
-cmd-erase-desc = Стерти сутність гравця, якщо вона існує, та всі його повідомлення в чаті
+cmd-erase-desc = Стирає сутність гравця, якщо вона існує, і всі його повідомлення в чаті.
 cmd-erase-help = erase <Ім'я користувача або ID користувача>
-cmd-erase-invalid-args = Невірна кількість аргументів
+cmd-erase-invalid-args = Неправильна кількість аргументів.
 cmd-erase-player-not-found = Гравця не знайдено
 cmd-erase-player-completion = <Ім'я користувача>

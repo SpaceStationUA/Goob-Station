@@ -1,9 +1,9 @@
-ent-SalvageCanisterSpawner = спавнер каністр утилізаторів
+ent-SalvageCanisterSpawner = спавнер балонів для утилізації
 ent-SalvageSpawnerEquipment = Точка появи обладнання
 ent-SalvageSpawnerEquipmentValuable = Точка появи цінного обладнання
 ent-SalvageSpawnerMobMagnet = Спавнер мобів для утилізаційного магніту
 ent-SalvageSpawnerMobMiningAsteroid = Точка появи мобів на гірничому астероїді
-ent-SalvageSpawnerMobShark = Спавнер утилізаційних акул-гольянів
+ent-SalvageSpawnerMobShark = спавнер акул-мальків для утилізації
 ent-SalvageSpawnerScrapCommon = Точка появи звичайного брухту
 ent-SalvageSpawnerScrapValuable = Точка появи цінного брухту
 ent-SalvageSpawnerStructuresVarious = Спавнер структур космічного сміття

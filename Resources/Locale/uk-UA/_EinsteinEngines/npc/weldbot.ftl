@@ -1,2 +1,2 @@
 weldbot-start-weld = Стійте спокійно, будь ласка.
-weldbot-finish-weld = Все готово.
+weldbot-finish-weld = Усе готово.

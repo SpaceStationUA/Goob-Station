@@ -1,6 +1,6 @@
 ent-ShipMissileASM302 = Ракета ASM-302
     .desc = { ent-BaseBullet.desc }
-ent-ShipMissileASM417 = Міні-ракета ASM-417
+ent-ShipMissileASM417 = Мініракета ASM-417
     .desc = { ent-BaseBullet.desc }
 ent-ShipMissileASM501 = Ракета ASM-501
     .desc = { ent-BaseBullet.desc }

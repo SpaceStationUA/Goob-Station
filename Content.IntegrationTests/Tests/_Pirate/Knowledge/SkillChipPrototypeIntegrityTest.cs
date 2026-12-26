@@ -31,7 +31,7 @@ public sealed class SkillChipPrototypeIntegrityTest
         ("CargoTechnician", ["SkillChipEducationPilot"]),
         ("Bitrunner", ["SkillChipEducationPilot"]),
         ("SalvageSpecialist", ["SkillChipCombatEducationPilot", "SkillChipMining", "SkillChipCloseQuarters"]),
-        ("ChiefEngineer", ["SkillChipEchelonEducationPilot", "SkillChipDatabase", "SkillChipTool"]),
+        ("ChiefEngineer", ["SkillChipEchelonEducationPilot", "SkillChipDatabase", "SkillChipChiefEngineer"]),
         ("StationEngineer", ["SkillChipEducationPilot", "SkillChipDatabase", "SkillChipTool"]),
         ("AtmosphericTechnician", ["SkillChipEducationPilot", "SkillChipDatabase", "SkillChipBludgeon"]),
         ("TechnicalAssistant", ["SkillChipEducation", "SkillChipDatabaseBasic"]),
@@ -118,7 +118,7 @@ public sealed class SkillChipPrototypeIntegrityTest
     private static readonly string[] ExpectedChips =
     [
         "SkillChipHeavy", "SkillChipLaser", "SkillChipMarksmanship", "SkillChipMining",
-        "SkillChipTool", "SkillChipPistol", "SkillChipRifle", "SkillChipSMG", "SkillChipShotgun",
+        "SkillChipTool", "SkillChipChiefEngineer", "SkillChipPistol", "SkillChipRifle", "SkillChipSMG", "SkillChipShotgun",
         "SkillChipSniper", "SkillChipEnergy", "SkillChipBludgeon", "SkillChipShortBlade",
         "SkillChipSidearms", "SkillChipSidearmsAdvanced", "SkillChipSecurityInstructor",
         "SkillChipSecurityCadet", "SkillChipDetective",

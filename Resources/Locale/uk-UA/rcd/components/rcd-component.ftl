@@ -40,10 +40,10 @@ rcd-component-lighting = Освітлення
 
 ### Назви прототипів (примітка: елементи, що конструюються, будуть пуралізовані)
 rcd-component-deconstruct = деконструювати
-rcd-component-floor-steel = сталева черепиця
+rcd-component-floor-steel = сталева плитка
 rcd-component-plating = пластина корпусу
 rcd-component-piping = Трубопровід
-rcd-component-atmosphericutility = Атмосферні утиліти
+rcd-component-atmosphericutility = Атмосферне обладнання
 # Pirate: heat exchange pipes
 rcd-component-heat-exchange = Теплообмін
 rcd-component-pumps = Насоси та клапани

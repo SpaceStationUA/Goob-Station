@@ -6,4 +6,8 @@ humanoid-character-profile-summary = Це {$name}. {$gender ->
     [female] Їй
     [epicene] Їм
     *[other] Йому
-} {$age} років.
+} {$age} { $age ->
+    [one] рік
+    [few] роки
+    *[other] років
+}.

@@ -14,7 +14,7 @@ portable-generator-ui-start = Запустити
 portable-generator-ui-stop = Зупинити
 portable-generator-ui-target-power-label = Задано (кВт):
 portable-generator-ui-efficiency-label = Ефективність:
-portable-generator-ui-fuel-use-label = Використання палива:
+portable-generator-ui-fuel-use-label = Витрата палива:
 portable-generator-ui-fuel-left-label = Залишок палива:
 portable-generator-ui-clogged = У паливному баку виявлено чужорідні домішки!
 portable-generator-ui-eject = Вийняти
@@ -32,4 +32,4 @@ power-switchable-voltage = { $voltage ->
     *[LV] [color=green]Низька напруга[/color]
 }
 power-switchable-switch-voltage = Перемкнути на {$voltage}
-fuel-generator-verb-disable-on = Спочатку треба зупитини генератор!
+fuel-generator-verb-disable-on = Спочатку треба зупинити генератор!

@@ -9,6 +9,7 @@ using Content.Server._Pirate.Character.Info;
 using Content.Shared.CCVar;
 using Content.Shared.CharacterInfo;
 using Content.Shared.Database;
+using Content.Shared.Ghost;
 using Content.Shared.Objectives;
 using Content.Shared.Objectives.Components;
 using Content.Shared.Objectives.Systems;
@@ -99,9 +100,19 @@ public sealed class CharacterInfoSystem : EntitySystem
 
         _pirateCharacterInfo.SetPhysicalDescription(entity, newContent);
 
-        var preferences = _preferences.GetPreferences(args.SenderSession.UserId);
-        if (preferences.SelectedCharacter is HumanoidCharacterProfile profile)
-            _ = _preferences.SetProfile(args.SenderSession.UserId, preferences.SelectedCharacterIndex, profile.WithPhysicalDescription(newContent));
+        // Pirate: only the player's own crew mind can update its saved profile.
+        var userId = args.SenderSession.UserId;
+        if (!HasComp<GhostComponent>(entity)
+            && _minds.TryGetMind(entity, out var mindId, out var mind)
+            && mind.OriginalOwnerUserId == userId
+            && mind.OwnedEntity == entity
+            && TryComp<PhysicalDescriptionProfileComponent>(mindId, out var binding)
+            && _preferences.TryGetCachedPreferences(userId, out var preferences)
+            && preferences.SelectedCharacterIndex == binding.Slot
+            && preferences.SelectedCharacter is HumanoidCharacterProfile profile)
+        {
+            _ = _preferences.SetProfile(userId, binding.Slot, profile.WithPhysicalDescription(newContent));
+        }
 
         _adminLog.Add(LogType.Identity, LogImpact.Medium, $"{ToPrettyString(entity):user} updated their round description");
     }

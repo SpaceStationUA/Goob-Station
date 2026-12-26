@@ -8,6 +8,7 @@ using Content.Shared._Shitmed.Medical.Surgery.Steps;
 using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas; // Pirate
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
 using Content.Shared._Shitmed.Surgery;
@@ -157,7 +158,7 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
     private void OnTargetDoAfter(Entity<SurgeryTargetComponent> ent, ref SurgeryDoAfterEvent args)
     {
-        if (!_timing.IsFirstTimePredicted)
+        if (!_timing.IsFirstTimePredicted || args.Handled)
             return;
 
         if (args.Cancelled)
@@ -168,23 +169,29 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         }
 
         var tool = _hands.GetActiveItemOrSelf(args.User);
-        if (args.Handled
-            || !TryGetEntity(args.Part, out var target)
+        if (!TryGetEntity(args.Part, out var target)
             || !IsSurgeryValid(ent, target.Value, args.Surgery, args.Step, args.User, out var surgery, out var part, out var step)
             || !PreviousStepsComplete(ent, part, surgery, args.Step, args.User)
             || !CanPerformStep(args.User, ent, part, step, tool, false))
         {
             Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery.");
+            // Pirate: a step invalidated during the do-after must also release the autodoc.
+            var failEv = new SurgeryStepFailedEvent(args.User, ent, args.Surgery, args.Step);
+            RaiseLocalEvent(args.User, ref failEv);
             return;
         }
 
         var complete = IsStepComplete(ent, part, args.Step, surgery);
         var ev = new SurgeryStepEvent(args.User, ent, part, tool, surgery, step, complete);
         RaiseLocalEvent(step, ref ev);
-        RaiseLocalEvent(args.User, ref ev);
-        // Pirate: determine repetition after applying the treatment.
+        // Pirate: the autodoc and the do-after need the same post-treatment result.
+        var repeatable = HasComp<SurgeryRepeatableStepComponent>(step);
+        if (repeatable)
+            ev.Complete = IsStepComplete(ent, part, args.Step, surgery);
+
+        args.Repeat = repeatable && !ev.Complete;
         args.Handled = true;
-        args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !IsStepComplete(ent, part, args.Step, surgery);
+        RaiseLocalEvent(args.User, ref ev);
 
         // consume the tool if it's something like using LV cable as stitches
         if (args.ToolUsed)
@@ -212,14 +219,10 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
     private void OnWoundedValid(Entity<SurgeryWoundedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (!TryComp(args.Part, out WoundableComponent? partWoundable))
-        {
-            args.Cancelled = true;
-            return;
-        }
-
-        if (_wounds.GetWoundableSeverityPoint(args.Part, partWoundable, ent.Comp.DamageGroup, healable: true) <= 0
-            && !HasComp<IncisionOpenComponent>(args.Part))
+        // Pirate: an open incision only allows finishing treatment on a woundable part.
+        if (!HasComp<WoundableComponent>(args.Part)
+            || (!HasComp<IncisionOpenComponent>(args.Part)
+                && !_wounds.HasHealableDamageOfGroup(args.Part, ent.Comp.DamageGroup)))
             args.Cancelled = true;
     }
 
@@ -325,6 +328,9 @@ public abstract partial class SharedSurgerySystem : EntitySystem
                     || ent.Comp.Reattaching
                     && !organs.Any(organ => HasComp<OrganReattachedComponent>(organ.Id))))
                     args.Cancelled = true;
+                if (!ent.Comp.Inverse
+                    && organs.All(organ => HasComp<OrganReattachedComponent>(organ.Id)))
+                    args.Cancelled = true;
                 // Start of DeltaV Additions - Checks if any organ has the removable component set to true, hiding it from the surgery UI
                 if (!organs.Any(organ => !TryComp<OrganComponent>(organ.Id, out var organComp)
                     || organComp.Removable))
@@ -377,8 +383,20 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
         // not inverted = cancel if no trauma present
         // inverted = cancel if trauma present
-        if (_trauma.HasWoundableTrauma(args.Part, ent.Comp.TraumaType) == ent.Comp.Inverted)
+        if (NeedsTraumaTreatment(args.Part, ent.Comp.TraumaType) == ent.Comp.Inverted)
             args.Cancelled = true;
+    }
+
+    // Pirate: direct bone damage (e.g. a snapped neck) can occur without a wound trauma.
+    private bool NeedsTraumaTreatment(EntityUid part, ProtoId<TraumaTypePrototype> type)
+    {
+        if (type != TraumaSystem.BoneDamage)
+            return _trauma.HasWoundableTrauma(part, type);
+
+        return TryComp<WoundableComponent>(part, out var woundable)
+            && woundable.Bone.ContainedEntities.Count > 0
+            && TryComp<BoneComponent>(woundable.Bone.ContainedEntities[0], out var bone)
+            && bone.BoneIntegrity < bone.IntegrityCap;
     }
 
     private void OnTraumaTreatableConditionValid(Entity<SurgeryTraumaTreatableConditionComponent> ent, ref SurgeryValidEvent args)
@@ -413,10 +431,10 @@ public abstract partial class SharedSurgerySystem : EntitySystem
             if (bleeding && !HasComp<BleedersClampedComponent>(args.Part))
                 args.Cancelled = true;
         }
-        else
+        else if (!bleeding && !HasComp<BleedersClampedComponent>(args.Part))
         {
-            if (!bleeding)
-                args.Cancelled = true;
+            // Pirate: after the last bleed stops, stitches must still be able to remove the clamp.
+            args.Cancelled = true;
         }
     }
 

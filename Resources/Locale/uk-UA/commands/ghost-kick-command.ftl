@@ -2,6 +2,6 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-cmd-ghostkick-desc = Викинути клієнта з сервера, ніби у нього щойно обірвалося з'єднання.
+cmd-ghostkick-desc = Від'єднує клієнта від сервера, ніби щойно обірвалося з'єднання.
 cmd-ghostkick-help = Використання: ghostkick <Гравець> [Причина]
-cmd-ghostkick-default-reason = Викинутий привидом з консолі.
+cmd-ghostkick-default-reason = Примусове від'єднання через консоль (ghostkick).

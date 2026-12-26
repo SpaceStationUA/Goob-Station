@@ -1,5 +1,6 @@
 using Content.Server._DV.Psionics.Systems;
 using Content.Shared._DV.EntityEffects.Effects.Psionics;
+using Content.Shared._DV.Psionics.Components;
 using Content.Shared.EntityEffects;
 using Content.Shared.Shadowkin;
 
@@ -24,7 +25,7 @@ public sealed partial class RemovePsionicAbilitiesEntityEffectSystem : EntitySys
         // doesn't just remove the powers - it breaks their mind for good.
         if (HasComp<ShadowkinComponent>(args.Args.TargetEntity))
             _psionicSystem.MakeMindBroken(args.Args.TargetEntity);
-        else
-            _psionicSystem.MindBreakEntity(args.Args.TargetEntity);
+        else if (TryComp<PsionicComponent>(args.Args.TargetEntity, out var psionic))
+            _psionicSystem.MindBreakEntity((args.Args.TargetEntity, psionic));
     }
 }

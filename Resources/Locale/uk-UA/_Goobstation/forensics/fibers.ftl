@@ -6,4 +6,4 @@
 
 fibers-modular = модульний
 fibers-classified = засекречено
-fibers-pitch-black = чорний як смола
+fibers-pitch-black = чорний, як смола

@@ -197,6 +197,13 @@ public sealed partial class NanoChatCartridgeSystem : EntitySystem
                 HandleSelectGalleryPhoto(card, msg);
                 break;
             #endregion
+            case NanoChatUiMessageType.GoobSendMoney: // Goob
+                GoobHandleSendMoney(ent, card, msg);
+                break;
+            case NanoChatUiMessageType.GoobAcceptMoney: // Goob
+            case NanoChatUiMessageType.GoobDeclineMoney:
+                GoobHandleResolveMoney(card, msg);
+                break;
         }
 
         UpdateUI(ent, GetEntity(args.LoaderUid));
@@ -865,7 +872,8 @@ public sealed partial class NanoChatCartridgeSystem : EntitySystem
         _audio.PlayPvs(sound, source, SenderFeedbackAudioParams);
     }
 
-    private bool TryCreateStoredPhoto(PhotoCardComponent photoCard, out NanoChatPhotoData storedPhoto)
+    // Pirate: use the same photo data for direct album prints and the PDA gallery.
+    internal bool TryCreateStoredPhoto(PhotoCardComponent photoCard, out NanoChatPhotoData storedPhoto)
     {
         storedPhoto = default;
         if (photoCard.ImageData is not { Length: > 0 } imageData)

@@ -1,2 +1,2 @@
-cmd-hidemechanisms-desc = Повертає ефекти команди {$showMechanismsCommand}
+cmd-hidemechanisms-desc = Скасовує дію команди showmechanisms.
 cmd-hidemechanisms-help = Використання: {$command}

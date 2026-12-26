@@ -153,6 +153,21 @@ namespace Content.IntegrationTests.Tests.Preferences
             await db.SaveCharacterSlotAsync(username, null, 1);
             var prefs = await db.GetPlayerPreferencesAsync(username);
             Assert.That(!prefs.Characters.Any(p => p.Key != 0));
+            Assert.That(prefs.SelectedCharacterIndex, Is.Zero); // Pirate: deleting the selected slot must move the selection.
+
+            // Pirate: the database still has slot 0 selected when the preceding selection failed.
+            await db.SaveCharacterSlotAsync(username, CharlieCharlieson(), 1);
+            await db.SaveCharacterSlotAsync(username, CharlieCharlieson(), 2);
+            await db.DeleteSlotAndSetSelectedIndex(username, 0, 2);
+            prefs = await db.GetPlayerPreferencesAsync(username);
+            Assert.That(prefs.SelectedCharacterIndex, Is.EqualTo(2));
+            Assert.That(prefs.Characters.ContainsKey(0), Is.False);
+
+            await db.DeleteSlotAndSetSelectedIndex(username, 2, 3);
+            await db.DeleteSlotAndSetSelectedIndex(username, 1, 3);
+            prefs = await db.GetPlayerPreferencesAsync(username);
+            Assert.That(prefs.Characters.Keys, Is.EquivalentTo(new[] { 1 }));
+            Assert.That(prefs.SelectedCharacterIndex, Is.EqualTo(1));
             await pair.CleanReturnAsync();
         }
 

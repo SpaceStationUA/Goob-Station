@@ -77,6 +77,11 @@
   # Goobstation
   - type: SpamEmitSoundRequirePower
   - type: OreSiloClient
+  - type: ApcPowerReceiver
+    powerLoad: 150
+  - type: PowerState
+    idlePowerDraw: 150
+    workingPowerDraw: 1000
 
 # a lathe that can be sped up with space lube / slowed down with glue
 - type: entity
@@ -525,6 +530,8 @@
     - SecurityBoardsStaticGoob
     - SecurityBoardsStaticGoob
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - ScienceExplosives
     - GrenadeTriggersStatic
     - SecurityWeaponsStaticGoob
@@ -657,6 +664,8 @@
     - MedicalBoardsStatic
     - MedicalBoardsStaticGoob
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - GrenadeTriggersStatic
     # Einstein Engines Packs
     - SyringeCase

@@ -5,5 +5,5 @@
 
 ### Messages that pop up when metabolizing ethyloxyephedrine
 
-ethyloxyephedrine-effect-feeling-awake = Ви відчуваєте себе бадьорішим.
+ethyloxyephedrine-effect-feeling-awake = Ви почуваєтеся бадьорішими.
 ethyloxyephedrine-effect-clear-mind = Сонний туман розсіюється.

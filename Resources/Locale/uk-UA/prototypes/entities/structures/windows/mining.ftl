@@ -1,2 +1,2 @@
-ent-MiningWindow = шахтерське вікно
+ent-MiningWindow = шахтарське вікно
     .desc = { ent-Window.desc }

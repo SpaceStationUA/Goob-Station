@@ -1250,9 +1250,7 @@ public sealed partial class GameModeSimulator
         if (!TryStartNewStory(state, TotalPlayers(), null))
             return;
 
-        // The scenario's initial crew is the ready pool; it is already fixed before spawning.
-        var ready = _scenario.RoundstartPlayers;
-        PlanDirectorRoundstart(state, _data.Stories[state.CurrentStory!], ready > 0 ? ready + _cfg.PlayerCountBias : TotalPlayers());
+        PlanDirectorRoundstart(state, _data.Stories[state.CurrentStory!], TotalPlayers());
     }
 
     private void DirectorTick(DirectorState state)

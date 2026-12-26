@@ -37,6 +37,8 @@
     - LightsStatic
     - LatheMiscStatic
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - ElectronicsStatic
     - MiscSignallersStatic
     - NailgunStatic
@@ -106,6 +108,8 @@
     - PartsStatic
     - LatheMiscStatic
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - MiningToolsStatic
     - MiscSignallersStatic
     - CargoStatic
@@ -168,6 +172,7 @@
     runningState: icon
     staticPacks:
     - GeneticsStatic # Pirate: genetics console, disks and scanners
+    - PirateCircuitImprinterStatic # Pirate: only the science techfab can print the imprinter board
     #- SharedBoardsStatic Pirate removed
     - EngineeringBoardsStatic
     - CircuitFloorsStatic
@@ -183,6 +188,8 @@
     - BasicChemistryStatic
     - LightsStatic
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - ElectronicsStatic
     - SurgeryStatic
     - ScienceBoardsStatic
@@ -267,6 +274,8 @@
     - LightsStatic
     - ServiceStatic
     - PowerCellsStatic
+    - IntegratedCircuitsStatic # Pirate
+    - CircuitHousingsStatic # Pirate
     - LatheMiscStatic
     - PartsStatic
     - ChemistryStatic

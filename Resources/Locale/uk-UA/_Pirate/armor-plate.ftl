@@ -31,7 +31,7 @@ armor-plate-ratios-display = { $deltasign ->
          [1] [color=fuchsia]Підсилює[/color] шкоду типу «[color=yellow]{$dmgType}[/color]» на [color=yellow]{$ratioPercent}%[/color] і втрачає міцність від доданої шкоди з множником [color=yellow]x{$multiplier}[/color].
         *[other] Має некоректне значення поглинання для типу «{$dmgType}».
     }
-armor-plate-stamina-value = Перетворює [color=yellow]{$multiplier}%[/color] поглинутої шкоди на шкоду витривалості.
+armor-plate-stamina-value = Перетворює [color=yellow]{$multiplier}%[/color] поглинутої шкоди на втрату витривалості.
 research-technology-armor-plates-t1 = Композитні бронеплити
 research-technology-armor-plates-t2 = Просунуті бронеплити
 materials-plastitanium = пластитан

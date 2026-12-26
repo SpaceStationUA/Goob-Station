@@ -1,8 +1,8 @@
 ent-LockerBartender = шафка бармена
     .desc = { ent-ClosetBase.desc }
-ent-LockerInterdyne = Шафка персоналу Interdyne
+ent-LockerInterdyne = шафка персоналу Інтердайну
     .desc = { ent-ClosetBase.desc }
-ent-LockerInterdyneCommand = Шафка просунутого персоналу Interdyne
+ent-LockerInterdyneCommand = шафка старшого персоналу Інтердайну
     .desc = { ent-ClosetBase.desc }
 ent-LockerInterdyneDeputy = шафка заступника офіцера Інтердайну
     .desc = { ent-ClosetBase.desc }

@@ -759,13 +759,13 @@ public sealed class CoffeemakerSystem : EntitySystem
                 potState = CoffeemakerPotVisualState.Empty;
         }
 
-        _appearance.SetData(uid, CoffeemakerVisuals.PotState, potState, appearance);
-        _appearance.SetData(uid, CoffeemakerVisuals.HasCartridge, HasCartridge(uid, component), appearance);
-        _appearance.SetData(uid, CoffeemakerVisuals.CupsState, GetCupsState(component), appearance);
-        _appearance.SetData(uid, CoffeemakerVisuals.HasSugar, component.SugarPacks > 0, appearance);
-        _appearance.SetData(uid, CoffeemakerVisuals.HasCreamer, component.CreamerPacks > 0, appearance);
-        _appearance.SetData(uid, CoffeemakerVisuals.HasSweetener, component.SweetenerPacks > 0, appearance);
-        _appearance.SetData(uid, CoffeemakerVisuals.GrinderState, GetGrinderState(uid, component), appearance);
+        _appearance.SetData(uid, PirateCoffeemakerVisuals.PotState, potState, appearance);
+        _appearance.SetData(uid, PirateCoffeemakerVisuals.HasCartridge, HasCartridge(uid, component), appearance);
+        _appearance.SetData(uid, PirateCoffeemakerVisuals.CupsState, GetCupsState(component), appearance);
+        _appearance.SetData(uid, PirateCoffeemakerVisuals.HasSugar, component.SugarPacks > 0, appearance);
+        _appearance.SetData(uid, PirateCoffeemakerVisuals.HasCreamer, component.CreamerPacks > 0, appearance);
+        _appearance.SetData(uid, PirateCoffeemakerVisuals.HasSweetener, component.SweetenerPacks > 0, appearance);
+        _appearance.SetData(uid, PirateCoffeemakerVisuals.GrinderState, GetGrinderState(uid, component), appearance);
     }
 
     private CoffeemakerCupsVisualState GetCupsState(CoffeemakerComponent component)

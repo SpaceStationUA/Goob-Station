@@ -3,4 +3,4 @@ xenomorphs-queen-promotion-no-mind = Її розум не витримує пі�
 xenomorphs-queen-not-enough-plasma = Недостатньо плазми. Потрібно ще { $plasma }.
 xenomorphs-queen-promotion-invalid-target = Підвищувати можна лише інших ксеноморфів.
 xenomorphs-queen-already-praetorian = Цей ксеноморф вже є преторіанцем!
-xenomorphs-queen-promotion-success = Підвищено { $target } до преторіана!
+xenomorphs-queen-promotion-success = Підвищено { $target } до преторіанця!

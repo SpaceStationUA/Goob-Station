@@ -20,15 +20,15 @@
 
 -create-3rd-person = { $chance ->
         [1] створює
-        *[other] створює
+        *[other] створити
     }
 -cause-3rd-person = { $chance ->
-        [1] Причини
-        *[other] причина
+        [1] Спричиняє
+        *[other] спричинити
     }
 -satiate-3rd-person = { $chance ->
-        [1] насичує
-        *[other] насичує
+        [1] втамовує
+        *[other] втамувати
     }
 entity-effect-guidebook-spawn-entity = { $chance ->
         [1] Створює
@@ -40,11 +40,11 @@ entity-effect-guidebook-spawn-entity = { $chance ->
 entity-effect-guidebook-destroy = { $chance ->
         [1] Знищує
         *[other] знищити
-    } обєкт
+    } об'єкт
 entity-effect-guidebook-break = { $chance ->
         [1] Ламає
         *[other] ламати
-    } обєкт
+    } об'єкт
 entity-effect-guidebook-explosion = { $chance ->
         [1] Спричиняє
         *[other] спричинити
@@ -83,24 +83,24 @@ entity-effect-guidebook-health-change = { $chance ->
         [1] { $healsordeals ->
                 [heals] Лікує
                 [deals] Завдає шкоди
-                *[both] Змінює здоровя на
+                *[both] Змінює здоров'я на
              }
         *[other] { $healsordeals ->
                     [heals] лікувати
                     [deals] завдавати шкоди
-                    *[both] змінювати здоровя на
+                    *[both] змінювати здоров'я на
                  }
     } { $changes }
 entity-effect-guidebook-even-health-change = { $chance ->
         [1] { $healsordeals ->
             [heals] Рівномірно лікує
             [deals] Рівномірно завдає шкоди
-            *[both] Рівномірно змінює здоровя на
+            *[both] Рівномірно змінює здоров'я на
         }
         *[other] { $healsordeals ->
             [heals] рівномірно лікувати
             [deals] рівномірно завдавати шкоди
-            *[both] рівномірно змінювати здоровя на
+            *[both] рівномірно змінювати здоров'я на
         }
     } { $changes }
 entity-effect-guidebook-status-effect-old = { $type ->
@@ -194,7 +194,7 @@ reagent-effect-guidebook-knockdown = { $type ->
 entity-effect-guidebook-set-solution-temperature-effect = { $chance ->
         [1] Встановлює
         *[other] встановити
-    } температуру розчину рівно на {NATURALFIXED($temperature, 2)}k
+    } температуру розчину рівною {NATURALFIXED($temperature, 2)}k
 entity-effect-guidebook-adjust-solution-temperature-effect = { $chance ->
         [1] { $deltasign ->
                 [1] Додає
@@ -299,9 +299,9 @@ entity-effect-guidebook-create-gas = { $chance ->
 entity-effect-guidebook-drunk = { $chance ->
         [1] Спричиняє
         *[other] спричинити
-    } спяніння
+    } сп'яніння
 entity-effect-guidebook-electrocute = { $chance ->
-        [1] Бє струмом
+        [1] Б'є струмом
         *[other] бити струмом
     } метаболізатор протягом {NATURALFIXED($time, 3)} сек.
 entity-effect-guidebook-emote = { $chance ->
@@ -325,9 +325,9 @@ entity-effect-guidebook-make-sentient = { $chance ->
         *[other] зробити
     } метаболізатор розумним
 entity-effect-guidebook-make-polymorph = { $chance ->
-        [1] Поліморфує
-        *[other] поліморфувати
-    } метаболізатор у { $entityname }
+        [1] Перетворює
+        *[other] перетворити
+    } метаболізатор на { $entityname }
 entity-effect-guidebook-modify-bleed-amount = { $chance ->
         [1] { $deltasign ->
                 [1] Спричиняє
@@ -344,8 +344,8 @@ entity-effect-guidebook-modify-blood-level = { $chance ->
                 *[-1] Зменшує
             }
         *[other] { $deltasign ->
-                    [1] збільшувати
-                    *[-1] зменшувати
+                    [1] збільшити
+                    *[-1] зменшити
                  }
     } рівень крові
 entity-effect-guidebook-paralyze = { $chance ->
@@ -355,7 +355,7 @@ entity-effect-guidebook-paralyze = { $chance ->
 entity-effect-guidebook-movespeed-modifier = { $chance ->
         [1] Змінює
         *[other] змінити
-    } швидкість руху на {NATURALFIXED($sprintspeed, 3)}x щонайменше на {NATURALFIXED($time, 3)} сек.
+    } швидкість руху з коефіцієнтом {NATURALFIXED($sprintspeed, 3)} щонайменше на {NATURALFIXED($time, 3)} сек.
 entity-effect-guidebook-reset-narcolepsy = { $chance ->
         [1] Тимчасово стримує
         *[other] тимчасово стримати
@@ -369,9 +369,9 @@ entity-effect-guidebook-cure-zombie-infection = { $chance ->
         *[other] вилікувати
     } поточну зомбі-інфекцію
 entity-effect-guidebook-cause-zombie-infection = { $chance ->
-        [1] Дає
-        *[other] дати
-    } особі зомбі-інфекцію
+        [1] Заражає
+        *[other] заразити
+    } особу зомбі-інфекцією
 entity-effect-guidebook-innoculate-zombie-infection = { $chance ->
         [1] Лікує
         *[other] вилікувати
@@ -394,8 +394,8 @@ entity-effect-guidebook-artifact-unlock = { $chance ->
         } розблокувати інопланетний артефакт.
 entity-effect-guidebook-artifact-durability-restore = Відновлює {$restored} міцності в активних вузлах інопланетного артефакта.
 entity-effect-guidebook-plant-attribute = { $chance ->
-        [1] Регулює
-        *[other] регулювати
+        [1] Змінює
+        *[other] змінити
     } {$attribute} на {$positive ->
     [true] [color=red]{$amount}[/color]
     *[false] [color=green]{$amount}[/color]
@@ -411,11 +411,11 @@ entity-effect-guidebook-plant-phalanximine = { $chance ->
 entity-effect-guidebook-plant-diethylamine = { $chance ->
         [1] Збільшує
         *[other] збільшити
-    } тривалість життя рослини та/або базове здоровя з 10% шансом для кожного
+    } тривалість життя рослини та/або базове здоров'я з імовірністю 10% для кожного
 entity-effect-guidebook-plant-robust-harvest = { $chance ->
         [1] Збільшує
         *[other] збільшити
-    } силу рослини на {$increase} до максимуму {$limit}. Рослина втрачає насіння, коли сила досягає {$seedlesstreshold}. Спроба додати силу понад {$limit} може з 10% шансом зменшити врожайність
+    } потужність рослини на {$increase} до максимуму {$limit}. Рослина втрачає насіння, коли потужність досягає {$seedlesstreshold}. Спроба додати потужність понад {$limit} може з 10% шансом зменшити врожайність
 entity-effect-guidebook-plant-seeds-add = { $chance ->
         [1] Відновлює
         *[other] відновити
@@ -425,9 +425,9 @@ entity-effect-guidebook-plant-seeds-remove = { $chance ->
         *[other] видалити
     } насіння рослини
 entity-effect-guidebook-plant-mutate-chemicals = { $chance ->
-        [1] Мутує
-        *[other] мутувати
-    } рослину, щоб вона виробляла {$name}
+        [1] Спричиняє мутацію
+        *[other] спричинити мутацію
+    } рослини, щоб вона виробляла {$name}
 reagent-effect-guidebook-add-to-chemicals = { $chance ->
         [1] { $deltasign ->
                 [1] Додає
@@ -444,15 +444,15 @@ reagent-effect-guidebook-add-to-chemicals = { $chance ->
     } розчину
 reagent-effect-guidebook-change-glimmer-reaction-effect = { $chance ->
         [1] Змінює
-        *[other] Змінює
-    } кількість мерехтінь на {$count} пунктів
+        *[other] змінити
+    } рівень мерехтіння на {$amount} пунктів
 reagent-effect-guidebook-chem-remove-psionic = { $chance ->
         [1] Видаляє
-        *[other] видаляє
+        *[other] видалити
     } псіонічні здібності
 reagent-effect-guidebook-chem-roll-psionic = { $chance ->
         [1] Дає
-        *[other] дає
+        *[other] дати
     } шанс отримати псіонічну силу з множником x{$multiplier}
 entity-effect-guidebook-knockdown = { $type ->
         [update]{ $chance ->

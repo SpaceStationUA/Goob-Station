@@ -1,6 +1,6 @@
 ent-CowToolbox = ящик для коровʼячих інструментів
     .desc = Ящик дивної форми, наповнений... інструментами?
-ent-CowToolboxFilled = ящик для інструментів для корів
+ent-CowToolboxFilled = ящик для коровʼячих інструментів
     .desc = { ent-CowToolbox.desc }
 ent-Cowbar = ломууу
     .desc = Забудьте про свої проблеми. Муу!

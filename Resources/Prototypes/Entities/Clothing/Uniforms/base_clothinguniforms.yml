@@ -49,27 +49,12 @@
         reagents:
         - ReagentId: Fiber
           Quantity: 30
-      #region Pirate: stains
-      stain:
-        maxVol: 10
-      #endregion Pirate: stains
   - type: Tag
     tags:
     - ClothMade
     - Recyclable
     - WhitelistChameleon
     - Skirt # Goobstation
-  #region Pirate: stains
-  - type: Appearance
-  - type: Stainable
-    clothingVisuals:
-      jumpsuit:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: uniformblood
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: uniformbloodicon
-  #endregion Pirate: stains
   #region Pirate: wetness
   - type: Wettable
   #endregion Pirate: wetness
@@ -94,16 +79,6 @@
   - type: Clothing
     slots: [innerclothing]
     femaleMask: UniformTop
-  #region Pirate: stains
-  - type: Stainable
-    clothingVisuals:
-      jumpsuit:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: uniformblood
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: uniformbloodicon
-  #endregion Pirate: stains
 
 
 - type: entity
@@ -146,16 +121,6 @@
     - Skirt
     - ClothMade
     - WhitelistChameleon
-  #region Pirate: stains
-  - type: Stainable
-    clothingVisuals:
-      jumpsuit:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: uniformblood
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: uniformbloodicon
-  #endregion Pirate: stains
 
 # Goobstation
 

@@ -1,9 +1,9 @@
 ghost-role-information-xenomorph-drone-name = дрон-ксеноморф
 ghost-role-information-xenomorph-drone-description = Ви — дрон-ксеноморф. Допомагайте своєму рою рости.
 ghost-role-information-xenomorph-hunter-name = мисливець-ксеноморф
-ghost-role-information-xenomorph-hunter-description = Ви — мисливець-ксеноморф. Полюйте на гуманоїдів та заражайте їх лицехватами.
+ghost-role-information-xenomorph-hunter-description = Ви — мисливець-ксеноморф. Полюйте на гуманоїдів та заражайте їх лицехапами.
 ghost-role-information-xenomorph-larva-name = личинка-ксеноморф
-ghost-role-information-xenomorph-larva-description = Ви — личинка-ксеноморфа. Допомагайте своєму рою розширюватися та еволюціонувати у вищу касту.
+ghost-role-information-xenomorph-larva-description = Ви — личинка ксеноморфа. Допомагайте своєму рою розширюватися та еволюціонуйте у вищу касту.
 ghost-role-information-xenomorph-maid-name = хтива покоївка-ксеноморф
 ghost-role-information-xenomorph-maid-description = Ви — ксено-покоївка. Будьте хтивою. Виконуйте найважливішу роботу у своєму рої — спокушайте астронавтів.
 ghost-role-information-xenomorph-praetorian-name = преторіанець-ксеноморф

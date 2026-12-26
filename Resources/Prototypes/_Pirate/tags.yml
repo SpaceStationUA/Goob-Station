@@ -154,3 +154,6 @@
 
 - type: Tag
   id: CrayonRainbow
+
+- type: Tag
+  id: Lockpick # ConstructionGraph: LockpickElectronic

@@ -121,7 +121,13 @@ namespace Content.Server.Atmos.EntitySystems
         private void Archive(TileAtmosphere tile, int fireCount)
         {
             if (tile.Air != null)
-                tile.AirArchived = new GasMixture(tile.Air);
+            {
+                // Pirate: reuse the tile's snapshot. Clone() can return the immutable source itself.
+                if (tile.AirArchived is { Immutable: false } archive && !ReferenceEquals(archive, tile.Air))
+                    archive.CopyFrom(tile.Air);
+                else
+                    tile.AirArchived = new GasMixture(tile.Air);
+            }
 
             tile.ArchivedCycle = fireCount;
         }

@@ -8,12 +8,12 @@ pirate-blade-server-rack-slot-insert = Вставити
 pirate-blade-server-rack-slot-power-toggle = Перемкнути живлення
 pirate-blade-server-rack-slot-locked-fail = Замкнено!
 pirate-blade-server-rack-slot-whitelist-fail = Це не підходить!
-pirate-blade-server-rack-examine-empty = Всередині [color=#1f8ab2]немає blade-серверів[/color].
-pirate-blade-server-rack-examine-single = Всередині лише {$slot}.
-pirate-blade-server-rack-examine-multiple-start = Всередині:
+pirate-blade-server-rack-examine-empty = Усередині [color=#1f8ab2]немає blade-серверів[/color].
+pirate-blade-server-rack-examine-single = Усередині лише {$slot}.
+pirate-blade-server-rack-examine-multiple-start = Усередині:
 pirate-blade-server-rack-examine-multiple-slot-line = - {$slot}
 pirate-blade-server-rack-examine-slot = [color=#1f8ab2]{ CAPITALIZE($name) }[/color] у слоті {$index}
-pirate-blade-server-rack-examine-distant = Всередині [color=#1f8ab2]{ $numBlades ->
+pirate-blade-server-rack-examine-distant = Усередині [color=#1f8ab2]{ $numBlades ->
         [one] {$numBlades} blade-сервер
         [few] {$numBlades} blade-сервери
         [many] {$numBlades} blade-серверів

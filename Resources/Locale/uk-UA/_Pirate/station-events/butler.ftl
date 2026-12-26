@@ -24,6 +24,7 @@ pirate-butler-letter =
 
 ent-ButlerSpawn = Вибуховий дворецький
 ent-MindRoleButler = Роль дворецького
+    .desc = { ent-BaseMindRole.desc }
 ent-SpawnPointGhostButler = Точка появи вибухового дворецького
 ent-ClothingEyesMonocle = монокль
     .desc = Одне скельце для тих, хто має витончений смак і чудово бачить другим оком.

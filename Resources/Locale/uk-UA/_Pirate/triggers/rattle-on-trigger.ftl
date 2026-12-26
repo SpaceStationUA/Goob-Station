@@ -1,1 +1,1 @@
-rattle-on-trigger-unknown-position = Невідома позиція
+rattle-on-trigger-unknown-position = Невідоме місце

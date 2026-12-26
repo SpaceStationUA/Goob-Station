@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-slime-morph-window-title = Перевтілитись
+slime-morph-window-title = Перевтілення
 slime-morph-section-self = Змінити себе
 slime-morph-section-remembered = Вивчені зовнішності
-slime-morph-remembered-hint = ПКМ по гуманоїду → Вивчити зовнішність.
+slime-morph-remembered-hint = ПКМ на гуманоїді → Вивчити зовнішність.
 slime-morph-label-sex = Стать
 slime-morph-label-gender = Ґендер
 slime-morph-label-skin = Колір тіла
@@ -43,5 +43,5 @@ slime-morph-revert-success = Ваше тіло повертається до с�
 slime-morph-apply-success = Ви змінюєте свою форму.
 
 # Action (hotbar)
-ent-ActionSlimeMorph = Перевтілитись
-    .desc = Змініть своє тіло - перефарбуйтеся або прийміть вигляд того, кого ви вивчили.
+ent-ActionSlimeMorph = Перевтілитися
+    .desc = Змініть своє тіло — перефарбуйтеся або прийміть вигляд того, кого ви вивчили.

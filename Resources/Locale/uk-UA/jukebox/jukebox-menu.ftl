@@ -6,5 +6,5 @@ jukebox-menu-buttonstop = Стоп
 
 # Pirate: Shuffle & Repeat
 jukebox-menu-buttonshuffle = Перемішати
-jukebox-menu-buttonrepeat = Повторити
+jukebox-menu-buttonrepeat = Повтор
 # End Pirate: Shuffle & Repeat

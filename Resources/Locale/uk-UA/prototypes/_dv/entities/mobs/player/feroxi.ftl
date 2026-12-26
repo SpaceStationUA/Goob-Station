@@ -1,1 +1,1 @@
-ent-MobFeroxi = Юріст МакПлавець
+ent-MobFeroxi = Уріст МакПлавець

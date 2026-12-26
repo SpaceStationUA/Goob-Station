@@ -1,14 +1,14 @@
 shadowling-on-try-equip-clothes = Це для вас марно...
 reagent-name-shadowling-toxin = токсин тіньовика
-reagent-desc-shadowling-toxin = Таємнича хімічна речовина, яка лікує будь-якого тіньовика та його тралів, але осліплює всіх інших
+reagent-desc-shadowling-toxin = Таємнича хімічна речовина, що лікує тіньовиків та їхніх тралів, але осліплює всіх інших.
 alerts-shadowling-light-name = Індикатор світла
-alerts-shadowling-light-desc = Це ваш ідентифікатор світла. Якщо він досягне 0, ви почнете отримувати шкоду. Надавайте перевагу перебуванню в тіні.
+alerts-shadowling-light-desc = Це ваш індикатор світла. Якщо він сягне 0, ви почнете зазнавати ушкоджень. Намагайтеся залишатися в тіні.
 chat-manager-shadowling-channel-name = Тіньовий розум
 shadowling-dead = Ви дивним чином повертаєте свій розум.
 shadowling-thrall-examined = Це ваш трал.
 marking-LesserShadowlingEyes = Очі меншого тіньовика
-marking-AbominationHorns = Роги гидоти
-marking-AbominationTorso = Торс гидоти
+marking-AbominationHorns = Роги потвори
+marking-AbominationTorso = Тулуб потвори
 species-name-shadowling = Тіньовик
 shadowling-examine-self = [color=#D22B2B]Ви отримуєте {$damage} опіків від світла[/color]
 asc-broadcast-title = Трансляція Вознесеного

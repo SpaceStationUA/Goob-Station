@@ -3,7 +3,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeVanillaIceCream
-  name: ent-FoodVanillaIceCream
   result: FoodVanillaIceCream
   time: 5
   group: IceCream
@@ -15,7 +14,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeChocolateIceCream
-  name: ent-FoodChocolateIceCream
   result: FoodChocolateIceCream
   time: 5
   group: IceCream
@@ -27,7 +25,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeStrawberryIceCream
-  name: ent-FoodStrawberryIceCream
   result: FoodStrawberryIceCream
   time: 5
   group: IceCream
@@ -39,7 +36,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeCoffeeIceCream
-  name: ent-FoodCoffeeIceCream
   result: FoodCoffeeIceCream
   time: 5
   group: IceCream
@@ -51,7 +47,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeSnowcreamIceCream
-  name: ent-FoodSnowcreamIceCream
   result: FoodSnowcreamIceCream
   time: 5
   group: IceCream
@@ -63,7 +58,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeSherbetIceCream
-  name: ent-FoodSherbetIceCream
   result: FoodSherbetIceCream
   time: 5
   group: IceCream
@@ -78,7 +72,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeBananaSplitIceCream
-  name: ent-FoodBananaSplitIceCream
   result: FoodBananaSplitIceCream
   time: 5
   group: IceCream
@@ -92,7 +85,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeNeapolitanIceCream
-  name: ent-FoodNeapolitanIceCream
   result: FoodNeapolitanIceCream
   time: 5
   group: IceCream
@@ -105,7 +97,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeRockyRoadIceCream
-  name: ent-FoodRockyRoadIceCream
   result: FoodRockyRoadIceCream
   time: 5
   group: IceCream
@@ -118,7 +109,6 @@
 
 - type: microwaveMealRecipe
   id: RecipePistachioIceCream
-  name: ent-FoodPistachioIceCream
   result: FoodPistachioIceCream
   time: 5
   group: IceCream

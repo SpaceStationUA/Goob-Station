@@ -73,6 +73,7 @@ namespace Content.Server.Connection
         public void PostInit()
         {
             InitializeWhitelist();
+            InitializeInstallationBans(); // Pirate
         }
 
         public void Initialize()
@@ -158,7 +159,8 @@ namespace Content.Server.Connection
             }
             else
             {
-                await _db.AddConnectionLogAsync(userId, e.UserName, addr, hwid, trust, null, serverId);
+                var connectionId = await _db.AddConnectionLogAsync(userId, e.UserName, addr, hwid, trust, null, serverId);
+                PrepareInstallationCheck(e, connectionId); // Pirate
 
                 if (!ServerPreferencesManager.ShouldStorePrefs(e.AuthType))
                     return;

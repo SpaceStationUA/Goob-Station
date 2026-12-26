@@ -22,19 +22,12 @@ public sealed partial class GuidebookWindow
     private readonly Dictionary<string, string?> _aliases = new();
     private readonly HashSet<string> _bookmarks = new();
     private readonly List<(GuideEntry Entry, int Rank)> _matches = new();
-    private GuideEntry? _homeGuide;
-    private GuideEntry? _currentGuide;
     private string[] _terms = [];
     private float _searchDelay;
     private int _nextArticle = -1;
 
     private void InitializeGuideSearch()
     {
-        HomeButton.OnPressed += _ =>
-        {
-            if (_homeGuide != null)
-                ShowGuide(_homeGuide);
-        };
         GuideQuery.OnTextChanged += _ => StartGuideSearch();
         OnlyBookmarks.OnToggled += _ => StartGuideSearch();
         GuideResults.OnItemSelected += args =>
@@ -47,7 +40,6 @@ public sealed partial class GuidebookWindow
 
     private void ResetGuideSearch()
     {
-        _homeGuide = null;
         OnlyBookmarks.Pressed = false;
         GuideQuery.Text = string.Empty;
         StartGuideSearch();
@@ -70,7 +62,6 @@ public sealed partial class GuidebookWindow
 
     private void UpdateBookmarkButton(GuideEntry? entry)
     {
-        _currentGuide = entry;
         ToggleBookmark.Disabled = entry == null || !Tree.TryGetIndexFromMetadata(entry, out _);
         ToggleBookmark.Text = Loc.GetString(entry != null && _bookmarks.Contains(entry.Id)
             ? "pirate-guide-unsave"
@@ -79,7 +70,7 @@ public sealed partial class GuidebookWindow
 
     private void ChangeBookmark()
     {
-        if (_currentGuide is not { } entry)
+        if (Selected is not { } id || !_entries.TryGetValue(id, out var entry))
             return;
 
         if (!_bookmarks.Remove(entry.Id))

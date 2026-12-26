@@ -10,5 +10,5 @@ ent-SyndicateSpongeBox = коробка з кубиками мавпи
     .desc = Кубики-мавпочки бренду Drymate. Просто додайте води!
 ent-SyndicateSpongeWrapped = мавпʼячий кубик
     .desc = { ent-MonkeyCubeWrapped.desc }
-ent-VariantCubeBox = варіантивна коробка з кубиками
+ent-VariantCubeBox = коробка з різними кубиками
     .desc = І кубики кобольдів, і кубики мавп. Просто додайте води!

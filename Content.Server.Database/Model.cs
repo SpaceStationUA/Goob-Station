@@ -914,6 +914,8 @@ namespace Content.Server.Database
     }
 
     [Table("connection_log")]
+    [Index(nameof(PirateInstallationHash))] // Pirate
+    [Index(nameof(UserId), nameof(Time))] // Pirate account history
     public class ConnectionLog
     {
         public int Id { get; set; }
@@ -926,6 +928,9 @@ namespace Content.Server.Database
         public IPAddress Address { get; set; } = null!;
         public TypedHwid? HWId { get; set; }
 
+        public byte[]? PirateInstallationHash { get; set; } // Pirate: SHA-256 of the server-issued ID.
+        public FirstAccountStatus? PirateFirstAccountStatus { get; set; } // Pirate
+        public byte[]? PirateFirstAccountHash { get; set; } // Pirate: SHA-256 of the first account ID.
         public ConnectionDenyReason? Denied { get; set; }
 
         /// <summary>
@@ -961,7 +966,8 @@ namespace Content.Server.Database
         /// Results from rejected connections with external API checking tools
         IPChecks = 5,
         /// Results from rejected connections who are authenticated but have no modern hwid associated with them.
-        NoHwid = 6
+        NoHwid = 6,
+        PirateInstallationTimeout = 7, // Pirate
     }
 
     public class ServerBanHit

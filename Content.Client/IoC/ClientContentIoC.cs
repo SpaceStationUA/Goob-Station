@@ -53,6 +53,7 @@ namespace Content.Client.IoC
             collection.Register<ISharedAdminManager, ClientAdminManager>();
             collection.Register<EuiManager, EuiManager>();
             collection.Register<GameSnapshotCapture>(); // Pirate
+            collection.Register<Content.Client._Pirate.Administration.PirateInstallationManager>(); // Pirate
             collection.Register<IVoteManager, VoteManager>();
             collection.Register<ChangelogManager, ChangelogManager>();
             collection.Register<ViewportManager, ViewportManager>();

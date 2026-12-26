@@ -251,15 +251,11 @@
   description: This implant allows the user to shift their bodies like a changeling
   categories: [ HideSpawnMenu ]
   components:
-  - type: ComponentsImplant
-    added:
-    - type: Changeling
-    - type: ChangelingIdentity
-    - type: Store
-    # this shit is broken still CBF to fix it but you need to make it find or add a ling rule, then MakeChangeling it
-    removed:
-    - type: Hunger
-    - type: Thirst
+  # Pirate: keep existing stores and role-granted abilities intact.
+  - type: SubdermalImplant
+    blacklist:
+      components: [ Changeling, ChangelingIdentity, Store ]
+  - type: ChangelingImplant
 
 - type: entity
   parent: BaseSubdermalImplant

@@ -1,6 +1,6 @@
-ent-ProjectileIceBurst = Лід проломився
+ent-ProjectileIceBurst = крижаний сплеск
     .desc = Бррррр.
-ent-ProjectileMagicTesla = магічна куля тесла
+ent-ProjectileMagicTesla = магічна куля Тесли
     .desc = 2 баджільйони вольт
 ent-ProjectilePolyboltBreadTimed = хліб
     .desc = Ні, я не хочу бути хлібом!

@@ -105,6 +105,8 @@ namespace Content.Client.Input
             human.AddFunction(ContentKeyFunctions.OfferItem); // Pirate - port EE item offesr
             human.AddFunction(ContentKeyFunctions.ToggleCrawlingUnder); // Pirate - togglable under-table crawling
             human.AddFunction(CEKeyFunctions.CEToggleShootDownZLevel); // Pirate: multiz
+            human.AddFunction(ContentKeyFunctions.PlaceUnderFurniture); // Pirate: items under furniture
+            human.AddFunction(ContentKeyFunctions.ToggleUnderFurnitureView); // Pirate: items under furniture
             human.AddFunction(ContentKeyFunctions.ArcadeUp);
             human.AddFunction(ContentKeyFunctions.ArcadeDown);
             human.AddFunction(ContentKeyFunctions.ArcadeLeft);

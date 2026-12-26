@@ -4,15 +4,25 @@ ent-RubberStampBaseFake = гумова печатка
     .desc = Гумова печатка для важливих документів.
     .suffix = Підробка
 ent-RubberStampCaptainFake = печатка капітана
+    .desc = { ent-RubberStampBaseFake.desc }
 ent-RubberStampClownFake = гумовий штамп клоуна
+    .desc = { ent-RubberStampBaseFake.desc }
 ent-RubberStampCEFake = печатка головного інженера
+    .desc = { ent-RubberStampBaseFake.desc }
 ent-RubberStampCMOFake = печатка головного лікаря
-ent-RubberStampHopFake = печатка начальника відділу кадрів
-ent-RubberStampHosFake = печатка керівника служби безпеки
+    .desc = { ent-RubberStampBaseFake.desc }
+ent-RubberStampHopFake = печатка голови персоналу
+    .desc = { ent-RubberStampBaseFake.desc }
+ent-RubberStampHosFake = печатка голови служби безпеки
+    .desc = { ent-RubberStampBaseFake.desc }
 ent-RubberStampQmFake = гумова печатка квартирмейстера
+    .desc = { ent-RubberStampBaseFake.desc }
 ent-RubberStampRdFake = печатка наукового керівника
+    .desc = { ent-RubberStampBaseFake.desc }
 ent-RubberStampApprovedFake = гумова печатка «Схвалено»
+    .desc = { ent-RubberStampBaseFake.desc }
 ent-RubberStampDeniedFake = гумова печатка «Відмовлено»
+    .desc = { ent-RubberStampBaseFake.desc }
 
 ## Друкарські помилки у відбитках навмисні.
 pirate-forgery-01 = Каптіан

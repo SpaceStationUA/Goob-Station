@@ -19,4 +19,4 @@ delivery-priority-expired-examine = Це [color=orange]пріоритетна {$
 delivery-fragile-examine = Це [color=red]крихка {$type}[/color]. Доставте її неушкодженою, щоб отримати бонус.
 delivery-fragile-broken-examine = Це [color=red]крихка {$type}[/color]. Виглядає сильно пошкодженою.
 delivery-bomb-examine = Це [color=purple]бомба {$type}[/color]. О ні.
-delivery-bomb-primed-examine = Це [color=purple]бомба {$type}[/color]. Читати це - погана трата вашого часу.
+delivery-bomb-primed-examine = Це [color=purple]бомба {$type}[/color]. Читати це — марна трата часу.

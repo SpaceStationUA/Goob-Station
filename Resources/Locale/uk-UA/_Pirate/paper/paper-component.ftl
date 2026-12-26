@@ -3,8 +3,8 @@ paper-ui-macro-hint = Натисніть правою кнопкою миші, �
 # Pirate: persistent diary pages
 paper-ui-page-prev = ◀
 paper-ui-page-next = ▶
-paper-ui-page-label = Лист {$current}/{$total}
-paper-ui-page-add = + Листок
+paper-ui-page-label = Стор. {$current}/{$total}
+paper-ui-page-add = + Аркуш
 paper-ui-page-remove = Вирвати
 paper-verb-tear-out-page = Вирвати сторінку
 

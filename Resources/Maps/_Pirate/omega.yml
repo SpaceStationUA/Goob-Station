@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 19:14:53
-  entityCount: 14309
+  entityCount: 14336
 maps:
 - 1
 grids:
@@ -11557,6 +11557,25 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -7.5,-19.5
+- proto: Atm
+  entities:
+  - uid: 14324
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -12.5,-44.5
+  - uid: 14325
+    components:
+    - type: Transform
+      parent: 2
+      pos: 16.5,16.5
+  - uid: 14326
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 26.5,-0.5
 - proto: AtmosDeviceFanDirectional
   entities:
   - uid: 897
@@ -12532,6 +12551,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -50.5,18.5
+- proto: Autoclave
+  entities:
+  - uid: 14316
+    components:
+    - type: Transform
+      parent: 2
+      pos: -19.5,-25.5
 - proto: AutolatheMachineCircuitboard
   entities:
   - uid: 1010
@@ -13051,17 +13077,21 @@ entities:
 
         Джеймса охопила лють, але йому було страшно. Сліпа лють змусила його стиснути кулак.
 
-        — В-ви не сміє-…         — Тихо! — Його голос жорстко зайшов в череп Джеймса та луною відбивався від внутрішніх стінок. — Вашій родині нічого не загрожує, якщо ви добиратимете слова, Джеймсе. Вони не в нас. Але ми маємо звʼязки.
+        — В-ви не сміє-…
+        — Тихо! — Його голос жорстко зайшов в череп Джеймса та луною відбивався від внутрішніх стінок. — Вашій родині нічого не загрожує, якщо ви добиратимете слова, Джеймсе. Вони не в нас. Але ми маємо звʼязки.
 
         Джеймса ледь відпустило, але він все ще гнівався та стискав кулак.
 
         — Ви памʼятаєте, хто ви?
 
-        — Т-так…         Карл поглянув просто в очі Джеймса, зробивши ще одну, лякаючу, паузу.         — Хто ви?
+        — Т-так…
+        Карл поглянув просто в очі Джеймса, зробивши ще одну, лякаючу, паузу.
+        — Хто ви?
 
         — Я Джеймс Б-Браун… молодший підполковник… другого батальйону Британської армії…
 
-        — Досить. — він ввів ще кілька слів на машинці, — Ви розумієте, що ви маєте цінну інформацію, і що ми її отримаємо… Яких би способів це не потребувало. Ви це розумієте? 
+        — Досить. — він ввів ще кілька слів на машинці, — Ви розумієте, що ви маєте цінну інформацію, і що ми її отримаємо… Яких би способів це не потребувало. Ви це розумієте?
+
         Він відчув як крапля холодного поту стікала по лобу та потрапляла йому до ока, але він боявся звернути на це увагу.
 
         Перший раз у житті Джеймс боявся чогось більше, ніж смерті.
@@ -33234,7 +33264,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 4.5,0.5
+      pos: 2.5,-5.5
     - type: EntityStorage
       air:
         temperature: 293.14957
@@ -33956,7 +33986,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 25.449461,-19.268694
+      pos: 26.75,-19.78
 - proto: ClothingEyesGlassesEpistemics
   entities:
   - uid: 5091
@@ -34034,7 +34064,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -19.480015,-25.463383
+      pos: -19.84,-25.16
   - uid: 5103
     components:
     - type: Transform
@@ -35091,6 +35121,13 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 25.5,6.5
+- proto: ComputerFundingAllocation
+  entities:
+  - uid: 6115
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,26.5
 - proto: ComputerGeneticsConsole
   entities:
   - uid: 2023
@@ -35350,6 +35387,14 @@ entities:
     - type: Transform
       parent: 2
       pos: 18.5,-14.5
+- proto: ComputerTicketConsole
+  entities:
+  - uid: 14309
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -22.5,11.5
 - proto: ContrabandDetectorFlatpack
   entities:
   - uid: 11224
@@ -35463,6 +35508,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 10.422893,-36.249046
+- proto: CookingSoupPot
+  entities:
+  - uid: 14334
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,-3.37
 - proto: CornSeeds
   entities:
   - uid: 5323
@@ -35995,6 +36047,13 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: -15.5,27.5
+- proto: CuttingBoard
+  entities:
+  - uid: 14335
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,-1.46
 - proto: DawInstrumentMachineCircuitboard
   entities:
   - uid: 5382
@@ -36500,7 +36559,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 1.5,-2.5
+      pos: 1.81,-2.78
     - type: Physics
       canCollide: False
       bodyType: Static
@@ -39457,7 +39516,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 4.5,-1.5
+      pos: 7.28,0.74
   - uid: 5970
     components:
     - type: Transform
@@ -40405,13 +40464,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -16.5,14.5
-- proto: filingCabinetDrawer
-  entities:
-  - uid: 6115
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.5,26.5
 - proto: filingCabinetTall
   entities:
   - uid: 6116
@@ -43081,7 +43133,7 @@ entities:
     - type: Transform
       parent: 2
       rot: 1.5707963267948966 rad
-      pos: 6.5,0.5
+      pos: 0.5,0.5
 - proto: FoodCheese
   entities:
   - uid: 6415
@@ -59449,6 +59501,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 35.5,-26.5
+- proto: GlobalMaterialSilo
+  entities:
+  - uid: 9647
+    components:
+    - type: Transform
+      parent: 2
+      pos: 15.5,26.5
 - proto: GoldenPersonalAI
   entities:
   - uid: 8527
@@ -63625,6 +63684,49 @@ entities:
     - type: Transform
       parent: 2
       pos: -71.5,-25.5
+- proto: GuestPassTerminal
+  entities:
+  - uid: 14317
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -9.5,32.5
+  - uid: 14318
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -51.5,-9.5
+  - uid: 14319
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-24.5
+  - uid: 14320
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 4.5,26.5
+  - uid: 14321
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: -24.5,23.5
+  - uid: 14322
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 14.5,30.5
+  - uid: 14323
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 25.5,-19.5
 - proto: GunSafeLaserCarbine
   entities:
   - uid: 9314
@@ -64915,13 +65017,55 @@ entities:
     - type: Transform
       parent: 2
       pos: -25.558617,29.284199
+- proto: KitchenCoffeemaker
+  entities:
+  - uid: 14333
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,-2.5
+- proto: KitchenDeepFryer
+  entities:
+  - uid: 14329
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,0.5
+- proto: KitchenDryingRack
+  entities:
+  - uid: 9922
+    components:
+    - type: Transform
+      parent: 2
+      pos: 0.5,1.5
+- proto: KitchenFoodProcessor
+  entities:
+  - uid: 14332
+    components:
+    - type: Transform
+      parent: 2
+      pos: 4.5,-1.5
+- proto: KitchenGriddle
+  entities:
+  - uid: 14331
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,-3.5
+- proto: KitchenIceCreamVat
+  entities:
+  - uid: 14337
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,2.5
 - proto: KitchenKnife
   entities:
   - uid: 9496
     components:
     - type: Transform
       parent: 2
-      pos: 6.5,-1.5
+      pos: 6.81,-1.5
   - uid: 9497
     components:
     - type: Transform
@@ -64949,6 +65093,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 11.5,-28.5
+- proto: KitchenOven
+  entities:
+  - uid: 14328
+    components:
+    - type: Transform
+      parent: 2
+      pos: 4.5,0.5
 - proto: KitchenReagentGrinder
   entities:
   - uid: 9503
@@ -64998,6 +65149,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 6.5,-5.5
+- proto: KitchenStove
+  entities:
+  - uid: 14330
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,-3.5
 - proto: Lamp
   entities:
   - uid: 9512
@@ -65545,19 +65703,6 @@ entities:
       pos: 17.5,-38.5
 - proto: LockerFreezer
   entities:
-  - uid: 9568
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,-5.5
-    - type: EntityStorage
-      air:
-        temperature: 234.99966
-        volume: 200
-        moles:
-          Oxygen: 1.6033952
-          Nitrogen: 6.031821
-        immutable: False
   - uid: 9569
     components:
     - type: Transform
@@ -65995,13 +66140,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -19.5,12.5
-- proto: MachineMaterialSilo
-  entities:
-  - uid: 9647
-    components:
-    - type: Transform
-      parent: 2
-      pos: 20.5,23.5
 - proto: MachinePowerTransmissionLaser
   entities:
   - uid: 9618
@@ -66149,6 +66287,28 @@ entities:
     - type: Transform
       parent: 2
       pos: 0.5144601,26.613579
+- proto: MaterialDispenser
+  entities:
+  - uid: 14310
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.5,-5.5
+  - uid: 14311
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,-19.5
+  - uid: 14313
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,-11.5
+  - uid: 14314
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,8.5
 - proto: MaterialDurathread
   entities:
   - uid: 9646
@@ -67171,6 +67331,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -14.389456,16.019444
+- proto: PaymentTerminal
+  entities:
+  - uid: 14327
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,4.5
 - proto: Pen
   entities:
   - uid: 1130
@@ -67922,14 +68089,6 @@ entities:
       pos: 9.5,-14.5
 - proto: PottedPlantRandom
   entities:
-  - uid: 9916
-    components:
-    - type: Transform
-      parent: 2
-      pos: 0.5,-4.5
-    - type: ContainerContainer
-      containers:
-        stash: !type:ContainerSlot {}
   - uid: 9917
     components:
     - type: Transform
@@ -67967,14 +68126,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -4.5,11.5
-    - type: ContainerContainer
-      containers:
-        stash: !type:ContainerSlot {}
-  - uid: 9922
-    components:
-    - type: Transform
-      parent: 2
-      pos: 0.5,1.5
     - type: ContainerContainer
       containers:
         stash: !type:ContainerSlot {}
@@ -74406,6 +74557,13 @@ entities:
       parent: 2
       pos: -20.448778,-14.242132
 # Pirate: brig phone, 911.
+- proto: RollingPin
+  entities:
+  - uid: 14336
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.36,-1.79
 - proto: RotaryPhoneStandWallSecurity911
   entities:
   - uid: 14308
@@ -77828,7 +77986,7 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 14309
+  - uid: 14338
     components:
     - type: Transform
       parent: 2
@@ -82130,6 +82288,20 @@ entities:
     - type: Transform
       parent: 2
       pos: -9.550176,1.455398
+- proto: TrashRecycler
+  entities:
+  - uid: 14312
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 1.5,-18.5
+  - uid: 14315
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: -7.5,-12.5
 - proto: trayScanner
   entities:
   - uid: 12078
@@ -82639,7 +82811,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 6.5,-3.5
+      pos: 0.5,-4.5
 - proto: VendingMachineHydrobe
   entities:
   - uid: 12142
@@ -93715,4 +93887,5 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.5,-41.5
+
 ...

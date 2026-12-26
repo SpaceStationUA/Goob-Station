@@ -1,10 +1,10 @@
 offer-item-empty-hand = У вас в руках немає нічого, що ви могли б дати!
-offer-item-full-hand = Ваша рука не вільна, щоб отримати товар.
-offer-item-try-give = Ви пропонуєте {THE($item)} до {$target}
+offer-item-full-hand = Ваша рука зайнята, тож ви не можете прийняти предмет.
+offer-item-try-give = Ви пропонуєте {THE($item)} гравцеві {$target}
 offer-item-try-give-target = {$user} пропонує вам {THE($item)}
-offer-item-give = Ви передали {THE($item)} до {$target}
-offer-item-give-other = {$user} передав {THE($item)} до {$target}
+offer-item-give = Ви передали {THE($item)} гравцеві {$target}
+offer-item-give-other = {$user} передав {THE($item)} гравцеві {$target}
 offer-item-give-target = {$user} передав вам {THE($item)}
-offer-item-no-give = Ви припиняєте пропонувати {THE($item)} до {$target}
+offer-item-no-give = Ви більше не пропонуєте {THE($item)} гравцеві {$target}
 offer-item-no-give-target = {$user} більше не пропонує вам {THE($item)}
 offer-item-no-one-offering = Вам ніхто нічого не пропонує.

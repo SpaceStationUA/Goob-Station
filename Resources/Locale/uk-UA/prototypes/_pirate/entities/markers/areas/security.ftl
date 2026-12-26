@@ -1,7 +1,7 @@
 ent-AreaArmory = збройова
-ent-AreaBrig = бріг
+ent-AreaBrig = бриг
 ent-AreaBrigMed = медпункт бригу
-ent-AreaDetective = детектив
+ent-AreaDetective = кабінет детектива
 ent-AreaExecution = кімната страти
 ent-AreaFiringRange = стрільбище
 ent-AreaInterrogation = допитова
@@ -12,5 +12,5 @@ ent-AreaPrisonVisit = кімната тюремних відвідувань
 ent-AreaSecurity = служба безпеки
 ent-AreaSecurityCheckpoint = пост служби безпеки
 ent-AreaSecurityLockers = роздягальня служби безпеки
-ent-AreaWarden = наглядач
+ent-AreaWarden = кабінет наглядача
 ent-BaseAreaSecurity = служба безпеки

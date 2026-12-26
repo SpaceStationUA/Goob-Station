@@ -17,7 +17,7 @@ emergency-shuttle-docked = Аварійний шатл пришвартував�
 emergency-shuttle-good-luck = Аварійний Шатл не може знайти станцію. Хай щастить.
 emergency-shuttle-nearby = Аварійний шатл не зміг знайти придатний док. Він виринув {$direction} від станції, {$location}. Він відлетить через {$time} секунд.{$extended}
 emergency-shuttle-console-no-early-launches = Достроковий запуск вимкнено
-emergency-shuttle-console-auth-left = Необхідно {$remaining} авторизацій, для дострокового запуску шатлу.
+emergency-shuttle-console-auth-left = Для дострокового запуску шатла необхідно підтверджень: {$remaining}.
 emergency-shuttle-console-auth-revoked = Авторизацію для дострокового запуску скасовано, необхідно авторизацій: {$remaining}.
 emergency-shuttle-console-denied = У доступі відмовлено.
 
@@ -31,7 +31,7 @@ emergency-shuttle-ui-authorize = АВТОРИЗУВАТИ
 emergency-shuttle-ui-repeal = СКАСУВАТИ
 emergency-shuttle-ui-authorizations = Авторизацій
 emergency-shuttle-ui-remaining = Залишилося: {$remaining}
-emergency-shuttle-extended = Час запуску подовжено через незручні обставини
+emergency-shuttle-extended = {" "}Час запуску подовжено через несприятливі обставини.
 map-name-centcomm = Центральне Командування
 map-name-terminal = Термінал прибуття
 cmd-delayroundend-desc = Зупиняє таймер, який завершує раунд, коли аварійний шатл виходить з гіперпростору.

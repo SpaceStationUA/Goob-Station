@@ -75,10 +75,10 @@ public sealed class SurgerySystem : SharedSurgerySystem
         if (!_ui.IsUiOpen(body, SurgeryUIKey.Key))
             return;
 
-        var surgeries = new Dictionary<NetEntity, List<EntProtoId>>();
+        var surgeries = new Dictionary<NetEntity, Dictionary<EntProtoId, int?>>();
         foreach (var part in _body.GetBodyChildren(body))
         {
-            var valid = new List<EntProtoId>();
+            var valid = new Dictionary<EntProtoId, int?>();
             foreach (var surgery in AllSurgeries)
             {
                 if (GetSingleton(surgery) is not { } surgeryEnt)
@@ -90,7 +90,8 @@ public sealed class SurgerySystem : SharedSurgerySystem
                 if (ev.Cancelled)
                     continue;
 
-                valid.Add(surgery);
+                // Pirate: the client may not have received the nested wound and trauma containers.
+                valid.Add(surgery, GetNextIncompleteStep(body, part.Id, (surgeryEnt, Comp<SurgeryComponent>(surgeryEnt))));
             }
             surgeries[GetNetEntity(part.Id)] = valid;
         }
@@ -109,7 +110,7 @@ public sealed class SurgerySystem : SharedSurgerySystem
         _ui.ServerSendUiMessage(body, SurgeryUIKey.Key, new SurgeryBuiRefreshMessage());
     }
 
-    private static bool ChoicesEqual(Dictionary<NetEntity, List<EntProtoId>> a, Dictionary<NetEntity, List<EntProtoId>> b)
+    private static bool ChoicesEqual(Dictionary<NetEntity, Dictionary<EntProtoId, int?>> a, Dictionary<NetEntity, Dictionary<EntProtoId, int?>> b)
     {
         if (a.Count != b.Count)
             return false;

@@ -1,3 +1,3 @@
-ent-BaseSpeedLoaderPistol = швидкісний зарядник (.35 auto)
-ent-SpeedLoaderPistol = швидкісний зарядник (.35 auto)
-ent-SpeedLoaderPistolPractice = швидкісний зарядник (.35 автопрактика)
+ent-BaseSpeedLoaderPistol = швидкозарядник (.35 авто)
+ent-SpeedLoaderPistol = швидкозарядник (.35 авто)
+ent-SpeedLoaderPistolPractice = швидкозарядник (.35 авто тренувальний)

@@ -119,6 +119,10 @@ public sealed class ResponseConstructionGuide : EntityEventArgs
 [Serializable, NetSerializable]
 public sealed partial class ConstructionInteractDoAfterEvent : DoAfterEvent
 {
+    // Pirate: a queued completion belongs to the exact step that started it on the server.
+    [NonSerialized]
+    public readonly Steps.ConstructionGraphStep? Step;
+
     [DataField("clickLocation")]
     public NetCoordinates ClickLocation;
 
@@ -126,9 +130,10 @@ public sealed partial class ConstructionInteractDoAfterEvent : DoAfterEvent
     {
     }
 
-    public ConstructionInteractDoAfterEvent(IEntityManager entManager, InteractUsingEvent ev)
+    public ConstructionInteractDoAfterEvent(IEntityManager entManager, InteractUsingEvent ev, Steps.ConstructionGraphStep step)
     {
         ClickLocation = entManager.GetNetCoordinates(ev.ClickLocation);
+        Step = step;
     }
 
     public override DoAfterEvent Clone() => this;

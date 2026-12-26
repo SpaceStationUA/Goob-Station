@@ -6,7 +6,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-job-supervisors-ntr-centcom = представник Nanotrasen та Центральне Командування
+job-supervisors-ntr-centcom = представник НаноТрейзен та Центральне командування
 job-supervisors-commander = капітан флоту
 job-supervisors-null = нікого, крім вас.
 job-supervisor-syndicate = Синдикат Спінвард

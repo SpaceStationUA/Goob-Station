@@ -1,4 +1,4 @@
-pirate-admin-pause-lobby = Пауза / продовжити відлік
+pirate-admin-pause-lobby = Призупинити / продовжити відлік
 pirate-admin-ready-all = Позначити всіх готовими
 pirate-admin-dashboard = Статистика
 cmd-playersdashboard-desc = Відкриває статистику гравців на сервері.

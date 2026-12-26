@@ -1,1 +1,1 @@
-ent-RandomVendingSnacks = спавнер випадкового торгового автомату
+ent-RandomVendingSnacks = спавнер випадкового торгового автомата

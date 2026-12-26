@@ -38,7 +38,7 @@ public sealed class PhotoCardBoundUserInterface : BoundUserInterface
             return;
         }
 
-        _window.ShowImage(cast.ImageData);
+        _window.ShowImage(cast.ImageData, allowExport: true);
     }
 
 }

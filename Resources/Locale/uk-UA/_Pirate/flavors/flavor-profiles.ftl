@@ -1,1 +1,1 @@
-flavor-complex-enthralling = захоплююче
+flavor-complex-enthralling = захопливо

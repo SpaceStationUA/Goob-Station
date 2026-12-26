@@ -1,2 +1,2 @@
-ent-ShuttleWindow = вікно шаттла
+ent-ShuttleWindow = вікно шатла
     .desc = { ent-Window.desc }

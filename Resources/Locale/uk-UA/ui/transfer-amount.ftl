@@ -2,10 +2,10 @@
 
 ## Title
 
-ui-transfer-amount-title = Об’єм перенесення
+ui-transfer-amount-title = Змінити обсяг перенесення
 
 ## Text for the button to apply changes
-ui-transfer-amount-apply = Застосувати
+ui-transfer-amount-apply = Встановити кількість
 
 ## Placeholder text for the amount line edit
 ui-transfer-amount-line-edit-placeholder = Кількість

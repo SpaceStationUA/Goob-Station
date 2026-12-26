@@ -9,13 +9,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Командування та служба безпеки повинні використовувати цей розділ для розрізнення рівня небезпеки для цієї станції та вибору відповідних реакцій.
 
 Наступні надзвичайні ситуації знаходяться в цій папці:
-- [textlink="Підтверджені революції" link="ConfirmedRevs SOP"]
-- [textlink="Збої в утриманні (Тесла/Сингулярність)" link="ContainmentFail SOP"]
-- [textlink="Пожежі/розливи газу" link="FireGasSpill SOP"]
-- [textlink="Метеоритні дощі" link="MeteorStorm SOP"]
-- [textlink="Розшарування суперматерії" link="SMDelam SOP"]
-- [textlink="Оголошення війни" link="WarDeclaration SOP"]
-- [textlink="Спалах зомбі" link="Zombie SOP"]
-- [textlink="Група реагування на надзвичайні ситуації" link="EmergencyResponseTeam SOP"]
+- [textlink="Підтверджені революції" link="ConfirmedRevsSOP"]
+- [textlink="Збої в утриманні (Тесла/Сингулярність)" link="ContainmentFailSOP"]
+- [textlink="Пожежі/розливи газу" link="FireGasSpillSOP"]
+- [textlink="Метеоритні дощі" link="MeteorStormSOP"]
+- [textlink="Розшарування суперматерії" link="SMDelamSOP"]
+- [textlink="Оголошення війни" link="WarDeclarationSOP"]
+- [textlink="Спалах зомбі" link="ZombieSOP"]
+- [textlink="Група реагування на надзвичайні ситуації" link="EmergencyResponseTeamSOP"]
 
 </Document>

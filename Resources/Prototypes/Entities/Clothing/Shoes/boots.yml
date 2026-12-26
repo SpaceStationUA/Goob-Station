@@ -216,10 +216,6 @@
         reagents:
         - ReagentId: Fiber
           Quantity: 10
-      #region Pirate: stains
-      stain:
-        maxVol: 10
-      #endregion Pirate: stains
   - type: Butcherable
     spawned:
     - id: MaterialWebSilk1
