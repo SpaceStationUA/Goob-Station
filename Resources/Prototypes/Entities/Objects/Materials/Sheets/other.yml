@@ -126,6 +126,9 @@
         canReact: false
   - type: Tag # Goobstation
     tags:
+    - Sheet
+    - ConstructionMaterial
+    - DroneUsable # Goobstation
     - SheetPlasma # Goobstation
     - Sheet # Pirate: Preserve SheetOtherBase tags when adding SheetPlasma.
     - ConstructionMaterial

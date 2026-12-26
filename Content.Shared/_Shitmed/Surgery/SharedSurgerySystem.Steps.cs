@@ -74,7 +74,6 @@ public abstract partial class SharedSurgerySystem
         SubSurgery<SurgeryTraumaTreatmentStepComponent>(OnTraumaTreatmentStep, OnTraumaTreatmentCheck);
         SubSurgery<SurgeryTraumaExtractStepComponent>(OnExtractTraumaStep, OnExtractTraumaCheck);
         SubSurgery<SurgeryBleedsTreatmentStepComponent>(OnBleedsTreatmentStep, OnBleedsTreatmentCheck);
-        // Pirate: temporary pain does not determine whether a surgical step is complete.
         SubscribeLocalEvent<SurgeryStepPainInflicterComponent, SurgeryStepEvent>(OnPainInflicterStep);
         Subs.BuiEvents<SurgeryTargetComponent>(SurgeryUIKey.Key, subs =>
         {
@@ -192,10 +191,7 @@ public abstract partial class SharedSurgerySystem
 
     private void OnTendWoundsStep(Entity<SurgeryTendWoundsEffectComponent> ent, ref SurgeryStepEvent args)
     {
-        if (_wounds.GetWoundableSeverityPoint(
-                args.Part,
-                damageGroup: ent.Comp.MainGroup,
-                healable: true) <= 0)
+        if (!_wounds.HasHealableDamageOfGroup(args.Part, ent.Comp.MainGroup))
             return;
 
         // Right now the bonus is based off the body's total damage, maybe we could make it based off each part in the future.
@@ -217,10 +213,9 @@ public abstract partial class SharedSurgerySystem
         RaiseLocalEvent(args.Body, ref ev);
     }
 
-    // Pirate: use the same healable severity as treatment, including trauma floors.
     private void OnTendWoundsCheck(Entity<SurgeryTendWoundsEffectComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
-        if (_wounds.GetWoundableSeverityPoint(args.Part, damageGroup: ent.Comp.MainGroup, healable: true) > 0)
+        if (_wounds.HasHealableDamageOfGroup(args.Part, ent.Comp.MainGroup))
             args.Cancelled = true;
     }
 

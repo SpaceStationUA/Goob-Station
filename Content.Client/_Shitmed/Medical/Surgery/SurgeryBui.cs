@@ -63,6 +63,7 @@ public sealed class SurgeryBui : BoundUserInterface
         {
             _window = new SurgeryWindow();
             _window.OnClose += Close;
+            _window.OnRefresh += RefreshUI;
             _window.Title = Loc.GetString("surgery-ui-window-title");
 
             // Pirate - Bind persistent texture buttons once; their targets are refreshed with each BUI state.

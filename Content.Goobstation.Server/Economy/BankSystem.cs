@@ -108,22 +108,33 @@ public sealed partial class BankSystem : EntitySystem
         if (account.Card is not { } card || !TryComp<IdCardComponent>(card, out var id))
             return;
 
-        if (!string.IsNullOrWhiteSpace(id.FullName))
-            account.OwnerName = id.FullName;
+        var name = string.IsNullOrWhiteSpace(id.FullName) ? account.OwnerName : id.FullName;
+        var title = account.JobTitle;
+        var job = account.Job;
 
         // Pirate: a replacement ID must not change the employee's pay grade.
-        if (account.Mind is not { } owner || !_job.MindTryGetJob(GetEntity(owner), out var role))
+        if (account.Mind is { } owner && _job.MindTryGetJob(GetEntity(owner), out var role))
+        {
+            job = role.ID;
+            title = id.JobPrototype == job ? id.LocalizedJobTitle ?? role.LocalizedName : role.LocalizedName;
+        }
+
+        if (name == account.OwnerName && title == account.JobTitle && job == account.Job)
             return;
 
-        ProtoId<JobPrototype> job = role.ID;
-        account.JobTitle = id.JobPrototype == job ? id.LocalizedJobTitle ?? role.LocalizedName : role.LocalizedName;
-        if (job == account.Job)
-            return;
+        account.OwnerName = name;
+        account.JobTitle = title;
 
-        var profile = _proto.Index(station.Comp.Profile);
-        account.Job = job;
-        account.Department = GetPayrollDepartment(profile, job);
-        account.JobWeight = profile.JobWeights.GetValueOrDefault(job, profile.DefaultWeight);
+        if (job is { } newJob && newJob != account.Job)
+        {
+            var profile = _proto.Index(station.Comp.Profile);
+            account.Job = newJob;
+            account.Department = GetPayrollDepartment(profile, newJob);
+            account.JobWeight = profile.JobWeights.GetValueOrDefault(newJob, profile.DefaultWeight);
+        }
+
+        var ev = new BankAccountChangedEvent(station, account);
+        RaiseLocalEvent(ref ev);
     }
 
     public bool TryGetAccount(Entity<BankCardComponent?> card, [NotNullWhen(true)] out BankAccount? account)
