@@ -11,9 +11,9 @@ namespace Content.Pirate.Client.ObraDinn;
 
 public sealed class ObraDinnEchoSystem : EntitySystem
 {
-    [Dependency] private readonly IPrototypeManager _prototypes = default!;
-    [Dependency] private readonly SpriteSystem _sprites = default!;
-    [Dependency] private readonly HumanoidAppearanceSystem _humanoids = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private SpriteSystem _sprites = default!;
+    [Dependency] private HumanoidAppearanceSystem _humanoids = default!;
 
     public override void Initialize()
     {
