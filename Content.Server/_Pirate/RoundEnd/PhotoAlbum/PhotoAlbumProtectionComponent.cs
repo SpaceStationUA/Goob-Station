@@ -9,4 +9,8 @@ namespace Content.Server._Pirate.RoundEnd.PhotoAlbum;
 /// Marks an item while it is protected by a photo album.
 /// </summary>
 [RegisterComponent]
-public sealed partial class PhotoAlbumProtectionComponent : Component;
+public sealed partial class PhotoAlbumProtectionComponent : Component
+{
+    // Keep the original text server-side while the album is locked, including labels on fax copies.
+    public (string Name, string Description)? HiddenMetadata;
+}
