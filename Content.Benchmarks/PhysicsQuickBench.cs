@@ -1009,7 +1009,7 @@ public static class PhysicsQuickBench
             _getIslandIndex = CompilePhysicsFieldGetter<Dictionary<int, int>>(nameof(PhysicsComponent.IslandIndex));
         }
 
-        public void RunNativeCompare(EntityUid[] untypedAnchors, MapCoordinates[] factionCoords)
+        public void RunNativeCompare(EntityUid[] untypedAnchors, MapCoordinates[] factionCoords, IRobustRandom rng)
         {
             var libPath = Environment.GetEnvironmentVariable("PHYSICS_CORE_LIB");
             if (!string.IsNullOrWhiteSpace(libPath))
@@ -1024,6 +1024,7 @@ public static class PhysicsQuickBench
             RunNativeFullTickCompare(counters);
             RunNativeScenarioBCompare(untypedAnchors, factionCoords, counters);
             RunNativeIsolatedCompare(counters);
+            RunWarm45Compare(counters, rng);
 
             Console.WriteLine(new string('=', 118));
             Console.WriteLine("PHYSICS_COMPARE=1 complete. Requested backends exercised, no fallbacks or shadow mismatches.");
@@ -1039,13 +1040,83 @@ public static class PhysicsQuickBench
             _ => $"mode {mode}",
         };
 
+        private static readonly ConfigSpec Config45Hz = new(3, "45 Hz (1 substep), threads=6", 45, 6, 1f / 45f, 1);
+
+        private ConfigResult MeasureNativePhases(
+            ConfigSpec spec,
+            (int Broadphase, int Solver) mode,
+            NativeCompareCounters counters)
+        {
+            _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, mode.Broadphase);
+            _cfg.SetCVar(PhysicsNativeCVars.SolverNative, mode.Solver);
+            ResetScene(_trackedBodies, _xformSys, _physics);
+
+            for (var w = 0; w < _warmupTicks; w++)
+            {
+                _timing.CurTick = new GameTick(_timing.CurTick.Value + 1);
+                PrepareTick(_trackedBodies, _physics, _xformSys, w);
+                var dummyMove = 0.0;
+                _harness.RunManualTick(spec.Dt, spec.ExpectedSubsteps, null, null, -1, ref dummyMove);
+            }
+
+            counters.Reset();
+            var phaseSamples = new double[6][];
+            for (var p = 0; p < 6; p++)
+                phaseSamples[p] = new double[_measureTicks];
+            var allocTotals = new long[6];
+            var awakeSamples = new int[_measureTicks];
+            var contactSamples = new int[_measureTicks];
+            var moveBufferSum = 0.0;
+
+            for (var t = 0; t < _measureTicks; t++)
+            {
+                _timing.CurTick = new GameTick(_timing.CurTick.Value + 1);
+                PrepareTick(_trackedBodies, _physics, _xformSys, _warmupTicks + t);
+                _harness.RunManualTick(spec.Dt, spec.ExpectedSubsteps, phaseSamples, allocTotals, t, ref moveBufferSum);
+                awakeSamples[t] = _physics.AwakeBodies.Count;
+                contactSamples[t] = _harness.GetContactCount();
+            }
+
+            var phaseStats = new BenchStats[6];
+            for (var p = 0; p < 6; p++)
+                phaseStats[p] = new BenchStats(PhaseNames[p], phaseSamples[p], allocTotals[p]);
+
+            double awakeAvg = 0, contactAvg = 0;
+            int awakeMin = int.MaxValue, awakeMax = 0;
+            int contactMin = int.MaxValue, contactMax = 0;
+            for (var t = 0; t < _measureTicks; t++)
+            {
+                awakeAvg += awakeSamples[t];
+                contactAvg += contactSamples[t];
+                awakeMin = Math.Min(awakeMin, awakeSamples[t]);
+                awakeMax = Math.Max(awakeMax, awakeSamples[t]);
+                contactMin = Math.Min(contactMin, contactSamples[t]);
+                contactMax = Math.Max(contactMax, contactSamples[t]);
+            }
+            awakeAvg = _measureTicks > 0 ? awakeAvg / _measureTicks : 0;
+            contactAvg = _measureTicks > 0 ? contactAvg / _measureTicks : 0;
+
+            return new ConfigResult
+            {
+                Spec = spec,
+                PhaseStats = phaseStats,
+                AwakeMin = awakeMin,
+                AwakeAvg = awakeAvg,
+                AwakeMax = awakeMax,
+                ContactMin = contactMin,
+                ContactAvg = contactAvg,
+                ContactMax = contactMax,
+                MoveBufferPerSubstep = moveBufferSum / Math.Max(1, _measureTicks * spec.ExpectedSubsteps),
+            };
+        }
+
         private void RunNativeFullTickCompare(NativeCompareCounters counters)
         {
             var specs = new[]
             {
                 new ConfigSpec(1, "20 Hz (2 substeps), threads=6", 20, 6, 1f / 20f, 2),
                 new ConfigSpec(2, "30 Hz (1 substep), threads=6", 30, 6, 1f / 30f, 1),
-                new ConfigSpec(3, "45 Hz (1 substep), threads=6", 45, 6, 1f / 45f, 1),
+                Config45Hz,
             };
             var modes = new (int Broadphase, int Solver)[] { (0, 0), (3, 3), (2, 2), (2, 0), (1, 1) };
 
@@ -1062,55 +1133,8 @@ public static class PhysicsQuickBench
                 var phaseMeans = new Dictionary<(int, int), double[]>();
                 foreach (var mode in modes)
                 {
-                    _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, mode.Broadphase);
-                    _cfg.SetCVar(PhysicsNativeCVars.SolverNative, mode.Solver);
-                    ResetScene(_trackedBodies, _xformSys, _physics);
-
-                    for (var w = 0; w < _warmupTicks; w++)
-                    {
-                        _timing.CurTick = new GameTick(_timing.CurTick.Value + 1);
-                        PrepareTick(_trackedBodies, _physics, _xformSys, w);
-                        var dummyMove = 0.0;
-                        _harness.RunManualTick(spec.Dt, spec.ExpectedSubsteps, null, null, -1, ref dummyMove);
-                    }
-
-                    counters.Reset();
-                    var phaseSamples = new double[6][];
-                    for (var p = 0; p < 6; p++)
-                        phaseSamples[p] = new double[_measureTicks];
-                    var allocTotals = new long[6];
-                    var awakeSamples = new int[_measureTicks];
-                    var contactSamples = new int[_measureTicks];
-                    var moveBufferSum = 0.0;
-
-                    for (var t = 0; t < _measureTicks; t++)
-                    {
-                        _timing.CurTick = new GameTick(_timing.CurTick.Value + 1);
-                        PrepareTick(_trackedBodies, _physics, _xformSys, _warmupTicks + t);
-                        _harness.RunManualTick(spec.Dt, spec.ExpectedSubsteps, phaseSamples, allocTotals, t, ref moveBufferSum);
-                        awakeSamples[t] = _physics.AwakeBodies.Count;
-                        contactSamples[t] = _harness.GetContactCount();
-                    }
-
-                    var phaseStats = new BenchStats[6];
-                    for (var p = 0; p < 6; p++)
-                        phaseStats[p] = new BenchStats(PhaseNames[p], phaseSamples[p], allocTotals[p]);
-
-                    double awakeAvg = 0, contactAvg = 0;
-                    int awakeMin = int.MaxValue, awakeMax = 0;
-                    int contactMin = int.MaxValue, contactMax = 0;
-                    for (var t = 0; t < _measureTicks; t++)
-                    {
-                        awakeAvg += awakeSamples[t];
-                        contactAvg += contactSamples[t];
-                        awakeMin = Math.Min(awakeMin, awakeSamples[t]);
-                        awakeMax = Math.Max(awakeMax, awakeSamples[t]);
-                        contactMin = Math.Min(contactMin, contactSamples[t]);
-                        contactMax = Math.Max(contactMax, contactSamples[t]);
-                    }
-                    awakeAvg = _measureTicks > 0 ? awakeAvg / _measureTicks : 0;
-                    contactAvg = _measureTicks > 0 ? contactAvg / _measureTicks : 0;
-
+                    var run = MeasureNativePhases(spec, mode, counters);
+                    var phaseStats = run.PhaseStats;
                     var means = new double[6];
                     for (var p = 0; p < 6; p++)
                         means[p] = phaseStats[p].Mean;
@@ -1118,7 +1142,7 @@ public static class PhysicsQuickBench
 
                     var tag = $"{spec.Label}, broadphase/solver={mode.Broadphase}/{mode.Solver}";
                     Console.WriteLine($"--- {tag} ---");
-                    Console.WriteLine($"Scene during measure: AwakeBodies min/avg/max={awakeMin}/{awakeAvg:F1}/{awakeMax}, ActiveContacts min/avg/max={contactMin}/{contactAvg:F1}/{contactMax}, MoveBuffer avg/substep={moveBufferSum / Math.Max(1, _measureTicks * spec.ExpectedSubsteps):F1}");
+                    Console.WriteLine($"Scene during measure: AwakeBodies min/avg/max={run.AwakeMin}/{run.AwakeAvg:F1}/{run.AwakeMax}, ActiveContacts min/avg/max={run.ContactMin}/{run.ContactAvg:F1}/{run.ContactMax}, MoveBuffer avg/substep={run.MoveBufferPerSubstep:F1}");
                     PrintStatsHeader();
                     var totalMean = phaseStats[5].Mean;
                     for (var p = 0; p < 5; p++)
@@ -1150,6 +1174,70 @@ public static class PhysicsQuickBench
                 }
                 Console.WriteLine();
             }
+        }
+
+        // Repeat after the original scenarios so they keep their original scene history.
+        // Each backend runs first, second and last once, with the same tracked bodies and inputs.
+        private void RunWarm45Compare(NativeCompareCounters counters, IRobustRandom rng)
+        {
+            var modes = new (int Broadphase, int Solver)[] { (0, 0), (2, 0), (2, 2) };
+            var runs = modes.Select(_ => new ConfigResult[modes.Length]).ToArray();
+            ConfigureThreads(Config45Hz.Threads, Config45Hz.TickRate);
+            ValidateConfig(Config45Hz.Threads, Config45Hz.ExpectedSubsteps, Config45Hz.TickRate);
+            Console.WriteLine($"=== Warm physics repeats | {Config45Hz.Label} | warmup={_warmupTicks}, iters={_measureTicks}, seed={DefaultSeed} ===");
+            for (var round = 0; round < modes.Length; round++)
+            {
+                for (var slot = 0; slot < modes.Length; slot++)
+                {
+                    var index = (round + slot) % modes.Length;
+                    var mode = modes[index];
+                    rng.SetSeed(DefaultSeed);
+                    var run = MeasureNativePhases(Config45Hz, mode, counters);
+                    runs[index][round] = run;
+                    var total = run.PhaseStats[^1];
+                    var tag = $"45 Hz round={round + 1}, slot={slot + 1}, broadphase/solver={mode.Broadphase}/{mode.Solver}";
+                    Console.WriteLine($"{tag} | total mean/p50/p95/p99 us={total.Mean:F1}/{total.P50:F1}/{total.P95:F1}/{total.P99:F1}" +
+                        $" | awake={run.AwakeAvg:F1}, contacts={run.ContactAvg:F1}, moveBuffer={run.MoveBufferPerSubstep:F1}" +
+                        $" | nativeQueries={counters.GetBpLong("NativeContactQueries")}, nativeIslands={counters.GetSolverLong("NativeIslands")}" +
+                        $" | fallbacks bp/solver={counters.GetBpLong("Fallbacks")}/{counters.GetSolverLong("Fallbacks")}");
+                    counters.AssertBackend(tag, mode.Broadphase, mode.Solver);
+                }
+            }
+
+            static double Median(IEnumerable<double> values) => Percentile(values.OrderBy(v => v).ToArray(), 0.5);
+
+            // ResetScene rewinds the tracked bodies, but the surrounding station keeps simulating.
+            // Keep the raw samples visible and suppress ratios if any paired run did different work.
+            static bool Close(double reference, double value) => reference > 0 && Math.Abs(value - reference) <= reference * 0.03;
+
+            static string PairedSpeedup(ConfigResult[] baseline, ConfigResult[] candidate)
+            {
+                var ratios = new double[baseline.Length];
+                for (var i = 0; i < baseline.Length; i++)
+                {
+                    var a = baseline[i];
+                    var b = candidate[i];
+                    if (!Close(a.AwakeAvg, b.AwakeAvg) || !Close(a.ContactAvg, b.ContactAvg) ||
+                        !Close(a.MoveBufferPerSubstep, b.MoveBufferPerSubstep) || b.PhaseStats[^1].Mean <= 0)
+                        return "N/A";
+                    ratios[i] = a.PhaseStats[^1].Mean / b.PhaseStats[^1].Mean;
+                }
+                return $"{Median(ratios):F3}x";
+            }
+
+            Console.WriteLine("45 Hz totals | median paired speedup by round (N/A for >3% work drift), percentiles pooled across measured ticks");
+            for (var i = 0; i < modes.Length; i++)
+            {
+                var group = runs[i];
+                var total = new BenchStats("Total", group.SelectMany(r => r.PhaseStats[^1].Samples).ToArray(),
+                    group.Sum(r => r.PhaseStats[^1].TotalAlloc));
+                var solverSpeedup = i == 2 ? $", vs 2/0={PairedSpeedup(runs[1], group)}" : string.Empty;
+                Console.WriteLine($"  {modes[i].Broadphase}/{modes[i].Solver} | median of means us (bp/solve/total)=" +
+                    $"{Median(group.Select(r => r.PhaseStats[1].Mean)):F1}/{Median(group.Select(r => r.PhaseStats[3].Mean)):F1}/{Median(group.Select(r => r.PhaseStats[^1].Mean)):F1}" +
+                    $" | total p50/p95/p99 us={total.P50:F1}/{total.P95:F1}/{total.P99:F1}, current-thread B/t={total.AllocPerTick:F0}" +
+                    $" | vs 0/0={PairedSpeedup(runs[0], group)}{solverSpeedup}");
+            }
+            Console.WriteLine();
         }
 
         private void RunNativeScenarioBCompare(
@@ -3194,7 +3282,7 @@ public static class PhysicsQuickBench
                             edibleCoords,
                             warmupTicks,
                             measureTicks);
-                        comparer.RunNativeCompare(untypedAnchors, factionCoords);
+                        comparer.RunNativeCompare(untypedAnchors, factionCoords, rng);
                         return;
                     }
 
