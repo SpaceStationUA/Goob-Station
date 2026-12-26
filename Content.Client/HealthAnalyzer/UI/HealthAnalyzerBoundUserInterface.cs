@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.MedicalScanner;
+using Content.Shared._Pirate.Medical; // Pirate
 using Content.Shared._Pirate.Triage.MedicalRecords; // Pirate
 using Content.Shared._Shitmed.Targeting; // Shitmed Change
 using Content.Shared._Shitmed.Medical.HealthAnalyzer; // Shitmed Change
@@ -26,6 +27,13 @@ namespace Content.Client.HealthAnalyzer.UI
             _window = this.CreateWindow<HealthAnalyzerWindow>();
             _window.OnBodyPartSelected += SendBodyPartMessage; // Shitmed Change
             _window.OnModeChanged += SendModeMessage;
+            // Pirate: show the action whenever the handheld UI opens, even after a scan has ended.
+            if (EntMan.GetComponent<MetaDataComponent>(Owner).EntityPrototype?.ID == HealthAnalyzerReport.Handheld.Id)
+            {
+                _window.PrintReport.Text = HealthAnalyzerReport.PrintLabel;
+                _window.PrintReport.Visible = true;
+                _window.PrintReport.OnPressed += _ => SendMessage(new HealthAnalyzerPrintReportMessage());
+            }
             _window.Triage.OnStatusChanged += status => SendMessage(new HealthAnalyzerTriageStatusMessage(status)); // Pirate
             _window.Triage.OnClaim += () => SendMessage(new HealthAnalyzerTriageClaimMessage()); // Pirate
             _window.Title = EntMan.GetComponent<MetaDataComponent>(Owner).EntityName;
