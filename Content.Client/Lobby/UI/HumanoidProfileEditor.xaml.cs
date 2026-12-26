@@ -2725,6 +2725,7 @@ namespace Content.Client.Lobby.UI
 
         private void RandomizeEverything()
         {
+            CloseCustomMarkings(); // Pirate: the replacement character keeps the same slot.
             Profile = HumanoidCharacterProfile.Random();
             SetProfile(Profile, CharacterSlot);
             SetDirty();
@@ -2769,6 +2770,7 @@ namespace Content.Client.Lobby.UI
             {
                 var profile = _entManager.System<HumanoidAppearanceSystem>().FromStream(file, _playerManager.LocalSession!);
                 var oldProfile = Profile;
+                CloseCustomMarkings(); // Pirate: a late drawing save must not apply to the imported profile.
                 SetProfile(profile, CharacterSlot);
 
                 IsDirty = !profile.MemberwiseEquals(oldProfile);

@@ -425,7 +425,13 @@ public sealed partial class CustomMarkingCanvas : Control
     {
         base.KeyBindUp(args);
 
-        if (!_drawing || args.Function != (_erasing ? EngineKeyFunctions.UIRightClick : EngineKeyFunctions.UIClick))
+        if (args.Function == (_erasing ? EngineKeyFunctions.UIRightClick : EngineKeyFunctions.UIClick))
+            EndStroke();
+    }
+
+    internal void EndStroke()
+    {
+        if (!_drawing)
             return;
 
         _drawing = false;

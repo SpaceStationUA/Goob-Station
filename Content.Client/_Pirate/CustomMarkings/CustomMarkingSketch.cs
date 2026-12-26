@@ -89,10 +89,22 @@ public sealed class CustomMarkingSketch
     internal void DiscardErase(byte[] submitted)
     {
         ClearSubmitted(Art);
-        foreach (var snapshot in _undo)
-            ClearSubmitted(snapshot);
-        foreach (var snapshot in _redo)
-            ClearSubmitted(snapshot);
+        // An open stroke still needs its starting snapshot for End() and for a possible redo.
+        CleanSteps(_undo, _open ? null : Art);
+        CleanSteps(_redo, _open ? _undo[^1] : Art);
+
+        void CleanSteps(List<CustomMarkingArt> history, CustomMarkingArt? previous)
+        {
+            for (var i = history.Count - 1; i >= 0; i--)
+            {
+                var snapshot = history[i];
+                ClearSubmitted(snapshot);
+                if (previous != null && snapshot.Same(previous))
+                    history.RemoveAt(i);
+                else
+                    previous = snapshot;
+            }
+        }
 
         void ClearSubmitted(CustomMarkingArt art)
         {

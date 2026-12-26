@@ -1010,6 +1010,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         _toolButtons[Tool.BodyEraser].Visible = enabled;
         if (!enabled && Masking)
         {
+            _canvas.EndStroke();
             SetTool(Tool.Pencil);
             _toolButtons[Tool.Pencil].Pressed = true;
         }
@@ -1143,6 +1144,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
             _sketch.DiscardErase(_savedArt.Erase);
             _savedArt.Erase.AsSpan().Clear();
             UpdateErase();
+            UpdateButtons();
         }
 
         OnSaved?.Invoke(previous, saved);
