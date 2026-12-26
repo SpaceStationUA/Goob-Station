@@ -150,6 +150,10 @@ namespace Content.IntegrationTests.Tests.Preferences
             await db.InitPrefsAsync(username, new HumanoidCharacterProfile());
             await db.SaveCharacterSlotAsync(username, CharlieCharlieson(), 1);
             await db.SaveSelectedCharacterIndexAsync(username, 1);
+            // Pirate: selecting a profile that failed to save must preserve the previous selection.
+            await db.SaveSelectedCharacterIndexAsync(username, 3);
+            Assert.That((await db.GetPlayerPreferencesAsync(username))!.SelectedCharacterIndex, Is.EqualTo(1));
+
             await db.SaveCharacterSlotAsync(username, null, 1);
             var prefs = await db.GetPlayerPreferencesAsync(username);
             Assert.That(!prefs.Characters.Any(p => p.Key != 0));

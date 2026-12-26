@@ -227,8 +227,11 @@ namespace Content.Server.Database
 
         private static async Task SetSelectedCharacterSlotAsync(NetUserId userId, int newSlot, ServerDbContext db)
         {
-            var prefs = await db.Preference.SingleAsync(p => p.UserId == userId.UserId);
-            prefs.SelectedCharacterSlot = newSlot;
+            // Pirate: a queued selection can follow a failed save of a new profile.
+            var prefs = await db.Preference.SingleOrDefaultAsync(p =>
+                p.UserId == userId.UserId && p.Profiles.Any(profile => profile.Slot == newSlot));
+            if (prefs != null)
+                prefs.SelectedCharacterSlot = newSlot;
         }
 
         private static HumanoidCharacterProfile ConvertProfiles(Profile profile)
