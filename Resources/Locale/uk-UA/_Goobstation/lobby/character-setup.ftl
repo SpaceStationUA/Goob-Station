@@ -35,6 +35,6 @@ flavor-text-examine-preview = Як це бачать інші
 flavor-text-examine-empty = Поки порожньо. Опишіть, що помічають під час огляду вашого персонажа.
 flavor-text-count = {$count} / {$max}
 humanoid-profile-editor-unavailable-stay = Залишитися в лобі
-humanoid-profile-editor-unavailable-overflow = Приєднатися як {INDEFINITE($overflowJob)} {$overflowJob}
+humanoid-profile-editor-unavailable-overflow = Грати як {$overflowJob}
 humanoid-profile-editor-job-requirements-more = {$first} (ще +{$count})
 character-setup-gui-save-panel-body = У цього персонажа є незбережені зміни.

@@ -10,10 +10,10 @@ lobby-state-player-status-ready = Готовий
 lobby-state-player-status-observer = Спостерігач
 lobby-state-player-status-round-not-started = Раунд ще не почався
 lobby-state-player-status-round-time = Час раунду: {$hours} год {$minutes} хв
-lobby-state-song-text = Грає: [color=white]{$songTitle}[/color] від [color=white]{$songArtist}[/color]
-lobby-state-song-no-song-text = У лобі не грає пісня.
+lobby-state-song-text = Грає: [color=white]{$songArtist}[/color] — [color=white]{$songTitle}[/color]
+lobby-state-song-no-song-text = У лобі тихо.
 lobby-state-song-unknown-title = [color=dimgray]Невідома назва[/color]
-lobby-state-song-unknown-artist = [color=dimgray]Невідомого виконавця[/color]
+lobby-state-song-unknown-artist = [color=dimgray]Невідомий виконавець[/color]
 lobby-state-playtime-comment-normal = Сьогодні ви провели у грі {$hours} год. Не забувайте робити перерви!
 lobby-state-playtime-comment-concerning = Сьогодні ви грали {$hours} год. Будь ласка, зробіть перерву.
 lobby-state-playtime-comment-grasstouchless = {$hours} год. Подумайте, чи не час вийти з гри й подбати про себе.

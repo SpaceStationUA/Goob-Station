@@ -17,5 +17,5 @@ research-console-unlocks-list-entry-generic = - [color=green]{$text}[/color]
 research-console-prereqs-list-start = Потребує:
 research-console-prereqs-list-entry = - [color=orchid]{$text}[/color]
 research-console-no-access-popup = Немає доступу!
-research-console-unlock-technology-radio-broadcast = Розблоковано [bold]{$technology}[/bold] за [bold]{$amount}[/bold] балів.
+research-console-unlock-technology-radio-broadcast = Розблоковано технологію «[bold]{$technology}[/bold]» за [bold]{$amount}[/bold] балів. Ініціатор: [bold]{$approver}[/bold].
 research-console-menu-softcap-amount-text = Поточний множник вартості: [color=#ff8c00]{$softcap}[/color]

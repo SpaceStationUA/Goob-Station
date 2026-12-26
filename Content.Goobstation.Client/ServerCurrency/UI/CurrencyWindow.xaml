@@ -10,7 +10,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     xmlns:style="clr-namespace:Content.Client.Stylesheets"
     VerticalExpand="True" HorizontalExpand="True"
     Title="{Loc gs-balanceui-title}"
-    SetSize="430 580" >
+    SetSize="480 580" MinWidth="480">
+    <!-- Pirate: leave room for Ukrainian prices and the vertical scrollbar. -->
     <BoxContainer Orientation="Vertical" VerticalExpand="True" HorizontalExpand="True">
         <controls:StripeBack>
             <PanelContainer>
@@ -53,9 +54,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     <!-- todo: store prototype and those nerd things -->
                     <BoxContainer Orientation="Vertical" HorizontalExpand="True" Margin="0" VerticalExpand="True">
 
-                        <controls:StripeBack> <!-- tokens -->
-                            <Label Text="{Loc gs-balanceui-shop-token-label}" Margin="2" HorizontalAlignment="Center"/>
-                        </controls:StripeBack>
+                        <!-- Pirate: the heading above already labels the token list. -->
                         <BoxContainer Name="TokenListingsContainer" Orientation="Vertical" HorizontalExpand="True">
                             <!-- Buttons will be added here dynamically -->
                         </BoxContainer>

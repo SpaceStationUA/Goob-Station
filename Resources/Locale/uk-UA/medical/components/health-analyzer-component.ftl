@@ -35,6 +35,6 @@ health-analyzer-window-entity-alive-text = Живий
 health-analyzer-window-entity-dead-text = Мертвий
 health-analyzer-window-entity-critical-text = Критичний стан
 health-analyzer-window-entity-status-text = Статус:
-health-analyzer-window-entity-unrevivable-text = [color=yellow]Виявлено унікальний склад тіла! Пацієнта неможливо реанімувати звичайними засобами![/color]
+health-analyzer-window-entity-unrevivable-text = [color=yellow]Через особливу будову тіла пацієнта неможливо реанімувати звичайними засобами![/color]
 health-analyzer-popup-scan-target = {CAPITALIZE(THE($user))} намагається вас просканувати!
-health-analyzer-window-return-button-text = < Повернути
+health-analyzer-window-return-button-text = < Назад
