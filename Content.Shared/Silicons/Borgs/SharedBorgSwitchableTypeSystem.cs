@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
+using Content.Shared._DV.Silicons.Laws;
+using Content.Shared._Pirate.MalfAI;
 using Content.Shared.Actions;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
@@ -16,10 +19,8 @@ namespace Content.Shared.Silicons.Borgs;
 /// <seealso cref="BorgSwitchableTypeComponent"/>
 public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
 {
-    // TODO: Allow borgs to be reset to default configuration.
-
-    [Dependency] private readonly SharedActionsSystem _actionsSystem = default!;
-    [Dependency] private readonly SharedUserInterfaceSystem _userInterface = default!;
+    [Dependency] protected readonly SharedActionsSystem _actionsSystem = default!; // Pirate: chassis reset
+    [Dependency] protected readonly SharedUserInterfaceSystem _userInterface = default!; // Pirate: chassis reset
     [Dependency] protected readonly IPrototypeManager Prototypes = default!;
     [Dependency] private readonly InteractionPopupSystem _interactionPopup = default!;
 
@@ -88,6 +89,16 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
         SelectBorgModule(ent, args.Prototype, args.Subtype); // GOOB
     }
 
+    // Pirate: only standard station cyborgs with their own brain can be serviced.
+    public bool CanResetChassis(EntityUid uid)
+    {
+        return TryComp<BorgSwitchableTypeComponent>(uid, out var type)
+               && type.SelectedBorgType != null
+               && HasComp<SlavedBorgComponent>(uid)
+               && !HasComp<AiRemoteControllerComponent>(uid)
+               && !HasComp<MalfAiControlledComponent>(uid);
+    }
+
     //
     // Implementation
     //
@@ -113,6 +124,15 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
 
     protected void UpdateEntityAppearance(Entity<BorgSwitchableTypeComponent> entity)
     {
+        // Pirate: a blank chassis uses the original robot layers, including after a reset.
+        if (entity.Comp.SelectedBorgType == null)
+        {
+            UpdateEntityAppearance(entity,
+                Prototypes.Index<BorgTypePrototype>("generic"),
+                Prototypes.Index<BorgSubtypePrototype>("generic_default"));
+            return;
+        }
+
         if (!Prototypes.Resolve(entity.Comp.SelectedBorgType, out var proto) || // GOOB
             !TryComp(entity, out BorgSwitchableSubtypeComponent? subtype) ||
             !Prototypes.Resolve(subtype.BorgSubtype, out var subtypeProto))

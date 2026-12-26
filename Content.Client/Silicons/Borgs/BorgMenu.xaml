@@ -38,6 +38,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <Button HorizontalExpand="True" Name="BrainButton" ToggleMode="False" Margin="0" MinHeight="40" StyleClasses="OpenLeft">
                 <SpriteView Name="BrainView" HorizontalAlignment="Left" VerticalAlignment="Center"/>
             </Button>
+            <!-- Pirate: Starlight chassis reset -->
+            <Button Name="ResetChassisButton" Text="{Loc 'borg-ui-reset-chassis'}" Margin="0 5 0 0" Visible="False"/>
         </BoxContainer>
         <customControls:VSeparator/>
         <BoxContainer Orientation="Vertical" VerticalExpand="True" HorizontalExpand="True" Margin="15 10 15 15">

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.Silicons; // Pirate
 using Content.Shared.Silicons.Borgs;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
@@ -23,6 +24,7 @@ public sealed class BorgBoundUserInterface : BoundUserInterface
         _menu = this.CreateWindow<BorgMenu>();
         _menu.SetEntity(Owner);
 
+        _menu.ResetChassisButtonPressed += () => SendMessage(new BorgResetChassisBuiMessage()); // Pirate
         _menu.BrainButtonPressed += () =>
         {
             SendPredictedMessage(new BorgEjectBrainBuiMessage());

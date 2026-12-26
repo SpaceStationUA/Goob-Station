@@ -2,7 +2,7 @@ using Content.Shared.Examine;
 using Content.Shared.Hands.Components;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Localizations;
-using Content.Shared._Pirate.Silicons; // Pirate: reusable security borg holocuffs.
+using Content.Shared._Pirate.Silicons; // Pirate: reusable security borg holocuffs and chassis reset.
 using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Containers;
 
@@ -189,7 +189,9 @@ public abstract partial class SharedBorgSystem
                     }
                 }
             }
-            else if (hand.Item is { } itemProto)
+            // Pirate: resetting must not be a source of infinite removable supplies.
+            else if (hand.Item is { } itemProto && !(IsDroppableHand(hand) &&
+                     HasComp<BorgChassisResetComponent>(chassis) && Comp<BorgModuleComponent>(module).DefaultModule))
             {
                 item = PredictedSpawnAtPosition(itemProto, xform.Coordinates);
             }
@@ -197,7 +199,7 @@ public abstract partial class SharedBorgSystem
             if (item is { } pickUp)
             {
                 _hands.DoPickup(chassis, handId, pickUp, hands);
-                if (!hand.ForceRemovable && hand.Hand.Whitelist == null && hand.Hand.Blacklist == null)
+                if (!IsDroppableHand(hand)) // Pirate
                 {
                     EnsureComp<UnremoveableComponent>(pickUp);
                 }
