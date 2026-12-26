@@ -95,6 +95,15 @@ public abstract class SharedTypingIndicatorSystem : EntitySystem
         SetTypingIndicatorState(uid.Value, ev.State);
     }
 
+    // Pirate: compare the predicted state, including the tablet override.
+    protected bool IsTypingWith(EntityUid uid, ProtoId<TypingIndicatorPrototype>? prototype)
+    {
+        return TryComp<TypingIndicatorComponent>(uid, out var component)
+            && component.TypingIndicatorOverridePrototype == prototype
+            && _appearance.TryGetData<TypingIndicatorState>(uid, TypingIndicatorVisuals.State, out var state)
+            && state == TypingIndicatorState.Typing;
+    }
+
     private void SetTypingIndicatorState(EntityUid uid, TypingIndicatorState state, AppearanceComponent? appearance = null)
     {
         if (!Resolve(uid, ref appearance, false))

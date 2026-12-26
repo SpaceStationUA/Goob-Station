@@ -36,6 +36,8 @@ namespace Content.Server.Preferences.Managers
         private readonly Dictionary<NetUserId, PlayerPrefData> _cachedPlayerPrefs =
             new();
 
+        private readonly CharacterSlotQueue _characterSlots = new(); // Pirate: preserve per-player slot order.
+
         private ISawmill _sawmill = default!;
 
         private int MaxCharacterSlots => _cfg.GetCVar(CCVars.GameMaxCharacterSlots);
@@ -78,7 +80,7 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
-                await _db.SaveSelectedCharacterIndexAsync(message.MsgChannel.UserId, message.SelectedCharacterIndex);
+                await _characterSlots.RunAsync(userId, () => _db.SaveSelectedCharacterIndexAsync(userId, index)); // Pirate
             }
         }
 
@@ -114,10 +116,11 @@ namespace Content.Server.Preferences.Managers
                 [slot] = profile
             };
 
-            prefsData.Prefs = new PlayerPreferences(profiles, slot, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
+            // Pirate: saving a slot does not select it on the client or in the database.
+            prefsData.Prefs = new PlayerPreferences(profiles, curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
 
             if (ShouldStorePrefs(session.Channel.AuthType))
-                await _db.SaveCharacterSlotAsync(userId, profile, slot);
+                await _characterSlots.RunAsync(userId, () => _db.SaveCharacterSlotAsync(userId, profile, slot)); // Pirate
         }
 
         public async Task SetConstructionFavorites(NetUserId userId, List<ProtoId<ConstructionPrototype>> favorites)
@@ -156,7 +159,7 @@ namespace Content.Server.Preferences.Managers
 
             // If they try to delete the slot they have selected then we switch to another one.
             // Of course, that's only if they HAVE another slot.
-            int? nextSlot = null;
+            var nextSlot = curPrefs.SelectedCharacterIndex;
             if (curPrefs.SelectedCharacterIndex == slot)
             {
                 // That ! on the end is because Rider doesn't like .NET 5.
@@ -173,18 +176,12 @@ namespace Content.Server.Preferences.Managers
             var arr = new Dictionary<int, ICharacterProfile>(curPrefs.Characters);
             arr.Remove(slot);
 
-            prefsData.Prefs = new PlayerPreferences(arr, nextSlot ?? curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
+            prefsData.Prefs = new PlayerPreferences(arr, nextSlot, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
-                if (nextSlot != null)
-                {
-                    await _db.DeleteSlotAndSetSelectedIndex(userId, slot, nextSlot.Value);
-                }
-                else
-                {
-                    await _db.SaveCharacterSlotAsync(userId, null, slot);
-                }
+                // Pirate: persist the selection with every deletion, even if a previous selection failed.
+                await _characterSlots.RunAsync(userId, () => _db.DeleteSlotAndSetSelectedIndex(userId, slot, nextSlot));
             }
         }
 
@@ -241,7 +238,7 @@ namespace Content.Server.Preferences.Managers
             else
             {
                 var prefsData = new PlayerPrefData();
-                var loadTask = LoadPrefs();
+                var loadTask = _characterSlots.RunAsync(session.UserId, LoadPrefs); // Pirate: wait for previous session writes.
                 _cachedPlayerPrefs[session.UserId] = prefsData;
 
                 await loadTask;

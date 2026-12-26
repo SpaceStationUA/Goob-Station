@@ -1,6 +1,7 @@
 using Content.Server._Pirate.Objectives.Components;
 using Content.Shared._Pirate.Reputation;
 using Content.Shared.Objectives.Components;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._Pirate.Objectives.Systems;
 
@@ -18,10 +19,20 @@ public sealed class ReputationConditionSystem : EntitySystem
         SubscribeLocalEvent<ReputationConditionComponent, ObjectiveAssignedEvent>(OnAssigned);
     }
 
+    internal bool MeetsRequirement(EntityUid mindId, EntityPrototype prototype)
+    {
+        return !prototype.TryComp<ReputationConditionComponent>(out var condition, EntityManager.ComponentFactory)
+            || MeetsRequirement(mindId, condition);
+    }
+
+    private bool MeetsRequirement(EntityUid mindId, ReputationConditionComponent condition)
+    {
+        return (_reputation.GetMindReputation(mindId) ?? 0) >= condition.Reputation;
+    }
+
     private void OnAssigned(Entity<ReputationConditionComponent> ent, ref ObjectiveAssignedEvent args)
     {
-        var reputation = _reputation.GetMindReputation(args.MindId) ?? 0;
-        if (reputation < ent.Comp.Reputation)
+        if (!MeetsRequirement(args.MindId, ent.Comp))
             args.Cancelled = true;
     }
 }

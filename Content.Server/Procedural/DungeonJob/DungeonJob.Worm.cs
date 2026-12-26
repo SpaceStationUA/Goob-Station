@@ -38,6 +38,10 @@ public sealed partial class DungeonJob
             }
         }
 
+        // Pirate: no entrances were generated, so there are no corridors to connect.
+        if (networks.Count == 0)
+            return;
+
         // There's a lot of ways to handle this, e.g. pathfinding towards each room
         // For simplicity we'll go through each entrance randomly and generate worms from it
         // then as a final step we will connect all of their networks.

@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/07/2026 15:26:22
-  entityCount: 15148
+  entityCount: 15142
 maps:
 - 1
 grids:
@@ -68782,6 +68782,7 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 6.5,-20.5
+# Pirate: the janitor signs are now direct call buttons.
 - proto: JanitorServiceLight
   entities:
   - uid: 9331
@@ -68802,24 +68803,18 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: -39.5,-23.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
   - uid: 9334
     components:
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: 44.5,-25.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
   - uid: 9335
     components:
     - type: Transform
       parent: 2
       rot: 3.141592653589793 rad
       pos: 5.5,-24.5
-    - type: DeviceLinkSink
-      invokeCounter: 1
   - uid: 9336
     components:
     - type: Transform
@@ -68831,8 +68826,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 14.5,-15.5
-    - type: DeviceLinkSink
-      invokeCounter: 3
 - proto: JetpackMiniFilled
   entities:
   - uid: 7810
@@ -69865,11 +69858,7 @@ entities:
     - type: Transform
       parent: 2
       pos: -42.5,10.5
-    - type: RandomSpawner
-      rarePrototypes: []
-      rareChance: 0.1
-      prototypes: []
-      gameRules: []
+    # Pirate: use the prototype's EntityTableSpawner.
   - uid: 9474
     components:
     - type: Transform
@@ -71120,10 +71109,7 @@ entities:
     - type: Transform
       parent: 2
       pos: 1.5,-19.5
-    - type: RandomSpawner
-      rarePrototypes: []
-      prototypes: []
-      gameRules: []
+    # Pirate: use the prototype's EntityTableSpawner.
   - uid: 11774
     components:
     - type: Transform
@@ -78556,24 +78542,6 @@ entities:
           - Close
     - type: Fixtures
       fixtures: {}
-  - uid: 10828
-    components:
-    - type: MetaData
-      name: Janitorial service light
-    - type: Transform
-      parent: 2
-      pos: 16.5,-16.5
-    - type: DeviceLinkSource
-      linkedPorts:
-        9337:
-        - - On
-          - On
-        - - Off
-          - Off
-        - - Status
-          - Toggle
-    - type: Fixtures
-      fixtures: {}
   - uid: 10887
     components:
     - type: MetaData
@@ -78830,24 +78798,6 @@ entities:
       fixtures: {}
 - proto: SignalSwitchDirectional
   entities:
-  - uid: 10829
-    components:
-    - type: MetaData
-      name: Janitorial service lights
-    - type: Transform
-      parent: 2
-      pos: -14.5,-23.5
-    - type: DeviceLinkSource
-      linkedPorts:
-        9331:
-        - - On
-          - On
-        - - Off
-          - Off
-        - - Status
-          - Toggle
-    - type: Fixtures
-      fixtures: {}
   - uid: 10830
     components:
     - type: Transform
@@ -78888,73 +78838,6 @@ entities:
           - Toggle
         - - Off
           - Toggle
-        - - Status
-          - Toggle
-    - type: Fixtures
-      fixtures: {}
-  - uid: 10836
-    components:
-    - type: MetaData
-      name: Janitorial service lights
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -30.5,-19.5
-    - type: DeviceLinkSource
-      linkedPorts:
-        9336:
-        - - On
-          - On
-        - - Off
-          - Off
-    - type: Fixtures
-      fixtures: {}
-  - uid: 10838
-    components:
-    - type: MetaData
-      name: Janitorial service light
-    - type: Transform
-      parent: 2
-      pos: -39.5,-24.5
-    - type: DeviceLinkSource
-      linkedPorts:
-        9333:
-        - - On
-          - On
-        - - Off
-          - Off
-        - - Status
-          - Toggle
-    - type: Fixtures
-      fixtures: {}
-  - uid: 10839
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,-25.5
-    - type: DeviceLinkSource
-      linkedPorts:
-        9335:
-        - - On
-          - On
-        - - Off
-          - Off
-        - - Status
-          - Toggle
-    - type: Fixtures
-      fixtures: {}
-  - uid: 10841
-    components:
-    - type: Transform
-      parent: 2
-      pos: 44.5,-26.5
-    - type: DeviceLinkSource
-      linkedPorts:
-        9334:
-        - - On
-          - On
-        - - Off
-          - Off
         - - Status
           - Toggle
     - type: Fixtures

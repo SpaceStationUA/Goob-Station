@@ -150,7 +150,8 @@ namespace Content.Shared.Movement.Systems
             args.State = new InputMoverComponentState()
             {
                 CanMove = entity.Comp.CanMove,
-                RelativeEntity = GetNetEntity(entity.Comp.RelativeEntity),
+                // Pirate: the previous grid can be deleted before the next movement update.
+                RelativeEntity = TryGetNetEntity(entity.Comp.RelativeEntity, out var relative) ? relative : null,
                 LerpTarget = entity.Comp.LerpTarget,
                 HeldMoveButtons = entity.Comp.HeldMoveButtons,
                 RelativeRotation = entity.Comp.RelativeRotation,
