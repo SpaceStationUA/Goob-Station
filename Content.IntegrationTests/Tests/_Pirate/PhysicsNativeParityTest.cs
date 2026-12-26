@@ -833,9 +833,8 @@ public sealed class PhysicsNativeParityTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase(0)]
-    [TestCase(37)]
-    public async Task TestSolverShadowParity(int gridDegrees)
+    [Test]
+    public async Task TestSolverShadowParity()
     {
         var libPath = RequirePhysicsCoreLib();
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
@@ -843,13 +842,6 @@ public sealed class PhysicsNativeParityTest
 
         await ConfigureLibraryAndMode(pair, libPath, 0, 0);
         var scene = await CreatePhysicsScene(pair);
-        if (gridDegrees != 0)
-        {
-            // Exercise world-to-local finalisation against the baseline on a rotated parent.
-            await server.WaitAssertion(() =>
-                server.System<SharedTransformSystem>().SetWorldRotation(scene.GridUid, Angle.FromDegrees(gridDegrees)));
-        }
-
         await server.WaitRunTicks(3);
 
         await server.WaitAssertion(() =>
@@ -876,6 +868,54 @@ public sealed class PhysicsNativeParityTest
         });
 
         await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestSolverShadowOnRotatedGrid()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var physics = server.System<SharedPhysicsSystem>();
+        var crates = new EntityUid[2];
+
+        await ConfigureLibraryAndMode(pair, libPath, 0, 1);
+        await server.WaitAssertion(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            for (var x = 1; x <= 3; x++)
+                maps.SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+
+            // Spawn on solid tiles after rotating the parent so both local positions
+            // must be reconstructed from the same non-identity world transform.
+            server.System<SharedTransformSystem>().SetWorldRotation(map.Grid.Owner, Angle.FromDegrees(37));
+            for (var i = 0; i < crates.Length; i++)
+            {
+                crates[i] = entities.SpawnAtPosition("CrateGeneric",
+                    new EntityCoordinates(map.Grid.Owner, new Vector2(1.5f + i * 0.75f, 0.5f)));
+                physics.SetLinearVelocity(crates[i], Vector2.UnitY);
+            }
+
+            ResetSolverCounters(pair);
+        });
+
+        await server.WaitRunTicks(1);
+        await server.WaitAssertion(() =>
+        {
+            foreach (var uid in crates)
+            {
+                Assert.That(entities.GetComponent<TransformComponent>(uid).ParentUid, Is.EqualTo(map.Grid.Owner));
+                Assert.That(entities.GetComponent<PhysicsComponent>(uid).ContactCount, Is.Positive);
+            }
+
+            Assert.That(GetSolverCounter(pair, "ShadowChecks"), Is.Positive);
+            Assert.That(GetSolverCounter(pair, "ShadowMismatches"), Is.Zero);
+            Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.Zero);
+        });
+        await ConfigureLibraryAndMode(pair, null, 0, 0);
         await pair.CleanReturnAsync();
     }
 
