@@ -116,11 +116,14 @@ namespace Content.Server.Preferences.Managers
                 [slot] = profile
             };
 
-            // Pirate: saving a slot does not select it on the client or in the database.
+            // Pirate: preserve the selection at queue time, including a retry after a failed slot creation.
             prefsData.Prefs = new PlayerPreferences(profiles, curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
 
             if (ShouldStorePrefs(session.Channel.AuthType))
-                await _characterSlots.RunAsync(userId, () => _db.SaveCharacterSlotAsync(userId, profile, slot)); // Pirate
+            {
+                var selected = curPrefs.SelectedCharacterIndex == slot;
+                await _characterSlots.RunAsync(userId, () => _db.SaveCharacterSlotAsync(userId, profile, slot, selected));
+            }
         }
 
         public async Task SetConstructionFavorites(NetUserId userId, List<ProtoId<ConstructionPrototype>> favorites)

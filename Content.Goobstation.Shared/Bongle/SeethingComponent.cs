@@ -26,10 +26,10 @@ public sealed partial class SeethingComponent : Component
     [DataField]
     public SoundSpecifier? HeartbeatSound;
 
-    [AutoPausedField, DataField]
+    [DataField]
     public TimeSpan PopupInterval = TimeSpan.FromSeconds(10);
 
-    [ViewVariables]
+    [AutoPausedField, ViewVariables] // Pirate: shift the next popup deadline on unpause.
     public TimeSpan NextPopup;
 
     [DataField]

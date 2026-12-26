@@ -254,7 +254,7 @@
   components:
   - type: GrantComponentsStatusEffect
     components:
-    - type: ModAntiGravity
+    - type: ModularSuitWeightless
 
 - type: entity
   parent: BaseAction

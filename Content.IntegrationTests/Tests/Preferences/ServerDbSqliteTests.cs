@@ -168,6 +168,14 @@ namespace Content.IntegrationTests.Tests.Preferences
             prefs = await db.GetPlayerPreferencesAsync(username);
             Assert.That(prefs.Characters.Keys, Is.EquivalentTo(new[] { 1 }));
             Assert.That(prefs.SelectedCharacterIndex, Is.EqualTo(1));
+
+            // Pirate: selection is deferred until the missing profile is successfully saved.
+            await db.SaveSelectedCharacterIndexAsync(username, 3);
+            Assert.That((await db.GetPlayerPreferencesAsync(username))!.SelectedCharacterIndex, Is.EqualTo(1));
+            await db.SaveCharacterSlotAsync(username, CharlieCharlieson(), 3, selected: true);
+            Assert.That((await db.GetPlayerPreferencesAsync(username))!.SelectedCharacterIndex, Is.EqualTo(3));
+            await db.SaveCharacterSlotAsync(username, CharlieCharlieson(), 2);
+            Assert.That((await db.GetPlayerPreferencesAsync(username))!.SelectedCharacterIndex, Is.EqualTo(3));
             await pair.CleanReturnAsync();
         }
 
