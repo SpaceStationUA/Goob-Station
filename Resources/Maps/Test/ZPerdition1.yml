@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/31/2026 10:51:07
-  entityCount: 8600
+  entityCount: 8606
 maps:
 - 1
 grids:
@@ -23681,14 +23681,6 @@ entities:
     - type: StepTriggerCleanup
 - proto: DeskBell
   entities:
-  - uid: 2645
-    components:
-    - type: Transform
-      parent: 2
-      pos: -14.473355,-7.3496614
-    - type: Physics
-      canCollide: False
-      bodyType: Static
   - uid: 2646
     components:
     - type: Transform
@@ -41561,6 +41553,13 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 7.708065,18.454422
+- proto: LinenBinFilled
+  entities:
+  - uid: 8864
+    components:
+    - type: Transform
+      parent: 2
+      pos: 25.5,-3.5
 - proto: LockableButtonArmory
   entities:
   - uid: 5166
@@ -43277,6 +43276,16 @@ entities:
     - type: Transform
       parent: 2
       pos: 11.201533,21.535103
+- proto: PirateCargoBell
+  entities:
+  - uid: 2645
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.473355,-7.3496614
+    - type: Physics
+      canCollide: False
+      bodyType: Static
 - proto: PirateFlag
   entities:
   - uid: 5348
@@ -43286,6 +43295,13 @@ entities:
       pos: -15.5,-18.5
     - type: Fixtures
       fixtures: {}
+- proto: PirateMedicalBell
+  entities:
+  - uid: 8860
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,4.5
 - proto: PirateTrapdoor
   entities:
   - uid: 452
@@ -48343,6 +48359,14 @@ entities:
       parent: 2
       pos: 35.547997,-8.515392
 # Pirate: brig phone, 911.
+- proto: RotaryPhoneStandWallMedical
+  entities:
+  - uid: 8862
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 8.5,12.5
 - proto: RotaryPhoneStandWallSecurity911
   entities:
   - uid: 8839
@@ -50412,6 +50436,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 10.5,6.5
+- proto: StationAiFixerComputer
+  entities:
+  - uid: 8861
+    components:
+    - type: Transform
+      parent: 2
+      pos: -10.5,11.5
 - proto: StationAiUploadComputer
   entities:
   - uid: 6317
@@ -51572,6 +51603,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 13.5,14.5
+  - uid: 8859
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,4.5
 - proto: TableReinforced
   entities:
   - uid: 1062
@@ -52266,6 +52302,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 20.461819,-1.280318
+- proto: TowelBinFilled
+  entities:
+  - uid: 8863
+    components:
+    - type: Transform
+      parent: 2
+      pos: 29.5,0.5
 - proto: TowelColorBlack
   entities:
   - uid: 6583
@@ -52308,7 +52351,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 25.586761,-3.6114397
+      pos: 25.86,-3.16
   - uid: 6587
     components:
     - type: Transform
@@ -52387,7 +52430,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 29.628117,0.61187243
+      pos: 29.84,0.84
 - proto: TowelColorRed
   entities:
   - uid: 2399
@@ -52422,7 +52465,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 29.456242,0.4556222
+      pos: 29.16,0.84
   - uid: 8649
     components:
     - type: Transform
@@ -52460,7 +52503,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 25.586761,-3.7598772
+      pos: 25.86,-3.82
   - uid: 8629
     components:
     - type: Transform

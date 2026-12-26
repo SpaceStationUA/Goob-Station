@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 08/28/2026 14:45:36
-  entityCount: 17300
+  entityCount: 17325
 maps:
 - 1
 grids:
@@ -11059,6 +11059,13 @@ entities:
       - - Xenoborg
     - type: Fixtures
       fixtures: {}
+- proto: ArmWrestlingTable
+  entities:
+  - uid: 14818
+    components:
+    - type: Transform
+      pos: 17.5,3.5
+      parent: 2
 - proto: ArrivalsShuttleTimer
   entities:
   - uid: 516
@@ -12788,7 +12795,7 @@ entities:
   - uid: 795
     components:
     - type: Transform
-      pos: 3.541511,-3.4283895
+      pos: 3.16,-6.82
       parent: 2
 - proto: BookEngineersHandbook
   entities:
@@ -13276,6 +13283,13 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 36.64091,-12.607067
       parent: 2
+- proto: BoxGeneticsDisk
+  entities:
+  - uid: 17821
+    components:
+    - type: Transform
+      parent: 2
+      pos: -49.23,2.22
 - proto: BoxInflatable
   entities:
   - uid: 883
@@ -39473,6 +39487,14 @@ entities:
     - type: Transform
       pos: -36.5,-27.5
       parent: 2
+- proto: CitationPaymentConsole
+  entities:
+  - uid: 17817
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 15.5,-11.5
 - proto: CleanerDispenser
   entities:
   - uid: 5936
@@ -41217,6 +41239,20 @@ entities:
       rot: 3.141592653589793 rad
       pos: 45.5,-37.5
       parent: 2
+- proto: ComputerGeneticsConsole
+  entities:
+  - uid: 17818
+    components:
+    - type: Transform
+      parent: 2
+      pos: -46.5,2.5
+    - type: GeneticsScanner
+      scanner: 17819
+    - type: DeviceLinkSource
+      linkedPorts:
+        17819:
+        - - MedicalScannerSender
+          - MedicalScannerReceiver
 - proto: ComputerId
   entities:
   - uid: 6199
@@ -42698,7 +42734,7 @@ entities:
   - uid: 6412
     components:
     - type: Transform
-      pos: 17.480783,3.5951743
+      pos: 20.18,4.81
       parent: 2
 - proto: d6Dice
   entities:
@@ -42901,6 +42937,13 @@ entities:
     - type: Transform
       pos: 12.5,-50.5
       parent: 2
+- proto: DefaultStationBeaconGenetics
+  entities:
+  - uid: 17841
+    components:
+    - type: Transform
+      parent: 2
+      pos: -45.5,1.5
 - proto: DefaultStationBeaconGravGen
   entities:
   - uid: 6492
@@ -43148,11 +43191,6 @@ entities:
     components:
     - type: Transform
       pos: -20.592945,-26.566446
-      parent: 2
-  - uid: 6529
-    components:
-    - type: Transform
-      pos: -1.7226835,-30.526058
       parent: 2
   - uid: 14942
     components:
@@ -51756,7 +51794,7 @@ entities:
   - uid: 7850
     components:
     - type: Transform
-      pos: 22.537182,19.541601
+      pos: 22.15,19.84
       parent: 2
 - proto: FoodOnion
   entities:
@@ -79046,6 +79084,13 @@ entities:
     - type: Transform
       pos: 35.5,-8.5
       parent: 2
+- proto: HandheldGeneticsScanner
+  entities:
+  - uid: 17820
+    components:
+    - type: Transform
+      parent: 2
+      pos: -49.75,2.21
 - proto: HandheldStationMap
   entities:
   - uid: 11518
@@ -80098,6 +80143,18 @@ entities:
       parent: 2
     - type: Fixtures
       fixtures: {}
+- proto: IVDrip
+  entities:
+  - uid: 17822
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,-32.5
+  - uid: 17823
+    components:
+    - type: Transform
+      parent: 2
+      pos: 6.5,-32.5
 - proto: JanitorialTrolley
   entities:
   - uid: 11683
@@ -80506,6 +80563,13 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -9.5,-52.5
       parent: 2
+- proto: LinenBinFilled
+  entities:
+  - uid: 17839
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,19.5
 - proto: LiveLetLiveCircuitBoard
   entities:
   - uid: 11733
@@ -81960,6 +82024,13 @@ entities:
       - Arsenal
       - Experimental
       - CivilianServices
+- proto: MedicalScanner
+  entities:
+  - uid: 17819
+    components:
+    - type: Transform
+      parent: 2
+      pos: -44.5,2.5
 - proto: MedicalTechFab
   entities:
   - uid: 7131
@@ -83436,6 +83507,27 @@ entities:
     components:
     - type: Transform
       pos: 37.61141,-34.53075
+      parent: 2
+- proto: PirateCargoBell
+  entities:
+  - uid: 17824
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.5,-26.5
+- proto: PirateGlassDryingRack
+  entities:
+  - uid: 17835
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,-3.5
+- proto: PirateMedicalBell
+  entities:
+  - uid: 6529
+    components:
+    - type: Transform
+      pos: -1.7226835,-30.526058
       parent: 2
 - proto: PlantBGoneSpray
   entities:
@@ -87130,6 +87222,11 @@ entities:
     - type: Transform
       pos: -1.5,11.5
       parent: 2
+  - uid: 17840
+    components:
+    - type: Transform
+      parent: 2
+      pos: 40.5,-21.5
 - proto: RadioHandheld
   entities:
   - uid: 12771
@@ -91912,6 +92009,21 @@ entities:
     - type: Transform
       pos: 16.5,-17.5
       parent: 2
+- proto: RotaryPhoneStandService
+  entities:
+  - uid: 17836
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,-6.5
+- proto: RotaryPhoneStandWallMedical
+  entities:
+  - uid: 17837
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 1.5,-31.5
 - proto: RubberStampApproved
   entities:
   - uid: 13752
@@ -96709,7 +96821,7 @@ entities:
   - uid: 17783
     components:
     - type: Transform
-      pos: -51.5,-7.5
+      pos: -46.5,1.5
       parent: 2
 - proto: SpawnPointScientist
   entities:
@@ -97138,6 +97250,58 @@ entities:
       parent: 2
     - type: Fixtures
       fixtures: {}
+- proto: StationRadioReceiver
+  entities:
+  - uid: 17825
+    components:
+    - type: Transform
+      parent: 2
+      pos: 19.5,-4.5
+  - uid: 17826
+    components:
+    - type: Transform
+      parent: 2
+      pos: -1.5,8.5
+  - uid: 17827
+    components:
+    - type: Transform
+      parent: 2
+      pos: 44.5,6.5
+  - uid: 17828
+    components:
+    - type: Transform
+      parent: 2
+      pos: 14.5,-27.5
+  - uid: 17829
+    components:
+    - type: Transform
+      parent: 2
+      pos: 26.5,-22.5
+  - uid: 17830
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,19.5
+  - uid: 17831
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.5,-15.5
+  - uid: 17832
+    components:
+    - type: Transform
+      parent: 2
+      pos: -43.5,-19.5
+  - uid: 17833
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,-6.5
+  - uid: 17834
+    components:
+    - type: Transform
+      parent: 2
+      pos: 25.5,12.5
 - proto: StationRadioRig
   entities:
   - uid: 1414
@@ -99391,11 +99555,6 @@ entities:
     - type: Transform
       pos: 20.5,4.5
       parent: 2
-  - uid: 14818
-    components:
-    - type: Transform
-      pos: 17.5,3.5
-      parent: 2
   - uid: 14819
     components:
     - type: Transform
@@ -101264,6 +101423,13 @@ entities:
     - type: Transform
       pos: 42.52142,13.476942
       parent: 2
+- proto: TowelBinFilled
+  entities:
+  - uid: 17838
+    components:
+    - type: Transform
+      parent: 2
+      pos: 40.5,-21.5
 - proto: TowelColorWhite
   entities:
   - uid: 15255
