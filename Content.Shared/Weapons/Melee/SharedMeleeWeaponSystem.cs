@@ -952,17 +952,23 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem // Goob - p
             _meleeSound.PlayHitSound(target, user, GetHighestDamageSound(appliedDamage, _protoManager), hitEvent.HitSoundOverride, component);
         }
 
-        // Pirate: a wide swing can destroy one or more targets before effects are sent.
+        // Pirate: skip destroyed targets for effects, but preserve every hit for AfterMeleeHitEvent.
+        var effectTargets = targets;
         for (var i = targets.Count - 1; i >= 0; i--)
         {
-            if (TerminatingOrDeleted(targets[i]))
-                targets.RemoveAt(i);
-        }
-        DoMeleeScreenshake(user, targets); // Goob
+            if (!TerminatingOrDeleted(targets[i]))
+                continue;
 
-        if (targets.Count > 0 && appliedDamage.GetTotal() > FixedPoint2.Zero)
+            if (effectTargets == targets)
+                effectTargets = new(targets);
+            effectTargets.RemoveAt(i);
+        }
+
+        DoMeleeScreenshake(user, effectTargets); // Goob
+
+        if (effectTargets.Count > 0 && appliedDamage.GetTotal() > FixedPoint2.Zero)
         {
-            DoDamageEffect(targets, user, Transform(targets[0]));
+            DoDamageEffect(effectTargets, user, Transform(effectTargets[0]));
         }
 
         // Pirate: Starlight post-hit event for features that need actually applied melee damage.
