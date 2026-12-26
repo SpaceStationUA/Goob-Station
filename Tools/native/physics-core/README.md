@@ -12,7 +12,9 @@
   lock-free multi-core `query_batch` під 6 vCPU).
 - `solver.blood` — SoA Box2D island solver (суворий IEEE-754 `f32`, 2-point Murty LCP block
   solver, warm starting, position early-out, sleep і `FinalisePositions`, паралельний прогін
-  `[island_start, island_end)`).
+  `[island_start, island_end)`). Сервер викликає ядро з `do_finalise = 0`, щоб не копіювати
+  матрицю батьківського об’єкта для кожного тіла. Обидва SoA-режими переводять координати
+  в локальні в C# і записують результат лише після перевірки всіх діапазонів.
 
 ## Сумісність з офіційним клієнтом Wizard's Den
 

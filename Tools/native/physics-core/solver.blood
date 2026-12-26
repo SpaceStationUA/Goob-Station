@@ -64,6 +64,15 @@ fn cross_vs(a: Pv2, s: f32) -> Pv2 {
     Pv2 { x: s * a.y, y: (0.0f32 - s) * a.x }
 }
 
+@inline
+fn rotation_components(angle: f32) -> (f32, f32) {
+    // Preserve the sign of sin(-0).
+    if angle == 0.0f32 {
+        return (1.0f32, angle)
+    }
+    (std.f32.cos(angle), std.f32.sin(angle))
+}
+
 fn rotate_vec(c: f32, s: f32, v: Pv2) -> Pv2 {
     Pv2 { x: c * v.x - s * v.y, y: s * v.x + c * v.y }
 }
@@ -679,8 +688,9 @@ fn solve_position_constraints(
 
         let j = 0u32
         while j < point_count {
-            let qa_c = std.f32.cos(angle_a)
-            let qa_s = std.f32.sin(angle_a)
+            let qa = rotation_components(angle_a)
+            let qa_c = qa.0
+            let qa_s = qa.1
             let lc_rot_a = rotate_vec(qa_c, qa_s, local_center_a)
             let xf_a = Pxf {
                 pos_x: center_a_x - lc_rot_a.x,
@@ -688,8 +698,9 @@ fn solve_position_constraints(
                 c: qa_c,
                 s: qa_s,
             }
-            let qb_c = std.f32.cos(angle_b)
-            let qb_s = std.f32.sin(angle_b)
+            let qb = rotation_components(angle_b)
+            let qb_c = qb.0
+            let qb_s = qb.1
             let lc_rot_b = rotate_vec(qb_c, qb_s, local_center_b)
             let xf_b = Pxf {
                 pos_x: center_b_x - lc_rot_b.x,
@@ -923,8 +934,9 @@ fn solve_island(
                 x: body_local_center_x.read_at(g_b),
                 y: body_local_center_y.read_at(g_b),
             }
-            let qa_c = std.f32.cos(angle_a)
-            let qa_s = std.f32.sin(angle_a)
+            let qa = rotation_components(angle_a)
+            let qa_c = qa.0
+            let qa_s = qa.1
             let lc_rot_a = rotate_vec(qa_c, qa_s, lc_a)
             let xf_a = Pxf {
                 pos_x: center_a.x - lc_rot_a.x,
@@ -932,8 +944,9 @@ fn solve_island(
                 c: qa_c,
                 s: qa_s,
             }
-            let qb_c = std.f32.cos(angle_b)
-            let qb_s = std.f32.sin(angle_b)
+            let qb = rotation_components(angle_b)
+            let qb_c = qb.0
+            let qb_s = qb.1
             let lc_rot_b = rotate_vec(qb_c, qb_s, lc_b)
             let xf_b = Pxf {
                 pos_x: center_b.x - lc_rot_b.x,
@@ -1005,15 +1018,15 @@ fn solve_island(
                     sc.point1_velocity_bias = (0.0f32 - restitution) * v_rel1
                 }
 
-                let k11 = inv_ma + inv_mb + inv_ia * rn0_a * rn0_a + inv_ib * rn0_b * rn0_b
-                let k22 = inv_ma + inv_mb + inv_ia * rn1_a * rn1_a + inv_ib * rn1_b * rn1_b
+                let k11 = k_n0
+                let k22 = k_n1
                 let k12 = inv_ma + inv_mb + inv_ia * rn0_a * rn1_a + inv_ib * rn0_b * rn1_b
-                if k11 * k11 < K_MAX_CONDITION_NUMBER * (k11 * k22 - k12 * k12) {
+                let det0 = k11 * k22 - k12 * k12
+                if k11 * k11 < K_MAX_CONDITION_NUMBER * det0 {
                     sc.k_x = k11
                     sc.k_y = k12
                     sc.k_z = k12
                     sc.k_w = k22
-                    let det0 = k11 * k22 - k12 * k12
                     let det = if det0 != 0.0f32 { 1.0f32 / det0 } else { det0 }
                     sc.normal_mass_x = det * k22
                     sc.normal_mass_y = (0.0f32 - det) * k12
@@ -1265,13 +1278,13 @@ fn solve_island(
             if vel_sq > max_vel_sq {
                 let factor = max_vel / std.f32.sqrt(vel_sq)
                 mut_lv = Pv2 { x: mut_lv.x * factor, y: mut_lv.y * factor }
+                body_lin_vel_x.write_at(g, mut_lv.x)
+                body_lin_vel_y.write_at(g, mut_lv.y)
             }
             if mut_w * mut_w > max_ang_vel_sq {
                 mut_w = mut_w * (max_ang_vel / std.f32.abs(mut_w))
+                body_ang_vel.write_at(g, mut_w)
             }
-            body_lin_vel_x.write_at(g, mut_lv.x)
-            body_lin_vel_y.write_at(g, mut_lv.y)
-            body_ang_vel.write_at(g, mut_w)
             body_pos_x.write_at(g, body_pos_x.read_at(g) + mut_lv.x * a.frame_time)
             body_pos_y.write_at(g, body_pos_y.read_at(g) + mut_lv.y * a.frame_time)
             body_angle.write_at(g, body_angle.read_at(g) + mut_w * a.frame_time)
@@ -1321,13 +1334,12 @@ fn solve_island(
             if btype != BODY_TYPE_STATIC && body_has_parent.read_at(g) != 0u8 {
                 let world_rot = (body_parent_rot.read_at(g).to_f64() + body_orig_local_rot.read_at(g).to_f64()).to_f32()
                 let angle = body_angle.read_at(g)
-                let q_c = std.f32.cos(angle)
-                let q_s = std.f32.sin(angle)
+                let q = rotation_components(angle)
                 let lc = Pv2 {
                     x: body_local_center_x.read_at(g),
                     y: body_local_center_y.read_at(g),
                 }
-                let rot_lc = rotate_vec(q_c, q_s, lc)
+                let rot_lc = rotate_vec(q.0, q.1, lc)
                 let pos = Pv2 { x: body_pos_x.read_at(g), y: body_pos_y.read_at(g) }
                 let adjusted = v_sub(pos, rot_lc)
                 let m11 = body_parent_inv_m11.read_at(g)

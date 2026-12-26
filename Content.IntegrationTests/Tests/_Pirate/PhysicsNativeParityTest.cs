@@ -20,6 +20,7 @@ using Robust.Shared.Maths;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Threading;
 
 namespace Content.IntegrationTests.Tests._Pirate;
 
@@ -801,7 +802,8 @@ public sealed class PhysicsNativeParityTest
             var system = RequireServerPhysicsSystem(pair);
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             var buffers = system.GetType().GetField("_soa", flags)!.GetValue(system)!;
-            buffers.GetType().GetMethod("EnsureCapacity")!.Invoke(buffers, new object[] { 2, 2, 2, 2 });
+            foreach (var method in new[] { "EnsureIslandCapacity", "EnsureBodyCapacity", "EnsureContactCapacity" })
+                buffers.GetType().GetMethod(method)!.Invoke(buffers, new object[] { 2 });
             var validate = system.GetType().GetMethod("ValidSolverOutput", flags)!
                 .CreateDelegate<Func<int, int, bool>>(system);
 
@@ -934,6 +936,95 @@ public sealed class PhysicsNativeParityTest
         }
 
         await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(2)]
+    [TestCase(3)]
+    public async Task TestUnevenSolverIslandsAcrossWorkerCounts(int mode)
+    {
+        var libPath = mode == 2 ? RequirePhysicsCoreLib() : null;
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        await ConfigureLibraryAndMode(pair, libPath, 0, mode);
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var physics = server.System<SharedPhysicsSystem>();
+        var parallel = server.ResolveDependency<IParallelManager>();
+        // Changing thread.parallel_count also changes the process-wide ThreadPool limits.
+        var workerCount = parallel.GetType().GetProperty(nameof(IParallelManager.ParallelProcessCount))!;
+        var original = parallel.ParallelProcessCount;
+        var chains = new[] { 2, 3, 2, 21, 2, 4, 2, 3 };
+        List<BodyMotionState>? baseline = null;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            for (var x = 1; x <= 100; x++)
+                maps.SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+        });
+
+        try
+        {
+            foreach (var workers in new[] { 1, 2, 4 })
+            {
+                var bodies = new List<EntityUid>();
+                await server.WaitAssertion(() =>
+                {
+                    workerCount.SetValue(parallel, workers);
+
+                    void Spawn(float centerX)
+                    {
+                        var uid = server.EntMan.SpawnAtPosition("CrateGeneric",
+                            new EntityCoordinates(map.Grid.Owner, new Vector2(centerX, 0.5f)));
+                        physics.SetLinearVelocity(uid, Vector2.UnitY);
+                        bodies.Add(uid);
+                    }
+
+                    // The long middle island needs more than the initial 16 scratch contacts.
+                    var x = 0.5f;
+                    foreach (var size in chains)
+                    {
+                        for (var i = 0; i < size; i++)
+                        {
+                            Spawn(x);
+                            // Keep the overlap below LinearSlop so contact order cannot change the reference pose.
+                            x += 0.797f;
+                        }
+                        x += 1.5f;
+                    }
+                    // A full lone chunk and a partial tail must both be committed.
+                    for (var i = 0; i < 25; i++)
+                        Spawn(x + 2 * i);
+
+                    ResetSolverCounters(pair);
+                });
+
+                await server.WaitRunTicks(1);
+                var result = await CaptureMotionStates(pair, bodies);
+                var label = $"mode {mode}, workers {workers}";
+                Assert.That(result.All(body => body.Position.Y > 0.5f), Is.True, label);
+                Assert.That(result.Take(chains.Sum()).All(body => body.ContactCount > 0), Is.True, label);
+                if (baseline == null)
+                    baseline = result;
+                else
+                    AssertMotionParity(baseline, result, 1e-3f, label);
+
+                await server.WaitAssertion(() =>
+                {
+                    var backend = mode == 2 ? "NativeIslands" : "CSharpIslands";
+                    Assert.That(GetSolverCounter(pair, backend), Is.GreaterThanOrEqualTo(chains.Length + 2), label);
+                    Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.Zero, label);
+                    for (var i = bodies.Count - 1; i >= 0; i--)
+                        server.EntMan.DeleteEntity(bodies[i]);
+                });
+            }
+        }
+        finally
+        {
+            await server.WaitAssertion(() => workerCount.SetValue(parallel, original));
+        }
+
+        await ConfigureLibraryAndMode(pair, null, 0, 0);
         await pair.CleanReturnAsync();
     }
 
