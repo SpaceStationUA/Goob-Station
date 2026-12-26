@@ -43,7 +43,7 @@ syndicate-drop-console-intercept-fax-body = {"["}head=2]СЛУЖБА РАДІО�
     - Доручити службі безпеки обшук приміщень для виявлення сторонніх предметів.
     - Командному складу довести до відома всього персоналу, що працює поблизу зазначених координат: район вважати ворожим.
     - Наближення до зазначених координат без окремого дозволу Центрального командування заборонено.
-syndicate-drop-console-radio-announcement = Схованка із нашими припасами телепортовано поблизу {$location}, координати {$coordinates}. Заберіть ці інструменти коли буде зручно. Хай живе Синдикат!
+syndicate-drop-console-radio-announcement = Схованку з нашими припасами телепортовано поблизу {$location}, координати {$coordinates}. Заберіть ці інструменти, коли буде зручно. Хай живе Синдикат!
 syndicate-drop-console-footer-left = Логістика Cybersun Industries
 syndicate-drop-console-footer-right = Блюспейс-диспетчер v3.1
 ent-ComputerSyndicateDropConsole = пульт скидань
