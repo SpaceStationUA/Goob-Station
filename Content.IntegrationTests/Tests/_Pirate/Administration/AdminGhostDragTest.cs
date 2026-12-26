@@ -26,10 +26,12 @@ public sealed class AdminGhostDragTest
     [TestCase(Outcome.DeAdmin)]
     public async Task GhostDropRequiresConfirmationAndRechecksAccess(Outcome outcome)
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        // Let the dummy session enter the lobby before attaching a mind to it.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
         var (server, client) = pair;
         var map = await pair.CreateTestMap();
         var player = await server.AddDummySession("Observer");
+        await pair.RunTicksSync(5);
         var admin = pair.Player!;
         var em = server.EntMan;
         var minds = server.System<SharedMindSystem>();
