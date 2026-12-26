@@ -44,6 +44,8 @@
   parent: LockerBaseSecure
   name: quartermaster's locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: qm
@@ -90,6 +92,9 @@
   parent: LockerBaseSecure
   name: captain's locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
+    delay: 90
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: cap
@@ -103,6 +108,8 @@
   parent: LockerBaseSecure
   name: head of personnel's locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: hop
@@ -117,6 +124,8 @@
   parent: LockerBaseSecure
   name: chief engineer's locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: ce
@@ -306,6 +315,8 @@
   parent: LockerBaseSecure
   name: chief medical officer's locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: cmo
@@ -320,6 +331,8 @@
   parent: LockerBase
   name: research director's locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: rd
@@ -347,6 +360,8 @@
   parent: LockerBaseSecure
   name: head of security's locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: hos
@@ -375,6 +390,8 @@
   parent: LockerBaseSecure
   name: brigmedic locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: brigmedic
@@ -389,6 +406,8 @@
   parent: LockerBaseSecure
   name: security officer's locker
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: EntityStorageVisuals
     stateBaseClosed: sec
@@ -542,6 +561,8 @@
   name: detective's cabinet
   description: Usually cold and empty... like your heart.
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: AccessReader
     access: [["Detective"]]
 
@@ -603,6 +624,8 @@
   name: clown locker
   parent: LockerBaseSecure
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Basic
   - type: Appearance
   - type: AccessReader
     access: [["Theatre"]]
@@ -622,6 +645,8 @@
   name: mime locker
   parent: LockerBaseSecure
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Basic
   - type: Appearance
   - type: AccessReader
     access: [["Theatre"]]
@@ -639,6 +664,8 @@
   name: representative locker
   parent: LockerBaseSecure
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: AccessReader
     access: [["Command"]]

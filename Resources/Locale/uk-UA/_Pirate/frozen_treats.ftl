@@ -2,8 +2,6 @@
 
 reagent-name-angobitters = ангобітер
 reagent-desc-angobitters = Трав'яний бітер на корі ангостури, яким часто ароматизують напої.
-reagent-name-caramel = карамель
-reagent-desc-caramel = Солодка, однорідна суміш із нагрітого цукру.
 reagent-name-icecream-caramel = карамельне морозиво
 reagent-desc-icecream-caramel = Солодке, солоне й вершкове!
 reagent-name-chopped-nuts = подрібнені горіхи
@@ -47,7 +45,7 @@ reagent-desc-sherbet-lime = Молодший брат лимонного щер�
 reagent-name-sherbet-orange = апельсиновий щербет
 reagent-desc-sherbet-orange = Апельсиновий щербет, якому неможливо не зрадіти.
 reagent-name-sherbet-pineapple = ананасовий щербет
-reagent-desc-sherbet-pineapple = Не лише виглядає як відпустка, а й смакує так само.
+reagent-desc-sherbet-pineapple = Не лише має вигляд відпустки, а й смакує так само.
 reagent-name-sherbet-raspberry = малиновий щербет
 reagent-desc-sherbet-raspberry = Яскравий малиновий смак без зайвих церемоній!
 reagent-name-slush-blue-raspberry = слаш із блакитною малиною
@@ -62,7 +60,7 @@ flavor-complex-tart = терпко
 flavor-complex-icecream-apple-caramel = як яблучний пиріг
 flavor-complex-icecream-caramel-fudge = як рідкий карамельний брауні
 flavor-complex-icecream-cobbler = як десерт із приємною кризою ідентичності
-flavor-complex-icecream-cookiedough = як вихідні у бабусі
+flavor-complex-icecream-cookiedough = як вихідні в бабусі
 flavor-complex-icecream-neapolitan = як шоколад, ваніль і вишня
 flavor-complex-icecream-rockyroad = як вибоїста дорога
 flavor-complex-icecream-tower = як вежа могутності

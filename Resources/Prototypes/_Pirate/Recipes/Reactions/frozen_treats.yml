@@ -5,6 +5,7 @@
 - type: reaction
   id: Caramel
   minTemp: 350
+  conserveEnergy: false # Keep the 3:1 reduction from instantly triggering CookingCaramelBurn.
   reactants:
     Saline:
       amount: 1

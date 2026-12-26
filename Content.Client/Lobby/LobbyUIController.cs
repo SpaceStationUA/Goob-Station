@@ -224,7 +224,7 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
     private void CloseProfileEditor()
     {
-        if (_profileEditor == null)
+        if (_profileEditor == null || !_profileEditor.TryCloseCustomMarkings()) // Pirate
             return;
 
         _profileEditor.SetProfile(null, null);
@@ -289,6 +289,9 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
         _characterSetup.CloseButton.OnPressed += _ =>
         {
+            if (!_profileEditor.TryCloseCustomMarkings()) // Pirate
+                return;
+
             // Open the save panel if we have unsaved changes.
             if (_profileEditor.Profile != null && _profileEditor.IsDirty)
             {

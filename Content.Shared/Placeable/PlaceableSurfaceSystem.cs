@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.UnderFurniture; // Pirate: items under furniture
 using System.Numerics;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -75,6 +76,10 @@ public sealed class PlaceableSurfaceSystem : EntitySystem
 
         _transformSystem.SetCoordinates(args.Used,
             surface.PlaceCentered ? Transform(uid).Coordinates.Offset(surface.PositionOffset) : args.ClickLocation);
+
+        // Pirate: items under furniture
+        var putDown = new HeldItemPutDownEvent(args.User, args.Used);
+        RaiseLocalEvent(ref putDown);
 
         args.SpawnInteractionParticles = false; // Goob
         args.Handled = true;

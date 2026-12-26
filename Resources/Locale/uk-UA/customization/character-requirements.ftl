@@ -13,7 +13,7 @@ character-trait-requirement = Ви повинні {$inverted ->
 character-backpack-type-requirement = Ви повинні {$inverted ->
     [true] не використовувати
     *[other] використовувати
-} [color=lightblue]{$type}[/color] як ваш мішок
+} [color=lightblue]{$type}[/color] як сумку
 character-clothing-preference-requirement = Ви повинні {$inverted ->
     [true] не носити
     *[other] носити
@@ -21,7 +21,7 @@ character-clothing-preference-requirement = Ви повинні {$inverted ->
 character-job-requirement = Ви повинні {$inverted ->
     [true] не бути
     *[other] бути
-} на одній з цих робіт: {$jobs}
+} на одній із цих посад: {$jobs}
 character-department-requirement = Ви повинні {$inverted ->
     [true] не бути
     *[other] бути
@@ -30,14 +30,14 @@ character-timer-department-insufficient = Вам потрібно на [color=ye
 character-timer-department-too-high = Вам потрібно на [color=yellow]{TOSTRING($time, "0")}[/color] хвилин менше ігрового часу у відділі [color={$departmentColor}]{$department}[/color]
 character-timer-overall-insufficient = Вам потрібно на [color=yellow]{TOSTRING($time, "0")}[/color] хвилин більше ігрового часу
 character-timer-overall-too-high = Вам потрібно на [color=yellow]{TOSTRING($time, "0")}[/color] хвилин менше ігрового часу
-character-timer-role-insufficient = Вам потрібно на [color=yellow]{TOSTRING($time, "0")}[/color] хвилин більше ігрового часу за роль [color={$departmentColor}]{$job}[/color]
-character-timer-role-too-high = Вам потрібно на [color=yellow] {TOSTRING($time, "0")}[/color] менше ігрового часу за роль [color={$departmentColor}]{$job}[/color]
-character-trait-group-exclusion-requirement = Якщо ви виберете цю опцію, ви не можете мати одну з наступних рис: {$traits}
-character-loadout-group-exclusion-requirement = Якщо ви виберете цю опцію, ви не зможете мати жодного з наступних завантажень: {$loadouts}
+character-timer-role-insufficient = Вам потрібно на [color=yellow]{TOSTRING($time, "0")}[/color] хв більше ігрового часу на посаді [color={$departmentColor}]{$job}[/color]
+character-timer-role-too-high = Вам потрібно на [color=yellow] {TOSTRING($time, "0")}[/color] хв менше ігрового часу на посаді [color={$departmentColor}]{$job}[/color]
+character-trait-group-exclusion-requirement = Якщо ви виберете цю опцію, не зможете мати жодної з таких рис: {$traits}
+character-loadout-group-exclusion-requirement = Якщо ви виберете цю опцію, не зможете мати жодного з таких наборів спорядження: {$loadouts}
 character-loadout-requirement = Ви повинні {$inverted ->
     [true] не мати
     *[other] мати
-} один з цих наборів: {$loadouts}
+} один із цих наборів спорядження: {$loadouts}
 character-whitelist-requirement = Ви повинні {$inverted ->
     [true] не бути
     *[other] бути
@@ -47,19 +47,19 @@ character-logic-and-requirement-listprefix = {""}
 character-logic-and-requirement = Ви маєте{$inverted ->
     [true]{" "}не
     *[other]{""}
-} відповідати [color=red]усім[/color][color=gray]вимогам[/color]: {$options}
+} відповідати [color=red]усім[/color] [color=gray]вимогам[/color]: {$options}
 character-logic-or-requirement-listprefix = {""}
     {$indent}[color=white]О[/color]{" "}
 character-logic-or-requirement = Ви маєте{$inverted ->
     [true]{" "}не
     *[other]{""}
-} відповідати [color=red]хоч одній[/color][color=white]вимозі[/color]: {$options}
+} відповідати [color=red]хоч одній[/color] [color=white]вимозі[/color]: {$options}
 character-logic-xor-requirement-listprefix = {""}
     {$indent}[color=white]Х[/color]{" "}
 character-logic-xor-requirement = Ви маєте{$inverted ->
     [true]{" "}не
     *[other]{""}
-} відповідати [color=red]лиш одній[/color][color=white]вимозі[/color]: {$options}
+} відповідати [color=red]лише одній[/color] [color=white]вимозі[/color]: {$options}
 
 
 ## Profile
@@ -71,7 +71,7 @@ character-sex-requirement = Ви маєте{$inverted ->
     [true]{" "}не
     *[other]{""}
 } бути [color=white]{$sex ->
-    [None] unsexed
+    [None] безстатевим
     *[other] {$sex}
 }[/color]
 character-height-requirement = Ви маєте{$inverted ->

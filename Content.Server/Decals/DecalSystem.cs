@@ -555,7 +555,6 @@ namespace Content.Server.Decals
             chunksInRange.Clear();
             _chunkViewerPool.Return(chunksInRange);
 
-            //send all gridChunks to client
             SendChunkUpdates(player, updatedChunks, staleChunks);
         }
 

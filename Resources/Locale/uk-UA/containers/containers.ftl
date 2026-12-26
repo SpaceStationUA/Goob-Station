@@ -1,3 +1,3 @@
 container-verb-text-enter = Увійти
-container-verb-text-empty = Порожньо
-container-thrown-missed = Мимо!
+container-verb-text-empty = Спорожнити
+container-thrown-missed = Повз!

@@ -44,26 +44,11 @@
         reagents:
         - ReagentId: Fiber
           Quantity: 10
-      #region Pirate: stains
-      stain:
-        maxVol: 10
-      #endregion Pirate: stains
   - type: Tag
     tags:
     - ClothMade
     - Recyclable
     - WhitelistChameleon
-  #region Pirate: stains
-  - type: Appearance
-  - type: Stainable
-    clothingVisuals:
-      shoes:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: shoeblood
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: shoebloodicon
-  #endregion Pirate: stains
   #region Pirate: wetness
   - type: Wettable
   # Wet shoes override footstep sound.

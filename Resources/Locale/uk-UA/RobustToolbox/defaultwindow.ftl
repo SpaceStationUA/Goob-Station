@@ -1,1 +1,1 @@
-defaultwindow-placeholder-title = Зразковий заголовок вікна
+defaultwindow-placeholder-title = Заголовок вікна

@@ -260,7 +260,7 @@ public sealed partial class RevolutionaryRuleSystem : GameRuleSystem<Revolutiona
             HasComp<AntagImmuneComponent>(ev.Target)) // Antag immune MEANS antag immune.
         {
             if (ev.User != null)
-                _popup.PopupEntity("The conversion failed!", ev.User.Value, ev.User.Value);
+                _popup.PopupEntity(Loc.GetString("rev-conversion-failed"), ev.User.Value, ev.User.Value); // Pirate: localization
 
             return;
         }

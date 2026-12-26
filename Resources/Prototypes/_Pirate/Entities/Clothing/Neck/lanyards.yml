@@ -9,22 +9,21 @@
   - type: Clothing
     sprite: _Pirate/Clothing/Neck/Misc/lanyard.rsi
   - type: Lanyard
-  - type: PaperLabel
-    labelSlot:
-      insertVerbText: comp-paper-label-insert
-      ejectVerbText: comp-paper-label-eject
-      whitelist:
-        components:
-        - Paper
-      blacklist:
-        components:
-        - DevilContract
-        - RevivalContract
-        - Access
-        tags:
-        - Book
   - type: ContainerContainer
     containers:
-      entity_storage: !type:Container
-      paper_label: !type:ContainerSlot
+      lanyard_label: !type:ContainerSlot
   - type: ItemSlots
+    slots:
+      lanyard_label:
+        insertVerbText: comp-paper-label-insert
+        ejectVerbText: comp-paper-label-eject
+        whitelist:
+          components:
+          - Paper
+        blacklist:
+          components:
+          - DevilContract
+          - RevivalContract
+          - Access
+          tags:
+          - Book

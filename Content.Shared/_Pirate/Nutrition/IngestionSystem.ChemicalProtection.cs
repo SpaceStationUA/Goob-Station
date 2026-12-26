@@ -11,7 +11,7 @@ public sealed partial class IngestionSystem
 {
     [Dependency] private readonly ChemicalMixingSystem _chemicalMixing = default!;
 
-    private bool CanIngestChemicals(EntityUid user, EntityUid target, Solution source)
+    public bool CanIngestChemicals(EntityUid user, EntityUid target, Solution source)
     {
         if (!_chemicalMixing.CanIngest(user, source))
             return false;

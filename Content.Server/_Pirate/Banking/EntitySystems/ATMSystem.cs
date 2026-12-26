@@ -68,7 +68,8 @@ public sealed class ATMSystem : SharedATMSystem
         var bankCard = Comp<BankCardComponent>(component.CardSlot.Item.Value);
         var amount = stack.Count;
 
-        if (!_bankCardSystem.TryChangeBalance(bankCard.AccountId!.Value, amount, BankTransactionType.Deposit))
+        if (bankCard.AccountId is not { } accountId ||
+            !_bankCardSystem.TryChangeBalance(accountId, amount, BankTransactionType.Deposit))
         {
             _popupSystem.PopupEntity(Loc.GetString("atm-deposit-failed"), uid, args.User, PopupType.Medium);
             _audioSystem.PlayPvs(component.SoundDeny, uid);
@@ -79,7 +80,7 @@ public sealed class ATMSystem : SharedATMSystem
         Del(args.Used);
 
         _audioSystem.PlayPvs(component.SoundInsertCurrency, uid);
-        UpdateUiState(uid, _bankCardSystem.GetBalance(bankCard.AccountId.Value), true, Loc.GetString("atm-ui-select-withdraw-amount"));
+        UpdateUiState(uid, _bankCardSystem.GetBalance(accountId), true, Loc.GetString("atm-ui-select-withdraw-amount"));
         args.Handled = true;
     }
 

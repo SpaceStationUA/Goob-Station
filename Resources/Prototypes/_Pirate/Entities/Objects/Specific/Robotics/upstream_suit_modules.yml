@@ -215,6 +215,7 @@
   - type: UpstreamSuitModule
   - type: ModularSuitModule
     modulePart: Torso
+    tags: [ CloakSuitModule ]
 
 - type: entity
   parent: ModsuitModuleAdrenalineBoost

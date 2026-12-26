@@ -161,6 +161,8 @@ namespace Content.Server.Atmos.EntitySystems
                         _chunkIndexPool.Return(set);
                     }
                 }
+
+                return; // Pirate: don't retain sessions after they leave the game.
             }
 
             if (!_lastSentChunks.ContainsKey(e.Session))
@@ -429,7 +431,7 @@ namespace Content.Server.Atmos.EntitySystems
 
                         // If grid was deleted then don't worry about sending it to the client.
                         if (!EntManager.TryGetEntity(netGrid, out var gridId) || GridQuery.HasComp(gridId.Value))
-                            (ev ??= new GasOverlayUpdateEvent()).RemovedChunks[netGrid] = oldIndices;
+                            (ev ??= new()).RemovedChunks[netGrid] = oldIndices;
                         else
                         {
                             oldIndices.Clear();
@@ -450,7 +452,7 @@ namespace Content.Server.Atmos.EntitySystems
                     if (old.Count == 0)
                         ChunkIndexPool.Return(old);
                     else
-                        (ev ??= new GasOverlayUpdateEvent()).RemovedChunks.Add(netGrid, old);
+                        (ev ??= new()).RemovedChunks.Add(netGrid, old);
                 }
 
                 foreach (var (netGrid, gridChunks) in chunksInRange)
@@ -464,7 +466,6 @@ namespace Content.Server.Atmos.EntitySystems
                     }
 
                     List<GasOverlayChunk>? dataToSend = null;
-
                     previouslySent.TryGetValue(netGrid, out var previousChunks);
 
                     foreach (var gIndex in gridChunks)
@@ -472,20 +473,12 @@ namespace Content.Server.Atmos.EntitySystems
                         if (!overlay.Chunks.TryGetValue(gIndex, out var value))
                             continue;
 
-                        // If the chunk was updated since we last sent it, send it again
-                        if (value.LastUpdate > LastSessionUpdate)
-                        {
-                            (dataToSend ??= new List<GasOverlayChunk>()).Add(value);
-                            continue;
-                        }
-
-                        // Always send it if we didn't previously send it
-                        if (previousChunks == null || !previousChunks.Contains(gIndex))
-                            (dataToSend ??= new List<GasOverlayChunk>()).Add(value);
+                        if (value.LastUpdate > LastSessionUpdate || previousChunks == null || !previousChunks.Contains(gIndex))
+                            (dataToSend ??= new()).Add(value);
                     }
 
                     if (dataToSend != null)
-                        (ev ??= new GasOverlayUpdateEvent()).UpdatedChunks[netGrid] = dataToSend;
+                        (ev ??= new()).UpdatedChunks[netGrid] = dataToSend;
 
                     previouslySent[netGrid] = gridChunks;
                     if (previousChunks != null)

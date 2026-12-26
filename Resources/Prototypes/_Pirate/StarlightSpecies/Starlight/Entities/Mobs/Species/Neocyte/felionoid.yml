@@ -59,6 +59,11 @@
   name: Urist McMeowster
   abstract: true
   components:
+  - type: RegenerativeSleep
+    purrSound:
+      collection: NeoFelionoidPurr
+      params:
+        volume: -5
   - type: TastyBlood # Pirate: race blood taste
     raceTaste: bloodsucker-taste-race-felionoid
   - type: LanguageKnowledge

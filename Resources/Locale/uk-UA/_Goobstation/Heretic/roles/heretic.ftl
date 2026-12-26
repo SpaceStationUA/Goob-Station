@@ -7,7 +7,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 roles-antag-heretic-name = Єретик
-roles-antag-heretic-description = Знайдіть впливи, усвідомте, що їх усіх забрали. Жертвуйте людьми і станьте всемогутнім або помріть у спробі.
-roles-antag-hereticmidround-name = Єретик незапланований
+roles-antag-heretic-description = Знайдіть впливи, усвідомте, що їх усіх забрали. Жертвуйте людьми і станьте всемогутніми або помріть у спробі.
+roles-antag-hereticmidround-name = Єретик (посеред раунду)
 roles-antag-ghoul-name = Вурдалак
 roles-antag-ghoul-description = Допоможіть своєму господарю досягти вознесіння.

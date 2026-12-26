@@ -13,7 +13,7 @@ job-name-ntr = Представник NT
 job-name-bso = Офіцер Блакитного Щита
 job-name-bs = Блакитний Щит
 job-name-overall = Загальний
-job-name-exec = Виконавчий Доступ
+job-name-exec = Виконавчий доступ
 
 # Navy Stuff
 job-name-navyofficer = Офіцер флоту
@@ -21,7 +21,7 @@ job-name-navy-officer-undercover = Офіцер флоту під прикрит
 job-name-navycaptain = Капітан флоту
 job-name-diplomat = Дипломат
 job-name-inspector = Аудитор Центрального Командування
-job-name-nct = Кар'єрний тренер Nanotrasen
+job-name-nct = Кар'єрний тренер НаноТрейзен
 job-name-highcommander = Верховний Командувач
 
 # Half Life
@@ -33,7 +33,7 @@ job-name-conquest = Завойовник
 job-name-mercenarycaptain = Капітан найманців
 JobBlueshieldOfficer = Офіцер Блакитного Щита
 JobNanotrasenRepresentative = Представник NT
-JobNanotrasenCareerTrainer = Кар'єрний тренер Nanotrasen
+JobNanotrasenCareerTrainer = Кар'єрний тренер НаноТрейзен
 JobHecuOperative = Оперативник HECU
 JobNavyOfficer = Офіцер флоту
 JobNavyOfficerUndercover = Офіцер флоту під прикриттям
@@ -42,7 +42,7 @@ JobDiplomat = Дипломат
 JobGovernmentMan = G-Man
 JobConquest = Завойовник
 JobInspector = Аудитор Центрального Командування
-JobMercenaryCaptain = Капітан Найманців
+JobMercenaryCaptain = Капітан найманців
 job-name-navy-officer = Офіцер флоту
 job-name-navy-captain = Капітан флоту
 JobRoboticist = Робототехнік

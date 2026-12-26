@@ -1,10 +1,10 @@
-ent-BaseShowcaseRobot = вітрина охоронних роботів
+ent-BaseShowcaseRobot = вітрина робота-охоронця
     .desc = Нефункціональна копія старого робота-охоронця.
-ent-ShowcaseRobot = вітрина охоронних роботів
+ent-ShowcaseRobot = вітрина робота-охоронця
     .desc = Нефункціональна копія старого робота-охоронця.
-ent-ShowcaseRobotAntique = вітрина вантажних роботів
+ent-ShowcaseRobotAntique = вітрина вантажного робота
     .desc = Нефункціональна копія старого вантажного робота.
-ent-ShowcaseRobotMarauder = мародерська вітрина
+ent-ShowcaseRobotMarauder = вітрина мародера
     .desc = Нефункціональна копія мародера, пофарбована в зелений колір.
 ent-ShowcaseRobotWhite = вітрина з білим роботом
     .desc = Нефункціональна копія старого робота.

@@ -20,7 +20,7 @@ barsign-prototype-description-officer-beersky = Чоловіче, з'їж хуй
 
 ## The Outer Spess
 barsign-prototype-name-outer-spess = Зовнішній Косс
-barsign-prototype-description-outer-spess = Цей бар насправді не знаходиться у відкритому космосі.
+barsign-prototype-description-outer-spess = Цей бар насправді не розташований у відкритому космосі.
 
 ## Кодербус
 barsign-prototype-name-coderbus = Баркод-ер
@@ -32,7 +32,7 @@ barsign-prototype-description-robusta-cafe = 5 років беззаперечн
 
 ## Екстрена ромова вечірка
 barsign-prototype-name-emergency-rum-party = Екстрена Ромова Вечірка
-barsign-prototype-description-emergency-rum-party = Нещодавно переліцензований після тривалого закриття.
+barsign-prototype-description-emergency-rum-party = Нещодавно отримав нову ліцензію після тривалого закриття.
 
 ## Кафе "Комбо
 barsign-prototype-name-combo-cafe = Кафе Комбо
@@ -51,7 +51,7 @@ barsign-prototype-name-maid-cafe = Кафе Покоївка
 barsign-prototype-description-maid-cafe = Ласкаво просимо назад, хазяїне!
 
 ## Мальтійський сокіл
-barsign-prototype-name-maltese-falcon = Мальтійський Cокіл
+barsign-prototype-name-maltese-falcon = Мальтійський сокіл
 barsign-prototype-description-maltese-falcon = Прокрути ще раз, Семе.
 
 ## Сонце
@@ -72,7 +72,7 @@ barsign-prototype-description-lv426 = Пияцтво з модними маск�
 
 ## Кімната для маніпуляцій
 barsign-prototype-name-wiggle-room = Віггл Румм
-barsign-prototype-description-wiggle-room = MoMMI зробили кроки.
+barsign-prototype-description-wiggle-room = MoMMI уміють танцювати.
 
 ## The Lightbulb
 barsign-prototype-name-the-lightbulb = Лампочка
@@ -87,8 +87,8 @@ barsign-prototype-name-enginechange = Заміна Двигуна
 barsign-prototype-description-enginechange = Все ще чекаю.
 
 ## "ЕМПРА
-barsign-prototype-name-emprah = 3а Імператра
-barsign-prototype-description-emprah = Його полюбляють фанатики, єретики і просто несповна розуму меценати.
+barsign-prototype-name-emprah = За Імператора
+barsign-prototype-description-emprah = Його полюбляють фанатики, єретики й просто несповна розуму відвідувачі.
 
 ## Космічні бакси
 barsign-prototype-name-spacebucks = Космобакси
@@ -98,7 +98,7 @@ barsign-prototype-description-spacebucks = Від них нікуди не ді�
 barsign-prototype-description-empbarsign = Щось пішло не так.
 
 ## Виходьте
-barsign-prototype-description-sign-off = Цей знак, здається, не увімкнений.
+barsign-prototype-description-sign-off = Схоже, ця вивіска вимкнена.
 barsign-ui-menu = Конфігурація Вивіски Бару
 barsign-ui-set-label = Встановити Вивіску:
 

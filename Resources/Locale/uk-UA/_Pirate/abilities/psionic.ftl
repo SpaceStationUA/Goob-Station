@@ -18,7 +18,7 @@ psionic-power-name-mindswap = Обмін розумами
 
 psionic-power-name-mindswap-return = Повернення після обміну розумами
 
-psionic-power-name-metapsionic = Мета-псіонічний імпульс
+psionic-power-name-metapsionic = Метапсіонічний імпульс
 
 psionic-power-name-noospheric-zap = Ноосферний розряд
 
@@ -32,17 +32,17 @@ psionic-power-name-telegnosis = Телегноз
 
 psionic-power-name-anoigo = Анойго
 
-psionic-power-name-healing-word = Цілюще Слово
+psionic-power-name-healing-word = Цілюще слово
 
 psionic-power-name-revivify = Воскресіння
 
-psionic-power-name-darkswap = Темний Обмін
+psionic-power-name-darkswap = Темний обмін
 
 psionic-power-name-assay = Аналіз
 
-psionic-power-name-shadeskip = Тіньовий Крок
+psionic-power-name-shadeskip = Тіньовий крок
 
-psionic-power-name-telekinetic-pulse = Телекінетичний Імпульс
+psionic-power-name-telekinetic-pulse = Телекінетичний імпульс
 
 psionic-power-name-psionic-flash = Псіонічний спалах
 
@@ -52,7 +52,7 @@ psionic-roll-failed = Ноосферний вплив не залишає слі
 
 psionic-partly-mindbroken = Псіонічний вплив на вашу свідомість слабшає...
 
-psionic-mindbroken = Ваша свідомість відступає від абстракції до реальності
+psionic-mindbroken = Ваша свідомість відступає від абстракції до реальності.
 
 psionic-cannot-use-psionics = Ваша псіонічна енергія не може вирватися з вашого розуму!
 
@@ -60,7 +60,7 @@ psionic-shielded-from-attempt = Псіонічний вплив розбився
 
 psionic-cannot-target-shielded = Вони залишаються непохитними перед вашою псіонічною хваткою!
 
-psionic-equipped-shielded-in-doafter = Ізоляційне спорядження зруйнувало вашу концентрацію..
+psionic-equipped-shielded-in-doafter = Ізоляційне спорядження зруйнувало вашу концентрацію...
 
 psionic-dispelled = Хтось розвіяв вашу псіонічну концентрацію!
 
@@ -70,9 +70,9 @@ psionic-power-metapsionic-failure = Ви не виявляєте жодної п
 
 psionic-power-metapsionic-power-detected = Ви виявляєте, що {$power} було використано поблизу.
 
-psionic-power-mindswap-target-mindshielded = Ваш ментальний щит.. несподівано захистив ваш розум від псіонічного впливу.
+psionic-power-mindswap-target-mindshielded = Ваш ментальний щит... несподівано захистив ваш розум від псіонічного впливу.
 
-psionic-power-mindswap-own-mindshield = Ваш ментальний щит.. не дає вашому розуму залишити тіло.
+psionic-power-mindswap-own-mindshield = Ваш ментальний щит... не дає вашому розуму залишити тіло.
 
 psionic-power-mindswap-original-lost = Псіонічний зв’язок із вашим початковим тілом було перервано!
 
@@ -108,9 +108,9 @@ eruption-warning-window-acknowledge-button = Я розумію
 
 gamerule-noospheric-zap-seize = Зовнішнє виверження переповнює ваш розум!
 
-gamerule-noospheric-zap-seize-potential-regained = Ваш розум перебудовується.. він вимагає знань...
+gamerule-noospheric-zap-seize-potential-regained = Ваш розум перебудовується... Він вимагає знань...
 
-psionic-nosebleed-message = У вас із носа хлине кров!
+psionic-nosebleed-message = У вас із носа хлинула кров!
 
 mass-mind-swap-event-announcement = Попередження: виявлено аномальний викид мерехтіння. Неминуча подія масового перенесення свідомості, T-{$time} секунд. Негайно надягніть псіонічно ізольований головний убір.
 
@@ -124,11 +124,11 @@ psionic-power-mass-sleep-warning = Ваші повіки починають оп
 
 healing-word-begin = {CAPITALIZE(THE($entity))} промовляє слово, що зігріває всіх довкола.
 
-healing-word-target = Ви починаєте направляти цілющу енергію в {THE($target)}.
+healing-word-target = Ви починаєте спрямовувати цілющу енергію в {THE($target)}.
 
 revivify-begin = Лагідні слова, що зігрівають душу.
 
-revivify-target = Ви починаєте направляти енергію воскресіння в {THE($target)}.
+revivify-target = Ви починаєте спрямовувати енергію воскресіння в {THE($target)}.
 
 airlock-blocked-anoigo-fail = Захищена панель проводів блокує вашу псіонічну дію!
 
@@ -152,13 +152,13 @@ dispel-power-initialization-feedback = Сили долі для мене ніщ�
 
 dispel-power-metapsionic-feedback = {CAPITALIZE($entity)} - могутній камінь, що стоїть проти течій долі
 
-mass-sleep-power-initialization-feedback = Звертаючись до умів навколо мене, я знайшов слова, які можуть відправити інших у царство мрій.
+mass-sleep-power-initialization-feedback = Звертаючись до умів навколо мене, я знайшов слова, які можуть віднести інших у царство снів.
 
 mass-sleep-power-metapsionic-feedback = {CAPITALIZE($entity)} несе на собі незмивний відбиток крадія мрій.
 
 mind-swap-power-initialization-feedback = Я відчуваю, як за моєю примхою зв'язок душі й тіла слабшає, як моя посудина може бути замінена на іншу.
 
-mind-swap-power-metapsionic-feedback = {CAPITALIZE($entity)} бракує міцного зв'язку з їхньою посудиною, наче їхній зв'язок з духом є пластичним.
+mind-swap-power-metapsionic-feedback = {CAPITALIZE($entity)} має слабкий зв'язок із тілесною оболонкою, наче дух цієї істоти пластичний.
 
 mind-swap-return-power-initialization-feedback = Я відчуваю срібну нитку, що зв'язує мій розум із чужим тілом. Однією думкою я можу повернутися додому.
 
@@ -172,17 +172,17 @@ noospheric-zap-power-metapsionic-feedback = Я дивлюся в серце {CAP
     Вона злісно дивиться на мене, її сріблясті очі сповнені ненависті до вуглецевої плоті.
 
 pyrokinesis-power-initialization-feedback = Яскравий спалах світла і тепла, і на мить я відчуваю, що кожен міліметр моєї плоті перетворюється на пару.
-    Але смерть не приходить за мною, хоча я ловлю себе на тому, що молюся, щоб вона прийшла. Потойбічний світ водночас болісно гарячий і пронизує до кісток.
-    Тижнями я відчайдушно вірю, що Геєна існує, голодую, плачу, кричу, а біль не припиняється. Нарешті, чоловік у білому, з обличчям жахливої мухи
+    Але смерть не приходить за мною, хоча я ловлю себе на тому, що молюся, щоб вона прийшла. Потойбічний світ водночас обпікає жаром і проймає холодом до кісток.
+    Тижнями я відчайдушно вірю, що Геєна існує, голодую, плачу, кричу, а біль не припиняється. Нарешті, чоловік у білому з обличчям жахливої мухи
     манить мене, пропонуючи свої послуги. Коли я простягаю руку, щоб потиснути йому руку, видіння зникає, і я бачу, що стою в первинній матерії.
-    Тепер я знаю Його ім'я, це Таємниця Вогню. Лише подумавши про це, я відчуваю, як тепло того місця передається моїм рукам.
+    Тепер я знаю Його ім'я: Таємниця Вогню. Лише подумавши про це, я відчуваю, як тепло того місця передається моїм рукам.
 
-pyrokinesis-power-metapsionic-feedback = Таємниця вогню знаходиться всередині {CAPITALIZE($entity)}
+pyrokinesis-power-metapsionic-feedback = Таємниця вогню живе всередині {CAPITALIZE($entity)}
 
 metapsionic-power-initialization-feedback = Світ навколо мене прокидається у світлі мрій. На якусь трансцендентну мить я бачу все, що є, все, що коли-небудь буде.
     Я хитаюся, мої губи пересохли не від спраги, а від бажання випити з чаші пізнання. Я. Мушу. Знайти. Його.
 
-metapsionic-power-metapsionic-feedback = {CAPITALIZE($entity)} зворотно дивиться на тебе
+metapsionic-power-metapsionic-feedback = {CAPITALIZE($entity)} дивиться на тебе у відповідь
 
 psionic-regeneration-power-initialization-feedback = Я дивлюся всередину себе, знаходячи джерело життя.
 
@@ -190,8 +190,8 @@ psionic-regeneration-power-metapsionic-feedback = {CAPITALIZE($entity)} має �
 
 telegnosis-power-initialization-feedback = Зробивши наступний крок, я помічаю, що більше не перебуваю в матеріальному світі. Мої ноги ступають по мосту з райдужного світла.
     Але дивним чином, коли я дивлюся ліворуч і праворуч, то спочатку бачу рожевий колір всередині рожевого, а праворуч від себе - синій всередині синього.
-    І коли мій розум занепадає від незадоволення від того, що я бачу кольори, яких не існує, з'являється істота, яку я можу описати лише як
-    дракона з крилами павича, налітає і поглинає мою плоть одним укусом. Я прокидаюся в одну мить, у світі, абсолютно позбавленому
+    І коли мій розум слабшає від незадоволення тим, що я бачу кольори, яких не існує, на мене налітає істота, яку я можу описати лише як
+    дракона з крилами павича, й поглинає мою плоть одним укусом. Я прокидаюся в одну мить, у світі, абсолютно позбавленому
     справжніх, реальних кольорів.
 
 telegnosis-power-metapsionic-feedback = Душа {CAPITALIZE($entity)} мандрує мостами, складеними зі світла снів
@@ -202,18 +202,18 @@ healing-word-power-initialization-feedback = На початку часів бу
 
 healing-word-power-metapsionic-feedback = {CAPITALIZE($entity)} несе в собі Малу таємницю життя.
 
-revivify-power-initialization-feedback = На мить моя душа мандрує крізь час і простір до початку всього цього, і там я чую її.
+revivify-power-initialization-feedback = На мить моя душа мандрує крізь час і простір до початку всього, і там я чую її.
     Таємницю Життя у всій її повноті. Я відчуваю, як все моє існування вигорає зсередини, просто знаючи це.
-    Сила протікає крізь мене могутньою рікою, благаючи, щоб її випустили простим вимовленим словом.
+    Сила тече крізь мене могутньою рікою, благаючи вивільнити її одним словом.
 
 revivify-power-metapsionic-feedback = {CAPITALIZE($entity)} несе в собі Велику Таємницю Життя.
 
-shadeskip-power-initialization-feedback = Я стою на холодній землі, під небом, позбавленим зоряного світла. Холод - це порожнеча в кінці часів.
+shadeskip-power-initialization-feedback = Я стою на холодній землі, під небом, позбавленим зоряного світла. Холод — це порожнеча в кінці часів.
     Я дивлюся на блідо-блакитний горизонт і бачу велике око, що стоїть у центрі всього цього, чорне і порожнє, як найглибші простори космосу.
     Моя душа починає в'янути під його поглядом, і я благаю його відвести погляд. Око сміється, воно вимагає, щоб я служив йому або помер.
     Знаючи, що у мене немає вибору, я присягаюся йому, і раптом я знову опиняюся в матеріальному світі. Око все ще дивиться за моєю спиною.
 
-shadeskip-power-metapsionic-feedback = {CAPITALIZE($entity)} зажадали Володарі Кінця Часу.
+shadeskip-power-metapsionic-feedback = {CAPITALIZE($entity)} належить Володарям Кінця Часу.
 
 darkswap-power-initialization-feedback = На якусь мить я відчуваю, що здатен розривати кордони. Поступово занурюючись у тінь і темряву, готовий до подорожі в найтемніші місця...
 
@@ -228,7 +228,7 @@ anoigo-power-initialization-feedback = Знання прийшло до мене
 
 anoigo-power-metapsionic-feedback = {CAPITALIZE($entity)} володіє мовою Сторожа.
 
-psionic-eruption-power-initialization-feedback = Тиск наростає за моїми очима, зірка, що ось-ось вибухне. Ноосфера переповнює мене, вимагаючи вивільнення.
+psionic-eruption-power-initialization-feedback = Тиск наростає за моїми очима, наче зірка, що ось-ось вибухне. Ноосфера переповнює мене, вимагаючи вивільнення.
 
 psionic-eruption-power-metapsionic-feedback = {CAPITALIZE($entity)} - буря, що ось-ось прорветься.
 
@@ -240,9 +240,9 @@ telekinetic-pulse-power-initialization-feedback = Коли я простягаю
 
 telekinetic-pulse-power-metapsionic-feedback = {CAPITALIZE($entity)} має сутність чистої кінетики, що тече крізь них.
 
-psionic-flash-power-initialization-feedback = Осліплююче світло виривається зсередини мого розуму, здатне палити зір тих, хто наважиться подивитися на мене.
+psionic-flash-power-initialization-feedback = Сліпуче світло виривається зсередини мого розуму, здатне палити зір тих, хто наважиться подивитися на мене.
 
-psionic-flash-power-metapsionic-feedback = {CAPITALIZE($entity)} випромінює осліплюючу псіонічну ауру.
+psionic-flash-power-metapsionic-feedback = {CAPITALIZE($entity)} випромінює сліпучу псіонічну ауру.
 
 psionic-familiar-already-summoned = Ваш фамільяр вже поруч із вами.
 
@@ -254,13 +254,13 @@ psionic-familiar-died = Ваш фамільяр загинув. Його кри�
 
 psionic-power-name-remilia = Ремілія
 
-remilia-power-initialization-feedback = З глибин між сном іявою до мене прилетіла вона. Маленька, люта, і любить фрукти.
+remilia-power-initialization-feedback = З глибин між сном і явою до мене прилетіла вона. Маленька, люта й любить фрукти.
 
 remilia-power-metapsionic-feedback = {CAPITALIZE($entity)} поділяє душу з нічним створінням, що любить фрукти.
 
 mantis-pendulum-hot-message = Маятник стає неприємно гарячим у вашій руці.
 
-assay-body = Виявлено псіонічні здібності у {$entity}:
+assay-body = Виявлено псіонічні здібності в {$entity}:
 
 assay-response-refuse = Я тобі нічого не скажу!
 
@@ -303,7 +303,7 @@ glimmer-event-awakened-prefix = пробудженого {$entity}
 
 mindswap-trapped = Схоже, ви застрягли в цьому тілі.
 
-telegnostic-trapped-entity-name = розірвана телегностична проекція
+telegnostic-trapped-entity-name = розірвана телегностична проєкція
 
 telegnostic-trapped-entity-desc = Його численні очі видають смуток.
 
@@ -311,7 +311,7 @@ psionic-burns-up = {CAPITALIZE($item)} палає дугами дивної ен
 
 psionic-burn-resist = Дивні дуги танцюють по {$item}!
 
-pyrokinesis-power-used = Струмок полум'я охоплює {THE($target)}, і запалює {OBJECT($target)}!
+pyrokinesis-power-used = Струмок полум'я охоплює {THE($target)} і запалює {OBJECT($target)}!
 
 action-name-psychokinesis = Психокінез
 

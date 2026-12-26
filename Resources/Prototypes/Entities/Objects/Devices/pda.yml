@@ -99,7 +99,7 @@
       - NewsReaderCartridge
       - BountyContractsCartridge # Pirate
       - NanoChatCartridge # DeltaV
-      - WalletCartridge # Pirate banking
+      - BankCartridge # Goobstation
       - RadioCartridge # Pirate
     cartridgeSlot:
       priority: -1
@@ -186,8 +186,8 @@
     - BountyContractsCartridge # Pirate
     - WantedListCartridge
     - NanoChatCartridge # DeltaV
+    - BankCartridge # Goobstation
     - CrimeAssistCartridge # Pirate
-    - WalletCartridge # Pirate banking
     - RadioCartridge # Pirate
 
 - type: entity
@@ -205,7 +205,7 @@
       - BountyContractsCartridge # Pirate
       - MedTekCartridge
       - NanoChatCartridge # DeltaV
-      - WalletCartridge # Pirate banking
+      - BankCartridge # Goobstation
       - RadioCartridge # Pirate
 
 - type: entity
@@ -525,7 +525,7 @@
     - StockTradingCartridge # Pirate port - Delta-V stocks trading
     - AstroNavCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Goobstation
     - RadioCartridge # Pirate
 
 - type: entity
@@ -554,7 +554,7 @@
     - BountyContractsCartridge # Pirate
     - StockTradingCartridge # Pirate port - Delta-V stocks trading
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Pirate banking
     - RadioCartridge # Pirate
 
 - type: entity
@@ -585,7 +585,7 @@
       - BountyContractsCartridge # Pirate
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
-      - WalletCartridge # Pirate banking
+      - BankCartridge # Goobstation
       - RadioCartridge # Pirate
 
 - type: entity
@@ -692,7 +692,7 @@
     - NewsReaderCartridge
     - BountyContractsCartridge # Pirate
     - NanoChatCartridge
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Pirate banking
     - RadioCartridge # Pirate
     - JanitorMapCartridge # Goobstation janitor map cartridge
   - type: Appearance
@@ -737,7 +737,7 @@
     - NewsReaderCartridge
     - BountyContractsCartridge # Pirate
     - NanoChatCartridge
-    - WalletCartridge
+    - BankCartridge
     - RadioCartridge # Pirate
     - RecordsCartridge
   #endregion Pirate: records cartridge
@@ -775,7 +775,7 @@
     - NewsReaderCartridge
     - BountyContractsCartridge # Pirate
     - NanoChatCartridge
-    - WalletCartridge
+    - BankCartridge
     - RadioCartridge # Pirate
     - RecordsCartridge
   #endregion Pirate: records cartridge
@@ -936,7 +936,7 @@
     - NewsReaderCartridge
     - BountyContractsCartridge # Pirate
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Pirate banking
     - GlimmerMonitorCartridge # Pirate end
     - RadioCartridge # Pirate
 
@@ -987,7 +987,7 @@
     - WantedListCartridge
     - LogProbeCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Goobstation
     - RadioCartridge # Pirate
     - RecordsCartridge # Pirate: records cartridge
 
@@ -1066,7 +1066,7 @@
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
       - GlimmerMonitorCartridge # Pirate
-      - WalletCartridge # Pirate banking
+      - BankCartridge # Pirate banking
       - RadioCartridge # Pirate
 
 - type: entity
@@ -1099,7 +1099,7 @@
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
       - GlimmerMonitorCartridge # Pirate
-      - WalletCartridge # Pirate banking
+      - BankCartridge # Pirate banking
       - RadioCartridge # Pirate
   - type: Tag #  Ignore Chameleon tags
     tags:
@@ -1225,7 +1225,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - NanoChatCartridge # DeltaV
-      - WalletCartridge # Pirate banking
+      - BankCartridge # Goobstation
       - RadioCartridge # Pirate
   # Pirate: nanochat network - routes NanoChat through the Syndicate relay instead of telecomms, and
   # keeps this PDA out of ordinary directories and logs. PiratePDA opts out. # Pirate: nanochat network
@@ -1270,6 +1270,7 @@
       - NotekeeperCartridge
       - NanoTaskCartridge
       - MedTekCartridge
+      - BankCartridge # Goobstation
       - RadioCartridge # Pirate
 
 - type: entity
@@ -1337,7 +1338,7 @@
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
       - GlimmerMonitorCartridge # Pirate
-      - WalletCartridge # Pirate banking
+      - BankCartridge # Pirate banking
       - RadioCartridge # Pirate
 
 - type: entity
@@ -1473,7 +1474,7 @@
     - WantedListCartridge
     - LogProbeCartridge
     - NanoChatCartridge # DeltaV
-    - WalletCartridge # Pirate banking
+    - BankCartridge # Goobstation
     - RadioCartridge # Pirate
     - RecordsCartridge # Pirate: records cartridge
 
@@ -1506,8 +1507,8 @@
     - WantedListCartridge
     - MedTekCartridge
     - NanoChatCartridge # DeltaV
+    - BankCartridge # Goobstation
     - CrimeAssistCartridge # Pirate
-    - WalletCartridge # Pirate banking
     - RadioCartridge # Pirate
 
 - type: entity
@@ -1676,6 +1677,7 @@
       - NanoTaskCartridge
       - MedTekCartridge
       - NanoChatCartridge # DeltaV
+      - BankCartridge # Goobstation
       - RadioCartridge # Pirate
 
 - type: entity

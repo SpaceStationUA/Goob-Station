@@ -2,5 +2,5 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-cmd-showradiation-desc = Перемкнути видимість променів радіації, що виходять із джерел радіації
+cmd-showradiation-desc = Перемикає видимість променів радіації, що виходять із її джерел.
 cmd-showradiation-help = Використання: showradiation

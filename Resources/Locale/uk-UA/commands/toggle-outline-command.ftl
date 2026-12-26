@@ -1,3 +1,3 @@
-cmd-toggleoutline-desc = Вмикає/вимикає малювання контурів на об'єктах.
+cmd-toggleoutline-desc = Перемикає відображення контурів сутностей.
 cmd-toggleoutline-help = Використання: {$command}
-cmd-toggleoutline-notify = Намалювати контури встановити на: {$cvar}
+cmd-toggleoutline-notify = Стан відображення контурів: {$cvar}.

@@ -20,31 +20,31 @@
 
 -create-3rd-person = { $chance ->
         [1] створює
-        *[other] створює
+        *[other] створити
     }
 -cause-3rd-person = { $chance ->
-        [1] Причини
-        *[other] причина
+        [1] Спричиняє
+        *[other] спричинити
     }
 -satiate-3rd-person = { $chance ->
-        [1] насичує
-        *[other] насичує
+        [1] втамовує
+        *[other] втамувати
     }
 entity-effect-guidebook-spawn-entity = { $chance ->
         [1] Створює
         *[other] створити
     } { $amount ->
-        [1] {INDEFINITE($entname)}
-        *[other] {$amount} {MAKEPLURAL($entname)}
+        [1] «{$entname}»
+        *[other] «{$entname}» × {$amount}
     }
 entity-effect-guidebook-destroy = { $chance ->
         [1] Знищує
         *[other] знищити
-    } обєкт
+    } об'єкт
 entity-effect-guidebook-break = { $chance ->
         [1] Ламає
         *[other] ламати
-    } обєкт
+    } об'єкт
 entity-effect-guidebook-explosion = { $chance ->
         [1] Спричиняє
         *[other] спричинити
@@ -83,65 +83,65 @@ entity-effect-guidebook-health-change = { $chance ->
         [1] { $healsordeals ->
                 [heals] Лікує
                 [deals] Завдає шкоди
-                *[both] Змінює здоровя на
+                *[both] Змінює здоров'я на
              }
         *[other] { $healsordeals ->
                     [heals] лікувати
                     [deals] завдавати шкоди
-                    *[both] змінювати здоровя на
+                    *[both] змінювати здоров'я на
                  }
     } { $changes }
 entity-effect-guidebook-even-health-change = { $chance ->
         [1] { $healsordeals ->
             [heals] Рівномірно лікує
             [deals] Рівномірно завдає шкоди
-            *[both] Рівномірно змінює здоровя на
+            *[both] Рівномірно змінює здоров'я на
         }
         *[other] { $healsordeals ->
             [heals] рівномірно лікувати
             [deals] рівномірно завдавати шкоди
-            *[both] рівномірно змінювати здоровя на
+            *[both] рівномірно змінювати здоров'я на
         }
     } { $changes }
 entity-effect-guidebook-status-effect-old = { $type ->
         [update]{ $chance ->
                     [1] Спричиняє
                      *[other] спричинити
-                 } {LOC($key)} щонайменше на {NATURALFIXED($time, 3)} сек. без накопичення
+                 } ефект «{LOC($key)}» щонайменше на {NATURALFIXED($time, 3)} с без накопичення
         [add]   { $chance ->
                     [1] Спричиняє
                     *[other] спричинити
-                } {LOC($key)} щонайменше на {NATURALFIXED($time, 3)} сек. з накопиченням
+                } ефект «{LOC($key)}» на {NATURALFIXED($time, 3)} с із накопиченням
         [set]  { $chance ->
                     [1] Спричиняє
                     *[other] спричинити
-                } {LOC($key)} на {NATURALFIXED($time, 3)} сек. без накопичення
+                } ефект «{LOC($key)}» на {NATURALFIXED($time, 3)} с без накопичення
         *[remove]{ $chance ->
-                    [1] Видаляє
-                    *[other] видалити
-                } {NATURALFIXED($time, 3)} сек. {LOC($key)}
+                    [1] Скорочує
+                    *[other] скоротити
+                } тривалість ефекту «{LOC($key)}» на {NATURALFIXED($time, 3)} с
     }
 entity-effect-guidebook-status-effect = { $type ->
-    [update]{ $chance ->
-    [1] Спричиняє
-    *[other] спричинити
-                     } {$key} щонайменше на {NATURALFIXED($time, 3)} сек. без накопичення
-    [add]   { $chance ->
-    [1] Спричиняє
-    *[other] спричинити
-                    } {$key} щонайменше на {NATURALFIXED($time, 3)} сек. з накопиченням
-    [set]  { $chance ->
-    [1] Спричиняє
-    *[other] спричинити
-                    } {$key} щонайменше на {NATURALFIXED($time, 3)} сек. без накопичення
-    *[remove]{ $chance ->
-    [1] Знімає
-    *[other] зняти
-                    } {NATURALFIXED($time, 3)} сек. ефекту {$key}
-        } { $delay ->
-    [0] негайно
-    *[other] після затримки {NATURALFIXED($delay, 3)} секунди
-        }
+        [update] { $chance ->
+            [1] Спричиняє
+           *[other] спричинити
+        } ефект «{$key}» щонайменше на {NATURALFIXED($time, 3)} с без накопичення
+        [add] { $chance ->
+            [1] Додає
+           *[other] додати
+        } {NATURALFIXED($time, 3)} с до тривалості ефекту «{$key}»
+        [set] { $chance ->
+            [1] Встановлює
+           *[other] встановити
+        } тривалість ефекту «{$key}» на {NATURALFIXED($time, 3)} с
+       *[remove] { $chance ->
+            [1] Скорочує
+           *[other] скоротити
+        } тривалість ефекту «{$key}» на {NATURALFIXED($time, 3)} с
+    } { $delay ->
+        [0] негайно
+       *[other] із затримкою {NATURALFIXED($delay, 3)} с
+    }
 reagent-effect-guidebook-status-effect-delay = { $type ->
         [add]   { $chance ->
                     [1] Спричиняє
@@ -155,28 +155,20 @@ reagent-effect-guidebook-status-effect-delay = { $type ->
                     [1] Видаляє
                     *[other] видалити
                 } {NATURALFIXED($time, 3)} сек. {LOC($key)}
-    } після затримки {NATURALFIXED($delay, 3)} секунди
+    } із затримкою {NATURALFIXED($delay, 3)} с
 entity-effect-guidebook-status-effect-indef = { $type ->
-    [update]{ $chance ->
-    [1] Спричиняє
-    *[other] спричинити
-                     } постійний {$key}
-    [add]   { $chance ->
-    [1] Спричиняє
-    *[other] спричинити
-                    } постійний {$key}
-    [set]  { $chance ->
-    [1] Спричиняє
-    *[other] спричинити
-                    } постійний {$key}
-    *[remove]{ $chance ->
-    [1] Знімає
-    *[other] зняти
-                    } {$key}
-        } { $delay ->
-    [0] негайно
-    *[other] після затримки {NATURALFIXED($delay, 3)} секунди
-        }
+        [remove] { $chance ->
+            [1] Знімає
+           *[other] зняти
+        } ефект «{$key}»
+       *[other] { $chance ->
+            [1] Спричиняє
+           *[other] спричинити
+        } постійний ефект «{$key}»
+    } { $delay ->
+        [0] негайно
+       *[other] із затримкою {NATURALFIXED($delay, 3)} с
+    }
 reagent-effect-guidebook-knockdown = { $type ->
         [add]   { $chance ->
                     [1] Спричиняє
@@ -190,27 +182,24 @@ reagent-effect-guidebook-knockdown = { $type ->
                     [1] Видаляє
                     *[other] видалити
                 } {NATURALFIXED($time, 3)} сек. {LOC($key)}
-    } після затримки {NATURALFIXED($delay, 3)} секунди
+    } із затримкою {NATURALFIXED($delay, 3)} с
 entity-effect-guidebook-set-solution-temperature-effect = { $chance ->
         [1] Встановлює
         *[other] встановити
-    } температуру розчину рівно на {NATURALFIXED($temperature, 2)}k
+    } температуру розчину на рівні {NATURALFIXED($temperature, 2)} К
 entity-effect-guidebook-adjust-solution-temperature-effect = { $chance ->
         [1] { $deltasign ->
-                [1] Додає
-                *[-1] Забирає
+                [1] Нагріває
+                *[-1] Охолоджує
             }
         *[other]
             { $deltasign ->
-                [1] додати
-                *[-1] забрати
+                [1] нагріти
+                *[-1] охолодити
             }
-    } тепло { $deltasign ->
-                [1] до
-                *[-1] з
-           } розчину, доки він не досягне { $deltasign ->
-                [1] щонайбільше {NATURALFIXED($maxtemp, 2)}k
-                *[-1] щонайменше {NATURALFIXED($mintemp, 2)}k
+    } розчин, але { $deltasign ->
+                [1] не вище ніж до {NATURALFIXED($maxtemp, 2)} К
+                *[-1] не нижче ніж до {NATURALFIXED($mintemp, 2)} К
             }
 entity-effect-guidebook-adjust-reagent-reagent = { $chance ->
         [1] { $deltasign ->
@@ -299,11 +288,11 @@ entity-effect-guidebook-create-gas = { $chance ->
 entity-effect-guidebook-drunk = { $chance ->
         [1] Спричиняє
         *[other] спричинити
-    } спяніння
+    } сп'яніння
 entity-effect-guidebook-electrocute = { $chance ->
-        [1] Бє струмом
+        [1] Б'є струмом
         *[other] бити струмом
-    } метаболізатор протягом {NATURALFIXED($time, 3)} сек.
+    } протягом {NATURALFIXED($time, 3)} с
 entity-effect-guidebook-emote = { $chance ->
         [1] Змусить
         *[other] змусити
@@ -325,9 +314,9 @@ entity-effect-guidebook-make-sentient = { $chance ->
         *[other] зробити
     } метаболізатор розумним
 entity-effect-guidebook-make-polymorph = { $chance ->
-        [1] Поліморфує
-        *[other] поліморфувати
-    } метаболізатор у { $entityname }
+        [1] Перетворює
+        *[other] перетворити
+    } метаболізатор на { $entityname }
 entity-effect-guidebook-modify-bleed-amount = { $chance ->
         [1] { $deltasign ->
                 [1] Спричиняє
@@ -344,18 +333,18 @@ entity-effect-guidebook-modify-blood-level = { $chance ->
                 *[-1] Зменшує
             }
         *[other] { $deltasign ->
-                    [1] збільшувати
-                    *[-1] зменшувати
+                    [1] збільшити
+                    *[-1] зменшити
                  }
     } рівень крові
 entity-effect-guidebook-paralyze = { $chance ->
         [1] Паралізує
         *[other] паралізувати
-    } метаболізатор щонайменше на {NATURALFIXED($time, 3)} сек.
+    } щонайменше на {NATURALFIXED($time, 3)} с
 entity-effect-guidebook-movespeed-modifier = { $chance ->
         [1] Змінює
         *[other] змінити
-    } швидкість руху на {NATURALFIXED($sprintspeed, 3)}x щонайменше на {NATURALFIXED($time, 3)} сек.
+    } множник швидкості бігу до {NATURALFIXED($sprintspeed, 3)} щонайменше на {NATURALFIXED($time, 3)} с
 entity-effect-guidebook-reset-narcolepsy = { $chance ->
         [1] Тимчасово стримує
         *[other] тимчасово стримати
@@ -369,21 +358,21 @@ entity-effect-guidebook-cure-zombie-infection = { $chance ->
         *[other] вилікувати
     } поточну зомбі-інфекцію
 entity-effect-guidebook-cause-zombie-infection = { $chance ->
-        [1] Дає
-        *[other] дати
-    } особі зомбі-інфекцію
+        [1] Заражає
+        *[other] заразити
+    } особу зомбі-інфекцією
 entity-effect-guidebook-innoculate-zombie-infection = { $chance ->
         [1] Лікує
         *[other] вилікувати
     } поточну зомбі-інфекцію і надає імунітет до майбутніх інфекцій
 entity-effect-guidebook-reduce-rotting = { $chance ->
-        [1] Відновлює
-        *[other] відновити
-    } {NATURALFIXED($time, 3)} сек. гниття
+        [1] Повертає
+        *[other] повернути
+    } процес гниття на {NATURALFIXED($time, 3)} с назад
 entity-effect-guidebook-area-reaction = { $chance ->
         [1] Спричиняє
         *[other] спричинити
-    } реакцію диму або піни на {NATURALFIXED($duration, 3)} сек.
+    } утворення диму або піни протягом {NATURALFIXED($duration, 3)} с
 entity-effect-guidebook-add-to-solution-reaction = { $chance ->
         [1] Спричиняє
         *[other] спричинити
@@ -394,8 +383,8 @@ entity-effect-guidebook-artifact-unlock = { $chance ->
         } розблокувати інопланетний артефакт.
 entity-effect-guidebook-artifact-durability-restore = Відновлює {$restored} міцності в активних вузлах інопланетного артефакта.
 entity-effect-guidebook-plant-attribute = { $chance ->
-        [1] Регулює
-        *[other] регулювати
+        [1] Змінює
+        *[other] змінити
     } {$attribute} на {$positive ->
     [true] [color=red]{$amount}[/color]
     *[false] [color=green]{$amount}[/color]
@@ -411,11 +400,11 @@ entity-effect-guidebook-plant-phalanximine = { $chance ->
 entity-effect-guidebook-plant-diethylamine = { $chance ->
         [1] Збільшує
         *[other] збільшити
-    } тривалість життя рослини та/або базове здоровя з 10% шансом для кожного
+    } тривалість життя рослини та/або базове здоров'я з імовірністю 10% для кожного
 entity-effect-guidebook-plant-robust-harvest = { $chance ->
         [1] Збільшує
         *[other] збільшити
-    } силу рослини на {$increase} до максимуму {$limit}. Рослина втрачає насіння, коли сила досягає {$seedlesstreshold}. Спроба додати силу понад {$limit} може з 10% шансом зменшити врожайність
+    } потужність рослини на {$increase} до максимуму {$limit}. Рослина втрачає насіння, коли потужність досягає {$seedlesstreshold}. Спроба додати потужність понад {$limit} може з 10% шансом зменшити врожайність
 entity-effect-guidebook-plant-seeds-add = { $chance ->
         [1] Відновлює
         *[other] відновити
@@ -425,9 +414,9 @@ entity-effect-guidebook-plant-seeds-remove = { $chance ->
         *[other] видалити
     } насіння рослини
 entity-effect-guidebook-plant-mutate-chemicals = { $chance ->
-        [1] Мутує
-        *[other] мутувати
-    } рослину, щоб вона виробляла {$name}
+        [1] Спричиняє мутацію
+        *[other] спричинити мутацію
+    } рослини, щоб вона виробляла {$name}
 reagent-effect-guidebook-add-to-chemicals = { $chance ->
         [1] { $deltasign ->
                 [1] Додає
@@ -444,31 +433,31 @@ reagent-effect-guidebook-add-to-chemicals = { $chance ->
     } розчину
 reagent-effect-guidebook-change-glimmer-reaction-effect = { $chance ->
         [1] Змінює
-        *[other] Змінює
-    } кількість мерехтінь на {$count} пунктів
+        *[other] змінити
+    } рівень мерехтіння на {$amount} пунктів
 reagent-effect-guidebook-chem-remove-psionic = { $chance ->
         [1] Видаляє
-        *[other] видаляє
+        *[other] видалити
     } псіонічні здібності
 reagent-effect-guidebook-chem-roll-psionic = { $chance ->
         [1] Дає
-        *[other] дає
+        *[other] дати
     } шанс отримати псіонічну силу з множником x{$multiplier}
 entity-effect-guidebook-knockdown = { $type ->
         [update]{ $chance ->
-                    [1] Спричиняє
-                    *[other] спричинити
-                } збивання з ніг щонайменше на {NATURALFIXED($time, 3)} сек. без накопичення
+                    [1] Збиває
+                    *[other] збити
+                } з ніг щонайменше на {NATURALFIXED($time, 3)} с без накопичення
         [add]   { $chance ->
-                    [1] Спричиняє
-                    *[other] спричинити
-                } збивання з ніг щонайменше на {NATURALFIXED($time, 3)} сек. з накопиченням
+                    [1] Збиває
+                    *[other] збити
+                } з ніг на {NATURALFIXED($time, 3)} с із накопиченням
         *[set]  { $chance ->
-                    [1] Спричиняє
-                    *[other] спричинити
-                } збивання з ніг щонайменше на {NATURALFIXED($time, 3)} сек. без накопичення
+                    [1] Збиває
+                    *[other] збити
+                } з ніг на {NATURALFIXED($time, 3)} с без накопичення
         [remove]{ $chance ->
-                    [1] Прибирає
-                    *[other] прибрати
-                } {NATURALFIXED($time, 3)} сек. збивання з ніг
+                    [1] Скорочує
+                    *[other] скоротити
+                } час до підйому на {NATURALFIXED($time, 3)} с
     }

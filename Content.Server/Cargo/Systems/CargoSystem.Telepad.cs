@@ -113,7 +113,11 @@ public sealed partial class CargoSystem
                 _audio.PlayPvs(_audio.ResolveSound(comp.TeleportSound), uid, AudioParams.Default.WithVolume(-8f));
 
                 if (++currentOrder.NumDispatched >= currentOrder.OrderQuantity) // Pirate
+                {
+                    if (currentOrder.GoobPrepaid && comp.DispatchStation is { } station)
+                        SettleTelepadOrder(station, currentOrder);
                     comp.CurrentOrders.RemoveAt(0);
+                }
 
                 QueueDestinationRefresh(uid); // Pirate
                 comp.CurrentState = CargoTelepadState.Teleporting;

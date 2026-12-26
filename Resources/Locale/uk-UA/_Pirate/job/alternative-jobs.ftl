@@ -1,4 +1,4 @@
-alternative-job-notify = Хоча вашу роль тепер називають '{$newJobName}', це не означає, що ви перестали бути {$parentJobName}. Ваша роль та обов'язки залишаються незмінними.
+alternative-job-notify = Ваша посада тепер має назву «{$newJobName}». Роль та обов’язки залишаються такими самими, як на посаді «{$parentJobName}».
 # Карго
 job-alternative-name-mailman = Поштар
 job-alternative-name-logistician = Логіст
@@ -25,16 +25,16 @@ job-description-archivist = Сторож знань і пилу. Зберіга�
 # Цивільні chef
 
 # Гриль майстер
-job-alternative-name-bbq-master = Гриль майстер
+job-alternative-name-bbq-master = Майстер гриля
 job-description-bbq-master = Торти? Фрукти? Ви про що? Справжні чоловіки хочуть справжнього м'яса!
 
 # Пекар
 job-alternative-name-baker = Пекар
-job-description-baker = Хуторок не підведе, моє тісто не вспливе, моє тісто не вспливе.
+job-description-baker = Хуторок не підведе, моє тісто не спливе, моє тісто не спливе.
 
 # Піцайоло
 job-alternative-name-pizzaiolo = Піцайоло
-job-description-pizzaiolo = Жузепе тебе навчив випікати найкращу піцу на усій станції, то випікай!
+job-description-pizzaiolo = Джузеппе навчив вас пекти найкращу піцу на станції, тож печіть!
 
 # Кондитер
 job-alternative-name-confectioner = Кондитер
@@ -45,24 +45,24 @@ job-alternative-name-confectioner = Кондитер
 
 # Прокурор
 job-alternative-name-prosecutor = Прокурор
-job-description-prosecutor = Ведіть судову справу, висуваючи обвинувачення. Зрозумійте, що ваша робота - допомагати службі безпеці правильно висувати звинувачення, бо ніхто не буде влаштовувати суд.
+job-description-prosecutor = Підтримуйте обвинувачення в суді. А оскільки суду ніхто не влаштує, допомагайте службі безпеки правильно формулювати обвинувачення.
 
 # Адвокат
 job-alternative-name-attorney = Адвокат
-job-description-attorney = Ведіть судову справу, захищаючи обвинуваченого. Посидівши кілька годин у своєму офісі, зрозумійте, що адвокат нікому не треба, і йдіть висувайте обвинувачення як прокурор.
+job-description-attorney = Захищайте обвинуваченого в суді. Посидьте кілька годин в офісі, зрозумійте, що адвокат нікому не потрібен, і йдіть висувати обвинувачення як прокурор.
 
 # Клерк
 job-alternative-name-clerk = Клерк
-job-description-clerk = НЕ ведіть судову справу, а лиш допомагайте з її організацією: підписуйте папери, принесіть суддю кави.
+job-description-clerk = НЕ ведіть справу самі. Допомагайте організувати засідання, підписуйте папери й носіть судді каву.
 
 # Кінець Юрист
 
 # Священик
 job-alternative-name-holy-father = Святий Отець
 job-alternative-name-atheist = Атеїст
-job-description-atheist = Думали лише боги можуть захопити чиюсь душу і заставити прославляти?
+job-description-atheist = Думали, лише боги можуть захопити чиюсь душу й змусити прославляти їх?
 # Юдаїзм
-job-alternative-name-rabbi = Равин
+job-alternative-name-rabbi = Рабин
 job-description-rabbi = Духовний вчитель, що проповідує мудрість та закони предків. Бібліотека — його святилище.
 
 # Іслам
@@ -103,16 +103,16 @@ job-alternative-name-director-hos = Директор з безпеки
 job-alternative-name-commander = Командир служби безпеки
 job-alternative-name-secretary = Секретар
 job-alternative-name-adjutant = Ад'ютант
-job-alternative-name-admin-personal = Адміністратор Персоналу
-job-alternative-name-Officer-HOP = Офіцер Відділу Кадрів
+job-alternative-name-admin-personal = Адміністратор персоналу
+job-alternative-name-Officer-HOP = Офіцер відділу кадрів
 job-alternative-name-Director-HOP = Кадровий директор
 
 # Engineering
 job-alternative-name-teg-specialist = Спеціаліст з ТЕГ-двигунів
-job-alternative-name-engine-specialist = Спеціаліст з станційних двигунів
+job-alternative-name-engine-specialist = Спеціаліст зі станційних двигунів
 job-alternative-name-electrician = Електрик
 job-alternative-name-nuclear-physicist = Фізик-ядерник
-job-description-nuclear-physicist = Ви, напевно, єдиний спеціаліст у вашій справі. Оперуйте та вдосконалюйте Ядерний реактор. Випадково наразіть усих на набезпеку, бо вам треба було випити води. Бухайте горілку в кінці зміни, виправдовуючи це захистом від радіації.
+job-description-nuclear-physicist = Ви, напевно, єдиний спеціаліст у вашій справі. Керуйте ядерним реактором і вдосконалюйте його. Випадково наразіть усіх на небезпеку, бо вам треба було випити води. Бухайте горілку наприкінці зміни, виправдовуючи це захистом від радіації.
 job-alternative-name-CE-Director = Технічний директор
 job-alternative-name-CE-Mil = Старший інженерний офіцер
 

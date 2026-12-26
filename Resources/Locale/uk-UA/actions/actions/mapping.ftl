@@ -1,1 +1,1 @@
-action-name-mapping-erase = Стерти Суб'єкт
+action-name-mapping-erase = Стерти сутність

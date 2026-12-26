@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Shared._Pirate.Fluids; // Pirate: stains
 using Content.Shared._Pirate.Overlays; // Pirate: thermal vision
 using Content.Shared._Pirate.Xray; // Pirate: meson vision
 using Content.Shared.Armor;
@@ -116,8 +115,6 @@ public partial class InventorySystem
 
         SubscribeLocalEvent<InventoryComponent, GetVerbsEvent<EquipmentVerb>>(OnGetEquipmentVerbs);
         SubscribeLocalEvent<InventoryComponent, GetVerbsEvent<InnateVerb>>(OnGetInnateVerbs);
-        // Pirate: stains - SpilledOnEvent is handled centrally on the mob by SharedStainSystem
-        // (it distributes the spill across worn items itself), so it is no longer relayed here.
     }
 
     protected void RefRelayInventoryEvent<T>(EntityUid uid, InventoryComponent component, ref T args) where T : IInventoryRelayEvent

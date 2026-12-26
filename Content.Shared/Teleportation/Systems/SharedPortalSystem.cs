@@ -3,7 +3,6 @@
 using System.Linq;
 using Content.Goobstation.Common.BlockTeleport;
 using Content.Shared.Ghost;
-using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
@@ -25,7 +24,7 @@ namespace Content.Shared.Teleportation.Systems;
 /// Uses <see cref="LinkedEntitySystem"/> to get linked portals.
 /// </summary>
 /// <seealso cref="PortalComponent"/>
-public abstract class SharedPortalSystem : EntitySystem
+public abstract partial class SharedPortalSystem : EntitySystem // Pirate: towing
 {
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly INetManager _netMan = default!;
@@ -96,7 +95,7 @@ public abstract class SharedPortalSystem : EntitySystem
         var subject = args.OtherEntity;
 
         // best not.
-        if (Transform(subject).Anchored)
+        if (Transform(subject).Anchored || SkipTowContact(ent.Owner, subject)) // Pirate
             return;
 
         // if they came from another portal, just return and wait for them to exit the portal
@@ -116,14 +115,6 @@ public abstract class SharedPortalSystem : EntitySystem
 
             // pick a target and teleport there
             var target = _random.Pick(link.LinkedEntities);
-
-            if (HasComp<PortalComponent>(target))
-            {
-                // if target is a portal, signal that they shouldn't be immediately teleported back
-                var timeout = EnsureComp<PortalTimeoutComponent>(subject);
-                timeout.EnteredPortal = ent;
-                Dirty(subject, timeout);
-            }
 
             TeleportEntity(ent, subject, Transform(target).Coordinates, target);
             return;
@@ -232,16 +223,16 @@ public abstract class SharedPortalSystem : EntitySystem
         // Goobstation end
 
         // Pirate: release pulls only after finding a valid exit and accepting the teleport.
-        if (TryComp<PullableComponent>(subject, out var pullable) && pullable.BeingPulled)
+        if (playSound && HasComp<PortalComponent>(targetEntity))
         {
-            _pulling.TryStopPull(subject, pullable, ignoreGrab: true); // Goobstation edit
+            var timeout = EnsureComp<PortalTimeoutComponent>(subject);
+            timeout.EnteredPortal = ent;
+            Dirty(subject, timeout);
         }
 
-        if (TryComp<PullerComponent>(subject, out var pullerComp)
-            && TryComp<PullableComponent>(pullerComp.Pulling, out var subjectPulling))
-        {
-            _pulling.TryStopPull(pullerComp.Pulling.Value, subjectPulling, ignoreGrab: true); // Goobstation edit
-        }
+        EntityUid? predictor = ServerMovesTow(subject) ? null : subject; // Pirate: tied players wait for the server.
+        ReleasePulls(subject);
+        TeleportTowPartner(ent.Owner, subject, target);
 
         // Some special cased stuff: projectiles should stop ignoring shooter when they enter a portal, to avoid
         // stacking 500 bullets in between 2 portals and instakilling people--you'll just hit yourself instead
@@ -258,8 +249,8 @@ public abstract class SharedPortalSystem : EntitySystem
         if (!playSound)
             return;
 
-        _audio.PlayPredicted(departureSound, ent, subject);
-        _audio.PlayPredicted(arrivalSound, subject, subject);
+        _audio.PlayPredicted(departureSound, ent, predictor);
+        _audio.PlayPredicted(arrivalSound, subject, predictor);
     }
 
     /// <summary>

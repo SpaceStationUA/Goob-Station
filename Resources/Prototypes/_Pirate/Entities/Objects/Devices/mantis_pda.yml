@@ -67,6 +67,6 @@
      - BountyContractsCartridge # Pirate
      - GlimmerMonitorCartridge
      - NanoChatCartridge
-     - WalletCartridge # Pirate banking
+     - BankCartridge # Pirate banking
      - RadioCartridge # Pirate
 

@@ -1,2 +1,2 @@
-ent-ComputerShuttleMiningLavaland = консоль шахтарського шатлу
+ent-ComputerShuttleMiningLavaland = консоль шахтарського шатла
     .desc = Використовується для пілотування шахтарського шатла до шахтарської бази та назад.

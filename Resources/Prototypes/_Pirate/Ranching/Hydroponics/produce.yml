@@ -66,27 +66,6 @@
 
 - type: entity
   parent: FoodProduceBase
-  id: FoodPeanut
-  name: peanut
-  description: A pea, but with nut.
-  components:
-  - type: Sprite
-    sprite: _Pirate/Ranching/Objects/Specific/Hydroponics/peanut.rsi
-  - type: Produce
-    seedId: Peanut
-  - type: SolutionContainerManager
-    solutions:
-      food:
-        maxVol: 5
-        reagents:
-        - ReagentId: Nutriment
-          Quantity: 5
-  - type: Tag
-    tags:
-    - Peanut
-
-- type: entity
-  parent: FoodProduceBase
   id: FoodMagicMushroom
   name: magic mushrooms
   description: Mushrooms with just a little bit of magic.

@@ -6,10 +6,10 @@
 
 upgradeable-gun-popup-upgrade-limit = Перевищено максимальну ємність для покращень!
 upgradeable-gun-slot-name = Слот для кріплення {$value}
-upgradeable-gun-total-remaining-capacity = Загальна залишкова ємність: {$value}
-gun-upgrade-capacity-cost = Вимагає {$value} ємності
+upgradeable-gun-total-remaining-capacity = Залишкова ємність: {$value}
+gun-upgrade-capacity-cost = Потребує ємності: {$value}
 gun-upgrade-inserted-examine-type-contains = Містить покращення {$name}.
-gun-upgrade-inserted-examine-type-attached = Має прикріплене збоку {$name}
+gun-upgrade-inserted-examine-type-attached = Збоку прикріплено {$name}.
 gun-upgrade-examine-type-upgrade = Це покращення {$name}.
 gun-upgrade-examine-type-can-use = Можна використати як покращення {$name}.
 gun-upgrade-damage-name = [color=#ec9b2d][bold]шкода[/bold][/color]
@@ -23,9 +23,9 @@ gun-upgrade-bayonet-name = [bold]багнет[/bold]
 gun-upgrade-flashlight-name = [bold]ліхтарик[/bold]
 gun-upgrade-crusher-kinetic-marker-name = [color=#4269eb][bold]кінетичний маркер[/bold][/color]
 gun-upgrade-crusher-rude-buster-name = [color=#ae00ff][bold]Руд Бастер[/bold][/color]
-gun-upgrade-crusher-lava-aspect = [bold]лавовий аспект[/bold] клинок
-gun-upgrade-crusher-ice-frost = [bold]крижаний іній[/bold] клинок
-gun-upgrade-crusher-sharpness = [bold]гострота[/bold] клинок
+gun-upgrade-crusher-lava-aspect = Клинок з ефектом [bold]лави[/bold]
+gun-upgrade-crusher-ice-frost = Клинок з ефектом [bold]крижаного інею[/bold]
+gun-upgrade-crusher-sharpness = Клинок з ефектом [bold]гостроти[/bold]
 gun-upgrade-crusher-weights = [bold]обважнене[/bold] руків’я
 gun-upgrade-crusher-lightweight = [bold]полегшене[/bold] руків’я
 gun-upgrade-crusher-range = [bold]довге[/bold] руків’я

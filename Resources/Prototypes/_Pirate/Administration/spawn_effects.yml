@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Moffstation's flashes as single, silent visuals for admin placement.
+- type: entity
+  id: PirateAdminSpawnBluespace
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 1
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: PointLight
+    radius: 8
+    energy: 4
+    color: "#18abf5"
+  - type: Sprite
+    sprite: Effects/atmospherics.rsi
+    layers:
+    - state: frezon_old
+      shader: unshaded
+    drawdepth: Effects
+    noRot: true
+    loop: false
+
+- type: entity
+  parent: PirateAdminSpawnBluespace
+  id: PirateAdminSpawnRedspace
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 1.75
+  - type: PointLight
+    color: "#aa1c34"
+  - type: Sprite
+    sprite: Effects/sparks.rsi
+    layers:
+    - state: sparks
+      shader: unshaded
+    color: "#ff5268"

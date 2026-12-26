@@ -26,7 +26,7 @@ construction-graph-tag-security-hud = худ служби безпеки
 construction-graph-tag-medical-hud = медичний худ
 
 # security
-construction-graph-tag-sun-glasses = сонячні окуляри
+construction-graph-tag-sun-glasses = сонцезахисні окуляри
 construction-graph-tag-security-helmet = шолом служби безпеки
 
 # materials
@@ -48,7 +48,7 @@ construction-graph-tag-modular-receiver = модульний приймач
 construction-graph-tag-power-cell-small = мала батарея
 construction-graph-tag-power-cell = батарея
 construction-graph-tag-potato-battery = картопляна батарея
-construction-graph-tag-super-compact-ai-chip = надкомпактний чіп ШІ
+construction-graph-tag-super-compact-ai-chip = надкомпактний чип ШІ
 
 # other
 construction-graph-tag-light-bulb = лампочка
@@ -90,8 +90,8 @@ construction-graph-tag-hamtr-peripherals-control-module = Модуль керу�
 construction-graph-tag-honk-central-control-module = Центральний модуль керування H.O.N.K
 construction-graph-tag-honk-peripherals-control-module = Модуль керування периферією H.O.N.K
 construction-graph-tag-honk-weapon-control-and-targeting-module = Модуль керування зброєю та наведення H.O.N.K
-construction-graph-tag-ripley-central-control-module = центральний модуль керування ripley
-construction-graph-tag-ripley-peripherals-control-module = модуль керування периферією ripley
+construction-graph-tag-ripley-central-control-module = центральний модуль керування Ripley
+construction-graph-tag-ripley-peripherals-control-module = модуль керування периферією Ripley
 
 # конструкції
 construction-graph-tag-door-electronics-circuit-board = плата електроніки дверей

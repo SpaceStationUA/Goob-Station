@@ -1,2 +1,2 @@
-admin-verb-make-conspirator = Зробити ціль Змовником.
-admin-verb-text-make-conspirator = Зробити Змовником
+admin-verb-make-conspirator = Зробити ціль змовником.
+admin-verb-text-make-conspirator = Зробити змовником

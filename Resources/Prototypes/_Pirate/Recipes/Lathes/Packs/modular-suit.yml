@@ -42,7 +42,6 @@
   id: ModesuitModuleReach
   recipes:
   - MicrowaveBeamSuitModule
-  - AntiGravitySuitModule
   - StorageHoldingSuitModule
   - StorageLargeSuitModule
   - MagnetSuitModule
@@ -57,7 +56,8 @@
   - OreBagSuitModule
   - ApparatusSuitModule
   - SolutionScannerSuitModule
-  - TeleporterSuitModule
+  - OtherCoreSuitModuleNoCoreSelector
+  - KineticHolsterSuitModule
   - ConstructorSuitModule
   - DrillSuitModule
   - AdvancedFlashlightSuitModule

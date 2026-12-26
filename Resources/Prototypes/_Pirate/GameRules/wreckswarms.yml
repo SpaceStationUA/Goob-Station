@@ -1,0 +1,102 @@
+# SPDX-FileCopyrightText: 2024-2026 Starlight
+# SPDX-License-Identifier: MIT
+# Ported from ss14Starlight/space-station-14 #5700 (a20579381e35).
+
+# Event Tables
+
+- type: entityTable
+  id: WreckSwarmEventsTable
+  table: !type:AllSelector # we need to pass a list of rules, since rules have further restrictions to consider via StationEventComp
+    children:
+    - id: GameRuleSmallWreckSwarmSpawn
+    - id: GameRuleMediumWreckSwarmSpawn
+    - id: GameRuleLargeWreckSwarmSpawn
+
+- type: entity
+  parent: BaseGameRule
+  id: GameRuleWreckSwarmSpawn
+  abstract: true
+  components:
+  - type: GameRule
+  - type: StationEvent
+    reoccurrenceDelay: 5
+    earliestStart: 15
+    minimumPlayers: 25
+  - type: WreckSwarm
+    chunkConfig: Medium
+    velocity: 50
+
+- type: entity
+  parent: GameRuleWreckSwarmSpawn
+  id: GameRuleSmallWreckSwarmSpawn
+  components:
+  - type: StationEvent
+    weight: 20
+    earliestStart: 15
+    minimumPlayers: 10
+    chaos: # Pirate: use the corresponding meteor tier for director scoring.
+      Power: 5
+      Atmos: 50
+    destruction: 1
+  - type: WreckSwarm
+    chunkConfig: Small
+    velocity: 50
+
+- type: entity
+  parent: GameRuleWreckSwarmSpawn
+  id: GameRuleMediumWreckSwarmSpawn
+  components:
+  - type: StationEvent
+    weight: 20
+    earliestStart: 20
+    minimumPlayers: 30
+    chaos: # Pirate: use the corresponding meteor tier for director scoring.
+      Power: 10
+      Atmos: 150
+    destruction: 2
+  - type: WreckSwarm
+    chunkConfig: Medium
+    velocity: 50
+
+- type: entity
+  parent: GameRuleWreckSwarmSpawn
+  id: GameRuleLargeWreckSwarmSpawn
+  components:
+  - type: StationEvent
+    weight: 10
+    earliestStart: 30
+    minimumPlayers: 50
+    chaos: # Pirate: use the corresponding meteor tier for director scoring.
+      Power: 60
+      Atmos: 150
+    destruction: 4
+  - type: WreckSwarm
+    announcement: station-event-incoming-wreck-large-announcement
+    announcementSound: /Audio/Announcements/attention.ogg
+    chunkConfig: Large
+    velocity: 50
+
+# Pirate: use the same weight scaling as Blueshift meteors (0.015) and respect its destruction budget.
+- type: entity
+  id: BlueshiftSmallWreckSwarm
+  parent: GameRuleSmallWreckSwarmSpawn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StationEvent
+    weight: 0.3
+
+- type: entity
+  id: BlueshiftMediumWreckSwarm
+  parent: GameRuleMediumWreckSwarmSpawn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StationEvent
+    weight: 0.3
+
+- type: entity
+  id: BlueshiftLargeWreckSwarm
+  parent: GameRuleLargeWreckSwarmSpawn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StationEvent
+    weight: 0.15

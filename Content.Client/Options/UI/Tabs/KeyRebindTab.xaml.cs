@@ -183,6 +183,8 @@ namespace Content.Client.Options.UI.Tabs
             InitToggleWalk();
             AddButton(ContentKeyFunctions.ToggleKnockdown);
             AddButton(ContentKeyFunctions.ToggleCrawlingUnder); // Pirate - togglable under-table crawling
+            AddButton(ContentKeyFunctions.PlaceUnderFurniture); // Pirate: items under furniture
+            AddButton(ContentKeyFunctions.ToggleUnderFurnitureView); // Pirate: items under furniture
 
             AddHeader("ui-options-header-camera");
             AddButton(EngineKeyFunctions.CameraRotateLeft);
@@ -208,6 +210,15 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.MoveStoredItem);
             AddButton(ContentKeyFunctions.RotateStoredItem);
             AddButton(ContentKeyFunctions.SaveItemLocation);
+
+            AddHeader("ui-options-header-posing"); // Pirate: photo poses
+            AddButton(PosingKeyFunctions.TogglePosing);
+            AddButton(PosingKeyFunctions.PosingOffsetLeft);
+            AddButton(PosingKeyFunctions.PosingOffsetRight);
+            AddButton(PosingKeyFunctions.PosingOffsetUp);
+            AddButton(PosingKeyFunctions.PosingOffsetDown);
+            AddButton(PosingKeyFunctions.PosingRotateNegative);
+            AddButton(PosingKeyFunctions.PosingRotatePositive);
 
             AddHeader("ui-options-header-interaction-adv");
             AddButton(ContentKeyFunctions.SmartEquipBackpack);
@@ -526,13 +537,15 @@ namespace Content.Client.Options.UI.Tabs
             public KeyControl(KeyRebindTab parent, BoundKeyFunction function)
             {
                 Function = function;
-                var name = new Label
+                // Pirate: wrap long action names before they displace the binding buttons.
+                var name = new RichTextLabel
                 {
-                    Text = Loc.GetString(
-                        $"ui-options-function-{CaseConversion.PascalToKebab(function.FunctionName)}"),
+                    MaxWidth = 270,
                     HorizontalExpand = true,
+                    VerticalAlignment = VAlignment.Center,
                     HorizontalAlignment = HAlignment.Left
                 };
+                name.SetMessage(Loc.GetString($"ui-options-function-{CaseConversion.PascalToKebab(function.FunctionName)}"));
 
                 BindButton1 = new BindButton(parent, this, StyleClass.ButtonOpenRight);
                 BindButton2 = new BindButton(parent, this, StyleClass.ButtonOpenLeft);
@@ -587,7 +600,8 @@ namespace Content.Client.Options.UI.Tabs
 
                 Button.OnKeyBindDown += ButtonOnOnKeyBindDown;
 
-                MinSize = new Vector2(200, 0);
+                // Pirate: leave space for Ukrainian action names in the 800 px options window.
+                MinSize = new Vector2(160, 0);
             }
 
             protected override void EnteredTree()

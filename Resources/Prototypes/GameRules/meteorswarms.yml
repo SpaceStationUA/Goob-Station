@@ -34,6 +34,8 @@
     - id: GameRuleMeteorSwarmMedium
     - id: GameRuleMeteorSwarmLarge
     - id: GameRuleUristSwarm
+    - !type:NestedSelector # Pirate: station wrecks
+        tableId: WreckSwarmEventsTable
 #    - id: ImmovableRodSpawn # PIRATE
 
 - type: weightedRandomEntity

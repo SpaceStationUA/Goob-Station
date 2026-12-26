@@ -48,6 +48,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         base.Initialize();
 
         InitializeCVars();
+        InitializeRateLimits(); // Goob
 
         SubscribeNetworkEvent<InstrumentMidiEventEvent>(OnMidiEventRx);
         SubscribeNetworkEvent<InstrumentStartMidiEvent>(OnMidiStart);
@@ -120,6 +121,10 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
             return;
 
         if (args.SenderSession.AttachedEntity != instrument.InstrumentPlayer)
+            return;
+
+        // Goob
+        if (instrument.Playing || !TryCountPlayback(uid, args.SenderSession))
             return;
 
         instrument.Playing = true;
@@ -207,10 +212,14 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
 
         if (master != null)
         {
-            if (!HasComp<ActiveInstrumentComponent>(master))
+            if (master == uid || !HasComp<ActiveInstrumentComponent>(master)) // Goob
                 return;
 
             if (!TryComp<InstrumentComponent>(master, out var masterInstrument) || masterInstrument.Master != null)
+                return;
+
+            // Goob
+            if (instrument.Master == master || !TryCountPlayback(uid, args.SenderSession))
                 return;
 
             instrument.Master = master;
@@ -237,13 +246,16 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         if (args.SenderSession.AttachedEntity != instrument.InstrumentPlayer)
             return;
 
-        if ((uint) msg.Channel >= RobustMidiEvent.MaxChannels || // Pirate: only channels in the live mask are valid.
-            msg.Channel == RobustMidiEvent.PercussionChannel && !instrument.AllowPercussion)
+        // Goob
+        if (msg.Channel is < 0 or >= RobustMidiEvent.MaxChannels || instrument.FilteredChannels[msg.Channel] == msg.Value)
+            return;
+
+        if (msg.Channel == RobustMidiEvent.PercussionChannel && !instrument.AllowPercussion)
             return;
 
         instrument.FilteredChannels[msg.Channel] = msg.Value;
 
-        if (msg.Value)
+        if (msg.Value && instrument.Playing) // Goob
         {
             // Prevent stuck notes when turning off a channel... Shrimple.
             var stop = new InstrumentMidiEventEvent(msg.Uid, new[] { RobustMidiEvent.AllNotesOff((byte) msg.Channel, 0) });
@@ -361,6 +373,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
         if (!instrument.Playing
             || args.SenderSession.AttachedEntity != instrument.InstrumentPlayer
             || instrument.InstrumentPlayer == null
+            || msg.MidiEvent is not { Length: > 0 } // Goob
             || args.SenderSession.AttachedEntity is not { } attached)
         {
             return;
@@ -454,20 +467,22 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
                 if (Deleted(master))
                 {
                     Clean(uid, instrument);
+                    continue;
                 }
 
                 var masterActive = activeQuery.CompOrNull(master);
                 if (masterActive == null)
                 {
                     Clean(uid, instrument);
+                    continue;
                 }
 
                 var trans = transformQuery.GetComponent(uid);
                 var masterTrans = transformQuery.GetComponent(master);
-                if (!_transform.InRange(masterTrans.Coordinates, trans.Coordinates, 10f)
-)
+                if (!_transform.InRange(masterTrans.Coordinates, trans.Coordinates, 10f))
                 {
                     Clean(uid, instrument);
+                    continue;
                 }
             }
 

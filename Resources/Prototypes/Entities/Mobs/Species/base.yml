@@ -12,6 +12,7 @@
   abstract: true
   components:
   - type: KnowledgeHolder # Pirate
+  - type: Posing # Pirate: photo poses
   - type: WeaponClass # Pirate
     class: Unarmed
     examinable: false

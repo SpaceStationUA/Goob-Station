@@ -10,3 +10,8 @@ rcd-rpd-mode-free = Вільний
 rcd-component-examine-rpd-mode = Поточний режим: [color=cyan]{$mode}[/color]
 rcd-verb-switch-mode = Змінити режим
 rcd-item-status-mode = Режим: {$mode}
+rcd-device-mode-rcd = УЗК
+rcd-device-mode-rpd = ШТП
+rcd-verb-switch-to-mode = Перемкнути на {$mode}
+rcd-component-device-mode = Режим пристрою: [color=cyan]{$mode}[/color].
+rcd-component-device-mode-changed = Режим пристрою змінено на {$mode}.

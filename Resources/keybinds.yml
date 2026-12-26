@@ -712,6 +712,17 @@ binds:
   type: State
   key: R
   mod1: Shift
+# Pirate: items under furniture - start
+- function: PlaceUnderFurniture
+  type: State
+  key: Q
+  mod1: Control
+  mod2: Shift
+- function: ToggleUnderFurnitureView
+  type: State
+  key: F
+  mod1: Alt
+# Pirate: items under furniture - end
 
 # Pirate: multiz
 - function: CEToggleShootDownZLevel
@@ -725,3 +736,27 @@ binds:
   type: State
   key: Q
   mod1: Alt
+
+# Pirate: photo poses
+- function: TogglePosing
+  type: State
+  key: R
+  mod1: Control
+- function: PosingOffsetLeft
+  type: State
+  key: A
+- function: PosingOffsetRight
+  type: State
+  key: D
+- function: PosingOffsetUp
+  type: State
+  key: W
+- function: PosingOffsetDown
+  type: State
+  key: S
+- function: PosingRotateNegative
+  type: State
+  key: Q
+- function: PosingRotatePositive
+  type: State
+  key: E

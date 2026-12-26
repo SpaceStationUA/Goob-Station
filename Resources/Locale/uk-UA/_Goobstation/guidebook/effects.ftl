@@ -5,7 +5,7 @@ entity-effect-guidebook-modify-disgust = { $chance ->
             }
         *[other]
             { $deltasign ->
-                [1] збільшення
-                *[-1] зменшення
+                [1] збільшити
+                *[-1] зменшити
             }
     } рівень огиди на { $amount }

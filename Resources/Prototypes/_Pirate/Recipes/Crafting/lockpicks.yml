@@ -1,0 +1,45 @@
+# The basic lockpick is cut from a metal rod, see ToolRefinable on PartRodMetal.
+- type: constructionGraph
+  id: LockpickElectronic
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: lockpick
+      steps:
+      - tag: Multitool
+        name: construction-graph-tag-multitool
+        icon:
+          sprite: Objects/Tools/multitool.rsi
+          state: icon
+        doAfter: 1
+      - tag: PowerCellSmall
+        name: construction-graph-tag-power-cell-small
+        icon:
+          sprite: Objects/Power/power_cells.rsi
+          state: small
+        doAfter: 1
+      - tag: Lockpick
+        name: construction-graph-tag-lockpick
+        icon:
+          sprite: _Pirate/Objects/Tools/lockpick.rsi
+          state: icon
+        doAfter: 1
+      - material: Cable
+        amount: 5
+        doAfter: 3
+  - node: lockpick
+    entity: LockpickElectronic
+
+- type: construction
+  id: LockpickElectronic
+  graph: LockpickElectronic
+  startNode: start
+  targetNode: lockpick
+  category: construction-category-tools
+  objectType: Item
+  theory:
+    ElectronicsKnowledge: 0
+  practical:
+    ElectronicsKnowledge: 1
+  useQuality: false

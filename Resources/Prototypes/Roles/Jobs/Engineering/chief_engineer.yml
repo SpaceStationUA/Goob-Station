@@ -63,7 +63,7 @@
     chips:
     - SkillChipEchelonEducationPilot # Pirate: piloting skill
     - SkillChipDatabase
-    - SkillChipTool
+    - SkillChipChiefEngineer
   # Pirate: skill chips end
   - !type:AddImplantSpecial
     implants: [ MindShieldImplant ]

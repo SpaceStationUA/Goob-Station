@@ -3,12 +3,12 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-rmc-ui-link-discord-account = Прив'язати акаунт Discord
+rmc-ui-link-discord-account = Прив'язати Discord
 rmc-ui-link-discord-account-text = Натисніть кнопку нижче, щоб скопіювати свій код.
   Потім перейдіть до каналу #account-linking, щоб прив'язати свої акаунти.
 rmc-ui-link-discord-account-copy = Скопіювати код
 rmc-ui-link-discord-account-copied = Скопійовано!
-rmc-ui-link-discord-account-already-linked = [bold]Ваш акаунт вже прив'язано![/bold]
+rmc-ui-link-discord-account-already-linked = [bold]Ваш акаунт уже прив'язано![/bold]
 rmc-ui-link-discord-account-open-channel = Відкрити канал
 rmc-ui-patron-perks = Бонуси патрона
 # Pirate: lobby font and styling
@@ -19,8 +19,8 @@ rmc-ui-lobby-message-description = Відображається гравцям �
   Переконайтеся, що обране повідомлення не порушує правил.
   Якщо не впевнені, запитайте в AHelp! (F1)
 rmc-ui-shoutout = Подяка в кінці раунду
-rmc-ui-shoutout-nt-title = Ім'я для використання у подяці від Nanotrasen в кінці раунду.
-rmc-ui-shoutout-nt-description = Відображається в кінці раунду як "Nanotrasen фінансується: " а потім ваше ім'я.
+rmc-ui-shoutout-nt-title = Ім'я для подяки від Nanotrasen наприкінці раунду.
+rmc-ui-shoutout-nt-description = Наприкінці раунду відображається «Nanotrasen фінансується: », а потім ваше ім'я.
 rmc-ui-shoutout-example = Приклад:
 rmc-ui-shoutout-info = Кожне ім'я обирається випадково з-поміж усіх патронів цього рівня.
   Переконайтеся, що обрані імена відповідають рольовій грі та не порушують правил.

@@ -62,6 +62,15 @@ public sealed partial class DialogWindow : FancyWindow
         {
             var entry = entries[i];
 
+            // Pirate: keep player-provided names in confirmation prompts as plain text.
+            if (entry.Type == QuickDialogEntryType.Message)
+            {
+                var message = new RichTextLabel { MaxWidth = 420 };
+                message.SetMessage(entry.Prompt);
+                Prompts.AddChild(message);
+                continue;
+            }
+
             #region Pirate: camera
             var box = new BoxContainer
             {
@@ -174,6 +183,9 @@ public sealed partial class DialogWindow : FancyWindow
         
         // Grab keyboard focus for the first dialog entry
         #region Pirate: camera
+        if (_promptLines.Count == 0) // Pirate: confirmation without inputs.
+            return;
+
         switch (_promptLines[0].Input)
         {
             case LineEdit lineEdit:

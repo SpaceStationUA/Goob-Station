@@ -309,7 +309,10 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
             return;
 
         var user = args.Actor;
-        var cost = ent.Comp.Prints[i].Cost;
+        if (!_mutation.AllMutations.TryGetValue(mutation, out var data))
+            return;
+
+        var cost = ent.Comp.Prints[i].Cost * data.BiomassMultiplier;
         if (!TryUseBiomass(ent, cost))
         {
             _popup.PopupEntity(Loc.GetString("genetics-console-missing-biomass"), ent, user);

@@ -16,8 +16,8 @@ reactor-smoke-stop = {$owner} припиняє диміти.
 reactor-fire-start = {$owner} починає горіти!
 reactor-fire-stop = {$owner} припиняє горіти.
 reactor-unanchor-melted = Неможливо відкріпити ядерний реактор: він розплавився і спікся з корпусом!
-reactor-unanchor-warning = Неможливо відкріпити ядерний реактор, доки він не порожній або гарячіший за 80 C!
-reactor-smoke-start-message = УВАГА: {$owner} досяг небезпечної температури {$temperature} K. Негайно втруться, щоб запобігти розплавленню.
+reactor-unanchor-warning = Неможливо відкріпити ядерний реактор, якщо він не порожній або гарячіший за 80 °C!
+reactor-smoke-start-message = УВАГА: {$owner} досяг небезпечної температури {$temperature} K. Негайно втрутьтеся, щоб запобігти розплавленню.
 reactor-smoke-stop-message = {$owner} охолов нижче небезпечної температури. Гарного дня.
 reactor-fire-start-message = УВАГА: {$owner} досяг КРИТИЧНОЇ температури {$temperature} K. РОЗПЛАВЛЕННЯ НЕМИНУЧЕ.
 reactor-fire-stop-message = {$owner} охолов нижче критичної температури. Розплавлення відвернено.
@@ -26,7 +26,7 @@ reactor-temperature-critical-message = {$owner} має критичну темп
 reactor-temperature-cooling-message = {$owner} охолоджується: {$temperature} K.
 reactor-melting-announcement = Ядерний реактор на станції починає розплавлятися. Рекомендується евакуювати прилеглу зону.
 reactor-melting-announcement-sender = Ядерна аварійна система
-reactor-meltdown-announcement = Ядерний реактор на станції зазнав катастрофічного перевантаження. Можливі радіоактивні уламки, випадіння опадів та пожежі теплоносія. Наполегливо рекомендується негайно евакуювати прилеглу зону.
+reactor-meltdown-announcement = Ядерний реактор на станції зазнав катастрофічного перевантаження. Можливі радіоактивні уламки, випадіння радіоактивних опадів та пожежі теплоносія. Наполегливо рекомендується негайно евакуювати прилеглу зону.
 reactor-meltdown-announcement-sender = Розплавлення реактора
 
 ### Інтерфейс реактора
@@ -78,7 +78,7 @@ gas-turbine-examine-speed-slow = Лопаті повільно обертают�
 gas-turbine-examine-speed-normal = Лопаті обертаються.
 gas-turbine-examine-speed-fast = Лопаті швидко обертаються.
 gas-turbine-examine-speed-dangerous = [color=red]Лопаті обертаються неконтрольовано![/color]
-turbine-damaged-0 = Вона у доброму стані.
+turbine-damaged-0 = Вона в доброму стані.
 turbine-damaged-1 = Турбіна трохи пошкоджена.
 turbine-damaged-2 = [color=yellow]Турбіна сильно пошкоджена.[/color]
 turbine-damaged-3 = [color=orange]Вона критично пошкоджена![/color]
@@ -102,10 +102,10 @@ gas-turbine-insert-fail-speed = Неможливо вставити деталі
 comp-turbine-ui-tab-main = Керування
 comp-turbine-ui-tab-parts = Деталі
 comp-turbine-ui-rpm = ОБ/ХВ
-comp-turbine-ui-overspeed = ПЕРЕВИЩЕННЯ ОБЕРТІВ
+comp-turbine-ui-overspeed = НАДМІРНІ ОБЕРТИ
 comp-turbine-ui-overtemp = ПЕРЕГРІВ
 comp-turbine-ui-stalling = ЗУПИНКА
-comp-turbine-ui-undertemp = НИЗЬКА ТЕМПЕРАТУРА
+comp-turbine-ui-undertemp = НЕДОГРІВ
 comp-turbine-ui-flow-rate = Швидкість потоку
 comp-turbine-ui-stator-load = Навантаження статора
 comp-turbine-ui-blade = Турбінні лопаті
@@ -315,7 +315,7 @@ ent-NuclearReactorSmallRandomSalvage = малий ядерний реактор
 ent-NuclearReactorSmallMeltedSalvage = старий розплавлений малий ядерний реактор
     .desc = Корпус ядерного реактора, що давно розплавився. Він досі світиться від залишкового жару й радіації.
 ent-NuclearDebrisChunk = ядерні уламки
-    .desc = Ви не бачите графіту на підлозі. Ви в шоці. Зверніться до медичного відділу.
+    .desc = Ви не бачите графіту на підлозі. Ви в стані шоку. Зверніться до медичного відділу.
 ent-Turbine = газова турбіна
     .desc = Велика турбіна, що виробляє електроенергію з гарячого газу.
 ent-TurbineSmall = мала газова турбіна

@@ -1,4 +1,4 @@
-loadout-description-LoadoutNeckScarfStripedRed = Зберігайте шию в теплі та стилі.
-loadout-description-LoadoutNeckScarfStripedBlue = Зберігайте шию в теплі та стилі.
-loadout-description-LoadoutNeckScarfStripedGreen = Зберігайте шию в теплі та стилі.
-loadout-description-LoadoutNeckScarfStripedZebra = Зберігайте шию в теплі та стилі.
+loadout-description-LoadoutNeckScarfStripedRed = Тримайте шию в теплі й виглядайте стильно.
+loadout-description-LoadoutNeckScarfStripedBlue = Тримайте шию в теплі й виглядайте стильно.
+loadout-description-LoadoutNeckScarfStripedGreen = Тримайте шию в теплі й виглядайте стильно.
+loadout-description-LoadoutNeckScarfStripedZebra = Тримайте шию в теплі й виглядайте стильно.

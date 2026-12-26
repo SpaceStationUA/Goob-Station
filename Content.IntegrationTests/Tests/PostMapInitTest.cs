@@ -176,7 +176,7 @@ namespace Content.IntegrationTests.Tests
             "Saltern",
             "SalternTP",
             "Serpentcrest",
-			"Shoukou",
+            "Shoukou",
             "Snowball",
             "Submarine",
             "TestTeg",        // Dev map
@@ -235,7 +235,7 @@ namespace Content.IntegrationTests.Tests
               //"Saltern",
               "SalternTP", // Pirate
               "Serpentcrest",
-			  "Shoukou",
+              "Shoukou",
               "Submarine",
              // "Snowball", // fuck off not in pool
 			  "Shoukou", //Pirate
@@ -460,7 +460,7 @@ namespace Content.IntegrationTests.Tests
             HashSet<EntProtoId> unusedExemptions = DoNotMapWhitelistSpecific.TryGetValue(map.ToString(), out var exemptions) ? new(exemptions) : [];
             Assert.Multiple(() =>
             {
-                foreach (var yamlEntity in (YamlSequenceNode)yamlEntities)
+                foreach (var yamlEntity in (YamlSequenceNode) yamlEntities)
                 {
                     var protoId = yamlEntity["proto"].AsString();
 
@@ -647,7 +647,7 @@ namespace Content.IntegrationTests.Tests
 #nullable enable
             while (queryPoint.MoveNext(out T? comp, out var xform))
             {
-                var spawner = (ISpawnPoint)comp;
+                var spawner = (ISpawnPoint) comp;
 
                 if (spawner.SpawnType is not SpawnPointType.LateJoin
                     || xform.GridUid == null

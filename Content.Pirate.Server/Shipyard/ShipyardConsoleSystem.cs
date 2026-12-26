@@ -69,7 +69,7 @@ public sealed class ShipyardConsoleSystem : SharedShipyardConsoleSystem
                 return;
             }
 
-            if (!_cargo.TryGetAccount((bank.Owner, (StationBankAccountComponent?) bank.Comp), bank.Comp.PrimaryAccount, out var balance) || balance < vessel.Price)
+            if (_cargo.GoobGetSpendableBalance(bank, bank.Comp.PrimaryAccount) < vessel.Price)
             {
                 var popup = Loc.GetString("cargo-console-insufficient-funds", ("cost", vessel.Price));
                 Popup.PopupEntity(popup, ent, user, PopupType.SmallCaution);
@@ -141,10 +141,8 @@ public sealed class ShipyardConsoleSystem : SharedShipyardConsoleSystem
             if (!_ui.IsUiOpen(uid, ShipyardConsoleUiKey.Key))
                 continue;
 
-            if (GetBankAccount(uid) is { } bank &&
-                bank.Owner == args.Station &&
-                args.Balance.TryGetValue(bank.Comp.PrimaryAccount, out var balance))
-                UpdateUI((uid, component), balance);
+            if (GetBankAccount(uid) is { } bank && bank.Owner == args.Station)
+                UpdateUI((uid, component), _cargo.GoobGetSpendableBalance(bank, bank.Comp.PrimaryAccount));
         }
     }
 
@@ -157,7 +155,7 @@ public sealed class ShipyardConsoleSystem : SharedShipyardConsoleSystem
         }
 
         if (GetBankAccount(ent) is { } bank)
-            UpdateUI(ent, bank.Comp.Accounts.GetValueOrDefault(bank.Comp.PrimaryAccount));
+            UpdateUI(ent, _cargo.GoobGetSpendableBalance(bank, bank.Comp.PrimaryAccount));
     }
 
     private void UpdateUI(Entity<ShipyardConsoleComponent> ent, int balance)

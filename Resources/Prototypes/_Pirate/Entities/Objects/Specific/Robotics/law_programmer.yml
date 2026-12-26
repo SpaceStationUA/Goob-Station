@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2025 Moffstation
+# SPDX-License-Identifier: MIT
+
+- type: entity
+  id: LawProgrammer
+  parent: [BaseItem, BaseScienceContraband]
+  name: handheld law reprogrammer
+  description: A hand-held device able to transfer the content of a law board to a cyborg brain.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Tools/law_programmer.rsi
+    layers:
+    - state: base
+      map: ["base"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.LawReprogrammerVisuals.Filled:
+        base:
+          False: { state: base }
+          True: { state: full }
+  - type: Item
+    sprite: _Pirate/Objects/Tools/law_programmer.rsi
+    heldPrefix: lawprogrammer
+    storedRotation: -90
+  - type: ContainerContainer
+    containers:
+      law_board_slot: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      law_board_slot:
+        ejectOnBreak: true
+        whitelistFailPopup: law-programmer-insertion-failure
+        blacklist:
+          components:
+          - ExperimentalLawProvider # Pirate: experimental boards require the station AI research console.
+        whitelist:
+          requireAll: true
+          components:
+          - Circuitboard
+          - SiliconLawProvider
+  - type: LawProgrammer
+    attemptSound: /Audio/Machines/double_ring.ogg
+    successSound: /Audio/Machines/twobeep.ogg
+    failureSound: /Audio/Machines/custom_deny.ogg
+  - type: UserInterface
+    interfaces:
+      enum.LawProgrammerUiKey.Key:
+        type: LawProgrammerBoundUserInterface
+  - type: ActivatableUI
+    key: enum.LawProgrammerUiKey.Key
+    inHandsOnly: true
+
+# Recipes
+
+- type: latheRecipe
+  parent: AnomalyScanner # Inherit the cost as it's a similar item.
+  id: LawProgrammer
+  result: LawProgrammer
+  icon:
+    sprite: _Pirate/Objects/Tools/law_programmer.rsi
+    state: base
+
+- type: latheRecipePack
+  id: LawProgrammer
+  recipes:
+  - LawProgrammer

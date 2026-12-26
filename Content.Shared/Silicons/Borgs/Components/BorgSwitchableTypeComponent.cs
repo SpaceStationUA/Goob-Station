@@ -15,7 +15,7 @@ namespace Content.Shared.Silicons.Borgs.Components;
 /// <para>
 /// This is used by all NT borgs, on construction and round-start spawn.
 /// Borgs are effectively useless until they have made their choice of type.
-/// Borg type selections are currently irreversible.
+/// Pirate: a technician can reset the specialization from the maintenance panel.
 /// </para>
 /// <para>
 /// Available types are specified in <see cref="BorgTypePrototype"/>s.
@@ -37,7 +37,7 @@ public sealed partial class BorgSwitchableTypeComponent : Component
     /// The currently selected borg type, if any.
     /// </summary>
     /// <remarks>
-    /// This can be set in a prototype to immediately apply a borg type, and not have switching support.
+    /// This can be set in a prototype to immediately apply a borg type.
     /// </remarks>
     [DataField, AutoNetworkedField]
     public ProtoId<BorgTypePrototype>? SelectedBorgType;

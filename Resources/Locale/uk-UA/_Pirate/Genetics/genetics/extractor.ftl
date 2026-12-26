@@ -3,5 +3,5 @@ genome-extractor-examine = {$empty ->
     *[other] Усередині зберігається геном.
 }
 genome-extractor-fail-full = {CAPITALIZE($item)} уже містить генетичний матеріал!
-genome-extractor-fail-dead = {CAPITALIZE($target)} вже мертвий!
+genome-extractor-fail-dead = {CAPITALIZE($target)} уже мертвий!
 genome-extractor-fail-genetic = Гени {$target} пошкоджені!

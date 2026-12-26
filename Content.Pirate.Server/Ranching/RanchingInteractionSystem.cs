@@ -8,7 +8,7 @@ using Content.Shared.EntityEffects;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.NPC.Systems;
-using Content.Shared.Pulling.Events;
+using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Stacks;
 using Content.Shared.Tag;
 using Content.Shared.Whitelist;
@@ -46,7 +46,7 @@ public sealed class RanchingInteractionSystem : EntitySystem
         SubscribeLocalEvent<PolymorphOnItemsGivenComponent, InteractUsingEvent>(OnPolymorphItemGiven);
         SubscribeLocalEvent<PlateableChickenComponent, InteractUsingEvent>(OnPlateChicken);
         SubscribeLocalEvent<ReplaceOnItemEquippedComponent, ClothingDidEquippedEvent>(OnItemEquipped);
-        SubscribeLocalEvent<DealDamageOnPulledComponent, BeingPulledAttemptEvent>(OnPullAttempt);
+        SubscribeLocalEvent<DealDamageOnPulledComponent, PullStartedMessage>(OnPullStarted);
         SubscribeLocalEvent<BounceableComponent, StartCollideEvent>(OnBounce);
     }
 
@@ -126,9 +126,10 @@ public sealed class RanchingInteractionSystem : EntitySystem
         _pendingReplacements.Add((ent.Owner, ent.Comp.Ent));
     }
 
-    private void OnPullAttempt(Entity<DealDamageOnPulledComponent> ent, ref BeingPulledAttemptEvent args)
+    private void OnPullStarted(Entity<DealDamageOnPulledComponent> ent, ref PullStartedMessage args)
     {
-        _damage.TryChangeDamage(ent.Owner, ent.Comp.Damage, origin: args.Puller);
+        if (ent.Owner == args.PulledUid)
+            _damage.TryChangeDamage(ent.Owner, ent.Comp.Damage, origin: args.PullerUid);
     }
 
     private void OnBounce(Entity<BounceableComponent> ent, ref StartCollideEvent args)

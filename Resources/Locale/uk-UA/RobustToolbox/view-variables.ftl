@@ -13,14 +13,18 @@ view-variable-instance-entity-add-window-client-components = Додати ком
 
 
 ## SoundSpecifier
-vv-sound-none = Нічого
+vv-sound-none = Немає
 vv-sound-path = Шлях
 vv-sound-collection = Колекція
-vv-sound-volume = гучність
+vv-sound-volume = Гучність
 vv-sound-pitch = Висота тону
 vv-sound-max-distance = Максимальна відстань
-vv-sound-rolloff-factor = Коефіцієнт спаду
-vv-sound-reference-distance = Еталонна відстань
-vv-sound-loop = Цикл
+vv-sound-rolloff-factor = Коефіцієнт затухання
+vv-sound-reference-distance = Опорна відстань
+vv-sound-loop = Зациклення
 vv-sound-play-offset = Зсув відтворення (с)
 vv-sound-variation = Варіація висоти тону
+
+vv-protoid-id-placeholder = ID прототипу
+vv-protoid-select-button-label = Вибрати
+vv-protoid-addwindow-title = Задати прототип

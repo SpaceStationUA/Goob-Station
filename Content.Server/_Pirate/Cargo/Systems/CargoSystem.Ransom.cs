@@ -78,7 +78,7 @@ public sealed partial class CargoSystem
         }
 
         var cost = ransom.Ransom;
-        var balance = bank.Accounts[bank.PrimaryAccount];
+        var balance = GoobGetSpendableBalance((station, bank), bank.PrimaryAccount);
         if (cost > balance)
         {
             ConsolePopup(user, Loc.GetString("cargo-console-insufficient-funds", ("cost", cost)));

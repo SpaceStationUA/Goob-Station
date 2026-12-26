@@ -463,8 +463,8 @@ namespace Content.Server.Power.EntitySystems
                     }
 
                     // Enable / disable the battery if the state changed
-                    var currentCharge = _battery.GetCharge((uid, battery));
-                    var enableBattery = requireBattery && currentCharge > 0;
+                    // Pirate: skip the charge calculation when the receiver doesn't need its battery.
+                    var enableBattery = requireBattery && _battery.GetCharge((uid, battery)) > 0;
 
                     if (apcBattery.Enabled != enableBattery)
                     {

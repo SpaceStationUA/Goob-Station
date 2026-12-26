@@ -1,1 +1,1 @@
-admin-shuttle-title = (Пере)виклик шатла
+admin-shuttle-title = Виклик/відклик шатла

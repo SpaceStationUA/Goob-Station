@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Goobstation.Shared.CloneProjector.Clone;
+using Content.Shared.Inventory.Events; // Pirate
 using Content.Shared.Nyanotrasen.Holograms;
 using Content.Shared.Popups;
 using Content.Shared.Weapons.Melee.Events;
@@ -17,9 +18,17 @@ public abstract partial class SharedCloneProjectorSystem : EntitySystem
     {
         base.Initialize();
 
+        SubscribeLocalEvent<CloneProjectorComponent, BeingEquippedAttemptEvent>(OnEquipAttempt); // Pirate
         SubscribeLocalEvent<HolographicCloneComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<HolographicCloneComponent, MeleeHitEvent>(OnMeleeHit);
         SubscribeLocalEvent<HolographicCloneComponent, ShotAttemptedEvent>(OnShotAttempted);
+    }
+
+    // Pirate: returning the clone to a projector it wears would create a containment cycle.
+    private void OnEquipAttempt(Entity<CloneProjectorComponent> projector, ref BeingEquippedAttemptEvent args)
+    {
+        if (projector.Comp.CloneUid == args.EquipTarget)
+            args.Cancel();
     }
 
     private void OnStartup(Entity<HolographicCloneComponent> clone, ref ComponentStartup args)

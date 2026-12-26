@@ -1,5 +1,6 @@
 using Content.Pirate.Shared.Avali.EntitySystems;
 using Content.Shared.Damage;
+using Content.Shared.FixedPoint;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
@@ -19,6 +20,19 @@ public sealed partial class StasisComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public bool IsInStasis;
+
+    /// <summary>Incoming damage before the shell's own reduction.</summary>
+    [DataField]
+    public FixedPoint2 StasisHealth = 50;
+
+    [DataField]
+    public FixedPoint2 HealingThreshold = 50;
+
+    [DataField]
+    public FixedPoint2 DamageTaken;
+
+    [DataField]
+    public FixedPoint2 DamageHealed;
 
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     [AutoNetworkedField, AutoPausedField]

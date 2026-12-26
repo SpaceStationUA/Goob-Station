@@ -1,7 +1,7 @@
 ent-CameraFilm = картридж із плівкою
     .desc = Картридж із плівкою для фотоапарата. Вставте його в камеру, щоб перезарядити.
 ent-PhotoCamera = фотоапарат
-    .desc = Скажіть "Сииир!". Використовує плівку для друку.
+    .desc = Скажіть «Сииир!» Використовує плівку для друку.
 ent-PhotoCameraFilled = { ent-PhotoCamera }
     .desc = { ent-PhotoCamera.desc }
     .suffix = Заповнений
