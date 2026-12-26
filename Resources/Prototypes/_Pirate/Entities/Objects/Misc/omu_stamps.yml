@@ -43,3 +43,16 @@
     stampLargePath: "/Textures/_Pirate/Interface/Paper/Stamps/Omu/large_stamp-blueshield.png"
   - type: Sprite
     state: stamp-cap
+
+- type: entity #TECHNICALLY not a part of OMU, but i will not waste any more time on this FFing SS14 file structure.
+  name: Stellar Corporate Conglomerate rubber stamp
+  parent: [RubberStampBase, BaseCentcommContraband]
+  id: RubberStampStellarCorporateConglomerate
+  components:
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-stellar-corporate-conglomerate
+    stampedColor: "#1B67A5"
+    stampState: "paper_stamp-cap"
+    stampLargePath: "/Textures/_Pirate/Interface/Paper/Stamps/large_stamp-scc.png"
+  - type: Sprite
+    state: stamp-cap

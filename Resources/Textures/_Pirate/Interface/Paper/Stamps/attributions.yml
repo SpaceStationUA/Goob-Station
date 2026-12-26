@@ -1,5 +1,6 @@
 - files:
   - large_stamp-cap.png
+  - large_stamp-scc.png
   - large_stamp-ce.png
   - large_stamp-centcom.png
   - large_stamp-chap.png
@@ -16,7 +17,7 @@
   - large_stamp-syndicate.png
   - large_stamp-void.png
   license: "CC-BY-SA-3.0"
-  copyright: "Stamp icons taken from tgstation | Translated and/or modified by hatt.ratt (discord)"
+  copyright: "Stamp icons taken from tgstation | Translated and/or modified by rodentionalist. SCC stamp by rondetionalist (discord)"
   source: "https://github.com/tgstation/tgstation/commit/9a9b428b61f388a0f6d7a20bbba05147e61023d0"
 
 
