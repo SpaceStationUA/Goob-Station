@@ -295,8 +295,12 @@ public sealed partial class BloodBrotherRuleSystem : GameRuleSystem<BloodBrother
         }
 
         // Use the same refusal as an opt-out to avoid exposing a hidden role.
-        if (targetMind.RoleType.Id is "SoloAntagonist" or "TeamAntagonist")
+        foreach (var role in targetMind.MindRoleContainer.ContainedEntities)
         {
+            if (!TryComp<MindRoleComponent>(role, out var mindRole) ||
+                mindRole.RoleType?.Id is not ("SoloAntagonist" or "TeamAntagonist"))
+                continue;
+
             errorMessage = "blood-brother-convert-failed-preference";
             return false;
         }

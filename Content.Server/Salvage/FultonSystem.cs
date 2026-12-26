@@ -73,7 +73,7 @@ public sealed partial class FultonSystem : SharedFultonSystem
                     TransformSystem.GetWorldPosition(beaconXform),
                     TransformSystem.GetInvWorldMatrix(beaconXform.ParentUid)) + offset;
 
-            _towing.Unlink(uid); // Pirate: release the other end before moving the cargo.
+            _towing.UnlinkForTransport(uid); // Pirate: release the other end before moving the cargo.
             TransformSystem.SetCoordinates(uid, new EntityCoordinates(beaconXform.ParentUid, localPos));
 
             RaiseNetworkEvent(new FultonAnimationMessage()

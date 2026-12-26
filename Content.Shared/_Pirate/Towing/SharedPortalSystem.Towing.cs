@@ -6,6 +6,7 @@ using Content.Shared._Pirate.Towing;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Teleportation.Components;
 using Robust.Shared.Map;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 
 namespace Content.Shared.Teleportation.Systems;
@@ -17,6 +18,9 @@ public abstract partial class SharedPortalSystem
 
     private bool SkipTowContact(EntityUid portal, EntityUid subject)
     {
+        if (_netMan.IsClient && (HasComp<TiedComponent>(subject) || HasComp<JointRelayTargetComponent>(subject)))
+            return true;
+
         if (!TryComp<TiedComponent>(subject, out var tied) || tied.AttachedTo is not { } partner)
             return false;
 
@@ -26,8 +30,14 @@ public abstract partial class SharedPortalSystem
                !_towPhysics.GetWorldAABB(portal).Intersects(_towPhysics.GetWorldAABB(subject));
     }
 
+    protected virtual void DetachCarriedHooks(EntityUid subject) { }
+
+    protected virtual bool CanPlaceTow(EntityUid portal, EntityCoordinates landing)
+        => !_lookup.AnyEntitiesIntersecting(_transform.ToMapCoordinates(landing), LookupFlags.Static);
+
     private void ReleasePulls(EntityUid subject)
     {
+        DetachCarriedHooks(subject);
         if (TryComp<PullableComponent>(subject, out var pullable) && pullable.BeingPulled)
             _pulling.TryStopPull(subject, pullable, ignoreGrab: true);
 
@@ -59,10 +69,16 @@ public abstract partial class SharedPortalSystem
             return;
         }
 
-        ReleasePulls(other);
         var offset = _transform.GetWorldPosition(xform) - _transform.GetWorldPosition(subject);
         var position = new MapCoordinates(destination.Position + offset, destination.MapId);
         var coords = _transform.ToCoordinates(target.EntityId, position);
+        if (!CanPlaceTow(portal, coords))
+        {
+            _towJoints.RemoveJoint(joint);
+            return;
+        }
+
+        ReleasePulls(other);
         LogTeleport(portal, other, xform.Coordinates, coords);
         _transform.SetCoordinates(other, coords);
         _transform.AttachToGridOrMap(other, xform);

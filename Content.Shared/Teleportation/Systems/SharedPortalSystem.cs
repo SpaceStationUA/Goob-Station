@@ -116,14 +116,6 @@ public abstract partial class SharedPortalSystem : EntitySystem // Pirate: towin
             // pick a target and teleport there
             var target = _random.Pick(link.LinkedEntities);
 
-            if (HasComp<PortalComponent>(target))
-            {
-                // if target is a portal, signal that they shouldn't be immediately teleported back
-                var timeout = EnsureComp<PortalTimeoutComponent>(subject);
-                timeout.EnteredPortal = ent;
-                Dirty(subject, timeout);
-            }
-
             TeleportEntity(ent, subject, Transform(target).Coordinates, target);
             return;
         }
@@ -231,6 +223,13 @@ public abstract partial class SharedPortalSystem : EntitySystem // Pirate: towin
         // Goobstation end
 
         // Pirate: release pulls only after finding a valid exit and accepting the teleport.
+        if (playSound && HasComp<PortalComponent>(targetEntity))
+        {
+            var timeout = EnsureComp<PortalTimeoutComponent>(subject);
+            timeout.EnteredPortal = ent;
+            Dirty(subject, timeout);
+        }
+
         ReleasePulls(subject);
         TeleportTowPartner(ent.Owner, subject, target);
 

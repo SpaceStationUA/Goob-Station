@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Adapted from Far Horizons and Starlight #7442 (wonderfulnewworld).
 
+using System.Linq;
 using Content.Shared._Pirate.Towing;
 using Content.Shared.Charges.Components;
 using Content.Shared.Charges.Systems;
@@ -228,10 +229,24 @@ public sealed partial class TowingSystem : EntitySystem
             ClearEndpoints(ent, args.Joint);
     }
 
-    public void Unlink(EntityUid uid)
+    public void UnlinkForTransport(EntityUid uid)
     {
+        UnlinkCarriedHooks(uid);
         if (TryComp<TiedComponent>(uid, out var tied))
             Unlink((uid, tied));
+    }
+
+    public void UnlinkCarriedHooks(EntityUid holder)
+    {
+        if (!TryComp<JointRelayTargetComponent>(holder, out var relay))
+            return;
+
+        // Clearing a joint can change the relay's collection.
+        foreach (var item in relay.Relayed.ToArray())
+        {
+            if (TryComp<TiedComponent>(item, out var tied))
+                Unlink((item, tied));
+        }
     }
 
     private void Unlink(Entity<TiedComponent> ent)

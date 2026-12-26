@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server.Actions;
+using Content.Server._Pirate.Towing;
 using Content.Goobstation.Common.Religion;
 using Content.Server.Light.EntitySystems;
 using Content.Server.Temperature.Systems;
@@ -43,6 +44,7 @@ public sealed class UmbraeSystem : EntitySystem
     [Dependency] private readonly ActionsSystem _actions = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private readonly TowingSystem _towing = default!;
     [Dependency] private readonly PullingSystem _pulling = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
@@ -546,6 +548,7 @@ public sealed class UmbraeSystem : EntitySystem
         if (dragger is { } incoming && incoming != passenger && !TryBringCompanion(uid, incoming, destination))
             ReleasePull(uid);
 
+        _towing.UnlinkForTransport(uid);
         _transform.SetCoordinates(uid, destination);
         _transform.AttachToGridOrMap(uid);
     }
@@ -564,6 +567,12 @@ public sealed class UmbraeSystem : EntitySystem
             TryComp<PhysicsComponent>(other, out var body) && body.Mass > 150f)
             return false;
 
+        var offset = _transform.GetWorldPosition(xform) - _transform.GetWorldPosition(uid);
+        var dest = _transform.ToMapCoordinates(target);
+        var landing = _transform.ToCoordinates(target.EntityId, new MapCoordinates(dest.Position + offset, dest.MapId));
+        if (!_vampire.IsValidTile(landing))
+            return false;
+
         var attempt = new TeleportAttemptEvent(false);
         RaiseLocalEvent(other, ref attempt);
         if (attempt.Cancelled)
@@ -574,9 +583,8 @@ public sealed class UmbraeSystem : EntitySystem
         if (CompOrNull<PullerComponent>(other)?.Pulling is { } pulled && pulled != uid)
             ReleasePull(pulled);
 
-        var offset = _transform.GetWorldPosition(xform) - _transform.GetWorldPosition(uid);
-        var dest = _transform.ToMapCoordinates(target);
-        _transform.SetCoordinates(other, _transform.ToCoordinates(target.EntityId, new MapCoordinates(dest.Position + offset, dest.MapId)));
+        _towing.UnlinkForTransport(other);
+        _transform.SetCoordinates(other, landing);
         _transform.AttachToGridOrMap(other, xform);
         return true;
     }
