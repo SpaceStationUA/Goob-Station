@@ -40,7 +40,9 @@ public sealed partial class QuickDialogSystem : EntitySystem
 
     private void Handler(QuickDialogResponseEvent msg, EntitySessionEventArgs args)
     {
-        if (!_openDialogs.ContainsKey(msg.DialogId) || !_openDialogsByUser[args.SenderSession.UserId].Contains(msg.DialogId))
+        // Pirate: reject responses from sessions that have no dialog of their own.
+        if (!_openDialogsByUser.TryGetValue(args.SenderSession.UserId, out var dialogs)
+            || !dialogs.Contains(msg.DialogId) || !_openDialogs.ContainsKey(msg.DialogId))
         {
             args.SenderSession.Channel.Disconnect($"Replied with invalid quick dialog data with id {msg.DialogId}.");
             return;
@@ -59,7 +61,7 @@ public sealed partial class QuickDialogSystem : EntitySystem
         }
 
         _openDialogs.Remove(msg.DialogId);
-        _openDialogsByUser[args.SenderSession.UserId].Remove(msg.DialogId);
+        dialogs.Remove(msg.DialogId);
     }
 
     private int GetDialogId()
@@ -84,6 +86,13 @@ public sealed partial class QuickDialogSystem : EntitySystem
         }
 
         _openDialogsByUser.Remove(user);
+    }
+
+    // Pirate: bind the transfer to the server-side callback, never to entity IDs sent back by the client.
+    public void OpenConfirmation(ICommonSession session, string title, string message, Action confirm)
+    {
+        OpenDialogInternal(session, title, [new QuickDialogEntry("message", QuickDialogEntryType.Message, message)],
+            QuickDialogButtonFlag.OkButton | QuickDialogButtonFlag.CancelButton, _ => confirm(), () => { });
     }
 
     private void OpenDialogInternal(ICommonSession session, string title, List<QuickDialogEntry> entries, QuickDialogButtonFlag buttons, Action<QuickDialogResponseEvent> okAction, Action cancelAction)
