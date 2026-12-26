@@ -507,9 +507,11 @@ public sealed class PowerNativeTest
     }
 
     [TestCase(0)]
+    [TestCase(2)]
     [TestCase(3)]
     public async Task RemovingInternalBatteryRechecksReceiverWithoutExternalSupply(int mode)
     {
+        var lib = mode == 2 ? RequirePowerCoreLib() : null;
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.ResolveDependency<IEntityManager>();
@@ -517,6 +519,11 @@ public sealed class PowerNativeTest
         var system = server.System<PowerNetSystem>();
         await server.WaitAssertion(() =>
         {
+            if (lib != null)
+            {
+                system.ResetNativeForTests();
+                server.CfgMan.SetCVar(PowerNativeCVars.PowerNativeLib, lib);
+            }
             server.CfgMan.SetCVar(PowerNativeCVars.PowerNative, mode);
             mapSys.CreateMap(out var mapId);
             var grid = mapSys.CreateGridEntity(mapId);
@@ -531,6 +538,11 @@ public sealed class PowerNativeTest
             entMan.RemoveComponent<BatteryComponent>(uid);
             system.Update(0.05f);
             Assert.That(receiver.Powered, Is.False);
+            if (lib != null)
+            {
+                Assert.That(GetField<long>(system, "_nativeCutoverTicks"), Is.EqualTo(3));
+                Assert.That(GetField<long>(system, "_nativeFallbacks"), Is.Zero);
+            }
             server.CfgMan.SetCVar(PowerNativeCVars.PowerNative, 0);
         });
         await pair.CleanReturnAsync();
