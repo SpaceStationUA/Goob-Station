@@ -12123,6 +12123,8 @@ entities:
     components:
     - type: Transform
       parent: 62
+    - type: Action
+      container: 62
   - uid: 65
     mapInit: true
     paused: true
