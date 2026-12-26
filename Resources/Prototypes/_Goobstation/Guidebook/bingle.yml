@@ -4,3 +4,8 @@
   id: Bingle
   name: ghost-role-information-bingle-name
   text: "/ServerInfo/_Goobstation/Guidebook/Antagonist/Bingle.xml"
+
+- type: guideEntry
+  id: Bongle
+  name: ghost-role-information-bongle-name # Pirate
+  text: "/ServerInfo/_Goobstation/Guidebook/Antagonist/Bongle.xml"

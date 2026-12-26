@@ -165,6 +165,30 @@ public sealed class SurgeryRegressionTest
     }
 
     [Test]
+    public async Task OpenIncisionDoesNotOfferWoundTreatmentOnNonWoundableParts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var bear = entities.SpawnEntity("MobBearSpace", MapCoordinates.Nullspace);
+            var legs = server.System<SharedBodySystem>().GetBodyChildrenOfType(bear, BodyPartType.Leg).Single().Id;
+            Assert.That(entities.HasComponent<WoundableComponent>(legs), Is.False);
+            entities.EnsureComponent<IncisionOpenComponent>(legs);
+            var surgery = server.System<SurgerySystem>();
+            foreach (var id in new[] { "SurgeryTendWoundsBrute", "SurgeryTendWoundsBurn" })
+            {
+                var valid = new SurgeryValidEvent(bear, legs);
+                entities.EventBus.RaiseLocalEvent(surgery.GetSingleton(id)!.Value, ref valid);
+                Assert.That(valid.Cancelled, Is.True, id);
+            }
+            entities.DeleteEntity(bear);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task StitchesRemainAvailableAfterClampingTheLastBleed()
     {
         await using var pair = await PoolManager.GetServerClient();

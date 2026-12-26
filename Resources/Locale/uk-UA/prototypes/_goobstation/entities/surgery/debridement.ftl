@@ -1,2 +1,2 @@
-ent-SurgeryDebridement = Видалення інфікованих тканин
-ent-SurgeryStepDebride = Висічіть інфіковані тканини
+ent-SurgeryDebridement = Видалення некротичних тканин
+ent-SurgeryStepDebride = Висічіть змертвілі тканини

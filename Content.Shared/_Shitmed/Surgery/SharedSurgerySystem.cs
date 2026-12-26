@@ -219,14 +219,10 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
     private void OnWoundedValid(Entity<SurgeryWoundedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (!TryComp(args.Part, out WoundableComponent? partWoundable))
-        {
-            args.Cancelled = true;
-            return;
-        }
-
-        if (_wounds.GetWoundableSeverityPoint(args.Part, partWoundable, ent.Comp.DamageGroup, healable: true) <= 0
-            && !HasComp<IncisionOpenComponent>(args.Part))
+        // Pirate: an open incision only allows finishing treatment on a woundable part.
+        if (!HasComp<WoundableComponent>(args.Part)
+            || (!HasComp<IncisionOpenComponent>(args.Part)
+                && !_wounds.HasHealableDamageOfGroup(args.Part, ent.Comp.DamageGroup)))
             args.Cancelled = true;
     }
 
@@ -331,6 +327,9 @@ public abstract partial class SharedSurgerySystem : EntitySystem
                     && (!ent.Comp.Reattaching
                     || ent.Comp.Reattaching
                     && !organs.Any(organ => HasComp<OrganReattachedComponent>(organ.Id))))
+                    args.Cancelled = true;
+                if (!ent.Comp.Inverse
+                    && organs.All(organ => HasComp<OrganReattachedComponent>(organ.Id)))
                     args.Cancelled = true;
                 // Start of DeltaV Additions - Checks if any organ has the removable component set to true, hiding it from the surgery UI
                 if (!organs.Any(organ => !TryComp<OrganComponent>(organ.Id, out var organComp)

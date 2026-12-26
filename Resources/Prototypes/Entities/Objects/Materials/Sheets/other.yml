@@ -126,10 +126,10 @@
         canReact: false
   - type: Tag # Goobstation
     tags:
-    - SheetPlasma # Goobstation
-    - Sheet # Pirate: Preserve SheetOtherBase tags when adding SheetPlasma.
+    - Sheet
     - ConstructionMaterial
-    - DroneUsable
+    - DroneUsable # Goobstation
+    - SheetPlasma # Goobstation
 
 - type: entity
   parent: SheetPlasma
