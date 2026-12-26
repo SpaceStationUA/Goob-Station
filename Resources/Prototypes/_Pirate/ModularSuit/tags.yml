@@ -116,6 +116,9 @@
   id: FloraCore
 
 - type: Tag
+  id: CloakSuitModule
+
+- type: Tag
   id: ShadowCore
 
 - type: Tag

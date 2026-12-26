@@ -242,7 +242,7 @@
     startDelay: true
     itemIconStyle: BigItem
     useDelay: 60
-    icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: antigrav_core }
+    icon: { sprite: _Pirate/Interface/Actions/actions_modules.rsi, state: antigrav_core }
   - type: InstantAction
     event: !type:AntiGravitationEvent
 

@@ -10,8 +10,9 @@
   - type: Item
     sprite: _Pirate/Structures/Specific/Anomalies/Core/sinth_core.rsi
   - type: AnomalyCore
-    timeToDecay: 0
-    startPrice: 10000
+    isDecayed: true
+    timeToDecay: 600 # Pirate: the core pricing calculation divides by this duration.
+    startPrice: 200
     endPrice: 200
   - type: Tag
     tags: [ ForceableFollow, AnomalyCore, Synthcore ]

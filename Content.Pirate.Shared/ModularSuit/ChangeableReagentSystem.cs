@@ -2,6 +2,7 @@
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Examine;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
@@ -24,6 +25,7 @@ public sealed partial class ChangeableReagentComponent : Component
 
 public sealed partial class ChangeableReagentSystem : EntitySystem
 {
+    [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
@@ -99,7 +101,8 @@ public sealed partial class ChangeableReagentSystem : EntitySystem
         var query = EntityQueryEnumerator<ChangeableReagentComponent>();
         while (query.MoveNext(out var uid, out var component))
         {
-            if (component.CurrentReagent < 0
+            if (component.CurrentReagent < 0 || component.CurrentReagent >= component.Reagents.Count
+                || !_hands.IsHolding(Transform(uid).ParentUid, uid)
                 || !_solutions.TryGetSolution(uid, "hypospray", out var solution, out var contents)
                 || contents.AvailableVolume <= 0)
                 continue;

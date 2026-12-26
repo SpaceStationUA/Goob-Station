@@ -656,8 +656,7 @@
       strengthMultiplier: 0
   - type: ModularSuitModuleEffect
     activeComponents:
-    - type: EmpResistance
-      strengthMultiplier: 0
+    - type: ModEmpWard # Pirate: shields the controller and its nested core and battery.
   - type: ModularSuitActionModule
     action: ActivateEMPModuleAction
   - type: ModularSuitModule
@@ -702,12 +701,17 @@
     failureMessage: modsuit-module-requires-shadow-core
     requiredContainerId: module_core
   - type: ModularSuitModuleWearerEffect
+    conflictMessage: modsuit-shadow-already-cloaked
     activeComponents:
     - type: Stealth
       minVisibility: 0.3
       lastVisibility: 0.3
+    - type: StealthOnMove
+      # Pirate: recover from damage reveals without changing the cloak during movement.
+      movementVisibilityRate: 0
+      maxInvisibilityPenalty: 0
   - type: ModularSuitModule
-    tags: [ ShadowCore ]
+    tags: [ ShadowCore, CloakSuitModule ]
     powerUsage: 1
     verbIcon:
       sprite: *modules-rsi
@@ -747,7 +751,7 @@
     action: ActivateFloraModuleAction
   - type: ModularSuitModule
     tags: [ FloraCore ]
-    powerInstanceUsage: 600
+    powerInstanceUsage: 60 # Pirate: a standard core holds 100, so Wega’s 600 cannot be paid.
     canBeDisabled: false
     active: true
     verbIcon:

@@ -1,4 +1,6 @@
 // Adapted from wega-team/ss14-wega #534 and #538.
+using System.Linq;
+using Content.Goobstation.Shared.Teleportation.Systems;
 using Content.Pirate.Shared.ModularSuit;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
@@ -13,6 +15,7 @@ using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Physics;
 using Content.Shared.StatusEffectNew;
+using Robust.Shared.Map;
 
 namespace Content.Pirate.Server.ModularSuit;
 
@@ -25,6 +28,7 @@ public sealed partial class AnomalyModuleHandler : ModuleActionHandler
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
     [Dependency] private readonly StatusEffectsSystem _status = default!;
+    [Dependency] private readonly TeleportSystem _teleport = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly TraumaSystem _trauma = default!;
 
@@ -39,7 +43,7 @@ public sealed partial class AnomalyModuleHandler : ModuleActionHandler
         SubscribeLocalEvent<ModularSuitActionHolderComponent, ModuleHealSurgeyEvent>(OnSurgery);
     }
 
-    private bool TryActivate(Entity<ModularSuitActionHolderComponent> suit, BaseActionEvent args)
+    private bool TryActivate(Entity<ModularSuitActionHolderComponent> suit, BaseActionEvent args, bool deferDeactivation = false)
     {
         if (args.Handled
             || !TryFindModuleByAction(suit, args.Action, out var module)
@@ -49,7 +53,7 @@ public sealed partial class AnomalyModuleHandler : ModuleActionHandler
 
         var attempt = new ModularSuitModuleAttemptEvent(suit.Owner);
         RaiseLocalEvent(module.Value, ref attempt);
-        if (attempt.Cancelled || !ModularSuit.TryUseCoreCharge(suit.Owner, component.PowerInstanceUsage))
+        if (attempt.Cancelled || !ModularSuit.TryUseCoreCharge(suit.Owner, component.PowerInstanceUsage, deferDeactivation))
             return false;
 
         args.Handled = true;
@@ -58,14 +62,23 @@ public sealed partial class AnomalyModuleHandler : ModuleActionHandler
 
     private void OnTeleport(Entity<ModularSuitActionHolderComponent> suit, ref ActivateTeleporterModuleEvent args)
     {
-        var transform = Transform(args.Performer);
-        if (transform.MapID != _transform.GetMapId(args.Target)
-            || !_interaction.InRangeUnobstructed(args.Performer, args.Target, 16f, CollisionGroup.Opaque, popup: true)
+        if (args.Handled || !_transform.IsValid(args.Target))
+            return;
+
+        // Resolve the world position before teleporting. The selected entity may even be the wearer.
+        var target = _transform.ToMapCoordinates(args.Target);
+        if (target.MapId == MapId.Nullspace || target.MapId != Transform(args.Performer).MapID
+            || !float.IsFinite(target.Position.X) || !float.IsFinite(target.Position.Y)
+            || !_interaction.InRangeUnobstructed(args.Performer, target, 16f, CollisionGroup.Opaque, popup: true))
+            return;
+
+        var destination = _transform.ToCoordinates(target);
+        if (!_transform.IsValid(destination)
+            || !_teleport.CanTeleport(args.Performer, predicted: false)
             || !TryActivate(suit, args))
             return;
 
-        _transform.SetCoordinates(args.Performer, args.Target);
-        _transform.AttachToGridOrMap(args.Performer, transform);
+        _teleport.TeleportSingle(args.Performer, destination, args.Performer, predicted: false, force: true);
         Audio.PlayPvs(args.ActivationSound, args.Performer);
     }
 
@@ -85,7 +98,8 @@ public sealed partial class AnomalyModuleHandler : ModuleActionHandler
 
     private void OnEmp(Entity<ModularSuitActionHolderComponent> suit, ref ModuleEMPEvent args)
     {
-        if (TryActivate(suit, args))
+        // Keep the controller's EMP ward until the pulse ends, even on the last charge.
+        if (TryActivate(suit, args, deferDeactivation: true))
             _emp.EmpPulse(Transform(args.Performer).Coordinates, 4f, 75000f, TimeSpan.FromSeconds(8), args.Performer);
     }
 
@@ -110,7 +124,9 @@ public sealed partial class AnomalyModuleHandler : ModuleActionHandler
 
     private void OnSurgery(Entity<ModularSuitActionHolderComponent> suit, ref ModuleHealSurgeyEvent args)
     {
-        if (!TryActivate(suit, args) || !_trauma.TryGetBodyTraumas(args.Performer, out var traumas))
+        if (args.Handled || !_trauma.TryGetBodyTraumas(args.Performer, out var traumas)
+            || !traumas.Any(trauma => HasComp<TraumaBloodlossComponent>(trauma))
+            || !TryActivate(suit, args))
             return;
 
         // Pirate models persistent internal bleeding as trauma with a blood loss component.
@@ -119,8 +135,9 @@ public sealed partial class AnomalyModuleHandler : ModuleActionHandler
             if (!TryComp<TraumaBloodlossComponent>(trauma, out var bleed))
                 continue;
 
+            var amount = bleed.Amount;
             _trauma.RemoveTrauma(trauma);
-            _bloodstream.TryModifyBleedAmount(args.Performer, -bleed.Amount);
+            _bloodstream.TryModifyBleedAmount(args.Performer, -amount);
         }
     }
 }

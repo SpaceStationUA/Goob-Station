@@ -206,6 +206,7 @@ uplink-syndie-holding-storage-module-desc = Значно розширює вну
 uplink-energy-shield-module-bundle-name = набір модулів енергетичного щита Mk. II
 uplink-energy-shield-module-bundle-desc = П'ять модулів енергетичного щита Mk. II у зручній сумці для оснащення всієї команди.
 research-technology-synthcore = Синтетичні ядра аномалій
+modsuit-shadow-already-cloaked = Спершу вимкніть інше маскування.
 modsuit-action-too-hungry = Ви надто голодні, щоб активувати відновлення.
 modsuit-hypo-select = Вибрати реагент
 modsuit-hypo-off = вимкнено
