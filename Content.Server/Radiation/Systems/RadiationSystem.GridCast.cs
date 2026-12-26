@@ -51,6 +51,7 @@ public partial class RadiationSystem
 
         _sources.Clear();
         _sourceMaps.Clear();
+        _receiversTotalRads.Clear();
         _sources.EnsureCapacity(Count<RadiationSourceComponent>());
 
         var sources = EntityQueryEnumerator<RadiationSourceComponent, TransformComponent>();
@@ -101,7 +102,6 @@ public partial class RadiationSystem
         }
 
         var debugRays = debug ? new List<DebugRadiationRay>() : null;
-        _receiversTotalRads.Clear();
         var destinations = EntityQueryEnumerator<RadiationReceiverComponent, TransformComponent>();
 
         // TODO RADIATION Parallelize

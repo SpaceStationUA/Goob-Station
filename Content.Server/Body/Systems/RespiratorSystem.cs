@@ -71,7 +71,6 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
         // We want to process lung reagents before we inhale new reagents.
         UpdatesAfter.Add(typeof(MetabolizerSystem));
         SubscribeLocalEvent<RespiratorComponent, MapInitEvent>(OnMapInit);
-        SubscribeLocalEvent<RespiratorComponent, ComponentShutdown>(OnRespiratorShutdown);
         SubscribeLocalEvent<RespiratorComponent, ApplyMetabolicMultiplierEvent>(OnApplyMetabolicMultiplier);
 
         // BodyComp stuff
@@ -86,11 +85,6 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
     {
         var interval = ent.Comp.AdjustedUpdateInterval;
         ent.Comp.NextUpdate = _gameTiming.CurTime + interval - _metabolizer.GetBodyPhaseOffset(ent.Owner, interval);
-    }
-
-    private void OnRespiratorShutdown(Entity<RespiratorComponent> ent, ref ComponentShutdown args)
-    {
-        _metabolizer.ClearBodyPhaseSlot(ent.Owner);
     }
 
     public override void Update(float frameTime)

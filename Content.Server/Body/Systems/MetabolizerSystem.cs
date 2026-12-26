@@ -3,6 +3,7 @@
 using Content.Server.Body.Components;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Bed.Sleep; // Shitmed Change
+using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Prototypes;
@@ -46,13 +47,14 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
     private static readonly ProtoId<MetabolismGroupPrototype> Gas = "Gas";
     private readonly List<ReagentQuantity> _metabolizeList = new(); // Goob
     private readonly List<Entity<MetabolizerComponent>> _dueMetabolizers = new(); // Pirate
-    private readonly Dictionary<EntityUid, int> _bodyPhaseSlots = new();
+    private EntityQuery<BodyComponent> _bodyQuery;
     private int _nextBodySlot;
 
     public override void Initialize()
     {
         base.Initialize();
 
+        _bodyQuery = GetEntityQuery<BodyComponent>();
         _organQuery = GetEntityQuery<OrganComponent>();
         _solutionQuery = GetEntityQuery<SolutionContainerManagerComponent>();
         _mobStateQuery = GetEntityQuery<MobStateComponent>();
@@ -71,10 +73,14 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
         if (tickPeriod <= TimeSpan.Zero || interval <= tickPeriod)
             return TimeSpan.Zero;
 
-        if (!_bodyPhaseSlots.TryGetValue(owner, out var slot))
+        // Pirate: standalone metabolizers have no body to own a slot.
+        var slot = owner.Id;
+        if (_bodyQuery.TryComp(owner, out var body))
         {
-            slot = _nextBodySlot++;
-            _bodyPhaseSlots[owner] = slot;
+            if (body.MetabolismPhaseSlot < 0)
+                body.MetabolismPhaseSlot = _nextBodySlot++;
+
+            slot = body.MetabolismPhaseSlot;
         }
 
         var window = maxWindow ?? TimeSpan.FromSeconds(1);
@@ -87,14 +93,8 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
         return offset > maxOffset ? maxOffset : offset;
     }
 
-    public void ClearBodyPhaseSlot(EntityUid owner)
-    {
-        _bodyPhaseSlots.Remove(owner);
-    }
-
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
     {
-        _bodyPhaseSlots.Clear();
         _nextBodySlot = 0;
     }
 
@@ -111,7 +111,7 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
                 return;
             }
 
-            ent.Comp.NextUpdate = _gameTiming.CurTime + interval - GetBodyPhaseOffset(body, interval);
+            ScheduleOrgan(ent, body);
             return;
         }
 
@@ -123,8 +123,24 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
         if (MetaData(ent).EntityLifeStage < EntityLifeStage.MapInitialized)
             return;
 
+        ScheduleOrgan(ent, args.Body);
+    }
+
+    private void ScheduleOrgan(Entity<MetabolizerComponent> ent, EntityUid body)
+    {
         var interval = ent.Comp.AdjustedUpdateInterval;
-        ent.Comp.NextUpdate = _gameTiming.CurTime + interval - GetBodyPhaseOffset(args.Body, interval);
+        var next = _gameTiming.CurTime + interval - GetBodyPhaseOffset(body, interval);
+
+        // Pirate: a transplanted lung joins the recipient's breathing phase without advancing its first tick.
+        if (interval > TimeSpan.Zero && HasComp<LungComponent>(ent) &&
+            TryComp<RespiratorComponent>(body, out var respirator) && respirator.NextUpdate > TimeSpan.Zero &&
+            respirator.AdjustedUpdateInterval.Ticks % interval.Ticks == 0)
+        {
+            var delta = (respirator.NextUpdate - next).Ticks % interval.Ticks;
+            next += TimeSpan.FromTicks(delta < 0 ? delta + interval.Ticks : delta);
+        }
+
+        ent.Comp.NextUpdate = next;
     }
 
     private void OnMetabolizerInit(Entity<MetabolizerComponent> entity, ref ComponentInit args)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.Goobstation.Shared.Overlays;
 using Content.Server.Atmos.EntitySystems;
@@ -15,6 +16,7 @@ using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.EntitySystems;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
@@ -135,6 +137,46 @@ public sealed class ServerPhaseStaggerAndOptimizationsTest
             Assert.That(metabTicks.Count, Is.GreaterThanOrEqualTo(15), "Metabolizers should be staggered across ticks.");
             Assert.That(bloodTicks.Count, Is.GreaterThanOrEqualTo(15), "Bloodstreams should be staggered across ticks.");
             Assert.That(thermTicks.Count, Is.GreaterThanOrEqualTo(15), "ThermalRegulators should be staggered across ticks.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ReinsertedLungRejoinsBreathingPhaseWithoutAnEarlyTick()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var timing = server.ResolveDependency<IGameTiming>();
+        EntityUid human = default;
+        await server.WaitAssertion(() => human = em.SpawnAttachedTo("MobHuman", map.GridCoords));
+
+        await pair.RunSeconds(0.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            var body = server.System<SharedBodySystem>();
+            var metabolizer = server.System<MetabolizerSystem>();
+            var chest = body.GetBodyChildrenOfType(human, BodyPartType.Chest).Single().Id;
+            var (lung, organ) = body.GetPartOrgans(chest).Single(o => o.Component.SlotId == "lungs");
+            var metabolism = em.GetComponent<MetabolizerComponent>(lung);
+            var respirator = em.GetComponent<RespiratorComponent>(human);
+            var interval = metabolism.AdjustedUpdateInterval;
+            var offset = metabolizer.GetBodyPhaseOffset(human, interval);
+            var earliest = timing.CurTime + interval - offset;
+
+            Assert.That(body.RemoveOrgan(lung), Is.True);
+            Assert.That(body.InsertOrgan(chest, lung, organ.SlotId), Is.True);
+
+            Assert.That(metabolism.NextUpdate, Is.GreaterThanOrEqualTo(earliest));
+            Assert.That(metabolism.NextUpdate, Is.LessThan(earliest + interval));
+            Assert.That((metabolism.NextUpdate - respirator.NextUpdate).Ticks % interval.Ticks, Is.Zero);
+
+            em.RemoveComponent<RespiratorComponent>(human);
+            Assert.That(metabolizer.GetBodyPhaseOffset(human, interval), Is.EqualTo(offset),
+                "Removing a respirator must not reassign the other systems' phase on a living body.");
         });
 
         await pair.CleanReturnAsync();
