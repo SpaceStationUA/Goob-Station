@@ -71,6 +71,7 @@ namespace Content.Client.Lobby.UI
 
         protected override void ExitedTree()
         {
+            SavePanel?.Close(); // Pirate: discard pending actions when leaving the lobby or window.
             _cfg.UnsubValueChanged(CCVars.SeeOwnNotes, UpdateRemarksButton);
             base.ExitedTree();
         }
@@ -112,14 +113,10 @@ namespace Content.Client.Lobby.UI
 
                 characterPickerButton.OnPressed += args =>
                 {
-                    // Pirate: the lobby and in-game editor both use this picker.
-                    if (!_profileEditor.TryCloseCustomMarkings())
-                    {
+                    // Pirate: restore the current picker while a save or drawing prompt is open.
+                    ConfirmProfileChange(() => SelectCharacter?.Invoke(slot));
+                    if (_profileEditor.CharacterSlot != slot)
                         ReloadCharacterPickers();
-                        return;
-                    }
-
-                    SelectCharacter?.Invoke(slot);
                 };
 
                 characterPickerButton.OnDeletePressed += () =>
@@ -127,6 +124,7 @@ namespace Content.Client.Lobby.UI
                     if (_profileEditor.CharacterSlot == slot && !_profileEditor.TryCloseCustomMarkings()) // Pirate
                         return;
 
+                    SavePanel?.Close(); // Pirate: the pending switch may target this slot.
                     DeleteCharacter?.Invoke(slot);
                 };
             }
