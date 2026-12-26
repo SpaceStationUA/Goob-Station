@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Content.ModuleManager\Content.ModuleManager.csproj" />
+    <!-- Pirate: share the studio allowlist without referencing the game server assembly. -->
+    <Compile Include="..\Content.Goobstation.Server\_Pirate\RadioStudio\RadioStudioTrack.cs" Link="RadioStudioTrack.cs" />
   </ItemGroup>
   <Import Project="../MSBuild/Content.props" />
 

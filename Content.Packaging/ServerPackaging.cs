@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using Content.Goobstation.Server.VoiceChat; // Pirate
 using Robust.Packaging;
 using Robust.Packaging.AssetProcessing;
 using Robust.Packaging.AssetProcessing.Passes;
@@ -198,6 +199,13 @@ public static class ServerPackaging
             inputPassResources,
             ServerContentIgnoresResources.Concat(SharedPackaging.AdditionalIgnoredResources).ToHashSet(),
                                                          cancel);
+
+        // Pirate: the server resource pass replaces audio with metadata. The studio also needs these Ogg files.
+        foreach (var track in RadioStudioTrack.Library.Values)
+        {
+            var path = "Resources" + track.ResourcePath;
+            inputPassCore.InjectFileFromDisk(path, Path.Combine(contentDir, path));
+        }
 
         if (hybridAcz)
         {

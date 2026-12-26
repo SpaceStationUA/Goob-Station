@@ -3,17 +3,21 @@
 using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Content.Shared._Pirate.StationRadio;
 using Robust.Server.ServerStatus;
+using Robust.Shared.ContentPack;
 
 namespace Content.Goobstation.Server.VoiceChat;
 
 public sealed partial class VoiceChatManager
 {
+    [Dependency] private IResourceManager _resources = default!;
+
     private const string StudioPath = PagePath + "/studio/";
     private readonly ConcurrentDictionary<string, RadioStudioFeed> _studios = new();
     private readonly Dictionary<string, (byte[] Body, string Type)> _studioFiles = new();
@@ -50,6 +54,8 @@ public sealed partial class VoiceChatManager
         {
             ("studio.html", "text/html"),
             ("studio.css", "text/css"),
+            ("playlists.js", "text/javascript"),
+            ("sources.js", "text/javascript"),
             ("studio.js", "text/javascript"),
             ("studio-worklet.js", "text/javascript"),
         })
@@ -71,6 +77,12 @@ public sealed partial class VoiceChatManager
     {
         if (file == "")
             file = "studio.html";
+        if (RadioStudioTrack.Library.TryGetValue(file, out var track))
+        {
+            await ServeStudioTrackAsync(context, track);
+            return true;
+        }
+
         if (!_studioFiles.TryGetValue(file, out var resource))
         {
             await context.RespondErrorAsync(HttpStatusCode.NotFound);
@@ -83,7 +95,12 @@ public sealed partial class VoiceChatManager
         context.ResponseHeaders["X-Frame-Options"] = "DENY";
         if (file == "studio.html")
         {
-            var config = JsonSerializer.Serialize(new { wsUrl = _webSocketUrl, wsPort = _webSocketPort });
+            var config = JsonSerializer.Serialize(new
+            {
+                wsUrl = _webSocketUrl,
+                wsPort = _webSocketPort,
+                library = RadioStudioTrack.Library.Values,
+            }, JsonOptions);
             var page = Encoding.UTF8.GetString(resource.Body).Replace("/*STUDIO_CONFIG*/", config);
             await context.RespondAsync(page, HttpStatusCode.OK, resource.Type);
         }
@@ -91,5 +108,38 @@ public sealed partial class VoiceChatManager
             await context.RespondAsync(resource.Body, HttpStatusCode.OK, resource.Type);
 
         return true;
+    }
+
+    private async Task ServeStudioTrackAsync(IStatusHandlerContext context, RadioStudioTrack track)
+    {
+        context.ResponseHeaders["Cache-Control"] = "no-store";
+        if (!context.RequestHeaders.TryGetValue("X-Studio-Ticket", out var ticket) ||
+            !_studios.TryGetValue(ticket.ToString(), out var feed) || !feed.Connected || feed.Ended)
+        {
+            await context.RespondErrorAsync(HttpStatusCode.Forbidden);
+            return;
+        }
+
+        if (!_resources.TryContentFileRead(track.ResourcePath, out var audio))
+        {
+            await context.RespondErrorAsync(HttpStatusCode.NotFound);
+            return;
+        }
+
+        using (audio)
+        {
+            context.ResponseHeaders["Content-Type"] = "audio/ogg";
+            context.ResponseHeaders["X-Content-Type-Options"] = "nosniff";
+            try
+            {
+                await using var output = await context.RespondStreamAsync();
+                if (context.RequestMethod != HttpMethod.Head)
+                    await audio.CopyToAsync(output, feed.Stopped);
+            }
+            catch (Exception e) when (e is HttpListenerException || e is OperationCanceledException && feed.Ended)
+            {
+                // The host skipped the track or left the studio while the browser was loading it.
+            }
+        }
     }
 }

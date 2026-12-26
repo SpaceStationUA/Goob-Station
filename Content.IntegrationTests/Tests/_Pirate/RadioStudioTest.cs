@@ -18,6 +18,7 @@ using Content.Shared._Pirate.StationRadio.Components;
 using Content.Shared.DeviceLinking;
 using Content.Shared.Mind;
 using Content.Shared.Roles;
+using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -26,6 +27,26 @@ namespace Content.IntegrationTests.Tests._Pirate;
 [TestFixture]
 public sealed class RadioStudioTest
 {
+    [Test]
+    public async Task StudioLibraryContainsOggResources()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var resources = pair.Server.ResolveDependency<IResourceManager>();
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(RadioStudioTrack.Library, Is.Not.Empty);
+            Span<byte> header = stackalloc byte[4];
+            foreach (var (url, track) in RadioStudioTrack.Library)
+            {
+                Assert.That(url, Does.StartWith("library/"));
+                using var file = resources.ContentFileRead(track.ResourcePath);
+                file.ReadExactly(header);
+                Assert.That(header.SequenceEqual("OggS"u8), Is.True, track.ResourcePath);
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public void FeedIsSingleUseAndRejectsPartialAudio()
     {
