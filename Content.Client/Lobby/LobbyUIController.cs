@@ -49,17 +49,11 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
     private CharacterSetupGui? _characterSetup;
     private HumanoidProfileEditor? _profileEditor;
-    private CharacterSetupGuiSavePanel? _savePanel;
 
     /// <summary>
     /// This is the characher preview panel in the chat. This should only update if their character updates.
     /// </summary>
     private LobbyCharacterPreviewPanel? PreviewPanel => GetLobbyPreview();
-
-    /// <summary>
-    /// This is the modified profile currently being edited.
-    /// </summary>
-    private HumanoidCharacterProfile? EditedProfile => _profileEditor?.Profile;
 
     private int? EditedSlot => _profileEditor?.CharacterSlot;
 
@@ -169,11 +163,7 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
     public void ReloadCharacterSetup()
     {
         RefreshLobbyPreview();
-        var (characterGui, profileEditor) = EnsureGui();
-        characterGui.ReloadCharacterPickers();
-        profileEditor.SetProfile(
-            (HumanoidCharacterProfile?) _preferencesManager.Preferences?.SelectedCharacter,
-            _preferencesManager.Preferences?.SelectedCharacterIndex);
+        EnsureGui().ReloadProfile(); // Pirate
     }
 
     /// <summary>
@@ -206,69 +196,28 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
         _profileEditor?.RefreshLoadouts();
     }
 
-    private void SaveProfile()
+    // Pirate: closing the editor and joining must resolve the same draft as switching characters.
+    internal void RequestCloseProfileEditor(Action? afterClose = null)
     {
-        DebugTools.Assert(EditedProfile != null);
+        _characterSetup?.ConfirmProfileChange(() =>
+        {
+            if (_profileEditor == null || _stateManager.CurrentState is not LobbyState lobby)
+                return;
 
-        if (EditedProfile == null || EditedSlot == null)
-            return;
-
-        var selected = _preferencesManager.Preferences?.SelectedCharacterIndex;
-
-        if (selected == null)
-            return;
-
-        _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value);
-        ReloadCharacterSetup();
+            _profileEditor.SetProfile(null, null);
+            _profileEditor.Visible = false;
+            lobby.SwitchState(LobbyGui.LobbyGuiState.Default);
+            afterClose?.Invoke();
+        });
     }
 
-    private void CloseProfileEditor()
-    {
-        if (_profileEditor == null || !_profileEditor.TryCloseCustomMarkings()) // Pirate
-            return;
-
-        _profileEditor.SetProfile(null, null);
-        _profileEditor.Visible = false;
-
-        if (_stateManager.CurrentState is LobbyState lobbyGui)
-        {
-            lobbyGui.SwitchState(LobbyGui.LobbyGuiState.Default);
-        }
-    }
-
-    private void OpenSavePanel()
-    {
-        if (_savePanel is { IsOpen: true })
-            return;
-
-        _savePanel = new CharacterSetupGuiSavePanel();
-
-        _savePanel.SaveButton.OnPressed += _ =>
-        {
-            SaveProfile();
-
-            _savePanel.Close();
-
-            CloseProfileEditor();
-        };
-
-        _savePanel.NoSaveButton.OnPressed += _ =>
-        {
-            _savePanel.Close();
-
-            CloseProfileEditor();
-        };
-
-        _savePanel.OpenCentered();
-    }
-
-    private (CharacterSetupGui, HumanoidProfileEditor) EnsureGui()
+    private CharacterSetupGui EnsureGui()
     {
         if (_characterSetup != null && _profileEditor != null)
         {
             _characterSetup.Visible = true;
             _profileEditor.Visible = true;
-            return (_characterSetup, _profileEditor);
+            return _characterSetup;
         }
 
         _profileEditor = new HumanoidProfileEditor(
@@ -287,24 +236,8 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
         _characterSetup = new CharacterSetupGui(_profileEditor);
 
-        _characterSetup.CloseButton.OnPressed += _ =>
-        {
-            if (!_profileEditor.TryCloseCustomMarkings()) // Pirate
-                return;
-
-            // Open the save panel if we have unsaved changes.
-            if (_profileEditor.Profile != null && _profileEditor.IsDirty)
-            {
-                OpenSavePanel();
-
-                return;
-            }
-
-            // Reset sliders etc.
-            CloseProfileEditor();
-        };
-
-        _profileEditor.Save += SaveProfile;
+        _characterSetup.CloseButton.OnPressed += _ => RequestCloseProfileEditor(); // Pirate
+        _profileEditor.Saved += ReloadCharacterSetup; // Pirate
 
         _characterSetup.SelectCharacter += args =>
         {
@@ -333,7 +266,7 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
             lobby.Lobby?.CharacterSetupState.AddChild(_characterSetup);
         }
 
-        return (_characterSetup, _profileEditor);
+        return _characterSetup;
     }
 
     #region Helpers

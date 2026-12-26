@@ -47,6 +47,7 @@ namespace Content.Server.Preferences.Managers
             _netManager.RegisterNetMessage<MsgPreferencesAndSettings>();
             _netManager.RegisterNetMessage<MsgSelectCharacter>(HandleSelectCharacterMessage);
             _netManager.RegisterNetMessage<MsgUpdateCharacter>(HandleUpdateCharacterMessage);
+            _netManager.RegisterNetMessage<MsgCharacterSaveResult>(accept: NetMessageAccept.Client); // Pirate
             _netManager.RegisterNetMessage<MsgDeleteCharacter>(HandleDeleteCharacterMessage);
             _netManager.RegisterNetMessage<MsgUpdateConstructionFavorites>(HandleUpdateConstructionFavoritesMessage);
             _sawmill = _log.GetSawmill("prefs");
@@ -86,44 +87,93 @@ namespace Content.Server.Preferences.Managers
 
         private async void HandleUpdateCharacterMessage(MsgUpdateCharacter message)
         {
-            var userId = message.MsgChannel.UserId;
+            // Pirate: the editor must know whether the server accepted and stored the draft.
+            var channel = message.MsgChannel;
+            var confirmed = message.RequestId != 0;
+            var success = false;
+            try
+            {
+                if (message.Profile == null)
+                    _sawmill.Error($"User {channel.UserId} sent a null profile in slot {message.Slot}.");
+                else
+                    success = await TrySetProfile(channel.UserId, message.Slot, message.Profile, confirmed ? channel : null);
+            }
+            catch (Exception e)
+            {
+                _sawmill.Error($"Failed to save character slot {message.Slot} for {channel.UserId}: {e}");
+            }
 
-            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
-            if (message.Profile == null)
-                _sawmill.Error($"User {userId} sent a {nameof(MsgUpdateCharacter)} with a null profile in slot {message.Slot}.");
-            else
-                await SetProfile(userId, message.Slot, message.Profile);
+            if (confirmed && channel.IsConnected)
+                _netManager.ServerSendMessage(new MsgCharacterSaveResult { RequestId = message.RequestId, Success = success }, channel);
         }
 
-        public async Task SetProfile(NetUserId userId, int slot, ICharacterProfile profile)
+        public Task SetProfile(NetUserId userId, int slot, ICharacterProfile profile)
+            => TrySetProfile(userId, slot, profile, null);
+
+        private async Task<bool> TrySetProfile(NetUserId userId, int slot, ICharacterProfile profile, INetChannel? editor)
         {
             if (!_cachedPlayerPrefs.TryGetValue(userId, out var prefsData) || !prefsData.PrefsLoaded)
             {
                 _sawmill.Error($"Tried to modify user {userId} preferences before they loaded.");
-                return;
+                return false;
             }
 
             if (slot < 0 || slot >= MaxCharacterSlots)
-                return;
+                return false;
 
             var curPrefs = prefsData.Prefs!;
             var session = _playerManager.GetSessionById(userId);
+            var selected = curPrefs.SelectedCharacterIndex == slot;
+            var persist = ShouldStorePrefs(session.Channel.AuthType);
 
-            profile.EnsureValid(session, _dependencies);
+            if (editor != null)
+            {
+                // Pirate: only acknowledge an existing slot and never silently discard a chosen trait.
+                if (editor != session.Channel || prefsData.SavingDraft ||
+                    !curPrefs.Characters.TryGetValue(slot, out var original) ||
+                    profile is not HumanoidCharacterProfile draft)
+                    return false;
+
+                var requestedTraits = draft.TraitPreferences.ToHashSet();
+                draft.EnsureValid(session, _dependencies);
+                if (!requestedTraits.SetEquals(draft.TraitPreferences))
+                    return false;
+
+                if (persist)
+                {
+                    prefsData.SavingDraft = true;
+                    try
+                    {
+                        await _characterSlots.RunAsync(userId, () => _db.SaveCharacterSlotAsync(userId, profile, slot, selected));
+                    }
+                    finally
+                    {
+                        prefsData.SavingDraft = false;
+                    }
+
+                    // Keep concurrent changes to other slots and never resurrect a replaced or deleted profile.
+                    curPrefs = prefsData.Prefs!;
+                    if (!ReferenceEquals(curPrefs.Characters.GetValueOrDefault(slot), original))
+                        return false;
+                }
+            }
+            else
+            {
+                profile.EnsureValid(session, _dependencies);
+            }
 
             var profiles = new Dictionary<int, ICharacterProfile>(curPrefs.Characters)
             {
                 [slot] = profile
             };
 
-            // Pirate: preserve the selection at queue time, including a retry after a failed slot creation.
             prefsData.Prefs = new PlayerPreferences(profiles, curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
 
-            if (ShouldStorePrefs(session.Channel.AuthType))
-            {
-                var selected = curPrefs.SelectedCharacterIndex == slot;
+            // Pirate: new slots must still be immediately available for a following selection.
+            if (editor == null && persist)
                 await _characterSlots.RunAsync(userId, () => _db.SaveCharacterSlotAsync(userId, profile, slot, selected));
-            }
+
+            return true;
         }
 
         public async Task SetConstructionFavorites(NetUserId userId, List<ProtoId<ConstructionPrototype>> favorites)
@@ -372,6 +422,7 @@ namespace Content.Server.Preferences.Managers
         private sealed class PlayerPrefData
         {
             public bool PrefsLoaded;
+            public bool SavingDraft; // Pirate
             public PlayerPreferences? Prefs;
         }
 
