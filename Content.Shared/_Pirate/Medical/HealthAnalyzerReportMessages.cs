@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Pirate.Medical;
 
-[Serializable, NetSerializable]
-public sealed class HealthAnalyzerReportReadyMessage : BoundUserInterfaceMessage;
+public static class HealthAnalyzerReport
+{
+    public static readonly EntProtoId Handheld = "HandheldHealthAnalyzer";
+
+    public static string PrintLabel => Loc.TryGetString("analyzer-print-last-report", out var text)
+        ? text
+        : Loc.GetString("forensic-scanner-interface-print");
+}
 
 [Serializable, NetSerializable]
 public sealed class HealthAnalyzerPrintReportMessage : BoundUserInterfaceMessage;

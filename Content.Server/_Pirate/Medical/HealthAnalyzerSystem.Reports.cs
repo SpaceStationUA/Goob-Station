@@ -35,7 +35,6 @@ public sealed partial class HealthAnalyzerSystem
     [Dependency] private readonly PaperSystem _paper = default!;
     [Dependency] private readonly MetaDataSystem _metadata = default!;
 
-    private static readonly EntProtoId Handheld = "HandheldHealthAnalyzer";
     private static readonly TimeSpan PrintInterval = TimeSpan.FromSeconds(10);
 
     private void InitializeReports()
@@ -48,7 +47,7 @@ public sealed partial class HealthAnalyzerSystem
     private void CaptureReport(Entity<HealthAnalyzerComponent> scanner, EntityUid user, EntityUid patient)
     {
         // PDAs, implants and the MOD attachment also use the analyzer UI.
-        if (Prototype(scanner.Owner)?.ID != Handheld.Id || !scanner.Comp.IsAnalyzerActive ||
+        if (Prototype(scanner.Owner)?.ID != HealthAnalyzerReport.Handheld.Id || !scanner.Comp.IsAnalyzerActive ||
             !_uiSystem.IsUiOpen(scanner.Owner, HealthAnalyzerUiKey.Key, user) ||
             !_hands.IsHolding(user, scanner.Owner) ||
             !TryComp<ActorComponent>(user, out var actor) ||
@@ -62,12 +61,7 @@ public sealed partial class HealthAnalyzerSystem
         report.Examiner = user;
         report.User = actor.PlayerSession.UserId;
         report.Text = text;
-        _uiSystem.ServerSendUiMessage(scanner.Owner, HealthAnalyzerUiKey.Key, new HealthAnalyzerReportReadyMessage(), user);
     }
-
-    private string PrintLabel => Loc.TryGetString("analyzer-print-last-report", out var text)
-        ? text
-        : Loc.GetString("forensic-scanner-interface-print");
 
     private void OnReportVerbs(Entity<HealthAnalyzerReportComponent> scanner, ref GetVerbsEvent<Verb> args)
     {
@@ -76,13 +70,25 @@ public sealed partial class HealthAnalyzerSystem
             return;
 
         // The patient may have left and the live scanner window may already be closed.
-        args.Verbs.Add(new Verb { Text = PrintLabel, Act = () => PrintReport(scanner, user) });
+        args.Verbs.Add(new Verb { Text = HealthAnalyzerReport.PrintLabel, Act = () => PrintReport(scanner, user) });
     }
 
     private void OnPrintReport(Entity<HealthAnalyzerComponent> scanner, ref HealthAnalyzerPrintReportMessage args)
     {
-        if (TryComp<HealthAnalyzerReportComponent>(scanner.Owner, out var report))
-            PrintReport((scanner.Owner, report), args.Actor);
+        if (Prototype(scanner.Owner)?.ID != HealthAnalyzerReport.Handheld.Id)
+            return;
+
+        if (!TryComp<HealthAnalyzerReportComponent>(scanner.Owner, out var report) ||
+            !CanReadReport((scanner.Owner, report), args.Actor))
+        {
+            var message = Loc.TryGetString("analyzer-report-scan-first", out var text)
+                ? text
+                : Loc.GetString("health-analyzer-window-no-patient-data-text");
+            _popupSystem.PopupEntity(message, scanner.Owner, args.Actor);
+            return;
+        }
+
+        PrintReport((scanner.Owner, report), args.Actor);
     }
 
     private bool CanReadReport(Entity<HealthAnalyzerReportComponent> scanner, EntityUid user)

@@ -15,7 +15,6 @@ using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._Pirate.Medical;
 
@@ -46,11 +45,8 @@ public sealed class AnalyzerInterfaceTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             var device = ToServer(scanner);
-            var label = Loc.TryGetString("analyzer-print-last-report", out var text)
-                ? text
-                : Loc.GetString("forensic-scanner-interface-print");
             var print = Server.System<SharedVerbSystem>().GetLocalVerbs(device, SPlayer, typeof(Verb))
-                .Single(verb => verb.Text == label);
+                .Single(verb => verb.Text == HealthAnalyzerReport.PrintLabel);
             print.Act!();
             var paper = SEntMan.EntityQuery<PaperComponent>().Single(sheet => HandSys.IsHolding(SPlayer, sheet.Owner));
             Assert.That(paper.Content, Is.EqualTo(snapshot));
