@@ -2,4 +2,4 @@ ninja-katana-recalled = Ваша енергетична катана телеп�
 ninja-hands-full = Ваші руки зайняті!
 dash-ability-not-held = Ти не тримаєш свою катану!
 dash-ability-no-charges = Заряди скінчилися!
-dash-ability-cant-see = Ви не можете цього не бачити!
+dash-ability-cant-see = Ви цього не бачите!

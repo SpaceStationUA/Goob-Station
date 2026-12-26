@@ -6,6 +6,7 @@ using Lidgren.Network;
 using Robust.Shared.Network;
 using Robust.Shared.Serialization;
 using Robust.Shared.Utility;
+using Robust.Shared.Timing;
 
 namespace Content.Shared.Chat
 {
@@ -27,6 +28,8 @@ namespace Content.Shared.Chat
         public string WrappedMessage;
 
         public NetEntity SenderEntity;
+        // Pirate: only named speech carries this marker. Anonymous speech still needs SenderEntity for bubbles.
+        public GameTick? SenderAttachedAt;
 
         /// <summary>
         ///     Identifier sent when <see cref="SenderEntity"/> is <see cref="NetEntity.Invalid"/>

@@ -155,6 +155,16 @@ public sealed partial class NanoChatUiFragmentPirate : BoxContainer
 
         MessageInput.OnKeyBindDown += NavigateChats;
         MessageInput.OnTextEntered += _ => SendMessage();
+        GoobMoneyInput.IsValid = text => text.Length == 0 || int.TryParse(text, out var amount) && amount is >= 0 and <= 10000;
+        GoobMoneyInput.OnTextChanged += _ => UpdateComposeState();
+        GoobMoneyInput.OnTextEntered += _ => SendMessage();
+        GoobMoneyButton.OnToggled += args =>
+        {
+            GoobMoneyInput.Visible = args.Pressed;
+            MessageInput.Visible = !args.Pressed;
+            GoobMoneyInput.Clear();
+            UpdateComposeState();
+        };
         SendButton.OnPressed += _ => SendMessage();
         DeleteChatButton.OnPressed += _ => DeleteCurrentChat();
 
@@ -233,6 +243,13 @@ public sealed partial class NanoChatUiFragmentPirate : BoxContainer
     private void UpdateComposeState()
     {
         var activeChat = _pendingChat ?? _currentChat;
+        if (GoobMoneyButton.Pressed)
+        {
+            AttachmentButton.Disabled = true;
+            SendButton.Disabled = activeChat == null || !int.TryParse(GoobMoneyInput.Text, out var amount) || amount <= 0;
+            return;
+        }
+
         var text = MessageInput.Text;
         var hasText = !string.IsNullOrWhiteSpace(text);
         var hasAttachment = _attachedPhotoFileName != null;
@@ -247,6 +264,16 @@ public sealed partial class NanoChatUiFragmentPirate : BoxContainer
         var activeChat = _pendingChat ?? _currentChat;
         if (activeChat == null)
             return;
+
+        if (GoobMoneyButton.Pressed)
+        {
+            if (int.TryParse(GoobMoneyInput.Text, out var amount) && amount is > 0 and <= 10000)
+                EmitMessage(NanoChatUiMessageType.GoobSendMoney, activeChat, amount.ToString());
+
+            GoobMoneyInput.Clear();
+            UpdateComposeState();
+            return;
+        }
 
         var messageContent = MessageInput.Text.Trim();
         if (messageContent.Length > NanoChatMessage.MaxContentLength)
@@ -487,6 +514,11 @@ public sealed partial class NanoChatUiFragmentPirate : BoxContainer
         var bubble = new NanoChatMessageBubblePirate();
         bubble.SetMessage(message, message.SenderId == _ownNumber);
         bubble.OnStorePhotoPressed += HandleStorePhotoPressed;
+        bubble.OnResolveTransfer += (id, accept) =>
+        {
+            var type = accept ? NanoChatUiMessageType.GoobAcceptMoney : NanoChatUiMessageType.GoobDeclineMoney;
+            EmitMessage(type, _pendingChat ?? _currentChat, id.ToString());
+        };
         MessageList.AddChild(bubble);
 
         var spacing = new Control { MinSize = new Vector2(0, 6) };

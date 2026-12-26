@@ -92,7 +92,7 @@ namespace Content.Server.Database
             await db.DbContext.SaveChangesAsync();
         }
 
-        public async Task SaveCharacterSlotAsync(NetUserId userId, ICharacterProfile? profile, int slot)
+        public async Task SaveCharacterSlotAsync(NetUserId userId, ICharacterProfile? profile, int slot, bool selected = false)
         {
             using var customMarkings = await LockCustomMarkingProfilesAsync(); // Pirate: coordinate profile references with art cleanup.
             await using var db = await GetDb();
@@ -123,9 +123,10 @@ namespace Content.Server.Database
                 .SingleOrDefault(h => h.Slot == slot);
 
             var newProfile = ConvertProfiles(humanoid, slot, oldProfile);
-            if (oldProfile == null)
+            var prefs = oldProfile?.Preference;
+            if (prefs == null)
             {
-                var prefs = await db.DbContext
+                prefs = await db.DbContext
                     .Preference
                     .Include(p => p.Profiles)
                     .SingleAsync(p => p.UserId == userId.UserId);
@@ -133,10 +134,14 @@ namespace Content.Server.Database
                 prefs.Profiles.Add(newProfile);
             }
 
+            // Pirate: a retry can be the first successful save of an already selected character.
+            if (selected)
+                prefs.SelectedCharacterSlot = slot;
+
             await db.DbContext.SaveChangesAsync();
         }
 
-        private static async Task DeleteCharacterSlot(ServerDbContext db, NetUserId userId, int slot)
+        private static async Task DeleteCharacterSlot(ServerDbContext db, NetUserId userId, int slot, int? nextSlot = null)
         {
             var profile = await db.Profile.Include(p => p.Preference)
                 .Where(p => p.Preference.UserId == userId.UserId && p.Slot == slot)
@@ -145,6 +150,22 @@ namespace Content.Server.Database
             if (profile == null)
             {
                 return;
+            }
+
+            // Pirate: a previous slot write may have failed. Keep a real selection and never delete the last profile.
+            if (nextSlot != null || profile.Preference.SelectedCharacterSlot == slot)
+            {
+                var remaining = await db.Profile
+                    .Where(p => p.PreferenceId == profile.PreferenceId && p.Slot != slot)
+                    .OrderBy(p => p.Slot)
+                    .Select(p => p.Slot)
+                    .ToListAsync();
+                if (remaining.Count == 0)
+                    return;
+
+                profile.Preference.SelectedCharacterSlot = nextSlot is { } selected && remaining.Contains(selected)
+                    ? selected
+                    : remaining[0];
             }
 
             db.Profile.Remove(profile);
@@ -175,10 +196,10 @@ namespace Content.Server.Database
 
         public async Task DeleteSlotAndSetSelectedIndex(NetUserId userId, int deleteSlot, int newSlot)
         {
+            using var customMarkings = await LockCustomMarkingProfilesAsync(); // Pirate: same guard as saving a slot.
             await using var db = await GetDb();
 
-            await DeleteCharacterSlot(db.DbContext, userId, deleteSlot);
-            await SetSelectedCharacterSlotAsync(userId, newSlot, db.DbContext);
+            await DeleteCharacterSlot(db.DbContext, userId, deleteSlot, newSlot);
 
             await db.DbContext.SaveChangesAsync();
         }
@@ -211,8 +232,11 @@ namespace Content.Server.Database
 
         private static async Task SetSelectedCharacterSlotAsync(NetUserId userId, int newSlot, ServerDbContext db)
         {
-            var prefs = await db.Preference.SingleAsync(p => p.UserId == userId.UserId);
-            prefs.SelectedCharacterSlot = newSlot;
+            // Pirate: a queued selection can follow a failed save of a new profile.
+            var prefs = await db.Preference.SingleOrDefaultAsync(p =>
+                p.UserId == userId.UserId && p.Profiles.Any(profile => profile.Slot == newSlot));
+            if (prefs != null)
+                prefs.SelectedCharacterSlot = newSlot;
         }
 
         private static HumanoidCharacterProfile ConvertProfiles(Profile profile)

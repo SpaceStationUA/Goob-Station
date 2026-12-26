@@ -10,7 +10,7 @@ delete-on-drop-attempt-comp-examine = Киньте цей предмет, щоб
 enchanted-rifle-guns-left = Залишилося рушниць: [color=yellow]{$guns}[/color].
 teleport-scroll-uses-left = Залишилося використань: [color=yellow]{$uses}[/color].
 teleport-scroll-no-charges = У сувої закінчилися використання, і він розсипався на пил!
-sanguine-strike-end = {CAPITALIZE($item)} здається, втрачає своє червоне світіння.
+sanguine-strike-end = {CAPITALIZE($item)}, здається, втрачає своє червоне світіння.
 sanguine-strike-examine = [color=#c41515]Ця зброя наділена кривавою магією.[/color]
 scrying-orb-verb-message = Увійти в царство мертвих
 scrying-orb-verb-text = Активувати сферу

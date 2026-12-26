@@ -147,7 +147,7 @@ public sealed partial class TraitEntry : PanelContainer, ILinkClickHandler
             LogMan = _logManager,
             JobId = jobId?.Id,
             SpeciesId = profile?.Species.Id,
-            Profile = profile?.WithTraitPreferences(selectedTraits)
+            Profile = profile,
         };
 
         foreach (var condition in _trait.Conditions)
@@ -161,7 +161,7 @@ public sealed partial class TraitEntry : PanelContainer, ILinkClickHandler
             }
         }
 
-        var canAfford = remainingPoints >= TraitCost || selectedTraits.Contains(_trait.ID);
+        var canAfford = TraitCost < 0 || remainingPoints >= TraitCost || selectedTraits.Contains(_trait.ID);
         UpdateDisabledState(canAfford);
     }
 
@@ -169,18 +169,11 @@ public sealed partial class TraitEntry : PanelContainer, ILinkClickHandler
     {
         if (!MeetsConditions)
         {
-            TraitCheckbox.Visible = false;
-            LockIcon.Visible = true;
+            // Temporarily changing species or jobs must not edit the player's selection.
+            // A selected trait stays visible so the player can remove it explicitly.
+            TraitCheckbox.Visible = IsSelected;
+            LockIcon.Visible = !IsSelected;
             LockIcon.ModulateSelfOverride = Color.FromHex("#f87171");
-
-            if (TraitCheckbox.Pressed)
-            {
-                _isUpdating = true;
-                TraitCheckbox.Pressed = false;
-                UpdateSelectedStyle();
-                _isUpdating = false;
-                OnToggled?.Invoke(false);
-            }
 
             AddStyleClass("TraitsEntryUnavailable");
             RemoveStyleClass("TraitsEntryDisabled");
@@ -218,7 +211,7 @@ public sealed partial class TraitEntry : PanelContainer, ILinkClickHandler
         if (_isUpdating)
             return;
 
-        if (!MeetsConditions)
+        if (args.Pressed && !MeetsConditions)
         {
             _isUpdating = true;
             TraitCheckbox.Pressed = false;

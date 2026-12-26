@@ -8,10 +8,10 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-guide-entry-space-law = Космічний Закон
+guide-entry-space-law = Космічний закон
 guide-entry-medpatches = Медичні пластирі
 guide-entry-rules-nrp = Правила NRP
-guide-entry-sm = Двигун на Суперматерії
+guide-entry-sm = Двигун на суперматерії
 guide-entry-automation = Автоматизація
 
 # СОП Goob
@@ -72,7 +72,7 @@ guide-entry-sop-captain = Капітан
 guide-entry-sop-hop = Голова персоналу
 guide-entry-sop-hos = Голова служби безпеки
 guide-entry-sop-rd = Науковий керівник
-guide-entry-sop-cmo = Головний мед. офіцер
+guide-entry-sop-cmo = Головний лікар
 guide-entry-sop-ce = Головний інженер
 guide-entry-sop-qm = Квартирмейстер
 # - Інженерія
@@ -108,3 +108,11 @@ guide-entry-enchanting = Зачарування
 # - Основні директорії
 guide-entry-sop-shaft-miner = Шахтар
 # - Командування
+guide-entry-infectioncontrol = Інфекційний контроль
+
+guide-entry-antag-revealing-conditions = Умови розкриття для антагоністів
+guide-entry-corporate-agents = Корпоративні агенти
+guide-entry-gang-wars = Війни банд
+guide-entry-changeling-abilities = Здібності ченджлінгів
+guide-entry-devil-clauses = Умови диявольських угод
+guide-entry-xenobiology = Ксенобіологія

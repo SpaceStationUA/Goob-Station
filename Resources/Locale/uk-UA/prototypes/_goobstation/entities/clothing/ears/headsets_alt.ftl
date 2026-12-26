@@ -1,4 +1,4 @@
-ent-ClothingHeadsetAltBlueshield = навушники офіцера синього щита
+ent-ClothingHeadsetAltBlueshield = навушники офіцера Блакитного Щита
     .desc = { ent-ClothingHeadsetAlt.desc }
 ent-ClothingHeadsetAltRadioHost = накладна гарнітура радіоведучого
     .desc = Накладна гарнітура з додатковою м’якою пінною підкладкою навколо вух.

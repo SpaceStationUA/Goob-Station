@@ -1,7 +1,7 @@
-observe-nevermind = Передумав
+observe-nevermind = Скасувати
 observe-confirm = Спостерігати
-observe-warning-1 = Ви впевнені, що хочете спостерігати?
-observe-warning-2 = Ви не зможете грати в раунді, якщо ви це зробите.
+observe-warning-1 = Перейти в режим спостереження?
+observe-warning-2 = Щоб повернутися в лобі, натисніть «{ ghost-gui-return-to-round-button }».
 observe-warning-window-title = Увага
-observe-as-admin = Спостереження адміністратора
-observe-as-player = Спостереження гравця
+observe-as-admin = Як адміністратор
+observe-as-player = Як гравець

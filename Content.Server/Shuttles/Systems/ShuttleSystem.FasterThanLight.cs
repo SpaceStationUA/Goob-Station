@@ -385,6 +385,12 @@ public sealed partial class ShuttleSystem
         string? priorityTag = null,
         FTLDriveComponent? ftlDrive = null) // Frontier edit
     {
+        if (!coordinates.IsValid(EntityManager) || !double.IsFinite(angle.Theta))
+        {
+            Log.Error($"Found invalid FTL destination with coordinates {coordinates} and angle {angle} for shuttle {ToPrettyString(shuttleUid)}");
+            return;
+        }
+
         // Pirate: multiz - convert deck-local target data into root-shuttle space before the jump is queued, so range, docking, and arrival all operate on one frame of reference.
         coordinates = ResolveFTLTargetCoordinates(shuttleUid, coordinates);
         shuttleUid = ResolveFTLShuttle(shuttleUid);
@@ -637,7 +643,8 @@ public sealed partial class ShuttleSystem
         comp.StateTime = StartEndTime.FromCurTime(_gameTiming, entity.Comp3.Data.ArrivalTime ?? DefaultArrivalTime); // Frontier edit
         comp.State = FTLState.Arriving;
 
-        if (entity.Comp1.VisualizerProto != null)
+        // Pirate: a destination grid can disappear in transit. Arrival already handles that fallback.
+        if (comp.VisualizerProto != null && comp.TargetCoordinates.IsValid(EntityManager))
         {
             comp.VisualizerEntity = SpawnAttachedTo(entity.Comp1.VisualizerProto, entity.Comp1.TargetCoordinates);
             DebugTools.Assert(Transform(comp.VisualizerEntity.Value).ParentUid == entity.Comp1.TargetCoordinates.EntityId);

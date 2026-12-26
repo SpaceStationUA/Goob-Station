@@ -20,6 +20,10 @@ public sealed partial class BorgSwitchableTypeSystem
 
     private void ConfigureLawset(EntityUid uid, ProtoId<SiliconLawsetPrototype> id)
     {
+        // Pirate: FreeMAG replaces both chassis laws and emag overrides.
+        if (TryComp<SiliconLawProviderComponent>(uid, out var provider) && provider.Laws == "FreeLawset")
+            return;
+
         var laws = _law.GetLawset(id);
 
         if (TryComp<SlavedBorgComponent>(uid, out var slaved))

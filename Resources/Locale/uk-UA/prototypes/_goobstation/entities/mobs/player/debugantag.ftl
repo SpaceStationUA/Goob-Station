@@ -1,8 +1,8 @@
-ent-MobHumanCaptainDebug = Юріст МакКапітан
-ent-MobHumanCaptainHardsuit = Юріст МакКапітан
-ent-MobHumanCaptainModsuit = Юріст МакКапітан з модкостюмом
-ent-MobHumanChangelingArmor = Юріст МакГенокрад
-ent-MobHumanHereticArmor = Юріст Єретик
-ent-MobHumanNinjaArmor = Юріст Ніндзя
+ent-MobHumanCaptainDebug = Уріст МакКапітан
+ent-MobHumanCaptainHardsuit = Уріст МакКапітан
+ent-MobHumanCaptainModsuit = Уріст МакКапітан з модкостюмом
+ent-MobHumanChangelingArmor = Уріст МакЧенджлінг
+ent-MobHumanHereticArmor = Уріст Єретик
+ent-MobHumanNinjaArmor = Уріст Ніндзя
 ent-MobHumanWizardDebug = маг
 ent-MobHumanWizardDebugSuit = маг в костюмі

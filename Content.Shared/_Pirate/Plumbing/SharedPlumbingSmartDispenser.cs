@@ -1,4 +1,5 @@
 using Content.Shared.Chemistry;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
 using Robust.Shared.Serialization;
 
@@ -16,12 +17,12 @@ public enum PlumbingSmartDispenserUiKey : byte
 [Serializable, NetSerializable]
 public sealed class PlumbingSmartDispenserReagentEntry
 {
-    public readonly string ReagentId;
+    public readonly ReagentId ReagentId;
     public readonly string LocalizedName;
     public readonly FixedPoint2 Quantity;
     public readonly Color Color;
 
-    public PlumbingSmartDispenserReagentEntry(string reagentId, string localizedName, FixedPoint2 quantity, Color color)
+    public PlumbingSmartDispenserReagentEntry(ReagentId reagentId, string localizedName, FixedPoint2 quantity, Color color)
     {
         ReagentId = reagentId;
         LocalizedName = localizedName;
@@ -93,9 +94,9 @@ public sealed class PlumbingSmartDispenserSetDispenseAmountMessage : BoundUserIn
 [Serializable, NetSerializable]
 public sealed class PlumbingSmartDispenserDispenseReagentMessage : BoundUserInterfaceMessage
 {
-    public readonly string ReagentId;
+    public readonly ReagentId ReagentId;
 
-    public PlumbingSmartDispenserDispenseReagentMessage(string reagentId)
+    public PlumbingSmartDispenserDispenseReagentMessage(ReagentId reagentId)
     {
         ReagentId = reagentId;
     }

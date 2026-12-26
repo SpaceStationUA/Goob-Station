@@ -1,5 +1,5 @@
 set-dchat-command-description = Дозволяє ввімкнути або вимкнути чат мертвих.
-set-dchat-command-help = Використання: setdchat OR setdchat [value]
+set-dchat-command-help = Використання: setdchat АБО setdchat [value]
 set-dchat-command-too-many-arguments-error = Забагато аргументів.
 set-dchat-command-invalid-argument-error = Неприпустимий аргумент.
 set-dchat-command-dchat-enabled = Чат мертвих увімкнено.

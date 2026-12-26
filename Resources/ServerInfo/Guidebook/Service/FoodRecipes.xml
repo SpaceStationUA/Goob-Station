@@ -4,53 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <Document>
 
-# Рецепти для мікрохвильовки
+# Рецепти
 
-Це остання опублікована версія збірки рецептів від кухні Центрального командування NanoTrasen, призначена для приготування шеф-кухарями на суднах NanoTrasen.
-
-## Піца
-<GuideMicrowaveGroupEmbed Group="Pizza"/>
-
-## Солоні страви
-<GuideMicrowaveGroupEmbed Group="Savory"/>
-
-## Хліб
-<GuideMicrowaveGroupEmbed Group="Breads"/>
-
-## Сніданки
-<GuideMicrowaveGroupEmbed Group="Breakfast"/>
-
-## Страви для молі
-<GuideMicrowaveGroupEmbed Group="Moth"/>
-
-## Паста та локшина
-<GuideMicrowaveGroupEmbed Group="Pasta"/>
-
-## Випічка та десерти
-<GuideMicrowaveGroupEmbed Group="Dessert"/>
-
-## Супи та рагу
-<GuideMicrowaveGroupEmbed Group="Soup"/>
-
-## Пироги та тарти
-<GuideMicrowaveGroupEmbed Group="Pie"/>
-
-## Батончики та печиво
-<GuideMicrowaveGroupEmbed Group="BarsAndCookies"/>
-
-## Торти
-<GuideMicrowaveGroupEmbed Group="Cake"/>
-
-## Салати
-<GuideMicrowaveGroupEmbed Group="Salad"/>
-
-## Лікувальні
-<GuideMicrowaveGroupEmbed Group="Medicinal"/>
-
-## Інше
-<GuideMicrowaveGroupEmbed Group="Other"/>
-
-## Секретні
-<GuideMicrowaveGroupEmbed Group="Secret"/>
+Це найновіша збірка рецептів, яку кухня Центрального командування «НаноТрейзен» видала для кухарів на суднах корпорації. Кожна категорія має окрему сторінку.
 
 </Document>

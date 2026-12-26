@@ -1,5 +1,5 @@
 ent-BaseCrossbow = арбалет
-    .desc = Оригінальний кореневищний зубастий гострий і пагонистий.
+    .desc = Старий добрий: прицілився — вистрілив.
 ent-CrossbowImprovised = саморобний арбалет
     .desc = { ent-BaseCrossbow.desc }
 ent-MagicCrossbow = саморобний арбалет

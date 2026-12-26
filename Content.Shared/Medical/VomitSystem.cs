@@ -1,5 +1,4 @@
 using Content.Goobstation.Common.Medical;
-using Content.Shared._Pirate.Fluids;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
@@ -133,9 +132,11 @@ public sealed class VomitSystem : EntitySystem
             solution.AddReagent(new ReagentId(vomitProto, _bloodstream.GetEntityBloodData((uid, bloodStream))), vomitAmount); // Pirate
         }
 
-        RaiseLocalEvent(uid, new SpilledOnEvent(uid, solution.Clone())); // Pirate: stains
         var wallSplash = new SplashOnWallEvent(Transform(uid).Coordinates, solution.Clone()); // Goob
         RaiseLocalEvent(ref wallSplash); // Goob
+
+        var vomitedEv = new VomitedEvent(uid, solution); // Goob
+        RaiseLocalEvent(ref vomitedEv); // Goob
 
         if (_puddle.TrySpillAt(uid, solution, out var puddle, false))
         {

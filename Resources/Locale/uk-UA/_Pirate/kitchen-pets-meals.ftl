@@ -1,6 +1,6 @@
 ent-MobKoboldYipYap = Їп-Яп
     .desc = Малий кобольд-пустун. Любить куховарити так само сильно, як і їсти.
-ent-SpawnMobKoboldYipYap = спавнер Їп-Япа
+ent-SpawnMobKoboldYipYap = точка появи Їп-Япа
     .desc = Тут з’являється кобольд Їп-Яп, помічник кухаря.
     .suffix = Улюбленець кухаря
 ent-YipYapIDCard = ID-картка Їп-Япа
@@ -12,7 +12,7 @@ ent-FoodHaggis = гаґіс
     .desc = Делікатес для дварфів, шотландців і більше ні для кого. Напрочуд поживний.
 ent-FoodBlackPudding = кров’янка
     .desc = А ви вже думали, що англійська кухня нічим не здивує.
-ent-FoodSausage = сира ковбаска
+ent-FoodSausageRawPirate = сира ковбаска
     .desc = Обов’язково добре просмажте.
 ent-FoodSausageCooked = смажена ковбаска
     .desc = Смакує найкраще, поки не знаєш, із чого її зробили.

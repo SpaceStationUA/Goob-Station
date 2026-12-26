@@ -1,11 +1,11 @@
-spec-forces-system-ertcall-annonce = Ми отримали запит на Загін Швидкого Реагування. Очікуйте на їхнє прибуття. Слава Нанотрейзен!
-spec-forces-system-ertcall-title = Спецпідрозділи Нанотрейзен
-spec-forces-system-CBURN-title = Спецпідрозділи Нанотрейзен
-spec-forces-system-CBURN-annonce = Ми отримали повідомлення про біологічну загрозу на станції. Очікуйте на прибуття команди РХБЗ. Слава Нанотрейзен!
+spec-forces-system-ertcall-annonce = Ми отримали запит на групу швидкого реагування. Очікуйте на її прибуття. Слава НаноТрейзен!
+spec-forces-system-ertcall-title = Спецпідрозділи НаноТрейзен
+spec-forces-system-CBURN-title = Спецпідрозділи НаноТрейзен
+spec-forces-system-CBURN-annonce = Ми отримали повідомлення про біологічну загрозу на станції. Очікуйте на прибуття команди РХБЗ. Слава НаноТрейзен!
 spec-forces-system-ERT = ({$who}) викликав ГШР о ({$time})!
 spec-forces-system-CBURN = ({$who}) викликав РХБЗ о ({$time})!
 spec-forces-system-DeathSquad = ({$who}) викликав Загін Смерті о ({$time})!
-spec-forces-system-HECU-title = Спецпідрозділи Нанотрейзен
-spec-forces-system-HECU-annonce = Загроза для служби безпеки станції визнана надмірною. До станції прямує загін HECU. Після прибуття члени HECU стоять вище за Голову служби безпеки; решта служби безпеки має підтримувати їх у бою та евакуації вцілілого екіпажу.
+spec-forces-system-HECU-title = Спецпідрозділи НаноТрейзен
+spec-forces-system-HECU-annonce = Загроза для служби безпеки станції визнана надмірною. До станції прямує загін HECU. Після прибуття члени HECU мають вищі повноваження, ніж голова служби безпеки; решта служби безпеки має підтримувати їх у бою та евакуації вцілілого екіпажу.
 spec-forces-system-HecuHuman = ({$who}) викликав загін HECU (люди) о ({$time})!
 spec-forces-system-HecuIpc = ({$who}) викликав загін HECU (IPC) о ({$time})!

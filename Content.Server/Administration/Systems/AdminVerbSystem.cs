@@ -121,7 +121,9 @@ namespace Content.Server.Administration.Systems
                     {
                         _quickDialog.OpenDialog(player, "Subtle Message", "Message", "Popup Message", (string message, string popupMessage) =>
                         {
-                            _prayerSystem.SendSubtleMessage(targetActor.PlayerSession, player, message, popupMessage == "" ? Loc.GetString("prayer-popup-subtle-default") : popupMessage);
+                            // Pirate: the player can leave this body while the dialog is open.
+                            if (targetActor.PlayerSession is { } recipient && recipient.AttachedEntity == args.Target)
+                                _prayerSystem.SendSubtleMessage(recipient, player, message, popupMessage == "" ? Loc.GetString("prayer-popup-subtle-default") : popupMessage);
                         });
                     };
                     prayerVerb.Impact = LogImpact.Low;

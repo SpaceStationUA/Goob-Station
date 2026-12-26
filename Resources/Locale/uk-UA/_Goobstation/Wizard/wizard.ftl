@@ -7,7 +7,7 @@
 roles-antag-wizard-name = Чарівник
 roles-antag-wizard-description = Створюйте хаос та руйнування на станції.
 roles-antag-apprentice-name = Учень
-roles-antag-apprentice-description = Допомагайте чарівнику, який вас викликав, і тримайте його в живих.
+roles-antag-apprentice-description = Допомагайте чарівнику, який вас викликав, і не дайте йому загинути.
 wizard-roundend-name = чарівник
 apprentice-roundend-name = учень
 roles-wizard-name = Чарівник

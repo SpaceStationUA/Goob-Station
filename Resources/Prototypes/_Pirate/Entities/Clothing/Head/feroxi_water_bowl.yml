@@ -1,0 +1,34 @@
+- type: entity
+  parent: [ DrinkBaseMaterialStrongPlastic, DrinkBase, DrinkVisualsFill ]
+  id: ClothingHeadFeroxiWaterBowl
+  name: aquarium
+  description: A round glass aquarium that sits on a Feroxi's head. It feeds the liquid into their stomach, and its effect depends on what it contains.
+  components:
+  - type: Edible
+    utensil: Spoon
+  - type: Sprite
+    sprite: _Pirate/Clothing/Head/fishbowl.rsi
+  - type: Item
+    size: Normal
+  - type: Clothing
+    sprite: _Pirate/Clothing/Head/fishbowl.rsi
+    slots:
+    - HEAD
+    quickEquip: false
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 200
+        reagents:
+        - ReagentId: Water
+          Quantity: 200
+  - type: SolutionTransfer
+    transferAmount: 100
+    maxTransferAmount: 100
+    minTransferAmount: 10
+  - type: SolutionContainerVisuals
+    maxFillLevels: 3
+    inHandsFillBaseName: null
+    equippedFillBaseName: -fill-
+    equippedMaxFillLevels: 3
+  - type: FeroxiWaterBowl

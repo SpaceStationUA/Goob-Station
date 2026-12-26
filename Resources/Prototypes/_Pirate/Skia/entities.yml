@@ -44,6 +44,7 @@
   - type: MovementSpeedModifier
     baseWalkSpeed: 2.25
     baseSprintSpeed: 3.75
+  - type: ShadowWalker
   - type: NoSlip
   - type: MovedByPressure
     enabled: false
@@ -116,8 +117,6 @@
     disableDuration: 20.0
   - type: Jaunt
     jauntAction: ActionSkiaJaunt
-  - type: VentCrawler
-    enterDelay: 0.5
   - type: Butcherable
     spawned:
     - id: Ectoplasm
@@ -128,8 +127,7 @@
     speedModifier: 2.5
     useSound:
       path: /Audio/Items/crowbar.ogg
-  - type: NightVision
-    drawOverlay: false
+  - type: DarkVision
   - type: SkiaEmbedImmune
     immuneTo:
       components:

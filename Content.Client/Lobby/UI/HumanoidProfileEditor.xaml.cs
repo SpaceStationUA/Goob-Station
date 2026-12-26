@@ -95,10 +95,8 @@ namespace Content.Client.Lobby.UI
         private bool _exporting;
         private bool _imaging;
 
-        /// <summary>
-        /// If we're attempting to save.
-        /// </summary>
-        public event Action? Save;
+        // Pirate: refresh only after the server confirms this draft.
+        public event Action? Saved;
 
         /// <summary>
         /// Entity used for the profile editor preview
@@ -219,13 +217,10 @@ namespace Content.Client.Lobby.UI
 
             ResetButton.OnPressed += args =>
             {
-                SetProfile((HumanoidCharacterProfile?) _preferencesManager.Preferences?.SelectedCharacter, _preferencesManager.Preferences?.SelectedCharacterIndex);
+                ResetToDefault(); // Pirate: respect an open drawing.
             };
 
-            SaveButton.OnPressed += args =>
-            {
-                Save?.Invoke();
-            };
+            SaveButton.OnPressed += args => TrySave(); // Pirate: validate the draft before saving.
 
             #region Left
 
@@ -768,7 +763,7 @@ namespace Content.Client.Lobby.UI
         {
             UpdateMarkingTileColors(); // Goob
             // If it equals default then reset the button.
-            if (Profile == null || _preferencesManager.Preferences?.SelectedCharacter.MemberwiseEquals(Profile) == true)
+            if (Profile == null || (_loadedProfile ?? _preferencesManager.Preferences?.SelectedCharacter)?.MemberwiseEquals(Profile) == true) // Pirate
             {
                 IsDirty = false;
                 return;
@@ -1945,6 +1940,9 @@ namespace Content.Client.Lobby.UI
         /// </summary>
         public void ResetToDefault()
         {
+            if (!TryCloseCustomMarkings()) // Pirate
+                return;
+
             SetProfile(
                 (HumanoidCharacterProfile?) _preferencesManager.Preferences?.SelectedCharacter,
                 _preferencesManager.Preferences?.SelectedCharacterIndex);
@@ -1956,6 +1954,7 @@ namespace Content.Client.Lobby.UI
         public void SetProfile(HumanoidCharacterProfile? profile, int? slot)
         {
             ResetGhostRoleLoadoutEditor(); // Pirate: ghost role loadouts
+            var loadingSelected = ReferenceEquals(profile, _preferencesManager.Preferences?.SelectedCharacter); // Pirate
             // Pirate changes start
             if (profile != null)
             {
@@ -2007,6 +2006,14 @@ namespace Content.Client.Lobby.UI
             {
                 PreferenceUnavailableButton.SelectId((int) Profile.PreferenceUnavailable);
             }
+
+            // Pirate: slider and marking normalization on load is not a player edit.
+            if (loadingSelected)
+            {
+                _loadedProfile = Profile?.Clone();
+                IsDirty = false;
+            }
+            SaveStatus.Visible = false;
         }
 
 
@@ -2713,8 +2720,8 @@ namespace Content.Client.Lobby.UI
 
         private void UpdateSaveButton()
         {
-            SaveButton.Disabled = Profile is null || !IsDirty;
-            ResetButton.Disabled = Profile is null || !IsDirty;
+            SaveButton.Disabled = Profile is null || !IsDirty || IsSaving; // Pirate
+            ResetButton.Disabled = Profile is null || !IsDirty || IsSaving; // Pirate
         }
 
         private void SetPreviewRotation(Direction direction)
@@ -2725,6 +2732,9 @@ namespace Content.Client.Lobby.UI
 
         private void RandomizeEverything()
         {
+            if (!TryCloseCustomMarkings()) // Pirate: the replacement character keeps the same slot.
+                return;
+
             Profile = HumanoidCharacterProfile.Random();
             SetProfile(Profile, CharacterSlot);
             SetDirty();
@@ -2769,6 +2779,9 @@ namespace Content.Client.Lobby.UI
             {
                 var profile = _entManager.System<HumanoidAppearanceSystem>().FromStream(file, _playerManager.LocalSession!);
                 var oldProfile = Profile;
+                if (!TryCloseCustomMarkings()) // Pirate: a late drawing save must not apply to the imported profile.
+                    return;
+
                 SetProfile(profile, CharacterSlot);
 
                 IsDirty = !profile.MemberwiseEquals(oldProfile);

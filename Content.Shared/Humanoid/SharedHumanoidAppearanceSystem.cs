@@ -182,6 +182,7 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem //go
             _markingManager.FilterPlayerRestrictedMarkings(targetHumanoid.MarkingSet, ckey); // Pirate ckey for restricted players
         }
         targetHumanoid.CustomMarkings = new(sourceHumanoid.CustomMarkings); // Pirate
+        targetHumanoid.HiddenCustomMarkings = new(sourceHumanoid.HiddenCustomMarkings); // Pirate
 
         targetHumanoid.Gender = sourceHumanoid.Gender;
 
@@ -574,6 +575,7 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem //go
 
         EnsureDefaultMarkings(uid, humanoid);
         humanoid.CustomMarkings = ProfileCustomMarkings(profile); // Pirate
+        humanoid.HiddenCustomMarkings.Clear(); // Pirate: hiding a marking only lasts until the next profile load.
         SetBarkVoice(uid, profile.BarkVoice, humanoid); // Goob Station - Barks
 
         humanoid.Gender = profile.Gender;

@@ -16,6 +16,7 @@ namespace Content.Client.Lobby
         void SelectCharacter(ICharacterProfile profile);
         void SelectCharacter(int slot);
         void UpdateCharacter(ICharacterProfile profile, int slot);
+        void SaveCharacter(HumanoidCharacterProfile profile, int slot, Action<bool> completed); // Pirate: wait for persistence.
         void CreateCharacter(ICharacterProfile profile);
         void DeleteCharacter(ICharacterProfile profile);
         void DeleteCharacter(int slot);

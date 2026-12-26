@@ -1,1 +1,1 @@
-research-disk-inserted = Ви вставили диск і передали {$points} балів до сервера.
+research-disk-inserted = Ви вставили диск і додали {$points} балів до сервера.

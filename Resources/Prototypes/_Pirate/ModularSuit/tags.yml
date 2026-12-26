@@ -93,3 +93,39 @@
 
 - type: Tag
   id: BluespaceCore
+
+- type: Tag
+  id: FlameCore
+
+- type: Tag
+  id: IceCore
+
+- type: Tag
+  id: FleshCore
+
+- type: Tag
+  id: RockCore
+
+- type: Tag
+  id: ChemCore
+
+- type: Tag
+  id: ElecCore
+
+- type: Tag
+  id: FloraCore
+
+- type: Tag
+  id: CloakSuitModule
+
+- type: Tag
+  id: ShadowCore
+
+- type: Tag
+  id: TechCore
+
+- type: Tag
+  id: Synthcore
+
+- type: Tag
+  id: PKAWeapon

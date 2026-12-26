@@ -1,2 +1,2 @@
-ent-ClothingNeckWardenParryCloak = дуельний плащ охорони
+ent-ClothingNeckWardenParryCloak = дуельний плащ наглядача
     .desc = Темно-синій плащ із вбудованими піхвами. Чудово підходить для театральних жестів перед ув'язненими.

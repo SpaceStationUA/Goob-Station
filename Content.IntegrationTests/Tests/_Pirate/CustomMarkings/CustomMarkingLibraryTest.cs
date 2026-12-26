@@ -351,11 +351,20 @@ public sealed class CustomMarkingLibraryTest
 
         // An admin blocks the art: it comes off the body and the client forgets it.
         var blocked = false;
+        await server.WaitPost(() =>
+        {
+            var appearance = server.EntMan.GetComponent<HumanoidAppearanceComponent>(body);
+            appearance.HiddenCustomMarkings.Add(appearance.CustomMarkings.Single());
+        });
         await server.WaitPost(async () => blocked = await sSystem.SetBlocked(hash, true, "the test"));
         await WaitFor(pair, () => blocked, "the block to be saved");
         await WaitFor(pair, () => !HasLayer(), "the client to stop drawing blocked art");
         await server.WaitAssertion(() =>
-            Assert.That(server.EntMan.GetComponent<HumanoidAppearanceComponent>(body).CustomMarkings, Is.Empty));
+        {
+            var appearance = server.EntMan.GetComponent<HumanoidAppearanceComponent>(body);
+            Assert.That(appearance.CustomMarkings, Is.Empty);
+            Assert.That(appearance.HiddenCustomMarkings, Is.Empty);
+        });
         await client.WaitAssertion(() => Assert.That(cSystem.TryGetArt(hash, out _), Is.False));
 
         await pair.CleanReturnAsync();
@@ -669,8 +678,9 @@ public sealed class CustomMarkingLibraryTest
     /// An animated marking that erases some of the body makes the whole trip: its frames, their times and its mask
     /// are saved, stored, fetched by a client and put on a body.
     /// </summary>
-    [Test]
-    public async Task AnimatedErasingMarkingTest()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AnimatedErasingMarkingTest(bool pingPong)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -684,6 +694,12 @@ public sealed class CustomMarkingLibraryTest
         art.SetPixel(1, CustomMarkingArt.South, 15, 14, new Rgba32(30, 200, 30, 255));
         art.SetFrameTime(0, 150);
         art.SetFrameTime(1, 900);
+        if (pingPong)
+        {
+            art.AddFrame(1);
+            art.SetFrameTime(2, 300);
+            art.PingPong = true;
+        }
         art.SetErased(CustomMarkingArt.South, 16, 16, true);
         art.SetErased(CustomMarkingArt.South, 16, 17, true);
         var hash = ServerCustomMarkingSystem.Hash(art);
@@ -729,7 +745,8 @@ public sealed class CustomMarkingLibraryTest
         Assert.That(stored, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.That(CustomMarkingRules.UnpackFrameTimes(stored.FrameTimes), Is.EqualTo(new[] { 150, 900 }));
+            Assert.That(CustomMarkingRules.UnpackFrameTimes(stored.FrameTimes), Is.EqualTo(art.GetFrameTimes()));
+            Assert.That(CustomMarkingRules.UnpackPingPong(stored.FrameTimes), Is.EqualTo(pingPong));
             Assert.That(stored.Erase, Is.EqualTo(art.Erase));
         });
 
@@ -764,7 +781,8 @@ public sealed class CustomMarkingLibraryTest
             Assert.Multiple(() =>
             {
                 Assert.That(state.IsAnimated, Is.True, "the marking runs through its frames like any animated sprite");
-                Assert.That(state.GetDelays(), Is.EqualTo(new[] { 0.15f, 0.9f }).Within(0.0001f));
+                var delays = pingPong ? new[] { 0.15f, 0.9f, 0.3f, 0.9f } : new[] { 0.15f, 0.9f };
+                Assert.That(state.GetDelays(), Is.EqualTo(delays).Within(0.0001f));
                 Assert.That(layer.AutoAnimated, Is.True);
             });
 

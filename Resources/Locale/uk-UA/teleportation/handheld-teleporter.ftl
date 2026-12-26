@@ -5,4 +5,4 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-handheld-teleporter-instability-fizzle = Портал з шипінням зникає, коли ви намагаєтеся його розмістити, знищуючи обидва кінці!
+handheld-teleporter-instability-fizzle = Портал із шипінням зникає, коли ви намагаєтеся його розмістити, знищуючи обидва кінці!

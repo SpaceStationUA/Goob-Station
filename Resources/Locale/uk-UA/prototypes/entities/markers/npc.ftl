@@ -1,1 +1,1 @@
-ent-PathfindPoint = точка патфайнду
+ent-PathfindPoint = точка пошуку шляху

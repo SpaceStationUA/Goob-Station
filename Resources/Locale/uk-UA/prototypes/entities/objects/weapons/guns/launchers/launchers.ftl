@@ -1,4 +1,4 @@
-ent-BaseWeaponLauncher = BaseWeaponLauncher
+ent-BaseWeaponLauncher = базова пускова установка
     .desc = Корінцевий зубастий і пагонистий.
 ent-WeaponForceGun = гравіпушка
     .desc = Маніпулює гравітацією навколо об'єктів, щоб кидати їх з великою швидкістю.

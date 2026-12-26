@@ -4,4 +4,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 salvage-faction-xenos = Ксеноси
-salvage-faction-carps = Карпи
+salvage-faction-carps = Коропи

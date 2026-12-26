@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Pirate.Silicons.Laws; // Pirate
 using Content.Server.Inventory;
-using Content.Shared.Radio.Components;
+using Content.Shared._Pirate.Silicons; // Pirate: Starlight chassis reset
 using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
 using Content.Shared.Inventory;
+using Content.Shared.Mind.Components; // Pirate
 using Content.Shared.Radio.Components;
 using Content.Shared.Silicons.Borgs;
 using Content.Shared.Silicons.Borgs.Components;
@@ -85,26 +87,27 @@ public sealed partial class BorgSwitchableTypeSystem : SharedBorgSwitchableTypeS
         }
 
         // Begin DeltaV Code: Custom lawset patching
-        if (prototype.Lawset is { } lawset)
+        // Pirate: resetting hardware must not overwrite the current laws.
+        if (prototype.Lawset is { } lawset && !HasComp<BorgChassisResetComponent>(ent) &&
+            !(TryComp<MindContainerComponent>(ent, out var occupant) &&
+              TryComp<ProgrammedBorgBrainComponent>(occupant.Mind, out var program) && program.Chassis == ent.Owner))
             ConfigureLawset(ent, lawset);
         // End DeltaV Code
 
-        // Configure special components
-        if (Prototypes.Resolve(ent.Comp.SelectedBorgType, out var previousPrototype))
-        {
-            if (previousPrototype.AddComponents is { } removeComponents)
-                EntityManager.RemoveComponents(ent, removeComponents);
-        }
-
+        // Pirate: keep the chassis inventory and AI law component when a type redeclares them.
         if (prototype.AddComponents is { } addComponents)
-        {
-            EntityManager.AddComponents(ent, addComponents);
-        }
+            EntityManager.AddComponents(ent, addComponents, removeExisting: false);
 
         // Configure inventory template (used for hat spacing)
         if (TryComp(ent, out InventoryComponent? inventory))
         {
             _inventorySystem.SetTemplateId((ent.Owner, inventory), prototype.InventoryTemplateId);
+            // Pirate: bugborgs supply hat displacements on the existing inventory.
+            if (prototype.AddComponents != null &&
+                prototype.AddComponents.TryGetValue("Inventory", out var entry) &&
+                entry.Component is InventoryComponent template)
+                _inventorySystem.SetDisplacements((ent.Owner, inventory), template.Displacements,
+                    template.MaleDisplacements, template.FemaleDisplacements);
         }
 
         base.SelectBorgModule(ent, borgType, borgSubtype);

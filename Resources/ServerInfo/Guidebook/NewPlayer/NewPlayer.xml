@@ -27,7 +27,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 - Міняйте руки за допомогою [color=yellow][bold][keybind="SwapHands"][/bold][/color] та активуйте предмет, що тримаєте, за допомогою [color=yellow][bold][keybind="ActivateItemInHand"][/bold][/color]
 
-- Кидайте предмети, що тримаєте, за допомогою [color=yellow][bold][keybind="Drop"][/bold][/color] або кидайте їх за допомогою [color=yellow][bold][keybind="ThrowItemInHand"][/bold][/color]
+- Випускайте предмети з рук за допомогою [color=yellow][bold][keybind="Drop"][/bold][/color] або ж кидайте їх за допомогою [color=yellow][bold][keybind="ThrowItemInHand"][/bold][/color]
 
 - Тягніть і відпускайте речі за допомогою [color=yellow][bold][keybind="TryPullObject"][/bold][/color] та [color=yellow][bold][keybind="ReleasePulledObject"][/bold][/color]
 
@@ -36,7 +36,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 ## Що таке SS14?
 Space Station 14 — це багатокористувацька гра про параною та хаос на космічній станції та римейк культової класики Space Station 13.
 
-Приєднуйтесь до десятків інших гравців на складно спроектованій та симульованій космічній станції, занурюючись у рольову гру та долаючи загрози на своєму шляху.
+Приєднуйтесь до десятків інших гравців на детально спроєктованій та змодельованій космічній станції, занурюючись у рольову гру та долаючи загрози на своєму шляху.
 
 SS14 — це [italic]гра з відкритим вихідним кодом[/italic], розроблена такими людьми, [bold]як ви![/bold]
 Вона отримує [color=lime]щоденні оновлення[/color] і часом може бути [color=#EB2D3A][bold]нестабільною.[/bold][/color]

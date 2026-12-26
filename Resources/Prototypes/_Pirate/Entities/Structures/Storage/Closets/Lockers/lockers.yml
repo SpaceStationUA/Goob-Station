@@ -78,6 +78,8 @@
   suffix: Empty
   description: "Concealed knowledge stirs within, revealed only to those who can pierce the veil." # TheDen
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: AccessReader
     access: [["Mantis"]]
   - type: Sprite # TheDen - mantis cabinet sprites

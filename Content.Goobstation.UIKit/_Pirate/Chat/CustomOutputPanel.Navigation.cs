@@ -11,7 +11,7 @@ public sealed partial class CustomOutputPanel
     private int _highlightedEntry = -1;
     private TimeSpan _highlightUntil;
 
-    public int? EntryAtPixel(Vector2 position)
+    public int? EntryAtPixel(Vector2 position, bool textOnly = false)
     {
         var box = _getContentBox();
         if (!box.Contains(position))
@@ -23,7 +23,7 @@ public sealed partial class CustomOutputPanel
         foreach (ref var entry in _entries)
         {
             if (y >= 0 && y < entry.Height)
-                return index;
+                return !textOnly || position.X - box.Left < entry.Width ? index : null;
             y -= entry.Height + separation;
             index++;
         }

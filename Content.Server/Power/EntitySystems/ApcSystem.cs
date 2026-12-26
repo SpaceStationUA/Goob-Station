@@ -32,6 +32,9 @@ public sealed class ApcSystem : EntitySystem
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly UserInterfaceSystem _ui = default!;
 
+    // Pirate: box the key once instead of once per APC per tick.
+    private static readonly Enum UiKey = ApcUiKey.Key;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -53,7 +56,7 @@ public sealed class ApcSystem : EntitySystem
         var curTime = _gameTiming.CurTime;
         while (query.MoveNext(out var uid, out var apc, out var battery, out var ui))
         {
-            if (apc.LastUiUpdate + ApcComponent.VisualsChangeDelay < curTime && _ui.IsUiOpen((uid, ui), ApcUiKey.Key))
+            if (apc.LastUiUpdate + ApcComponent.VisualsChangeDelay < curTime && _ui.IsUiOpen((uid, ui), UiKey))
             {
                 apc.LastUiUpdate = curTime;
                 UpdateUIState(uid, apc, battery);
@@ -222,7 +225,7 @@ public sealed class ApcSystem : EntitySystem
             apc.TripFlag,
             HasComp<MalfAiApcSiphonedComponent>(uid)); // Pirate
 
-        _ui.SetUiState((uid, ui), ApcUiKey.Key, state);
+        _ui.SetUiState((uid, ui), UiKey, state);
     }
 
     private ApcChargeState CalcChargeState(EntityUid uid, PowerState.Battery battery)

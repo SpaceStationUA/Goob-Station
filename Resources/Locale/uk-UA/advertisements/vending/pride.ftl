@@ -5,7 +5,7 @@
 
 advertisement-pride-1 = Будь геєм, чини злочини!
 advertisement-pride-2 = Сповнений кольорів!
-advertisement-pride-3 = Ти - валідний!
+advertisement-pride-3 = Ти маєш право бути собою!
 advertisement-pride-4 = Перший прайд був бунтом!
 thankyou-pride-1 = Вражай!
 thankyou-pride-2 = Вбий їх наповал!

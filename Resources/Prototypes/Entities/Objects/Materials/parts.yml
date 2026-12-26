@@ -71,6 +71,13 @@
     price: 7.5
   - type: Extractable
     grindableSolutionName: rod
+  # Pirate: lockpicks - start
+  - type: ToolRefinable
+    qualityNeeded: Cutting
+    refineFuel: 0
+    refineResult:
+    - id: LockpickBasic
+  # Pirate: lockpicks - end
   # Goob start - Afterlight synths
   - type: Edible
     requiresSpecialDigestion: true

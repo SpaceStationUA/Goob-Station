@@ -12,7 +12,7 @@ roundend-prepend-changeling-stolen-named = [color=white]{$name}[/color] витя
 roundend-prepend-changeling-absorbed = Хтось поглинув загалом [color=red]{$number}[/color] органічних істот.
 roundend-prepend-changeling-stolen = Хтось витягнув загалом [color=orange]{$number}[/color] зразків ДНК.
 changeling-gamemode-title = Ченджлінги
-changeling-gamemode-description = Рій ченджлінгів проник на станцію, готовий забрати все, що забажає - ваше спорядження, ваші обличчя, або ваші життя!
+changeling-gamemode-description = Рій ченджлінгів проник на станцію, готовий забрати все, що забажає: ваше спорядження, ваші обличчя чи ваші життя!
 changeling-role-greeting = Ви ченджлінг, що поглинув і прийняв форму {$name}!
     Ваші цілі вказані в меню персонажа.
     Поглинайте, змінюйте форму та еволюціонуйте, щоб їх виконати!

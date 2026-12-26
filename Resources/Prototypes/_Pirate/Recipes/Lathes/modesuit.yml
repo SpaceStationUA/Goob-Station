@@ -214,8 +214,8 @@
 
 - type: latheRecipe
   parent: BaseGoldModesuitModule
-  id: AntiGravitySuitModule
-  result: AntiGravitySuitModule
+  id: OtherCoreSuitModuleNoCoreSelector
+  result: OtherCoreSuitModuleNoCoreSelector
 
 - type: latheRecipe
   parent: BaseGoldModesuitModule
@@ -293,9 +293,13 @@
   result: SolutionScannerSuitModule
 
 - type: latheRecipe
-  parent: BaseGoldModesuitModule
-  id: TeleporterSuitModule
-  result: TeleporterSuitModule
+  parent: BaseModesuitModule
+  id: KineticHolsterSuitModule
+  result: KineticHolsterSuitModule
+  materials:
+    Steel: 5000
+    Glass: 5000
+    Plastic: 500
 
 - type: latheRecipe
   parent: BaseGoldModesuitModule
@@ -356,3 +360,16 @@
   parent: BaseGoldModesuitModule
   id: ArmorBossterSuitModule
   result: ArmorBossterSuitModule
+
+- type: latheRecipe
+  id: SynthCore
+  result: SynthCore
+  categories:
+  - Tools
+  completetime: 5
+  materials:
+    Steel: 1500
+    Plasma: 1000
+    Gold: 500
+    Silver: 500
+    Diamond: 200

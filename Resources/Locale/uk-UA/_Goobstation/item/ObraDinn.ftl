@@ -1,5 +1,5 @@
-obradinn-activate-fail-case = Годинник не зберіг жодної справи.
-obradinn-activate-fail-map = Місце смерті на іншій мапі.
+obradinn-activate-fail-case = Наразі не вибрано жодної справи.
+obradinn-activate-fail-map = Ви не на потрібній мапі.
 obradinn-activate-fail-no-distance = Не вдається визначити відстань до місця смерті.
 obradinn-activate-fail-distance = До місця смерті ще {$distance} м. Підійдіть ближче, щоб активувати годинник.
 obradinn-activate-close = Годинник цокає швидше. Ви вже близько…

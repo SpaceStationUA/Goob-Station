@@ -5,6 +5,7 @@ using Content.Server.Body.Systems;
 using Content.Shared.Actions;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -46,14 +47,20 @@ public sealed class StasisSystem : SharedStasisSystem
         var query = EntityQueryEnumerator<StasisComponent>();
         while (query.MoveNext(out var uid, out var stasis))
         {
-            if (!stasis.IsInStasis || stasis.NextHeal > currentTime)
+            if (!stasis.IsInStasis || stasis.NextHeal > currentTime || !TryComp<DamageableComponent>(uid, out var damageable))
                 continue;
 
+            var before = damageable.TotalDamage;
             var modifier = _mobState.IsCritical(uid) ? -stasis.CritHealingModifier : -1.0f;
             _damageable.TryChangeDamage(uid, modifier * stasis.HealingPerUpdate, true, origin: uid);
             _bloodstream.TryModifyBleedAmount(uid, modifier * stasis.BleedHealPerUpdate);
 
             stasis.NextHeal += stasis.UpdateInterval;
+            if (before > damageable.TotalDamage)
+                stasis.DamageHealed += before - damageable.TotalDamage;
+
+            if (stasis.DamageHealed >= stasis.HealingThreshold)
+                RaiseLocalEvent(uid, new ExitStasisActionEvent());
         }
     }
 
@@ -86,7 +93,7 @@ public sealed class StasisSystem : SharedStasisSystem
         RaiseLocalEvent(ent.Owner, new ExitStasisActionEvent());
     }
 
-    private static void OnDamageModify(Entity<StasisComponent> ent, ref DamageModifyEvent args)
+    private void OnDamageModify(Entity<StasisComponent> ent, ref DamageModifyEvent args)
     {
         if (!ent.Comp.IsInStasis || args.Origin == ent.Owner)
             return;
@@ -94,12 +101,17 @@ public sealed class StasisSystem : SharedStasisSystem
         var updatedDamage = new DamageSpecifier();
         foreach (var damage in args.Damage.DamageDict)
         {
+            if (damage.Value > 0)
+                ent.Comp.DamageTaken += damage.Value;
+
             updatedDamage.DamageDict[damage.Key] = damage.Value > 0
                 ? ent.Comp.StasisDamageReduction * damage.Value
                 : damage.Value;
         }
 
         args.Damage = updatedDamage;
+        if (ent.Comp.DamageTaken >= ent.Comp.StasisHealth)
+            RaiseLocalEvent(ent.Owner, new ExitStasisActionEvent());
     }
 
     private void OnPrepareStasis(EntityUid uid, StasisComponent component, PrepareStasisActionEvent args)
@@ -131,6 +143,8 @@ public sealed class StasisSystem : SharedStasisSystem
         if (component.IsInStasis || !HasComp<StasisFrozenComponent>(uid))
             return;
 
+        component.DamageHealed = 0;
+        component.DamageTaken = 0;
         component.IsInStasis = true;
         component.NextHeal = _timing.CurTime;
         component.IsVisible = false;

@@ -14,6 +14,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Prying.Systems;
 using Content.Shared.Radio.EntitySystems;
+using Content.Shared.Repairable; // Goob
 using Content.Shared.Stacks;
 using Content.Shared.Temperature;
 using Content.Shared.Temperature.Components;
@@ -44,7 +45,7 @@ namespace Content.Server.Construction
             // Event handling. Add your subscriptions here! Just make sure they're all handled by EnqueueEvent.
             SubscribeLocalEvent<ConstructionComponent, InteractUsingEvent>(EnqueueEvent,
                 new []{typeof(AnchorableSystem), typeof(PryingSystem), typeof(WeldableSystem)},
-                new []{typeof(EncryptionKeySystem)});
+                new []{typeof(EncryptionKeySystem), typeof(RepairableSystem)}); // Goob
             SubscribeLocalEvent<ConstructionComponent, OnTemperatureChangeEvent>(EnqueueEvent);
             SubscribeLocalEvent<ConstructionComponent, PartAssemblyPartInsertedEvent>(EnqueueEvent);
         }
@@ -73,7 +74,8 @@ namespace Content.Server.Construction
                 var result = HandleEdge(uid, ev, edge, validation, construction);
 
                 // Reset edge index to none if this failed...
-                if (!validation && result is HandleResult.False && construction.StepIndex == 0)
+                if (!validation && result is HandleResult.False && construction.StepIndex == 0 &&
+                    (ev is not ConstructionInteractDoAfterEvent done || done.Step == GetStepFromEdge(edge, 0))) // Pirate: ignore stale completions
                     construction.EdgeIndex = null;
 
                 return result;
@@ -119,8 +121,8 @@ namespace Content.Server.Construction
                         return result;
                     }
 
-                    // If we're not on the same edge as we were before, that means handling that edge changed the node.
-                    if (construction.Node != node.Name)
+                    // Pirate: a completed edge can delete the target or even return to the same node.
+                    if (construction.Deleted || construction.Node != node.Name || construction.StepIndex == 0)
                         return result;
 
                     // If we're still in the same node, that means we entered the edge and it's still not done.
@@ -155,6 +157,10 @@ namespace Content.Server.Construction
                 return HandleResult.False;
             }
 
+            // Pirate: two simultaneous actions must not complete consecutive steps using the same tool.
+            if (ev is ConstructionInteractDoAfterEvent done && done.Step != step)
+                return HandleResult.False;
+
             // We need to ensure we currently satisfy any and all edge conditions.
             if (!CheckConditions(uid, edge.Conditions))
                 return HandleResult.False;
@@ -176,7 +182,11 @@ namespace Content.Server.Construction
                 PerformActions(uid, user, edge.Completed);
 
                 if (construction.Deleted)
+                {
+                    // Pirate: other players may have finished dismantling this same target in the same tick.
+                    construction.InteractionQueue.Clear();
                     return HandleResult.True;
+                }
 
                 construction.TargetEdgeIndex = null;
                 construction.EdgeIndex = null;
@@ -304,7 +314,7 @@ namespace Content.Server.Construction
                     // If we still haven't completed this step's DoAfter...
                     if (doAfterState == DoAfterState.None && insertStep.DoAfter > 0)
                     {
-                        var doAfterEv = new ConstructionInteractDoAfterEvent(EntityManager, interactUsing);
+                        var doAfterEv = new ConstructionInteractDoAfterEvent(EntityManager, interactUsing, step); // Pirate
 
                         var doAfterEventArgs = new DoAfterArgs(EntityManager, interactUsing.User, step.DoAfter, doAfterEv, uid, uid, interactUsing.Used)
                         {
@@ -389,7 +399,7 @@ namespace Content.Server.Construction
                         uid,
                         TimeSpan.FromSeconds(toolInsertStep.DoAfter),
                         new [] { toolInsertStep.Tool },
-                        new ConstructionInteractDoAfterEvent(EntityManager, interactUsing),
+                        new ConstructionInteractDoAfterEvent(EntityManager, interactUsing, step), // Pirate
                         out var doAfter,
                         toolInsertStep.Fuel);
 
@@ -582,13 +592,21 @@ namespace Content.Server.Construction
 
                 // Otherwise, let's check if this event could be handled by the construction's current state.
                 if (HandleEvent(uid, args, true, construction) != HandleResult.Validated)
-                    return; // Not validated, so we don't even enqueue this event.
+                {
+                    // Pirate: a cancelled or invalidated first step must not lock out other edges.
+                    // Preserve progress on later steps that may already have consumed materials.
+                    if (args is ConstructionInteractDoAfterEvent failed && construction.StepIndex == 0 &&
+                        failed.Step == GetCurrentStep(uid, construction))
+                        construction.EdgeIndex = null;
+
+                    return;
+                }
 
                 handled.Handled = true;
             }
 
-            // Make sure the event passes validation before enqueuing it
-            if (HandleEvent(uid, args, true, construction) != HandleResult.Validated)
+            // Pirate: handled events already passed validation above.
+            else if (HandleEvent(uid, args, true, construction) != HandleResult.Validated)
                 return;
 
             // Enqueue this event so it'll be handled in the next tick.

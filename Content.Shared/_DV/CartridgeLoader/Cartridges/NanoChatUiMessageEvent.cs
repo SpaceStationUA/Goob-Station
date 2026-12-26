@@ -79,6 +79,9 @@ public enum NanoChatUiMessageType : byte
     ToggleListNumber,
     DeleteGalleryPhoto, // Pirate: camera (nanochat gallery)
     StoreMessagePhoto, // Pirate: camera (nanochat gallery)
+    GoobSendMoney, // Goob
+    GoobAcceptMoney, // Goob
+    GoobDeclineMoney, // Goob
 }
 
 // putting this here because i can

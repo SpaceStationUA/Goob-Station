@@ -4,4 +4,4 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-lathe-technology-recipes-update-message = База даних токарного верстата оновлена, додано {$count} нових рецептів
+lathe-technology-recipes-update-message = Базу даних верстата оновлено. Нові рецепти: {$count}.

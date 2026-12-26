@@ -136,13 +136,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 [color=#cc74fc]Фіолетова тривога[/color] встановлюється при вірусних спалахах, коли виникає зомбі-інфекція або інше захворювання.
 
 Ці тривоги можна знайти в записах, перелічених нижче:
-- [textlink="Зелена тривога" link="GreenAlert SOP"]
-- [textlink="Синя тривога" link="BlueAlert SOP"]
-- [textlink="Жовта тривога" link="YellowAlert SOP"]
-- [textlink="Червона тривога" link="RedAlert SOP"]
-- [textlink="Дельта-тривога" link="DeltaAlert SOP"]
-- [textlink="Епсилон-тривога" link="EpsilonAlert SOP"]
-- [textlink="Гамма-тривога" link="GammaAlert SOP"]
-- [textlink="Фіолетова тривога" link="VioletAlert SOP"]
+- [textlink="Зелена тривога" link="GreenAlertSOP"]
+- [textlink="Синя тривога" link="BlueAlertSOP"]
+- [textlink="Жовта тривога" link="YellowAlertSOP"]
+- [textlink="Червона тривога" link="RedAlertSOP"]
+- [textlink="Дельта-тривога" link="DeltaAlertSOP"]
+- [textlink="Епсилон-тривога" link="EpsilonAlertSOP"]
+- [textlink="Гамма-тривога" link="GammaAlertSOP"]
+- [textlink="Фіолетова тривога" link="VioletAlertSOP"]
 
 </Document>

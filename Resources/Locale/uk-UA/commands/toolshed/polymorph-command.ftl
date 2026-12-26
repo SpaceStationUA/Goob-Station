@@ -1,1 +1,1 @@
-command-description-polymorph = Поліморфує вхідний об'єкт за заданим прототипом.
+command-description-polymorph = Перетворює вхідну сутність за заданим прототипом поліморфу.

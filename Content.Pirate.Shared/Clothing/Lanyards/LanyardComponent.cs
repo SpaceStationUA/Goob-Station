@@ -1,9 +1,17 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Adapted from Delta-V #6580.
+
 using Robust.Shared.GameStates;
 
 namespace Content.Pirate.Shared.Clothing.Lanyards;
 
 /// <summary>
-/// Marks a neck item whose inserted paper is shown when the wearer is examined.
+/// Displays the inserted paper in a separate examine tab while worn.
 /// </summary>
 [RegisterComponent, NetworkedComponent]
-public sealed partial class LanyardComponent : Component;
+[Access(typeof(LanyardSystem))]
+public sealed partial class LanyardComponent : Component
+{
+    [DataField]
+    public string SlotName = "lanyard_label";
+}

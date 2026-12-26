@@ -1,4 +1,4 @@
-ent-SalvageLocator = локатор порятунку
-    .desc = Знаходить порятунок.
-ent-SalvageMagnet = магніт для порятунку
-    .desc = Тягне врятовані речі.
+ent-SalvageLocator = локатор брухту
+    .desc = Знаходить брухт.
+ent-SalvageMagnet = магніт брухту
+    .desc = Притягує брухт.

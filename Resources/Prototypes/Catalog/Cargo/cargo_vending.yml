@@ -23,7 +23,7 @@
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
   product: CrateVendingMachineRestockChefvendFilled
-  cost: 900 # Pirate
+  cost: 1400 # Pirate: expanded ChefVend inventory
   category: cargoproduct-category-name-service
   group: market
 
@@ -173,7 +173,7 @@
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
   product: CrateVendingMachineRestockSeedsFilled
-  cost: 3600
+  cost: 4400 # Goob
   category: cargoproduct-category-name-hydroponics
   group: market
 

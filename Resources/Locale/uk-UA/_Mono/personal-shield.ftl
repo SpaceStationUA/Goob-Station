@@ -1,5 +1,5 @@
 personal-shield-examine-up = Щит [color=#00AAFF]активний[/color], заряд [color=#00AAFF]{ $percent }%[/color].
-personal-shield-examine-spinup = Щит [color=orange]розгортається[/color] ({ $percent }%).
+personal-shield-examine-spinup = Щит [color=orange]активується[/color] ({ $percent }%).
 personal-shield-examine-broken = Щит [color=red]вимикається[/color].
 personal-shield-examine-offline = Щит [color=red]перезаряджається[/color]. {$seconds ->
     [one] { $seconds } секунда

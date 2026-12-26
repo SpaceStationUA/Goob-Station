@@ -16,6 +16,8 @@ public sealed class HolopadDirectoryTest : InteractionTest
     public async Task DirectoryIsBuiltOnlyForViewersAndReflectsChangedContacts()
     {
         await SpawnTarget("Holopad", PlayerCoords);
+        await Server.WaitPost(() => ToggleNeedPower());
+        await RunTicks(1); // Let the power system update the receiver before the UI checks it.
         var pad = STarget!.Value;
         var ui = Server.System<SharedUserInterfaceSystem>();
         var holopads = Server.System<HolopadSystem>();
@@ -26,7 +28,7 @@ public sealed class HolopadDirectoryTest : InteractionTest
             holopads.UpdateUIState(pad);
             Assert.That(SEntMan.GetComponent<HolopadComponent>(pad).CachedDirectory, Is.Null);
             contact = SEntMan.SpawnAtPosition("Holopad", SEntMan.GetCoordinates(TargetCoords));
-            ui.OpenUi(pad, HolopadUiKey.InteractionWindow, SPlayer);
+            Assert.That(ui.TryOpenUi(pad, HolopadUiKey.InteractionWindow, SPlayer), Is.True);
         });
         await RunTicks(12);
         await Client.WaitAssertion(() =>

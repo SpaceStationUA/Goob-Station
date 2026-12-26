@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Ported from ProjectOmu/OmuStation #2432 (Natch and fish).
+
+- type: construction
+  id: ArmWrestlingTable
+  graph: ArmWrestlingTable
+  startNode: start
+  targetNode: table
+  category: construction-category-furniture
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+  - !type:TileNotBlocked

@@ -3,9 +3,14 @@
 # System
 
 ## When trying to ingest without the required utensil... but you gotta hold it
-ingestion-you-need-to-hold-utensil = Щоб це з’їсти, вам потрібно тримати в руках {INDEFINITE($utensil)} {$utensil}!
+ingestion-you-need-to-hold-utensil = Спершу візьміть у руки { $utensil ->
+    [fork] виделку
+    [spoon] ложку
+    [knife] ніж
+   *[other] потрібне столове приладдя
+    }!
 ingestion-try-use-is-empty = {CAPITALIZE(THE($entity))} порожня!
-ingestion-try-use-wrong-utensil = Ви не можете {$verb} {THE($food)} за допомогою {INDEFINITE($utensil)} {$utensil}.
+ingestion-try-use-wrong-utensil = Щоб {$verb} «{THE($food)}», потрібне інше приладдя. {CAPITALIZE($utensil)} не підходить.
 ingestion-remove-mask = Спочатку вам потрібно зняти {$entity}
 ingestion-you-cannot-ingest-any-more = Ви більше не можете {$verb}!
 ingestion-other-cannot-ingest-any-more = {CAPITALIZE(SUBJECT($target))} більше не може {$verb}!

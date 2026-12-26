@@ -157,6 +157,8 @@ public sealed partial class NewsSystem : SharedNewsSystem
             RaiseLocalEvent(readerUid, ref args);
         }
 
+        RaiseLocalEvent(ref args); // Goob
+
         UpdateWriterDevices();
     }
 
@@ -270,6 +272,8 @@ public sealed partial class NewsSystem : SharedNewsSystem
         {
             RaiseLocalEvent(readerUid, ref args);
         }
+
+        RaiseLocalEvent(ref args); // Goob
 
         if (_webhookSendDuringRound)
             AddNewsSendWebhook(article.Value);

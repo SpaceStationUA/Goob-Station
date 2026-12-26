@@ -76,6 +76,8 @@ public sealed partial class ModularSuitActionModuleSystem : EntitySystem
         if (actionHolder.ModuleActions.TryGetValue(actionId, out var action))
         {
             _actionContainer.RemoveAction(action);
+            // This system spawns a fresh action on each activation, even for an unworn controller.
+            QueueDel(action);
             actionHolder.ModuleActions.Remove(actionId);
             Dirty(suit, actionHolder);
         }

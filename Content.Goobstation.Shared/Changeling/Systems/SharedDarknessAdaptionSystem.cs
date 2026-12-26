@@ -3,6 +3,7 @@ using Content.Goobstation.Shared.Changeling.Components;
 using Content.Goobstation.Shared.InternalResources.Events;
 using Content.Goobstation.Shared.LightDetection.Components;
 using Content.Goobstation.Shared.Overlays;
+using Content.Shared._Pirate.ModularSuit; // Pirate
 using Content.Shared.Actions;
 using Content.Shared.Alert;
 using Content.Shared.Atmos.Components;
@@ -112,10 +113,14 @@ public abstract partial class SharedDarknessAdaptionSystem : EntitySystem
 
     private void AdjustAdaption(Entity<DarknessAdaptionComponent> ent, bool adapting)
     {
-        if (adapting)
-            EnsureAndSetStealth(ent);
-        else
-            RemCompDeferred<StealthComponent>(ent);
+        // Pirate: the MOD module owns its stealth, but does not replace night vision.
+        if (!HasComp<ModularSuitStealthComponent>(ent))
+        {
+            if (adapting)
+                EnsureAndSetStealth(ent);
+            else
+                RemCompDeferred<StealthComponent>(ent);
+        }
 
         if (!_nvgQuery.HasComp(ent))
             EnsureNightVision(ent);
@@ -203,8 +208,11 @@ public abstract partial class SharedDarknessAdaptionSystem : EntitySystem
         if (!ent.Comp.HadLightDetection)
             RemCompDeferred<LightDetectionComponent>(ent); // saves on performance if the ability isn't active
 
-        RemCompDeferred<StealthComponent>(ent);
-        RemCompDeferred<StealthOnMoveComponent>(ent);
+        if (!HasComp<ModularSuitStealthComponent>(ent)) // Pirate
+        {
+            RemCompDeferred<StealthComponent>(ent);
+            RemCompDeferred<StealthOnMoveComponent>(ent);
+        }
     }
     #endregion
 }

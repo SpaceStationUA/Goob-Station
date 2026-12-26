@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Shared.Alert;
+using Content.Shared._Pirate.Lockpicking; // Pirate
 using Content.Shared.CCVar;
 using Content.Shared.Follower.Components;
 using Content.Shared.Input;
@@ -150,7 +151,8 @@ namespace Content.Shared.Movement.Systems
             args.State = new InputMoverComponentState()
             {
                 CanMove = entity.Comp.CanMove,
-                RelativeEntity = GetNetEntity(entity.Comp.RelativeEntity),
+                // Pirate: the previous grid can be deleted before the next movement update.
+                RelativeEntity = TryGetNetEntity(entity.Comp.RelativeEntity, out var relative) ? relative : null,
                 LerpTarget = entity.Comp.LerpTarget,
                 HeldMoveButtons = entity.Comp.HeldMoveButtons,
                 RelativeRotation = entity.Comp.RelativeRotation,
@@ -329,6 +331,10 @@ namespace Content.Shared.Movement.Systems
 
         private void HandleDirChange(EntityUid entity, Direction dir, ushort subTick, bool state)
         {
+            // Pirate: never carry the final lockpicking arrow into movement. Still release earlier keys.
+            if (state && HasComp<LockpickingComponent>(entity))
+                return;
+
             // Relayed movement just uses the same keybinds given we're moving the relayed entity
             // the same as us.
 

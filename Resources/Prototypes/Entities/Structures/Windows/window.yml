@@ -11,6 +11,8 @@
     - Window
   components:
   - type: ReflectiveSurface # Pirate: Mirror Maid jaunt surface.
+  - type: ImpactDebris # Goob
+    debris: ImpactDebrisGlass
   - type: Anchorable
     flags:
     - Anchorable
@@ -158,6 +160,8 @@
   components:
   - type: ReflectiveSurface # Pirate: Mirror Maid jaunt surface.
   - type: AmbientOcclusionFlat # Pirate: sprite ambient occlusion
+  - type: ImpactDebris # Goob
+    debris: ImpactDebrisGlass
   - type: WallMount
     arc: 360 # interact despite grilles
   - type: Tag

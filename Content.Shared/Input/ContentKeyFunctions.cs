@@ -149,6 +149,8 @@ namespace Content.Shared.Input
         public static readonly BoundKeyFunction InspectEntity = "InspectEntity";
         public static readonly BoundKeyFunction OfferItem = "OfferItem"; // Pirate - port EE item offesr
         public static readonly BoundKeyFunction ToggleCrawlingUnder = "ToggleCrawlingUnder"; // Pirate - togglable under-table crawling
+        public static readonly BoundKeyFunction PlaceUnderFurniture = "PlaceUnderFurniture"; // Pirate: items under furniture
+        public static readonly BoundKeyFunction ToggleUnderFurnitureView = "ToggleUnderFurnitureView"; // Pirate: items under furniture
         public static readonly BoundKeyFunction InspectServerComponent = "InspectServerComponent";
         public static readonly BoundKeyFunction InspectClientComponent = "InspectClientComponent";
         public static readonly BoundKeyFunction MappingUnselect = "MappingUnselect";

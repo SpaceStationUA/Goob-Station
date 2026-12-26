@@ -37,7 +37,6 @@
 - type: latheRecipePack
   id: ServiceBoardsStatic
   recipes:
-  - DeepFryerCircuitboard # Pirate
   - IceCreamMakerMachineCircuitBoard # Pirate
   - BiogeneratorMachineCircuitboard
   - UniformPrinterMachineCircuitboard
@@ -46,8 +45,13 @@
   - ElectricGrillMachineCircuitboard
   - BoozeDispenserMachineCircuitboard
   - SodaDispenserMachineCircuitboard
-  - WashingMachineCircuitboard # Pirate: stains
   - SmartFridgeCircuitboard
+  - OvenMachineCircuitboard # Goob
+  - GriddleMachineCircuitboard # Goob
+  - DeepFryerMachineCircuitboard # Goob
+  - StoveMachineCircuitboard # Goob
+  - FoodProcessorMachineCircuitboard # Goob
+  - CoffeemakerMachineCircuitboard # Goob
 
 ## Dynamic
 

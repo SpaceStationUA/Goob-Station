@@ -66,10 +66,14 @@ namespace Content.Client.Input
             human.AddFunction(EngineKeyFunctions.MoveRight);
             human.AddFunction(EngineKeyFunctions.Walk);
             human.AddFunction(ContentKeyFunctions.ToggleKnockdown);
+            human.AddFunction(PosingKeyFunctions.TogglePosing); // Pirate: photo poses
             human.AddFunction(ContentKeyFunctions.Sprint);
             human.AddFunction(ContentKeyFunctions.SwapHands);
             human.AddFunction(ContentKeyFunctions.SwapHandsReverse);
             human.AddFunction(CrewKeyFunctions.InteractWithOtherHand); // Pirate
+            human.AddFunction(CrewKeyFunctions.RMCPushup); // Pirate
+            human.AddFunction(CrewKeyFunctions.RMCWeakPushup); // Pirate
+            human.AddFunction(CrewKeyFunctions.RMCPushupRoutine); // Pirate
             human.AddFunction(ContentKeyFunctions.Drop);
             human.AddFunction(ContentKeyFunctions.UseItemInHand);
             human.AddFunction(ContentKeyFunctions.AltUseItemInHand);
@@ -105,6 +109,8 @@ namespace Content.Client.Input
             human.AddFunction(ContentKeyFunctions.OfferItem); // Pirate - port EE item offesr
             human.AddFunction(ContentKeyFunctions.ToggleCrawlingUnder); // Pirate - togglable under-table crawling
             human.AddFunction(CEKeyFunctions.CEToggleShootDownZLevel); // Pirate: multiz
+            human.AddFunction(ContentKeyFunctions.PlaceUnderFurniture); // Pirate: items under furniture
+            human.AddFunction(ContentKeyFunctions.ToggleUnderFurnitureView); // Pirate: items under furniture
             human.AddFunction(ContentKeyFunctions.ArcadeUp);
             human.AddFunction(ContentKeyFunctions.ArcadeDown);
             human.AddFunction(ContentKeyFunctions.ArcadeLeft);

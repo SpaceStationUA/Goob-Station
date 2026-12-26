@@ -92,7 +92,6 @@ GunSafeAdjutantShotgun: null
 GunSafeEnergyGunMini: null
 GunSafeVulcanRifle: null
 #HatSpawner: null # Pirate
-KitchenDeepFryer: null
 KvassTankFull: null
 #LockerForensicMantisFilled: null Pirate
 LunchboxSecurityFilledRandom: null
@@ -191,7 +190,8 @@ WarpPointLibrary: null
 WarpPointMorgue: null
 WarpPointReporter: null
 WarpPointSingulo: null
-#WashingMachine: null # Pirate
+DeepFryerCircuitboard: DeepFryerMachineCircuitboard # Pirate
+WashingMachineCircuitboard: null # Pirate: built without a board
 WashingMachineBroken: null
 WashingMachineFilledClothes: null
 WeaponShotgunKammererNonLethal: null

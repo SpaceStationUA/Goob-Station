@@ -72,11 +72,12 @@
   - type: BadFood
   - type: CleansForensics
   - type: PaintRemover # Pirate: light paint
-  - type: StainCleaner # Pirate: stains
   - type: FloorCleaner # Goobstation
     cleanDelay: 12
   - type: Residue
     residueAdjective: residue-slippery
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: Soap
 
 - type: entity
   parent: BaseSoap
@@ -153,8 +154,6 @@
       - punishment
   - type: CleansForensics
     cleanDelay: 8.0
-  - type: StainCleaner # Pirate: stains
-    cleanDelay: 8.0 # Pirate: stains
   - type: Residue
     residueColor: residue-red
   - type: StaticPrice
@@ -283,7 +282,6 @@
     sprite: Objects/Specific/Janitorial/soap.rsi
     storedRotation: -90
   - type: CleansForensics
-  - type: StainCleaner # Pirate: stains
   - type: FloorCleaner # Goobstation
   - type: Residue
     residueAdjective: residue-slippery

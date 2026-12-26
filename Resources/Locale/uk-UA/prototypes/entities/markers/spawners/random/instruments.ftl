@@ -1,1 +1,1 @@
-ent-RandomInstruments = спойлер випадкових інструментів
+ent-RandomInstruments = спавнер випадкових музичних інструментів

@@ -1,28 +1,28 @@
 # Chest
 
 marking-BadMoltChest = Шрам (невдале линяння)
-marking-BadMoltChest-badmolt = Шрам (Невдале линяння)
+marking-BadMoltChest-badmolt = Шрам (невдале линяння)
 
 # Голова
 marking-BadMoltHead = Шрам (невдале линяння)
-marking-BadMoltHead-badmolt = Шрам (Невдале линяння)
+marking-BadMoltHead-badmolt = Шрам (невдале линяння)
 marking-ScarSlash = Шрам (поріз)
-marking-ScarSlash-snoutscar = Шрам (Поріз)
+marking-ScarSlash-snoutscar = Шрам (поріз)
 marking-ScarTalons = Шрам (від кігтів)
-marking-ScarTalons-talonscar = Шрам (Слід від кігтів)
+marking-ScarTalons-talonscar = Шрам (слід від кігтів)
 
 # Морда
 marking-Fangs = Ікла ящера
 marking-Fangs-Fangs = Ікла
 marking-LizardBeard = Борода ящера
 marking-LizardBeard-beard = Борода
-marking-LizardDroopySnout = Морда ящера (Обвисла)
+marking-LizardDroopySnout = Морда ящера (обвисла)
 marking-LizardDroopySnout-droopy = Морда
 marking-LizardSnoutpiercings = Пірсинг
 marking-LizardSnoutpiercings-piercings1 = Пірсинг
 marking-LizardSnoutTall = Морда ящера (висока)
 marking-LizardSnoutTall-tall = Морда
-marking-LizardUpperSnout = Морда ящера (Високі ніздрі)
+marking-LizardUpperSnout = Морда ящера (високі ніздрі)
 marking-LizardUpperSnout-upper = Морда
 
 # Очі
@@ -56,32 +56,32 @@ marking-BadMoltLArm-badmolt = Шрам (Невдале линяння Л)
 # Сторона голови
 marking-BurqaSolidLizard = Бурка
 marking-BurqaSolidLizard-burqasolidlizard = Бурка
-marking-HijabFashionableLizard = Хіджаб (Модний)
-marking-HijabFashionableLizard-hijabchiclizard = Хіджаб (Модний)
-marking-HijabSimpleLizard = Хіджаб (Простий)
-marking-HijabSimpleLizard-hijabsimplelizard = Хіджаб (Простий)
-marking-LizardKoboldEarsMid = Вуха ящера (М'які кобольдські)
+marking-HijabFashionableLizard = Хіджаб (модний)
+marking-HijabFashionableLizard-hijabchiclizard = Хіджаб (модний)
+marking-HijabSimpleLizard = Хіджаб (простий)
+marking-HijabSimpleLizard-hijabsimplelizard = Хіджаб (простий)
+marking-LizardKoboldEarsMid = Вуха ящера (м'які кобольдські)
 marking-LizardKoboldEarsMid-koboldearsmid = Вуха
-marking-LizardKoboldEarsTall = Вуха ящера (Жорсткі кобольдські)
+marking-LizardKoboldEarsTall = Вуха ящера (жорсткі кобольдські)
 marking-LizardKoboldEarsTall-koboldearstall = Вуха
 marking-NiqabLizard = Нікаб
 marking-NiqabLizard-niqablizard = Нікаб
-marking-TichelSimpleLizard = Тічель (Простий)
-marking-TichelSimpleLizard-tichelsimplelizard = Тічель (Простий)
-marking-TichelFashionableLizard = Тічель (Модний)
-marking-TichelFashionableLizard-tichelfashionablelizard = Тічель (Модний)
+marking-TichelSimpleLizard = Тічель (простий)
+marking-TichelSimpleLizard-tichelsimplelizard = Тічель (простий)
+marking-TichelFashionableLizard = Тічель (модний)
+marking-TichelFashionableLizard-tichelfashionablelizard = Тічель (модний)
 
 # Верх голови
 marking-LizardHeadFlat = Пласка голова
 marking-LizardHeadFlat-flat = Пласка голова
 marking-LizardFrill = Головний гребінь
 marking-LizardFrill-frill = Головний гребінь
-marking-LizardHornsKoboldEarspiercings = Вуха ящера (Кобольд, з пірсингом)
+marking-LizardHornsKoboldEarspiercings = Вуха ящера (кобольд, з пірсингом)
 marking-LizardHornsKoboldEarspiercings-koboldears = Вуха
 marking-LizardHornsKoboldEarspiercings-kobold_earspiercings = Пірсинг
-marking-LizardHornsNubby-nubby = Роги ящера (Вузлуваті)
+marking-LizardHornsNubby-nubby = Роги ящера (вузлуваті)
 marking-LizardHornsNubby = Роги ящера (короткі)
-marking-LizardLittleHorns = Роги ящера (Маленькі)
+marking-LizardLittleHorns = Роги ящера (маленькі)
 marking-LizardLittleHorns-small = Роги
 
 

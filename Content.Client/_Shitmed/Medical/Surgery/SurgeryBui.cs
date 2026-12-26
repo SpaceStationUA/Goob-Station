@@ -30,7 +30,7 @@ public sealed class SurgeryBui : BoundUserInterface
     private (EntityUid Ent, EntProtoId Proto)? _surgery;
     private readonly List<EntProtoId> _previousSurgeries = new();
     // Pirate - DeltaV surgery UI
-    private readonly Dictionary<TextureButton, (NetEntity Part, List<EntProtoId> Surgeries)> _texturePartChoices = new();
+    private readonly Dictionary<TextureButton, (NetEntity Part, Dictionary<EntProtoId, int?> Surgeries)> _texturePartChoices = new();
     public SurgeryBui(EntityUid owner, Enum uiKey) : base(owner, uiKey) => _system = _entities.System<SurgerySystem>();
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
@@ -63,6 +63,7 @@ public sealed class SurgeryBui : BoundUserInterface
         {
             _window = new SurgeryWindow();
             _window.OnClose += Close;
+            _window.OnRefresh += RefreshUI;
             _window.Title = Loc.GetString("surgery-ui-window-title");
 
             // Pirate - Bind persistent texture buttons once; their targets are refreshed with each BUI state.
@@ -195,7 +196,7 @@ public sealed class SurgeryBui : BoundUserInterface
             var restored = false;
             if (oldSurgery != null)
             {
-                foreach (var surgeryId in surgeries)
+                foreach (var surgeryId in surgeries.Keys)
                 {
                     if (oldSurgery.Value.Proto != surgeryId
                         || _system.GetSingleton(surgeryId) is not { } surgery
@@ -283,7 +284,7 @@ public sealed class SurgeryBui : BoundUserInterface
         RefreshUI();
     }
 
-    private void OnPartPressed(NetEntity netPart, List<EntProtoId> surgeryIds)
+    private void OnPartPressed(NetEntity netPart, Dictionary<EntProtoId, int?> surgeryIds)
     {
         if (_window == null)
             return;
@@ -295,7 +296,7 @@ public sealed class SurgeryBui : BoundUserInterface
         _window.Surgeries.DisposeAllChildren();
 
         var surgeries = new List<(Entity<SurgeryComponent> Ent, EntProtoId Id, string Name)>();
-        foreach (var surgeryId in surgeryIds)
+        foreach (var surgeryId in surgeryIds.Keys)
         {
             if (_system.GetSingleton(surgeryId) is not { } surgery ||
                 !_entities.TryGetComponent(surgery, out SurgeryComponent? surgeryComp))
@@ -402,8 +403,14 @@ public sealed class SurgeryBui : BoundUserInterface
 
         var canOperate = _entities.TryGetComponent(_player.LocalEntity, out SurgeryTargetComponent? surgeryComp)
                          && surgeryComp.CanOperate;
+        // Pirate: use the same treatment progress as the server, including prerequisites.
+        if (State is not SurgeryBuiState state
+            || !_entities.TryGetNetEntity(_part, out var netPart)
+            || !state.Choices.TryGetValue(netPart.Value, out var progress))
+            return;
+
         var next = canOperate
-            ? _system.GetNextStep(Owner, _part.Value, _surgery.Value.Ent, _player.LocalEntity!.Value)
+            ? _system.GetNextStep(Owner, _part.Value, _surgery.Value.Ent, _player.LocalEntity!.Value, progress)
             : null;
         var i = 0;
         foreach (var child in _window.Steps.Children)
@@ -428,6 +435,7 @@ public sealed class SurgeryBui : BoundUserInterface
                 status = StepStatus.Complete;
 
             stepButton.Button.Disabled = status != StepStatus.Next;
+            stepButton.ToolTip = null; // Pirate: the surgeon may have changed tools.
 
             var stepName = new FormattedMessage();
             stepName.AddText(_entities.GetComponent<MetaDataComponent>(stepButton.Step).EntityName);

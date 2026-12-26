@@ -4,6 +4,6 @@
 #
 # SPDX-License-Identifier: MIT
 
-psicodine-effect-fearless = Ви відчуваєте себе абсолютно безстрашним!
-psicodine-effect-anxieties-wash-away = Всі ваші тривоги зникають!
+psicodine-effect-fearless = Ви почуваєтеся абсолютно безстрашно!
+psicodine-effect-anxieties-wash-away = Усі ваші тривоги зникають!
 psicodine-effect-at-peace = Ви відчуваєте повний спокій.

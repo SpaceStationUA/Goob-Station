@@ -1,2 +1,2 @@
-ent-ArmHammerChangeling = молоток
+ent-ArmHammerChangeling = молот-рука
     .desc = Молот, зроблений з плоті та кісток, досить важкий, щоб розбивати споруди та людей.

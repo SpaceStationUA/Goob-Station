@@ -1,5 +1,6 @@
 using Content.Goobstation.Shared.Changeling.Actions;
 using Content.Goobstation.Shared.Changeling.Components;
+using Content.Shared._Pirate.ModularSuit; // Pirate
 using Content.Shared.Actions;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
@@ -39,7 +40,8 @@ public abstract partial class SharedChameleonSkinSystem : EntitySystem
 
     private void OnShutdown(Entity<ChameleonSkinComponent> ent, ref ComponentShutdown args)
     {
-        RemoveStealth(ent);
+        if (!HasComp<ModularSuitStealthComponent>(ent)) // Pirate
+            RemoveStealth(ent);
 
         _actions.RemoveAction(ent.Owner, ent.Comp.ActionEnt);
     }
@@ -48,6 +50,13 @@ public abstract partial class SharedChameleonSkinSystem : EntitySystem
 
     private void OnToggleAbility(Entity<ChameleonSkinComponent> ent, ref ActionChameleonSkinEvent args)
     {
+        // Pirate: do not take over the suit's stealth components.
+        if (HasComp<ModularSuitStealthComponent>(ent))
+        {
+            DoPopup(ent, "modsuit-shadow-already-cloaked", PopupType.LargeCaution);
+            return;
+        }
+
         if (OnFire(ent))
         {
             DoPopup(ent, ent.Comp.OnFirePopup, PopupType.LargeCaution);
@@ -71,7 +80,7 @@ public abstract partial class SharedChameleonSkinSystem : EntitySystem
 
     private void OnIgnite(Entity<ChameleonSkinComponent> ent, ref IgnitedEvent args)
     {
-        if (!_stealthQuery.TryComp(ent, out var stealth))
+        if (HasComp<ModularSuitStealthComponent>(ent) || !_stealthQuery.TryComp(ent, out var stealth)) // Pirate
             return;
 
         if (ent.Comp.Active)

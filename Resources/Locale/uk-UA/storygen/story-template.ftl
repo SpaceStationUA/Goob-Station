@@ -4,6 +4,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-story-template-generic = Це { INDEFINITE($bookGenre) } {$bookGenre} про { INDEFINITE($char1Adj) } {$char1Adj} {$char1Type} та { INDEFINITE($char2Adj) } {$char2Adj} {$char2Type}. Через {$event}, вони {$actionTrait} {$action} { INDEFINITE($char3Type) } {$char3Type} {$location}.
+story-template-generic = Жанр — {$bookGenre}. Перший персонаж ({$char1Type}) — {$char1Adj}, другий ({$char2Type}) — {$char2Adj}.
+    Зав’язка — {$event}. У справу втручається третій персонаж ({$char3Type}). Тож {$location} героям доводиться {$actionTrait} {$action}.
 
- {$element} є {$elementTrait}.
+    З відгуків читачів: «{CAPITALIZE($element)}? Просто {$elementTrait}!»

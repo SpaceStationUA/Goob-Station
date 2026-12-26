@@ -74,6 +74,7 @@ public partial class ChatBox
 
     private void ToggleSearch(bool open)
     {
+        _followPress = null;
         SearchRow.Visible = ChatInput.SearchButton.Pressed = open;
         if (open)
         {
@@ -109,6 +110,11 @@ public partial class ChatBox
         if (!SearchResults.Visible || _timing.RealTime < _searchAfter)
             return;
 
+        UpdateSearchResults();
+    }
+
+    internal void UpdateSearchResults()
+    {
         var history = _controller.History;
         if (_nextSearchIndex == history.Count)
             return;

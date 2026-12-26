@@ -1,10 +1,10 @@
 ui-options-max-shadowcasting-lights = Макс. джерел світла з тінями
-ui-options-max-shadowcasting-lights-tooltip = Скільки джерел світла з тінями може малюватися одночасно. Збільшення зменшує мерехтіння світла у щільно освітлених місцях ціною продуктивності відеокарти.
-ui-options-bloom = Світіння світла
+ui-options-max-shadowcasting-lights-tooltip = Скільки джерел світла, що відкидають тіні, можна відображати одночасно. Збільшення цього значення зменшує мерехтіння в добре освітлених місцях, але знижує продуктивність відеокарти.
+ui-options-bloom = Ефект світіння
 ui-options-bloom-tooltip = М'яке світіння навколо яскравих джерел світла: вогню, ламп та екранів.
-ui-options-bloom-intensity = Сила світіння світла
+ui-options-bloom-intensity = Інтенсивність світіння
 ui-options-lamp-glow = Світіння ламп
-ui-options-lamp-glow-tooltip = М'яке світіння на лампах стін, у кольорі їхнього світла.
+ui-options-lamp-glow-tooltip = М'яке світіння навколо настінних ламп, такого самого кольору, як їхнє світло.
 ui-options-lamp-glow-cone = Розсіяне світло ламп
 ui-options-lamp-glow-cone-tooltip = М'який широкий серпанок на підлозі перед кожною лампою на стіні.
-ui-options-lamp-glow-intensity = Сила світіння ламп
+ui-options-lamp-glow-intensity = Інтенсивність світіння ламп

@@ -11,6 +11,7 @@
 guide-entry-space-law = Space Law
 guide-entry-medpatches = Medical Patches
 guide-entry-virology = Virology
+guide-entry-infectioncontrol = Infection Control
 guide-entry-rules-nrp = NRP Ruleset
 guide-entry-sm = Supermatter Engine
 guide-entry-automation = Automation
@@ -103,3 +104,10 @@ guide-entry-sop-janitor = Janitor
 guide-entry-sop-librarian = Librarian
 guide-entry-sop-mime = Mime
 guide-entry-sop-reporter = Reporter
+
+guide-entry-antag-revealing-conditions = Antag Revealing Conditions
+guide-entry-corporate-agents = Corporate Agents
+guide-entry-gang-wars = Gang Wars
+guide-entry-changeling-abilities = Changeling Abilities
+guide-entry-devil-clauses = Devil Clauses
+guide-entry-xenobiology = Xenobiology

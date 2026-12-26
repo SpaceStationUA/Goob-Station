@@ -40,7 +40,7 @@ public sealed partial class HumanoidAppearanceSystem
         {
             foreach (var marking in markings)
             {
-                if (_markingManager.TryGetMarking(marking, out var prototype) &&
+                if (marking.Visible && _markingManager.TryGetMarking(marking, out var prototype) &&
                     prototype.BodyPart == bodyPart &&
                     prototype.Sprites.Count == 0 &&
                     prototype.Shader != null)
