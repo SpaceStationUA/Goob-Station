@@ -20,11 +20,14 @@ public sealed class PosingTest : InteractionTest
     [Test]
     public async Task PoseMovesOnlyTheSpriteAndRestoresControls()
     {
+        await AddGravity();
         await RunTicks(5);
         var initialOffset = Vector2.Zero;
         var initialRotation = Angle.Zero;
         await Client.WaitAssertion(() =>
         {
+            // The test grid starts weightless. Finish the float animation before measuring the standing pose.
+            Client.System<AnimationPlayerSystem>().Stop(CPlayer, "gravity");
             var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
             initialOffset = sprite.Offset;
             initialRotation = sprite.Rotation;
