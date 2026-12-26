@@ -57,19 +57,8 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
         while (query.MoveNext(out var uid, out var comp))
         {
             // Recheck a contact already pushing against a wall when the lights go out.
-            if (_net.IsServer && comp.NextLightSample <= _timing.CurTime)
-            {
-                comp.NextLightSample = _timing.CurTime + TimeSpan.FromSeconds(0.1);
-                var threshold = _lightHealthQuery.TryComp(uid, out var health)
-                    ? health.DarkThreshold
-                    : comp.DarkThreshold;
-                var dark = _lightReactive.GetLightLevelForPoint(uid) < threshold;
-                if (comp.InDarkness != dark)
-                {
-                    comp.InDarkness = dark;
-                    Dirty(uid, comp);
-                }
-            }
+            if (_net.IsServer && (comp.LastLightSample is not { } last || _timing.CurTime - last >= TimeSpan.FromSeconds(0.1)))
+                SampleLight(uid, comp);
 
             if (comp.InDarkness != comp.WasDark)
             {
@@ -117,6 +106,21 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
         }
     }
 
+    private void SampleLight(EntityUid uid, ShadowWalkerComponent comp)
+    {
+        if (comp.LastLightSample == _timing.CurTime)
+            return;
+
+        comp.LastLightSample = _timing.CurTime;
+        var threshold = _lightHealthQuery.TryComp(uid, out var health) ? health.DarkThreshold : comp.DarkThreshold;
+        var dark = _lightReactive.GetLightLevelForPoint(uid) < threshold;
+        if (comp.InDarkness == dark)
+            return;
+
+        comp.InDarkness = dark;
+        Dirty(uid, comp);
+    }
+
     private void OnPreventCollide(Entity<ShadowWalkerComponent> ent, ref PreventCollideEvent args)
     {
         if (args.Cancelled)
@@ -138,6 +142,9 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
             return;
 
         // A fresh collision: only phase if the walker itself is currently in darkness.
+        if (_net.IsServer)
+            SampleLight(ent.Owner, ent.Comp);
+
         if (!ent.Comp.InDarkness)
             return;
 

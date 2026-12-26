@@ -31,5 +31,5 @@ public sealed partial class ShadowWalkerComponent : Component
     public bool InDarkness;
 
     public bool WasDark;
-    public TimeSpan NextLightSample;
+    public TimeSpan? LastLightSample;
 }

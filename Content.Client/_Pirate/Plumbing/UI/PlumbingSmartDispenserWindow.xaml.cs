@@ -85,6 +85,7 @@ public sealed partial class PlumbingSmartDispenserWindow : DefaultWindow
 
         if (state.Entries.Count == 0)
         {
+            _sampleNumbers.Clear();
             StatusLabel.Text = Loc.GetString("plumbing-smart-dispenser-empty");
             return;
         }

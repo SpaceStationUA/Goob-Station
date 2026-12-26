@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Adapted from ss14Starlight/space-station-14 #7683 for Pirate's sleep and wound systems.
 
+using Content.Shared._DV.Carrying;
+using Content.Shared._Shitmed.Damage;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
@@ -66,9 +69,8 @@ public sealed class RegenerativeSleepSystem : EntitySystem
             // Pirate has ordinary sleep and forced sleep, without Starlight's sleepiness system.
             var sleeping = HasComp<SleepingComponent>(uid);
             var healing = sleeping && Heal(uid, uid);
-            if (_containers.TryGetContainingContainer(uid, out var container) &&
-                _hands.IsHolding(container.Owner, uid) && !_mob.IsDead(container.Owner))
-                healing |= Heal(container.Owner, uid);
+            if (GetHolder(uid) is { } holder && !TerminatingOrDeleted(holder) && !_mob.IsDead(holder))
+                healing |= Heal(holder, uid);
 
             if (!healing)
                 continue;
@@ -89,6 +91,17 @@ public sealed class RegenerativeSleepSystem : EntitySystem
         }
     }
 
+    private EntityUid? GetHolder(EntityUid uid)
+    {
+        // Carrying uses virtual items in both hands. Piggyback riders are not held.
+        if (TryComp<BeingCarriedComponent>(uid, out var carried))
+            return carried.Piggyback ? null : carried.Carrier;
+
+        return _containers.TryGetContainingContainer(uid, out var container) && _hands.IsHolding(container.Owner, uid)
+            ? container.Owner
+            : null;
+    }
+
     private bool Heal(EntityUid target, EntityUid source)
     {
         if (!TryComp<DamageableComponent>(target, out var damageable))
@@ -97,6 +110,7 @@ public sealed class RegenerativeSleepSystem : EntitySystem
         // Pirate has no MixMax damage specifier. Share one point across the eligible damage types.
         var remaining = FixedPoint2.New(1);
         DamageSpecifier? heal = null;
+        string? lastType = null;
         foreach (var type in HealTypes)
         {
             if (!damageable.Damage.DamageDict.TryGetValue(type, out var amount) || amount <= 0)
@@ -104,13 +118,22 @@ public sealed class RegenerativeSleepSystem : EntitySystem
 
             var take = FixedPoint2.Min(remaining, amount);
             heal ??= new DamageSpecifier();
+            lastType = type;
             heal.DamageDict[type] = -take;
             remaining -= take;
             if (remaining <= 0)
                 break;
         }
 
-        var healed = heal != null && _damage.TryChangeDamage((target, damageable), heal, true, origin: source);
+        // Apply healing modifiers before clamping the last fractional wound (e.g. NeoFelionoid).
+        var healed = false;
+        if (heal != null && lastType != null)
+        {
+            heal.DamageDict[lastType] -= remaining;
+            healed = _damage.TryChangeDamage((target, damageable), heal, true, origin: source,
+                targetPart: TargetBodyPart.All, splitDamage: SplitDamageBehavior.SplitEnsureAllDamaged);
+        }
+
         if (TryComp<BloodstreamComponent>(target, out var blood) && blood.BleedAmount > 0f)
             healed |= _bloodstream.TryModifyBleedAmount((target, blood), -0.25f);
         return healed;

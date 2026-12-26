@@ -43,7 +43,7 @@ public sealed class SkiaExpendableLightEnergySystem : EntitySystem
             case ExpendableLightState.Fading:
                 var duration = (float) entity.Comp.FadeOutDuration.TotalSeconds;
                 var fade = data.VisualFadeOut ?? duration;
-                var fall = fade > 0 ? Math.Clamp((duration - entity.Comp.StateExpiryTime) / fade, 0f, 1f) : 1f;
+                var fall = fade > 0 ? Math.Clamp(entity.Comp.FadeElapsed / fade, 0f, 1f) : 1f;
                 args.LightEnergy = float.Lerp(data.LitEnergy, data.FinalEnergy ?? data.LitEnergy, fall);
                 args.LightRadius = float.Lerp(data.LitRadius, data.FinalRadius, fall);
                 break;
