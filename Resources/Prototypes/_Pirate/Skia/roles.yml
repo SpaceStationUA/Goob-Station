@@ -3,6 +3,7 @@
   name: roles-antag-skia-name
   objective: roles-antag-skia-objective
   antagonist: true
+  guides: [ Skia ]
   requirements:
   - !type:OverallPlaytimeRequirement
     time: 48h

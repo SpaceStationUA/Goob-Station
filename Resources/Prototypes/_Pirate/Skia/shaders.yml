@@ -2,3 +2,8 @@
   id: SkiaScreechShockWave
   kind: source
   path: "/Textures/_Pirate/Skia/Shaders/screech_shock_wave.swsl"
+
+- type: shader
+  id: DarkVision
+  kind: source
+  path: "/Textures/_Pirate/Skia/Shaders/darkvision.swsl"
