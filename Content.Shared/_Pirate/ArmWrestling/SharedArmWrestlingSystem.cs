@@ -2,6 +2,8 @@
 // Ported from ProjectOmu/OmuStation #2432 (Natch and fish).
 
 using System.Numerics;
+using Content.Shared._Pirate.Input;
+using Content.Shared._Pirate.Lockpicking;
 using Content.Shared._Pirate.Posing;
 using Content.Shared.ActionBlocker;
 using Content.Shared.IdentityManagement;
@@ -34,9 +36,6 @@ public abstract class SharedArmWrestlingSystem : EntitySystem
     protected const int West = 0;
     protected const int East = 1;
 
-    private static readonly Direction[] Arrows = [Direction.North, Direction.South, Direction.West, Direction.East];
-    private static readonly int[] MajorScale = [0, 2, 4, 5, 7, 9, 11, 12];
-
     public override void Initialize()
     {
         base.Initialize();
@@ -51,12 +50,7 @@ public abstract class SharedArmWrestlingSystem : EntitySystem
         SubscribeLocalEvent<ArmWrestlerComponent, KnockDownAttemptEvent>(OnKnockDownAttempt);
         SubscribeAllEvent<ArmWrestlingLeaveEvent>(OnLeave);
 
-        CommandBinds.Builder
-            .Bind(EngineKeyFunctions.MoveUp, new ArrowInputCmdHandler(this, Direction.North))
-            .Bind(EngineKeyFunctions.MoveDown, new ArrowInputCmdHandler(this, Direction.South))
-            .Bind(EngineKeyFunctions.MoveLeft, new ArrowInputCmdHandler(this, Direction.West))
-            .Bind(EngineKeyFunctions.MoveRight, new ArrowInputCmdHandler(this, Direction.East))
-            .Register<SharedArmWrestlingSystem>();
+        ArrowSequence.Bind<SharedArmWrestlingSystem>(OnArrow);
     }
 
     public override void Shutdown()
@@ -68,19 +62,9 @@ public abstract class SharedArmWrestlingSystem : EntitySystem
 
     public static Direction[] Sequence(ArmWrestlingTableComponent table)
     {
-        var random = new System.Random(table.Seed);
-        for (var earlier = (table.Round - 1) * table.MaxLength; earlier > 0; earlier--)
-        {
-            random.Next(Arrows.Length);
-        }
-
-        var sequence = new Direction[Math.Min(table.StartLength + table.Round - 1, table.MaxLength)];
-        for (var index = 0; index < sequence.Length; index++)
-        {
-            sequence[index] = Arrows[random.Next(Arrows.Length)];
-        }
-
-        return sequence;
+        return ArrowSequence.Generate(table.Seed,
+            Math.Min(table.StartLength + table.Round - 1, table.MaxLength),
+            (table.Round - 1) * table.MaxLength);
     }
 
     protected bool CanWrestle(EntityUid user)
@@ -200,6 +184,7 @@ public abstract class SharedArmWrestlingSystem : EntitySystem
     private bool TrySit(Entity<ArmWrestlingTableComponent> ent, EntityUid user)
     {
         if (HasComp<ArmWrestlerComponent>(user)
+            || HasComp<LockpickingComponent>(user)
             || (TryComp<PosingComponent>(user, out var pose) && pose.Posing) // Pirate: posing also controls sprite rotation.
             || !CanWrestle(user)
             || SideOf(ent, user) is not { } side
@@ -233,10 +218,9 @@ public abstract class SharedArmWrestlingSystem : EntitySystem
         return true;
     }
 
-    private void OnArrow(ICommonSession? session, Direction direction, IFullInputCmdMessage message)
+    private void OnArrow(EntityUid user, Direction direction, IFullInputCmdMessage message)
     {
-        if (session?.AttachedEntity is not { } user
-            || !TryComp<ArmWrestlerComponent>(user, out var wrestler)
+        if (!TryComp<ArmWrestlerComponent>(user, out var wrestler)
             || !TryComp<ArmWrestlingTableComponent>(wrestler.Table, out var table)
             || table.RoundStart is not { } start
             || table.Sides[wrestler.Side].Finished != null)
@@ -260,7 +244,7 @@ public abstract class SharedArmWrestlingSystem : EntitySystem
             Audio.PlayLocal(table.KeySound,
                 user,
                 user,
-                table.KeySound.Params.WithPitchScale(KeyPitch(side.Progress, sequence.Length)));
+                table.KeySound.Params.WithPitchScale(ArrowSequence.KeyPitch(side.Progress, sequence.Length)));
             var progress = side.Progress + 1;
             table.Sides[wrestler.Side] = side with
             {
@@ -277,13 +261,6 @@ public abstract class SharedArmWrestlingSystem : EntitySystem
         var tickStart = Timing.InSimulation ? Timing.CurTime : Timing.CurTime - Timing.TickRemainder;
         var ticks = (long) message.Tick.Value - Timing.CurTick.Value + message.SubTick / (double) ushort.MaxValue;
         return tickStart + Timing.TickPeriod * Math.Clamp(ticks, -(grace / Timing.TickPeriod), 1d);
-    }
-
-    private static float KeyPitch(int progress, int length)
-    {
-        var top = MajorScale.Length - 1;
-        var step = MajorScale[(int) MathF.Round(progress * top / (float) Math.Max(1, length - 1))];
-        return MathF.Pow(2f, step / 12f);
     }
 
     private void OnLeave(ArmWrestlingLeaveEvent msg, EntitySessionEventArgs args)
@@ -340,27 +317,5 @@ public abstract class SharedArmWrestlingSystem : EntitySystem
     {
         if (!args.AutoStand)
             args.Cancelled = true;
-    }
-
-    private sealed class ArrowInputCmdHandler : InputCmdHandler
-    {
-        private readonly SharedArmWrestlingSystem _system;
-        private readonly Direction _direction;
-
-        public ArrowInputCmdHandler(SharedArmWrestlingSystem system, Direction direction)
-        {
-            _system = system;
-            _direction = direction;
-        }
-
-        public override bool HandleCmdMessage(IEntityManager entManager,
-            ICommonSession? session,
-            IFullInputCmdMessage message)
-        {
-            if (message.State == BoundKeyState.Down)
-                _system.OnArrow(session, _direction, message);
-
-            return false;
-        }
     }
 }

@@ -19,7 +19,7 @@ public enum LockpickTier : byte
 }
 
 /// <summary>
-/// An item that can open locks with a <see cref="LockpickableComponent"/>.
+/// An item that can pick storage locks and access-controlled doors.
 /// </summary>
 [RegisterComponent]
 public sealed partial class LockpickComponent : Component
@@ -28,16 +28,7 @@ public sealed partial class LockpickComponent : Component
     public LockpickTier Tier;
 
     [DataField(required: true)]
-    public TimeSpan Delay;
-
-    [DataField(required: true)]
-    public float SuccessChance;
-
-    /// <summary>
-    /// Used up by every finished attempt, rather than only by a failed one.
-    /// </summary>
-    [DataField]
-    public bool SingleUse;
+    public TimeSpan TimeLimit;
 
     /// <summary>
     /// Whether a finished attempt can be noticed by examining the lock.
