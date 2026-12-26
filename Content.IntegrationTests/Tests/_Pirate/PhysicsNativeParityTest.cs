@@ -691,6 +691,107 @@ public sealed class PhysicsNativeParityTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase(2)]
+    [TestCase(3)]
+    public async Task TestEnlargedStaticProxyInvalidatesCachedBounds(int mode)
+    {
+        var library = mode == 2 ? RequirePhysicsCoreLib() : null;
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var scene = await CreatePhysicsScene(pair);
+        await ConfigureLibraryAndMode(pair, library, mode, 0);
+        var server = pair.Server;
+        var entities = server.ResolveDependency<IEntityManager>();
+        var lookup = server.System<EntityLookupSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var wall = scene.Statics[0];
+            var fixture = entities.GetComponent<FixturesComponent>(wall).Fixtures.Values.First(f => f.Hard);
+            var proxy = fixture.Proxies[0].ProxyId;
+            var tree = entities.GetComponent<BroadphaseComponent>(scene.GridUid).StaticTree.Tree;
+            var original = tree.GetFatAabb(proxy)!.Value;
+            var bounds = Box2.CenteredAround(original.Center + new Vector2(8f, 0f), Vector2.One);
+            var hits = new HashSet<EntityUid>();
+            const LookupFlags flags = LookupFlags.Static | LookupFlags.Approximate;
+            ResetBroadphaseCounters(pair);
+            lookup.GetLocalEntitiesIntersecting(scene.GridUid, bounds, hits, flags);
+            Assert.That(hits, Does.Not.Contain(wall));
+            Assert.That(GetBroadphaseCounter(pair, "SingleQueries"), Is.GreaterThan(0));
+
+            tree.EnlargeProxy(proxy, original.Union(bounds));
+            try
+            {
+                hits.Clear();
+                lookup.GetLocalEntitiesIntersecting(scene.GridUid, bounds, hits, flags);
+                Assert.That(hits, Does.Contain(wall));
+            }
+            finally
+            {
+                tree.MoveProxy(proxy, original);
+            }
+        });
+        await ConfigureLibraryAndMode(pair, null, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestDefaultSolverMovesContactIslandBeforeLoneChunks()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        await ConfigureLibraryAndMode(pair, null, 0, 0);
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entities = server.ResolveDependency<IEntityManager>();
+        var physics = server.System<SharedPhysicsSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        var pending = new HashSet<EntityUid>();
+        var moves = new List<EntityUid>();
+        EntityUid left = default;
+        EntityUid right = default;
+
+        void OnMove(ref MoveEvent ev)
+        {
+            if (pending.Remove(ev.Sender))
+                moves.Add(ev.Sender);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            EntityUid SpawnMovingCrate(float x)
+            {
+                var uid = entities.SpawnAtPosition("CrateGeneric",
+                    new EntityCoordinates(map.Grid.Owner, new Vector2(x, 0.5f)));
+                physics.SetLinearVelocity(uid, Vector2.UnitY);
+                pending.Add(uid);
+                return uid;
+            }
+
+            var maps = server.System<SharedMapSystem>();
+            for (var x = 1; x <= 52; x++)
+                maps.SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+
+            // Fill a complete 24-body chunk before the two overlapping crates.
+            for (var i = 0; i < 25; i++)
+                SpawnMovingCrate(2f * i + 0.5f);
+            left = SpawnMovingCrate(51.2f);
+            right = SpawnMovingCrate(51.8f);
+            transform.OnGlobalMoveEvent += OnMove;
+        });
+
+        try
+        {
+            await server.WaitRunTicks(1);
+        }
+        finally
+        {
+            await server.WaitAssertion(() => transform.OnGlobalMoveEvent -= OnMove);
+        }
+
+        Assert.That(moves.Count, Is.GreaterThan(2));
+        Assert.That(moves.Take(2), Is.EquivalentTo(new[] { left, right }));
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task TestSolverRejectsNonFiniteSliceBeforeCommit()
     {

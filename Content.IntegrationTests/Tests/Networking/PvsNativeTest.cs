@@ -43,9 +43,12 @@ public sealed class PvsNativeTest
     private const int StubFullWithDelta = 8;
     private const int StubUnexpectedFull = 9;
     private const int StubValidFull = 10;
+    private const int StubEnteringMissingState = 11;
+    private const int StubEnteringWithDelta = 12;
     private const int StubAssembleFailure = 1;
 
     private static int _stubIndex;
+    private static int _stubFromTick;
     private static int _stubMode;
     private static int _stubCalls;
     private static int _stubAssembleMode;
@@ -175,6 +178,8 @@ public sealed class PvsNativeTest
     [TestCase(StubFullWithDelta)]
     [TestCase(StubUnexpectedFull)]
     [TestCase(StubValidFull)]
+    [TestCase(StubEnteringMissingState)]
+    [TestCase(StubEnteringWithDelta)]
     public async Task TestNativeFailureRetriesBothSessionsBeforeUpdatingHistory(int mode)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
@@ -198,6 +203,7 @@ public sealed class PvsNativeTest
             return typeof(MetaDataComponent).GetField("PvsData", Flags)!.GetValue(meta)!;
         }
 
+        EntityUid expanded = default;
         void OnWireBytes(ICommonSession player, ReadOnlyMemory<byte> bytes)
         {
             if ((int)fallbacks.GetValue(pvs)! != before)
@@ -209,6 +215,13 @@ public sealed class PvsNativeTest
             // Two sessions use the sequential native batch. Fail only after both streams exist.
             var session = playerData[player]!;
             nativeStreams.Add((MemoryStream)session.GetType().GetField("StateStream", Flags)!.GetValue(session)!);
+            // Simulate an expansion that would be lost if the retry queried the session again.
+            if (mode == StubTwoSessions)
+            {
+                session.GetType().GetField("NativeExpand", Flags)!.SetValue(session,
+                    new ExpandPvsEvent(player, -1) { Entities = [expanded] });
+            }
+
             if (nativeStreams.Count == 2)
                 throw new InvalidOperationException("Injected native finalization failure.");
         }
@@ -216,6 +229,7 @@ public sealed class PvsNativeTest
         EntityUid leaving = default;
         EntityUid entering = default;
         await server.WaitPost(() => leaving = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords));
+        _stubFromTick = (int)server.Timing.CurTick.Value; // Dummy sessions acknowledge this tick.
         server.PvsTick(players);
         var oldIndex = GetIndex(leaving);
         var requestFull = mode is StubFullMissingState or StubFullWithDelta or StubValidFull;
@@ -225,6 +239,8 @@ public sealed class PvsNativeTest
                 pvsType.GetMethod("ForceFullState", Flags)!.Invoke(pvs, new[] { playerData[players[1]] });
             server.System<SharedTransformSystem>().SetCoordinates(leaving, map.GridCoords.Offset(new Vector2(250f, 0f)));
             entering = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords);
+            if (mode == StubTwoSessions)
+                expanded = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords.Offset(new Vector2(250f, 0f)));
             server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
         });
         var newIndex = GetIndex(entering);
@@ -254,6 +270,8 @@ public sealed class PvsNativeTest
                 var sent = (IList)history.GetType().GetProperty("Item")!.GetValue(history, new object[] { tick })!;
                 Assert.That(sent.Contains(newIndex), Is.True, "The failed attempt changed LastSeen before retry.");
                 Assert.That(sent.Contains(oldIndex), Is.False);
+                if (mode == StubTwoSessions)
+                    Assert.That(sent.Contains(GetIndex(expanded)), Is.True, "Managed retry dropped the expansion.");
                 // ForceFullState intentionally discards the previous visibility history.
                 if (requestFull && player == players[1])
                     continue;
@@ -832,6 +850,7 @@ public sealed class PvsNativeTest
     private static void AssertSessionCleaned(object pvsSession)
     {
         Assert.That(pvsSession.GetType().GetField("ToSend", Flags)!.GetValue(pvsSession), Is.Null);
+        Assert.That(pvsSession.GetType().GetField("NativeExpand", Flags)!.GetValue(pvsSession), Is.Null);
         Assert.That(pvsSession.GetType().GetField("StateStream", Flags)!.GetValue(pvsSession), Is.Null);
         var states = (ICollection)pvsSession.GetType().GetField("States", Flags)!.GetValue(pvsSession)!;
         var playerStates = (ICollection)pvsSession.GetType().GetField("PlayerStates", Flags)!.GetValue(pvsSession)!;
@@ -963,10 +982,15 @@ public sealed class PvsNativeTest
             }
 
             // Only the second session changes. Keep each block structurally well-formed.
-            if (mode == StubFullMissingState)
+            if (mode is StubFullMissingState or StubEnteringMissingState)
             {
                 Marshal.WriteInt32(outPtr, 36, 0);
                 return 40;
+            }
+            if (mode == StubEnteringWithDelta)
+            {
+                Marshal.WriteInt32(outPtr, 44, 3);
+                Marshal.WriteInt32(outPtr, 48, _stubFromTick);
             }
             if (mode is StubUnexpectedFull or StubValidFull)
                 Marshal.WriteInt32(outPtr, 44, 1);
