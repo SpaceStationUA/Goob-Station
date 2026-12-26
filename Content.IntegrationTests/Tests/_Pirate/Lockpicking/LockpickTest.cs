@@ -13,6 +13,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Lock;
+using Content.Shared.Movement.Components;
 using Content.Shared.Stacks;
 using Content.Shared.Storage.Components;
 using Robust.Shared.GameObjects;
@@ -416,5 +417,36 @@ public sealed class LockpickTest : InteractionTest
             base.Initialize();
             SubscribeLocalEvent<RadioSendAttemptEvent>((ref RadioSendAttemptEvent ev) => Heard.Add((ev.Channel.ID, ev.RadioSource)));
         }
+    }
+}
+
+[TestOf(typeof(LockpickSystem))]
+public sealed class LockpickMovementTest : InteractionTest
+{
+    protected override string PlayerPrototype => "MobHuman";
+
+    [Test]
+    public async Task LastArrowDoesNotMovePlayerAfterUnlocking()
+    {
+        await AddGravity();
+        await SpawnTarget("LockerEngineer");
+        await PlaceInHands("LockpickBasic");
+        await Interact(awaitDoAfters: false);
+        await RunTicks(5);
+
+        var mover = SEntMan.GetComponent<InputMoverComponent>(SPlayer);
+        Assert.That(mover.CanMove, Is.False);
+        var row = CEntMan.GetComponent<LockpickingComponent>(CPlayer).Sequence;
+        foreach (var direction in row)
+        {
+            await SetMovementKey(direction.AsFlag(), BoundKeyState.Down);
+            await RunTicks(5);
+            Assert.That(mover.HasDirectionalMovement, Is.False);
+            await SetMovementKey(direction.AsFlag(), BoundKeyState.Up);
+            await RunTicks(1);
+        }
+
+        Assert.That(Comp<LockComponent>().Locked, Is.False);
+        Assert.That(mover.CanMove, Is.True);
     }
 }
