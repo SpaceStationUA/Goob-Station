@@ -133,7 +133,7 @@ public sealed class ADTArenaHordeSystem : EntitySystem
 
             while (visuals.Orbiters.Count < orbitCount)
             {
-                visuals.Orbiters.Add(Spawn(comp.OrbitVisual, xform.Coordinates));
+                visuals.Orbiters.Add(SpawnAttachedTo(comp.OrbitVisual, xform.Coordinates));
             }
 
             while (visuals.Orbiters.Count > orbitCount)
@@ -191,7 +191,7 @@ public sealed class ADTArenaHordeSystem : EntitySystem
 
         if (visuals.Aura is not { } aura || TerminatingOrDeleted(aura))
         {
-            aura = Spawn(comp.AuraVisual, new EntityCoordinates(owner, Vector2.Zero));
+            aura = SpawnAttachedTo(comp.AuraVisual, new EntityCoordinates(owner, Vector2.Zero));
             visuals.Aura = aura;
             visuals.AuraRadius = 0f;
         }

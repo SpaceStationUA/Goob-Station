@@ -38,7 +38,7 @@ public sealed class RMCPushupRadialMenuSystem : EntitySystem
         new RadialMenuNestedLayerOption(Choices(entities))
         {
             IconSpecifier = RadialMenuIconSpecifier.With(emote.Icon),
-            ToolTip = Loc.GetString(emote.Name),
+            ToolTip = Robust.Shared.Localization.Loc.GetString(emote.Name),
         };
 
     private static RadialMenuOptionBase[] Choices(IEntityManager entities) =>
@@ -52,6 +52,6 @@ public sealed class RMCPushupRadialMenuSystem : EntitySystem
             selected => entities.RaisePredictiveEvent(new RMCPushupSelectedEvent(selected)), form)
         {
             IconSpecifier = RadialMenuIconSpecifier.With(new SpriteSpecifier.Rsi(Icon, state)),
-            ToolTip = Loc.GetString(tooltip),
+            ToolTip = Robust.Shared.Localization.Loc.GetString(tooltip),
         };
 }

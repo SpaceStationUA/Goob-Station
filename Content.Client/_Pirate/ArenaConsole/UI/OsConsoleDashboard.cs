@@ -47,7 +47,6 @@ public sealed class OsConsoleDashboard : Control
         _context = context;
         _system = context.Entities.System<ADTArenaConsoleSystem>();
         _player = IoCManager.Resolve<IPlayerManager>();
-        _system.Updated += OnConsoleUpdated;
 
         HorizontalExpand = true;
         VerticalExpand = true;
@@ -86,7 +85,7 @@ public sealed class OsConsoleDashboard : Control
         _shelf = new OsArenaShelf(context)
         {
             HorizontalExpand = true,
-            MinSize = new Vector2(0f, OsArenaShelf.Height),
+            MinSize = new Vector2(0f, OsArenaShelf.ShelfHeight),
         };
         _shelf.OnSelected += Refresh;
         root.AddChild(_shelf);
@@ -423,19 +422,17 @@ public sealed class OsConsoleDashboard : Control
         base.Draw(handle);
     }
 
-    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    protected override void EnteredTree()
     {
-        base.ArrangeOverride(finalSize);
-        _toasts.Arrange(new UIBox2(Vector2.Zero, finalSize));
-        return finalSize;
+        base.EnteredTree();
+        _system.Updated += OnConsoleUpdated;
+        OnConsoleUpdated(_context.Owner);
     }
 
-    protected override void Dispose(bool disposing)
+    protected override void ExitedTree()
     {
-        base.Dispose(disposing);
-
-        if (disposing)
-            _system.Updated -= OnConsoleUpdated;
+        _system.Updated -= OnConsoleUpdated;
+        base.ExitedTree();
     }
 }
 
@@ -523,7 +520,7 @@ public sealed class OsArenaChip : Control
 
 public sealed class OsArenaShelf : Control
 {
-    public const float Height = 168f;
+    public const float ShelfHeight = 168f;
 
     private const float TileSize = 130f;
     private const float Gap = 16f;

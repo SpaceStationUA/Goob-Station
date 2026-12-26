@@ -42,7 +42,6 @@ public sealed class OsToastLayer : Control
         foreach (var toast in _finished)
         {
             RemoveChild(toast);
-            toast.Dispose();
         }
     }
 

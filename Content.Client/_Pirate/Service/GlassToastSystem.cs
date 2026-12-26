@@ -33,7 +33,7 @@ public sealed class GlassToastSystem : EntitySystem
     {
         var user = GetEntity(ev.User);
         var target = GetEntity(ev.Target);
-        if (!TryComp<TransformComponent>(user, out var from) || !TryComp<TransformComponent>(target, out var to) ||
+        if (!TryComp(user, out TransformComponent? from) || !TryComp(target, out TransformComponent? to) ||
             from.MapID != to.MapID || !from.ParentUid.IsValid())
             return;
 
@@ -62,7 +62,7 @@ public sealed class GlassToastSystem : EntitySystem
         if (!TryComp<SpriteComponent>(glass, out var original))
             return;
 
-        var clone = Spawn("clientsideclone", new EntityCoordinates(parent, start));
+        var clone = SpawnAttachedTo("clientsideclone", new EntityCoordinates(parent, start));
         var sprite = Comp<SpriteComponent>(clone);
         _sprite.CopySprite((glass, original), (clone, sprite));
         _sprite.SetVisible((clone, sprite), true);
