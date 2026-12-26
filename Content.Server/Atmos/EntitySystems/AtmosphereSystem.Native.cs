@@ -337,19 +337,6 @@ public sealed partial class AtmosphereSystem
         }
     }
 
-    internal void ArchiveReuse(TileAtmosphere tile, int fireCount)
-    {
-        if (tile.Air != null)
-        {
-            if (tile.AirArchived == null)
-                tile.AirArchived = new GasMixture(tile.Air);
-            else
-                tile.AirArchived.CopyFrom(tile.Air);
-        }
-
-        tile.ArchivedCycle = fireCount;
-    }
-
     internal GasMixture GetHotspotScratch(float volume, float temperature)
     {
         var scratch = _hotspotScratch;
@@ -370,19 +357,25 @@ public sealed partial class AtmosphereSystem
     internal float TransferMoles(GasMixture source, GasMixture? destination, float amount)
     {
         var totalMoles = source.TotalMoles;
-        if (totalMoles <= 0f)
-            return 0f;
-        return TransferRatio(source, destination, amount / totalMoles);
+        return TransferRatio(source, destination, totalMoles > 0f ? amount / totalMoles : 0f);
     }
 
     internal float TransferRatio(GasMixture source, GasMixture? destination, float ratio)
     {
+        Span<float> removed = stackalloc float[AtmosSoAFlags.GasStride];
         if (ratio <= 0f || float.IsNaN(ratio))
+        {
+            // Merge applies the minimum heat capacity even for an empty sample.
+            if (destination != null)
+            {
+                removed.Clear();
+                MergeSpanInto(destination, removed, source.Temperature);
+            }
             return 0f;
+        }
         if (ratio > 1f)
             ratio = 1f;
 
-        Span<float> removed = stackalloc float[AtmosSoAFlags.GasStride];
         var srcMoles = source.Moles;
         var sImm = source.Immutable;
         var totalRemoved = 0f;
@@ -453,8 +446,15 @@ public sealed partial class AtmosphereSystem
             dstMoles[g] += giverMoles[g];
     }
 
-    internal bool ScrubDirect(GasMixture source, GasMixture destination, float ratio, HashSet<Gas> filterGases, bool siphon)
+    internal bool ScrubDirectWithMoved(
+        GasMixture source,
+        GasMixture destination,
+        float ratio,
+        HashSet<Gas> filterGases,
+        bool siphon,
+        out bool moved)
     {
+        moved = false;
         if (ratio <= 0f || float.IsNaN(ratio))
             return false;
         if (ratio > 1f)
@@ -488,18 +488,22 @@ public sealed partial class AtmosphereSystem
 
         if (siphon)
         {
+            moved = true;
             MergeSpanInto(destination, removed, srcT);
         }
         else
         {
             Span<float> scrubbed = stackalloc float[AtmosSoAFlags.GasStride];
+            scrubbed.Clear();
             foreach (var gas in filterGases)
             {
                 var id = (int)gas;
-                scrubbed[id] += removed[id];
+                scrubbed[id] = removed[id];
+                moved |= removed[id] > 0f;
                 removed[id] = 0f;
             }
 
+            // Even an empty filtered sample participates in the baseline thermal merge.
             MergeSpanInto(destination, scrubbed, srcT);
             MergeSpanInto(source, removed, srcT);
         }
@@ -601,42 +605,6 @@ public sealed partial class AtmosphereSystem
         MergeSpanInto(inlet, toInlet, mergeTemp);
         MergeSpanInto(env, mergeBuf, mergeTemp);
         return anyGas;
-    }
-
-    internal bool ScrubDirectWithMoved(
-        GasMixture source,
-        GasMixture destination,
-        float ratio,
-        HashSet<Gas> filterGases,
-        bool siphon,
-        out bool moved)
-    {
-        moved = false;
-        if (ratio <= 0f || float.IsNaN(ratio))
-            return false;
-        if (ratio > 1f)
-            ratio = 1f;
-
-        if (!siphon)
-        {
-            var hasFiltered = false;
-            var srcMoles = source.Moles;
-            foreach (var gas in filterGases)
-            {
-                if (srcMoles[(int)gas] * ratio >= Atmospherics.GasMinMoles)
-                {
-                    hasFiltered = true;
-                    break;
-                }
-            }
-
-            if (!hasFiltered)
-                return !MathHelper.CloseToPercent(source.TotalMoles * ratio, 0f);
-        }
-
-        var ok = ScrubDirect(source, destination, ratio, filterGases, siphon);
-        moved = ok;
-        return ok;
     }
 
     internal bool ExtractVolumeToScratch(GasMixture source, float volume, GasMixture scratch)
@@ -851,24 +819,75 @@ public sealed partial class AtmosphereSystem
         }
     }
 
+    // Pirate: check only the gas slots that will be written to the live grid.
+    private static bool ValidGasOutput(float[] moles, float temperature, int slot)
+    {
+        if (!float.IsFinite(temperature))
+            return false;
+        foreach (var amount in moles.AsSpan(slot * AtmosSoAFlags.GasStride, AtmosSoAFlags.GasStride))
+        {
+            if (!float.IsFinite(amount) || amount < 0f)
+                return false;
+        }
+        return true;
+    }
+
+    private static bool ValidMonstermosOutput(MonstermosSoABuffers buf, int tileCount)
+    {
+        var modified = 0;
+        var pressures = 0;
+        for (var i = 0; i < tileCount; i++)
+        {
+            if ((buf.TileFlags[i] & AtmosSoAFlags.TileModified) != 0)
+            {
+                if (!ValidGasOutput(buf.Moles, buf.Temp[i], i))
+                    return false;
+                modified++;
+            }
+            if (buf.PressureDir[i] == 0)
+                continue;
+            if (buf.PressureDir[i] is not (1 or 2 or 4 or 8) || !float.IsFinite(buf.PressureDiff[i]))
+                return false;
+            pressures++;
+        }
+        return buf.OutCounts[0] == modified && buf.OutCounts[1] == pressures;
+    }
+
     // Pirate: reject an incomplete batch before any live tile or group is changed.
     private static bool ValidLindaOutput(LindaSoABuffers buf, int tileCount, int activeCount,
         int initialGroupCount, int maxGroups)
     {
-        if (buf.OutCounts[1] > activeCount || buf.OutCounts[2] > maxGroups - initialGroupCount)
+        if (buf.OutCounts[1] > activeCount || buf.OutCounts[2] > maxGroups - initialGroupCount ||
+            buf.OutCounts[3] > activeCount * Atmospherics.Directions)
             return false;
-        for (var i = 0; i < buf.OutCounts[1]; i++)
-        {
-            if (buf.OutReactTiles[i] >= tileCount)
-                return false;
-        }
 
         var groups = initialGroupCount + (int)buf.OutCounts[2];
+        var modified = 0;
+        var reactions = 0;
         for (var i = 0; i < tileCount; i++)
         {
             if (buf.GroupId[i] < -1 || buf.GroupId[i] >= groups)
                 return false;
+            var flags = buf.TileFlags[i];
+            // Active slots are dense and the solver emits at most one reaction each, in order.
+            if (i < activeCount && (buf.ActiveSlots[i] != i ||
+                ((flags & AtmosSoAFlags.TileHasAir) != 0 && (flags & AtmosSoAFlags.TileModified) == 0)))
+                return false;
+            if ((flags & AtmosSoAFlags.TileNeedsReact) != 0 &&
+                (i >= activeCount || reactions >= buf.OutCounts[1] || buf.OutReactTiles[reactions++] != i))
+                return false;
+            if (buf.PressureDir[i] is not (0 or 1 or 2 or 4 or 8) || !float.IsFinite(buf.PressureDiff[i]))
+                return false;
+            if ((flags & AtmosSoAFlags.TileModified) == 0)
+                continue;
+            if (!ValidGasOutput(buf.Moles, buf.Temp[i], i) ||
+                !ValidGasOutput(buf.ArchivedMoles, buf.ArchivedTemp[i], i) ||
+                !float.IsFinite(buf.LastShare[i]))
+                return false;
+            modified++;
         }
+        if (modified != buf.OutCounts[0] || reactions != buf.OutCounts[1])
+            return false;
         for (var i = 0; i < groups; i++)
         {
             var root = i;
@@ -971,7 +990,7 @@ public sealed partial class AtmosphereSystem
                 ExcitedGroups,
                 Superconduction,
                 validateIndices: true);
-            buf.OutCounts[1] = buf.OutCounts[2] = uint.MaxValue;
+            Array.Fill(buf.OutCounts, uint.MaxValue);
             var rc = _nativeLindaStep!(ref args);
             if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidLindaOutput(buf, tileCount, activeCount, initialGroupCount, maxGroups)))
                 rc = -1;
@@ -1029,7 +1048,8 @@ public sealed partial class AtmosphereSystem
                     if (buf.ArchivedCycle[s] == fireCount)
                     {
                         var arch = tile.AirArchived;
-                        if (arch == null)
+                        // As in Archive(), never write into a shared immutable map mixture.
+                        if (arch == null || arch.Immutable || ReferenceEquals(arch, air))
                         {
                             arch = new GasMixture(air.Volume);
                             tile.AirArchived = arch;
@@ -1197,7 +1217,7 @@ public sealed partial class AtmosphereSystem
             ExcitedGroups,
             Superconduction,
             validateIndices: true);
-        shadow.OutCounts[1] = shadow.OutCounts[2] = uint.MaxValue;
+        Array.Fill(shadow.OutCounts, uint.MaxValue);
         var rc = _nativeLindaStep!(ref args);
         if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidLindaOutput(shadow, tileCount, activeCount, initialGroupCount, maxGroups)))
             rc = -1;
@@ -1345,8 +1365,6 @@ public sealed partial class AtmosphereSystem
             return ProcessTileEqualizeBaseline(ent);
         }
 
-        if (!atmosphere.ProcessingPaused)
-            QueueRunTiles(atmosphere.CurrentRunTiles, atmosphere.ActiveTiles);
         var cycleNum = atmosphere.UpdateCounter;
         var buf = _monstermosBuffers;
         var number = 0;
@@ -1445,8 +1463,9 @@ public sealed partial class AtmosphereSystem
                         if (useBlood)
                         {
                             var args = buf.BuildArgs(tileCount, validateIndices: true);
+                            Array.Fill(buf.OutCounts, uint.MaxValue);
                             var rc = _nativeEqualizeZone!(ref args);
-                            if (_readTrap?.Invoke() is > 0)
+                            if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidMonstermosOutput(buf, tileCount)))
                                 rc = -1;
                             if (rc != 0)
                             {
@@ -1458,8 +1477,7 @@ public sealed partial class AtmosphereSystem
                                 }
                                 for (var ri = 0; ri < tileCount; ri++)
                                     _monstermosZoneTiles[ri].MonstermosInfo.LastCycle = cycleNum - 1;
-                                EqualizePressureInZone(ent, tile, cycleNum);
-                                return ProcessTileEqualizeBaseline(ent);
+                                return ProcessTileEqualizeBaseline(ent, tile, number);
                             }
                             _nativeMonstermosRuns++;
                         }
@@ -1531,8 +1549,6 @@ public sealed partial class AtmosphereSystem
             return ProcessTileEqualizeBaseline(ent);
         }
 
-        if (!atmosphere.ProcessingPaused)
-            QueueRunTiles(atmosphere.CurrentRunTiles, atmosphere.ActiveTiles);
         var cycleNum = atmosphere.UpdateCounter;
         var shadow = _shadowMonstermosBuffers;
         var number = 0;
@@ -1651,8 +1667,9 @@ public sealed partial class AtmosphereSystem
             if (canShadow)
             {
                 var args = shadow.BuildArgs(tc, validateIndices: true);
+                Array.Fill(shadow.OutCounts, uint.MaxValue);
                 var rc = _nativeEqualizeZone!(ref args);
-                if (_readTrap?.Invoke() is > 0)
+                if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidMonstermosOutput(shadow, tc)))
                     rc = -1;
                 if (rc != 0)
                 {

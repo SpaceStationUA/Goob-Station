@@ -327,7 +327,12 @@ namespace Content.Server.Atmos.EntitySystems
 
         private bool ProcessTileEqualize(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
         {
-            var mode = ProcessingMode(ent.Comp1);
+            var atmosphere = ent.Comp1;
+            var mode = ProcessingMode(atmosphere);
+            // Pirate: take a single snapshot, including when a native zone fails mid-stage.
+            if (!atmosphere.ProcessingPaused)
+                QueueRunTiles(atmosphere.CurrentRunTiles, atmosphere.ActiveTiles);
+
             if (mode is not (1 or 2 or 3))
                 return ProcessTileEqualizeBaseline(ent);
 
@@ -344,16 +349,16 @@ namespace Content.Server.Atmos.EntitySystems
             }
         }
 
-        private bool ProcessTileEqualizeBaseline(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+        private bool ProcessTileEqualizeBaseline(
+            Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
+            TileAtmosphere? tile = null,
+            int number = 0)
         {
             var atmosphere = ent.Comp1;
-            if (!atmosphere.ProcessingPaused)
-                QueueRunTiles(atmosphere.CurrentRunTiles, atmosphere.ActiveTiles);
-
-            var number = 0;
-            while (atmosphere.CurrentRunTiles.TryDequeue(out var tile))
+            while (tile != null || atmosphere.CurrentRunTiles.TryDequeue(out tile))
             {
                 EqualizePressureInZone(ent, tile, atmosphere.UpdateCounter);
+                tile = null;
 
                 if (number++ < LagCheckIterations)
                     continue;

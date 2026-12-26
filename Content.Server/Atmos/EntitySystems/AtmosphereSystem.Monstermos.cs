@@ -92,12 +92,14 @@ namespace Content.Server.Atmos.EntitySystems
                     {
                         // Looks like someone opened an airlock to space!
 
+                        Array.Clear(_equalizeTiles, 0, tileCount); // Pirate: release the abandoned flood fill.
                         ExplosivelyDepressurize(ent, tile, cycleNum);
                         return;
                     }
                 }
             }
 
+            var visitedCount = tileCount;
             if (tileCount > Atmospherics.MonstermosTileLimit)
             {
                 for (var i = Atmospherics.MonstermosTileLimit; i < tileCount; i++)
@@ -133,6 +135,8 @@ namespace Content.Server.Atmos.EntitySystems
                 }
             }
 
+            // Pirate: the fast pass can repartition the giver and taker buffers.
+            var initialGivers = giverTilesLength;
             var logN = MathF.Log2(tileCount);
 
             // Optimization - try to spread gases using an O(n log n) algorithm that has a chance of not working first to avoid O(n^2)
@@ -345,9 +349,9 @@ namespace Content.Server.Atmos.EntitySystems
             // We do cleanup.
             if (FastAtmos)
             {
-                Array.Clear(_equalizeTiles, 0, tileCount);
-                Array.Clear(_equalizeGiverTiles, 0, giverTilesLength);
-                Array.Clear(_equalizeTakerTiles, 0, takerTilesLength);
+                Array.Clear(_equalizeTiles, 0, visitedCount);
+                Array.Clear(_equalizeGiverTiles, 0, Math.Max(initialGivers, giverTilesLength));
+                Array.Clear(_equalizeTakerTiles, 0, Math.Max(tileCount - initialGivers, takerTilesLength));
                 Array.Clear(_equalizeQueue, 0, tileCount);
             }
             else

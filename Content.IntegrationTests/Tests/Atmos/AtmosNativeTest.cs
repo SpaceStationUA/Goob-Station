@@ -8,8 +8,10 @@ using System.Reflection;
 using Content.Server.Atmos;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.Atmos.Piping.Unary.EntitySystems;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
+using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.CCVar;
 using Content.Shared.Coordinates;
 using Content.Shared.Damage.Components;
@@ -605,6 +607,141 @@ public sealed class AtmosNativeTest
             Assert.That(atmosSys.RunProcessingStage(process, AtmosphereProcessingState.ActiveTiles), Is.True);
             Assert.That(atmosSys.CSharpSoALindaRuns, Is.GreaterThan(runs));
             Assert.That(atmosphere.CurrentRunTiles, Is.Empty);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestFastEmptySamplesPreserveThermalMerge()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var atmos = server.System<AtmosphereSystem>();
+        var scrubber = server.System<GasVentScrubberSystem>();
+        await server.WaitAssertion(() =>
+        {
+            var source = new GasMixture(100f) { Temperature = 400f };
+            source.SetMoles(Gas.Nitrogen, 50f);
+            var expected = new GasMixture(100f);
+            var actual = new GasMixture(100f);
+            var filter = new HashSet<Gas> { Gas.Plasma };
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 0);
+            Assert.That(scrubber.Scrub(1f, 50f, ScrubberPumpDirection.Scrubbing, filter, source, expected), Is.True);
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 3);
+            Assert.That(scrubber.Scrub(1f, 50f, ScrubberPumpDirection.Scrubbing, filter, source, actual), Is.True);
+            Assert.That(actual.Temperature, Is.EqualTo(expected.Temperature));
+            Assert.That(actual.TotalMoles, Is.Zero);
+            Assert.That(source.TotalMoles, Is.EqualTo(50f));
+
+            atmos.Merge(expected, source.RemoveRatio(0f));
+            Assert.That(atmos.TransferRatio(source, actual, 0f), Is.Zero);
+            Assert.That(actual.Temperature, Is.EqualTo(expected.Temperature));
+            Assert.That(actual.TotalMoles, Is.Zero);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(AtmosphereProcessingState.TileEqualize, false)]
+    [TestCase(AtmosphereProcessingState.TileEqualize, true)]
+    [TestCase(AtmosphereProcessingState.ActiveTiles, true)]
+    public async Task TestNativeBatchFailurePreservesStageQueue(AtmosphereProcessingState stage, bool corruptOutput)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var atmos = server.System<AtmosphereSystem>();
+        const int count = 36;
+        EntityUid gridUid = default;
+        EntityUid mapUid = default;
+        await server.WaitAssertion(() =>
+        {
+            mapUid = mapSys.CreateMap(out var mapId);
+            var grid = mapSys.CreateGridEntity(mapId);
+            gridUid = grid.Owner;
+            entMan.EnsureComponent<GridAtmosphereComponent>(gridUid);
+            for (var x = 0; x <= count + 1; x++)
+            {
+                for (var y = 0; y < 3; y++)
+                    mapSys.SetTile(grid, new Vector2i(x, y), new Tile(1));
+                entMan.SpawnAtPosition("WallSolid", gridUid.ToCoordinates(x, 0));
+                entMan.SpawnAtPosition("WallSolid", gridUid.ToCoordinates(x, 2));
+                if (x == 0 || x == count + 1)
+                    entMan.SpawnAtPosition("WallSolid", gridUid.ToCoordinates(x, 1));
+            }
+        });
+        await server.WaitRunTicks(2);
+        await server.WaitAssertion(() =>
+        {
+            var atmosphere = entMan.EnsureComponent<GridAtmosphereComponent>(gridUid);
+            var overlay = entMan.EnsureComponent<GasTileOverlayComponent>(gridUid);
+            var grid = new Entity<GridAtmosphereComponent?, GasTileOverlayComponent?>(gridUid, atmosphere, overlay);
+            var process = new Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent>(
+                gridUid, atmosphere, overlay, entMan.GetComponent<MapGridComponent>(gridUid), entMan.GetComponent<TransformComponent>(gridUid));
+            var map = new Entity<MapAtmosphereComponent?>(mapUid, null);
+            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+            atmos.RunProcessingFull(process, map, atmos.AtmosTime);
+            var mixtures = new GasMixture[count];
+            for (var x = 1; x <= count; x++)
+            {
+                var mix = atmos.GetTileMixture(grid, map, new Vector2i(x, 1), excite: true)!;
+                mix.SetMoles(Gas.Nitrogen, x % 2 == 0 ? 10f : 20f);
+                mix.Temperature = Atmospherics.T20C;
+                mixtures[x - 1] = mix;
+            }
+
+            // Restore one tile to the live set during the call. It belongs to the next stage snapshot.
+            var late = atmosphere.Tiles[new Vector2i(count, 1)];
+            Assert.That(atmosphere.ActiveTiles.Remove(late), Is.True);
+            var snapshot = atmosphere.ActiveTiles.ToArray();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var linda = (LindaSoABuffers)typeof(AtmosphereSystem).GetField("_lindaBuffers", flags)!.GetValue(atmos)!;
+            var zone = (MonstermosSoABuffers)typeof(AtmosphereSystem).GetField("_monstermosBuffers", flags)!.GetValue(atmos)!;
+            atmos.ResetNativeForTests();
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 2);
+            atmos.SetNativeForTests(
+                (ref RawDeltaPressureArgs _) => -1,
+                (ref RawLindaArgs args) =>
+                {
+                    atmosphere.ActiveTiles.Add(late);
+                    AtmosSoASolver.LindaStep(linda, (int)args.TileCount, (int)args.ActiveCount, (int)args.GroupCount,
+                        (int)args.MaxGroups, (int)args.ReactionCount, args.FireCount, args.MonstermosEq != 0,
+                        args.ExcitedGroups != 0, args.Superconduction != 0);
+                    linda.Temp[0] = float.NaN;
+                    return 0;
+                },
+                (ref RawMonstermosArgs args) =>
+                {
+                    atmosphere.ActiveTiles.Add(late);
+                    if (!corruptOutput)
+                        return -1;
+                    AtmosSoASolver.EqualizeZone(zone, (int)args.TileCount);
+                    zone.Temp[0] = float.NaN;
+                    return 0;
+                });
+
+            var log = server.ResolveDependency<ILogManager>().GetSawmill("system.atmosphere");
+            var level = log.Level;
+            try
+            {
+                log.Level = LogLevel.Fatal;
+                server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 0f);
+                Assert.That(atmos.RunProcessingStage(process, stage), Is.False);
+                Assert.That(atmos.NativeFallbacks, Is.EqualTo(1));
+                Assert.That(atmosphere.CurrentRunTiles, Is.EqualTo(snapshot.Skip(31)));
+                Assert.That(atmosphere.ActiveTiles.Contains(late), Is.True);
+                server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+                Assert.That(atmos.RunProcessingStage(process, stage), Is.True);
+                Assert.That(atmosphere.CurrentRunTiles, Is.Empty);
+                Assert.That(mixtures.All(mix => float.IsFinite(mix.Temperature)), Is.True);
+                Assert.That(mixtures.Sum(mix => mix.GetMoles(Gas.Nitrogen)), Is.EqualTo(count * 15f).Within(0.01f));
+            }
+            finally
+            {
+                log.Level = level;
+                atmos.ResetNativeForTests();
+                server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 0);
+            }
         });
         await pair.CleanReturnAsync();
     }
