@@ -506,6 +506,36 @@ public sealed class PowerNativeTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase(0)]
+    [TestCase(3)]
+    public async Task RemovingInternalBatteryRechecksReceiverWithoutExternalSupply(int mode)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var system = server.System<PowerNetSystem>();
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(PowerNativeCVars.PowerNative, mode);
+            mapSys.CreateMap(out var mapId);
+            var grid = mapSys.CreateGridEntity(mapId);
+            mapSys.SetTile(grid, new Vector2i(0, 0), new Tile(1));
+            var uid = entMan.SpawnAtPosition("NativeApcBatteryReceiverDummy", grid.Owner.ToCoordinates(0, 0));
+            var receiver = entMan.GetComponent<ApcPowerReceiverComponent>(uid);
+
+            system.Update(0.05f);
+            system.Update(0.05f);
+            Assert.That(receiver.PowerReceived, Is.Zero);
+            Assert.That(receiver.Powered, Is.True);
+            entMan.RemoveComponent<BatteryComponent>(uid);
+            system.Update(0.05f);
+            Assert.That(receiver.Powered, Is.False);
+            server.CfgMan.SetCVar(PowerNativeCVars.PowerNative, 0);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public void TestWorkerSupplyWritesBypassDirtyQueueButCallbackWritesSurvive()
     {
@@ -632,10 +662,28 @@ public sealed class PowerNativeTest
                 // 2. Native error (-1) falls back same-tick cleanly.
                 InvokeMethod(powerNetSys, "ResetNativeForTests");
                 var failTick = (PowerNetSystem.PowerCoreTickDelegate)((ref RawPowerTickArgs _) => -1);
-                InvokeMethod(powerNetSys, "SetNativeTickForTests", failTick);
+                powerNetSys.SetNativeTickForTests(failTick);
                 powerNetSys.Update(0.05f);
                 Assert.That(GetField<long>(powerNetSys, "_nativeFallbacks"), Is.EqualTo(1));
                 Assert.That(recComp.Powered, Is.True);
+
+                // Blood returns zero on a trap, even after writing to the pinned battery storage.
+                // Inspect the rollback before the baseline solver gets a chance to touch it.
+                powerNetSys.ResetNativeForTests();
+                var soa = GetField<PowerState>(powerNetSys, "_powerState").SoA;
+                Assert.That(soa.AliveBatteriesCount, Is.GreaterThan(0));
+                var index = soa.AliveBatteries[0];
+                var storage = soa.Batteries[index].CurrentStorage;
+                powerNetSys.SetNativeTickForTests((ref RawPowerTickArgs _) =>
+                {
+                    soa.Batteries[index].CurrentStorage = storage + 100f;
+                    soa.OutCounts[0] = soa.OutCounts[1] = 0;
+                    return 0;
+                }, () => 1);
+                InvokeMethod(powerNetSys, "TryRunBloodSolver", 0.05f);
+                Assert.That(soa.Batteries[index].CurrentStorage, Is.EqualTo(storage));
+                Assert.That(GetField<long>(powerNetSys, "_nativeCutoverTicks"), Is.Zero);
+                Assert.That(GetField<long>(powerNetSys, "_nativeFallbacks"), Is.EqualTo(1));
             }
             finally
             {

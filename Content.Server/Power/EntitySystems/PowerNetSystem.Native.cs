@@ -59,8 +59,9 @@ public sealed partial class PowerNetSystem
     private bool _internalBatDirty = true;
     private int _lastBatTopologyVersion = -1;
 
-    internal void SetNativeTickForTests(PowerCoreTickDelegate? tick)
+    internal void SetNativeTickForTests(PowerCoreTickDelegate? tick, BloodRuntime.ReadTrap? readTrap = null)
     {
+        _readTrap = readTrap;
         _nativeTick = tick;
         _nativeAvailable = tick != null;
         _nativeInitAttempted = true;

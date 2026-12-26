@@ -71,6 +71,10 @@ public sealed class BatterySystem : SharedBatterySystem
     {
         _syncListDirty = true;
         BatteryTopologyVersion++;
+
+        // Pirate: losing the internal battery removes the receiver from the per-tick battery pass.
+        if (TryComp<ApcPowerReceiverComponent>(ent.Owner, out var receiver))
+            receiver.NetworkLoad.MarkDirty();
     }
 
     private void EnsureSyncList()
