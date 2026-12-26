@@ -228,6 +228,12 @@ public sealed partial class TowingSystem : EntitySystem
             ClearEndpoints(ent, args.Joint);
     }
 
+    public void Unlink(EntityUid uid)
+    {
+        if (TryComp<TiedComponent>(uid, out var tied))
+            Unlink((uid, tied));
+    }
+
     private void Unlink(Entity<TiedComponent> ent)
     {
         if (ent.Comp.Joint is not { } joint)

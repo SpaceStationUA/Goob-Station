@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Numerics;
+using Content.Server._Pirate.Towing; // Pirate
 using Content.Server.Radio.EntitySystems; // Pirate: Omu medical evacuation announcements
 using Content.Shared._Pirate.Traitor; // Pirate
 using Content.Shared.Salvage.Fulton;
@@ -15,6 +16,7 @@ namespace Content.Server.Salvage;
 public sealed partial class FultonSystem : SharedFultonSystem
 {
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private TowingSystem _towing = default!; // Pirate
     [Dependency] private RadioSystem _radio = default!; // Pirate
 
     public override void Initialize()
@@ -71,6 +73,7 @@ public sealed partial class FultonSystem : SharedFultonSystem
                     TransformSystem.GetWorldPosition(beaconXform),
                     TransformSystem.GetInvWorldMatrix(beaconXform.ParentUid)) + offset;
 
+            _towing.Unlink(uid); // Pirate: release the other end before moving the cargo.
             TransformSystem.SetCoordinates(uid, new EntityCoordinates(beaconXform.ParentUid, localPos));
 
             RaiseNetworkEvent(new FultonAnimationMessage()

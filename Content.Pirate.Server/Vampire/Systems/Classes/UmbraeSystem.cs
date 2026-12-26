@@ -17,6 +17,11 @@ using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Light.Components;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
+using Content.Goobstation.Common.BlockTeleport;
+using Robust.Shared.Map;
+using Robust.Shared.Physics.Components;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Temperature.Components;
@@ -38,6 +43,7 @@ public sealed class UmbraeSystem : EntitySystem
     [Dependency] private readonly ActionsSystem _actions = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private readonly PullingSystem _pulling = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
@@ -197,8 +203,7 @@ public sealed class UmbraeSystem : EntitySystem
 
         EntityManager.SpawnEntity(args.MistInPrototype, curXform.Coordinates);
 
-        _transform.SetCoordinates(uid, target);
-        _transform.AttachToGridOrMap(uid, curXform);
+        MoveThroughShadows(uid, target);
 
         EntityManager.SpawnEntity(args.MistOutPrototype, target);
 
@@ -530,6 +535,52 @@ public sealed class UmbraeSystem : EntitySystem
         ReturnToShadowAnchor(uid, umbrae);
     }
 
+    // Starlight #7233: carry immediate companions but never drag a chain through the passage.
+    private void MoveThroughShadows(EntityUid uid, EntityCoordinates destination)
+    {
+        var passenger = CompOrNull<PullerComponent>(uid)?.Pulling;
+        var dragger = CompOrNull<PullableComponent>(uid)?.Puller;
+        if (passenger is { } target && !TryBringCompanion(uid, target, destination))
+            ReleasePull(target);
+
+        if (dragger is { } incoming && incoming != passenger && !TryBringCompanion(uid, incoming, destination))
+            ReleasePull(uid);
+
+        _transform.SetCoordinates(uid, destination);
+        _transform.AttachToGridOrMap(uid);
+    }
+
+    private void ReleasePull(EntityUid pulled)
+    {
+        if (TryComp<PullableComponent>(pulled, out var pullable) && pullable.BeingPulled)
+            _pulling.TryStopPull(pulled, pullable, ignoreGrab: true);
+    }
+
+    private bool TryBringCompanion(EntityUid uid, EntityUid other, EntityCoordinates target)
+    {
+        if (TerminatingOrDeleted(other) || !TryComp<TransformComponent>(other, out var xform) ||
+            xform.Anchored || (xform.ParentUid != xform.GridUid && xform.ParentUid != xform.MapUid) ||
+            xform.MapID != _transform.GetMapId(target) ||
+            TryComp<PhysicsComponent>(other, out var body) && body.Mass > 150f)
+            return false;
+
+        var attempt = new TeleportAttemptEvent(false);
+        RaiseLocalEvent(other, ref attempt);
+        if (attempt.Cancelled)
+            return false;
+
+        if (CompOrNull<PullableComponent>(other)?.Puller is { } puller && puller != uid)
+            ReleasePull(other);
+        if (CompOrNull<PullerComponent>(other)?.Pulling is { } pulled && pulled != uid)
+            ReleasePull(pulled);
+
+        var offset = _transform.GetWorldPosition(xform) - _transform.GetWorldPosition(uid);
+        var dest = _transform.ToMapCoordinates(target);
+        _transform.SetCoordinates(other, _transform.ToCoordinates(target.EntityId, new MapCoordinates(dest.Position + offset, dest.MapId)));
+        _transform.AttachToGridOrMap(other, xform);
+        return true;
+    }
+
     private void ReturnToShadowAnchor(EntityUid uid, UmbraeComponent umbrae)
     {
         if (umbrae.SpawnedShadowAnchorBeacon == null || !Exists(umbrae.SpawnedShadowAnchorBeacon))
@@ -541,9 +592,7 @@ public sealed class UmbraeSystem : EntitySystem
         }
 
         var beacon = umbrae.SpawnedShadowAnchorBeacon.Value;
-        var coords = Transform(beacon).Coordinates;
-        _transform.SetCoordinates(uid, coords);
-        _transform.AttachToGridOrMap(uid, Transform(uid));
+        MoveThroughShadows(uid, Transform(beacon).Coordinates);
 
         QueueDel(beacon);
         umbrae.SpawnedShadowAnchorBeacon = null;
