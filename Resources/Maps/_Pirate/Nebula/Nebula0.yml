@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 12:44:59
-  entityCount: 29460
+  entityCount: 29462
 maps:
 - 3
 grids:
@@ -143993,6 +143993,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 24.407324,-27.549591
+- proto: LinenBinFilled
+  entities:
+  - uid: 29479
+    components:
+    - type: Transform
+      parent: 2
+      pos: -42.5,13.5
 - proto: LockableButtonArmory
   entities:
   - uid: 8453
@@ -178025,6 +178032,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 69.58926,-42.816948
+- proto: TowelBinFilled
+  entities:
+  - uid: 29478
+    components:
+    - type: Transform
+      parent: 2
+      pos: -42.5,21.5
 - proto: TowelColorSilver
   entities:
   - uid: 27921
@@ -178038,12 +178052,12 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -42.57457,13.564703
+      pos: -42.86,13.84
   - uid: 13295
     components:
     - type: Transform
       parent: 2
-      pos: -42.488632,13.705328
+      pos: -42.14,13.84
   - uid: 15037
     components:
     - type: Transform
@@ -178078,12 +178092,12 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -42.615204,21.58354
+      pos: -42.86,21.84
   - uid: 27923
     components:
     - type: Transform
       parent: 2
-      pos: -42.45114,21.747602
+      pos: -42.14,21.84
 - proto: ToyAi
   entities:
   - uid: 5808

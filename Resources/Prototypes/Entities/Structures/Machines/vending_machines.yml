@@ -2387,7 +2387,7 @@
     - state: panel
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
   - type: AccessReader
-    access: [["Medical"]]
+    access: [["Medical"], ["Genetics"]] # Pirate: geneticists work in Science.
 
 - type: entity
   parent: VendingMachine
