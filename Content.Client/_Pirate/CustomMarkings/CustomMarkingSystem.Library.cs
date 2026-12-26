@@ -44,7 +44,8 @@ public sealed partial class CustomMarkingSystem
             art?.Pixels,
             art?.GetFrameTimes(),
             art != null && art.HasErase() ? art.Erase : null,
-            glow));
+            glow,
+            art?.PingPongs ?? false));
         return request;
     }
 

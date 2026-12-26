@@ -134,7 +134,12 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
         {
             _system.LibraryUpdated -= Rebuild;
             _system.ArtLoaded -= OnArtLoaded;
-            _editor?.Close();
+            if (_editor is { } editor)
+            {
+                // A pending close prompt can outlive this library and the profile it was opened for.
+                editor.OnSaved -= OnSaved;
+                editor.Close();
+            }
             if (_doll is { } doll)
                 _entMan.DeleteEntity(doll);
 
@@ -386,6 +391,8 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
     private void OpenEditor(CustomMarkingEntry? entry, CustomMarkingArt art, string name)
     {
         _editor?.Close();
+        if (_editor is { IsOpen: true })
+            return;
 
         // The body under the art wears everything else, but not the marking being changed.
         var body = _profile();

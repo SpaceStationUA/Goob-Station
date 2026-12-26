@@ -43,6 +43,7 @@ wf-custom-marking-editor-show-grid = Сітку
 wf-custom-marking-editor-show-hair = Волосся
 wf-custom-marking-editor-show-hair-tooltip = Показує або приховує волосся й бороду лише тут, щоб бачити та малювати під ними. У персонажа вони залишаються.
 wf-custom-marking-editor-opacity = Непрозорість
+wf-custom-marking-editor-opacity-tooltip = Непрозорість від 5 до 100 відсотків.
 wf-custom-marking-editor-colour-skin = Колір шкіри вашого персонажа
 wf-custom-marking-editor-colour-hair = Колір волосся вашого персонажа
 wf-custom-marking-editor-colour-facial-hair = Колір бороди вашого персонажа
@@ -112,3 +113,22 @@ wf-color-hue = В
 wf-color-saturation = Н
 wf-color-value = Я
 wf-color-hex = Шістнадц.
+
+wf-custom-marking-close-title = Незбережені зміни
+wf-custom-marking-close-text = Ви змінили мітку. Зберегти зміни перед закриттям?
+wf-custom-marking-close-save = Зберегти
+wf-custom-marking-close-discard = Закрити без збереження
+wf-custom-marking-close-keep = Продовжити редагування
+
+wf-custom-marking-editor-frame-move-left = Перемістити кадр ліворуч
+wf-custom-marking-editor-frame-move-right = Перемістити кадр праворуч
+wf-custom-marking-editor-frame-reverse = Розташувати кадри у зворотному порядку
+wf-custom-marking-editor-frame-time-all = Застосувати тривалість цього кадру до всіх кадрів
+wf-custom-marking-editor-frame-ping-pong = Відтворювати анімацію вперед і назад. Потрібно щонайменше три кадри.
+wf-custom-marking-editor-onion-skin = Попередній кадр
+wf-custom-marking-editor-onion-skin-tooltip = Показувати напівпрозорий попередній кадр під поточним.
+
+wf-custom-marking-placement-undergarmenttop = Білизна (верх)
+wf-custom-marking-placement-undergarmenttop-hint = Мітка на рівні майки, під одягом.
+wf-custom-marking-placement-undergarmentbottom = Білизна (низ)
+wf-custom-marking-placement-undergarmentbottom-hint = Мітка на рівні трусів, під одягом.

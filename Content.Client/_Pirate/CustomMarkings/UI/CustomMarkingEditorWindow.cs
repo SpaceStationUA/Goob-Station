@@ -77,6 +77,11 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     private readonly CustomMarkingCanvas[] _facings = new CustomMarkingCanvas[CustomMarkingRules.Facings];
     private readonly CustomMarkingColorPicker _colour;
     private readonly Slider _opacity;
+    private readonly string _openedName;
+    private readonly CustomMarkingPlacement _openedPlacement;
+    private CustomMarkingCloseWindow? _closePrompt;
+    // Set once the edits are saved or discarded, so closing no longer asks.
+    private bool _closeConfirmed;
     private readonly LineEdit _name;
     private readonly OptionButton _placement;
     private readonly RichTextLabel _placementHint;
@@ -93,6 +98,12 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     private readonly CustomMarkingIconButton _addFrame;
     private readonly CustomMarkingIconButton _removeFrame;
     private readonly CustomMarkingIconButton _playButton;
+    private readonly CustomMarkingIconButton _moveFrameLeft;
+    private readonly CustomMarkingIconButton _moveFrameRight;
+    private readonly CustomMarkingIconButton _reverseFrames;
+    private readonly CustomMarkingIconButton _pingPongButton;
+    private readonly CustomMarkingIconButton _timeAllButton;
+    private readonly CheckBox _onionSkin;
     private readonly FloatSpinBox _frameTime;
     private readonly Control _frameTimeRow;
     private readonly Button _saveButton;
@@ -110,6 +121,10 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     private int _frame;
 
     private bool _playing;
+
+    /// <summary>Where playing is in <see cref="CustomMarkingArt.PlayOrder"/>.</summary>
+    private int _playStep;
+    private int[] _playOrder = [];
 
     /// <summary>How long the frame shown has been up while playing, in seconds.</summary>
     private float _playTime;
@@ -278,7 +293,35 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         _playButton = new CustomMarkingIconButton("play", Loc.GetString("wf-custom-marking-editor-frame-play")) { ToggleMode = true };
         _playButton.AddStyleClass(CustomMarkingStylesheet.StyleClassCreatorToggle);
         _playButton.OnToggled += args => SetPlaying(args.Pressed);
-        _frameTime = new FloatSpinBox(0.05f, 2)
+        _moveFrameLeft = Command("frameleft", "wf-custom-marking-editor-frame-move-left", () => MoveFrame(-1));
+        _moveFrameRight = Command("frameright", "wf-custom-marking-editor-frame-move-right", () => MoveFrame(1));
+        _reverseFrames = Command("reverse", "wf-custom-marking-editor-frame-reverse", () =>
+        {
+            StopPlaying();
+            Change(edited => edited.ReverseFrames());
+            SetFrame(Art.Frames - 1 - _frame);
+        });
+        _timeAllButton = Command("timeall", "wf-custom-marking-editor-frame-time-all",
+            () => Change(edited => edited.SetAllFrameTimes(edited.GetFrameTime(_frame))));
+        _pingPongButton = new CustomMarkingIconButton("pingpong", Loc.GetString("wf-custom-marking-editor-frame-ping-pong"))
+        {
+            ToggleMode = true,
+            Pressed = art.PingPong,
+        };
+        _pingPongButton.AddStyleClass(CustomMarkingStylesheet.StyleClassCreatorToggle);
+        _pingPongButton.OnToggled += args =>
+        {
+            // The play order changes under a running playback.
+            StopPlaying();
+            Change(edited => edited.PingPong = args.Pressed);
+        };
+        _onionSkin = new CheckBox
+        {
+            Text = Loc.GetString("wf-custom-marking-editor-onion-skin"),
+            ToolTip = Loc.GetString("wf-custom-marking-editor-onion-skin-tooltip"),
+        };
+        _onionSkin.OnPressed += _ => _canvas.OnionSkin = _onionSkin.Pressed;
+        _frameTime = new FloatSpinBox(0.01f, 2)
         {
             HorizontalExpand = true,
             IsValid = seconds => seconds * 1000 >= CustomMarkingRules.MinFrameTime && seconds * 1000 <= CustomMarkingRules.MaxFrameTime,
@@ -307,7 +350,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
                 new BoxContainer
                 {
                     Orientation = BoxContainer.LayoutOrientation.Horizontal,
-                    Children = { frameHeading, _frameLabel },
+                    Children = { frameHeading, _frameTimeRow },
                 },
                 new BoxContainer
                 {
@@ -315,7 +358,12 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
                     SeparationOverride = 4,
                     Children = { _previousFrame, _nextFrame, _addFrame, _removeFrame, _playButton },
                 },
-                _frameTimeRow,
+                new BoxContainer
+                {
+                    Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                    SeparationOverride = 4,
+                    Children = { _moveFrameLeft, _moveFrameRight, _reverseFrames, _timeAllButton, _pingPongButton },
+                },
             },
         };
 
@@ -358,11 +406,22 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         // Colour: the palette, the character's own colours beside it, and the opacity
         _colour = new CustomMarkingColorPicker { Color = Color.Black, VerticalAlignment = VAlignment.Center };
         _colour.OnColorChanged += _ => DrawAgain();
-        _opacity = new Slider { MinValue = 5, MaxValue = 100, Value = 100, MinWidth = 120 };
+        _opacity = new Slider { MinValue = 5, MaxValue = 100, Value = 100, MinWidth = 100 };
+        var opacityValue = new FloatSpinBox(1f, 0)
+        {
+            Name = "OpacityValue",
+            MinWidth = 90,
+            VerticalAlignment = VAlignment.Center,
+            IsValid = value => value >= _opacity.MinValue && value <= _opacity.MaxValue,
+            ToolTip = Loc.GetString("wf-custom-marking-editor-opacity-tooltip"),
+            Value = _opacity.Value,
+        };
+        _opacity.OnValueChanged += _ => opacityValue.Value = MathF.Round(_opacity.Value);
+        opacityValue.OnValueChanged += args => _opacity.Value = args.Value;
         var colours = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            SeparationOverride = 10,
+            SeparationOverride = 6,
             Children = { _colour },
         };
         if (profile != null)
@@ -391,6 +450,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
             VerticalAlignment = VAlignment.Center,
             Children = { FieldLabel("wf-custom-marking-editor-opacity"), _opacity },
         });
+        colours.AddChild(opacityValue);
 
         // Name and placement, with what the placement means under them
         _name = new LineEdit
@@ -408,6 +468,8 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         }
 
         _placement.SelectId((int) (entry?.Placement ?? CustomMarkingPlacement.Skin));
+        _openedName = CustomMarkingRules.CleanName(name);
+        _openedPlacement = Placement;
         _placement.OnItemSelected += args =>
         {
             _placement.SelectId(args.Id);
@@ -475,7 +537,17 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
                                 {
                                     Orientation = BoxContainer.LayoutOrientation.Vertical,
                                     SeparationOverride = 6,
-                                    Children = { _canvasHeading, _canvas },
+                                    Children =
+                                    {
+                                        // Keep the extra frame tools within the existing window height.
+                                        new BoxContainer
+                                        {
+                                            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                                            SeparationOverride = 10,
+                                            Children = { _canvasHeading, _frameLabel, _onionSkin },
+                                        },
+                                        _canvas,
+                                    },
                                 },
                             },
                         }, false),
@@ -495,6 +567,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         _system.SaveAnswered += OnSaveAnswered;
         OnClose += () =>
         {
+            _closePrompt?.Close();
             _system.SaveAnswered -= OnSaveAnswered;
             DeleteBody();
             _sampler.Orphan();
@@ -762,6 +835,9 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     /// <summary>Brings everything that follows the art up to date with it.</summary>
     private void Changed()
     {
+        if (_playing)
+            SetPlaying(true);
+
         UpdateErase();
         UpdateButtons();
     }
@@ -787,6 +863,14 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         _removeFrame.Disabled = !animated;
         _playButton.Disabled = !animated;
         _addFrame.Disabled = frames >= MaxFrames;
+        _moveFrameLeft.Disabled = _frame == 0;
+        _moveFrameRight.Disabled = _frame >= frames - 1;
+        _reverseFrames.Disabled = !animated;
+        _timeAllButton.Disabled = !animated;
+        _pingPongButton.Disabled = frames < 3;
+        _pingPongButton.Pressed = Art.PingPong;
+        _frameLabel.Visible = animated;
+        _onionSkin.Visible = animated;
         _frameTimeRow.Visible = animated;
         FillFrameTime();
     }
@@ -834,6 +918,17 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         Change(art => art.RemoveFrame(_frame));
     }
 
+    /// <summary>Swaps the frame shown with the one beside it and follows it there.</summary>
+    private void MoveFrame(int step)
+    {
+        StopPlaying();
+        var to = _frame + step;
+        var moved = false;
+        Change(art => moved = art.MoveFrame(_frame, to));
+        if (moved)
+            SetFrame(to);
+    }
+
     private void SetFrameTime(float seconds)
     {
         if (_fillingTime)
@@ -847,6 +942,11 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     {
         _playing = playing && Art.Frames > 1;
         _playTime = 0;
+        if (_playing)
+        {
+            _playOrder = Art.PlayOrder();
+            _playStep = _frame;
+        }
         _playButton.Pressed = _playing;
     }
 
@@ -865,16 +965,16 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
 
         // At most one lap a frame: after a hitch the frames skip ahead rather than spin here.
         _playTime += args.DeltaSeconds;
-        for (var i = 0; i < Art.Frames; i++)
+        for (var i = 0; i < _playOrder.Length; i++)
         {
             var shown = Art.GetFrameTime(_frame) / 1000f;
             if (_playTime < shown)
                 break;
 
             _playTime -= shown;
-            ShowFrame((_frame + 1) % Art.Frames);
-            _frameLabel.Text = Loc.GetString("wf-custom-marking-editor-frame-count", ("frame", _frame + 1), ("frames", Art.Frames));
-            FillFrameTime();
+            _playStep = (_playStep + 1) % _playOrder.Length;
+            ShowFrame(_playOrder[_playStep]);
+            UpdateButtons();
         }
     }
 
@@ -1016,7 +1116,48 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         }
 
         OnSaved?.Invoke(_entry, saved);
+        _closeConfirmed = true;
         Close();
+    }
+
+    /// <summary>Whether the art or its library settings differ from what the editor opened with.</summary>
+    private bool HasUnsavedChanges => !Art.Same(_opened) || CustomMarkingRules.CleanName(_name.Text) != _openedName ||
+                                      Placement != _openedPlacement || _glow.Pressed != (_entry?.Glow ?? false);
+
+    /// <summary>Asks before closing over unsaved edits: save, discard, or keep editing.</summary>
+    public override void Close()
+    {
+        if (!IsOpen || _closeConfirmed || !HasUnsavedChanges)
+        {
+            base.Close();
+            return;
+        }
+
+        if (_closePrompt is { IsOpen: true })
+        {
+            _closePrompt.MoveToFront();
+            return;
+        }
+
+        var prompt = new CustomMarkingCloseWindow();
+        prompt.OnSave += () =>
+        {
+            prompt.Close();
+            Save();
+        };
+        prompt.OnDiscard += () =>
+        {
+            prompt.Close();
+            _closeConfirmed = true;
+            Close();
+        };
+        prompt.OnClose += () =>
+        {
+            if (_closePrompt == prompt)
+                _closePrompt = null;
+        };
+        _closePrompt = prompt;
+        prompt.OpenCentered();
     }
 
     private void SetStatus(string message, bool error)

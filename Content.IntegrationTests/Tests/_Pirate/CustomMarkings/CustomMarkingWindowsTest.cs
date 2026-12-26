@@ -280,6 +280,54 @@ public sealed class CustomMarkingWindowsTest
     }
 
     [Test]
+    public async Task UnsavedChangesPromptTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var client = pair.Client;
+        var localization = client.ResolveDependency<ILocalizationManager>();
+        var previousCulture = localization.DefaultCulture;
+        var windows = client.ResolveDependency<IUserInterfaceManager>().WindowRoot;
+        CustomMarkingEditorWindow editor = default!;
+        Button keep = default!;
+        Button discard = default!;
+        await client.WaitAssertion(() =>
+        {
+            localization.SetCulture(CultureInfo.GetCultureInfo("uk-UA"));
+            editor = new CustomMarkingEditorWindow(null, new CustomMarkingArt(), "Leaf", null);
+            editor.OpenCentered();
+            var glow = Descendants(editor).OfType<CheckBox>().Single(box => box.Text == Loc.GetString("wf-custom-marking-editor-glow"));
+            glow.Pressed = true;
+            editor.Close();
+            editor.Close();
+            var prompt = windows.Children.OfType<CustomMarkingCloseWindow>().Single();
+            Assert.That(editor.IsOpen, Is.True);
+            keep = Descendants(prompt).OfType<Button>().Single(button => button.Text == Loc.GetString("wf-custom-marking-close-keep"));
+        });
+
+        await Click(pair, keep);
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(editor.IsOpen, Is.True);
+            Assert.That(windows.Children.OfType<CustomMarkingCloseWindow>(), Is.Empty);
+            editor.Close();
+            var prompt = windows.Children.OfType<CustomMarkingCloseWindow>().Single();
+            discard = Descendants(prompt).OfType<Button>().Single(button => button.Text == Loc.GetString("wf-custom-marking-close-discard"));
+        });
+        await Click(pair, discard);
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(editor.IsOpen, Is.False);
+            Assert.That(windows.Children.OfType<CustomMarkingCloseWindow>(), Is.Empty);
+            editor = new CustomMarkingEditorWindow(null, new CustomMarkingArt(), "Leaf", null);
+            editor.OpenCentered();
+            editor.Close();
+            Assert.That(editor.IsOpen, Is.False, "an unchanged marking closes immediately");
+            localization.SetCulture(previousCulture!);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task WindowsOpenTest()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
@@ -361,8 +409,13 @@ public sealed class CustomMarkingWindowsTest
                 Assert.That(Icon(editor, "wf-custom-marking-editor-frame-remove").Disabled, Is.True);
                 Assert.That(Icon(editor, "wf-custom-marking-editor-frame-previous").Disabled, Is.True);
                 Assert.That(Icon(editor, "wf-custom-marking-editor-frame-play").Disabled, Is.True);
-                Assert.That(Descendants(editor).OfType<FloatSpinBox>().Single().Parent!.Visible, Is.False);
+                Assert.That(Descendants(editor).OfType<FloatSpinBox>().Single(box => box.Name != "OpacityValue").Parent!.Visible, Is.False);
             });
+
+            var opacityBox = Descendants(editor).OfType<FloatSpinBox>().Single(box => box.Name == "OpacityValue");
+            var opacitySlider = Descendants(editor).OfType<Slider>().Single(slider => slider.MaxValue == 100);
+            opacitySlider.Value = 40;
+            Assert.That(opacityBox.Value, Is.EqualTo(40f));
 
             // The body's hair can be left out of the picture, to see what is under it; it is there to start with.
             Assert.That(Descendants(editor).OfType<CheckBox>().Count(box => box.Text == Loc.GetString("wf-custom-marking-editor-show-hair")),
@@ -436,7 +489,7 @@ public sealed class CustomMarkingWindowsTest
                     Assert.That(Icon(animated, loc).Disabled, Is.False, loc);
                 }
 
-                var time = Descendants(animated).OfType<FloatSpinBox>().Single();
+                var time = Descendants(animated).OfType<FloatSpinBox>().Single(box => box.Name != "OpacityValue");
                 Assert.That(time.Parent!.Visible, Is.True, "each frame of an animated marking has its time");
                 Assert.That(time.Value, Is.EqualTo(CustomMarkingRules.DefaultFrameTime / 1000f).Within(0.001f), "the first frame's");
                 Assert.That(Descendants(animated).OfType<Label>().Select(label => label.Text),
