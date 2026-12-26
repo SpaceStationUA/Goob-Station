@@ -61,9 +61,9 @@ public sealed partial class RuinGeneratorSystem
         var ruinGrid = _mapSystem.CreateGridEntity(mapId);
         _mapSystem.SetTiles(ruinGrid.Owner, ruinGrid.Comp, result.FloorTiles);
 
-        foreach (var (wallPos, wallProto) in result.WallEntities)
+        foreach (var (wallPos, wallProto, wallRotation) in result.WallEntities)
         {
-            var wallEntity = SpawnAttachedTo(wallProto, new EntityCoordinates(ruinGrid.Owner, wallPos));
+            var wallEntity = SpawnAttachedTo(wallProto, new EntityCoordinates(ruinGrid.Owner, wallPos), rotation: wallRotation);
             var wallXform = Transform(wallEntity);
             if (!wallXform.Anchored)
                 _transform.AnchorEntity((wallEntity, wallXform), (ruinGrid.Owner, ruinGrid.Comp), wallPos);

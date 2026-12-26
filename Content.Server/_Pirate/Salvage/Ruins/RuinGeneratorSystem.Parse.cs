@@ -69,39 +69,68 @@ public sealed partial class RuinGeneratorSystem
             return false;
         }
 
-        var defaultConfig = GetDefaultConfig();
-        if (defaultConfig == null)
+        // Pirate: read the station YAML once. Size and damage settings alone do not require a second cost map.
+        var profiles = new Dictionary<string, CachedMapData>();
+        var parsed = new List<RuinChunkConfigPrototype>();
+        foreach (var config in _prototypeManager.EnumeratePrototypes<RuinChunkConfigPrototype>())
         {
-            _sawmill.Error($"Cannot build cost map for {mapPath}: no RuinChunkConfigPrototype available (expected Default)");
-            return false;
+            var match = parsed.FirstOrDefault(other => SameMapSettings(config, other));
+            if (match != null)
+            {
+                profiles.Add(config.ID, profiles[match.ID]);
+                continue;
+            }
+
+            profiles.Add(config.ID, ParseProfile(entitiesNode, firstGridUid, coordinateMap, config));
+            parsed.Add(config);
         }
 
-        var wallEntities = ParseWallEntities(entitiesNode, firstGridUid, defaultConfig);
-        var windowEntities = ParseWindowEntities(entitiesNode, firstGridUid, defaultConfig);
-        var costMap = BuildCostMap(coordinateMap, windowEntities, wallEntities, defaultConfig);
+        if (profiles.Count == 0)
+            return false;
 
-        var wallsByPosition = new Dictionary<Vector2i, string>();
-        foreach (var (pos, proto) in wallEntities)
-            wallsByPosition[pos] = proto;
+        _cachedMapData[mapPath] = profiles;
+        _sawmill.Debug($"Cached {parsed.Count} cost maps for {mapPath} ({profiles.Count} profiles)");
+        return true;
+    }
 
-        var windowsByPosition = new Dictionary<Vector2i, (string, Angle)>();
+    private static bool SameMapSettings(RuinChunkConfigPrototype a, RuinChunkConfigPrototype b) =>
+        a.WallCost == b.WallCost &&
+        a.DefaultWindowCost == b.DefaultWindowCost &&
+        a.DefaultTileCost == b.DefaultTileCost &&
+        a.WindowCosts.SequenceEqual(b.WindowCosts) &&
+        a.TileCosts.SequenceEqual(b.TileCosts) &&
+        a.WallTileIds.SequenceEqual(b.WallTileIds) &&
+        a.WallPrototypes.SequenceEqual(b.WallPrototypes) &&
+        a.WindowPrototypes.SequenceEqual(b.WindowPrototypes);
+
+    private CachedMapData ParseProfile(
+        SequenceDataNode entitiesNode,
+        int firstGridUid,
+        Dictionary<Vector2i, string> coordinateMap,
+        RuinChunkConfigPrototype config)
+    {
+        var wallEntities = ParseWallEntities(entitiesNode, firstGridUid, config);
+        var windowEntities = ParseWindowEntities(entitiesNode, firstGridUid, config);
+        var costMap = BuildCostMap(coordinateMap, windowEntities, wallEntities, config);
+
+        var wallsByPosition = new Dictionary<Vector2i, (string, Angle)>();
+        foreach (var (pos, proto, rot) in wallEntities)
+            wallsByPosition[pos] = (proto, rot);
+
+        // Directional windoors can occupy opposite edges of the same tile.
+        var windowsByPosition = new Dictionary<Vector2i, List<(string, Angle)>>();
         foreach (var (pos, proto, rot) in windowEntities)
-            windowsByPosition[pos] = (proto, rot);
+            windowsByPosition.GetOrNew(pos).Add((proto, rot));
 
-        _cachedMapData[mapPath] = new CachedMapData
+        return new CachedMapData
         {
             CostMap = costMap,
             CoordinateMap = coordinateMap,
-            WallEntities = wallEntities,
-            WindowEntities = windowEntities,
             ValidStartPositions = costMap.Keys.ToList(),
             WallPositions = wallsByPosition.Keys.ToHashSet(),
             WallsByPosition = wallsByPosition,
             WindowsByPosition = windowsByPosition,
         };
-
-        _sawmill.Debug($"Cached cost map for {mapPath}: {costMap.Count} tiles, {wallEntities.Count} walls, {windowEntities.Count} windows");
-        return true;
     }
 
     private bool TryParseTileMap(MappingDataNode mapData, ResPath mapPath, out Dictionary<int, string> tileMap)
@@ -382,12 +411,12 @@ public sealed partial class RuinGeneratorSystem
         return set;
     }
 
-    private List<(Vector2i Position, string PrototypeId)> ParseWallEntities(
+    private List<(Vector2i Position, string PrototypeId, Angle Rotation)> ParseWallEntities(
         SequenceDataNode entitiesNode,
         int gridUid,
         RuinChunkConfigPrototype config)
     {
-        var wallEntities = new List<(Vector2i, string)>();
+        var wallEntities = new List<(Vector2i, string, Angle)>();
         var wallPrototypes = GetPrototypeIdSet(config.WallPrototypes);
 
         foreach (var protoGroup in entitiesNode.Sequence)
@@ -410,8 +439,8 @@ public sealed partial class RuinGeneratorSystem
                 if (entity is not MappingDataNode entityNode)
                     continue;
 
-                if (TryParseTransformOnGrid(entityNode, gridUid, out var entityPos, out _, skipRotation: true))
-                    wallEntities.Add((entityPos, protoId));
+                if (TryParseTransformOnGrid(entityNode, gridUid, out var entityPos, out var rotation))
+                    wallEntities.Add((entityPos, protoId, rotation));
             }
         }
 
@@ -448,7 +477,7 @@ public sealed partial class RuinGeneratorSystem
                 if (entity is not MappingDataNode entityNode)
                     continue;
 
-                if (TryParseTransformOnGrid(entityNode, gridUid, out var entityPos, out var rotation, skipRotation: false))
+                if (TryParseTransformOnGrid(entityNode, gridUid, out var entityPos, out var rotation))
                     windowEntities.Add((entityPos, protoId, rotation));
             }
         }
@@ -460,8 +489,7 @@ public sealed partial class RuinGeneratorSystem
         MappingDataNode entityNode,
         int gridUid,
         out Vector2i entityPos,
-        out Angle rotation,
-        bool skipRotation)
+        out Angle rotation)
     {
         entityPos = default;
         rotation = Angle.Zero;
@@ -506,15 +534,14 @@ public sealed partial class RuinGeneratorSystem
                 parentUid = parent;
             }
 
-            if (!skipRotation &&
-                componentNode.TryGet("rot", out ValueDataNode? rotNode) &&
+            if (componentNode.TryGet("rot", out ValueDataNode? rotNode) &&
                 rotNode != null)
             {
                 var rotStr = rotNode.Value.Trim();
                 if (rotStr.EndsWith("rad", StringComparison.OrdinalIgnoreCase))
                     rotStr = rotStr[..^3].Trim();
 
-                if (float.TryParse(rotStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var rotValue))
+                if (double.TryParse(rotStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var rotValue))
                     rotation = new Angle(rotValue);
             }
         }
@@ -529,7 +556,7 @@ public sealed partial class RuinGeneratorSystem
     private Dictionary<Vector2i, int> BuildCostMap(
         Dictionary<Vector2i, string> coordinateMap,
         List<(Vector2i Position, string PrototypeId, Angle Rotation)> windowEntities,
-        List<(Vector2i Position, string PrototypeId)> wallEntities,
+        List<(Vector2i Position, string PrototypeId, Angle Rotation)> wallEntities,
         RuinChunkConfigPrototype config)
     {
         var costMap = new Dictionary<Vector2i, int>();
@@ -556,7 +583,7 @@ public sealed partial class RuinGeneratorSystem
             }
         }
 
-        foreach (var (wallPos, _) in wallEntities)
+        foreach (var (wallPos, _, _) in wallEntities)
         {
             if (!costMap.ContainsKey(wallPos))
                 costMap[wallPos] = wallCost;

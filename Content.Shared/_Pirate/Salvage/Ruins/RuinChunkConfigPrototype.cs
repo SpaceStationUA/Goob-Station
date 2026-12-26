@@ -72,10 +72,11 @@ public sealed partial class RuinChunkConfigPrototype : IPrototype
         ["windoorsecure"] = 10,
         ["windoor"] = 4,
         ["reinforceddirectional"] = 10,
-        ["directional"] = 10,
-        ["reinforceddiagonal"] = 10,
-        ["diagonal"] = 10,
-        ["reinforced"] = 10,
+        // Pirate: retain Starlight's Default map costs for sizes without their own overrides.
+        ["directional"] = 6,
+        ["reinforceddiagonal"] = 8,
+        ["diagonal"] = 6,
+        ["reinforced"] = 8,
     };
 
     /// <summary>

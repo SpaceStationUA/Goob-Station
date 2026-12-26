@@ -35,22 +35,20 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
     private ISawmill _sawmill = default!;
 
     /// <summary>
-    /// Cached map data keyed by map path.
+    /// Cached map data keyed by map path and chunk profile.
     /// Filled on round start when <see cref="CCVars.ProcgenPreload"/> is true, and by on-demand parse otherwise.
     /// </summary>
-    private readonly Dictionary<ResPath, CachedMapData> _cachedMapData = new();
+    private readonly Dictionary<ResPath, Dictionary<string, CachedMapData>> _cachedMapData = new();
 
     private sealed class CachedMapData
     {
         public Dictionary<Vector2i, int> CostMap = new();
         public Dictionary<Vector2i, string> CoordinateMap = new();
-        public List<(Vector2i Position, string PrototypeId)> WallEntities = new();
-        public List<(Vector2i Position, string PrototypeId, Angle Rotation)> WindowEntities = new();
         /// <summary>Positions with finite cost, for O(1) random start picks without Keys.ToList each generate.</summary>
         public List<Vector2i> ValidStartPositions = new();
         public HashSet<Vector2i> WallPositions = new();
-        public Dictionary<Vector2i, string> WallsByPosition = new();
-        public Dictionary<Vector2i, (string PrototypeId, Angle Rotation)> WindowsByPosition = new();
+        public Dictionary<Vector2i, (string PrototypeId, Angle Rotation)> WallsByPosition = new();
+        public Dictionary<Vector2i, List<(string PrototypeId, Angle Rotation)>> WindowsByPosition = new();
     }
 
     /// <summary>
@@ -59,7 +57,7 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
     public sealed class RuinResult
     {
         public List<(Vector2i Position, Tile Tile)> FloorTiles = new();
-        public List<(Vector2i Position, string PrototypeId)> WallEntities = new();
+        public List<(Vector2i Position, string PrototypeId, Angle Rotation)> WallEntities = new();
         public List<(Vector2i Position, string PrototypeId, Angle Rotation)> WindowEntities = new();
         public Box2 Bounds;
         public RuinChunkConfigPrototype? Config;
@@ -137,20 +135,16 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
     /// </summary>
     public RuinResult? GenerateRuin(ResPath mapPath, int seed, RuinChunkConfigPrototype? config = null)
     {
-        if (!_cachedMapData.TryGetValue(mapPath, out var cachedData))
-        {
-            _sawmill.Info($"Ruin map {mapPath} is not cached; parsing on demand.");
-            if (!TryCacheMap(mapPath) || !_cachedMapData.TryGetValue(mapPath, out cachedData))
-            {
-                _sawmill.Error($"Failed to parse ruin map {mapPath}");
-                return null;
-            }
-        }
-
         config ??= GetDefaultConfig();
         if (config == null)
         {
             _sawmill.Error("No RuinChunkConfigPrototype available (expected Default)");
+            return null;
+        }
+
+        if (!TryCacheMap(mapPath) || !_cachedMapData[mapPath].TryGetValue(config.ID, out var cachedData))
+        {
+            _sawmill.Error($"Failed to load ruin map {mapPath} for profile {config.ID}");
             return null;
         }
 
@@ -240,7 +234,7 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
         }
 
         // Ensure floors under adjacent walls so walls are not floating in space.
-        foreach (var (wallPos, _) in adjacentWallEntities)
+        foreach (var (wallPos, _, _) in adjacentWallEntities)
         {
             var normalizedWallPos = new Vector2i(wallPos.X - originX, wallPos.Y - originY);
             if (tilesToPlace.ContainsKey(normalizedWallPos))
@@ -264,12 +258,12 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
             tilesToPlace[normalizedWallPos] = floorTile;
         }
 
-        foreach (var (wallPos, wallProto) in adjacentWallEntities)
+        foreach (var (wallPos, wallProto, wallRotation) in adjacentWallEntities)
         {
             if (config.WallDestroyChance > 0f && damageRand.NextSingle() < config.WallDestroyChance)
                 continue;
 
-            result.WallEntities.Add((new Vector2i(wallPos.X - originX, wallPos.Y - originY), wallProto));
+            result.WallEntities.Add((new Vector2i(wallPos.X - originX, wallPos.Y - originY), wallProto, wallRotation));
         }
 
         foreach (var (windowPos, windowProto, windowRotation) in windowEntitiesInRegion)
@@ -292,7 +286,7 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
     /// <summary>
     /// Walks region tiles and pulls in wall neighbors via HashSet lookup (O(region) not O(all walls on map)).
     /// </summary>
-    private static List<(Vector2i Position, string PrototypeId)> CollectAdjacentWalls(
+    private static List<(Vector2i Position, string PrototypeId, Angle Rotation)> CollectAdjacentWalls(
         CachedMapData cachedData,
         HashSet<Vector2i> regionSet,
         ref int minX,
@@ -300,7 +294,7 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
         ref int maxX,
         ref int maxY)
     {
-        var adjacent = new List<(Vector2i Position, string PrototypeId)>();
+        var adjacent = new List<(Vector2i Position, string PrototypeId, Angle Rotation)>();
         var added = new HashSet<Vector2i>();
 
         foreach (var pos in regionSet)
@@ -308,13 +302,13 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
             for (var i = 0; i < CardinalOffsets.Length; i++)
             {
                 var neighbor = pos + CardinalOffsets[i];
-                if (!cachedData.WallsByPosition.TryGetValue(neighbor, out var wallProto))
+                if (!cachedData.WallsByPosition.TryGetValue(neighbor, out var wall))
                     continue;
 
                 if (!added.Add(neighbor))
                     continue;
 
-                adjacent.Add((neighbor, wallProto));
+                adjacent.Add((neighbor, wall.PrototypeId, wall.Rotation));
                 minX = Math.Min(minX, neighbor.X);
                 minY = Math.Min(minY, neighbor.Y);
                 maxX = Math.Max(maxX, neighbor.X);
@@ -357,13 +351,15 @@ public sealed partial class RuinGeneratorSystem : EntitySystem
         ref int maxX,
         ref int maxY)
     {
-        if (!cachedData.WindowsByPosition.TryGetValue(candidate, out var window))
+        if (!cachedData.WindowsByPosition.TryGetValue(candidate, out var placedWindows))
             return;
 
         if (!added.Add(candidate))
             return;
 
-        windows.Add((candidate, window.PrototypeId, window.Rotation));
+        foreach (var (prototypeId, rotation) in placedWindows)
+            windows.Add((candidate, prototypeId, rotation));
+
         minX = Math.Min(minX, candidate.X);
         minY = Math.Min(minY, candidate.Y);
         maxX = Math.Max(maxX, candidate.X);

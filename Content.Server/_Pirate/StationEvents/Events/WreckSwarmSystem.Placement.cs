@@ -69,6 +69,7 @@ public sealed partial class WreckSwarmSystem
 
         var stationRadius = MathF.Max((stationAabb.Value.TopRight - stationAabb.Value.Center).Length(), 1f);
         var approachDistance = GetApproachDistance(stationRadius);
+        var stationVelocity = _physics.GetMapLinearVelocity(targetCoords);
         SnapshotMapGrids(mapId, stationGrids);
 
         for (var i = 0; i < PlacementAttempts; i++)
@@ -117,14 +118,14 @@ public sealed partial class WreckSwarmSystem
 
             var flightDistance = (hitPoint - spawnCenter).Length();
             var flightTime = component.Velocity > 0.01f ? flightDistance / component.Velocity : 0f;
-            var corridor = BuildCorridor(spawnCenter, hitPoint, footprint.Radius);
+            var launchVelocity = stationVelocity + approachDir * component.Velocity;
+            var corridor = BuildCorridor(spawnCenter, spawnCenter + launchVelocity * flightTime, footprint.Radius);
             if (CorridorBlocked(mapId, corridor, stationGrids, flightTime))
                 continue;
 
             if (SpawnIntersectsLooseEntities(mapId, placements))
                 continue;
 
-            var launchVelocity = _physics.GetMapLinearVelocity(targetCoords) + approachDir * component.Velocity;
             plan = new WreckLaunchPlan(mapId, spawnCenter, approachDir, launchVelocity, placements);
             return true;
         }
@@ -431,7 +432,7 @@ public sealed partial class WreckSwarmSystem
             // Stationary overlap is handled by the precise rotated query below.
             // Moving grids are swept conservatively because FindGridsIntersecting is current-pose only.
             var swept = snapshot.WorldAabb.Union(snapshot.WorldAabb.Translated(snapshot.LinearVelocity * flightTime));
-            if (corridorAabb.Intersects(swept) && !corridorAabb.Intersects(snapshot.WorldAabb))
+            if (corridorAabb.Intersects(swept))
                 return true;
         }
 

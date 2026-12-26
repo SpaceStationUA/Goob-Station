@@ -6,6 +6,7 @@ using System.Numerics;
 using Content.Client._Pirate.ZLevels.Core;
 using Content.Shared._Pirate.Input;
 using Content.Shared._Pirate.Posing;
+using Content.Shared.Rotation;
 using Robust.Client.GameObjects;
 using Robust.Client.Input;
 using Robust.Client.Player;
@@ -18,6 +19,8 @@ public sealed class PosingSystem : SharedPosingSystem
     [Dependency] private readonly InputSystem _inputSystem = default!;
     [Dependency] private readonly IPlayerManager _player = default!;
     [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private readonly AnimationPlayerSystem _animation = default!;
+    [Dependency] private readonly CEClientZLevelsSystem _zLevels = default!;
 
     private const string PoseContext = "posing";
     private readonly Dictionary<EntityUid, (Vector2 Offset, Angle Rotation)> _original = new();
@@ -69,14 +72,20 @@ public sealed class PosingSystem : SharedPosingSystem
                 continue;
             }
 
-            // Pirate: preserve species-specific sprite offsets. The physical body never moves.
+            // Keep the species offset separate from the live height and the previous frame's pose.
+            var elevation = _zLevels.GetRenderScreenOffset(uid);
             if (!_original.TryGetValue(uid, out var original))
             {
-                original = (sprite.Offset, sprite.Rotation);
+                // Standing up can still be animating when the server allows posing.
+                var rest = _animation.HasRunningAnimation(uid, "rotate") &&
+                           TryComp<RotationVisualsComponent>(uid, out var visuals)
+                    ? visuals.VerticalRotation
+                    : sprite.Rotation;
+                original = (sprite.Offset - elevation, rest);
                 _original.Add(uid, original);
             }
 
-            var offset = original.Offset + pose.CurrentOffset;
+            var offset = original.Offset + elevation + pose.CurrentOffset;
             var rotation = original.Rotation + pose.CurrentAngle;
             if (sprite.Offset != offset)
                 _sprite.SetOffset((uid, sprite), offset);
@@ -98,7 +107,8 @@ public sealed class PosingSystem : SharedPosingSystem
         if (!_original.Remove(uid, out var original))
             return;
 
-        _sprite.SetOffset((uid, sprite), original.Offset);
-        _sprite.SetRotation((uid, sprite), original.Rotation);
+        _sprite.SetOffset((uid, sprite), original.Offset + _zLevels.GetRenderScreenOffset(uid));
+        if (!_animation.HasRunningAnimation(uid, "rotate"))
+            _sprite.SetRotation((uid, sprite), original.Rotation);
     }
 }
