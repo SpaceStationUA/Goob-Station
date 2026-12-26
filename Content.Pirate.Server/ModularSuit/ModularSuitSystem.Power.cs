@@ -138,7 +138,8 @@ public sealed partial class ModularSuitSystem
                     && _upstreamModules.HasCharge(host, 0.001f))
                     continue;
 
-                if (TryComp<ModularSuitModuleComponent>(module, out var mod) && mod.IsActive && mod.CanBeDisabled)
+                if (TryComp<ModularSuitModuleComponent>(module, out var mod) && mod.IsActive
+                    && (mod.CanBeDisabled || HasComp<ModularSuitModuleContainerRequirementComponent>(module)))
                 {
                     mod.WasActive = true;
                     mod.IsActive = false;
@@ -153,10 +154,14 @@ public sealed partial class ModularSuitSystem
         {
             foreach (var module in modules)
             {
-                if (!TryComp<ModularSuitModuleComponent>(module, out var mod) || !mod.WasActive)
+                if (!TryComp<ModularSuitModuleComponent>(module, out var mod))
                     continue;
 
-                if (mod.IsActive || !mod.CanBeDisabled)
+                var automatic = !mod.CanBeDisabled && HasComp<ModularSuitModuleContainerRequirementComponent>(module);
+                if (!mod.WasActive && !automatic)
+                    continue;
+
+                if (mod.IsActive)
                     continue;
 
                 if (!CanActivateModule(ent, module))
@@ -169,7 +174,8 @@ public sealed partial class ModularSuitSystem
 
             foreach (var module in modules)
             {
-                if (TryComp<ModularSuitModuleComponent>(module, out var mod) && (mod.IsActive || !mod.CanBeDisabled))
+                if (TryComp<ModularSuitModuleComponent>(module, out var mod)
+                    && (mod.IsActive || !mod.CanBeDisabled && !HasComp<ModularSuitModuleContainerRequirementComponent>(module)))
                 {
                     var ev = new ModularSuitModuleToggledEvent(ent, ent.Comp.Wearer, true);
                     RaiseLocalEvent(module, ref ev);

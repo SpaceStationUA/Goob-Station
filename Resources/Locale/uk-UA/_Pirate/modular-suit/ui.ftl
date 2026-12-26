@@ -100,7 +100,6 @@ modsuit-action-deactivate-desc = Вимикає живлення та розге
 modsuit-impossible-equipped-part = Неможливо вдягнути частину модульного скафандра без контролера.
 modsuit-light-on = Ви вмикаєте освітлення костюма.
 modsuit-light-off = Ви вимикаєте освітлення костюма.
-modsuit-teleporter-no-targets = Поблизу немає придатних цілей для телепортації.
 modsuit-holster-empty-hand = У руці немає придатного предмета для кобури.
 modsuit-holster-cant-holster = Цей предмет неможливо покласти до кобури.
 modsuit-grabber-cannot-grab = Ви не можете захопити цей предмет.
@@ -124,8 +123,8 @@ modsuit-atrocinator-no-targets = Нічого не відбувається...
 
 # Requirements
 modsuit-module-requires-item = Для роботи модуля потрібен установлений елемент.
-modsuit-module-requires-gravity-core = Для роботи модуля потрібне гравітаційне ядро.
-modsuit-module-requires-bluespace-core = Для роботи модуля потрібне блюспейс-ядро.
+modsuit-module-requires-gravity-core = Модулю потрібне гравітаційне або синтетичне ядро.
+modsuit-module-requires-bluespace-core = Модулю потрібне блюспейс-ядро або синтетичне ядро.
 
 # Verbs
 modsuit-grabber-eject-all = Вилучити всі предмети
@@ -139,7 +138,7 @@ ent-ToggleModularSuitUiAction = [color=#58c4e8]Відкрити інтерфей
 ent-ToggleLightModuleAction = [color=#58c4e8]Перемкнути освітлення[/color]
     .desc = Вмикає або вимикає вбудовану систему освітлення костюма.
 ent-ActivateTeleporterModuleAction = [color=#58c4e8]Активувати телепортер[/color]
-    .desc = Миттєво телепортує користувача на місце випадкової істоти поблизу. Потребує блюспейс-ядра.
+    .desc = Телепортує вас у видиму точку на відстані до 16 клітинок.
 ent-ToggleHolsterModuleAction = [color=#58c4e8]Перемкнути кобуру[/color]
     .desc = Висуває або ховає кобуру для швидкого доступу до зброї.
 ent-ActivatePaperDispenserModuleAction = [color=#58c4e8]Активувати диспенсер паперу[/color]
@@ -206,3 +205,32 @@ uplink-syndie-holding-storage-module-name = блюспейс-модуль схо
 uplink-syndie-holding-storage-module-desc = Значно розширює внутрішнє сховище костюма. Перед встановленням потрібно вийняти штатний модуль сховища.
 uplink-energy-shield-module-bundle-name = набір модулів енергетичного щита Mk. II
 uplink-energy-shield-module-bundle-desc = П'ять модулів енергетичного щита Mk. II у зручній сумці для оснащення всієї команди.
+research-technology-synthcore = Синтетичні ядра аномалій
+modsuit-action-too-hungry = Ви надто голодні, щоб активувати відновлення.
+modsuit-hypo-select = Вибрати реагент
+modsuit-hypo-off = вимкнено
+modsuit-hypo-selected = Синтез реагенту — { $reagent }.
+modsuit-ash-accretion-engaged = На броні утворився захисний шар вулканічного попелу.
+modsuit-ash-accretion-disengaged = Попелясте покриття осипалося.
+modsuit-ash-accretion-armor-examine = Додатковий захист герметичного костюма на Лаваленді
+modsuit-module-requires-flesh-core = Модулю потрібне ядро аномалії плоті або синтетичне ядро.
+modsuit-module-requires-flame-core = Модулю потрібне ядро пірокластичної аномалії або синтетичне ядро.
+modsuit-module-requires-ice-core = Модулю потрібне ядро крижаної аномалії або синтетичне ядро.
+modsuit-module-requires-chem-core = Модулю потрібне ядро рідинної аномалії або синтетичне ядро.
+modsuit-module-requires-elec-core = Модулю потрібне ядро електричної аномалії або синтетичне ядро.
+modsuit-module-requires-shadow-core = Модулю потрібне ядро тіньової аномалії або синтетичне ядро.
+modsuit-module-requires-flora-core = Модулю потрібне ядро рослинної аномалії або синтетичне ядро.
+modsuit-module-requires-rock-core = Модулю потрібне ядро кам’яної аномалії або синтетичне ядро.
+modsuit-module-requires-tech-core = Модулю потрібне ядро технологічної аномалії або синтетичне ядро.
+
+ent-ToggleKineticHolsterModuleAction = [color=#58c4e8]Скористатися кобурою прискорювача[/color]
+    .desc = Дістає протокінетичний прискорювач із кобури або ховає його в ній.
+ent-ActivateAntiGravitationModuleAction = [color=#58c4e8]Увімкнути антигравітацію[/color]
+    .desc = Усі істоти в радіусі 10 клітинок, окрім вас, на 15 секунд опиняються в невагомості.
+ent-ModularSuitWeightless = антигравітаційний імпульс
+ent-ActivateFleshModuleAction = [color=#58c4e8]Активувати метаболічне відновлення[/color]
+    .desc = Витрачає 100 одиниць ситості, щоб загоїти рани та зменшити наслідки отруєння, задухи й крововтрати.
+ent-ActivateEMPModuleAction = [color=#58c4e8]Випустити ЕМІ[/color]
+    .desc = Випромінює електромагнітний імпульс у радіусі 4 клітинок.
+ent-ActivateFloraModuleAction = [color=#58c4e8]Зупинити внутрішню кровотечу[/color]
+    .desc = Видаляє уламки, що спричиняють внутрішню кровотечу.

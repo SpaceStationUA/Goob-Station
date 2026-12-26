@@ -2664,6 +2664,18 @@
     sprite: _Pirate/Clothing/Modular/Mining/control.rsi
   - type: Clothing
     sprite: _Pirate/Clothing/Modular/Mining/control.rsi
+    clothingVisuals:
+      back:
+      - state: equipped-BACKPACK
+      - state: ash_accretion-equipped-BACKPACK
+  - type: ToggleableVisuals
+    clothingVisuals:
+      back:
+      - state: sealed-equipped-BACKPACK
+      - state: ash_accretion-equipped-BACKPACK
+  - type: ModularSuitPreassembled
+    modules:
+    - AshAccretionSuitModule
   - type: ContainerFill
     containers:
       suit_core: *core-slot

@@ -144,12 +144,13 @@
   components:
   - type: ModularSuitPreassembled
     modules:
+    - AshAccretionSuitModule
     - GPSSuitModule
     - OreBagSuitModule
     - GrabberSuitModule
     - DrillSuitModule
     - SphereTransformSuitModule # Pirate: integrated upstream mining sphere.
-    - StorageSuitModule
+    - StorageLargeSuitModule
     - AdvancedFlashlightSuitModuleAqua
   - type: ItemSlots
     slots:
@@ -223,6 +224,9 @@
     - TRaySuitModule
     - StorageLargeSuitModule
     - AdvancedFlashlightSuitModuleAqua
+  - type: StorageFill
+    contents:
+    - id: OtherCoreSuitModuleSelector
   - type: ItemSlots
     slots:
       cell_slot:
@@ -399,7 +403,11 @@
     - RadiationShieldSuitModule
     - WeldingSuitModule
     - StorageLargeSuitModule
+    - GunSuitModule
     - AdvancedFlashlightSuitModuleAqua
+  - type: StorageFill
+    contents:
+    - id: OtherCoreSuitModuleSelector
   - type: ItemSlots
     slots:
       cell_slot:

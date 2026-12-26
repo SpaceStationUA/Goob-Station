@@ -390,12 +390,12 @@
       sprite: *modules-rsi
       state: scanner
 
-# Core
+# Core modules from wega-team/ss14-wega #534, #538.
 - type: entity
   parent: BaseSuitModule
   id: AntiGravitySuitModule
   name: antigravity suit module
-  description: "A module that uses a gravitational core to make the user completely weightless."
+  description: Makes other nearby creatures weightless for a short time.
   components:
   - type: Sprite
     state: antigrav
@@ -404,11 +404,13 @@
   - type: ModularSuitModuleContainerRequirement
     failureMessage: modsuit-module-requires-gravity-core
     requiredContainerId: module_core
-  - type: ModularSuitModuleEffect
-    activeComponents:
-    - type: AntiGravityClothing
+  - type: ModularSuitActionModule
+    action: ActivateAntiGravitationModuleAction
   - type: ModularSuitModule
-    powerUsage: 0.45
+    tags: [ GravityCore ]
+    powerInstanceUsage: 25
+    canBeDisabled: false
+    active: true
     verbIcon:
       sprite: *modules-rsi
       state: antigrav
@@ -422,19 +424,21 @@
         whitelist:
           tags:
           - GravityCore
+          - Synthcore
   - type: ItemMapper
     mapLayers:
       antigrav_core:
         whitelist:
           tags:
           - GravityCore
+          - Synthcore
   - type: Appearance
 
 - type: entity
   parent: BaseSuitModule
   id: TeleporterSuitModule
   name: teleporter suit module
-  description: "A module that uses a bluespace core to let the user transport their particles elsewhere."
+  description: Teleports the wearer to a visible location.
   components:
   - type: Sprite
     state: teleporter
@@ -444,6 +448,7 @@
     failureMessage: modsuit-module-requires-bluespace-core
     requiredContainerId: module_core
   - type: ModularSuitModule
+    tags: [ BluespaceCore ]
     powerInstanceUsage: 25
     canBeDisabled: false
     active: true
@@ -460,12 +465,421 @@
         whitelist:
           tags:
           - BluespaceCore
+          - Synthcore
   - type: ItemMapper
     mapLayers:
       teleporter_core:
         whitelist:
           tags:
           - BluespaceCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseSuitModule
+  id: FleshSuitModule
+  name: metabolic healing suit module
+  description: Uses a flesh anomaly core to consume nutrients and heal the wearer.
+  components:
+  - type: Sprite
+    state: flash
+  - type: ModularSuitActionModule
+    action: ActivateFleshModuleAction
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-flesh-core
+    requiredContainerId: module_core
+  - type: ModularSuitModule
+    tags: [ FleshCore ]
+    powerInstanceUsage: 60
+    canBeDisabled: false
+    active: true
+    verbIcon:
+      sprite: *modules-rsi
+      state: flash
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - FleshCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      flash_core:
+        whitelist:
+          tags:
+          - FleshCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseSuitModule
+  id: FlameSuitModule
+  name: heating suit module
+  description: Heats the surrounding air using a pyroclastic anomaly core.
+  components:
+  - type: Sprite
+    state: grenade
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-flame-core
+    requiredContainerId: module_core
+  - type: ModularSuitItemModule
+    handId: flame-hand
+    item: FlamecoreItem
+  - type: ModularSuitModule
+    tags: [ FlameCore ]
+    modulePart: Gloves
+    powerUsage: 2
+    verbIcon:
+      sprite: *modules-rsi
+      state: firewall_core
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - FlameCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      firewall_core:
+        whitelist:
+          tags:
+          - FlameCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseSuitModule
+  id: IceSuitModule
+  name: cooling suit module
+  description: Cools the surrounding air using an ice anomaly core.
+  components:
+  - type: Sprite
+    state: grenade
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-ice-core
+    requiredContainerId: module_core
+  - type: ModularSuitItemModule
+    handId: ice-hand
+    item: IcecoreItem
+  - type: ModularSuitModule
+    tags: [ IceCore ]
+    modulePart: Gloves
+    powerUsage: 2
+    verbIcon:
+      sprite: *modules-rsi
+      state: cryogrenade_core
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - IceCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      cryogrenade_core:
+        whitelist:
+          tags:
+          - IceCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseSuitModule
+  id: ChemSuitModule
+  name: reagent generator suit module
+  description: Uses a liquid anomaly core to synthesize medicine in an integrated hypospray.
+  components:
+  - type: Sprite
+    state: chem
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-chem-core
+    requiredContainerId: module_core
+  - type: ModularSuitItemModule
+    handId: chem-hand
+    item: HypoGeneratedAdvensed
+  - type: ModularSuitModule
+    tags: [ ChemCore ]
+    modulePart: Gloves
+    powerUsage: 2
+    verbIcon:
+      sprite: *modules-rsi
+      state: chem
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - ChemCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      chem_core:
+        whitelist:
+          tags:
+          - ChemCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseSuitModule
+  id: ElecSuitModule
+  name: EMP pulse suit module
+  description: Protects the wearer and suit from electromagnetic pulses and can emit a pulse of its own.
+  components:
+  - type: Sprite
+    state: electro
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-elec-core
+    requiredContainerId: module_core
+  - type: ModularSuitModuleWearerEffect
+    activeComponents:
+    - type: EmpResistance
+      strengthMultiplier: 0
+  - type: ModularSuitModuleEffect
+    activeComponents:
+    - type: EmpResistance
+      strengthMultiplier: 0
+  - type: ModularSuitActionModule
+    action: ActivateEMPModuleAction
+  - type: ModularSuitModule
+    tags: [ ElecCore, EMPShieldSuitModule ]
+    modulePart: Torso
+    powerInstanceUsage: 20
+    powerUsage: 0.25
+    canBeDisabled: false
+    active: true
+    verbIcon:
+      sprite: *modules-rsi
+      state: electro
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - ElecCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      electro_core:
+        whitelist:
+          tags:
+          - ElecCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseSuitModule
+  id: ShadowSuitModule
+  name: stealth suit module
+  description: Uses a shadow anomaly core to partially cloak the wearer.
+  components:
+  - type: Sprite
+    state: shadow
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-shadow-core
+    requiredContainerId: module_core
+  - type: ModularSuitModuleWearerEffect
+    activeComponents:
+    - type: Stealth
+      minVisibility: 0.3
+      lastVisibility: 0.3
+  - type: ModularSuitModule
+    tags: [ ShadowCore ]
+    powerUsage: 1
+    verbIcon:
+      sprite: *modules-rsi
+      state: shadow
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - ShadowCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      shadow_core:
+        whitelist:
+          tags:
+          - ShadowCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseSuitModule
+  id: FloraSuitModule
+  name: surgical treatment suit module
+  description: Uses a floral anomaly core to stop internal bleeding.
+  components:
+  - type: Sprite
+    state: flora
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-flora-core
+    requiredContainerId: module_core
+  - type: ModularSuitActionModule
+    action: ActivateFloraModuleAction
+  - type: ModularSuitModule
+    tags: [ FloraCore ]
+    powerInstanceUsage: 600
+    canBeDisabled: false
+    active: true
+    verbIcon:
+      sprite: *modules-rsi
+      state: flora
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - FloraCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      flora_core:
+        whitelist:
+          tags:
+          - FloraCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseSuitModule
+  id: RockModuleSuitModule
+  name: stone armor suit module
+  description: Hardens the armor with a rock anomaly core at the cost of movement speed.
+  components:
+  - type: Sprite
+    state: rock
+  - type: ModularSuitModuleEffect
+    targetSlot: outerClothing
+    activeComponents:
+    - type: AffectedModuleArmorBooster
+      modifiers:
+        coefficients:
+          Blunt: 0.5
+          Slash: 0.5
+          Piercing: 0.5
+          Heat: 0.5
+          Shock: 0.5
+          Caustic: 0.5
+    - type: ClothingSpeedModifier
+      walkModifier: 0.8
+      sprintModifier: 0.8
+  - type: ModularSuitModule
+    tags: [ RockCore, ArmorBoosterSuitModule, CompressionModuleConflict ]
+    modulePart: Torso
+    powerUsage: 1
+    canBeDisabled: false
+    active: true
+    verbIcon:
+      sprite: *modules-rsi
+      state: rock
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-rock-core
+    requiredContainerId: module_core
+  - type: Tag
+    tags:
+    - ArmorBoosterSuitModule
+    - CompressionModuleConflict
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - RockCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      rock_core:
+        whitelist:
+          tags:
+          - RockCore
+          - Synthcore
+  - type: Appearance
+
+- type: entity
+  parent: BaseVisorSuitModule
+  id: TechVisorSuitModule
+  name: omnivisor suit module
+  description: Combines medical, diagnostic and security displays with eye protection and solution analysis.
+  components:
+  - type: Sprite
+    state: omnivisor
+  - type: ModularSuitModuleEffect
+    activeComponents:
+    - type: ShowHealthBars
+      damageContainers:
+      - Inorganic
+      - Silicon
+      - Biological
+    - type: ShowHealthIcons
+    - type: ShowJobIcons
+    - type: ShowMindShieldIcons
+    - type: ShowCriminalRecordIcons
+    - type: ShowContrabandDetails
+    - type: SolutionScanner
+    - type: EyeProtection
+  - type: ModularSuitModule
+    tags: [ TechCore, VisorSuitModule, WeldingModuleConflict ] # Pirate: both install EyeProtection on the helmet.
+    verbIcon:
+      sprite: *modules-rsi
+      state: omnivisor
+  - type: ModularSuitModuleContainerRequirement
+    failureMessage: modsuit-module-requires-tech-core
+    requiredContainerId: module_core
+  - type: ContainerContainer
+    containers:
+      module_core: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        whitelist:
+          tags:
+          - TechCore
+          - Synthcore
+  - type: ItemMapper
+    mapLayers:
+      omnivisor_core:
+        whitelist:
+          tags:
+          - TechCore
+          - Synthcore
   - type: Appearance
 
 # Printed
@@ -1298,3 +1712,81 @@
     - type: Magboots
   - type: ModularSuitModule
     powerUsage: 0
+
+# Wega #511
+- type: entity
+  parent: BaseSuitModule
+  id: KineticHolsterSuitModule
+  name: kinetic holster suit module
+  description: "A reinforced clamp bolted across the suit's chest, shaped around the frame of a proto-kinetic accelerator. Salvagers used to hauling weight on their backs love carrying their weapon in it."
+  components:
+  - type: Sprite
+    state: kinetic_holster
+  - type: ModularSuitActionModule
+    action: ToggleKineticHolsterModuleAction
+  - type: ModularSuitModule
+    modulePart: Torso
+    powerInstanceUsage: 2.5
+    canBeDisabled: false
+    active: true
+    verbIcon:
+      sprite: *modules-rsi
+      state: kinetic_holster
+  - type: ContainerContainer
+    containers:
+      module_weapon: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      module_weapon:
+        name: module-weapon-slot-name-default
+        whitelist:
+          tags:
+          - PKAWeapon
+
+# Wega #600
+- type: entity
+  parent: BaseSuitModule
+  id: AshAccretionSuitModule
+  name: ash accretion suit module
+  description: "A built-in module that coats the suit's plating with a layer of volcanic ash on planetary surfaces, hardening the armor and relieving the strain on the servos. Has no effect off-planet. Requires no power and cannot be removed."
+  components:
+  - type: Sprite
+    state: ash_accretion
+  - type: ModularSuitPermanentInstalled
+  - type: ModularSuitModuleEffect
+    activeComponents:
+    - type: AffectedModuleAshAccretion
+      modifiers:
+        coefficients:
+          Blunt: 0.565
+          Slash: 0.66
+          Heat: 0.565
+          Caustic: 0.34
+      walkModifier: 1.1765
+      sprintModifier: 1.1765
+      explosionCoefficient: 0.857
+  - type: ModularSuitModule
+    modulePart: Torso
+    canBeDisabled: false
+    active: true
+    verbIcon:
+      sprite: *modules-rsi
+      state: ash_accretion
+
+- type: entity
+  parent: BaseSuitModule
+  id: GunSuitModule
+  name: gun suit module
+  description: A retractable burst laser mounted on a modular gauntlet.
+  components:
+  - type: Sprite
+    state: gun
+  - type: ModularSuitItemModule
+    handId: laser-gun-hand
+    item: WeaponLaserSuitModule
+  - type: ModularSuitModule
+    modulePart: Gloves
+    powerUsage: 5
+    verbIcon:
+      sprite: *modules-rsi
+      state: gun
