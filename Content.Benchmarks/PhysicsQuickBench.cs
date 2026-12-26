@@ -748,7 +748,8 @@ public static class PhysicsQuickBench
                      {
                          "ShadowChecks", "ShadowMismatches", "Fallbacks", "Rebuilds", "SingleQueries", "BatchQueries",
                          "NativeBuilds", "CSharpBuilds", "NativeSingleQueries", "NativeBatchQueries",
-                         "CSharpSingleQueries", "CSharpBatchQueries",
+                         "CSharpSingleQueries", "CSharpBatchQueries", "DeferredRebuilds",
+                         "NativeContactQueries", "CSharpContactQueries",
                      })
             {
                 _bpLong.Add((name, CompileNumericGetter<long>(bpType, name)));
@@ -824,15 +825,25 @@ public static class PhysicsQuickBench
                               string.Join(", ", _solverFloat.Select(c => $"{c.Name}={c.Get(_solver):E3}")));
         }
 
-        public void AssertShadowClean(string tag)
+        public void AssertBackend(string tag, int broadphase, int solver, bool lookupOnly = false)
         {
-            var bpChecks = GetBpLong("ShadowChecks");
-            var bpMismatches = GetBpLong("ShadowMismatches");
-            var solverChecks = GetSolverLong("ShadowChecks");
-            var solverMismatches = GetSolverLong("ShadowMismatches");
-            if (bpMismatches != 0 || solverMismatches != 0)
+            var nativeQueries = GetBpLong(lookupOnly ? "NativeSingleQueries" : "NativeContactQueries");
+            var csharpQueries = GetBpLong(lookupOnly ? "CSharpSingleQueries" : "CSharpContactQueries");
+            var nativeIslands = GetSolverLong("NativeIslands");
+            var csharpIslands = GetSolverLong("CSharpIslands");
+            if (GetBpLong("Fallbacks") != 0 || GetSolverLong("Fallbacks") != 0)
+                throw new InvalidOperationException($"[{tag}] unexpected fallback during measurement");
+            if ((broadphase is 1 or 2) != (nativeQueries > 0) || (broadphase == 3) != (csharpQueries > 0))
                 throw new InvalidOperationException(
-                    $"[{tag}] shadow mismatches: broadphase={bpMismatches}/{bpChecks}, solver={solverMismatches}/{solverChecks}");
+                    $"[{tag}] unexpected broadphase activity for mode {broadphase}: native={nativeQueries}, C# flat={csharpQueries}");
+            if ((solver is 1 or 2) != (nativeIslands > 0) || (solver == 3) != (csharpIslands > 0))
+                throw new InvalidOperationException(
+                    $"[{tag}] unexpected solver activity for mode {solver}: native={nativeIslands}, C# SoA={csharpIslands}");
+
+            if (broadphase == 1 && (GetBpLong("ShadowChecks") == 0 || GetBpLong("ShadowMismatches") != 0))
+                throw new InvalidOperationException($"[{tag}] missing or failed broadphase shadow checks");
+            if (solver == 1 && (GetSolverLong("ShadowChecks") == 0 || GetSolverLong("ShadowMismatches") != 0))
+                throw new InvalidOperationException($"[{tag}] missing or failed solver shadow checks");
         }
     }
 
@@ -1015,7 +1026,7 @@ public static class PhysicsQuickBench
             RunNativeIsolatedCompare(counters);
 
             Console.WriteLine(new string('=', 118));
-            Console.WriteLine("PHYSICS_COMPARE=1 complete: mode 1 shadow mismatches checked above (0 required).");
+            Console.WriteLine("PHYSICS_COMPARE=1 complete. Requested backends exercised, no fallbacks or shadow mismatches.");
             Console.WriteLine();
         }
 
@@ -1034,8 +1045,9 @@ public static class PhysicsQuickBench
             {
                 new ConfigSpec(1, "20 Hz (2 substeps), threads=6", 20, 6, 1f / 20f, 2),
                 new ConfigSpec(2, "30 Hz (1 substep), threads=6", 30, 6, 1f / 30f, 1),
+                new ConfigSpec(3, "45 Hz (1 substep), threads=6", 45, 6, 1f / 45f, 1),
             };
-            var modes = new[] { 0, 3, 2, 1 };
+            var modes = new (int Broadphase, int Solver)[] { (0, 0), (3, 3), (2, 2), (2, 0), (1, 1) };
 
             foreach (var spec in specs)
             {
@@ -1043,16 +1055,15 @@ public static class PhysicsQuickBench
                 ValidateConfig(spec.Threads, spec.ExpectedSubsteps, spec.TickRate);
 
                 Console.WriteLine(new string('=', 118));
-                Console.WriteLine($"Full tick compare | {spec.Label} | dt={spec.Dt:F4}s, NetTickrate={_timing.TickRate}, TargetMinimumTickrate={TargetMinTickrate}, substeps={_harness.GetSubsteps()}, ThreadParallelCount={_parallel.ParallelProcessCount}, ParallelProcessCount={_parallel.ParallelProcessCount}");
+                Console.WriteLine($"Physics phase comparison | {spec.Label} | dt={spec.Dt:F4}s, NetTickrate={_timing.TickRate}, TargetMinimumTickrate={TargetMinTickrate}, substeps={_harness.GetSubsteps()}, ParallelProcessCount={_parallel.ParallelProcessCount}");
                 Console.WriteLine($"warmup={_warmupTicks} ticks, measure={_measureTicks} ticks; phase samples per tick (summed over {spec.ExpectedSubsteps} substep(s)), us; alloc B/t current thread.");
                 Console.WriteLine();
 
-                var phaseMeans = new Dictionary<int, double[]>();
+                var phaseMeans = new Dictionary<(int, int), double[]>();
                 foreach (var mode in modes)
                 {
-                    _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, mode);
-                    _cfg.SetCVar(PhysicsNativeCVars.SolverNative, mode);
-                    counters.Reset();
+                    _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, mode.Broadphase);
+                    _cfg.SetCVar(PhysicsNativeCVars.SolverNative, mode.Solver);
                     ResetScene(_trackedBodies, _xformSys, _physics);
 
                     for (var w = 0; w < _warmupTicks; w++)
@@ -1063,6 +1074,7 @@ public static class PhysicsQuickBench
                         _harness.RunManualTick(spec.Dt, spec.ExpectedSubsteps, null, null, -1, ref dummyMove);
                     }
 
+                    counters.Reset();
                     var phaseSamples = new double[6][];
                     for (var p = 0; p < 6; p++)
                         phaseSamples[p] = new double[_measureTicks];
@@ -1104,32 +1116,37 @@ public static class PhysicsQuickBench
                         means[p] = phaseStats[p].Mean;
                     phaseMeans[mode] = means;
 
-                    Console.WriteLine($"--- {spec.Label} | mode {mode} ({ModeDescription(mode)}) ---");
+                    var tag = $"{spec.Label}, broadphase/solver={mode.Broadphase}/{mode.Solver}";
+                    Console.WriteLine($"--- {tag} ---");
                     Console.WriteLine($"Scene during measure: AwakeBodies min/avg/max={awakeMin}/{awakeAvg:F1}/{awakeMax}, ActiveContacts min/avg/max={contactMin}/{contactAvg:F1}/{contactMax}, MoveBuffer avg/substep={moveBufferSum / Math.Max(1, _measureTicks * spec.ExpectedSubsteps):F1}");
                     PrintStatsHeader();
                     var totalMean = phaseStats[5].Mean;
                     for (var p = 0; p < 5; p++)
                         PrintStatsRow(phaseStats[p], totalMean);
                     PrintStatsRow(phaseStats[5], totalMean);
-                    counters.Print($"{spec.Label}, mode={mode}");
-                    if (mode == 1)
-                        counters.AssertShadowClean($"{spec.Label}, full tick mode 1");
+                    counters.Print(tag);
+                    counters.AssertBackend(tag, mode.Broadphase, mode.Solver);
                     Console.WriteLine();
                 }
 
-                Console.WriteLine($"=== Full tick mode comparison — {spec.Label} (mean us; speedup vs mode 0) ===");
-                Console.WriteLine($"{"Phase",-22} | {"mode0 mean",10} | {"mode3 mean",10} | {"mode2 mean",10} | {"mode1 mean",10} | {"mode3 spd",8} | {"mode2 spd",8} | {"mode1 spd",8}");
-                Console.WriteLine(new string('-', 118));
+                Console.WriteLine($"=== Physics phases — {spec.Label} (mean us and speedup vs 0/0) ===");
+                Console.Write($"{"Phase",-22}");
+                foreach (var mode in modes)
+                {
+                    var label = $"{mode.Broadphase}/{mode.Solver}";
+                    Console.Write($" | {label,17}");
+                }
+                Console.WriteLine();
                 for (var p = 0; p < 6; p++)
                 {
-                    var a = phaseMeans[0][p];
-                    var b3 = phaseMeans[3][p];
-                    var b2 = phaseMeans[2][p];
-                    var b1 = phaseMeans[1][p];
-                    var spd3 = b3 > 0 ? a / b3 : 0.0;
-                    var spd2 = b2 > 0 ? a / b2 : 0.0;
-                    var spd1 = b1 > 0 ? a / b1 : 0.0;
-                    Console.WriteLine($"{PhaseNames[p],-22} | {a,10:F1} | {b3,10:F1} | {b2,10:F1} | {b1,10:F1} | {spd3,7:F2}x | {spd2,7:F2}x | {spd1,7:F2}x");
+                    Console.Write($"{PhaseNames[p],-22}");
+                    foreach (var mode in modes)
+                    {
+                        var mean = phaseMeans[mode][p];
+                        var speedup = mean > 0 ? phaseMeans[(0, 0)][p] / mean : 0.0;
+                        Console.Write($" | {mean,9:F1} {speedup,6:F2}x");
+                    }
+                    Console.WriteLine();
                 }
                 Console.WriteLine();
             }
@@ -1164,8 +1181,7 @@ public static class PhysicsQuickBench
             foreach (var mode in modes)
             {
                 _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, mode);
-                _cfg.SetCVar(PhysicsNativeCVars.SolverNative, mode);
-                counters.Reset();
+                _cfg.SetCVar(PhysicsNativeCVars.SolverNative, 0);
 
                 var categorySamples = new double[4][];
                 for (var c = 0; c < categorySamples.Length; c++)
@@ -1248,6 +1264,7 @@ public static class PhysicsQuickBench
                 for (var w = 0; w < scenarioBWarmupTicks; w++)
                     RunQueryBatch(null, null, -1, false);
 
+                counters.Reset();
                 for (var t = 0; t < _measureTicks; t++)
                     RunQueryBatch(categorySamples, categoryAllocs, t, true);
 
@@ -1287,8 +1304,7 @@ public static class PhysicsQuickBench
                 }
                 Console.WriteLine($"Scenario B details: queries/tick={UntypedQueriesPerTick + FactionQueriesPerTick + EdibleQueriesPerTick}; totalHits: untyped={categoryHits[0]} ({(double) categoryHits[0] / Math.Max(1, categoryQueryCounts[0]):F2}/q), faction={categoryHits[1]} ({(double) categoryHits[1] / Math.Max(1, categoryQueryCounts[1]):F2}/q), edible={categoryHits[2]} ({(double) categoryHits[2] / Math.Max(1, categoryQueryCounts[2]):F2}/q)");
                 counters.Print($"Scenario B, mode={mode}");
-                if (mode == 1)
-                    counters.AssertShadowClean("Scenario B mode 1");
+                counters.AssertBackend($"Scenario B, mode={mode}", mode, 0, lookupOnly: true);
                 Console.WriteLine();
             }
 
@@ -1339,7 +1355,6 @@ public static class PhysicsQuickBench
                 {
                     _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, mode);
                     _cfg.SetCVar(PhysicsNativeCVars.SolverNative, mode);
-                    counters.Reset();
                     ResetScene(_trackedBodies, _xformSys, _physics);
 
                     var bpTimes = new double[3];
@@ -1362,6 +1377,7 @@ public static class PhysicsQuickBench
                         RunNativeSplitTick(dt, substeps, bpTimes, bpCur, bpAll, solveTimes, solveCur, solveAll);
                     }
 
+                    counters.Reset();
                     var bpParallelSamples = new double[_measureTicks];
                     var solveMathSamples = new double[_measureTicks];
                     var bpCurTotal = 0L;
@@ -1400,6 +1416,7 @@ public static class PhysicsQuickBench
                     Console.WriteLine($"{bpStats.Name,-24} | {bpStats.Mean,9:F1} | {bpStats.P50,9:F1} | {bpStats.P95,9:F1} | {bpStats.P99,9:F1} | {bpStats.Max,9:F1} | {bpStats.CurAllocPerTick,14:F0} | {bpStats.AllAllocPerTick,14:F0}");
                     Console.WriteLine($"{solveStats.Name,-24} | {solveStats.Mean,9:F1} | {solveStats.P50,9:F1} | {solveStats.P95,9:F1} | {solveStats.P99,9:F1} | {solveStats.Max,9:F1} | {solveStats.CurAllocPerTick,14:F0} | {solveStats.AllAllocPerTick,14:F0}");
                     counters.Print($"{cfg.Label}, isolated mode={mode}");
+                    counters.AssertBackend($"{cfg.Label}, isolated mode={mode}", mode, mode);
                     Console.WriteLine();
                 }
 
@@ -1462,11 +1479,22 @@ public static class PhysicsQuickBench
             RunPartC();
         }
 
+        private void RunSplitJob(IParallelRobustJob job, int count)
+        {
+            // SetMaxThreads may reject a limit below the pool minimum.
+            if (_parallel.ParallelProcessCount == 1)
+                _parallel.ProcessSerialNow(job, count);
+            else
+                _parallel.ProcessNow(job, count);
+        }
+
         private void ConfigureThreads(int threads, int netTickrate)
         {
             _cfg.SetCVar(CVars.TargetMinimumTickrate, TargetMinTickrate);
             _cfg.SetCVar(CVars.NetTickrate, netTickrate);
             _cfg.SetCVar(CVars.ThreadParallelCount, threads);
+            System.Threading.ThreadPool.GetMaxThreads(out var workerLimit, out _);
+            Console.WriteLine($"Requested parallelism={threads}, thread pool worker limit={workerLimit}");
         }
 
         private void ValidateConfig(int threads, int expectedSubsteps, int expectedTickRate)
@@ -1914,7 +1942,7 @@ public static class PhysicsQuickBench
             if (!_physics.TrySolveIslandsNative(frameTime, dtRatio, invDt, prediction, in data, span.Length,
                     totalBodies, solvedPositions, solvedAngles, linearVelocities, angularVelocities, sleepStatus))
             {
-                _parallel.ProcessNow(_solve.SolveJobInterface, span.Length);
+                RunSplitJob(_solve.SolveJobInterface, span.Length);
             }
             t1 = Stopwatch.GetTimestamp();
             a1 = GC.GetTotalAllocatedBytes(true);
@@ -2149,7 +2177,7 @@ public static class PhysicsQuickBench
                     }
                 }
             }
-            _parallel.ProcessNow(_bp.ContactJobInterface, activeCount);
+            RunSplitJob(_bp.ContactJobInterface, activeCount);
             t1 = Stopwatch.GetTimestamp();
             a1 = GC.GetTotalAllocatedBytes(true);
             c1 = GC.GetAllocatedBytesForCurrentThread();

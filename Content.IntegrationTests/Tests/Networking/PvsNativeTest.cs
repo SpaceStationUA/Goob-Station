@@ -7,6 +7,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -34,8 +35,13 @@ public sealed class PvsNativeTest
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private const int StubPartialFailure = 1;
     private const int StubRequireOver64KiB = 2;
+    private const int StubTwoSessions = 3;
+    private const int StubInvalidIndex = 4;
+    private const int StubOverflowCount = 5;
+    private const int StubOversizedResult = 6;
     private const int StubAssembleFailure = 1;
 
+    private static int _stubIndex;
     private static int _stubMode;
     private static int _stubCalls;
     private static int _stubAssembleMode;
@@ -151,6 +157,107 @@ public sealed class PvsNativeTest
         }
         finally
         {
+            ResetNativeStub(pvs, pvsType);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(StubTwoSessions)]
+    [TestCase(StubInvalidIndex)]
+    [TestCase(StubOverflowCount)]
+    [TestCase(StubOversizedResult)]
+    public async Task TestNativeFailureRetriesBothSessionsBeforeUpdatingHistory(int mode)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, 2);
+        var (pvs, pvsType) = GetPvs(server);
+        var playerData = (IDictionary)pvsType.GetField("PlayerData", Flags)!.GetValue(pvs)!;
+        var forceSerialize = pvsType.GetField("ForceSerializeForBenchmarks", Flags)!;
+        var wireHook = pvsType.GetField("WireBytesTestHook", Flags)!;
+        var fallbacks = pvsType.GetField("_nativeCutoverFallbacks", Flags)!;
+        var before = (int)fallbacks.GetValue(pvs)!;
+        var log = (ISawmill)pvsType.GetProperty("Log", Flags)!.GetValue(pvs)!;
+        var oldLevel = log.Level;
+        var nativeStreams = new List<MemoryStream>();
+        var retried = new ConcurrentDictionary<ICommonSession, byte>();
+
+        object GetIndex(EntityUid uid)
+        {
+            var meta = server.EntMan.GetComponent<MetaDataComponent>(uid);
+            return typeof(MetaDataComponent).GetField("PvsData", Flags)!.GetValue(meta)!;
+        }
+
+        void OnWireBytes(ICommonSession player, ReadOnlyMemory<byte> bytes)
+        {
+            if ((int)fallbacks.GetValue(pvs)! != before)
+            {
+                retried.TryAdd(player, 0);
+                return;
+            }
+
+            // Two sessions use the sequential native batch. Fail only after both streams exist.
+            var session = playerData[player]!;
+            nativeStreams.Add((MemoryStream)session.GetType().GetField("StateStream", Flags)!.GetValue(session)!);
+            if (nativeStreams.Count == 2)
+                throw new InvalidOperationException("Injected native finalization failure.");
+        }
+
+        EntityUid leaving = default;
+        EntityUid entering = default;
+        await server.WaitPost(() => leaving = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords));
+        server.PvsTick(players);
+        var oldIndex = GetIndex(leaving);
+        await server.WaitPost(() =>
+        {
+            server.System<SharedTransformSystem>().SetCoordinates(leaving, map.GridCoords.Offset(new Vector2(250f, 0f)));
+            entering = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
+        });
+        var newIndex = GetIndex(entering);
+        var index = newIndex.GetType().GetProperty("Index")!;
+        _stubIndex = (int)index.GetValue(newIndex)!;
+        InstallPlanDirectStub(pvs, pvsType, mode);
+        try
+        {
+            forceSerialize.SetValue(pvs, true);
+            wireHook.SetValue(pvs, (Action<ICommonSession, ReadOnlyMemory<byte>>)OnWireBytes);
+            log.Level = LogLevel.Fatal;
+            var tick = server.Timing.CurTick;
+            server.PvsTick(players);
+            log.Level = oldLevel;
+
+            Assert.That((int)fallbacks.GetValue(pvs)!, Is.EqualTo(before + 1));
+            Assert.That(nativeStreams, Has.Count.EqualTo(mode == StubTwoSessions ? 2 : 0));
+            foreach (var stream in nativeStreams)
+                Assert.That(stream.CanRead, Is.False, "An abandoned native stream was not disposed.");
+
+            foreach (var player in players)
+            {
+                Assert.That(retried.ContainsKey(player), Is.True);
+                var session = playerData[player]!;
+                AssertSessionCleaned(session);
+                var history = session.GetType().GetField("PreviouslySent", Flags)!.GetValue(session)!;
+                var sent = (IList)history.GetType().GetProperty("Item")!.GetValue(history, new object[] { tick })!;
+                Assert.That(sent.Contains(newIndex), Is.True, "The failed attempt changed LastSeen before retry.");
+                Assert.That(sent.Contains(oldIndex), Is.False);
+                var memory = session.GetType().GetField("DataMemory", Flags)!.GetValue(session)!;
+                var getRef = memory.GetType().GetMethod("GetRef", 0, new[] { typeof(int) })!;
+                var oldData = getRef.Invoke(memory, new[] { index.GetValue(oldIndex) })!;
+                Assert.That(oldData.GetType().GetField("LastLeftView", Flags)!.GetValue(oldData), Is.EqualTo(tick));
+            }
+
+            wireHook.SetValue(pvs, null);
+            await server.WaitPost(() => server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 0));
+            server.PvsTick(players);
+        }
+        finally
+        {
+            log.Level = oldLevel;
+            forceSerialize.SetValue(pvs, false);
+            wireHook.SetValue(pvs, null);
             ResetNativeStub(pvs, pvsType);
         }
 
@@ -711,6 +818,7 @@ public sealed class PvsNativeTest
     private static void AssertSessionCleaned(object pvsSession)
     {
         Assert.That(pvsSession.GetType().GetField("ToSend", Flags)!.GetValue(pvsSession), Is.Null);
+        Assert.That(pvsSession.GetType().GetField("StateStream", Flags)!.GetValue(pvsSession), Is.Null);
         var states = (ICollection)pvsSession.GetType().GetField("States", Flags)!.GetValue(pvsSession)!;
         var playerStates = (ICollection)pvsSession.GetType().GetField("PlayerStates", Flags)!.GetValue(pvsSession)!;
         Assert.That(states.Count, Is.Zero);
@@ -825,6 +933,28 @@ public sealed class PvsNativeTest
             return -1;
         if (mode == StubRequireOver64KiB && outLen < 65548)
             return -2;
+        if (mode >= StubTwoSessions)
+        {
+            if (outLen < 52)
+                return -2;
+            Marshal.WriteInt32(outPtr, 0, 2);
+            for (var offset = 4; offset < 52; offset += 24)
+            {
+                Marshal.WriteInt32(outPtr, offset, 1); // one toSend index
+                Marshal.WriteInt32(outPtr, offset + 4, _stubIndex);
+                Marshal.WriteInt32(outPtr, offset + 8, 1); // one state
+                Marshal.WriteInt32(outPtr, offset + 12, _stubIndex);
+                Marshal.WriteInt32(outPtr, offset + 16, 2); // newly visible, from tick zero
+                Marshal.WriteInt32(outPtr, offset + 20, 0);
+            }
+
+            if (mode == StubInvalidIndex)
+                Marshal.WriteInt32(outPtr, 32, (int)metaLen);
+            if (mode == StubOverflowCount)
+                Marshal.WriteInt32(outPtr, 28, 1 << 30);
+            return mode == StubOversizedResult ? (1L << 32) + 52 : 52;
+        }
+
         if (outLen < 12)
             return -2;
 

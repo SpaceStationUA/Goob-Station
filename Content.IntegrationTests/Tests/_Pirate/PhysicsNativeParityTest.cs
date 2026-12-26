@@ -30,6 +30,9 @@ public sealed class PhysicsNativeParityTest
     private delegate uint AbiVersionDelegate();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int LastTrapCodeDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate uint LayoutProbeDelegate(nint node, nint scratch);
 
     private static string RequirePhysicsCoreLib()
@@ -41,7 +44,15 @@ public sealed class PhysicsNativeParityTest
             return env;
         }
 
-        var fileName = OperatingSystem.IsMacOS() ? "libphysics_core.dylib" : "libphysics_core.so";
+        var fileName = OperatingSystem.IsWindows() ? "physics_core.dll" :
+            OperatingSystem.IsMacOS() ? "libphysics_core.dylib" : "libphysics_core.so";
+        var packaged = Path.Combine(AppContext.BaseDirectory, "native", fileName);
+        if (File.Exists(packaged))
+            return packaged;
+        var besideAssembly = Path.Combine(AppContext.BaseDirectory, fileName);
+        if (File.Exists(besideAssembly))
+            return besideAssembly;
+
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 8 && dir != null; i++)
         {
@@ -51,7 +62,10 @@ public sealed class PhysicsNativeParityTest
             dir = dir.Parent;
         }
 
-        Assert.Fail($"Could not locate {fileName} under Tools/native/physics-core/. Build it with blood build first or set PHYSICS_CORE_LIB.");
+        var message = $"Could not locate {fileName}. Build the physics core or set PHYSICS_CORE_LIB.";
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CI")))
+            Assert.Ignore(message);
+        Assert.Fail(message);
         return string.Empty;
     }
 
@@ -283,14 +297,6 @@ public sealed class PhysicsNativeParityTest
         return result;
     }
 
-    private static float AngleDelta(float a, float b)
-    {
-        var d = a - b;
-        while (d > MathF.PI) d -= MathF.Tau;
-        while (d < -MathF.PI) d += MathF.Tau;
-        return MathF.Abs(d);
-    }
-
     private static void AssertMotionParity(
         IReadOnlyList<BodyMotionState> baseline,
         IReadOnlyList<BodyMotionState> current,
@@ -303,10 +309,13 @@ public sealed class PhysicsNativeParityTest
             var a = baseline[i];
             var b = current[i];
             var pos = Vector2.Distance(a.Position, b.Position);
-            var rot = AngleDelta(a.Rotation, b.Rotation);
+            var rot = MathF.Abs(MathF.IEEERemainder(a.Rotation - b.Rotation, MathF.Tau));
             var lin = Vector2.Distance(a.LinearVelocity, b.LinearVelocity);
             var ang = MathF.Abs(a.AngularVelocity - b.AngularVelocity);
             var sleep = MathF.Abs(a.SleepTime - b.SleepTime);
+            Assert.That(float.IsFinite(pos) && float.IsFinite(rot) && float.IsFinite(lin) &&
+                        float.IsFinite(ang) && float.IsFinite(sleep), Is.True,
+                $"{label}: body {i} has a non-finite motion delta");
             Assert.That(pos, Is.LessThanOrEqualTo(tolerance),
                 $"{label}: body {i} position diff {pos:E3} (baseline={a.Position}, current={b.Position})");
             Assert.That(rot, Is.LessThanOrEqualTo(tolerance),
@@ -429,15 +438,19 @@ public sealed class PhysicsNativeParityTest
         Assert.That(NativeLibrary.TryLoad(libPath, out var handle), Is.True, $"Failed to load {libPath}");
         try
         {
+            var prefix = NativeLibrary.TryGetExport(handle, "physics_core_last_trap_code", out _) ? "physics_core" : "blood";
+            Assert.That(NativeLibrary.TryGetExport(handle, $"{prefix}_last_trap_code", out var trapPtr), Is.True);
+            var lastTrapCode = Marshal.GetDelegateForFunctionPointer<LastTrapCodeDelegate>(trapPtr);
             Assert.That(NativeLibrary.TryGetExport(handle, "physics_core_abi_version", out var versionPtr), Is.True);
             var version = Marshal.GetDelegateForFunctionPointer<AbiVersionDelegate>(versionPtr)();
+            Assert.That(lastTrapCode(), Is.Zero);
             Assert.That(version, Is.EqualTo(1u));
 
             foreach (var export in new[]
                      {
                          "physics_core_bvh_build", "physics_core_bvh_query_aabb", "physics_core_bvh_query_batch",
                          "physics_core_solve_islands", "physics_core_abi_layout_probe",
-                         "blood_thread_enter", "blood_thread_leave",
+                         $"{prefix}_thread_enter", $"{prefix}_thread_leave",
                      })
             {
                 Assert.That(NativeLibrary.TryGetExport(handle, export, out _), Is.True,
@@ -446,7 +459,9 @@ public sealed class PhysicsNativeParityTest
 
             Assert.That(NativeLibrary.TryGetExport(handle, "physics_core_abi_layout_probe", out var probePtr), Is.True);
             var probe = Marshal.GetDelegateForFunctionPointer<LayoutProbeDelegate>(probePtr);
-            Assert.That(probe(0, 0), Is.EqualTo(0u));
+            var result = probe(0, 0);
+            Assert.That(lastTrapCode(), Is.Zero);
+            Assert.That(result, Is.EqualTo(0u));
         }
         finally
         {
@@ -476,7 +491,7 @@ public sealed class PhysicsNativeParityTest
                 "Mode 1 broadphase did not perform shadow checks during physics ticks");
             Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
             Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
-            Assert.That(GetBroadphaseCounter(pair, "NativeBatchQueries"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "NativeContactQueries"), Is.GreaterThan(0));
         });
 
         var baselineQueries = await RunQuerySuite(pair, scene);
@@ -566,7 +581,7 @@ public sealed class PhysicsNativeParityTest
                 {
                     case 0:
                         Assert.That(GetBroadphaseCounter(pair, "SingleQueries"), Is.EqualTo(0));
-                        Assert.That(GetBroadphaseCounter(pair, "BatchQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "ContactQueries"), Is.EqualTo(0));
                         Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.EqualTo(0));
                         Assert.That(GetBroadphaseCounter(pair, "CSharpBuilds"), Is.EqualTo(0));
                         break;
@@ -591,7 +606,7 @@ public sealed class PhysicsNativeParityTest
             });
         }
 
-        // Exercise batch static queries on physics ticks for each backend.
+        // Exercise per-contact static queries on physics ticks for each backend.
         foreach (var mode in new[] { 0, 3, 2, 1 })
         {
             await ConfigureLibraryAndMode(pair, libPath, mode, 0);
@@ -604,16 +619,16 @@ public sealed class PhysicsNativeParityTest
                 switch (mode)
                 {
                     case 0:
-                        Assert.That(GetBroadphaseCounter(pair, "BatchQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "ContactQueries"), Is.EqualTo(0));
                         break;
                     case 3:
-                        Assert.That(GetBroadphaseCounter(pair, "CSharpBatchQueries"), Is.GreaterThan(0));
-                        Assert.That(GetBroadphaseCounter(pair, "NativeBatchQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "CSharpContactQueries"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "NativeContactQueries"), Is.EqualTo(0));
                         Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
                         break;
                     case 2:
-                        Assert.That(GetBroadphaseCounter(pair, "NativeBatchQueries"), Is.GreaterThan(0));
-                        Assert.That(GetBroadphaseCounter(pair, "CSharpBatchQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "NativeContactQueries"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "CSharpContactQueries"), Is.EqualTo(0));
                         Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
                         break;
                     case 1:
@@ -626,6 +641,92 @@ public sealed class PhysicsNativeParityTest
         }
 
         await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestDirtyStaticTreeUsesCurrentCollisionsUntilStable()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var scene = await CreatePhysicsScene(pair);
+        await ConfigureLibraryAndMode(pair, libPath, 2, 0);
+        var server = pair.Server;
+        var wall = scene.Statics[0];
+        var lookup = server.System<EntityLookupSystem>();
+        var physics = server.System<SharedPhysicsSystem>();
+        var hits = new HashSet<EntityUid>();
+
+        bool HasWall()
+        {
+            hits.Clear();
+            lookup.GetLocalEntitiesIntersecting(scene.GridUid,
+                new Box2(new Vector2(-1f, -1f), new Vector2(14f, 2f)), hits,
+                LookupFlags.Static | LookupFlags.Approximate);
+            return hits.Contains(wall);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(HasWall(), Is.True);
+            ResetNativeCounters(pair);
+            physics.SetCanCollide(wall, false);
+            Assert.That(HasWall(), Is.False);
+            physics.SetCanCollide(wall, true);
+            Assert.That(HasWall(), Is.True);
+            Assert.That(GetBroadphaseCounter(pair, "DeferredRebuilds"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "Rebuilds"), Is.Zero);
+        });
+
+        await server.WaitRunTicks(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(HasWall(), Is.True);
+            Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "NativeSingleQueries"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.Zero);
+            Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.Zero);
+        });
+        await ConfigureLibraryAndMode(pair, null, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestSolverRejectsNonFiniteSliceBeforeCommit()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        await pair.Server.WaitAssertion(() =>
+        {
+            var system = RequireServerPhysicsSystem(pair);
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var buffers = system.GetType().GetField("_soa", flags)!.GetValue(system)!;
+            buffers.GetType().GetMethod("EnsureCapacity")!.Invoke(buffers, new object[] { 2, 2, 2, 2 });
+            var validate = system.GetType().GetMethod("ValidSolverOutput", flags)!
+                .CreateDelegate<Func<int, int, bool>>(system);
+
+            T[] Items<T>(string name)
+            {
+                var field = buffers.GetType().GetField(name)!.GetValue(buffers)!;
+                return GetInternalProperty<T[]>(field, "Items");
+            }
+
+            for (var i = 0; i < 2; i++)
+            {
+                Items<uint>("IslandBodyOffsets")[i] = (uint) i;
+                Items<uint>("IslandBodyCounts")[i] = 1;
+                Items<uint>("IslandContactOffsets")[i] = (uint) i;
+                Items<uint>("IslandContactCounts")[i] = 1;
+                Items<byte>("BodyHasParent")[i] = 1;
+            }
+
+            Assert.That(validate(0, 2), Is.True);
+            Items<float>("OutSolvedAngle")[1] = float.NaN;
+            Assert.That(validate(0, 1), Is.True);
+            Assert.That(validate(1, 2), Is.False);
+            Items<float>("OutSolvedAngle")[1] = 0;
+            Items<float>("CPoint0NormalImpulse")[1] = float.PositiveInfinity;
+            Assert.That(validate(0, 2), Is.False);
+        });
         await pair.CleanReturnAsync();
     }
 
@@ -742,7 +843,7 @@ public sealed class PhysicsNativeParityTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.ResolveDependency<IEntityManager>();
-        var missingPath = Path.Combine(Path.GetTempPath(), $"missing_physics_core_{Guid.NewGuid():N}.dylib");
+        var missingPath = Path.Combine(Path.GetTempPath(), $"missing_physics_core_{Guid.NewGuid():N}{Path.GetExtension(libPath)}");
 
         // Missing library: modes 1/2 must warn/fallback and continue using the baseline.
         await ConfigureLibraryAndMode(pair, missingPath, 2, 2);
@@ -782,7 +883,7 @@ public sealed class PhysicsNativeParityTest
         await server.WaitAssertion(() =>
         {
             Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.GreaterThan(0));
-            Assert.That(GetBroadphaseCounter(pair, "NativeBatchQueries"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "NativeContactQueries"), Is.GreaterThan(0));
             Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
             Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.GreaterThan(0));
             Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
@@ -823,13 +924,13 @@ public sealed class PhysicsNativeParityTest
                 else
                 {
                     Assert.That(GetBroadphaseCounter(pair, "SingleQueries"), Is.EqualTo(0));
-                    Assert.That(GetBroadphaseCounter(pair, "BatchQueries"), Is.EqualTo(0));
+                    Assert.That(GetBroadphaseCounter(pair, "ContactQueries"), Is.EqualTo(0));
                     Assert.That(GetSolverCounter(pair, "SolvedIslands"), Is.EqualTo(0));
                 }
             });
         }
 
-        await pair.Server.WaitAssertion(() => server.CfgMan.SetCVar(PhysicsNativeCVars.NativeLib, string.Empty));
+        await ConfigureLibraryAndMode(pair, null, 0, 0);
         await pair.CleanReturnAsync();
     }
 
@@ -858,7 +959,7 @@ public sealed class PhysicsNativeParityTest
     public async Task TestConcurrentStaticQueriesAndContactsNoCorruption()
     {
         var libPath = RequirePhysicsCoreLib();
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.ResolveDependency<IEntityManager>();
         var mapSys = server.System<SharedMapSystem>();
@@ -993,7 +1094,7 @@ public sealed class PhysicsNativeParityTest
             });
         }
 
-        await pair.Server.WaitAssertion(() => server.CfgMan.SetCVar(PhysicsNativeCVars.NativeLib, string.Empty));
+        await ConfigureLibraryAndMode(pair, null, 0, 0);
         await pair.CleanReturnAsync();
     }
 
@@ -1001,7 +1102,7 @@ public sealed class PhysicsNativeParityTest
     public async Task TestBroadphaseShutdownDisposesCachedTrees()
     {
         var libPath = RequirePhysicsCoreLib();
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.ResolveDependency<IEntityManager>();
         var mapSys = server.System<SharedMapSystem>();
@@ -1072,7 +1173,7 @@ public sealed class PhysicsNativeParityTest
                 "Cached StaticSundriesTree was not evicted on broadphase shutdown");
         });
 
-        await pair.Server.WaitAssertion(() => server.CfgMan.SetCVar(PhysicsNativeCVars.NativeLib, string.Empty));
+        await ConfigureLibraryAndMode(pair, null, 0, 0);
         await pair.CleanReturnAsync();
     }
 }
