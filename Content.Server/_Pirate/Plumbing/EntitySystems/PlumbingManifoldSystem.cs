@@ -1,6 +1,7 @@
 using Content.Server._Pirate.Plumbing.Components;
 using Content.Server._Pirate.Plumbing.Nodes;
 using Content.Shared.Atmos;
+using Content.Shared.GameTicking;
 using Content.Shared.NodeContainer;
 
 namespace Content.Server._Pirate.Plumbing.EntitySystems;
@@ -12,6 +13,12 @@ namespace Content.Server._Pirate.Plumbing.EntitySystems;
 public sealed class PlumbingManifoldSystem : EntitySystem
 {
     internal readonly Dictionary<(EntityUid Owner, string NodeName, PipeDirection Direction), EntityUid> SelectedDuctByMachineSide = [];
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => SelectedDuctByMachineSide.Clear());
+    }
 
     /// <summary>
     /// Gets all sibling manifold nodes that should be internally bridged with the provided node.
