@@ -1,0 +1,835 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using Content.IntegrationTests.Pair;
+using Content.Shared.Shuttles.Components;
+using NUnit.Framework;
+using Robust.Server.Physics;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Systems;
+
+namespace Content.IntegrationTests.Tests._Pirate;
+
+[TestFixture]
+public sealed class PhysicsNativeParityTest
+{
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate uint AbiVersionDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate uint LayoutProbeDelegate(nint node, nint scratch);
+
+    private static string RequirePhysicsCoreLib()
+    {
+        var env = Environment.GetEnvironmentVariable("PHYSICS_CORE_LIB");
+        if (!string.IsNullOrWhiteSpace(env))
+        {
+            Assert.That(File.Exists(env), Is.True, $"PHYSICS_CORE_LIB does not exist: {env}");
+            return env;
+        }
+
+        var fileName = OperatingSystem.IsMacOS() ? "libphysics_core.dylib" : "libphysics_core.so";
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        for (var i = 0; i < 8 && dir != null; i++)
+        {
+            var candidate = Path.Combine(dir.FullName, "Tools", "native", "physics-core", fileName);
+            if (File.Exists(candidate))
+                return candidate;
+            dir = dir.Parent;
+        }
+
+        Assert.Fail($"Could not locate {fileName} under Tools/native/physics-core/. Build it with blood build first or set PHYSICS_CORE_LIB.");
+        return string.Empty;
+    }
+
+    private static object RequireNativeBroadphase(TestPair pair)
+    {
+        var broadphase = pair.Server.System<SharedBroadphaseSystem>();
+        var field = typeof(SharedBroadphaseSystem).GetField(
+            "NativeBroadphase", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.That(field, Is.Not.Null, "SharedBroadphaseSystem.NativeBroadphase field not found");
+        var value = field!.GetValue(broadphase);
+        Assert.That(value, Is.Not.Null, "NativeBroadphase hook was not initialized");
+        return value!;
+    }
+
+    private static object RequireServerPhysicsSystem(TestPair pair)
+    {
+        return pair.Server.System<SharedPhysicsSystem>();
+    }
+
+    private static T GetInternalProperty<T>(object obj, string name)
+    {
+        var prop = obj.GetType().GetProperty(
+            name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.That(prop, Is.Not.Null, $"{obj.GetType().FullName}.{name} property not found");
+        return (T) prop!.GetValue(obj)!;
+    }
+
+    private static void InvokeInternalMethod(object obj, string name)
+    {
+        var method = obj.GetType().GetMethod(
+            name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+        Assert.That(method, Is.Not.Null, $"{obj.GetType().FullName}.{name} method not found");
+        method!.Invoke(obj, null);
+    }
+
+    private static void ResetBroadphaseCounters(TestPair pair)
+    {
+        InvokeInternalMethod(RequireNativeBroadphase(pair), "ResetCounters");
+    }
+
+    private static void ResetSolverCounters(TestPair pair)
+    {
+        InvokeInternalMethod(RequireServerPhysicsSystem(pair), "ResetNativeCounters");
+    }
+
+    private static void ResetNativeCounters(TestPair pair)
+    {
+        ResetBroadphaseCounters(pair);
+        ResetSolverCounters(pair);
+    }
+
+    private static long GetBroadphaseCounter(TestPair pair, string name)
+    {
+        return GetInternalProperty<long>(RequireNativeBroadphase(pair), name);
+    }
+
+    private static long GetSolverCounter(TestPair pair, string name)
+    {
+        return GetInternalProperty<long>(RequireServerPhysicsSystem(pair), name);
+    }
+
+    private static float GetSolverFloatCounter(TestPair pair, string name)
+    {
+        return GetInternalProperty<float>(RequireServerPhysicsSystem(pair), name);
+    }
+
+    private static async Task ConfigureLibraryAndMode(
+        TestPair pair,
+        string? libPath,
+        int broadphaseMode,
+        int solverMode)
+    {
+        await pair.Server.WaitAssertion(() =>
+        {
+            pair.Server.CfgMan.SetCVar(PhysicsNativeCVars.NativeLib, libPath ?? string.Empty);
+            pair.Server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseNative, broadphaseMode);
+            pair.Server.CfgMan.SetCVar(PhysicsNativeCVars.SolverNative, solverMode);
+        });
+    }
+
+    private sealed class PhysicsScene
+    {
+        public EntityUid MapUid;
+        public MapId MapId;
+        public EntityUid GridUid;
+        public MapGridComponent Grid = default!;
+        public readonly List<EntityUid> Dynamics = new();
+        public readonly List<EntityUid> Statics = new();
+        public readonly List<EntityUid> Sundries = new();
+    }
+
+    private static async Task<PhysicsScene> CreatePhysicsScene(
+        TestPair pair,
+        int width = 12,
+        int height = 8)
+    {
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var xformSys = server.System<SharedTransformSystem>();
+        var physicsSys = server.System<SharedPhysicsSystem>();
+        var scene = new PhysicsScene();
+
+        await server.WaitAssertion(() =>
+        {
+            scene.MapUid = mapSys.CreateMap(out var mapId);
+            scene.MapId = mapId;
+            var grid = mapSys.CreateGridEntity(mapId);
+            scene.GridUid = grid.Owner;
+            scene.Grid = grid.Comp;
+
+            // A single floor row keeps dynamic bodies resting in persistent contact with static fixtures.
+            for (var x = 0; x < width; x++)
+                mapSys.SetTile(scene.GridUid, scene.Grid, new Vector2i(x, 0), new Tile(1));
+
+            // Static fixtures populate StaticTree.
+            for (var x = 1; x < width - 1; x++)
+            {
+                if (x == 6)
+                    continue;
+                var coord = mapSys.GridTileToLocal(scene.GridUid, scene.Grid, new Vector2i(x, 0));
+                scene.Statics.Add(entMan.SpawnAtPosition("WallSolid", coord));
+            }
+
+            // A disabled static body populates StaticSundriesTree.
+            var sundryCoord = mapSys.GridTileToLocal(scene.GridUid, scene.Grid, new Vector2i(width - 2, 0));
+            var sundry = entMan.SpawnAtPosition("WallSolid", sundryCoord);
+            scene.Sundries.Add(sundry);
+            physicsSys.SetCanCollide(sundry, false);
+
+            // Deterministic colliding dynamic cluster above the floor.
+            var basePos = new Vector2(width * 0.5f, 1.55f);
+            var protos = new[]
+            {
+                "FoodApple", "FoodApple", "CrateGeneric", "FoodApple", "AirCanister",
+                "FoodApple", "CrateGeneric", "FoodApple", "AirCanister", "FoodApple",
+            };
+            for (var i = 0; i < protos.Length; i++)
+            {
+                var angle = MathF.Tau * i / protos.Length;
+                var offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * (0.18f + (i % 3) * 0.07f);
+                offset.Y += (i % 2) * 0.12f;
+                var uid = entMan.SpawnAtPosition(protos[i],
+                    new EntityCoordinates(scene.GridUid, basePos + offset));
+                entMan.RemoveComponent<SpaceGarbageComponent>(uid);
+                scene.Dynamics.Add(uid);
+            }
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            for (var i = 0; i < scene.Dynamics.Count; i++)
+            {
+                var uid = scene.Dynamics[i];
+                var angle = MathF.Tau * i / scene.Dynamics.Count;
+                var velocity = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 0.35f;
+                var body = entMan.GetComponent<PhysicsComponent>(uid);
+                physicsSys.SetSleepingAllowed(uid, body, false);
+                physicsSys.SetLinearVelocity(uid, velocity, dirty: false, wakeBody: true);
+                physicsSys.SetAwake(new Entity<PhysicsComponent>(uid, body), true);
+            }
+        });
+
+        return scene;
+    }
+
+    private static async Task NudgeDynamics(TestPair pair, PhysicsScene scene, float speed = 0.25f)
+    {
+        await pair.Server.WaitAssertion(() =>
+        {
+            var entMan = pair.Server.ResolveDependency<IEntityManager>();
+            var physicsSys = pair.Server.System<SharedPhysicsSystem>();
+            for (var i = 0; i < scene.Dynamics.Count; i++)
+            {
+                var uid = scene.Dynamics[i];
+                var body = entMan.GetComponent<PhysicsComponent>(uid);
+                var angle = MathF.Tau * i / Math.Max(1, scene.Dynamics.Count);
+                physicsSys.SetLinearVelocity(uid, new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * speed,
+                    dirty: false, wakeBody: true);
+                physicsSys.SetAwake(new Entity<PhysicsComponent>(uid, body), true);
+            }
+        });
+    }
+
+    private sealed class BodyMotionState
+    {
+        public UidIndex Uid;
+        public Vector2 Position;
+        public float Rotation;
+        public Vector2 LinearVelocity;
+        public float AngularVelocity;
+        public bool Awake;
+        public float SleepTime;
+        public int ContactCount;
+    }
+
+    private readonly record struct UidIndex(int Id);
+
+    private static async Task<List<BodyMotionState>> CaptureMotionStates(
+        TestPair pair,
+        IReadOnlyList<EntityUid> entities)
+    {
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var xformSys = server.System<SharedTransformSystem>();
+        var result = new List<BodyMotionState>(entities.Count);
+
+        await server.WaitAssertion(() =>
+        {
+            foreach (var uid in entities)
+            {
+                var body = entMan.GetComponent<PhysicsComponent>(uid);
+                var xform = entMan.GetComponent<TransformComponent>(uid);
+                var (pos, rot) = xformSys.GetWorldPositionRotation(xform);
+                result.Add(new BodyMotionState
+                {
+                    Uid = new UidIndex(uid.Id),
+                    Position = pos,
+                    Rotation = (float) rot,
+                    LinearVelocity = body.LinearVelocity,
+                    AngularVelocity = body.AngularVelocity,
+                    Awake = body.Awake,
+                    SleepTime = body.SleepTime,
+                    ContactCount = body.ContactCount,
+                });
+            }
+        });
+
+        return result;
+    }
+
+    private static float AngleDelta(float a, float b)
+    {
+        var d = a - b;
+        while (d > MathF.PI) d -= MathF.Tau;
+        while (d < -MathF.PI) d += MathF.Tau;
+        return MathF.Abs(d);
+    }
+
+    private static void AssertMotionParity(
+        IReadOnlyList<BodyMotionState> baseline,
+        IReadOnlyList<BodyMotionState> current,
+        float tolerance,
+        string label)
+    {
+        Assert.That(current.Count, Is.EqualTo(baseline.Count), $"{label}: body count mismatch");
+        for (var i = 0; i < baseline.Count; i++)
+        {
+            var a = baseline[i];
+            var b = current[i];
+            var pos = Vector2.Distance(a.Position, b.Position);
+            var rot = AngleDelta(a.Rotation, b.Rotation);
+            var lin = Vector2.Distance(a.LinearVelocity, b.LinearVelocity);
+            var ang = MathF.Abs(a.AngularVelocity - b.AngularVelocity);
+            var sleep = MathF.Abs(a.SleepTime - b.SleepTime);
+            Assert.That(pos, Is.LessThanOrEqualTo(tolerance),
+                $"{label}: body {i} position diff {pos:E3} (baseline={a.Position}, current={b.Position})");
+            Assert.That(rot, Is.LessThanOrEqualTo(tolerance),
+                $"{label}: body {i} rotation diff {rot:E3}");
+            Assert.That(lin, Is.LessThanOrEqualTo(tolerance),
+                $"{label}: body {i} linear velocity diff {lin:E3}");
+            Assert.That(ang, Is.LessThanOrEqualTo(tolerance),
+                $"{label}: body {i} angular velocity diff {ang:E3}");
+            Assert.That(sleep, Is.LessThanOrEqualTo(tolerance),
+                $"{label}: body {i} sleep time diff {sleep:E3}");
+            Assert.That(b.Awake, Is.EqualTo(a.Awake), $"{label}: body {i} awake mismatch");
+            Assert.That(b.ContactCount, Is.EqualTo(a.ContactCount), $"{label}: body {i} contact count mismatch");
+        }
+    }
+
+    private static async Task<Dictionary<string, List<EntityUid>>> RunQuerySuite(
+        TestPair pair,
+        PhysicsScene scene)
+    {
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var xformSys = server.System<SharedTransformSystem>();
+        var lookup = entMan.System<EntityLookupSystem>();
+        var results = new Dictionary<string, List<EntityUid>>();
+
+        await server.WaitAssertion(() =>
+        {
+            var points = new[]
+            {
+                new EntityCoordinates(scene.GridUid, new Vector2(3.0f, 1.0f)),
+                new EntityCoordinates(scene.GridUid, new Vector2(6.5f, 1.5f)),
+                new EntityCoordinates(scene.GridUid, new Vector2(10.5f, 0.5f)),
+            };
+            var flagSets = new[]
+            {
+                LookupFlags.Static,
+                LookupFlags.Static | LookupFlags.StaticSundries,
+                LookupFlags.Static | LookupFlags.Dynamic | LookupFlags.StaticSundries | LookupFlags.Approximate,
+            };
+            var set = new HashSet<EntityUid>();
+            for (var p = 0; p < points.Length; p++)
+            {
+                var world = xformSys.ToMapCoordinates(points[p]);
+                for (var f = 0; f < flagSets.Length; f++)
+                {
+                    set.Clear();
+                    lookup.GetEntitiesInRange(world.MapId, world.Position, 2.5f, set, flagSets[f]);
+                    results[$"untyped:{p}:{f}"] = set.OrderBy(e => e.Id).ToList();
+                }
+            }
+
+            var typed = new HashSet<Entity<PhysicsComponent>>();
+            lookup.GetEntitiesInRange<PhysicsComponent>(
+                xformSys.ToMapCoordinates(points[1]),
+                3.0f,
+                typed,
+                LookupFlags.Static | LookupFlags.Dynamic | LookupFlags.Approximate);
+            results["typed:physics"] = typed.Select(e => e.Owner).OrderBy(e => e.Id).ToList();
+        });
+
+        return results;
+    }
+
+    private static void AssertQueryResultsEqual(
+        Dictionary<string, List<EntityUid>> baseline,
+        Dictionary<string, List<EntityUid>> current,
+        string label)
+    {
+        Assert.That(current.Keys, Is.EquivalentTo(baseline.Keys), $"{label}: query key set mismatch");
+        foreach (var key in baseline.Keys)
+        {
+            Assert.That(current[key], Is.EqualTo(baseline[key]),
+                $"{label}: query '{key}' result mismatch");
+        }
+    }
+
+    [Test]
+    public void TestAbiLayoutAndVersion()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        var serverAssembly = typeof(PhysicsNativeCVars).Assembly;
+        void AssertStructSize(string typeName, int expectedSize)
+        {
+            var type = serverAssembly.GetType(typeName, throwOnError: false);
+            Assert.That(type, Is.Not.Null, $"Type {typeName} not found in Robust.Server");
+            Assert.That(Marshal.SizeOf(type!), Is.EqualTo(expectedSize), $"{typeName} size mismatch");
+        }
+
+        AssertStructSize("Robust.Server.Physics.BvhNode", 32);
+        AssertStructSize("Robust.Server.Physics.RawContactScratch", 152);
+        AssertStructSize("Robust.Server.Physics.RawBvhBuildArgs", 112);
+        AssertStructSize("Robust.Server.Physics.RawBvhQueryArgs", 72);
+        AssertStructSize("Robust.Server.Physics.RawBvhBatchQueryArgs", 120);
+        AssertStructSize("Robust.Server.Physics.RawIslandSolveArgs", 632);
+
+        var abiType = serverAssembly.GetType("Robust.Server.Physics.PhysicsCoreAbi", throwOnError: false);
+        Assert.That(abiType, Is.Not.Null, "PhysicsCoreAbi type not found");
+        object? Constant(string name)
+        {
+            var field = abiType!.GetField(name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null, $"PhysicsCoreAbi.{name} not found");
+            return field!.GetRawConstantValue();
+        }
+
+        Assert.That(Convert.ToUInt32(Constant("AbiVersion")), Is.EqualTo(1u));
+        Assert.That(Convert.ToInt32(Constant("StatusOk")), Is.EqualTo(0));
+        Assert.That(Convert.ToInt32(Constant("StatusOverflow")), Is.EqualTo(1));
+        Assert.That(Convert.ToInt32(Constant("StatusFallback")), Is.EqualTo(2));
+        Assert.That(Convert.ToInt32(Constant("StatusInvalidArgs")), Is.EqualTo(-1));
+        Assert.That(Convert.ToByte(Constant("BodyTypeKinematic")), Is.EqualTo(0));
+        Assert.That(Convert.ToByte(Constant("BodyTypeKinematicController")), Is.EqualTo(2));
+        Assert.That(Convert.ToByte(Constant("BodyTypeStatic")), Is.EqualTo(4));
+        Assert.That(Convert.ToByte(Constant("BodyTypeDynamic")), Is.EqualTo(8));
+        Assert.That(Convert.ToByte(Constant("ManifoldTypeInvalid")), Is.EqualTo(0));
+        Assert.That(Convert.ToByte(Constant("ManifoldTypeCircles")), Is.EqualTo(1));
+        Assert.That(Convert.ToByte(Constant("ManifoldTypeFaceA")), Is.EqualTo(2));
+        Assert.That(Convert.ToByte(Constant("ManifoldTypeFaceB")), Is.EqualTo(3));
+
+        Assert.That(NativeLibrary.TryLoad(libPath, out var handle), Is.True, $"Failed to load {libPath}");
+        try
+        {
+            Assert.That(NativeLibrary.TryGetExport(handle, "physics_core_abi_version", out var versionPtr), Is.True);
+            var version = Marshal.GetDelegateForFunctionPointer<AbiVersionDelegate>(versionPtr)();
+            Assert.That(version, Is.EqualTo(1u));
+
+            foreach (var export in new[]
+                     {
+                         "physics_core_bvh_build", "physics_core_bvh_query_aabb", "physics_core_bvh_query_batch",
+                         "physics_core_solve_islands", "physics_core_abi_layout_probe",
+                         "blood_thread_enter", "blood_thread_leave",
+                     })
+            {
+                Assert.That(NativeLibrary.TryGetExport(handle, export, out _), Is.True,
+                    $"Missing native export {export}");
+            }
+
+            Assert.That(NativeLibrary.TryGetExport(handle, "physics_core_abi_layout_probe", out var probePtr), Is.True);
+            var probe = Marshal.GetDelegateForFunctionPointer<LayoutProbeDelegate>(probePtr);
+            Assert.That(probe(0, 0), Is.EqualTo(0u));
+        }
+        finally
+        {
+            NativeLibrary.Free(handle);
+        }
+    }
+
+    [Test]
+    public async Task TestBroadphaseShadowParityAndStaticMutation()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var physicsSys = server.System<SharedPhysicsSystem>();
+
+        await ConfigureLibraryAndMode(pair, libPath, 1, 0);
+        await server.WaitAssertion(() => ResetBroadphaseCounters(pair));
+
+        var scene = await CreatePhysicsScene(pair);
+        await server.WaitRunTicks(8);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetBroadphaseCounter(pair, "ShadowChecks"), Is.GreaterThan(0),
+                "Mode 1 broadphase did not perform shadow checks during physics ticks");
+            Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+            Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+            Assert.That(GetBroadphaseCounter(pair, "NativeBatchQueries"), Is.GreaterThan(0));
+        });
+
+        var baselineQueries = await RunQuerySuite(pair, scene);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetBroadphaseCounter(pair, "ShadowChecks"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+            Assert.That(GetBroadphaseCounter(pair, "NativeSingleQueries"), Is.GreaterThan(0));
+            Assert.That(baselineQueries.Values.Any(v => v.Count > 0), Is.True,
+                "Expected non-empty static query results");
+        });
+
+        // Static tree mutation: move an existing wall, add a new one, and toggle fixture hardness.
+        var rebuildsBefore = 0L;
+        await server.WaitAssertion(() =>
+        {
+            rebuildsBefore = GetBroadphaseCounter(pair, "Rebuilds");
+            var movedWall = scene.Statics[0];
+            var newCoord = mapSys.GridTileToLocal(scene.GridUid, scene.Grid, new Vector2i(5, 0));
+            server.System<SharedTransformSystem>().SetCoordinates(movedWall, newCoord);
+
+            var added = entMan.SpawnAtPosition("WallSolid",
+                mapSys.GridTileToLocal(scene.GridUid, scene.Grid, new Vector2i(8, 0)));
+            scene.Statics.Add(added);
+
+            var hardWall = scene.Statics[1];
+            var fixtures = entMan.GetComponent<FixturesComponent>(hardWall);
+            var fixture = fixtures.Fixtures.Values.First();
+            physicsSys.SetHard(hardWall, fixture, false);
+            physicsSys.SetHard(hardWall, fixture, true);
+        });
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetBroadphaseCounter(pair, "Rebuilds"), Is.GreaterThan(rebuildsBefore),
+                "Static tree mutation did not invalidate the flat BVH cache");
+            Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+        });
+
+        var mutatedQueries = await RunQuerySuite(pair, scene);
+        Assert.That(mutatedQueries.Values.Any(v => v.Count > 0), Is.True);
+
+        await server.WaitRunTicks(4);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetBroadphaseCounter(pair, "ShadowChecks"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+            Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+        });
+
+        await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestBroadphaseModesParity()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+
+        await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        var scene = await CreatePhysicsScene(pair);
+        await server.WaitRunTicks(3);
+
+        Dictionary<string, List<EntityUid>>? baselineResults = null;
+        foreach (var mode in new[] { 0, 3, 2, 1 })
+        {
+            await ConfigureLibraryAndMode(pair, libPath, mode, 0);
+            await server.WaitAssertion(() => ResetNativeCounters(pair));
+
+            var results = await RunQuerySuite(pair, scene);
+            if (mode == 0)
+            {
+                baselineResults = results;
+            }
+            else
+            {
+                Assert.That(baselineResults, Is.Not.Null);
+                AssertQueryResultsEqual(baselineResults!, results, $"broadphase mode {mode}");
+            }
+
+            await server.WaitAssertion(() =>
+            {
+                switch (mode)
+                {
+                    case 0:
+                        Assert.That(GetBroadphaseCounter(pair, "SingleQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "BatchQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "CSharpBuilds"), Is.EqualTo(0));
+                        break;
+                    case 3:
+                        Assert.That(GetBroadphaseCounter(pair, "CSharpSingleQueries"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "CSharpBuilds"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "NativeSingleQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                    case 2:
+                        Assert.That(GetBroadphaseCounter(pair, "NativeSingleQueries"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "CSharpSingleQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                    case 1:
+                        Assert.That(GetBroadphaseCounter(pair, "ShadowChecks"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                }
+            });
+        }
+
+        // Exercise batch static queries on physics ticks for each backend.
+        foreach (var mode in new[] { 0, 3, 2, 1 })
+        {
+            await ConfigureLibraryAndMode(pair, libPath, mode, 0);
+            await server.WaitAssertion(() => ResetNativeCounters(pair));
+            await NudgeDynamics(pair, scene);
+            await server.WaitRunTicks(3);
+
+            await server.WaitAssertion(() =>
+            {
+                switch (mode)
+                {
+                    case 0:
+                        Assert.That(GetBroadphaseCounter(pair, "BatchQueries"), Is.EqualTo(0));
+                        break;
+                    case 3:
+                        Assert.That(GetBroadphaseCounter(pair, "CSharpBatchQueries"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "NativeBatchQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                    case 2:
+                        Assert.That(GetBroadphaseCounter(pair, "NativeBatchQueries"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "CSharpBatchQueries"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                    case 1:
+                        Assert.That(GetBroadphaseCounter(pair, "ShadowChecks"), Is.GreaterThan(0));
+                        Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+                        Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                }
+            });
+        }
+
+        await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestSolverShadowParity()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+
+        await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        var scene = await CreatePhysicsScene(pair);
+        await server.WaitRunTicks(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(scene.Dynamics.Sum(uid =>
+                server.ResolveDependency<IEntityManager>().GetComponent<PhysicsComponent>(uid).ContactCount),
+                Is.GreaterThan(0), "Solver shadow parity scene has no contacts");
+        });
+
+        await ConfigureLibraryAndMode(pair, libPath, 0, 1);
+        await server.WaitAssertion(() => ResetNativeCounters(pair));
+        await server.WaitRunTicks(15);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetSolverCounter(pair, "ShadowChecks"), Is.GreaterThan(0));
+            Assert.That(GetSolverCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+            Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
+            Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.GreaterThan(0));
+            Assert.That(GetSolverFloatCounter(pair, "MaxPosDiff"), Is.LessThanOrEqualTo(1.5e-4f));
+            Assert.That(GetSolverFloatCounter(pair, "MaxAngleDiff"), Is.LessThanOrEqualTo(1.5e-4f));
+            Assert.That(GetSolverFloatCounter(pair, "MaxVelDiff"), Is.LessThanOrEqualTo(1.5e-4f));
+            Assert.That(GetSolverFloatCounter(pair, "MaxImpulseDiff"), Is.LessThanOrEqualTo(1.5e-4f));
+        });
+
+        await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestSolverModesParity()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        const float tolerance = 1e-3f;
+
+        List<BodyMotionState>? baseline = null;
+        PhysicsScene? baselineScene = null;
+        foreach (var mode in new[] { 0, 3, 2, 1 })
+        {
+            await ConfigureLibraryAndMode(pair, libPath, 0, mode);
+            var scene = await CreatePhysicsScene(pair);
+            await pair.Server.WaitAssertion(() => ResetNativeCounters(pair));
+            await pair.Server.WaitRunTicks(20);
+
+            var capture = await CaptureMotionStates(pair, scene.Dynamics);
+            if (mode == 0)
+            {
+                baseline = capture;
+                baselineScene = scene;
+            }
+            else
+            {
+                Assert.That(baseline, Is.Not.Null);
+                AssertMotionParity(baseline!, capture, tolerance, $"solver mode {mode}");
+            }
+
+            await pair.Server.WaitAssertion(() =>
+            {
+                switch (mode)
+                {
+                    case 0:
+                        Assert.That(GetSolverCounter(pair, "SolvedIslands"), Is.EqualTo(0));
+                        Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.EqualTo(0));
+                        Assert.That(GetSolverCounter(pair, "CSharpIslands"), Is.EqualTo(0));
+                        break;
+                    case 3:
+                        Assert.That(GetSolverCounter(pair, "CSharpIslands"), Is.GreaterThan(0));
+                        Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.EqualTo(0));
+                        Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                    case 2:
+                        Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.GreaterThan(0));
+                        Assert.That(GetSolverCounter(pair, "CSharpIslands"), Is.EqualTo(0));
+                        Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                    case 1:
+                        Assert.That(GetSolverCounter(pair, "ShadowChecks"), Is.GreaterThan(0));
+                        Assert.That(GetSolverCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+                        Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.GreaterThan(0));
+                        Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                        break;
+                }
+
+                pair.Server.System<SharedMapSystem>().DeleteMap(scene.MapId);
+            });
+        }
+
+        if (baselineScene != null && baseline != null)
+        {
+            Assert.That(baseline.Count, Is.GreaterThan(0));
+        }
+
+        await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestGracefulFallbackAndRuntimeToggle()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var missingPath = Path.Combine(Path.GetTempPath(), $"missing_physics_core_{Guid.NewGuid():N}.dylib");
+
+        // Missing library: modes 1/2 must warn/fallback and continue using the baseline.
+        await ConfigureLibraryAndMode(pair, missingPath, 2, 2);
+        var fallbackScene = await CreatePhysicsScene(pair);
+        await server.WaitAssertion(() => ResetNativeCounters(pair));
+        await server.WaitRunTicks(8);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.GreaterThan(0));
+            Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.GreaterThan(0));
+            Assert.That(fallbackScene.Dynamics.Sum(uid =>
+                entMan.GetComponent<PhysicsComponent>(uid).ContactCount), Is.GreaterThan(0));
+        });
+
+        var fallbackQueries = await RunQuerySuite(pair, fallbackScene);
+        Assert.That(fallbackQueries.Values.Any(v => v.Count > 0), Is.True,
+            "Entity lookup queries should still work when native library is missing");
+
+        // Mode 3 C# control must not require the native library.
+        await ConfigureLibraryAndMode(pair, missingPath, 3, 3);
+        await server.WaitAssertion(() => ResetNativeCounters(pair));
+        await NudgeDynamics(pair, fallbackScene);
+        await server.WaitRunTicks(4);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetBroadphaseCounter(pair, "CSharpBuilds"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+            Assert.That(GetSolverCounter(pair, "CSharpIslands"), Is.GreaterThan(0));
+        });
+
+        // Valid library: load and exercise every backend plus runtime toggles.
+        await ConfigureLibraryAndMode(pair, libPath, 2, 2);
+        await server.WaitAssertion(() => ResetNativeCounters(pair));
+        await NudgeDynamics(pair, fallbackScene);
+        await server.WaitRunTicks(4);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "NativeBatchQueries"), Is.GreaterThan(0));
+            Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+            Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.GreaterThan(0));
+            Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
+        });
+
+        foreach (var mode in new[] { 3, 1, 2, 0 })
+        {
+            await ConfigureLibraryAndMode(pair, libPath, mode, mode);
+            await server.WaitAssertion(() => ResetNativeCounters(pair));
+            await NudgeDynamics(pair, fallbackScene);
+            await server.WaitRunTicks(3);
+
+            await server.WaitAssertion(() =>
+            {
+                if (mode == 1)
+                {
+                    Assert.That(GetBroadphaseCounter(pair, "ShadowChecks"), Is.GreaterThan(0));
+                    Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+                    Assert.That(GetSolverCounter(pair, "ShadowChecks"), Is.GreaterThan(0));
+                    Assert.That(GetSolverCounter(pair, "ShadowMismatches"), Is.EqualTo(0));
+                    Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                    Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                }
+                else if (mode == 3)
+                {
+                    Assert.That(GetBroadphaseCounter(pair, "CSharpBuilds"), Is.GreaterThan(0));
+                    Assert.That(GetSolverCounter(pair, "CSharpIslands"), Is.GreaterThan(0));
+                    Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                    Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                }
+                else if (mode == 2)
+                {
+                    Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.GreaterThan(0));
+                    Assert.That(GetSolverCounter(pair, "NativeIslands"), Is.GreaterThan(0));
+                    Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                    Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0));
+                }
+                else
+                {
+                    Assert.That(GetBroadphaseCounter(pair, "SingleQueries"), Is.EqualTo(0));
+                    Assert.That(GetBroadphaseCounter(pair, "BatchQueries"), Is.EqualTo(0));
+                    Assert.That(GetSolverCounter(pair, "SolvedIslands"), Is.EqualTo(0));
+                }
+            });
+        }
+
+        await pair.Server.WaitAssertion(() => server.CfgMan.SetCVar(PhysicsNativeCVars.NativeLib, string.Empty));
+        await pair.CleanReturnAsync();
+    }
+}

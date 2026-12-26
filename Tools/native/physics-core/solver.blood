@@ -1,0 +1,1437 @@
+namespace physics_core
+
+@derive(Copy)
+struct Pv2 {
+    x: f32
+    y: f32
+}
+
+@derive(Copy)
+struct Pxf {
+    pos_x: f32
+    pos_y: f32
+    c: f32
+    s: f32
+}
+
+fn f32_abs(x: f32) -> f32 {
+    if x < 0.0f32 { -x } else { x }
+}
+
+fn f32_min(a: f32, b: f32) -> f32 {
+    if a < b { a } else { b }
+}
+
+fn f32_max(a: f32, b: f32) -> f32 {
+    if a > b { a } else { b }
+}
+
+fn clamp_f32(x: f32, lo: f32, hi: f32) -> f32 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+fn v_add(a: Pv2, b: Pv2) -> Pv2 {
+    Pv2 { x: a.x + b.x, y: a.y + b.y }
+}
+
+fn v_sub(a: Pv2, b: Pv2) -> Pv2 {
+    Pv2 { x: a.x - b.x, y: a.y - b.y }
+}
+
+fn v_mul(a: Pv2, s: f32) -> Pv2 {
+    Pv2 { x: a.x * s, y: a.y * s }
+}
+
+fn v_neg(a: Pv2) -> Pv2 {
+    Pv2 { x: 0.0f32 - a.x, y: 0.0f32 - a.y }
+}
+
+fn v_dot(a: Pv2, b: Pv2) -> f32 {
+    a.x * b.x + a.y * b.y
+}
+
+fn cross_vv(a: Pv2, b: Pv2) -> f32 {
+    a.x * b.y - a.y * b.x
+}
+
+/// Vector2Helpers.Cross(float s, Vector2 a) == (-s * a.Y, s * a.X).
+fn cross_sv(s: f32, a: Pv2) -> Pv2 {
+    Pv2 { x: (0.0f32 - s) * a.y, y: s * a.x }
+}
+
+/// Vector2Helpers.Cross(Vector2 a, float s) == (s * a.Y, -s * a.X).
+fn cross_vs(a: Pv2, s: f32) -> Pv2 {
+    Pv2 { x: s * a.y, y: (0.0f32 - s) * a.x }
+}
+
+fn rotate_vec(c: f32, s: f32, v: Pv2) -> Pv2 {
+    Pv2 { x: c * v.x - s * v.y, y: s * v.x + c * v.y }
+}
+
+fn xf_mul_point(xf: Pxf, v: Pv2) -> Pv2 {
+    Pv2 {
+        x: (xf.c * v.x - xf.s * v.y) + xf.pos_x,
+        y: (xf.s * v.x + xf.c * v.y) + xf.pos_y,
+    }
+}
+
+fn mat_mul(mx: f32, my: f32, mz: f32, mw: f32, v: Pv2) -> Pv2 {
+    Pv2 { x: mx * v.x + my * v.y, y: mz * v.x + mw * v.y }
+}
+
+/// MathHelper.CloseToPercent(float a, float b, double percentage = 0.00001).
+fn close_to_percent(a: f32, b: f32) -> bool {
+    let aa = f32_abs(a)
+    let bb = f32_abs(b)
+    let m = if aa > bb { aa } else { bb }
+    let scaled = m.to_f64() * 0.00001f64
+    let eps = if scaled > 0.00001f64 { scaled } else { 0.00001f64 }
+    let diff = f32_abs(a - b).to_f64()
+    diff <= eps
+}
+
+fn set_sleep_time(sleep_time: std.ffi.MutPtr<f32>, idx: u64, value: f32) needs { std.Unsafe } {
+    let old = sleep_time.read_at(idx)
+    if !close_to_percent(value, old) {
+        sleep_time.write_at(idx, value)
+    }
+}
+
+fn zero_contact_scratch() -> RawContactScratch {
+    RawContactScratch {
+        normal_x: 0.0f32,
+        normal_y: 0.0f32,
+        friction: 0.0f32,
+        tangent_speed: 0.0f32,
+        inv_mass_a: 0.0f32,
+        inv_mass_b: 0.0f32,
+        inv_i_a: 0.0f32,
+        inv_i_b: 0.0f32,
+        point0_rel_a_x: 0.0f32,
+        point0_rel_a_y: 0.0f32,
+        point0_rel_b_x: 0.0f32,
+        point0_rel_b_y: 0.0f32,
+        point0_normal_mass: 0.0f32,
+        point0_tangent_mass: 0.0f32,
+        point0_velocity_bias: 0.0f32,
+        point0_normal_impulse: 0.0f32,
+        point0_tangent_impulse: 0.0f32,
+        point1_rel_a_x: 0.0f32,
+        point1_rel_a_y: 0.0f32,
+        point1_rel_b_x: 0.0f32,
+        point1_rel_b_y: 0.0f32,
+        point1_normal_mass: 0.0f32,
+        point1_tangent_mass: 0.0f32,
+        point1_velocity_bias: 0.0f32,
+        point1_normal_impulse: 0.0f32,
+        point1_tangent_impulse: 0.0f32,
+        k_x: 0.0f32,
+        k_y: 0.0f32,
+        k_z: 0.0f32,
+        k_w: 0.0f32,
+        normal_mass_x: 0.0f32,
+        normal_mass_y: 0.0f32,
+        normal_mass_z: 0.0f32,
+        normal_mass_w: 0.0f32,
+        index_a: 0u32,
+        index_b: 0u32,
+        effective_point_count: 0u32,
+        _pad0: 0u32,
+    }
+}
+
+/// InitializeManifold from SharedPhysicsSystem.Solver.cs.
+/// Returns (normal, point0, point1).
+fn initialize_manifold(
+    manifold_type: u8,
+    point_count: u32,
+    xf_a: Pxf,
+    xf_b: Pxf,
+    radius_a: f32,
+    radius_b: f32,
+    local_normal: Pv2,
+    local_point: Pv2,
+    local_point0: Pv2,
+    local_point1: Pv2,
+) -> (Pv2, Pv2, Pv2) {
+    let normal = Pv2 { x: 0.0f32, y: 0.0f32 }
+    let p0 = Pv2 { x: 0.0f32, y: 0.0f32 }
+    let p1 = Pv2 { x: 0.0f32, y: 0.0f32 }
+    if point_count == 0u32 {
+        return (normal, p0, p1)
+    }
+
+    if manifold_type == MANIFOLD_TYPE_CIRCLES {
+        normal = Pv2 { x: 1.0f32, y: 0.0f32 }
+        let point_a = xf_mul_point(xf_a, local_point)
+        let point_b = xf_mul_point(xf_b, local_point0)
+        let diff = v_sub(point_b, point_a)
+        let len_sq = diff.x * diff.x + diff.y * diff.y
+        if len_sq > 0.0f32 {
+            let length = std.f32.sqrt(len_sq)
+            normal = Pv2 { x: diff.x / length, y: diff.y / length }
+        }
+        let c_a = v_add(point_a, v_mul(normal, radius_a))
+        let c_b = v_sub(point_b, v_mul(normal, radius_b))
+        p0 = v_mul(v_add(c_a, c_b), 0.5f32)
+    } else if manifold_type == MANIFOLD_TYPE_FACE_A {
+        normal = rotate_vec(xf_a.c, xf_a.s, local_normal)
+        let plane_point = xf_mul_point(xf_a, local_point)
+        let clip0 = xf_mul_point(xf_b, local_point0)
+        let c_a0 = v_add(clip0, v_mul(normal, radius_a - v_dot(v_sub(clip0, plane_point), normal)))
+        let c_b0 = v_sub(clip0, v_mul(normal, radius_b))
+        p0 = v_mul(v_add(c_a0, c_b0), 0.5f32)
+        if point_count >= 2u32 {
+            let clip1 = xf_mul_point(xf_b, local_point1)
+            let c_a1 = v_add(clip1, v_mul(normal, radius_a - v_dot(v_sub(clip1, plane_point), normal)))
+            let c_b1 = v_sub(clip1, v_mul(normal, radius_b))
+            p1 = v_mul(v_add(c_a1, c_b1), 0.5f32)
+        }
+    } else if manifold_type == MANIFOLD_TYPE_FACE_B {
+        normal = rotate_vec(xf_b.c, xf_b.s, local_normal)
+        let plane_point = xf_mul_point(xf_b, local_point)
+        let clip0 = xf_mul_point(xf_a, local_point0)
+        let c_b0 = v_add(clip0, v_mul(normal, radius_b - v_dot(v_sub(clip0, plane_point), normal)))
+        let c_a0 = v_sub(clip0, v_mul(normal, radius_a))
+        p0 = v_mul(v_add(c_a0, c_b0), 0.5f32)
+        if point_count >= 2u32 {
+            let clip1 = xf_mul_point(xf_a, local_point1)
+            let c_b1 = v_add(clip1, v_mul(normal, radius_b - v_dot(v_sub(clip1, plane_point), normal)))
+            let c_a1 = v_sub(clip1, v_mul(normal, radius_a))
+            p1 = v_mul(v_add(c_a1, c_b1), 0.5f32)
+        }
+        normal = v_neg(normal)
+    }
+    (normal, p0, p1)
+}
+
+/// PositionSolverManifoldInitialize from SharedPhysicsSystem.Solver.cs.
+/// Returns (normal, point, separation).
+fn position_solver_manifold_init(
+    manifold_type: u8,
+    index: u32,
+    xf_a: Pxf,
+    xf_b: Pxf,
+    radius_a: f32,
+    radius_b: f32,
+    local_normal: Pv2,
+    local_point: Pv2,
+    local_point0: Pv2,
+    local_point1: Pv2,
+) -> (Pv2, Pv2, f32) {
+    let normal = Pv2 { x: 0.0f32, y: 0.0f32 }
+    let point = Pv2 { x: 0.0f32, y: 0.0f32 }
+    let separation = 0.0f32
+
+    if manifold_type == MANIFOLD_TYPE_CIRCLES {
+        let point_a = xf_mul_point(xf_a, local_point)
+        let point_b = xf_mul_point(xf_b, local_point0)
+        let diff = v_sub(point_b, point_a)
+        normal = diff
+        if normal.x != 0.0f32 || normal.y != 0.0f32 {
+            let length = std.f32.sqrt(normal.x * normal.x + normal.y * normal.y)
+            normal = Pv2 { x: normal.x / length, y: normal.y / length }
+        }
+        point = v_mul(v_add(point_a, point_b), 0.5f32)
+        separation = v_dot(diff, normal) - radius_a - radius_b
+    } else if manifold_type == MANIFOLD_TYPE_FACE_A {
+        normal = rotate_vec(xf_a.c, xf_a.s, local_normal)
+        let plane_point = xf_mul_point(xf_a, local_point)
+        let clip_point = if index == 0u32 { xf_mul_point(xf_b, local_point0) } else { xf_mul_point(xf_b, local_point1) }
+        separation = v_dot(v_sub(clip_point, plane_point), normal) - radius_a - radius_b
+        point = clip_point
+    } else if manifold_type == MANIFOLD_TYPE_FACE_B {
+        normal = rotate_vec(xf_b.c, xf_b.s, local_normal)
+        let plane_point = xf_mul_point(xf_b, local_point)
+        let clip_point = if index == 0u32 { xf_mul_point(xf_a, local_point0) } else { xf_mul_point(xf_a, local_point1) }
+        separation = v_dot(v_sub(clip_point, plane_point), normal) - radius_a - radius_b
+        point = clip_point
+        normal = v_neg(normal)
+    }
+    (normal, point, separation)
+}
+
+/// Validate RawIslandSolveArgs with zero output mutations.
+fn validate_solve_args(a: RawIslandSolveArgs) -> i32 needs { std.Unsafe } {
+    if a.island_start > a.island_end || a.island_end > a.total_islands {
+        return STATUS_INVALID_ARGS
+    }
+
+    if a.total_islands > 0u32 {
+        if a.island_body_offsets_ptr == 0u64
+            || a.island_body_counts_ptr == 0u64
+            || a.island_contact_offsets_ptr == 0u64
+            || a.island_contact_counts_ptr == 0u64
+            || a.island_flags_ptr == 0u64
+            || a.out_island_pos_solved_ptr == 0u64 {
+            return STATUS_INVALID_ARGS
+        }
+    }
+
+    if a.total_bodies > 0u32 {
+        if a.body_pos_x_ptr == 0u64
+            || a.body_pos_y_ptr == 0u64
+            || a.body_angle_ptr == 0u64
+            || a.body_lin_vel_x_ptr == 0u64
+            || a.body_lin_vel_y_ptr == 0u64
+            || a.body_ang_vel_ptr == 0u64
+            || a.body_local_center_x_ptr == 0u64
+            || a.body_local_center_y_ptr == 0u64
+            || a.body_force_x_ptr == 0u64
+            || a.body_force_y_ptr == 0u64
+            || a.body_torque_ptr == 0u64
+            || a.body_inv_mass_ptr == 0u64
+            || a.body_inv_i_ptr == 0u64
+            || a.body_lin_damp_ptr == 0u64
+            || a.body_ang_damp_ptr == 0u64
+            || a.body_sleep_time_ptr == 0u64
+            || a.body_type_ptr == 0u64
+            || a.body_flags_ptr == 0u64
+            || a.out_sleep_status_ptr == 0u64 {
+            return STATUS_INVALID_ARGS
+        }
+    }
+
+    if a.total_contacts > 0u32 {
+        if a.c_index_a_ptr == 0u64
+            || a.c_index_b_ptr == 0u64
+            || a.c_inv_mass_a_ptr == 0u64
+            || a.c_inv_mass_b_ptr == 0u64
+            || a.c_inv_i_a_ptr == 0u64
+            || a.c_inv_i_b_ptr == 0u64
+            || a.c_friction_ptr == 0u64
+            || a.c_restitution_ptr == 0u64
+            || a.c_tangent_speed_ptr == 0u64
+            || a.c_radius_a_ptr == 0u64
+            || a.c_radius_b_ptr == 0u64
+            || a.c_local_normal_x_ptr == 0u64
+            || a.c_local_normal_y_ptr == 0u64
+            || a.c_local_point_x_ptr == 0u64
+            || a.c_local_point_y_ptr == 0u64
+            || a.c_point0_local_x_ptr == 0u64
+            || a.c_point0_local_y_ptr == 0u64
+            || a.c_point1_local_x_ptr == 0u64
+            || a.c_point1_local_y_ptr == 0u64
+            || a.c_point0_normal_impulse_ptr == 0u64
+            || a.c_point0_tangent_impulse_ptr == 0u64
+            || a.c_point1_normal_impulse_ptr == 0u64
+            || a.c_point1_tangent_impulse_ptr == 0u64
+            || a.c_manifold_type_ptr == 0u64
+            || a.c_point_count_ptr == 0u64
+            || a.scratch_contacts_ptr == 0u64 {
+            return STATUS_INVALID_ARGS
+        }
+    }
+
+    if a.do_finalise != 0u32 && a.total_bodies > 0u32 {
+        if a.body_parent_rot_ptr == 0u64
+            || a.body_parent_inv_m11_ptr == 0u64
+            || a.body_parent_inv_m12_ptr == 0u64
+            || a.body_parent_inv_m21_ptr == 0u64
+            || a.body_parent_inv_m22_ptr == 0u64
+            || a.body_parent_inv_m31_ptr == 0u64
+            || a.body_parent_inv_m32_ptr == 0u64
+            || a.body_orig_local_pos_x_ptr == 0u64
+            || a.body_orig_local_pos_y_ptr == 0u64
+            || a.body_orig_local_rot_ptr == 0u64
+            || a.body_has_parent_ptr == 0u64
+            || a.out_solved_pos_x_ptr == 0u64
+            || a.out_solved_pos_y_ptr == 0u64
+            || a.out_solved_angle_ptr == 0u64 {
+            return STATUS_INVALID_ARGS
+        }
+    }
+
+    // Non-finite scalar config -> safe fallback.
+    if !std.f32.is_finite(a.gravity_x)
+        || !std.f32.is_finite(a.gravity_y)
+        || !std.f32.is_finite(a.frame_time)
+        || !std.f32.is_finite(a.dt_ratio)
+        || !std.f32.is_finite(a.inv_dt)
+        || !std.f32.is_finite(a.max_linear_correction)
+        || !std.f32.is_finite(a.max_angular_correction)
+        || !std.f32.is_finite(a.max_translation)
+        || !std.f32.is_finite(a.max_rotation)
+        || !std.f32.is_finite(a.velocity_threshold)
+        || !std.f32.is_finite(a.baumgarte)
+        || !std.f32.is_finite(a.linear_slop)
+        || !std.f32.is_finite(a.linear_tol_sqr)
+        || !std.f32.is_finite(a.angular_tol_sqr)
+        || !std.f32.is_finite(a.time_to_sleep) {
+        return STATUS_FALLBACK
+    }
+
+    let body_pos_x = std.ffi.Ptr.from_raw<f32>(a.body_pos_x_ptr)
+    let body_pos_y = std.ffi.Ptr.from_raw<f32>(a.body_pos_y_ptr)
+    let body_angle = std.ffi.Ptr.from_raw<f32>(a.body_angle_ptr)
+    let body_lin_vel_x = std.ffi.Ptr.from_raw<f32>(a.body_lin_vel_x_ptr)
+    let body_lin_vel_y = std.ffi.Ptr.from_raw<f32>(a.body_lin_vel_y_ptr)
+    let body_ang_vel = std.ffi.Ptr.from_raw<f32>(a.body_ang_vel_ptr)
+    let body_local_center_x = std.ffi.Ptr.from_raw<f32>(a.body_local_center_x_ptr)
+    let body_local_center_y = std.ffi.Ptr.from_raw<f32>(a.body_local_center_y_ptr)
+    let body_force_x = std.ffi.Ptr.from_raw<f32>(a.body_force_x_ptr)
+    let body_force_y = std.ffi.Ptr.from_raw<f32>(a.body_force_y_ptr)
+    let body_torque = std.ffi.Ptr.from_raw<f32>(a.body_torque_ptr)
+    let body_inv_mass = std.ffi.Ptr.from_raw<f32>(a.body_inv_mass_ptr)
+    let body_inv_i = std.ffi.Ptr.from_raw<f32>(a.body_inv_i_ptr)
+    let body_lin_damp = std.ffi.Ptr.from_raw<f32>(a.body_lin_damp_ptr)
+    let body_ang_damp = std.ffi.Ptr.from_raw<f32>(a.body_ang_damp_ptr)
+    let body_sleep_time = std.ffi.Ptr.from_raw<f32>(a.body_sleep_time_ptr)
+    let body_type = std.ffi.Ptr.from_raw<u8>(a.body_type_ptr)
+    let body_flags = std.ffi.Ptr.from_raw<u8>(a.body_flags_ptr)
+
+    let body_parent_rot = std.ffi.Ptr.from_raw<f32>(a.body_parent_rot_ptr)
+    let body_parent_inv_m11 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m11_ptr)
+    let body_parent_inv_m12 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m12_ptr)
+    let body_parent_inv_m21 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m21_ptr)
+    let body_parent_inv_m22 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m22_ptr)
+    let body_parent_inv_m31 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m31_ptr)
+    let body_parent_inv_m32 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m32_ptr)
+    let body_orig_local_pos_x = std.ffi.Ptr.from_raw<f32>(a.body_orig_local_pos_x_ptr)
+    let body_orig_local_pos_y = std.ffi.Ptr.from_raw<f32>(a.body_orig_local_pos_y_ptr)
+    let body_orig_local_rot = std.ffi.Ptr.from_raw<f32>(a.body_orig_local_rot_ptr)
+    let body_has_parent = std.ffi.Ptr.from_raw<u8>(a.body_has_parent_ptr)
+
+    let c_index_a = std.ffi.Ptr.from_raw<u32>(a.c_index_a_ptr)
+    let c_index_b = std.ffi.Ptr.from_raw<u32>(a.c_index_b_ptr)
+    let c_inv_mass_a = std.ffi.Ptr.from_raw<f32>(a.c_inv_mass_a_ptr)
+    let c_inv_mass_b = std.ffi.Ptr.from_raw<f32>(a.c_inv_mass_b_ptr)
+    let c_inv_i_a = std.ffi.Ptr.from_raw<f32>(a.c_inv_i_a_ptr)
+    let c_inv_i_b = std.ffi.Ptr.from_raw<f32>(a.c_inv_i_b_ptr)
+    let c_friction = std.ffi.Ptr.from_raw<f32>(a.c_friction_ptr)
+    let c_restitution = std.ffi.Ptr.from_raw<f32>(a.c_restitution_ptr)
+    let c_tangent_speed = std.ffi.Ptr.from_raw<f32>(a.c_tangent_speed_ptr)
+    let c_radius_a = std.ffi.Ptr.from_raw<f32>(a.c_radius_a_ptr)
+    let c_radius_b = std.ffi.Ptr.from_raw<f32>(a.c_radius_b_ptr)
+    let c_local_normal_x = std.ffi.Ptr.from_raw<f32>(a.c_local_normal_x_ptr)
+    let c_local_normal_y = std.ffi.Ptr.from_raw<f32>(a.c_local_normal_y_ptr)
+    let c_local_point_x = std.ffi.Ptr.from_raw<f32>(a.c_local_point_x_ptr)
+    let c_local_point_y = std.ffi.Ptr.from_raw<f32>(a.c_local_point_y_ptr)
+    let c_point0_local_x = std.ffi.Ptr.from_raw<f32>(a.c_point0_local_x_ptr)
+    let c_point0_local_y = std.ffi.Ptr.from_raw<f32>(a.c_point0_local_y_ptr)
+    let c_point1_local_x = std.ffi.Ptr.from_raw<f32>(a.c_point1_local_x_ptr)
+    let c_point1_local_y = std.ffi.Ptr.from_raw<f32>(a.c_point1_local_y_ptr)
+    let c_point0_normal_impulse = std.ffi.Ptr.from_raw<f32>(a.c_point0_normal_impulse_ptr)
+    let c_point0_tangent_impulse = std.ffi.Ptr.from_raw<f32>(a.c_point0_tangent_impulse_ptr)
+    let c_point1_normal_impulse = std.ffi.Ptr.from_raw<f32>(a.c_point1_normal_impulse_ptr)
+    let c_point1_tangent_impulse = std.ffi.Ptr.from_raw<f32>(a.c_point1_tangent_impulse_ptr)
+    let c_manifold_type = std.ffi.Ptr.from_raw<u8>(a.c_manifold_type_ptr)
+    let c_point_count = std.ffi.Ptr.from_raw<u8>(a.c_point_count_ptr)
+
+    let island_body_offsets = std.ffi.Ptr.from_raw<u32>(a.island_body_offsets_ptr)
+    let island_body_counts = std.ffi.Ptr.from_raw<u32>(a.island_body_counts_ptr)
+    let island_contact_offsets = std.ffi.Ptr.from_raw<u32>(a.island_contact_offsets_ptr)
+    let island_contact_counts = std.ffi.Ptr.from_raw<u32>(a.island_contact_counts_ptr)
+
+    let isl = a.island_start.to_u64()
+    let end_isl = a.island_end.to_u64()
+    while isl < end_isl {
+        let body_offset = island_body_offsets.read_at(isl).to_u64()
+        let body_count = island_body_counts.read_at(isl).to_u64()
+        let contact_offset = island_contact_offsets.read_at(isl).to_u64()
+        let contact_count = island_contact_counts.read_at(isl).to_u64()
+        if body_offset > a.total_bodies.to_u64()
+            || body_offset + body_count > a.total_bodies.to_u64()
+            || contact_offset > a.total_contacts.to_u64()
+            || contact_offset + contact_count > a.total_contacts.to_u64() {
+            return STATUS_INVALID_ARGS
+        }
+        if contact_count > a.scratch_contact_cap.to_u64() {
+            return STATUS_FALLBACK
+        }
+
+        let bi = 0u64
+        while bi < body_count {
+            let g = body_offset + bi
+            let bt = body_type.read_at(g)
+            if bt != BODY_TYPE_KINEMATIC
+                && bt != BODY_TYPE_KINEMATIC_CONTROLLER
+                && bt != BODY_TYPE_STATIC
+                && bt != BODY_TYPE_DYNAMIC {
+                return STATUS_FALLBACK
+            }
+            if !std.f32.is_finite(body_pos_x.read_at(g))
+                || !std.f32.is_finite(body_pos_y.read_at(g))
+                || !std.f32.is_finite(body_angle.read_at(g))
+                || !std.f32.is_finite(body_lin_vel_x.read_at(g))
+                || !std.f32.is_finite(body_lin_vel_y.read_at(g))
+                || !std.f32.is_finite(body_ang_vel.read_at(g))
+                || !std.f32.is_finite(body_local_center_x.read_at(g))
+                || !std.f32.is_finite(body_local_center_y.read_at(g))
+                || !std.f32.is_finite(body_force_x.read_at(g))
+                || !std.f32.is_finite(body_force_y.read_at(g))
+                || !std.f32.is_finite(body_torque.read_at(g))
+                || !std.f32.is_finite(body_inv_mass.read_at(g))
+                || !std.f32.is_finite(body_inv_i.read_at(g))
+                || !std.f32.is_finite(body_lin_damp.read_at(g))
+                || !std.f32.is_finite(body_ang_damp.read_at(g))
+                || !std.f32.is_finite(body_sleep_time.read_at(g)) {
+                return STATUS_FALLBACK
+            }
+            if a.do_finalise != 0u32 && body_has_parent.read_at(g) != 0u8 {
+                if !std.f32.is_finite(body_parent_rot.read_at(g))
+                    || !std.f32.is_finite(body_parent_inv_m11.read_at(g))
+                    || !std.f32.is_finite(body_parent_inv_m12.read_at(g))
+                    || !std.f32.is_finite(body_parent_inv_m21.read_at(g))
+                    || !std.f32.is_finite(body_parent_inv_m22.read_at(g))
+                    || !std.f32.is_finite(body_parent_inv_m31.read_at(g))
+                    || !std.f32.is_finite(body_parent_inv_m32.read_at(g))
+                    || !std.f32.is_finite(body_orig_local_pos_x.read_at(g))
+                    || !std.f32.is_finite(body_orig_local_pos_y.read_at(g))
+                    || !std.f32.is_finite(body_orig_local_rot.read_at(g)) {
+                    return STATUS_FALLBACK
+                }
+            }
+            bi = bi + 1u64
+        }
+
+        let ci = 0u64
+        while ci < contact_count {
+            let cg = contact_offset + ci
+            let mt = c_manifold_type.read_at(cg)
+            if mt != MANIFOLD_TYPE_CIRCLES && mt != MANIFOLD_TYPE_FACE_A && mt != MANIFOLD_TYPE_FACE_B {
+                return STATUS_FALLBACK
+            }
+            let pc = c_point_count.read_at(cg)
+            if pc != 1u8 && pc != 2u8 {
+                return STATUS_FALLBACK
+            }
+            if c_index_a.read_at(cg).to_u64() >= body_count || c_index_b.read_at(cg).to_u64() >= body_count {
+                return STATUS_FALLBACK
+            }
+            if !std.f32.is_finite(c_inv_mass_a.read_at(cg))
+                || !std.f32.is_finite(c_inv_mass_b.read_at(cg))
+                || !std.f32.is_finite(c_inv_i_a.read_at(cg))
+                || !std.f32.is_finite(c_inv_i_b.read_at(cg))
+                || !std.f32.is_finite(c_friction.read_at(cg))
+                || !std.f32.is_finite(c_restitution.read_at(cg))
+                || !std.f32.is_finite(c_tangent_speed.read_at(cg))
+                || !std.f32.is_finite(c_radius_a.read_at(cg))
+                || !std.f32.is_finite(c_radius_b.read_at(cg))
+                || !std.f32.is_finite(c_local_normal_x.read_at(cg))
+                || !std.f32.is_finite(c_local_normal_y.read_at(cg))
+                || !std.f32.is_finite(c_local_point_x.read_at(cg))
+                || !std.f32.is_finite(c_local_point_y.read_at(cg))
+                || !std.f32.is_finite(c_point0_local_x.read_at(cg))
+                || !std.f32.is_finite(c_point0_local_y.read_at(cg))
+                || !std.f32.is_finite(c_point0_normal_impulse.read_at(cg))
+                || !std.f32.is_finite(c_point0_tangent_impulse.read_at(cg)) {
+                return STATUS_FALLBACK
+            }
+            if pc == 2u8 {
+                if !std.f32.is_finite(c_point1_local_x.read_at(cg))
+                    || !std.f32.is_finite(c_point1_local_y.read_at(cg))
+                    || !std.f32.is_finite(c_point1_normal_impulse.read_at(cg))
+                    || !std.f32.is_finite(c_point1_tangent_impulse.read_at(cg)) {
+                    return STATUS_FALLBACK
+                }
+            }
+            ci = ci + 1u64
+        }
+        isl = isl + 1u64
+    }
+
+    STATUS_OK
+}
+
+@inline
+fn solve_tangent_point(
+    v_a: Pv2,
+    w_a: f32,
+    v_b: Pv2,
+    w_b: f32,
+    m_a: f32,
+    i_a: f32,
+    m_b: f32,
+    i_b: f32,
+    tangent: Pv2,
+    friction: f32,
+    tangent_speed: f32,
+    rel_a: Pv2,
+    rel_b: Pv2,
+    normal_impulse: f32,
+    tangent_mass: f32,
+    tangent_impulse: f32,
+) -> (Pv2, f32, Pv2, f32, f32) {
+    let dv = v_sub(v_sub(v_add(v_b, cross_sv(w_b, rel_b)), v_a), cross_sv(w_a, rel_a))
+    let vt = v_dot(dv, tangent) - tangent_speed
+    let lambda0 = tangent_mass * (0.0f32 - vt)
+    let max_friction = friction * normal_impulse
+    let new_impulse = clamp_f32(tangent_impulse + lambda0, 0.0f32 - max_friction, max_friction)
+    let lambda = new_impulse - tangent_impulse
+    let p = v_mul(tangent, lambda)
+    let v_a2 = v_sub(v_a, v_mul(p, m_a))
+    let w_a2 = w_a - i_a * cross_vv(rel_a, p)
+    let v_b2 = v_add(v_b, v_mul(p, m_b))
+    let w_b2 = w_b + i_b * cross_vv(rel_b, p)
+    (v_a2, w_a2, v_b2, w_b2, new_impulse)
+}
+
+@inline
+fn solve_normal_point(
+    v_a: Pv2,
+    w_a: f32,
+    v_b: Pv2,
+    w_b: f32,
+    m_a: f32,
+    i_a: f32,
+    m_b: f32,
+    i_b: f32,
+    normal: Pv2,
+    rel_a: Pv2,
+    rel_b: Pv2,
+    normal_mass: f32,
+    velocity_bias: f32,
+    normal_impulse: f32,
+) -> (Pv2, f32, Pv2, f32, f32) {
+    let dv = v_sub(v_sub(v_add(v_b, cross_sv(w_b, rel_b)), v_a), cross_sv(w_a, rel_a))
+    let vn = v_dot(dv, normal)
+    let lambda0 = (0.0f32 - normal_mass) * (vn - velocity_bias)
+    let candidate = normal_impulse + lambda0
+    let new_impulse = if candidate > 0.0f32 { candidate } else { 0.0f32 }
+    let lambda = new_impulse - normal_impulse
+    let p = v_mul(normal, lambda)
+    let v_a2 = v_sub(v_a, v_mul(p, m_a))
+    let w_a2 = w_a - i_a * cross_vv(rel_a, p)
+    let v_b2 = v_add(v_b, v_mul(p, m_b))
+    let w_b2 = w_b + i_b * cross_vv(rel_b, p)
+    (v_a2, w_a2, v_b2, w_b2, new_impulse)
+}
+
+/// SolvePositionConstraints for one island. Returns contactsOkay.
+fn solve_position_constraints(
+    a: RawIslandSolveArgs,
+    body_offset: u64,
+    contact_offset: u64,
+    contact_count: u64,
+) -> bool needs { std.Unsafe } {
+    let body_pos_x = std.ffi.MutPtr.from_raw<f32>(a.body_pos_x_ptr)
+    let body_pos_y = std.ffi.MutPtr.from_raw<f32>(a.body_pos_y_ptr)
+    let body_angle = std.ffi.MutPtr.from_raw<f32>(a.body_angle_ptr)
+    let body_local_center_x = std.ffi.Ptr.from_raw<f32>(a.body_local_center_x_ptr)
+    let body_local_center_y = std.ffi.Ptr.from_raw<f32>(a.body_local_center_y_ptr)
+
+    let c_index_a = std.ffi.Ptr.from_raw<u32>(a.c_index_a_ptr)
+    let c_index_b = std.ffi.Ptr.from_raw<u32>(a.c_index_b_ptr)
+    let c_inv_mass_a = std.ffi.Ptr.from_raw<f32>(a.c_inv_mass_a_ptr)
+    let c_inv_mass_b = std.ffi.Ptr.from_raw<f32>(a.c_inv_mass_b_ptr)
+    let c_inv_i_a = std.ffi.Ptr.from_raw<f32>(a.c_inv_i_a_ptr)
+    let c_inv_i_b = std.ffi.Ptr.from_raw<f32>(a.c_inv_i_b_ptr)
+    let c_radius_a = std.ffi.Ptr.from_raw<f32>(a.c_radius_a_ptr)
+    let c_radius_b = std.ffi.Ptr.from_raw<f32>(a.c_radius_b_ptr)
+    let c_local_normal_x = std.ffi.Ptr.from_raw<f32>(a.c_local_normal_x_ptr)
+    let c_local_normal_y = std.ffi.Ptr.from_raw<f32>(a.c_local_normal_y_ptr)
+    let c_local_point_x = std.ffi.Ptr.from_raw<f32>(a.c_local_point_x_ptr)
+    let c_local_point_y = std.ffi.Ptr.from_raw<f32>(a.c_local_point_y_ptr)
+    let c_point0_local_x = std.ffi.Ptr.from_raw<f32>(a.c_point0_local_x_ptr)
+    let c_point0_local_y = std.ffi.Ptr.from_raw<f32>(a.c_point0_local_y_ptr)
+    let c_point1_local_x = std.ffi.Ptr.from_raw<f32>(a.c_point1_local_x_ptr)
+    let c_point1_local_y = std.ffi.Ptr.from_raw<f32>(a.c_point1_local_y_ptr)
+    let c_manifold_type = std.ffi.Ptr.from_raw<u8>(a.c_manifold_type_ptr)
+    let c_point_count = std.ffi.Ptr.from_raw<u8>(a.c_point_count_ptr)
+
+    let min_separation = 0.0f32
+    let ci = 0u64
+    while ci < contact_count {
+        let cg = contact_offset + ci
+        let idx_a = c_index_a.read_at(cg).to_u64()
+        let idx_b = c_index_b.read_at(cg).to_u64()
+        let g_a = body_offset + idx_a
+        let g_b = body_offset + idx_b
+        let local_center_a = Pv2 {
+            x: body_local_center_x.read_at(g_a),
+            y: body_local_center_y.read_at(g_a),
+        }
+        let local_center_b = Pv2 {
+            x: body_local_center_x.read_at(g_b),
+            y: body_local_center_y.read_at(g_b),
+        }
+        let m_a = c_inv_mass_a.read_at(cg)
+        let i_a = c_inv_i_a.read_at(cg)
+        let m_b = c_inv_mass_b.read_at(cg)
+        let i_b = c_inv_i_b.read_at(cg)
+        let point_count = c_point_count.read_at(cg).to_u32()
+        let radius_a = c_radius_a.read_at(cg)
+        let radius_b = c_radius_b.read_at(cg)
+        let manifold_type = c_manifold_type.read_at(cg)
+        let local_normal = Pv2 {
+            x: c_local_normal_x.read_at(cg),
+            y: c_local_normal_y.read_at(cg),
+        }
+        let local_point = Pv2 {
+            x: c_local_point_x.read_at(cg),
+            y: c_local_point_y.read_at(cg),
+        }
+        let local_point0 = Pv2 {
+            x: c_point0_local_x.read_at(cg),
+            y: c_point0_local_y.read_at(cg),
+        }
+        let local_point1 = Pv2 {
+            x: c_point1_local_x.read_at(cg),
+            y: c_point1_local_y.read_at(cg),
+        }
+        let center_a_x = body_pos_x.read_at(g_a)
+        let center_a_y = body_pos_y.read_at(g_a)
+        let angle_a = body_angle.read_at(g_a)
+        let center_b_x = body_pos_x.read_at(g_b)
+        let center_b_y = body_pos_y.read_at(g_b)
+        let angle_b = body_angle.read_at(g_b)
+
+        let j = 0u32
+        while j < point_count {
+            let qa_c = std.f32.cos(angle_a)
+            let qa_s = std.f32.sin(angle_a)
+            let lc_rot_a = rotate_vec(qa_c, qa_s, local_center_a)
+            let xf_a = Pxf {
+                pos_x: center_a_x - lc_rot_a.x,
+                pos_y: center_a_y - lc_rot_a.y,
+                c: qa_c,
+                s: qa_s,
+            }
+            let qb_c = std.f32.cos(angle_b)
+            let qb_s = std.f32.sin(angle_b)
+            let lc_rot_b = rotate_vec(qb_c, qb_s, local_center_b)
+            let xf_b = Pxf {
+                pos_x: center_b_x - lc_rot_b.x,
+                pos_y: center_b_y - lc_rot_b.y,
+                c: qb_c,
+                s: qb_s,
+            }
+            let man = position_solver_manifold_init(
+                manifold_type,
+                j,
+                xf_a,
+                xf_b,
+                radius_a,
+                radius_b,
+                local_normal,
+                local_point,
+                local_point0,
+                local_point1,
+            )
+            let normal = man.0
+            let point = man.1
+            let separation = man.2
+            let r_a = v_sub(point, Pv2 { x: center_a_x, y: center_a_y })
+            let r_b = v_sub(point, Pv2 { x: center_b_x, y: center_b_y })
+            min_separation = f32_min(min_separation, separation)
+            let c_val = clamp_f32(
+                a.baumgarte * (separation + a.linear_slop),
+                0.0f32 - a.max_linear_correction,
+                0.0f32,
+            )
+            let rn_a = cross_vv(r_a, normal)
+            let rn_b = cross_vv(r_b, normal)
+            let k_val = m_a + m_b + i_a * rn_a * rn_a + i_b * rn_b * rn_b
+            let impulse = if k_val > 0.0f32 { (0.0f32 - c_val) / k_val } else { 0.0f32 }
+            let p = v_mul(normal, impulse)
+            center_a_x = center_a_x - p.x * m_a
+            center_a_y = center_a_y - p.y * m_a
+            angle_a = angle_a - i_a * cross_vv(r_a, p)
+            center_b_x = center_b_x + p.x * m_b
+            center_b_y = center_b_y + p.y * m_b
+            angle_b = angle_b + i_b * cross_vv(r_b, p)
+            j = j + 1u32
+        }
+
+        body_pos_x.write_at(g_a, center_a_x)
+        body_pos_y.write_at(g_a, center_a_y)
+        body_angle.write_at(g_a, angle_a)
+        body_pos_x.write_at(g_b, center_b_x)
+        body_pos_y.write_at(g_b, center_b_y)
+        body_angle.write_at(g_b, angle_b)
+        ci = ci + 1u64
+    }
+
+    min_separation >= 0.0f32 - (3.0f32 * a.linear_slop)
+}
+
+fn solve_island(
+    a: RawIslandSolveArgs,
+    isl: u64,
+    out_island_pos_solved: std.ffi.MutPtr<u8>,
+    body_offset: u64,
+    body_count: u64,
+    contact_offset: u64,
+    contact_count: u64,
+    island_flags: u32,
+) needs { std.Unsafe } {
+    let body_pos_x = std.ffi.MutPtr.from_raw<f32>(a.body_pos_x_ptr)
+    let body_pos_y = std.ffi.MutPtr.from_raw<f32>(a.body_pos_y_ptr)
+    let body_angle = std.ffi.MutPtr.from_raw<f32>(a.body_angle_ptr)
+    let body_lin_vel_x = std.ffi.MutPtr.from_raw<f32>(a.body_lin_vel_x_ptr)
+    let body_lin_vel_y = std.ffi.MutPtr.from_raw<f32>(a.body_lin_vel_y_ptr)
+    let body_ang_vel = std.ffi.MutPtr.from_raw<f32>(a.body_ang_vel_ptr)
+    let body_local_center_x = std.ffi.Ptr.from_raw<f32>(a.body_local_center_x_ptr)
+    let body_local_center_y = std.ffi.Ptr.from_raw<f32>(a.body_local_center_y_ptr)
+    let body_force_x = std.ffi.Ptr.from_raw<f32>(a.body_force_x_ptr)
+    let body_force_y = std.ffi.Ptr.from_raw<f32>(a.body_force_y_ptr)
+    let body_torque = std.ffi.Ptr.from_raw<f32>(a.body_torque_ptr)
+    let body_inv_mass = std.ffi.Ptr.from_raw<f32>(a.body_inv_mass_ptr)
+    let body_inv_i = std.ffi.Ptr.from_raw<f32>(a.body_inv_i_ptr)
+    let body_lin_damp = std.ffi.Ptr.from_raw<f32>(a.body_lin_damp_ptr)
+    let body_ang_damp = std.ffi.Ptr.from_raw<f32>(a.body_ang_damp_ptr)
+    let body_sleep_time = std.ffi.MutPtr.from_raw<f32>(a.body_sleep_time_ptr)
+    let body_type = std.ffi.Ptr.from_raw<u8>(a.body_type_ptr)
+    let body_flags = std.ffi.Ptr.from_raw<u8>(a.body_flags_ptr)
+    let out_sleep_status = std.ffi.MutPtr.from_raw<u8>(a.out_sleep_status_ptr)
+
+    let c_index_a = std.ffi.Ptr.from_raw<u32>(a.c_index_a_ptr)
+    let c_index_b = std.ffi.Ptr.from_raw<u32>(a.c_index_b_ptr)
+    let c_inv_mass_a = std.ffi.Ptr.from_raw<f32>(a.c_inv_mass_a_ptr)
+    let c_inv_mass_b = std.ffi.Ptr.from_raw<f32>(a.c_inv_mass_b_ptr)
+    let c_inv_i_a = std.ffi.Ptr.from_raw<f32>(a.c_inv_i_a_ptr)
+    let c_inv_i_b = std.ffi.Ptr.from_raw<f32>(a.c_inv_i_b_ptr)
+    let c_friction = std.ffi.Ptr.from_raw<f32>(a.c_friction_ptr)
+    let c_restitution = std.ffi.Ptr.from_raw<f32>(a.c_restitution_ptr)
+    let c_tangent_speed = std.ffi.Ptr.from_raw<f32>(a.c_tangent_speed_ptr)
+    let c_radius_a = std.ffi.Ptr.from_raw<f32>(a.c_radius_a_ptr)
+    let c_radius_b = std.ffi.Ptr.from_raw<f32>(a.c_radius_b_ptr)
+    let c_local_normal_x = std.ffi.Ptr.from_raw<f32>(a.c_local_normal_x_ptr)
+    let c_local_normal_y = std.ffi.Ptr.from_raw<f32>(a.c_local_normal_y_ptr)
+    let c_local_point_x = std.ffi.Ptr.from_raw<f32>(a.c_local_point_x_ptr)
+    let c_local_point_y = std.ffi.Ptr.from_raw<f32>(a.c_local_point_y_ptr)
+    let c_point0_local_x = std.ffi.Ptr.from_raw<f32>(a.c_point0_local_x_ptr)
+    let c_point0_local_y = std.ffi.Ptr.from_raw<f32>(a.c_point0_local_y_ptr)
+    let c_point1_local_x = std.ffi.Ptr.from_raw<f32>(a.c_point1_local_x_ptr)
+    let c_point1_local_y = std.ffi.Ptr.from_raw<f32>(a.c_point1_local_y_ptr)
+    let c_point0_normal_impulse = std.ffi.MutPtr.from_raw<f32>(a.c_point0_normal_impulse_ptr)
+    let c_point0_tangent_impulse = std.ffi.MutPtr.from_raw<f32>(a.c_point0_tangent_impulse_ptr)
+    let c_point1_normal_impulse = std.ffi.MutPtr.from_raw<f32>(a.c_point1_normal_impulse_ptr)
+    let c_point1_tangent_impulse = std.ffi.MutPtr.from_raw<f32>(a.c_point1_tangent_impulse_ptr)
+    let c_manifold_type = std.ffi.Ptr.from_raw<u8>(a.c_manifold_type_ptr)
+    let c_point_count = std.ffi.Ptr.from_raw<u8>(a.c_point_count_ptr)
+    let scratch = std.ffi.MutPtr.from_raw<RawContactScratch>(a.scratch_contacts_ptr)
+
+    let sleep_active = a.sleep_allowed != 0u32 && a.prediction == 0u32
+
+    // ---- Stage 1: body preparation, velocity integration, damping, sleep predicate ----
+    let bi = 0u64
+    while bi < body_count {
+        let g = body_offset + bi
+        out_sleep_status.write_at(g, 0u8)
+        let btype = body_type.read_at(g)
+        let lvx = body_lin_vel_x.read_at(g)
+        let lvy = body_lin_vel_y.read_at(g)
+        let angv = body_ang_vel.read_at(g)
+        if sleep_active && btype != BODY_TYPE_STATIC {
+            let flags = body_flags.read_at(g)
+            let allowed = (flags & BODY_FLAG_SLEEPING_ALLOWED) != 0u8
+            let ang_sq = angv * angv
+            let lin_sq = lvx * lvx + lvy * lvy
+            let must_reset = !allowed || ang_sq > a.angular_tol_sqr || lin_sq > a.linear_tol_sqr
+            out_sleep_status.write_at(g, if must_reset { 1u8 } else { 0u8 })
+        }
+        if btype == BODY_TYPE_DYNAMIC {
+            let invm = body_inv_mass.read_at(g)
+            let fx = body_force_x.read_at(g)
+            let fy = body_force_y.read_at(g)
+            let ft = a.frame_time
+            let new_lvx = if (body_flags.read_at(g) & BODY_FLAG_IGNORE_GRAVITY) != 0u8 {
+                lvx + (fx * ft) * invm
+            } else {
+                lvx + (a.gravity_x + fx * invm) * ft
+            }
+            let new_lvy = if (body_flags.read_at(g) & BODY_FLAG_IGNORE_GRAVITY) != 0u8 {
+                lvy + (fy * ft) * invm
+            } else {
+                lvy + (a.gravity_y + fy * invm) * ft
+            }
+            let invi = body_inv_i.read_at(g)
+            let torque = body_torque.read_at(g)
+            let new_angv = angv + (invi * torque) * ft
+            let lind = body_lin_damp.read_at(g)
+            let angd = body_ang_damp.read_at(g)
+            let lfac = clamp_f32(1.0f32 - ft * lind, 0.0f32, 1.0f32)
+            let afac = clamp_f32(1.0f32 - ft * angd, 0.0f32, 1.0f32)
+            body_lin_vel_x.write_at(g, new_lvx * lfac)
+            body_lin_vel_y.write_at(g, new_lvy * lfac)
+            body_ang_vel.write_at(g, new_angv * afac)
+        }
+        bi = bi + 1u64
+    }
+
+    // ---- Stage 2: contact constraints init, warm start, velocity iterations, store impulses ----
+    if contact_count > 0u64 {
+        let ci = 0u64
+        while ci < contact_count {
+            let cg = contact_offset + ci
+            let idx_a = c_index_a.read_at(cg)
+            let idx_b = c_index_b.read_at(cg)
+            let inv_ma = c_inv_mass_a.read_at(cg)
+            let inv_mb = c_inv_mass_b.read_at(cg)
+            let inv_ia = c_inv_i_a.read_at(cg)
+            let inv_ib = c_inv_i_b.read_at(cg)
+            let friction = c_friction.read_at(cg)
+            let restitution = c_restitution.read_at(cg)
+            let tangent_speed = c_tangent_speed.read_at(cg)
+            let radius_a = c_radius_a.read_at(cg)
+            let radius_b = c_radius_b.read_at(cg)
+            let manifold_type = c_manifold_type.read_at(cg)
+            let point_count = c_point_count.read_at(cg).to_u32()
+            let local_normal = Pv2 {
+                x: c_local_normal_x.read_at(cg),
+                y: c_local_normal_y.read_at(cg),
+            }
+            let local_point = Pv2 {
+                x: c_local_point_x.read_at(cg),
+                y: c_local_point_y.read_at(cg),
+            }
+            let local_point0 = Pv2 {
+                x: c_point0_local_x.read_at(cg),
+                y: c_point0_local_y.read_at(cg),
+            }
+            let local_point1 = Pv2 {
+                x: c_point1_local_x.read_at(cg),
+                y: c_point1_local_y.read_at(cg),
+            }
+
+            let sc = zero_contact_scratch()
+            sc.friction = friction
+            sc.tangent_speed = tangent_speed
+            sc.inv_mass_a = inv_ma
+            sc.inv_mass_b = inv_mb
+            sc.inv_i_a = inv_ia
+            sc.inv_i_b = inv_ib
+            sc.index_a = idx_a
+            sc.index_b = idx_b
+            sc.effective_point_count = point_count
+            if a.warm_starting != 0u32 {
+                sc.point0_normal_impulse = a.dt_ratio * c_point0_normal_impulse.read_at(cg)
+                sc.point0_tangent_impulse = a.dt_ratio * c_point0_tangent_impulse.read_at(cg)
+                if point_count == 2u32 {
+                    sc.point1_normal_impulse = a.dt_ratio * c_point1_normal_impulse.read_at(cg)
+                    sc.point1_tangent_impulse = a.dt_ratio * c_point1_tangent_impulse.read_at(cg)
+                }
+            }
+
+            let g_a = body_offset + idx_a.to_u64()
+            let g_b = body_offset + idx_b.to_u64()
+            let center_a = Pv2 { x: body_pos_x.read_at(g_a), y: body_pos_y.read_at(g_a) }
+            let center_b = Pv2 { x: body_pos_x.read_at(g_b), y: body_pos_y.read_at(g_b) }
+            let angle_a = body_angle.read_at(g_a)
+            let angle_b = body_angle.read_at(g_b)
+            let lin_a = Pv2 { x: body_lin_vel_x.read_at(g_a), y: body_lin_vel_y.read_at(g_a) }
+            let lin_b = Pv2 { x: body_lin_vel_x.read_at(g_b), y: body_lin_vel_y.read_at(g_b) }
+            let ang_vel_a = body_ang_vel.read_at(g_a)
+            let ang_vel_b = body_ang_vel.read_at(g_b)
+            let lc_a = Pv2 {
+                x: body_local_center_x.read_at(g_a),
+                y: body_local_center_y.read_at(g_a),
+            }
+            let lc_b = Pv2 {
+                x: body_local_center_x.read_at(g_b),
+                y: body_local_center_y.read_at(g_b),
+            }
+            let qa_c = std.f32.cos(angle_a)
+            let qa_s = std.f32.sin(angle_a)
+            let lc_rot_a = rotate_vec(qa_c, qa_s, lc_a)
+            let xf_a = Pxf {
+                pos_x: center_a.x - lc_rot_a.x,
+                pos_y: center_a.y - lc_rot_a.y,
+                c: qa_c,
+                s: qa_s,
+            }
+            let qb_c = std.f32.cos(angle_b)
+            let qb_s = std.f32.sin(angle_b)
+            let lc_rot_b = rotate_vec(qb_c, qb_s, lc_b)
+            let xf_b = Pxf {
+                pos_x: center_b.x - lc_rot_b.x,
+                pos_y: center_b.y - lc_rot_b.y,
+                c: qb_c,
+                s: qb_s,
+            }
+
+            let man = initialize_manifold(
+                manifold_type,
+                point_count,
+                xf_a,
+                xf_b,
+                radius_a,
+                radius_b,
+                local_normal,
+                local_point,
+                local_point0,
+                local_point1,
+            )
+            let normal = man.0
+            let point0 = man.1
+            let point1 = man.2
+            sc.normal_x = normal.x
+            sc.normal_y = normal.y
+            let tangent = cross_vs(normal, 1.0f32)
+
+            // Point 0.
+            let rel_a0 = v_sub(point0, center_a)
+            let rel_b0 = v_sub(point0, center_b)
+            sc.point0_rel_a_x = rel_a0.x
+            sc.point0_rel_a_y = rel_a0.y
+            sc.point0_rel_b_x = rel_b0.x
+            sc.point0_rel_b_y = rel_b0.y
+            let rn0_a = cross_vv(rel_a0, normal)
+            let rn0_b = cross_vv(rel_b0, normal)
+            let k_n0 = inv_ma + inv_mb + inv_ia * rn0_a * rn0_a + inv_ib * rn0_b * rn0_b
+            sc.point0_normal_mass = if k_n0 > 0.0f32 { 1.0f32 / k_n0 } else { 0.0f32 }
+            let rt0_a = cross_vv(rel_a0, tangent)
+            let rt0_b = cross_vv(rel_b0, tangent)
+            let k_t0 = inv_ma + inv_mb + inv_ia * rt0_a * rt0_a + inv_ib * rt0_b * rt0_b
+            sc.point0_tangent_mass = if k_t0 > 0.0f32 { 1.0f32 / k_t0 } else { 0.0f32 }
+            sc.point0_velocity_bias = 0.0f32
+            let dv0_tail = v_sub(v_sub(v_add(lin_b, cross_sv(ang_vel_b, rel_b0)), lin_a), cross_sv(ang_vel_a, rel_a0))
+            let v_rel0 = v_dot(normal, dv0_tail)
+            if v_rel0 < (0.0f32 - a.velocity_threshold) {
+                sc.point0_velocity_bias = (0.0f32 - restitution) * v_rel0
+            }
+
+            if point_count == 2u32 {
+                let rel_a1 = v_sub(point1, center_a)
+                let rel_b1 = v_sub(point1, center_b)
+                sc.point1_rel_a_x = rel_a1.x
+                sc.point1_rel_a_y = rel_a1.y
+                sc.point1_rel_b_x = rel_b1.x
+                sc.point1_rel_b_y = rel_b1.y
+                let rn1_a = cross_vv(rel_a1, normal)
+                let rn1_b = cross_vv(rel_b1, normal)
+                let k_n1 = inv_ma + inv_mb + inv_ia * rn1_a * rn1_a + inv_ib * rn1_b * rn1_b
+                sc.point1_normal_mass = if k_n1 > 0.0f32 { 1.0f32 / k_n1 } else { 0.0f32 }
+                let rt1_a = cross_vv(rel_a1, tangent)
+                let rt1_b = cross_vv(rel_b1, tangent)
+                let k_t1 = inv_ma + inv_mb + inv_ia * rt1_a * rt1_a + inv_ib * rt1_b * rt1_b
+                sc.point1_tangent_mass = if k_t1 > 0.0f32 { 1.0f32 / k_t1 } else { 0.0f32 }
+                sc.point1_velocity_bias = 0.0f32
+                let dv1_tail = v_sub(v_sub(v_add(lin_b, cross_sv(ang_vel_b, rel_b1)), lin_a), cross_sv(ang_vel_a, rel_a1))
+                let v_rel1 = v_dot(normal, dv1_tail)
+                if v_rel1 < (0.0f32 - a.velocity_threshold) {
+                    sc.point1_velocity_bias = (0.0f32 - restitution) * v_rel1
+                }
+
+                let k11 = inv_ma + inv_mb + inv_ia * rn0_a * rn0_a + inv_ib * rn0_b * rn0_b
+                let k22 = inv_ma + inv_mb + inv_ia * rn1_a * rn1_a + inv_ib * rn1_b * rn1_b
+                let k12 = inv_ma + inv_mb + inv_ia * rn0_a * rn1_a + inv_ib * rn0_b * rn1_b
+                if k11 * k11 < K_MAX_CONDITION_NUMBER * (k11 * k22 - k12 * k12) {
+                    sc.k_x = k11
+                    sc.k_y = k12
+                    sc.k_z = k12
+                    sc.k_w = k22
+                    let det0 = k11 * k22 - k12 * k12
+                    let det = if det0 != 0.0f32 { 1.0f32 / det0 } else { det0 }
+                    sc.normal_mass_x = det * k22
+                    sc.normal_mass_y = (0.0f32 - det) * k12
+                    sc.normal_mass_z = (0.0f32 - det) * k12
+                    sc.normal_mass_w = det * k11
+                } else {
+                    sc.effective_point_count = 1u32
+                }
+            }
+            scratch.write_at(ci, sc)
+            ci = ci + 1u64
+        }
+
+        if a.warm_starting != 0u32 {
+            let wi = 0u64
+            while wi < contact_count {
+                let sc = scratch.read_at(wi)
+                let g_a = body_offset + sc.index_a.to_u64()
+                let g_b = body_offset + sc.index_b.to_u64()
+                let mut_va = Pv2 { x: body_lin_vel_x.read_at(g_a), y: body_lin_vel_y.read_at(g_a) }
+                let mut_wa = body_ang_vel.read_at(g_a)
+                let mut_vb = Pv2 { x: body_lin_vel_x.read_at(g_b), y: body_lin_vel_y.read_at(g_b) }
+                let mut_wb = body_ang_vel.read_at(g_b)
+                let normal = Pv2 { x: sc.normal_x, y: sc.normal_y }
+                let tangent = cross_vs(normal, 1.0f32)
+                let point_count = sc.effective_point_count
+                let j = 0u32
+                while j < point_count {
+                    let rel_a = if j == 0u32 {
+                        Pv2 { x: sc.point0_rel_a_x, y: sc.point0_rel_a_y }
+                    } else {
+                        Pv2 { x: sc.point1_rel_a_x, y: sc.point1_rel_a_y }
+                    }
+                    let rel_b = if j == 0u32 {
+                        Pv2 { x: sc.point0_rel_b_x, y: sc.point0_rel_b_y }
+                    } else {
+                        Pv2 { x: sc.point1_rel_b_x, y: sc.point1_rel_b_y }
+                    }
+                    let n_imp = if j == 0u32 { sc.point0_normal_impulse } else { sc.point1_normal_impulse }
+                    let t_imp = if j == 0u32 { sc.point0_tangent_impulse } else { sc.point1_tangent_impulse }
+                    let p = v_add(v_mul(normal, n_imp), v_mul(tangent, t_imp))
+                    mut_wa = mut_wa - sc.inv_i_a * cross_vv(rel_a, p)
+                    mut_va = v_sub(mut_va, v_mul(p, sc.inv_mass_a))
+                    mut_wb = mut_wb + sc.inv_i_b * cross_vv(rel_b, p)
+                    mut_vb = v_add(mut_vb, v_mul(p, sc.inv_mass_b))
+                    j = j + 1u32
+                }
+                body_lin_vel_x.write_at(g_a, mut_va.x)
+                body_lin_vel_y.write_at(g_a, mut_va.y)
+                body_ang_vel.write_at(g_a, mut_wa)
+                body_lin_vel_x.write_at(g_b, mut_vb.x)
+                body_lin_vel_y.write_at(g_b, mut_vb.y)
+                body_ang_vel.write_at(g_b, mut_wb)
+                wi = wi + 1u64
+            }
+        }
+
+        let vi = 0u32
+        while vi < a.velocity_iterations {
+            let ci2 = 0u64
+            while ci2 < contact_count {
+                let mut_sc = scratch.read_at(ci2)
+                let g_a = body_offset + mut_sc.index_a.to_u64()
+                let g_b = body_offset + mut_sc.index_b.to_u64()
+                let mut_v_a = Pv2 { x: body_lin_vel_x.read_at(g_a), y: body_lin_vel_y.read_at(g_a) }
+                let mut_w_a = body_ang_vel.read_at(g_a)
+                let mut_v_b = Pv2 { x: body_lin_vel_x.read_at(g_b), y: body_lin_vel_y.read_at(g_b) }
+                let mut_w_b = body_ang_vel.read_at(g_b)
+                let m_a = mut_sc.inv_mass_a
+                let i_a = mut_sc.inv_i_a
+                let m_b = mut_sc.inv_mass_b
+                let i_b = mut_sc.inv_i_b
+                let normal = Pv2 { x: mut_sc.normal_x, y: mut_sc.normal_y }
+                let tangent = cross_vs(normal, 1.0f32)
+                let friction = mut_sc.friction
+                let tangent_speed = mut_sc.tangent_speed
+                let eff_count = mut_sc.effective_point_count
+
+                // Tangent constraints first (j = 0 .. effective point count).
+                if eff_count >= 1u32 {
+                    let rel_a0 = Pv2 { x: mut_sc.point0_rel_a_x, y: mut_sc.point0_rel_a_y }
+                    let rel_b0 = Pv2 { x: mut_sc.point0_rel_b_x, y: mut_sc.point0_rel_b_y }
+                    let res0 = solve_tangent_point(
+                        mut_v_a, mut_w_a, mut_v_b, mut_w_b,
+                        m_a, i_a, m_b, i_b,
+                        tangent, friction, tangent_speed,
+                        rel_a0, rel_b0,
+                        mut_sc.point0_normal_impulse,
+                        mut_sc.point0_tangent_mass,
+                        mut_sc.point0_tangent_impulse,
+                    )
+                    mut_v_a = res0.0
+                    mut_w_a = res0.1
+                    mut_v_b = res0.2
+                    mut_w_b = res0.3
+                    mut_sc.point0_tangent_impulse = res0.4
+                }
+                if eff_count >= 2u32 {
+                    let rel_a1 = Pv2 { x: mut_sc.point1_rel_a_x, y: mut_sc.point1_rel_a_y }
+                    let rel_b1 = Pv2 { x: mut_sc.point1_rel_b_x, y: mut_sc.point1_rel_b_y }
+                    let res1 = solve_tangent_point(
+                        mut_v_a, mut_w_a, mut_v_b, mut_w_b,
+                        m_a, i_a, m_b, i_b,
+                        tangent, friction, tangent_speed,
+                        rel_a1, rel_b1,
+                        mut_sc.point1_normal_impulse,
+                        mut_sc.point1_tangent_mass,
+                        mut_sc.point1_tangent_impulse,
+                    )
+                    mut_v_a = res1.0
+                    mut_w_a = res1.1
+                    mut_v_b = res1.2
+                    mut_w_b = res1.3
+                    mut_sc.point1_tangent_impulse = res1.4
+                }
+
+                // Normal constraints.
+                if eff_count == 1u32 {
+                    let rel_a0 = Pv2 { x: mut_sc.point0_rel_a_x, y: mut_sc.point0_rel_a_y }
+                    let rel_b0 = Pv2 { x: mut_sc.point0_rel_b_x, y: mut_sc.point0_rel_b_y }
+                    let resn0 = solve_normal_point(
+                        mut_v_a, mut_w_a, mut_v_b, mut_w_b,
+                        m_a, i_a, m_b, i_b,
+                        normal, rel_a0, rel_b0,
+                        mut_sc.point0_normal_mass,
+                        mut_sc.point0_velocity_bias,
+                        mut_sc.point0_normal_impulse,
+                    )
+                    mut_v_a = resn0.0
+                    mut_w_a = resn0.1
+                    mut_v_b = resn0.2
+                    mut_w_b = resn0.3
+                    mut_sc.point0_normal_impulse = resn0.4
+                } else {
+                    let rel_a0 = Pv2 { x: mut_sc.point0_rel_a_x, y: mut_sc.point0_rel_a_y }
+                    let rel_b0 = Pv2 { x: mut_sc.point0_rel_b_x, y: mut_sc.point0_rel_b_y }
+                    let rel_a1 = Pv2 { x: mut_sc.point1_rel_a_x, y: mut_sc.point1_rel_a_y }
+                    let rel_b1 = Pv2 { x: mut_sc.point1_rel_b_x, y: mut_sc.point1_rel_b_y }
+                    let a0 = Pv2 {
+                        x: mut_sc.point0_normal_impulse,
+                        y: mut_sc.point1_normal_impulse,
+                    }
+                    let dv1 = v_sub(v_sub(v_add(mut_v_b, cross_sv(mut_w_b, rel_b0)), mut_v_a), cross_sv(mut_w_a, rel_a0))
+                    let dv2 = v_sub(v_sub(v_add(mut_v_b, cross_sv(mut_w_b, rel_b1)), mut_v_a), cross_sv(mut_w_a, rel_a1))
+                    let vn1 = v_dot(dv1, normal)
+                    let vn2 = v_dot(dv2, normal)
+                    let mut_bv = Pv2 {
+                        x: vn1 - mut_sc.point0_velocity_bias,
+                        y: vn2 - mut_sc.point1_velocity_bias,
+                    }
+                    let ka = mat_mul(mut_sc.k_x, mut_sc.k_y, mut_sc.k_z, mut_sc.k_w, a0)
+                    mut_bv = v_sub(mut_bv, ka)
+
+                    let mut_x = Pv2 { x: 0.0f32, y: 0.0f32 }
+                    let apply_block = false
+
+                    // Case 1: vn = 0.
+                    let x_case1 = v_neg(mat_mul(
+                        mut_sc.normal_mass_x,
+                        mut_sc.normal_mass_y,
+                        mut_sc.normal_mass_z,
+                        mut_sc.normal_mass_w,
+                        mut_bv,
+                    ))
+                    if x_case1.x >= 0.0f32 && x_case1.y >= 0.0f32 {
+                        mut_x = x_case1
+                        apply_block = true
+                    } else {
+                        // Case 2: vn1 = 0 and x2 = 0.
+                        let x2_x = (0.0f32 - mut_sc.point0_normal_mass) * mut_bv.x
+                        let x2_y = 0.0f32
+                        let vn2_case2 = mut_sc.k_y * x2_x + mut_bv.y
+                        if x2_x >= 0.0f32 && vn2_case2 >= 0.0f32 {
+                            mut_x = Pv2 { x: x2_x, y: x2_y }
+                            apply_block = true
+                        } else {
+                            // Case 3: vn2 = 0 and x1 = 0.
+                            let x3_x = 0.0f32
+                            let x3_y = (0.0f32 - mut_sc.point1_normal_mass) * mut_bv.y
+                            let vn1_case3 = mut_sc.k_z * x3_y + mut_bv.x
+                            if x3_y >= 0.0f32 && vn1_case3 >= 0.0f32 {
+                                mut_x = Pv2 { x: x3_x, y: x3_y }
+                                apply_block = true
+                            } else {
+                                // Case 4: x1 = 0 and x2 = 0.
+                                if mut_bv.x >= 0.0f32 && mut_bv.y >= 0.0f32 {
+                                    mut_x = Pv2 { x: 0.0f32, y: 0.0f32 }
+                                    apply_block = true
+                                }
+                            }
+                        }
+                    }
+
+                    if apply_block {
+                        let d = v_sub(mut_x, a0)
+                        let p1 = v_mul(normal, d.x)
+                        let p2 = v_mul(normal, d.y)
+                        mut_v_a = v_sub(mut_v_a, v_mul(v_add(p1, p2), m_a))
+                        mut_w_a = mut_w_a - i_a * (cross_vv(rel_a0, p1) + cross_vv(rel_a1, p2))
+                        mut_v_b = v_add(mut_v_b, v_mul(v_add(p1, p2), m_b))
+                        mut_w_b = mut_w_b + i_b * (cross_vv(rel_b0, p1) + cross_vv(rel_b1, p2))
+                        mut_sc.point0_normal_impulse = mut_x.x
+                        mut_sc.point1_normal_impulse = mut_x.y
+                    }
+                }
+
+                body_lin_vel_x.write_at(g_a, mut_v_a.x)
+                body_lin_vel_y.write_at(g_a, mut_v_a.y)
+                body_ang_vel.write_at(g_a, mut_w_a)
+                body_lin_vel_x.write_at(g_b, mut_v_b.x)
+                body_lin_vel_y.write_at(g_b, mut_v_b.y)
+                body_ang_vel.write_at(g_b, mut_w_b)
+                scratch.write_at(ci2, mut_sc)
+                ci2 = ci2 + 1u64
+            }
+            vi = vi + 1u32
+        }
+
+        // StoreImpulses.
+        let si = 0u64
+        while si < contact_count {
+            let cg = contact_offset + si
+            let sc = scratch.read_at(si)
+            if sc.effective_point_count >= 1u32 {
+                c_point0_normal_impulse.write_at(cg, sc.point0_normal_impulse)
+                c_point0_tangent_impulse.write_at(cg, sc.point0_tangent_impulse)
+            }
+            if sc.effective_point_count >= 2u32 {
+                c_point1_normal_impulse.write_at(cg, sc.point1_normal_impulse)
+                c_point1_tangent_impulse.write_at(cg, sc.point1_tangent_impulse)
+            }
+            si = si + 1u64
+        }
+    }
+
+    // ---- Stage 3: integrate positions with linear/angular velocity clamping ----
+    let max_vel = a.max_translation / a.frame_time
+    let max_vel_sq = max_vel * max_vel
+    let max_ang_vel = a.max_rotation / a.frame_time
+    let max_ang_vel_sq = max_ang_vel * max_ang_vel
+    let pi = 0u64
+    while pi < body_count {
+        let g = body_offset + pi
+        let btype = body_type.read_at(g)
+        if btype != BODY_TYPE_STATIC {
+            let mut_lv = Pv2 { x: body_lin_vel_x.read_at(g), y: body_lin_vel_y.read_at(g) }
+            let mut_w = body_ang_vel.read_at(g)
+            let vel_sq = mut_lv.x * mut_lv.x + mut_lv.y * mut_lv.y
+            if vel_sq > max_vel_sq {
+                let factor = max_vel / std.f32.sqrt(vel_sq)
+                mut_lv = Pv2 { x: mut_lv.x * factor, y: mut_lv.y * factor }
+            }
+            if mut_w * mut_w > max_ang_vel_sq {
+                mut_w = mut_w * (max_ang_vel / std.f32.abs(mut_w))
+            }
+            body_lin_vel_x.write_at(g, mut_lv.x)
+            body_lin_vel_y.write_at(g, mut_lv.y)
+            body_ang_vel.write_at(g, mut_w)
+            body_pos_x.write_at(g, body_pos_x.read_at(g) + mut_lv.x * a.frame_time)
+            body_pos_y.write_at(g, body_pos_y.read_at(g) + mut_lv.y * a.frame_time)
+            body_angle.write_at(g, body_angle.read_at(g) + mut_w * a.frame_time)
+        }
+        pi = pi + 1u64
+    }
+
+    // ---- Stage 4: position constraints ----
+    let position_solved = false
+    if contact_count > 0u64 {
+        let iter = 0u32
+        while iter < a.position_iterations {
+            let contacts_okay = solve_position_constraints(a, body_offset, contact_offset, contact_count)
+            if contacts_okay {
+                position_solved = true
+                break
+            }
+            iter = iter + 1u32
+        }
+    } else if a.position_iterations > 0u32 {
+        position_solved = true
+    }
+
+    out_island_pos_solved.write_at(isl, if position_solved { 1u8 } else { 0u8 })
+
+    // ---- Stage 6 (before sleep in C#): optional FinalisePositions ----
+    if a.do_finalise != 0u32 {
+        let body_parent_rot = std.ffi.Ptr.from_raw<f32>(a.body_parent_rot_ptr)
+        let body_parent_inv_m11 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m11_ptr)
+        let body_parent_inv_m12 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m12_ptr)
+        let body_parent_inv_m21 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m21_ptr)
+        let body_parent_inv_m22 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m22_ptr)
+        let body_parent_inv_m31 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m31_ptr)
+        let body_parent_inv_m32 = std.ffi.Ptr.from_raw<f32>(a.body_parent_inv_m32_ptr)
+        let body_orig_local_pos_x = std.ffi.Ptr.from_raw<f32>(a.body_orig_local_pos_x_ptr)
+        let body_orig_local_pos_y = std.ffi.Ptr.from_raw<f32>(a.body_orig_local_pos_y_ptr)
+        let body_orig_local_rot = std.ffi.Ptr.from_raw<f32>(a.body_orig_local_rot_ptr)
+        let body_has_parent = std.ffi.Ptr.from_raw<u8>(a.body_has_parent_ptr)
+        let out_solved_pos_x = std.ffi.MutPtr.from_raw<f32>(a.out_solved_pos_x_ptr)
+        let out_solved_pos_y = std.ffi.MutPtr.from_raw<f32>(a.out_solved_pos_y_ptr)
+        let out_solved_angle = std.ffi.MutPtr.from_raw<f32>(a.out_solved_angle_ptr)
+
+        let fi = 0u64
+        while fi < body_count {
+            let g = body_offset + fi
+            let btype = body_type.read_at(g)
+            if btype != BODY_TYPE_STATIC && body_has_parent.read_at(g) != 0u8 {
+                let world_rot = (body_parent_rot.read_at(g).to_f64() + body_orig_local_rot.read_at(g).to_f64()).to_f32()
+                let angle = body_angle.read_at(g)
+                let q_c = std.f32.cos(angle)
+                let q_s = std.f32.sin(angle)
+                let lc = Pv2 {
+                    x: body_local_center_x.read_at(g),
+                    y: body_local_center_y.read_at(g),
+                }
+                let rot_lc = rotate_vec(q_c, q_s, lc)
+                let pos = Pv2 { x: body_pos_x.read_at(g), y: body_pos_y.read_at(g) }
+                let adjusted = v_sub(pos, rot_lc)
+                let m11 = body_parent_inv_m11.read_at(g)
+                let m12 = body_parent_inv_m12.read_at(g)
+                let m21 = body_parent_inv_m21.read_at(g)
+                let m22 = body_parent_inv_m22.read_at(g)
+                let m31 = body_parent_inv_m31.read_at(g)
+                let m32 = body_parent_inv_m32.read_at(g)
+                let solved_x = (adjusted.x * m11 + adjusted.y * m21) + m31
+                let solved_y = (adjusted.x * m12 + adjusted.y * m22) + m32
+                out_solved_pos_x.write_at(g, solved_x - body_orig_local_pos_x.read_at(g))
+                out_solved_pos_y.write_at(g, solved_y - body_orig_local_pos_y.read_at(g))
+                out_solved_angle.write_at(g, angle - world_rot)
+            }
+            fi = fi + 1u64
+        }
+    }
+
+    // ---- Stage 5: sleep update ----
+    if sleep_active {
+        if (island_flags & ISLAND_LONE) != 0u32 {
+            let li = 0u64
+            while li < body_count {
+                let g = body_offset + li
+                let btype = body_type.read_at(g)
+                if btype != BODY_TYPE_STATIC {
+                    let predicate = out_sleep_status.read_at(g) != 0u8
+                    let old_time = body_sleep_time.read_at(g)
+                    if predicate {
+                        set_sleep_time(body_sleep_time, g, 0.0f32)
+                    } else {
+                        set_sleep_time(body_sleep_time, g, old_time + a.frame_time)
+                    }
+                    let now_time = body_sleep_time.read_at(g)
+                    let trigger = now_time >= a.time_to_sleep && position_solved
+                    out_sleep_status.write_at(g, if trigger { 1u8 } else { 0u8 })
+                }
+                li = li + 1u64
+            }
+        } else {
+            let min_sleep_time = std.f32.MAX
+            let di = 0u64
+            while di < body_count {
+                let g = body_offset + di
+                let btype = body_type.read_at(g)
+                if btype != BODY_TYPE_STATIC {
+                    let predicate = out_sleep_status.read_at(g) != 0u8
+                    let old_time = body_sleep_time.read_at(g)
+                    if predicate {
+                        set_sleep_time(body_sleep_time, g, 0.0f32)
+                        min_sleep_time = 0.0f32
+                    } else {
+                        set_sleep_time(body_sleep_time, g, old_time + a.frame_time)
+                        let now_time = body_sleep_time.read_at(g)
+                        min_sleep_time = f32_min(min_sleep_time, now_time)
+                    }
+                }
+                di = di + 1u64
+            }
+            if min_sleep_time >= a.time_to_sleep && position_solved {
+                let si2 = 0u64
+                while si2 < body_count {
+                    out_sleep_status.write_at(body_offset + si2, 1u8)
+                    si2 = si2 + 1u64
+                }
+            } else {
+                let si3 = 0u64
+                while si3 < body_count {
+                    out_sleep_status.write_at(body_offset + si3, 0u8)
+                    si3 = si3 + 1u64
+                }
+            }
+        }
+    }
+}
+
+pub fn solve_islands_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return STATUS_INVALID_ARGS
+    }
+    let a = std.ffi.Ptr.from_raw<RawIslandSolveArgs>(args_ptr).read()
+    let status = validate_solve_args(a)
+    if status != STATUS_OK {
+        return status
+    }
+
+    let island_body_offsets = std.ffi.Ptr.from_raw<u32>(a.island_body_offsets_ptr)
+    let island_body_counts = std.ffi.Ptr.from_raw<u32>(a.island_body_counts_ptr)
+    let island_contact_offsets = std.ffi.Ptr.from_raw<u32>(a.island_contact_offsets_ptr)
+    let island_contact_counts = std.ffi.Ptr.from_raw<u32>(a.island_contact_counts_ptr)
+    let island_flags = std.ffi.Ptr.from_raw<u32>(a.island_flags_ptr)
+    let out_island_pos_solved = std.ffi.MutPtr.from_raw<u8>(a.out_island_pos_solved_ptr)
+
+    let isl = a.island_start.to_u64()
+    let end_isl = a.island_end.to_u64()
+    while isl < end_isl {
+        let body_offset = island_body_offsets.read_at(isl).to_u64()
+        let body_count = island_body_counts.read_at(isl).to_u64()
+        let contact_offset = island_contact_offsets.read_at(isl).to_u64()
+        let contact_count = island_contact_counts.read_at(isl).to_u64()
+        let flags = island_flags.read_at(isl)
+
+        solve_island(a, isl, out_island_pos_solved, body_offset, body_count, contact_offset, contact_count, flags)
+        isl = isl + 1u64
+    }
+    STATUS_OK
+}

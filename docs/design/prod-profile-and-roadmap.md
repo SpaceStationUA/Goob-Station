@@ -428,3 +428,121 @@ Backend counters: mode `3` — `A*=3760 BFS=1920 fallbacks=0`; mode `2` — `A*=
 - **`20 Hz` (бюджет `50.0 ms`):** **`~19.9–21.8 ms/t`** (проти `27.34 ms/t` з лагом `19.68 Hz` зараз).
 - **`30 Hz` (бюджет `33.3 ms`, 1 substep фізики):** **`~16.0–18.0 ms/t`** (~50–54% бюджету на 32 гравцях посеред раунду).
 - **Статус roadmap:** Пункт 1 **виконано й перевірено**; далі — **Пункт 2** (`PhysicsQuickBench` фазова розбивка `Broadphase` / `Collide` / `Solve` → Blood `broadphase-core`, опційно `Solve` на сервері) та збірка Linux `.so` + живий canary.
+
+---
+
+## Результати Пункту 2 + Пункту 3 (Physics + Broadphase + EntityLookup, Blood physics-core ABI 1)
+
+Пункт 2 (`PhysicsQuickBench` фазова розбивка `Broadphase` / `Collide` / `Solve` → Blood
+`broadphase-core` + `physics-core`) і Пункт 3 (`EntityLookup` static broadphase) виконано
+100% server-only: Blood-пакет `Tools/native/physics-core/` (`ABI_VERSION = 1`, Blood `0.0.23`,
+`--release --opt 3`), інтеграція в `Robust.Server` через `CVar.SERVERONLY`, `0` `unsafe`-блоків
+у C# і `0` змін `public`/`protected` API у `Robust.Shared` (лише `internal` хуки через
+`InternalsVisibleTo("Robust.Server")`). Жодних змін `[NetSerializable]`, мережевих повідомлень
+чи клієнтського prediction.
+
+### Прогресія Phase 0 → Phase 0b → Phase 1A → Phase 2B-opt
+
+| Метрика | Phase 0 | Phase 0b | Phase 1A / mode 0 | Phase 2B-opt |
+|---|---:|---:|---:|---:|
+| `20 Hz / 2 sub / 6t` total | `4 120.5 us / 135 472 B/t` | — | `3 455.1 us / 11 957 B/t` | **`2 285.0 us / 5 322 B/t`** (mode 2, **`1.80×` vs Phase 0**, **`−96.1%` alloc**) |
+| `30 Hz / 1 sub / 6t` total | `1 870.1 us / 68 055 B/t` | — | **`970.2 us / 847 B/t`** (mode 0, **`1.93×` vs Phase 0**, **`−98.8%` alloc**) | `1 026.7 us / 10 340 B/t` (mode 2) |
+| `Solve.BuildIslands` (`20 Hz / 6t`) | `294.2 us / 111 523 B/t` | — | **`129.1 us / 0 B/t`** (**`2.28×`**, **`−100%` alloc**) | — |
+| `Solve.UpdateBodies` (`20 Hz / 6t`) | `1 889.8 us / 25 489 B/t` | — | **`1 309.8 us / 5 412 B/t`** (**`−30.7%` mean**, **`−78.8%` alloc**) | — |
+| `EntityLookup DefaultFlags` (`Edible 8m`, 30 q/t) | — | — | `1 671.2 us / 24 384 B/t` | **`924.0–939.3 us / 960 B/t`** (mode 3/2, **`1.78–1.81×`**, **`−96.1%` alloc**) |
+| `EntityLookup Combined` (100 q/t) | — | — | `2 204.2 us` | **`1 237.3 us (1.78×)`** mode 3 / **`1 260.4 us (1.75×)`** mode 2 (`3 200 B/t`) |
+
+> Phase 0b був проміжним етапом C#-оптимізацій; окремі заміри Phase 0b не наведені, тому в
+> таблиці зафіксовано `—`, а порівняння спирається на збережені Phase 0, Phase 1A (mode 0) і
+> Phase 2B-opt.
+
+### Phase 2A — standalone Blood мікробенчмарки (`--release --opt 3`, macOS M1 Pro)
+
+| Бенчмарк | Результат |
+|---|---|
+| BVH 30k build | `8 145.5 us` |
+| BVH single query | `13.522 us/q` |
+| BVH 350-query batch | `1t = 847.0 us → 6t = 194.0 us` (`4.37×`) |
+| Solver 75 islands / 375 bodies / 124 contacts | `1t = 67.32 us → 6t = 40.38 us` |
+
+### Phase 2B-opt `PHYSICS_COMPARE=1` (`--quick-physics delta`, `warmup=40, iters=120, seed=42`)
+
+#### Isolated `Broadphase.ParallelQuery` (`20 Hz / 2 substeps`)
+
+| Конфіг | mode 0 | mode 3 | mode 2 | mode3 spd | mode2 spd |
+|---|---:|---:|---:|---:|---:|
+| `6t` mean us | 432.0 | 370.7 | 393.3 | **`1.17×`** | **`1.10×`** |
+| `6t` p99 us | 1093.2 | 536.2 | 566.5 | ~`2.04×` | ~`1.93×` |
+| `1t` mean us | 448.0 | 383.6 | 355.0 | **`1.17×`** | **`1.26×`** |
+
+#### Isolated `Solve.ParallelMath` (`20 Hz / 2 substeps`)
+
+| Конфіг | mode 0 | mode 3 | mode 2 | mode3 spd | mode2 spd |
+|---|---:|---:|---:|---:|---:|
+| `6t` mean us | 172.4 | 210.3 | 242.0 | `0.82×` | `0.71×` |
+| `1t` mean us | 174.5 | 281.9 | 333.8 | `0.62×` | `0.52×` |
+
+#### Full Tick (`warmup=40, iters=120`)
+
+| Конфіг | mode 0 | mode 3 | mode 2 | mode 1 |
+|---|---:|---:|---:|---:|
+| `20 Hz / 2 substeps / 6t` total mean us | `3 455.1` | `2 835.1` | **`2 285.0`** (`1.51×`) | `2 957.5` |
+| `20 Hz` alloc B/t | `11 957` | `48 427` | **`5 322`** | `4 343` |
+| `30 Hz / 1 substep / 6t` total mean us | **`970.2`** | `1 007.1` | `1 026.7` | `1 229.3` |
+| `30 Hz` alloc B/t | `847` | `55 405` | `10 340` | `2 241` |
+
+#### Scenario B `EntityLookup (100 q/t)`
+
+| Категорія | mode 0 us | mode 3 us | mode 2 us | mode 1 us |
+|---|---:|---:|---:|---:|
+| Untyped `0.6m` `Dynamic/Static/Approx` | 103.8 | 57.5 | 63.2 | 152.6 |
+| Faction `8m` `Uncontained` | 429.2 | 255.8 | 257.9 | 273.2 |
+| Edible `8m All` | 1 671.2 | 924.0 | 939.3 | 2 153.5 |
+| **Combined** | **2 204.2** | **1 237.3** (`1.78×`) | **1 260.4** (`1.75×`) | 2 579.3 |
+
+Хіти ідентичні в усіх режимах: `18 960 / 5 640 / 54 480`, алокації Combined `3 200 B/t`.
+
+### Shadow-паритет, тести та збірка
+
+- Broadphase: **`186 025`** перевірок (`111 700` @ 20 Hz + `48 325` @ 30 Hz + `26 000`
+  Scenario B), **`0` mismatches**.
+- Solver: **`35 655`** островів (`25 069` @ 20 Hz + `10 586` @ 30 Hz), **`0` mismatches**
+  (`MaxPosDiff=7.451E-009`, `MaxAngleDiff=1.192E-007`, `MaxVelDiff=3.353E-008`,
+  `MaxImpulseDiff=7.739E-008`).
+- `blood test . --release`: `8/8 passed`; `python3 tests/physics_stress.py libphysics_core.dylib`:
+  `ALL PHYSICS STRESS TESTS PASSED`.
+- `Content.IntegrationTests` (`PhysicsNativeParityTest`, `TestStaticAnchorPrototypes`,
+  `TestDeleteThrownItem`): **`8/8 passed`**, `0` errors, `0` нових warnings у змінених файлах.
+- Guards: **`0` `unsafe`**, **`0` змін `public`/`protected` API у `Robust.Shared`**.
+- `PHYSICS_COMPARE=1`: exit `0`, full tick / Scenario B / isolated comparisons відтворені.
+
+### Чесна рекомендація конфігу для прода
+
+- `physics.broadphase_native = 2` (Blood BVH) або `3` (C# flat BVH, якщо Linux `.so` ще не
+  задеплоєний) — безумовний виграш: **`1.75–1.78×`** на `EntityLookup`, **`1.10–1.26×`** і
+  майже **`2×`** p99 на `Broadphase.ParallelQuery`.
+- `physics.solver_native = 0` (C# Фази 1A з чанкованими `loneIsland` і `0 B/t` `BuildIslands`) —
+  найшвидший на типовому тіку з невеликою кількістю контактів (`172 us` vs `242 us` через ціну
+  pack/copyback). `physics.solver_native = 2` готовий як перемикач під важкі контактні сценарії.
+
+### Фінальна кумулятивна проєкція бюджету тіку на `32p / 38.5 хв`
+
+Від живого прод-знімка `27.34 ms/t` baseline (`32p`, `38.5 хв`, `20 Hz` з лагом до `19.68 Hz`),
+після всього server-only стеку оптимізацій (`#1452+#1456+#1458+#1460+#1463+#1468` + NPC-тріада
++ Пункт 2/3 Physics/Broadphase/EntityLookup):
+
+| Тікрейт | Бюджет | Проєкція `mean` | Коментар |
+|---|---:|---:|---|
+| `20 Hz` (`2 substeps` фізики зараз) | `50.0 ms` | **`~16.5–18.8 ms/t`** | Екстраполяція до живого A/B-заміру на проді |
+| `30 Hz` (`1 substep`) | `33.3 ms` | **`~13.5–15.8 ms/t`** | `2 -> 1` substep фізики + стек оптимізацій |
+| `45 Hz` (опційний храповик) | `22.2 ms` | **`~12.0–14.5 ms/t`** | Орієнтир для адаптивного `45 → 35 → 30 Hz` |
+
+*Чесне уточнення:* це кумулятивна екстраполяція локальних бенчмарків на один прод-знімок
+(38.5 хв, 32 гравці), а не живий вимір; остаточні цифри мають підтверджуватись локальним
+дим-тестом сервер + 1 клієнт і живим A/B-заміром `20 Hz` vs `30 Hz` на сервері.
+
+**Статус roadmap:** усі **7 напрямів оптимізацій** (`#1452` + `RT#3`, `#1456`, `#1458`,
+`#1460`, `#1463`, `#1468`, Physics + `physics-core`) виконані й локально верифіковані
+(`0` shadow mismatches, `8/8` integration tests, `0 unsafe`, `0` змін `public`/`protected` API
+у `Robust.Shared`). Далі: локальний дим-тест сервер + 1 клієнт, потім збірка Linux Ubuntu 22.04
+`.so` та живий canary `20 Hz` vs `30 Hz` (та опційний адаптивний храповик `45 → 35 → 30 Hz`).
