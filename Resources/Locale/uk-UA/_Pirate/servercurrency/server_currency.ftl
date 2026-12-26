@@ -16,10 +16,5 @@ pirate-currency-positive-amount = Кількість войдкоїнів має
 pirate-currency-cannot-transfer = Переказ не виконано. Перевірте одержувача та доступний баланс.
 
 pirate-discord-round-thanks = Подяка за зміну №{$round} від {$author}: «{$text}»
-pirate-discord-thanks-reward = Виграш у розіграші за подяку! На ваш рахунок зараховано { pirate-currency-amount }.
-pirate-discord-currency-gift = Вам переказали через Discord { pirate-currency-amount }.
-pirate-currency-amount = {$amount} { $amount ->
-    [one] войдкоїн
-    [few] войдкоїни
-   *[other] войдкоїнів
-    }
+pirate-discord-thanks-reward = Виграш у розіграші за подяку! На ваш рахунок зараховано {$amount} { server-currency-name-plural }.
+pirate-discord-currency-gift = Вам переказали через Discord {$amount} { server-currency-name-plural }.

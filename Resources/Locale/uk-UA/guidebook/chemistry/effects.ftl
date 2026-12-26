@@ -73,8 +73,8 @@ reagent-effect-guidebook-adjust-solution-temperature-effect = { $chance ->
                 *[-1] охолодити
             }
     } розчин, доки його температура не досягне { $deltasign ->
-                [1] не більше {NATURALFIXED($maxtemp, 2)}k
-                *[-1] не менше {NATURALFIXED($mintemp, 2)}k
+                [1] не більше {NATURALFIXED($maxtemp, 2)} К
+                *[-1] не менше {NATURALFIXED($mintemp, 2)} К
             }
 reagent-effect-guidebook-adjust-reagent-reagent = { $chance ->
         [1] { $deltasign ->
@@ -216,7 +216,7 @@ reagent-effect-guidebook-paralyze = { $chance ->
 reagent-effect-guidebook-movespeed-modifier = { $chance ->
         [1] Змінює
         *[other] змінити
-    } швидкість руху в {NATURALFIXED($walkspeed, 3)} раза щонайменше на {NATURALFIXED($time, 3)} с
+    } множник швидкості руху до {NATURALFIXED($walkspeed, 3)} щонайменше на {NATURALFIXED($time, 3)} с
 reagent-effect-guidebook-reset-narcolepsy = { $chance ->
         [1] Тимчасово стримує
         *[other] тимчасово стримати

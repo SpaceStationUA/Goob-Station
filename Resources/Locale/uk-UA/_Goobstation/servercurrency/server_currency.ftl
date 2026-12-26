@@ -5,8 +5,12 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-server-currency-name-singular = Войдкоїн
-server-currency-name-plural = Войдкоїни
+server-currency-name-singular = войдкоїн
+server-currency-name-plural = { $amount ->
+    [one] { server-currency-name-singular }
+    [few] войдкоїни
+   *[other] войдкоїнів
+    }
 
 ## Команди
 server-currency-gift-command = подарувати

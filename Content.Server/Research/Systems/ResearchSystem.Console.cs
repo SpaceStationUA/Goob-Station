@@ -13,6 +13,7 @@ using Content.Goobstation.Common.Pirates;
 using Content.Goobstation.Common.Research; // R&D Console Rework
 using System.Linq;
 using Robust.Shared.Prototypes; // R&D Console Rework
+using Robust.Shared.Utility; // Pirate
 
 namespace Content.Server.Research.Systems;
 
@@ -72,7 +73,8 @@ public sealed partial class ResearchSystem
                 "research-console-unlock-technology-radio-broadcast",
                 ("technology", Loc.GetString(technologyPrototype.Name)),
                 ("amount", technologyPrototype.Cost),
-                ("approver", getIdentityEvent.Title ?? Loc.GetString("generic-unknown")) // Pirate: keep the radio announcement readable without an ID.
+                // Pirate: the announcement supports markup, but the ID card title is plain text.
+                ("approver", FormattedMessage.EscapeText(getIdentityEvent.Title ?? Loc.GetString("generic-unknown")))
             );
             _radio.SendRadioMessage(uid, message, component.AnnouncementChannel, uid, escapeMarkup: false);
         }

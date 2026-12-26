@@ -48,17 +48,17 @@ entity-condition-guidebook-reagent-threshold = { $max ->
 entity-condition-guidebook-mob-state-condition = істота перебуває у стані { $state }
 entity-condition-guidebook-job-condition = посада цілі — { $job }
 entity-condition-guidebook-solution-temperature = температура розчину { $max ->
-            [2147483648] щонайменше {NATURALFIXED($min, 2)}k
+            [2147483648] щонайменше {NATURALFIXED($min, 2)} К
             *[other] { $min ->
-                        [0] щонайбільше {NATURALFIXED($max, 2)}k
-                        *[other] від {NATURALFIXED($min, 2)}k до {NATURALFIXED($max, 2)}k
+                        [0] щонайбільше {NATURALFIXED($max, 2)} К
+                        *[other] від {NATURALFIXED($min, 2)} до {NATURALFIXED($max, 2)} К
                      }
     }
 entity-condition-guidebook-body-temperature = температура тіла { $max ->
-            [2147483648] щонайменше {NATURALFIXED($min, 2)}k
+            [2147483648] щонайменше {NATURALFIXED($min, 2)} К
             *[other] { $min ->
-                        [0] щонайбільше {NATURALFIXED($max, 2)}k
-                        *[other] від {NATURALFIXED($min, 2)}k до {NATURALFIXED($max, 2)}k
+                        [0] щонайбільше {NATURALFIXED($max, 2)} К
+                        *[other] від {NATURALFIXED($min, 2)} до {NATURALFIXED($max, 2)} К
                      }
     }
 entity-condition-guidebook-organ-type = орган, що переробляє речовину, { $shouldhave ->

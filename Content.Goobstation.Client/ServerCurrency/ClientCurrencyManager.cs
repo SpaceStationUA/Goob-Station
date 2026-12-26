@@ -69,8 +69,9 @@ public sealed partial class ClientCurrencyManager : ICommonCurrencyManager, IEnt
     }
 
     /// <inheritdoc/>
-    // Pirate: let Fluent select the Ukrainian plural form.
-    public string Stringify(int amount) => Loc.GetString("pirate-currency-amount", ("amount", amount));
+    public string Stringify(int amount) => amount == 1
+        ? $"{amount} {Loc.GetString("server-currency-name-singular")}"
+        : $"{amount} {Loc.GetString("server-currency-name-plural", ("amount", amount))}"; // Pirate: Ukrainian plural forms
 
     public int AddCurrency(NetUserId userId, int amount)
     {
