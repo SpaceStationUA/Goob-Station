@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._Pirate.Salvage.Ruins;
+using Content.Server._Pirate.StationEvents.Events;
 using Content.Server.GameTicking;
 using Content.Server.Shuttles.Components;
 using Content.Server.Station.Components;
@@ -28,6 +29,19 @@ namespace Content.IntegrationTests.Tests._Pirate;
 [TestFixture]
 public sealed class WreckSwarmTest
 {
+    [Test]
+    public void WreckCorridorFollowsFlightPath()
+    {
+        var spawn = new Vector2(12f, -8f);
+        var target = spawn + new Vector2(60f, 80f);
+        var corridor = WreckSwarmSystem.BuildCorridor(spawn, target, 3f);
+        var midpoint = (spawn + target) / 2f;
+
+        Assert.That(Vector2.Distance(corridor.Center, midpoint), Is.LessThan(0.001f));
+        Assert.That(corridor.Contains(Vector2.Lerp(spawn, target, 0.95f)), Is.True);
+        Assert.That(corridor.Contains(midpoint + new Vector2(-8f, 6f)), Is.False);
+    }
+
     [Test]
     public async Task ScheduledWreckLaunchesTowardStationAndCleansTemporaryMap()
     {

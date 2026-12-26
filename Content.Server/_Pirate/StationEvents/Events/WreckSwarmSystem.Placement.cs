@@ -344,11 +344,12 @@ public sealed partial class WreckSwarmSystem
         return placements;
     }
 
-    private static Box2Rotated BuildCorridor(Vector2 spawnCenter, Vector2 hitPoint, float wreckRadius)
+    internal static Box2Rotated BuildCorridor(Vector2 spawnCenter, Vector2 hitPoint, float wreckRadius)
     {
         var along = hitPoint - spawnCenter;
         var length = along.Length();
-        var angle = along.ToWorldAngle();
+        // Pirate: the box extends along +X. ToWorldAngle would turn the corridor 90 degrees.
+        var angle = along.ToAngle();
         var halfWidth = wreckRadius + CorridorClearance;
         var localBox = new Box2(0f, -halfWidth, length, halfWidth);
         return new Box2Rotated(localBox.Translated(spawnCenter), angle, spawnCenter);
