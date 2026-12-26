@@ -219,7 +219,7 @@ namespace Content.Client.Lobby.UI
 
             ResetButton.OnPressed += args =>
             {
-                SetProfile((HumanoidCharacterProfile?) _preferencesManager.Preferences?.SelectedCharacter, _preferencesManager.Preferences?.SelectedCharacterIndex);
+                ResetToDefault(); // Pirate: respect an open drawing.
             };
 
             SaveButton.OnPressed += args =>
@@ -1945,6 +1945,9 @@ namespace Content.Client.Lobby.UI
         /// </summary>
         public void ResetToDefault()
         {
+            if (!TryCloseCustomMarkings()) // Pirate
+                return;
+
             SetProfile(
                 (HumanoidCharacterProfile?) _preferencesManager.Preferences?.SelectedCharacter,
                 _preferencesManager.Preferences?.SelectedCharacterIndex);
@@ -2725,6 +2728,9 @@ namespace Content.Client.Lobby.UI
 
         private void RandomizeEverything()
         {
+            if (!TryCloseCustomMarkings()) // Pirate: the replacement character keeps the same slot.
+                return;
+
             Profile = HumanoidCharacterProfile.Random();
             SetProfile(Profile, CharacterSlot);
             SetDirty();
@@ -2769,6 +2775,9 @@ namespace Content.Client.Lobby.UI
             {
                 var profile = _entManager.System<HumanoidAppearanceSystem>().FromStream(file, _playerManager.LocalSession!);
                 var oldProfile = Profile;
+                if (!TryCloseCustomMarkings()) // Pirate: a late drawing save must not apply to the imported profile.
+                    return;
+
                 SetProfile(profile, CharacterSlot);
 
                 IsDirty = !profile.MemberwiseEquals(oldProfile);

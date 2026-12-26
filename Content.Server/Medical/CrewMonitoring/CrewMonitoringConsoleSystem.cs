@@ -512,7 +512,7 @@ public sealed class CrewMonitoringConsoleSystem : EntitySystem
         var current = new Dictionary<NetEntity, bool>();
         foreach (var sensor in sensors)
         {
-            if (!sensor.IsActive || sensor.Mode == SuitSensorMode.SensorOff)
+            if (!IsAlertSensor(sensor))
                 continue;
 
             if (!sensor.IsAlive)
@@ -799,12 +799,15 @@ public sealed class CrewMonitoringConsoleSystem : EntitySystem
         _navMap.EnsureNavMap(gridUid, mapGrid);
     }
 
+    // Pirate: only sound an alarm when the crew can locate the patient.
+    private static bool IsAlertSensor(SuitSensorStatus sensor)
+        => sensor.IsActive && sensor.Mode == SuitSensorMode.SensorCords;
+
     private static bool HasAlertCondition(IEnumerable<SuitSensorStatus> sensors)
     {
         foreach (var sensor in sensors)
         {
-            if (!sensor.IsActive ||
-                sensor.Mode == SuitSensorMode.SensorOff)
+            if (!IsAlertSensor(sensor))
             {
                 continue;
             }

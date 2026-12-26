@@ -43,6 +43,10 @@ public sealed class ModularSuitUiStateSystem : EntitySystem
         if (!active)
             return true;
 
+        // The server checks whether the wearer already has an incompatible effect.
+        if (TryComp<ModularSuitModuleWearerEffectComponent>(module, out var effect) && effect.ConflictMessage != null)
+            return false;
+
         if (!TryComp<ModularSuitModuleContainerRequirementComponent>(module, out var requirement))
             return true;
 

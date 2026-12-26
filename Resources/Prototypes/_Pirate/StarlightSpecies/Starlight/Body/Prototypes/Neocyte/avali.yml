@@ -22,7 +22,7 @@
       - groin
       organs:
         heart: OrganNeoAvaliHeart
-        lungs: OrganNeocyteLungs
+        lungs: OrganNeoAvaliLungs
     right arm:
       part: RightArmAvali
       connections:

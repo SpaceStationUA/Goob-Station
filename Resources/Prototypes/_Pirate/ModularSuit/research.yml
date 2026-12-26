@@ -54,6 +54,7 @@
   recipeUnlocks:
   - OreBagSuitModule
   - DrillSuitModule
+  - KineticHolsterSuitModule
   - EngineeringPlating
   - MisterSuitModule
   - HeadProtectorSuitModule
@@ -93,3 +94,18 @@
   technologyPrerequisites:
   - IndustrialModifier
   position: -2,-6
+
+- type: technology
+  id: SynthCore
+  name: research-technology-synthcore
+  icon:
+    sprite: _Pirate/Structures/Specific/Anomalies/Core/sinth_core.rsi
+    state: core
+  discipline: Experimental
+  tier: 3
+  cost: 10000
+  recipeUnlocks:
+  - SynthCore
+  technologyPrerequisites:
+  - AnomalyCoreHarnessing
+  position: -4,1

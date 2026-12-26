@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Adapted from https://github.com/impstation/imp-station-14/tree/95948b573ae926cfb5a98498100d8f0d3d704fb8
+# Additional tourist objectives from https://github.com/impstation/imp-station-14/pull/4827
 
 - type: entity
   abstract: true
@@ -283,6 +284,174 @@
       - MobCrabAtmos
       - MobKangarooWillow
 
+# station crew
+- type: entity
+  parent: [BasePhotographObjective]
+  id: PhotographCrewObjective
+  components:
+  - type: Objective
+    difficulty: 1
+    icon:
+      sprite: Objects/Fun/figurines.rsi
+      state: hop
+  - type: NumberObjective
+    min: 10
+    max: 18
+    title: tourist-objective-condition-crew-title
+    description: tourist-objective-condition-crew-description
+  - type: TouristPhotosCondition
+    targetPrototypes: # Pirate: local round-start species, plus the skeleton and gingerbread targets.
+      - MobHuman
+      - MobDwarf
+      - MobSlimePerson
+      - MobArachnid
+      - MobMoth
+      - MobVox
+      - MobDiona
+      - MobThaven
+      - MobVulpkanin
+      - MobSkeletonPerson
+      - MobGingerbread
+      - MobReptilian
+      - MobSynth
+      - MobTajaran
+      - MobYowie
+      - MobChitinid
+      - MobFeroxi
+      - MobHarpy
+      - MobRodentia
+      - MobIPC
+      - MobShadowkin
+      - MobPlasmaman
+      - MobResomi
+      - MobHydrakin
+      - MobOni
+      - MobFelinid
+      - MobOvinia
+      - MobExperiment
+      - MobXelthia
+      - MobFelionoid
+      - MobCyclorite
+      - MobDoll
+      - MobElf
+      - MobLagomorph
+      - MobAvali
+      - MobNeocyte
+      - MobNeoHuman
+      - MobNeoVox
+      - MobNeoAvali
+      - MobNeoReptilian
+      - MobNeoMoth
+      - MobNeoThaven
+      - MobNeoElf
+      - MobNeoFelionoid
+      - MobNeoVulpkanin
+      - MobNeoDiona
+      - MobNeoResomi
+      - MobNeoLagomorph
+      - MobNeoKin
+      - MobNeoArachnid
+      - MobNeoDwarf
+      - MobNeoSlimePerson
+      - MobNeoCyclorite
+
+# pests
+- type: entity
+  parent: [BasePhotographObjective]
+  id: PhotographPestsObjective
+  components:
+  - type: Objective
+    difficulty: 1
+    icon:
+      sprite: Mobs/Animals/mouse.rsi
+      state: icon-0
+  - type: NumberObjective
+    min: 5
+    max: 10
+    title: tourist-objective-condition-pests-title
+    description: tourist-objective-condition-pests-description
+  - type: TouristPhotosCondition
+    targetPrototypes:
+      - MobMouse
+      - MobMouse1
+      - MobMouse2
+      - MobMouseCancer
+      - MobNukieMouse
+      - MobCorgiMouse
+      - MobRatKing
+      - MobRatServant
+      - MobSnail
+      - MobSnailSpeed
+      - MobSnailMoth
+      - MobSnailInstantDeath
+      - MobMothroach
+      - MobMoproach
+      - MobCockroach
+      - MobLepidodent
+      - MobPleebnar
+
+# Freezer remains outside random selection, as in Impstation.
+- type: entity
+  parent: [BasePhotographObjective]
+  id: PhotographFreezerObjective
+  components:
+  - type: Objective
+    difficulty: 1
+    icon:
+      sprite: Structures/Piping/Atmospherics/thermomachine.rsi
+      state: freezerOff
+  - type: NumberObjective
+    min: 1
+    max: 1
+    title: tourist-objective-condition-freezer-title
+    description: tourist-objective-condition-freezer-description
+  - type: TouristPhotosCondition
+    targetPrototypes:
+      - GasThermoMachineFreezer
+      - GasThermoMachineFreezerEnabled
+      - GasThermoMachineHellfireFreezer
+
+# sec guns
+- type: entity
+  parent: [BasePhotographObjective]
+  id: PhotographSecGunsObjective
+  components:
+  - type: Objective
+    difficulty: 2
+    icon:
+      sprite: Objects/Weapons/Guns/Pistols/mk58.rsi
+      state: icon
+  - type: NumberObjective
+    min: 4
+    max: 8
+    title: tourist-objective-condition-sec-guns-title
+    description: tourist-objective-condition-sec-guns-description
+  - type: TouristPhotosCondition
+    targetPrototypes:
+      - WeaponPistolMk58
+      - WeaponShotgunKammerer
+      - WeaponShotgunEnforcer
+      - WeaponRifleLecter
+      - WeaponSubMachineGunDrozd
+      - WeaponRifleAk
+      - WeaponLaserCarbine
+      - WeaponLaserCannon
+      - WeaponEnergyShotgun
+      - WeaponEnergyMagnum
+      - WeaponSubMachineGunWt550
+      - WeaponRevolverInspector
+      - WeaponAdvancedLaser
+      - WeaponXrayCannon
+      - WeaponTemperatureGun
+      # Pirate: local security sidearms and energy weapons.
+      - WeaponPistolUniversalSecurity
+      - WeaponEnergyGunPistolSecurity
+      - WeaponEnergyGunMultiphase
+      - WeaponDisabler
+      - WeaponDisablerAdvanced
+      - WeaponDisablerSMG
+      - WeaponTaser
+      - WeaponShotgunCombat
 
 # --Souvenir objectives--
 - type: entity
@@ -387,6 +556,116 @@
   - type: Objective
     difficulty: 1.5
 
+# kitchen knife
+- type: stealTargetGroup
+  id: KitchenKnife
+  name: steal-target-groups-kitchen-knife
+  sprite:
+    sprite: Objects/Weapons/Melee/kitchen_knife.rsi
+    state: icon
+
+- type: entity
+  parent: BaseTouristStealObjective
+  id: KitchenKnifeStealObjective
+  components:
+  - type: StealCondition
+    stealGroup: KitchenKnife
+    descriptionText: tourist-objective-condition-kitchen-knife-description
+  - type: Objective
+    difficulty: 1
+
+# drink shaker
+- type: stealTargetGroup
+  id: DrinkShaker
+  name: steal-target-groups-drink-shaker
+  sprite:
+    sprite: Objects/Consumable/Drinks/shaker.rsi
+    state: icon
+
+- type: entity
+  parent: BaseTouristStealObjective
+  id: DrinkShakerStealObjective
+  components:
+  - type: StealCondition
+    stealGroup: DrinkShaker
+    descriptionText: tourist-objective-condition-drink-shaker-description
+  - type: Objective
+    difficulty: 1
+
+# instrument
+- type: stealTargetGroup
+  id: Instrument
+  name: steal-target-groups-instrument
+  sprite:
+    sprite: Objects/Fun/Instruments/rockguitar.rsi
+    state: icon
+
+- type: entity
+  parent: BaseTouristStealObjective
+  id: InstrumentStealObjective
+  components:
+  - type: StealCondition
+    stealGroup: Instrument
+    descriptionText: tourist-objective-condition-instrument-description
+  - type: Objective
+    difficulty: 0.5
+
+# handcuffs
+- type: stealTargetGroup
+  id: Handcuffs
+  name: steal-target-groups-handcuffs
+  sprite:
+    sprite: Objects/Misc/handcuffs.rsi
+    state: handcuff
+
+- type: entity
+  parent: BaseTouristStealObjective
+  id: HandcuffsStealObjective
+  components:
+  - type: StealCondition
+    stealGroup: Handcuffs
+    descriptionText: tourist-objective-condition-handcuffs-description
+  - type: Objective
+    difficulty: 1.5
+
+# flash
+- type: stealTargetGroup
+  id: Flash
+  name: steal-target-groups-flash
+  sprite:
+    sprite: Objects/Weapons/Melee/flash.rsi
+    state: flash
+
+- type: entity
+  parent: BaseTouristStealObjective
+  id: FlashStealObjective
+  components:
+  - type: StealCondition
+    stealGroup: Flash
+    minCollectionSize: 2
+    maxCollectionSize: 3
+    descriptionMultiplyText: tourist-objective-condition-flash-description
+  - type: Objective
+    difficulty: 1.5
+
+# soap
+- type: stealTargetGroup
+  id: Soap
+  name: steal-target-groups-soap
+  sprite:
+    sprite: Objects/Specific/Janitorial/soap.rsi
+    state: deluxe-4
+
+- type: entity
+  parent: BaseTouristStealObjective
+  id: SoapStealObjective
+  components:
+  - type: StealCondition
+    stealGroup: Soap
+    descriptionText: tourist-objective-condition-soap-description
+  - type: Objective
+    difficulty: 0.5
+
 # --Misc objectives--
 # collect signatures / stamps
 - type: entity
@@ -399,8 +678,8 @@
       state: stamp-cap
     difficulty: 1.5
   - type: NumberObjective
-    min: 10
-    max: 20
+    min: 5
+    max: 10
     title: objective-condition-stamp-title
     description: objective-condition-stamp-description
   - type: StampedPapersCondition
@@ -443,13 +722,115 @@
       components:
       - FreeObjective
 
+# find new outfit
+- type: entity
+  parent: BaseTouristObjective
+  id: TouristNewOutfitGimmickObjective
+  components:
+  - type: Objective
+    difficulty: 0.5
+    unique: true
+    icon:
+      sprite: Clothing/Uniforms/Jumpsuit/hawaired.rsi
+      state: icon
+  - type: FreeObjective
+  - type: ObjectiveBlacklistRequirement
+    blacklist:
+      components:
+      - FreeObjective
+
+# get a pet
+- type: entity
+  parent: BaseTouristObjective
+  id: TouristPetGimmickObjective
+  components:
+  - type: Objective
+    difficulty: 1
+    unique: true
+    icon:
+      sprite: Objects/Storage/petcarrier.rsi
+      state: icon
+  - type: FreeObjective
+  - type: ObjectiveBlacklistRequirement
+    blacklist:
+      components:
+      - FreeObjective
+
+# try out food
+- type: entity
+  parent: BaseTouristObjective
+  id: TouristFoodGimmickObjective
+  components:
+  - type: Objective
+    difficulty: 1
+    unique: true
+    icon:
+      sprite: Objects/Consumable/Food/burger.rsi
+      state: cheese
+  - type: FreeObjective
+  - type: ObjectiveBlacklistRequirement
+    blacklist:
+      components:
+      - FreeObjective
+
+# leave a mess
+- type: entity
+  parent: BaseTouristObjective
+  id: TouristMessGimmickObjective
+  components:
+  - type: Objective
+    difficulty: 0.5
+    unique: true
+    icon:
+      sprite: Objects/Specific/Janitorial/trashbag.rsi
+      state: icon-3
+  - type: FreeObjective
+  - type: ObjectiveBlacklistRequirement
+    blacklist:
+      components:
+      - FreeObjective
+
+# generous tipper
+- type: entity
+  parent: BaseTouristObjective
+  id: TouristTipperGimmickObjective
+  components:
+  - type: Objective
+    difficulty: 1
+    unique: true
+    icon:
+      sprite: Objects/Economy/cash.rsi
+      state: cash_1000
+  - type: FreeObjective
+  - type: ObjectiveBlacklistRequirement
+    blacklist:
+      components:
+      - FreeObjective
+
+# birthday!
+- type: entity
+  parent: BaseTouristObjective
+  id: TouristBirthdayGimmickObjective
+  components:
+  - type: Objective
+    difficulty: 0.5
+    unique: true
+    icon:
+      sprite: Objects/Consumable/Food/Baked/cake.rsi
+      state: birthday
+  - type: FreeObjective
+  - type: ObjectiveBlacklistRequirement
+    blacklist:
+      components:
+      - FreeObjective
+
 # --Tourist objective weighting/groups--
 - type: weightedRandom
   id: TouristObjectiveGroups
   weights:
     TouristObjectiveGroupPhoto: 1
     TouristObjectiveGroupSouvenir: 0.7
-    TouristObjectiveGroupOther: 1
+    TouristObjectiveGroupOther: 0.7
 
 - type: weightedRandom
   id: TouristObjectiveGroupPhoto
@@ -464,6 +845,9 @@
     PhotographHeadsCloaksObjective: 1
     PhotographPetsObjective: 1
     PhotographEngineObjective: 0.7
+    PhotographCrewObjective: 1
+    PhotographPestsObjective: 1
+    PhotographSecGunsObjective: 0.6
 
 - type: weightedRandom
   id: TouristObjectiveGroupSouvenir
@@ -473,10 +857,22 @@
     ArtifactFragmentStealObjective: 1
     AppraisalToolStealObjective: 1
     ClownMaskStealObjective: 1
+    KitchenKnifeStealObjective: 1
+    DrinkShakerStealObjective: 1
+    InstrumentStealObjective: 1
+    HandcuffsStealObjective: 1
+    FlashStealObjective: 1
+    SoapStealObjective: 1
 
 - type: weightedRandom
   id: TouristObjectiveGroupOther
   weights:
     TouristStampObjective: 1
-    TouristDieGimmickObjective: 0.5
-    TouristAnnoyServiceGimmickObjective: 0.5
+    TouristDieGimmickObjective: 1
+    TouristAnnoyServiceGimmickObjective: 1
+    TouristNewOutfitGimmickObjective: 1
+    TouristPetGimmickObjective: 1
+    TouristFoodGimmickObjective: 1
+    TouristMessGimmickObjective: 1
+    TouristTipperGimmickObjective: 1
+    TouristBirthdayGimmickObjective: 0.6
