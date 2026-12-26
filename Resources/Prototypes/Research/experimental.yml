@@ -12,6 +12,7 @@
   cost: 5000
   recipeUnlocks:
   - ProximitySensor
+  - LawProgrammer # Pirate: Moffstation
   - Drone # Goobstation
   - AiRemoteBrain # Goobstation
   position: -1,0

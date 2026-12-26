@@ -408,6 +408,7 @@
   parent: [BaseBorgChassis, BaseBorgTransponder]
   abstract: true
   components:
+  - type: LawProgrammerTarget # Pirate: Moffstation
   - type: BankCard
     bindToMind: true
   - type: RandomMetadata
@@ -439,6 +440,8 @@
   parent: BaseBorgChassis
   abstract: true
   components:
+  - type: LawProgrammerTarget # Pirate: Moffstation
+    durationMultiplier: 10
   - type: NpcFactionMember
     factions:
     - Syndicate
@@ -491,6 +494,7 @@
   parent: BaseBorgChassis
   abstract: true
   components:
+  - type: LawProgrammerTarget # Pirate: Moffstation
   - type: NpcFactionMember
     factions:
     - NanoTrasen #The seemingly best fit. It was a regular NT cyborg once, after all.
@@ -510,6 +514,8 @@
   parent: BaseBorgChassis # We don't want them to see Nukies or have syndi comms, their database is out of date
   abstract: true
   components:
+  - type: LawProgrammerTarget # Pirate: Moffstation
+    durationMultiplier: 10
   - type: SiliconLawProvider
     laws: SyndicateStatic #Non-subverted version so they can still be changed
   - type: StartIonStormed
@@ -560,6 +566,8 @@
   save: false
   abstract: true
   components:
+  - type: LawProgrammerTarget # Pirate: Moffstation
+    durationMultiplier: 10
   - type: RandomMetadata
     nameSegments:
     - NamesXenoborg

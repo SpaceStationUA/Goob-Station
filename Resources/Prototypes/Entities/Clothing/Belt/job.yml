@@ -48,6 +48,7 @@
       - TrayScanner
       - GasAnalyzer
       - HandLabeler
+      - LawProgrammer # Pirate: Moffstation
       - RadarConsole # Goobstation
   - type: ItemMapper
     sprite: &BeltOverlay Clothing/Belt/belt_overlay.rsi
