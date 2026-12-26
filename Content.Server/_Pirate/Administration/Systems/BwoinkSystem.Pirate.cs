@@ -83,10 +83,10 @@ public sealed partial class BwoinkSystem
         return message is { FromWebhook: true, SenderName: "Шептик", RoleName: "Бот" };
     }
 
-    internal static bool NeedsOnCall(IEnumerable<DiscordRelayedData> messages)
+    internal static bool? NeedsOnCall(IEnumerable<DiscordRelayedData> messages)
     {
-        // A guide reply can share a batch with a player's unanswered SOS.
-        var notify = false;
+        // Null leaves the existing on-call state untouched for a guide-only batch.
+        bool? notify = null;
         foreach (var message in messages)
         {
             if (!message.IsGuideReply)

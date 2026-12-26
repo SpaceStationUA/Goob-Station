@@ -29,7 +29,8 @@ public sealed class AHelpGuideTest
         var received = new BwoinkSystem.DiscordRelayedData { Receivers = true };
         var guide = new BwoinkSystem.DiscordRelayedData { IsGuideReply = true };
 
-        Assert.That(BwoinkSystem.NeedsOnCall([guide]), Is.False);
+        Assert.That(BwoinkSystem.NeedsOnCall([guide]), Is.Null);
+        Assert.That(BwoinkSystem.NeedsOnCall([guide, guide with { Receivers = true }]), Is.Null);
         Assert.That(BwoinkSystem.NeedsOnCall([sos, guide with { Receivers = true }]), Is.True);
         Assert.That(BwoinkSystem.NeedsOnCall([guide, sos]), Is.True);
         Assert.That(BwoinkSystem.NeedsOnCall([sos, received, guide]), Is.False);
