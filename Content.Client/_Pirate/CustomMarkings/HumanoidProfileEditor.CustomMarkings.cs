@@ -84,6 +84,13 @@ public sealed partial class HumanoidProfileEditor
             _customMarkingWindow?.SetWorn(Profile.CustomMarkings);
     }
 
+    /// <summary>Let a pending save or unsaved drawing veto a user-initiated profile replacement.</summary>
+    internal bool TryCloseCustomMarkings()
+    {
+        _customMarkingWindow?.Close();
+        return _customMarkingWindow is not { IsOpen: true };
+    }
+
     private void CloseCustomMarkings()
     {
         _customMarkingWindow?.CloseForProfileChange();

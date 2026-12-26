@@ -224,7 +224,7 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
     private void CloseProfileEditor()
     {
-        if (_profileEditor == null)
+        if (_profileEditor == null || !_profileEditor.TryCloseCustomMarkings()) // Pirate
             return;
 
         _profileEditor.SetProfile(null, null);
@@ -289,6 +289,9 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
         _characterSetup.CloseButton.OnPressed += _ =>
         {
+            if (!_profileEditor.TryCloseCustomMarkings()) // Pirate
+                return;
+
             // Open the save panel if we have unsaved changes.
             if (_profileEditor.Profile != null && _profileEditor.IsDirty)
             {
@@ -305,12 +308,21 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
         _characterSetup.SelectCharacter += args =>
         {
+            if (!_profileEditor.TryCloseCustomMarkings()) // Pirate: undo the tentative button selection.
+            {
+                _characterSetup.ReloadCharacterPickers();
+                return;
+            }
+
             _preferencesManager.SelectCharacter(args);
             ReloadCharacterSetup();
         };
 
         _characterSetup.DeleteCharacter += args =>
         {
+            if (EditedSlot == args && !_profileEditor.TryCloseCustomMarkings()) // Pirate
+                return;
+
             _preferencesManager.DeleteCharacter(args);
 
             // Reload everything

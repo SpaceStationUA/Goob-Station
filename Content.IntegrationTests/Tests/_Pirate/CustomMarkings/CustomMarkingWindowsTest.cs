@@ -110,6 +110,12 @@ public sealed class CustomMarkingWindowsTest
                 Assert.That(ui.WindowRoot.Children.OfType<CustomMarkingLibraryWindow>().Single(), Is.SameAs(library));
                 Assert.That(editor.IsOpen && prompt.IsOpen, Is.True, "a vetoed close keeps the original windows");
 
+                var beforeReset = creator.Profile;
+                creator.ResetToDefault();
+                type.GetMethod("RandomizeEverything", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(creator, null);
+                Assert.That(creator.Profile, Is.SameAs(beforeReset), "a pending drawing blocks replacing the character");
+                Assert.That(library.IsOpen && editor.IsOpen && prompt.IsOpen, Is.True);
+
                 creator.SetProfile(creator.Profile.WithCustomMarkings([system.Library![0].Marking]), 0);
                 Assert.That(library.IsOpen && editor.IsOpen && prompt.IsOpen, Is.True, "saving the same slot keeps the drawing open");
                 Assert.That(drawing.Frames, Is.EqualTo(2));
