@@ -23,11 +23,11 @@ public sealed partial class ClientPreferencesManager
         }
         catch (Exception e)
         {
-            // Validation or serialization can fail before the server has a chance to reply.
-            _pendingSaves.Remove(id);
-            // Incomplete markup is a normal editing error shown to the player.
-            if (e is not Pidgin.ParseException<char>)
+            // Only a failure after validation leaves an outgoing request to clean up.
+            if (_pendingSaves.Remove(id))
                 Logger.WarningS("prefs", $"Could not send character slot {slot} ({e.GetType().Name}).");
+            else
+                Logger.DebugS("prefs", $"Invalid draft in character slot {slot} ({e.GetType().Name}).");
         }
 
         completed(false);
