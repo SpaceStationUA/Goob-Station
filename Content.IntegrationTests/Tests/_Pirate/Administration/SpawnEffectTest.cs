@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using Content.Server._Pirate.Administration.Systems;
 using Content.Server.Administration.Managers;
 using Content.Shared.Administration;
 using Robust.Server.Console;
@@ -69,7 +70,9 @@ public sealed class SpawnEffectTest
                 Assert.That(Count(blue), Is.EqualTo(1));
 
                 console.ExecuteCommand(session, command);
-                console.ExecuteCommand(session, command + " AdminInstantEffectEMP");
+                // TestingServerConsoleHost treats every WriteError as a failed assertion.
+                var effects = server.System<SpawnEffectSystem>();
+                Assert.That(effects.TrySetEffect(session.UserId, "AdminInstantEffectEMP"), Is.False);
                 Place(item, session.UserId);
                 Assert.That(Count("AdminInstantEffectEMP"), Is.Zero);
                 Assert.That(Count(blue), Is.EqualTo(1));
