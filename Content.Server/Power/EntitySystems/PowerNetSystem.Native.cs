@@ -289,8 +289,7 @@ public sealed partial class PowerNetSystem
         soa.OutCounts[0] = soa.OutCounts[1] = uint.MaxValue;
         var args = soa.BuildTickArgs(frameTime);
         var rc = _nativeTick(ref args);
-        if (_readTrap?.Invoke() is > 0 || !ValidChanges(soa.OutChangedLoads, soa.OutCounts[0], soa.AliveLoadsCount, soa.LoadReceiving.Length) ||
-            !ValidChanges(soa.OutChangedBatSupply, soa.OutCounts[1], soa.AliveBatteriesCount, soa.Batteries.Length))
+        if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidChanges(soa)))
             rc = -1;
 
         if (rc != 0)
@@ -310,14 +309,36 @@ public sealed partial class PowerNetSystem
         return true;
     }
 
-    private static bool ValidChanges(uint[] slots, uint count, int alive, int capacity)
+    private static bool ValidChanges(PowerSoA soa)
     {
-        if (count > alive || count > slots.Length)
+        var loads = soa.OutCounts[0];
+        var batteries = soa.OutCounts[1];
+        if (loads > soa.AliveLoadsCount || batteries > soa.AliveBatteriesCount)
             return false;
 
-        for (var i = 0; i < count; i++)
+        // Pirate: pass 3 emits a sorted subset of each alive list. A stale or repeated
+        // slot can displace a real power change even when both counts fit the buffers.
+        for (var i = 0; i < loads; i++)
         {
-            if (slots[i] >= capacity)
+            var slot = soa.OutChangedLoads[i];
+            if (slot >= soa.LoadFlags.Length || (soa.LoadFlags[slot] & PowerSoAFlags.LoadAlive) == 0 ||
+                (i > 0 && slot <= soa.OutChangedLoads[i - 1]) || !float.IsFinite(soa.LoadReceiving[slot]))
+                return false;
+        }
+
+        for (var i = 0; i < batteries; i++)
+        {
+            var slot = soa.OutChangedBatSupply[i];
+            if (slot >= soa.Batteries.Length || (soa.Batteries[slot].Flags & PowerSoAFlags.BatAlive) == 0 ||
+                (i > 0 && slot <= soa.OutChangedBatSupply[i - 1]))
+                return false;
+        }
+
+        // Storage is synced back to components even when supply has not changed.
+        for (var i = 0; i < soa.AliveBatteriesCount; i++)
+        {
+            ref readonly var battery = ref soa.Batteries[soa.AliveBatteries[i]];
+            if (!float.IsFinite(battery.CurrentStorage) || !float.IsFinite(battery.CurrentSupply))
                 return false;
         }
 
@@ -487,8 +508,7 @@ public sealed partial class PowerNetSystem
                 _battery.ChangeCharge((uid, battery), apcBattery.BatteryRechargeRate * frameTime);
             }
 
-            var currentCharge = _battery.GetCharge((uid, battery));
-            var enableBattery = requireBattery && currentCharge > 0;
+            var enableBattery = requireBattery && _battery.GetCharge((uid, battery)) > 0;
 
             if (apcBattery.Enabled != enableBattery)
             {

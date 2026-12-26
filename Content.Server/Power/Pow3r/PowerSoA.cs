@@ -699,11 +699,11 @@ internal sealed class PowerSoA
 
         public void CopyFrom(PowerSoA src)
         {
+            // Pirate: both solvers overwrite LoadPrevRecv and BatPrevSupply for every live
+            // slot before reading them. They are scratch space, never part of a rollback.
             Array.Copy(src.LoadReceiving, LoadReceiving, src.LoadReceiving.Length);
-            Array.Copy(src.LoadPrevRecv, LoadPrevRecv, src.LoadPrevRecv.Length);
             Array.Copy(src.Supplies, Supplies, src.Supplies.Length);
             Array.Copy(src.Batteries, Batteries, src.Batteries.Length);
-            Array.Copy(src.BatPrevSupply, BatPrevSupply, src.BatPrevSupply.Length);
             Array.Copy(src.NetStats, NetStats, src.NetStats.Length);
             OutCounts[0] = 0;
             OutCounts[1] = 0;
@@ -712,10 +712,8 @@ internal sealed class PowerSoA
         public void RestoreAfterFailure(PowerSoA target)
         {
             Array.Copy(LoadReceiving, target.LoadReceiving, target.LoadReceiving.Length);
-            Array.Copy(LoadPrevRecv, target.LoadPrevRecv, target.LoadPrevRecv.Length);
             Array.Copy(Supplies, target.Supplies, target.Supplies.Length);
             Array.Copy(Batteries, target.Batteries, target.Batteries.Length);
-            Array.Copy(BatPrevSupply, target.BatPrevSupply, target.BatPrevSupply.Length);
             Array.Copy(NetStats, target.NetStats, target.NetStats.Length);
             Array.Clear(target.OutCounts);
             target.IndicesValidated = false;

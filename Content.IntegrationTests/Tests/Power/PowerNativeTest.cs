@@ -696,6 +696,30 @@ public sealed class PowerNativeTest
                 Assert.That(soa.Batteries[index].CurrentStorage, Is.EqualTo(storage));
                 Assert.That(GetField<long>(powerNetSys, "_nativeCutoverTicks"), Is.Zero);
                 Assert.That(GetField<long>(powerNetSys, "_nativeFallbacks"), Is.EqualTo(1));
+
+                // Storage changes independently from the supply dirty list.
+                powerNetSys.SetNativeTickForTests((ref RawPowerTickArgs _) =>
+                {
+                    soa.Batteries[index].CurrentStorage = float.NaN;
+                    soa.OutCounts[0] = soa.OutCounts[1] = 0;
+                    return 0;
+                });
+                InvokeMethod(powerNetSys, "TryRunBloodSolver", 0.05f);
+                Assert.That(soa.Batteries[index].CurrentStorage, Is.EqualTo(storage));
+                Assert.That(GetField<long>(powerNetSys, "_nativeFallbacks"), Is.EqualTo(2));
+
+                // A duplicate slot is in bounds but masks another battery's event.
+                Assert.That(soa.AliveBatteriesCount, Is.GreaterThanOrEqualTo(2));
+                powerNetSys.SetNativeTickForTests((ref RawPowerTickArgs _) =>
+                {
+                    soa.OutCounts[0] = 0;
+                    soa.OutCounts[1] = 2;
+                    soa.OutChangedBatSupply[0] = soa.OutChangedBatSupply[1] = index;
+                    return 0;
+                });
+                InvokeMethod(powerNetSys, "TryRunBloodSolver", 0.05f);
+                Assert.That(GetField<long>(powerNetSys, "_nativeCutoverTicks"), Is.Zero);
+                Assert.That(GetField<long>(powerNetSys, "_nativeFallbacks"), Is.EqualTo(3));
             }
             finally
             {
