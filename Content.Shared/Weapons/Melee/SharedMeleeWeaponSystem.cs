@@ -737,7 +737,8 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem // Goob - p
 
         _meleeSound.PlayHitSound(target.Value, user, GetHighestDamageSound(modifiedDamage, _protoManager), hitEvent.HitSoundOverride, component);
 
-        if (damageResult.GetTotal() > FixedPoint2.Zero)
+        // Pirate: damage can delete the target before the visual effect.
+        if (damageResult.GetTotal() > FixedPoint2.Zero && !TerminatingOrDeleted(target.Value))
         {
             DoDamageEffect(targets, user, targetXform);
             DoMeleeScreenshake(user, targets); // Goob
@@ -951,9 +952,15 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem // Goob - p
             _meleeSound.PlayHitSound(target, user, GetHighestDamageSound(appliedDamage, _protoManager), hitEvent.HitSoundOverride, component);
         }
 
+        // Pirate: a wide swing can destroy one or more targets before effects are sent.
+        for (var i = targets.Count - 1; i >= 0; i--)
+        {
+            if (TerminatingOrDeleted(targets[i]))
+                targets.RemoveAt(i);
+        }
         DoMeleeScreenshake(user, targets); // Goob
 
-        if (appliedDamage.GetTotal() > FixedPoint2.Zero)
+        if (targets.Count > 0 && appliedDamage.GetTotal() > FixedPoint2.Zero)
         {
             DoDamageEffect(targets, user, Transform(targets[0]));
         }
