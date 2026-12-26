@@ -121,6 +121,15 @@ public sealed class CustomMarkingWindowsTest
                     prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
                 }
 
+                // Clicking the editor behind a prompt must not trap all subsequent Esc presses.
+                recent.SetMostRecentlyInteractedWindow(editor);
+                recent.CloseMostRecentWindow();
+                Assert.That(prompt.IsOpen, Is.True);
+                recent.CloseMostRecentWindow();
+                Assert.That(prompt.IsOpen, Is.False);
+                recent.CloseMostRecentWindow();
+                prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
+
                 var beforeReset = creator.Profile;
                 creator.ResetToDefault();
                 type.GetMethod("RandomizeEverything", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(creator, null);

@@ -370,6 +370,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         if (_characterSavePanel is { IsOpen: true }) // Pirate
         {
             _characterSavePanel.MoveToFront();
+            UIManager.GetUIController<CloseRecentWindowUIController>().SetMostRecentlyInteractedWindow(_characterSavePanel); // Pirate
             return;
         }
 

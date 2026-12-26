@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Client.Lobby;
+using Content.Client.UserInterface.Systems.Info;
 using Content.Shared._Pirate.CustomMarkings;
 using Content.Shared.Preferences;
 using Robust.Client.GameObjects;
@@ -1165,7 +1166,16 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     internal void FocusEditor()
     {
         MoveToFront();
-        _closePrompt?.MoveToFront();
+        FocusClosePrompt();
+    }
+
+    private void FocusClosePrompt()
+    {
+        if (_closePrompt is not { IsOpen: true } prompt)
+            return;
+
+        prompt.MoveToFront();
+        UserInterfaceManager.GetUIController<CloseRecentWindowUIController>().SetMostRecentlyInteractedWindow(prompt);
     }
 
     internal void DiscardAndClose()
@@ -1188,7 +1198,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
 
         if (_closePrompt is { IsOpen: true })
         {
-            _closePrompt.MoveToFront();
+            FocusClosePrompt();
             return;
         }
 
