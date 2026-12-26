@@ -523,6 +523,8 @@ public sealed class AtmosNativeTest
             mapUid = mapSys.CreateMap(out var mapId);
             var grid = mapSys.CreateGridEntity(mapId);
             gridUid = grid.Owner;
+            // Register even the first window, before the grid reaches the automatic mass threshold.
+            entMan.EnsureComponent<GridAtmosphereComponent>(gridUid);
             for (var x = 0; x < count + 2; x++)
             {
                 for (var y = 0; y < 3; y++)
@@ -557,6 +559,7 @@ public sealed class AtmosNativeTest
             }
 
             float Damage(EntityUid uid) => entMan.GetComponent<DamageableComponent>(uid).TotalDamage.Float();
+            Assert.That(atmosphere.DeltaPressureEntities.Select(entry => entry.Owner), Is.EquivalentTo(windows));
             var before = windows.Select(Damage).ToArray();
             server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, initialMode);
             // A zero budget deterministically yields between batches, without timing assumptions.
