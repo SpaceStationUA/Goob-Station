@@ -26,6 +26,8 @@ public sealed partial class PlumbingSmartDispenserWindow : DefaultWindow
 
     private PlumbingSmartDispenserBuiState? _sharedState;
     private bool _showDispensePane;
+    private readonly Dictionary<ReagentId, int> _sampleNumbers = new();
+    private int _nextSampleNumber;
     private ContainerInfo? _outputContainer;
     private NetEntity? _outputContainerEntity;
 
@@ -88,18 +90,23 @@ public sealed partial class PlumbingSmartDispenserWindow : DefaultWindow
         }
 
         var totalVolume = FixedPoint2.Zero;
-        // Number only ambiguous rows and keep the solution order within each group.
+        // RemoveSwap can reorder the samples after an unrelated reagent runs out.
+        var present = state.Entries.Select(entry => entry.ReagentId).ToHashSet();
+        foreach (var removed in _sampleNumbers.Keys.Where(id => !present.Contains(id)).ToArray())
+            _sampleNumbers.Remove(removed);
         foreach (var group in state.Entries.GroupBy(entry => entry.ReagentId.Prototype)
                      .OrderBy(g => GetLocalizedReagentName(g.First()), StringComparer.CurrentCulture))
         {
             var multiple = group.Count() > 1;
-            var number = 0;
             foreach (var entry in group)
             {
                 totalVolume += entry.Quantity;
                 var label = GetLocalizedReagentName(entry);
-                if (multiple)
-                    label = $"{label} №{++number}";
+                if (multiple && !_sampleNumbers.ContainsKey(entry.ReagentId))
+                    _sampleNumbers.Add(entry.ReagentId, ++_nextSampleNumber);
+
+                if (_sampleNumbers.TryGetValue(entry.ReagentId, out var number))
+                    label = $"{label} №{number}";
 
                 var chart = BuildReagentRow(entry, label, state.MaxPerReagent, canDispense);
                 chart.OnChartPressed += reagentId => OnDispenseReagentPressed?.Invoke(reagentId);

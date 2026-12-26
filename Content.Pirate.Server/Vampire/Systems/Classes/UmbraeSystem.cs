@@ -543,7 +543,11 @@ public sealed class UmbraeSystem : EntitySystem
         var passenger = CompOrNull<PullerComponent>(uid)?.Pulling;
         var dragger = CompOrNull<PullableComponent>(uid)?.Puller;
         if (passenger is { } target && !TryBringCompanion(uid, target, destination))
+        {
             ReleasePull(target);
+            if (dragger == target)
+                ReleasePull(uid);
+        }
 
         if (dragger is { } incoming && incoming != passenger && !TryBringCompanion(uid, incoming, destination))
             ReleasePull(uid);

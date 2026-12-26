@@ -16,4 +16,21 @@ public sealed partial class SkiaExpendableLightComponent : Component
 
     [DataField]
     public float FadeInDuration;
+
+    [DataField]
+    public float? InitialRadius;
+
+    [DataField]
+    public float? InitialEnergy;
+
+    [DataField]
+    public float FinalRadius = 1f;
+
+    [DataField]
+    public float? FinalEnergy;
+
+    [DataField]
+    public float? VisualFadeOut;
+
+    public TimeSpan? LitAt;
 }

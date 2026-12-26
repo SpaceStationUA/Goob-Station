@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 using Robust.Shared.GameStates;
-using Robust.Shared.Timing;
 
 namespace Content.Pirate.Shared.Skia;
 
@@ -27,13 +26,10 @@ public sealed partial class ShadowWalkerComponent : Component
     [AutoNetworkedField]
     public HashSet<EntityUid> PassableEntities = [];
 
+    // Expendable lights flicker independently on each client. Use the same decision for collisions.
     [AutoNetworkedField]
+    public bool InDarkness;
+
     public bool WasDark;
-
-    /// <summary>
-    /// Light level for this tick, to avoid re-calculating for more than one collision a tick.
-    /// </summary>
-    public GameTick LastLightCheckTick = GameTick.Zero;
-
-    public float LastLightLevel;
+    public TimeSpan NextLightSample;
 }

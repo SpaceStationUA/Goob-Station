@@ -6,6 +6,7 @@ using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
 namespace Content.Pirate.Shared.Skia;
@@ -15,9 +16,10 @@ namespace Content.Pirate.Shared.Skia;
 /// </summary>
 public sealed partial class SharedShadowWalkSystem : EntitySystem
 {
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
+    [Dependency] private readonly SharedBroadphaseSystem _broadphase = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly SharedSkiaLightReactiveSystem _lightReactive = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
@@ -55,13 +57,32 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
         while (query.MoveNext(out var uid, out var comp))
         {
             // Recheck a contact already pushing against a wall when the lights go out.
-            var dark = InDarkness((uid, comp));
-            if (dark != comp.WasDark)
+            if (_net.IsServer && comp.NextLightSample <= _timing.CurTime)
             {
-                comp.WasDark = dark;
-                Dirty(uid, comp);
-                if (dark && _physicsQuery.TryComp(uid, out var physics))
-                    _physics.RegenerateContacts((uid, physics));
+                comp.NextLightSample = _timing.CurTime + TimeSpan.FromSeconds(0.1);
+                var threshold = _lightHealthQuery.TryComp(uid, out var health)
+                    ? health.DarkThreshold
+                    : comp.DarkThreshold;
+                var dark = _lightReactive.GetLightLevelForPoint(uid) < threshold;
+                if (comp.InDarkness != dark)
+                {
+                    comp.InDarkness = dark;
+                    Dirty(uid, comp);
+                }
+            }
+
+            if (comp.InDarkness != comp.WasDark)
+            {
+                comp.WasDark = comp.InDarkness;
+                if (comp.InDarkness && TryComp<FixturesComponent>(uid, out var fixtures))
+                {
+                    // Preserve existing sensor contacts (e.g. portal exits).
+                    foreach (var fixture in fixtures.Fixtures.Values)
+                    {
+                        if (fixture.Hard)
+                            _broadphase.Refilter(uid, fixture);
+                    }
+                }
             }
 
             if (comp.PassableEntities.Count == 0)
@@ -117,7 +138,7 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
             return;
 
         // A fresh collision: only phase if the walker itself is currently in darkness.
-        if (!InDarkness(ent))
+        if (!ent.Comp.InDarkness)
             return;
 
         args.Cancelled = true;
@@ -134,22 +155,5 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
             return false;
 
         return true;
-    }
-
-    private bool InDarkness(Entity<ShadowWalkerComponent> ent)
-    {
-        // Darkness is whatever the walker heals in, if it heals in darkness at all.
-        var threshold = _lightHealthQuery.TryComp(ent, out var lightHealth)
-            ? lightHealth.DarkThreshold
-            : ent.Comp.DarkThreshold;
-
-        var curTick = _timing.CurTick;
-        if (ent.Comp.LastLightCheckTick != curTick)
-        {
-            ent.Comp.LastLightLevel = _lightReactive.GetLightLevelForPoint(ent.Owner);
-            ent.Comp.LastLightCheckTick = curTick;
-        }
-
-        return ent.Comp.LastLightLevel < threshold;
     }
 }
