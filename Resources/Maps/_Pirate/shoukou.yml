@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 08/28/2026 14:45:36
-  entityCount: 17325
+  entityCount: 17329
 maps:
 - 1
 grids:
@@ -6261,6 +6261,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 14
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 17843
+    components:
+    - type: Transform
+      parent: 2
+      pos: -0.5,-11.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 17842
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,-10.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 17
@@ -13332,6 +13349,13 @@ entities:
     - type: Transform
       pos: 37.39944,6.7046647
       parent: 2
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 17845
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,-10.5
 - proto: BriefcaseBrown
   entities:
   - uid: 889
@@ -84053,6 +84077,13 @@ entities:
     - type: Transform
       pos: -57.49212,-15.477257
       parent: 2
+- proto: PokerTable
+  entities:
+  - uid: 10483
+    components:
+    - type: Transform
+      pos: 2.5,-11.5
+      parent: 2
 - proto: PollBooth
   entities:
   - uid: 14361
@@ -88489,7 +88520,7 @@ entities:
   - uid: 13029
     components:
     - type: Transform
-      pos: -0.5,-11.5
+      pos: -0.21,-12.78
       parent: 2
   - uid: 13030
     components:
@@ -88607,7 +88638,7 @@ entities:
   - uid: 13054
     components:
     - type: Transform
-      pos: 2.5,-11.5
+      pos: 2.81,-12.24
       parent: 2
   - uid: 13055
     components:
@@ -99851,11 +99882,6 @@ entities:
     - type: Transform
       pos: -0.5,-11.5
       parent: 2
-  - uid: 10483
-    components:
-    - type: Transform
-      pos: 2.5,-11.5
-      parent: 2
   - uid: 10505
     components:
     - type: Transform
@@ -100924,6 +100950,11 @@ entities:
     - type: Transform
       pos: 34.5,-0.5
       parent: 2
+  - uid: 17844
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,-10.5
 - proto: TapeRecorderFilled
   entities:
   - uid: 280

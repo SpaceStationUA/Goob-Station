@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 08/27/2026 13:56:50
-  entityCount: 8884
+  entityCount: 8889
 maps:
 - 1
 grids:
@@ -7467,6 +7467,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 60
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 8890
+    components:
+    - type: Transform
+      parent: 2
+      pos: -8.5,35.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 8888
+    components:
+    - type: Transform
+      parent: 2
+      pos: -10.5,34.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 63
@@ -10908,6 +10925,13 @@ entities:
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 8891
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,-13.5
 - proto: BoxShotgunPractice
   entities:
   - uid: 488
@@ -45575,6 +45599,13 @@ entities:
     - type: Transform
       pos: 9.582314,28.661936
       parent: 2
+- proto: PokerTable
+  entities:
+  - uid: 8892
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,38.5
 - proto: PonderingOrbWizard
   entities:
   - uid: 8519
@@ -54130,6 +54161,11 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 13.5,0.5
       parent: 7895
+  - uid: 8889
+    components:
+    - type: Transform
+      parent: 2
+      pos: -8.5,35.5
 - proto: TargetClown
   entities:
   - uid: 6571

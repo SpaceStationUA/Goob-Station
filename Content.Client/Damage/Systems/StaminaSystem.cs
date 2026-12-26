@@ -59,8 +59,12 @@ public sealed partial class StaminaSystem : SharedStaminaSystem
             StopAnimation(ent);
     }
 
-    private void TryStartAnimation(Entity<StaminaComponent> entity)
+    internal void TryStartAnimation(Entity<StaminaComponent> entity) // Pirate
     {
+        // Pirate: pushups animate the same sprite offset. Breathing resumes after the set.
+        if (TryComp<Content.Shared._Pirate.Pushup.RMCPushupComponent>(entity, out var pushup) && pushup.Active)
+            return;
+
         if (!TryComp<SpriteComponent>(entity, out var sprite))
             return;
 
