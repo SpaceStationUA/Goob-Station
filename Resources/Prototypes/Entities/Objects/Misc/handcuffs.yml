@@ -43,6 +43,8 @@
     - Antagonists
   - type: UseDelay
     delay: 3
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: Handcuffs
 
 - type: entity
   name: makeshift handcuffs
