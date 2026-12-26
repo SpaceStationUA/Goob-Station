@@ -475,10 +475,8 @@ namespace Content.Server.Administration.Systems
                 existingEmbed.LastRunLevel = _gameTicker.RunLevel;
             }
 
-            // If last message of the new batch is SOS then relay it to on-call.
-            // ... as long as it hasn't been relayed already.
-            var discordMention = messages.Last();
-            var onCallRelay = !discordMention.Receivers && !existingEmbed.OnCall;
+            // Pirate: check the last non-guide message for an unanswered SOS.
+            var onCallRelay = !existingEmbed.OnCall && NeedsOnCall(messages);
 
             // Add available messages to the embed description
             while (messages.TryDequeue(out var message))
@@ -875,7 +873,9 @@ namespace Content.Server.Administration.Systems
                     adminOnly: bwoinkParams.Message.AdminOnly,
                     noReceivers: nonAfkAdmins.Count == 0
                 );
-                _messageQueues[msg.UserId].Enqueue(GenerateAHelpMessage(messageParams));
+                var relay = GenerateAHelpMessage(messageParams);
+                relay.IsGuideReply = IsGuideReply(bwoinkParams); // Pirate: keep the reply visible without affecting SOS.
+                _messageQueues[msg.UserId].Enqueue(relay);
             }
 
             if (admins.Count != 0 || sendsWebhook)
@@ -943,8 +943,10 @@ namespace Content.Server.Administration.Systems
             };
         }
 
-        private record struct DiscordRelayedData
+        internal record struct DiscordRelayedData // Pirate: also used by the on-call check.
         {
+            public bool IsGuideReply; // Pirate
+
             /// <summary>
             /// Was anyone online to receive it.
             /// </summary>
