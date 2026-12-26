@@ -18,6 +18,7 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
 {
     [Dependency] private readonly SharedBroadphaseSystem _broadphase = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
+    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly SharedSkiaLightReactiveSystem _lightReactive = default!;
@@ -108,10 +109,12 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
 
     private void SampleLight(EntityUid uid, ShadowWalkerComponent comp)
     {
-        if (comp.LastLightSample == _timing.CurTime)
+        // The walker can move across a light boundary between physics substeps of one tick.
+        if (comp.LastLightSample == _timing.CurTime && comp.LastPhysicsStep == _physics.EffectiveCurTime)
             return;
 
         comp.LastLightSample = _timing.CurTime;
+        comp.LastPhysicsStep = _physics.EffectiveCurTime;
         var threshold = _lightHealthQuery.TryComp(uid, out var health) ? health.DarkThreshold : comp.DarkThreshold;
         var dark = _lightReactive.GetLightLevelForPoint(uid) < threshold;
         if (comp.InDarkness == dark)

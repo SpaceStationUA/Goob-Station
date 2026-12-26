@@ -32,4 +32,5 @@ public sealed partial class ShadowWalkerComponent : Component
 
     public bool WasDark;
     public TimeSpan? LastLightSample;
+    public TimeSpan? LastPhysicsStep;
 }
