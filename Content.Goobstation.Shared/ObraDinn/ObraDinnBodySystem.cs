@@ -1,69 +1,86 @@
+using Content.Shared.Body.Organ;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
-using Robust.Shared.Maths;
+using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Timing;
-
 
 namespace Content.Goobstation.Shared.ObraDinn;
 
 /// <summary>
-/// This handles storing the entitys near a player specie  on death
+/// Records nearby witnesses when a character dies.
 /// </summary>
 public sealed partial class ObraDinnBodySystem : EntitySystem
 {
-    [Dependency] private EntityLookupSystem _lookup = default!;
-    [Dependency] private IGameTiming _timing = default!;
-
+    [Dependency] private readonly EntityLookupSystem _lookup = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly INetManager _net = default!;
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<ObraDinnBodyComponent, MobStateChangedEvent>(OnDeath);
+        // Pirate: clients may not see all witnesses and never need to collect a scene.
+        if (_net.IsServer)
+            SubscribeLocalEvent<ObraDinnBodyComponent, MobStateChangedEvent>(OnDeath);
     }
 
     private void OnDeath(Entity<ObraDinnBodyComponent> ent, ref MobStateChangedEvent args)
     {
-        ent.Comp.Witnesses.Clear();
-        ent.Comp.Location = null; // Pirate: only a death scene has a location.
-        ent.Comp.Map = null;
-
-        Dirty(ent);
-
-        if (args.NewMobState != MobState.Dead || TerminatingOrDeleted(ent))
+        if (TerminatingOrDeleted(ent))
             return;
 
-        var xform = Transform(ent.Owner);
-        ent.Comp.Location = GetNetCoordinates(xform.Coordinates);
+        if (args.NewMobState != MobState.Dead)
+        {
+            if (ent.Comp.Location == null)
+                return;
+
+            ent.Comp.Witnesses.Clear();
+            ent.Comp.Location = null;
+            ent.Comp.Map = null;
+            ent.Comp.TimeOfDeath = default;
+            Dirty(ent);
+            return;
+        }
+
+        var xform = Transform(ent);
+        if (xform.MapID == MapId.Nullspace)
+            return;
+
+        var scene = _transform.GetMoverCoordinates(ent, xform);
+        ent.Comp.Location = GetNetCoordinates(scene);
         ent.Comp.Map = xform.MapID;
         ent.Comp.TimeOfDeath = _timing.CurTime;
+        ent.Comp.Witnesses.Clear();
 
-        var list = _lookup.GetEntitiesInRange(xform.Coordinates, ent.Comp.WitnessRange);
-
-        foreach (var possibleWitness in list)
+        // Pirate: skip inventories and body contents, but always include the victim.
+        var witnesses = _lookup.GetEntitiesInRange<MobStateComponent>(scene, ent.Comp.WitnessRange, LookupFlags.Uncontained);
+        witnesses.Add((ent.Owner, args.Component));
+        foreach (var (uid, state) in witnesses)
         {
-            if(!TryComp<MobStateComponent>(possibleWitness, out var mobStateComponent) )
+            // Detached Doll organs also have MobState.
+            if (HasComp<OrganComponent>(uid) || TerminatingOrDeleted(uid))
                 continue;
 
-            MarkingSet markings = new MarkingSet();
-            // copy the markings to make sure the markings e.g. hair and beard at the time of death is stored
-            if (TryComp<HumanoidAppearanceComponent>(possibleWitness, out var appearanceComponent))
-                markings = new MarkingSet(appearanceComponent.MarkingSet);
-
-            // Capture rotation at time of death for echo orientation
-            var witnessXform = Transform(possibleWitness);
-            Angle rotation = witnessXform.WorldRotation;
-
-            ent.Comp.Witnesses.Add( new ObraDinnWitness( possibleWitness,
-                Transform(possibleWitness).Coordinates,
-                Identity.Name(possibleWitness,EntityManager,ent.Owner),
-                mobStateComponent.CurrentState,
-                markings,
-                rotation
-                ));
+            var witness = Transform(uid);
+            var location = _transform.GetMoverCoordinates(uid, witness);
+            var rotation = witness.ParentUid == location.EntityId
+                ? witness.LocalRotation
+                : _transform.GetWorldRotation(witness) - _transform.GetWorldRotation(location.EntityId);
+            ent.Comp.Witnesses.Add(new ObraDinnWitness(
+                uid,
+                location,
+                rotation,
+                Identity.Name(uid, EntityManager, ent.Owner),
+                state.CurrentState,
+                TryComp<HumanoidAppearanceComponent>(uid, out var appearance)
+                    ? new MarkingSet(appearance.MarkingSet)
+                    : null));
         }
+
         Dirty(ent);
     }
 }

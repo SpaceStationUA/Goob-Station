@@ -1,13 +1,15 @@
-obradinn-activate-fail-case = Наразі не вибрано жодної справи
-obradinn-activate-fail-map = Ви перебуваєте не на правильній мапі
-obradinn-activate-fail-no-distance = Неможливо визначити відстань до місця події
-obradinn-activate-fail-distance = Ви за {$distance} плиток від місця події. Підійдіть ближче, щоб активувати годинник
-obradinn-activate-success = Годинник перестає цокати...
-obradinn-activate-close = Стрілки годинника цокають швидше. Ви вже близько...
+obradinn-activate-fail-case = Годинник не зберіг жодної справи.
+obradinn-activate-fail-map = Місце смерті на іншій мапі.
+obradinn-activate-fail-no-distance = Не вдається визначити відстань до місця смерті.
+obradinn-activate-fail-distance = До місця смерті ще {$distance} м. Підійдіть ближче, щоб активувати годинник.
+obradinn-activate-close = Годинник цокає швидше. Ви вже близько…
 
-obradinn-murder-time = Стрілки годинника зупиняються. Вбивство сталось приблизно {$Murder_time} хвилин тому.
-obradinn-murder-long-ago = Стрілки годинника здригаються. Здається вбивство сталось давно.
-obradinn-interact-fail-target = Це неприпустима ціль для годинника
-obradinn-interact-fail-witness = Для цієї справи не записано жодного свідка
-obradinn-interact-success = Годинник починає цокати...
-obradinn-hologram-name = Невідомо
+obradinn-murder-recent = Стрілки завмерли. Смерть настала зовсім недавно.
+obradinn-murder-time = Стрілки завмерли. Смерть настала приблизно {$minutes} хв тому.
+obradinn-murder-long-ago = Стрілки здригнулися. Схоже, смерть настала давно.
+
+obradinn-interact-fail-target = Годинник реагує лише на тіла померлих.
+obradinn-interact-fail-witness = Годиннику не вдалося відтворити мить смерті.
+obradinn-interact-success = Годинник починає цокати…
+
+ent-PirateObraDinnEcho = Невідомо
