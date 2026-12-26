@@ -204,7 +204,8 @@
         Burn:
           sprite: _Pirate/Experiments/Mobs/Effects/Experiment/burn_damage.rsi
     - type: MovementBodyPart
-      sprintSpeed : 5.625
+      walkSpeed: 2.875
+      sprintSpeed: 5.175
 
 - type: entity
   id: RightLegExperiment
@@ -230,7 +231,8 @@
         Burn:
           sprite: _Pirate/Experiments/Mobs/Effects/Experiment/burn_damage.rsi
     - type: MovementBodyPart
-      sprintSpeed : 5.625
+      walkSpeed: 2.875
+      sprintSpeed: 5.175
 
 - type: entity
   id: LeftFootExperiment

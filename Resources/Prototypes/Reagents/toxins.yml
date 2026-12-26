@@ -607,7 +607,7 @@
       - !type:HealthChange
         conditions:
         - !type:MetabolizerTypeCondition
-          type: [Animal, Experiment] # Pirate # Applying damage to the mobs with lower metabolism capabilities
+          type: [Animal, Experiment, Avali] # Pirate # Applying damage to the mobs with lower metabolism capabilities
         damage:
           types:
             Poison: 0.4
@@ -615,7 +615,7 @@
         probability: 0.04 #Scaled for time, not metabolismrate.
         conditions:
           - !type:MetabolizerTypeCondition
-            type: [Animal, Experiment] # Pirate
+            type: [Animal, Experiment, Avali] # Pirate
 
 # Pirate: coffemaker
       # Pirate: Starlight species-specific metabolism.
