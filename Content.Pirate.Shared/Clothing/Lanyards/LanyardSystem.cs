@@ -34,7 +34,7 @@ public sealed class LanyardSystem : EntitySystem
             var paper = GetPaper(lanyard);
             args.PushMarkup(GetStatus(paper, args, "item"));
 
-            if (!args.IsInDetailsRange || paper == null || string.IsNullOrWhiteSpace(paper.Content))
+            if (!args.IsInDetailsRange || paper == null || !HasTextOrStamps(paper))
                 return;
 
             args.PushMarkup(Loc.GetString("comp-lanyard-examine-text"));
@@ -50,7 +50,7 @@ public sealed class LanyardSystem : EntitySystem
     private void OnGetExamineVerbs(Entity<InventoryComponent> wearer, ref GetVerbsEvent<ExamineVerb> args)
     {
         if (GetWornLanyard(wearer.Comp) is not { } lanyard ||
-            string.IsNullOrWhiteSpace(GetPaper(lanyard)?.Content))
+            !HasTextOrStamps(GetPaper(lanyard)))
             return;
 
         var user = args.User;
@@ -72,7 +72,7 @@ public sealed class LanyardSystem : EntitySystem
         if (!_examine.CanExamine(user, wearer) || !_examine.IsInDetailsRange(user, wearer) ||
             !TryComp<InventoryComponent>(wearer, out var inventory) ||
             GetWornLanyard(inventory) is not { } lanyard || lanyard.Owner != item ||
-            GetPaper(lanyard) is not { } paper || string.IsNullOrWhiteSpace(paper.Content))
+            GetPaper(lanyard) is not { } paper || !HasTextOrStamps(paper))
             return;
 
         _examine.SendExamineTooltip(user, item, GetText(paper), false, false);
@@ -97,11 +97,14 @@ public sealed class LanyardSystem : EntitySystem
         return TryComp<PaperComponent>(item, out var paper) ? paper : null;
     }
 
+    private static bool HasTextOrStamps(PaperComponent? paper)
+        => paper != null && (paper.StampedBy.Count > 0 || !string.IsNullOrWhiteSpace(paper.Content));
+
     private string GetStatus(PaperComponent? paper, ExaminedEvent args, string state)
     {
         var status = paper == null ? "empty"
             : !args.IsInDetailsRange ? "too-far"
-            : string.IsNullOrWhiteSpace(paper.Content) ? "blank"
+            : !HasTextOrStamps(paper) ? "blank"
             : "written";
 
         return Loc.GetString($"comp-lanyard-{state}-examine-{status}",
@@ -111,14 +114,17 @@ public sealed class LanyardSystem : EntitySystem
     private FormattedMessage GetText(PaperComponent paper)
     {
         var message = new FormattedMessage();
-        message.AddMarkupPermissive(paper.Content.TrimEnd());
+        var hasText = !string.IsNullOrWhiteSpace(paper.Content);
+        if (hasText)
+            message.AddMarkupPermissive(paper.Content.TrimEnd());
         if (paper.StampedBy.Count == 0)
             return message;
 
         // Pirate: signatures contain plain names alongside localized stamp keys.
         var stamps = string.Join(", ", paper.StampedBy.Select(s =>
             Loc.TryGetString(s.StampedName, out var name) ? name : s.StampedName));
-        message.PushNewline();
+        if (hasText)
+            message.PushNewline();
         message.AddText(Loc.GetString("comp-lanyard-examine-detail-stamped-by", ("stamps", stamps)));
         return message;
     }

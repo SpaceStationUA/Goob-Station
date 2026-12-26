@@ -452,7 +452,9 @@ public sealed class DemonologyTest : InteractionTest
 
         var inkSpawner = ProtoMan.Index<EntityPrototype>("RandomInkSpawner");
         Assert.That(inkSpawner.TryGetComponent<EntityTableSpawnerComponent>(out var tableSpawner, Factory));
-        var pool = ((GroupSelector) tableSpawner!.Table).Children
+        var inkTable = (NestedSelector) tableSpawner!.Table;
+        Assert.That(inkTable.TableId.Id, Is.EqualTo("RandomInkEnchant"));
+        var pool = ((GroupSelector) ProtoMan.Index(inkTable.TableId).Table).Children
             .Cast<EntSelector>()
             .Select(selector => selector.Id.Id)
             .ToHashSet();

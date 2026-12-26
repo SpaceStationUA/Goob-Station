@@ -5,6 +5,7 @@ using Content.Shared.Projectiles;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 
 namespace Content.Pirate.Shared.Skia;
@@ -14,6 +15,7 @@ namespace Content.Pirate.Shared.Skia;
 /// </summary>
 public sealed partial class SharedShadowWalkSystem : EntitySystem
 {
+    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedSkiaLightReactiveSystem _lightReactive = default!;
@@ -52,6 +54,16 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
         var query = EntityQueryEnumerator<ShadowWalkerComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
+            // Recheck a contact already pushing against a wall when the lights go out.
+            var dark = InDarkness((uid, comp));
+            if (dark != comp.WasDark)
+            {
+                comp.WasDark = dark;
+                Dirty(uid, comp);
+                if (dark && _physicsQuery.TryComp(uid, out var physics))
+                    _physics.RegenerateContacts((uid, physics));
+            }
+
             if (comp.PassableEntities.Count == 0)
                 continue;
 
@@ -75,8 +87,12 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
                     _toRemove.Add(other);
             }
 
-            foreach (var other in _toRemove)
-                comp.PassableEntities.Remove(other);
+            if (_toRemove.Count > 0)
+            {
+                foreach (var other in _toRemove)
+                    comp.PassableEntities.Remove(other);
+                Dirty(uid, comp);
+            }
         }
     }
 
@@ -106,6 +122,7 @@ public sealed partial class SharedShadowWalkSystem : EntitySystem
 
         args.Cancelled = true;
         ent.Comp.PassableEntities.Add(args.OtherEntity);
+        Dirty(ent);
     }
 
     private bool CanPhaseThrough(EntityUid other, PhysicsComponent otherBody)

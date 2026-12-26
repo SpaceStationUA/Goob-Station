@@ -10,7 +10,7 @@ namespace Content.Pirate.Shared.Skia;
 /// Allows the walker to pass through obstacles when entering them from darkness.
 /// Controllers and projectiles keep their normal collisions.
 /// </summary>
-[RegisterComponent, NetworkedComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class ShadowWalkerComponent : Component
 {
     /// <summary>
@@ -24,7 +24,11 @@ public sealed partial class ShadowWalkerComponent : Component
     /// <summary>
     /// Objects we're currently in. Objects in this list are never solid until we fully leave.
     /// </summary>
-    public readonly HashSet<EntityUid> PassableEntities = [];
+    [AutoNetworkedField]
+    public HashSet<EntityUid> PassableEntities = [];
+
+    [AutoNetworkedField]
+    public bool WasDark;
 
     /// <summary>
     /// Light level for this tick, to avoid re-calculating for more than one collision a tick.

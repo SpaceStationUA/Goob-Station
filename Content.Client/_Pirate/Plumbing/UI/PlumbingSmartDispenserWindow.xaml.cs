@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Client.Stylesheets;
 using Content.Shared.Chemistry;
@@ -87,19 +88,23 @@ public sealed partial class PlumbingSmartDispenserWindow : DefaultWindow
         }
 
         var totalVolume = FixedPoint2.Zero;
-        var sortedEntries = new List<PlumbingSmartDispenserReagentEntry>(state.Entries);
-        sortedEntries.Sort((a, b) => string.Compare(
-            GetLocalizedReagentName(a),
-            GetLocalizedReagentName(b),
-            StringComparison.CurrentCulture));
-
-        foreach (var entry in sortedEntries)
+        // Number only ambiguous rows and keep the solution order within each group.
+        foreach (var group in state.Entries.GroupBy(entry => entry.ReagentId.Prototype)
+                     .OrderBy(g => GetLocalizedReagentName(g.First()), StringComparer.CurrentCulture))
         {
-            totalVolume += entry.Quantity;
+            var multiple = group.Count() > 1;
+            var number = 0;
+            foreach (var entry in group)
+            {
+                totalVolume += entry.Quantity;
+                var label = GetLocalizedReagentName(entry);
+                if (multiple)
+                    label = $"{label} №{++number}";
 
-            var chart = BuildReagentRow(entry, state.MaxPerReagent, canDispense);
-            chart.OnChartPressed += reagentId => OnDispenseReagentPressed?.Invoke(reagentId);
-            ReagentList.AddChild(chart);
+                var chart = BuildReagentRow(entry, label, state.MaxPerReagent, canDispense);
+                chart.OnChartPressed += reagentId => OnDispenseReagentPressed?.Invoke(reagentId);
+                ReagentList.AddChild(chart);
+            }
         }
 
         StatusLabel.Text = Loc.GetString("plumbing-smart-dispenser-total",
@@ -107,9 +112,8 @@ public sealed partial class PlumbingSmartDispenserWindow : DefaultWindow
             ("count", state.Entries.Count));
     }
 
-    private ClickableBeakerBarChart BuildReagentRow(PlumbingSmartDispenserReagentEntry entry, float maxPerReagent, bool canDispense)
+    private ClickableBeakerBarChart BuildReagentRow(PlumbingSmartDispenserReagentEntry entry, string localizedName, float maxPerReagent, bool canDispense)
     {
-        var localizedName = GetLocalizedReagentName(entry);
         var chart = new ClickableBeakerBarChart
         {
             Capacity = maxPerReagent,

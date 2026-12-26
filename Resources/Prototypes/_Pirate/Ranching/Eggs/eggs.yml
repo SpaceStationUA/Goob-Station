@@ -323,13 +323,9 @@
     state: egg-wizard
   - type: RanchingHatchable
     entity: MobChickWizard
-  - type: EntityEffectOnTrigger
-    targetUser: true
-    effects:
-    - !type:ModifyStatusEffect
-      effectProto: StatusEffectWizardChickenPower
-      time: 60
-      type: Add
+  - type: RanchingTriggerOnFullyEaten
+    statusEffect: StatusEffectWizardChickenPower
+    duration: 60
 
 - type: entity
   parent: BaseRanchingEgg
