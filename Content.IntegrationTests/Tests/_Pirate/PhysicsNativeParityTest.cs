@@ -832,4 +832,247 @@ public sealed class PhysicsNativeParityTest
         await pair.Server.WaitAssertion(() => server.CfgMan.SetCVar(PhysicsNativeCVars.NativeLib, string.Empty));
         await pair.CleanReturnAsync();
     }
+
+    private static EntityLookupSystem? _reentrantLookup;
+    private static EntityUid _reentrantGrid;
+    private static Box2 _reentrantBounds;
+    private static int _reentrantNestedHits;
+
+    private static bool ReentrantFixtureCallback(
+        ref int outerCount,
+        in Robust.Shared.Physics.Dynamics.FixtureProxy value)
+    {
+        outerCount++;
+        if (outerCount == 1 && _reentrantLookup != null)
+        {
+            var nested = new HashSet<EntityUid>();
+            _reentrantLookup.GetLocalEntitiesIntersecting(_reentrantGrid, _reentrantBounds, nested,
+                LookupFlags.Static | LookupFlags.StaticSundries);
+            _reentrantNestedHits = nested.Count;
+        }
+
+        return true;
+    }
+
+    [Test]
+    public async Task TestConcurrentStaticQueriesAndContactsNoCorruption()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var physicsSys = server.System<SharedPhysicsSystem>();
+        var lookup = entMan.System<EntityLookupSystem>();
+
+        var scene = await CreatePhysicsScene(pair, width: 16, height: 10);
+        var bounds = new Box2(new Vector2(-1f, -1f), new Vector2(17f, 5f));
+
+        // Capture mode 0 reference query results before exercising cold concurrent rebuilds.
+        await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        var baselineQueries = await RunQuerySuite(pair, scene);
+
+        // Phase A: cold concurrent lookups + re-entrant callback + exact parity against mode 0.
+        foreach (var mode in new[] { 2, 1, 3 })
+        {
+            await ConfigureLibraryAndMode(pair, libPath, mode, mode);
+            await server.WaitAssertion(() => ResetNativeCounters(pair));
+
+            await server.WaitAssertion(() =>
+            {
+                Parallel.For(0, 8, i =>
+                {
+                    var localSet = new HashSet<EntityUid>();
+                    var localBounds = new Box2(
+                        new Vector2(i * 1.25f, -0.5f),
+                        new Vector2(i * 1.25f + 4.0f, 3.5f));
+                    lookup.GetLocalEntitiesIntersecting(
+                        scene.GridUid,
+                        localBounds,
+                        localSet,
+                        LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.StaticSundries);
+                    Assert.That(localSet.Count, Is.GreaterThanOrEqualTo(0));
+                });
+
+                // Exercise re-entrancy on the main thread: nested EntityLookup inside QueryStaticTree callback.
+                var nativeBp = RequireNativeBroadphase(pair);
+                var bpComp = entMan.GetComponent<BroadphaseComponent>(scene.GridUid);
+                var queryMethod = nativeBp.GetType()
+                    .GetMethod("QueryStaticTree", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
+                    .MakeGenericMethod(typeof(int));
+                var callbackType = queryMethod.GetParameters()[5].ParameterType;
+                var callbackDel = Delegate.CreateDelegate(
+                    callbackType,
+                    typeof(PhysicsNativeParityTest).GetMethod(
+                        nameof(ReentrantFixtureCallback),
+                        BindingFlags.Static | BindingFlags.NonPublic)!);
+
+                _reentrantLookup = lookup;
+                _reentrantGrid = scene.GridUid;
+                _reentrantBounds = bounds;
+                _reentrantNestedHits = 0;
+                try
+                {
+                    var args = new object?[] { scene.GridUid, bpComp.StaticTree.Tree, bounds, true, 0, callbackDel };
+                    var ok = (bool) queryMethod.Invoke(nativeBp, args)!;
+                    Assert.That(ok, Is.True, $"mode {mode}: re-entrant QueryStaticTree returned false");
+                    Assert.That((int) args[4]!, Is.GreaterThan(0), $"mode {mode}: outer QueryStaticTree hit nothing");
+                    Assert.That(_reentrantNestedHits, Is.GreaterThan(0), $"mode {mode}: nested lookup hit nothing");
+                }
+                finally
+                {
+                    _reentrantLookup = null;
+                }
+            });
+
+            var modeQueries = await RunQuerySuite(pair, scene);
+            AssertQueryResultsEqual(baselineQueries, modeQueries, $"concurrent-mode-{mode}");
+        }
+
+        // Phase B: 15 ticks with dynamic contacts, static spawn/delete, SetHard, and concurrent lookups.
+        foreach (var mode in new[] { 2, 1, 3 })
+        {
+            await ConfigureLibraryAndMode(pair, libPath, mode, mode);
+            await server.WaitAssertion(() => ResetNativeCounters(pair));
+            await NudgeDynamics(pair, scene);
+
+            for (var tick = 0; tick < 15; tick++)
+            {
+                await server.WaitAssertion(() =>
+                {
+                    EntityUid tempWall = default;
+                    if (tick % 3 == 0)
+                    {
+                        var coord = mapSys.GridTileToLocal(scene.GridUid, scene.Grid, new Vector2i(6, 2));
+                        tempWall = entMan.SpawnAtPosition("WallSolid", coord);
+                    }
+                    else if (tick % 3 == 1 && scene.Statics.Count > 0)
+                    {
+                        var target = scene.Statics[0];
+                        var fixtures = entMan.GetComponent<FixturesComponent>(target);
+                        var first = fixtures.Fixtures.Values.First();
+                        physicsSys.SetHard(target, first, !first.Hard, fixtures);
+                    }
+
+                    Parallel.For(0, 8, i =>
+                    {
+                        var localSet = new HashSet<EntityUid>();
+                        lookup.GetLocalEntitiesIntersecting(
+                            scene.GridUid,
+                            bounds,
+                            localSet,
+                            LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.StaticSundries);
+                    });
+
+                    if (tempWall != default && entMan.EntityExists(tempWall))
+                        entMan.DeleteEntity(tempWall);
+                });
+
+                if (tick % 5 == 4)
+                    await NudgeDynamics(pair, scene);
+
+                await server.WaitRunTicks(1);
+            }
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.EqualTo(0),
+                    $"mode {mode}: unexpected broadphase fallbacks");
+                Assert.That(GetSolverCounter(pair, "Fallbacks"), Is.EqualTo(0),
+                    $"mode {mode}: unexpected solver fallbacks");
+                if (mode == 1)
+                {
+                    Assert.That(GetBroadphaseCounter(pair, "ShadowMismatches"), Is.EqualTo(0),
+                        "mode 1: broadphase shadow mismatch under concurrency");
+                    Assert.That(GetSolverCounter(pair, "ShadowMismatches"), Is.EqualTo(0),
+                        "mode 1: solver shadow mismatch under concurrency");
+                }
+
+                var totalContacts = scene.Dynamics.Sum(uid => entMan.GetComponent<PhysicsComponent>(uid).ContactCount);
+                Assert.That(totalContacts, Is.GreaterThan(0), $"mode {mode}: expected active contacts");
+            });
+        }
+
+        await pair.Server.WaitAssertion(() => server.CfgMan.SetCVar(PhysicsNativeCVars.NativeLib, string.Empty));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TestBroadphaseShutdownDisposesCachedTrees()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var physicsSys = server.System<SharedPhysicsSystem>();
+        var lookup = entMan.System<EntityLookupSystem>();
+
+        await ConfigureLibraryAndMode(pair, libPath, 2, 2);
+
+        int initialFixtureCount = 0;
+        int initialUidCount = 0;
+        EntityUid tempMap = default;
+        EntityUid tempGrid = default;
+
+        await server.WaitAssertion(() =>
+        {
+            var nativeBp = RequireNativeBroadphase(pair);
+            initialFixtureCount = GetInternalProperty<int>(nativeBp, "CachedFixtureTreeCount");
+            initialUidCount = GetInternalProperty<int>(nativeBp, "CachedUidTreeCount");
+
+            tempMap = mapSys.CreateMap(out var mapId);
+            var grid = mapSys.CreateGridEntity(mapId);
+            tempGrid = grid.Owner;
+
+            for (var x = 0; x < 4; x++)
+                mapSys.SetTile(tempGrid, grid.Comp, new Vector2i(x, 0), new Tile(1));
+
+            for (var x = 0; x < 3; x++)
+            {
+                var coord = mapSys.GridTileToLocal(tempGrid, grid.Comp, new Vector2i(x, 0));
+                entMan.SpawnAtPosition("WallSolid", coord);
+            }
+
+            var sundry = entMan.SpawnAtPosition("WallSolid",
+                mapSys.GridTileToLocal(tempGrid, grid.Comp, new Vector2i(3, 0)));
+            physicsSys.SetCanCollide(sundry, false);
+
+            var set = new HashSet<EntityUid>();
+            lookup.GetLocalEntitiesIntersecting(
+                tempGrid,
+                new Box2(new Vector2(-1f, -1f), new Vector2(5f, 2f)),
+                set,
+                LookupFlags.Static | LookupFlags.StaticSundries);
+
+            Assert.That(GetInternalProperty<int>(nativeBp, "CachedFixtureTreeCount"),
+                Is.GreaterThan(initialFixtureCount),
+                "Expected StaticTree to be cached after lookup");
+            Assert.That(GetInternalProperty<int>(nativeBp, "CachedUidTreeCount"),
+                Is.GreaterThan(initialUidCount),
+                "Expected StaticSundriesTree to be cached after lookup");
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.DeleteEntity(tempGrid);
+            entMan.DeleteEntity(tempMap);
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var nativeBp = RequireNativeBroadphase(pair);
+            Assert.That(GetInternalProperty<int>(nativeBp, "CachedFixtureTreeCount"),
+                Is.EqualTo(initialFixtureCount),
+                "Cached StaticTree was not evicted on broadphase shutdown");
+            Assert.That(GetInternalProperty<int>(nativeBp, "CachedUidTreeCount"),
+                Is.EqualTo(initialUidCount),
+                "Cached StaticSundriesTree was not evicted on broadphase shutdown");
+        });
+
+        await pair.Server.WaitAssertion(() => server.CfgMan.SetCVar(PhysicsNativeCVars.NativeLib, string.Empty));
+        await pair.CleanReturnAsync();
+    }
 }
