@@ -8,6 +8,7 @@ using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Lock;
 using Content.Pirate.Shared.ModularSuit;
 using Content.Shared.Popups;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Tools.Components;
 using Content.Shared.Tools.Systems;
 using Content.Shared.Verbs;
@@ -28,6 +29,7 @@ public sealed partial class ModularSuitSystem : SharedModularSuitSystem
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPointLightSystem _light = default!;
     [Dependency] private LockSystem _lock = default!;
+    [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedToolSystem _tool = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
 
@@ -55,9 +57,7 @@ public sealed partial class ModularSuitSystem : SharedModularSuitSystem
         SubscribeLocalEvent<ModularSuitComponent, ModularSuitExtractDoAfterEvent>(OnDoAfterComplete);
         SubscribeLocalEvent<ModularSuitComponent, InteractUsingEvent>(OnSuitInteractUsing);
 
-        // The storage module must create the suit's storage before StorageFill puts a selector in it.
-        SubscribeLocalEvent<ModularSuitPreassembledComponent, MapInitEvent>(OnPreassembledMapInit,
-            before: [typeof(Content.Server.Storage.EntitySystems.StorageSystem)]);
+        SubscribeLocalEvent<ModularSuitPreassembledComponent, MapInitEvent>(OnPreassembledMapInit);
 
         SubscribeLocalEvent<ModularSuitPartComponent, GetVerbsEvent<Verb>>(OnGetPartVerbs);
         SubscribeLocalEvent<ModularSuitPartComponent, ModularSuitPartSealDoAfterEvent>(OnPartDoAfterComplete);
@@ -551,6 +551,17 @@ public sealed partial class ModularSuitSystem : SharedModularSuitSystem
             else
             {
                 Del(moduleUid);
+            }
+        }
+
+        // The controller already uses ContainerFill for its parts, so it cannot use StorageFill.
+        foreach (var item in suit.Comp.StoredItems)
+        {
+            var uid = Spawn(item, Transform(suit).Coordinates);
+            if (!_storage.Insert(suit, uid, out _, playSound: false))
+            {
+                Log.Error($"Failed to store {item} in {ToPrettyString(suit)}");
+                Del(uid);
             }
         }
     }

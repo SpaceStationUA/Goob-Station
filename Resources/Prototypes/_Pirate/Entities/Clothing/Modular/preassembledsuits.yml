@@ -224,9 +224,8 @@
     - TRaySuitModule
     - StorageLargeSuitModule
     - AdvancedFlashlightSuitModuleAqua
-  - type: StorageFill
-    contents:
-    - id: OtherCoreSuitModuleSelector
+    storedItems:
+    - OtherCoreSuitModuleSelector
   - type: ItemSlots
     slots:
       cell_slot:
@@ -405,9 +404,8 @@
     - StorageLargeSuitModule
     - GunSuitModule
     - AdvancedFlashlightSuitModuleAqua
-  - type: StorageFill
-    contents:
-    - id: OtherCoreSuitModuleSelector
+    storedItems:
+    - OtherCoreSuitModuleSelector
   - type: ItemSlots
     slots:
       cell_slot:
