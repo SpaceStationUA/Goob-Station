@@ -4,6 +4,7 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 
 namespace Content.Goobstation.Shared.ObraDinn;
@@ -14,6 +15,7 @@ namespace Content.Goobstation.Shared.ObraDinn;
 public sealed partial class ObraDinnBodySystem : EntitySystem
 {
     [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
 
     public override void Initialize()
@@ -36,6 +38,7 @@ public sealed partial class ObraDinnBodySystem : EntitySystem
         var xform = Transform(ent.Owner);
         ent.Comp.Location = GetNetCoordinates(xform.Coordinates);
         ent.Comp.Map = xform.MapID;
+        ent.Comp.TimeOfDeath = _timing.CurTime;
 
         var list = _lookup.GetEntitiesInRange(xform.Coordinates, ent.Comp.WitnessRange);
 

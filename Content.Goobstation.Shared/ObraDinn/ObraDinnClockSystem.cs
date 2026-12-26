@@ -93,6 +93,7 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
 
         ent.Comp.Location = body.Location;
         ent.Comp.Map = body.Map;
+        ent.Comp.TimeOfDeath = body.TimeOfDeath;
         ent.Comp.Witnesses.Clear();
 
         foreach (var witness in body.Witnesses) //if we just copy the list it gets deleted on clear.
@@ -104,6 +105,19 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
 
     private void WatchActivates(Entity<ObraDinnClockComponent> ent, EntityUid user)
     {
+        // Pirate: ObraDinn clock enhancements — show how long ago the murder happened.
+        var elapsedMinutes = (_timing.CurTime - ent.Comp.TimeOfDeath).TotalMinutes;
+        var roundedMinutes = (int)Math.Round(elapsedMinutes / 5.0) * 5;
+
+        if (elapsedMinutes > 90.0)
+        {
+            _popup.PopupPredicted(Loc.GetString("obradinn-murder-long-ago"), user, user);
+        }
+        else
+        {
+            _popup.PopupPredicted(Loc.GetString("obradinn-murder-time", ("Murder_time", roundedMinutes)), user, user);
+        }
+
         foreach (var witness in ent.Comp.Witnesses)
         {
             if (TerminatingOrDeleted(witness.Uid) || !witness.Loc.IsValid(EntityManager)) // Pirate

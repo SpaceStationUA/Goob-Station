@@ -3,6 +3,7 @@ using Content.Shared.Mobs;
 using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 namespace Content.Goobstation.Shared.ObraDinn;
 
@@ -34,6 +35,11 @@ public sealed partial class ObraDinnBodyComponent : Component
     /// </summary>
     [AutoNetworkedField]
     public MapId? Map;
+
+    /// <summary>
+    /// When the snapshot (death) occurred.
+    /// </summary>
+    public TimeSpan TimeOfDeath;
 }
 
 /// <summary>

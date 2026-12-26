@@ -37,4 +37,9 @@ public sealed partial class ObraDinnClockComponent : Component
     public NetCoordinates? Location = null;
     [AutoNetworkedField]
     public MapId? Map = null;
+
+    /// <summary>
+    /// When the snapshot (death) occurred.
+    /// </summary>
+    public TimeSpan TimeOfDeath;
 }
