@@ -18,6 +18,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._Pirate.Chat;
 
@@ -55,7 +56,7 @@ public sealed class GhostChatFollowTest
         {
             var chat = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
             var looc = chat.History.Last(entry => entry.Msg.Channel == ChatChannel.LOOC).Msg;
-            Assert.That(looc.CanFollowSender, Is.True);
+            Assert.That(looc.SenderAttachedAt, Is.Not.Null);
             chat.History.Clear();
             box = new ChatBox();
             contents = box.FindControl<CustomOutputPanel>("Contents");
@@ -67,31 +68,43 @@ public sealed class GhostChatFollowTest
             font.Setup(f => f.GetLineHeight(It.IsAny<float>())).Returns(20);
             font.Setup(f => f.GetCharMetrics(It.IsAny<Rune>(), It.IsAny<float>(), It.IsAny<bool>()))
                 .Returns(new CharMetrics(0, 0, 8, 8, 18));
-            foreach (var panel in new[] { contents, results })
+            // The detached chat has no layout pass when the visible panel changes.
+            void Layout(CustomOutputPanel panel)
             {
                 panel.Stylesheet = new Stylesheet([StylesheetHelpers.Element<CustomOutputPanel>().Prop("font", font.Object)]);
                 panel.DoStyleUpdate();
+                panel.Measure(new Vector2(800, 300));
+                panel.Arrange(UIBox2.FromDimensions(0, 0, 800, 300));
             }
 
-            Arrange();
+            Layout(contents);
             chat.ProcessChatMessage(looc, speechBubble: false);
             chat.ProcessChatMessage(new ChatMessage(ChatChannel.LOOC, "?", "Невідомий", looc.SenderEntity, null),
                 speechBubble: false);
+            chat.ProcessChatMessage(new ChatMessage(ChatChannel.LOOC, "!", "Попередній гравець", looc.SenderEntity, null)
+            {
+                SenderAttachedAt = GameTick.Zero,
+            }, speechBubble: false);
             box.FindControl<LineEdit>("SearchInput").SetText("Матрос", invokeEvent: true);
-            Arrange();
+            Layout(results);
             box.UpdateSearchResults();
             Assert.That(results.EntryCount, Is.EqualTo(1));
+            Assert.That(results.EntryAtPixel(new Vector2(5, 5)), Is.EqualTo(0));
         });
 
         await Click(results, 5);
         await client.WaitAssertion(() =>
         {
-            Arrange();
             Assert.That(results.Visible, Is.False);
             Assert.That(contents.Visible, Is.True);
+            box.Measure(new Vector2(800, 360));
+            box.Arrange(UIBox2.FromDimensions(0, 0, 800, 360));
+            Assert.That(contents.EntryAtPixel(new Vector2(5, 5), textOnly: true), Is.EqualTo(0));
             Assert.That(contents.EntryAtPixel(new Vector2(5, 25), textOnly: true), Is.EqualTo(1));
+            Assert.That(contents.EntryAtPixel(new Vector2(5, 45), textOnly: true), Is.EqualTo(2));
         });
         await Click(contents, 25); // Anonymous line with a valid source for speech bubbles.
+        await Click(contents, 45); // Same body, different attachment.
         await Click(contents, 5, drag: true);
         await pair.RunTicksSync(10);
         await server.WaitAssertion(() => Assert.That(em.HasComponent<FollowerComponent>(user), Is.False));
@@ -106,12 +119,6 @@ public sealed class GhostChatFollowTest
         });
         await client.WaitPost(() => box.Dispose());
         await pair.CleanReturnAsync();
-
-        void Arrange()
-        {
-            box.Measure(new Vector2(800, 360));
-            box.Arrange(UIBox2.FromDimensions(0, 0, 800, 360));
-        }
 
         async Task Click(Control control, int y, bool drag = false)
         {

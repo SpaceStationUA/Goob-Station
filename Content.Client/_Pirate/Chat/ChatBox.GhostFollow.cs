@@ -6,6 +6,7 @@ using Content.Shared.Ghost;
 using Robust.Client.UserInterface;
 using Robust.Shared.Input;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Client.UserInterface.Systems.Chat.Widgets;
 
@@ -14,8 +15,9 @@ public partial class ChatBox
     [Dependency] private readonly ISharedPlayerManager _players = default!;
     [Dependency] private readonly IEntityNetworkManager _network = default!;
 
-    private readonly Dictionary<int, NetEntity> _lineSenders = new();
-    private (int Line, NetEntity Sender, Vector2 Position)? _followPress;
+    private readonly record struct Speaker(NetEntity Entity, GameTick AttachedAt);
+    private readonly Dictionary<int, Speaker> _lineSenders = new();
+    private (int Line, Speaker Sender, Vector2 Position)? _followPress;
 
     private void InitializeGhostFollow()
     {
@@ -28,14 +30,17 @@ public partial class ChatBox
     private void TrackSender(ChatMessage msg, int line)
     {
         // Equal text can be coalesced even when two players share a display name.
-        if (!msg.CanFollowSender || msg.IsAnnouncement || !msg.SenderEntity.IsValid() ||
-            (_lastLineRepeatCount > 0 && (!_lineSenders.TryGetValue(line, out var previous) || previous != msg.SenderEntity)))
+        if (msg.SenderAttachedAt is not { } attachedAt || msg.IsAnnouncement || !msg.SenderEntity.IsValid())
         {
             _lineSenders.Remove(line);
             return;
         }
 
-        _lineSenders[line] = msg.SenderEntity;
+        var sender = new Speaker(msg.SenderEntity, attachedAt);
+        if (_lastLineRepeatCount > 0 && (!_lineSenders.TryGetValue(line, out var previous) || previous != sender))
+            _lineSenders.Remove(line);
+        else
+            _lineSenders[line] = sender;
     }
 
     private bool CanFollowAt(GUIBoundKeyEventArgs args)
@@ -54,7 +59,7 @@ public partial class ChatBox
 
         _followPress = null;
         if (CanFollowAt(args) && Contents.EntryAtPixel(args.RelativePixelPosition, textOnly: true) is { } line &&
-            _lineSenders.TryGetValue(line, out var sender) && sender != _entManager.GetNetEntity(_players.LocalEntity))
+            _lineSenders.TryGetValue(line, out var sender) && sender.Entity != _entManager.GetNetEntity(_players.LocalEntity))
             _followPress = (line, sender, args.RelativePosition);
     }
 
@@ -70,7 +75,7 @@ public partial class ChatBox
             return;
 
         // Radio and deadchat senders can be outside the client's view.
-        _network.SendSystemNetworkMessage(new GhostWarpToTargetRequestEvent(sender, followOnly: true));
+        _network.SendSystemNetworkMessage(new GhostWarpToTargetRequestEvent(sender.Entity, sender.AttachedAt));
         args.Handle();
     }
 }

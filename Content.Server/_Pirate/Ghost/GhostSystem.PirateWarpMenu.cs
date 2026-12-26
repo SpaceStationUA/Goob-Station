@@ -38,6 +38,7 @@ using Robust.Server.Player;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Server.Ghost;
 
@@ -246,11 +247,12 @@ public sealed partial class GhostSystem
         return TryComp<OrganComponent>(uid, out var organ) && organ.Body is { Valid: true };
     }
 
-    private void FollowChatSender(EntityUid observer, EntityUid sender)
+    private void FollowChatSender(EntityUid observer, EntityUid sender, GameTick attachedAt)
     {
         // The original speaker may have disconnected or been replaced, and radios also relay devices.
         if (observer == sender || !TryComp<ActorComponent>(sender, out var actor) ||
-            actor.PlayerSession.AttachedEntity != sender || TerminatingOrDeleted(sender) || IsPaused(sender) ||
+            actor.CreationTick != attachedAt || actor.PlayerSession.AttachedEntity != sender ||
+            TerminatingOrDeleted(sender) || IsPaused(sender) ||
             (IsStealthedAdmin(sender) && !_adminManager.HasAdminFlag(observer, AdminFlags.Stealth)) ||
             !_followerSystem.CanGhostFollow(observer, sender))
             return;

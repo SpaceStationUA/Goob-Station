@@ -99,9 +99,6 @@ public partial class ChatBox : UIWidget
         // Thanks robustengine, very cool.
         if (_coalescence && msg.CanCoalesce && _lastLine == tup)
         {
-            if (!msg.CanCoalesce) // Goobstation Edit - Coalescing Chat
-                return;
-
             _lastLineRepeatCount++;
             AddLine(msg.WrappedMessage, color, _lastLineRepeatCount);
             Contents.RemoveEntry(^2);
@@ -112,7 +109,7 @@ public partial class ChatBox : UIWidget
             AddLine(msg.WrappedMessage, color, _lastLineRepeatCount);
         } // WD EDIT END
 
-        _lastLine = tup; // Pirate: only authored entries participate in coalescing.
+        _lastLine = msg.CanCoalesce ? tup : null; // Pirate: keep non-mergeable lines separate.
         TrackSender(msg, Contents.EntryCount - 1); // Pirate
         _messageLines[msg] = Contents.EntryCount - 1; // Pirate: search jumps to the displayed line.
     }

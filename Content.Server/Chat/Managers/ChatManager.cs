@@ -20,6 +20,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Replays;
 using Robust.Shared.Utility;
+using Robust.Shared.Timing;
 using Content.Server._RMC14.LinkAccount; // RMC - Patreon
 
 namespace Content.Server.Chat.Managers;
@@ -373,14 +374,14 @@ internal sealed partial class ChatManager : IChatManager
     #region Utility
 
     // Goobstation Edit - Coalescing Chat
-    public void ChatMessageToOne(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, INetChannel client, Color? colorOverride = null, bool recordReplay = false, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool canCoalesce = true, bool canFollowSender = false)
+    public void ChatMessageToOne(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, INetChannel client, Color? colorOverride = null, bool recordReplay = false, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool canCoalesce = true, GameTick? senderAttachedAt = null)
     {
         var user = author == null ? null : EnsurePlayer(author);
         var netSource = _entityManager.GetNetEntity(source);
         user?.AddEntity(netSource);
 
         var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume, canCoalesce); // Goobstation Edit
-        msg.CanFollowSender = canFollowSender; // Pirate: named speech only
+        msg.SenderAttachedAt = senderAttachedAt; // Pirate: named speech only
         _netManager.ServerSendMessage(new MsgChatMessage() { Message = msg }, client);
 
         if (!recordReplay)
@@ -405,7 +406,10 @@ internal sealed partial class ChatManager : IChatManager
         var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume)
         {
             IsAnnouncement = isAnnouncement, // Pirate: announcement HUD
-            CanFollowSender = channel == ChatChannel.Dead && author != null, // Pirate: player deadchat
+            // Pirate: only player-authored deadchat.
+            SenderAttachedAt = channel == ChatChannel.Dead && author != null &&
+                _entityManager.TryGetComponent<ActorComponent>(source, out var actor)
+                ? actor.CreationTick : null,
         };
         _netManager.ServerSendToMany(new MsgChatMessage() { Message = msg }, clients);
 
