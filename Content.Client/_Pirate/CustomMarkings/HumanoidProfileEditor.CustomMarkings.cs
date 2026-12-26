@@ -45,9 +45,14 @@ public sealed partial class HumanoidProfileEditor
 
     private void OpenCustomMarkings()
     {
-        CloseCustomMarkings();
         if (Profile == null)
             return;
+
+        if (_customMarkingWindow is { IsOpen: true })
+        {
+            _customMarkingWindow.FocusLibrary();
+            return;
+        }
 
         _customMarkingWindow = new CustomMarkingLibraryWindow(() => Profile);
         _customMarkingWindow.SetWorn(Profile.CustomMarkings);
@@ -76,7 +81,7 @@ public sealed partial class HumanoidProfileEditor
 
     private void CloseCustomMarkings()
     {
-        _customMarkingWindow?.Close();
+        _customMarkingWindow?.CloseForProfileChange();
         _customMarkingWindow = null;
     }
 }

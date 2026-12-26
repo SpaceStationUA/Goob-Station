@@ -95,6 +95,28 @@ public sealed class CustomMarkingWindowsTest
                         Is.EqualTo(creator.Profile.Appearance.SkinColor), "the slim appearance refresh also updates library thumbnails");
                     Assert.That(client.EntMan.EntityExists(afterSpecies), Is.False);
                 });
+
+                var ui = client.ResolveDependency<IUserInterfaceManager>();
+                typeof(CustomMarkingLibraryWindow).GetMethod("OpenEditor", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(library, new object[] { null, art, "Leaf" });
+                var editor = ui.WindowRoot.Children.OfType<CustomMarkingEditorWindow>().Single();
+                var sampler = ui.RootControl.Children.OfType<CustomMarkingBodySampler>().Single();
+                Descendants(editor).OfType<CustomMarkingCanvas>().First().Art!.AddFrame(0);
+                library.Close();
+                var prompt = ui.WindowRoot.Children.OfType<CustomMarkingCloseWindow>().Single();
+                type.GetMethod("OpenCustomMarkings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(creator, null);
+                Assert.That(ui.WindowRoot.Children.OfType<CustomMarkingLibraryWindow>().Single(), Is.SameAs(library));
+                Assert.That(editor.IsOpen && prompt.IsOpen, Is.True, "a vetoed close keeps the original windows");
+
+                creator.Profile = HumanoidCharacterProfile.DefaultWithSpecies("Human");
+                type.GetMethod("UpdateCustomMarkings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(creator, null);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(library.IsOpen || editor.IsOpen || prompt.IsOpen, Is.False);
+                    Assert.That(editor.OnSaved, Is.Null, "a late save cannot reach the replacement profile");
+                    Assert.That(sampler.Parent, Is.Null);
+                    Assert.That(client.EntMan.EntityExists(afterSkin), Is.False);
+                });
             }
             finally
             {
@@ -128,6 +150,8 @@ public sealed class CustomMarkingWindowsTest
         CustomMarkingArt edited = default!;
         CustomMarkingEntry? saved = null;
         Button save = default!;
+        Button discard = default!;
+        var windows = client.ResolveDependency<IUserInterfaceManager>().WindowRoot;
         await client.WaitPost(() =>
         {
             localization.SetCulture(CultureInfo.GetCultureInfo("uk-UA"));
@@ -143,6 +167,9 @@ public sealed class CustomMarkingWindowsTest
                 edited.AddFrame(0);
                 edited.SetFrameTime(1, 750);
                 edited.SetErased(CustomMarkingArt.South, 1, 1, true);
+                editor.Close();
+                Assert.That(editor.IsOpen, Is.True);
+                Assert.That(windows.Children.OfType<CustomMarkingCloseWindow>(), Is.Empty, "a submitted save is pending");
             };
         });
 
@@ -159,7 +186,18 @@ public sealed class CustomMarkingWindowsTest
             Assert.That(entry.Hash, Is.EqualTo(Content.Server._Pirate.CustomMarkings.CustomMarkingSystem.Hash(accepted)));
             Assert.That(system.TryReadArt(entry.Hash, out var cached), Is.True);
             Assert.That(cached!.Same(accepted), Is.True, "the cache matches the submitted snapshot as accepted by the server");
+            Assert.That(editor.IsOpen, Is.True, "the reply cannot discard newer edits");
+            Assert.That(edited.GetFrameTime(1), Is.EqualTo(750));
+            Assert.That(edited.HasErase(), Is.EqualTo(eraseEnabled), "a discarded mask stays out of later saves");
+            editor.Close();
+            var prompt = windows.Children.OfType<CustomMarkingCloseWindow>().Single();
+            discard = Descendants(prompt).OfType<Button>().Single(button => button.Text == Loc.GetString("wf-custom-marking-close-discard"));
+        });
+        await Click(pair, discard);
+        await client.WaitAssertion(() =>
+        {
             Assert.That(editor.IsOpen, Is.False);
+            Assert.That(windows.Children.OfType<CustomMarkingCloseWindow>(), Is.Empty);
             localization.SetCulture(previousCulture!);
         });
         await pair.CleanReturnAsync();

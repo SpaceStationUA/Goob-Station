@@ -351,11 +351,20 @@ public sealed class CustomMarkingLibraryTest
 
         // An admin blocks the art: it comes off the body and the client forgets it.
         var blocked = false;
+        await server.WaitPost(() =>
+        {
+            var appearance = server.EntMan.GetComponent<HumanoidAppearanceComponent>(body);
+            appearance.HiddenCustomMarkings.Add(appearance.CustomMarkings.Single());
+        });
         await server.WaitPost(async () => blocked = await sSystem.SetBlocked(hash, true, "the test"));
         await WaitFor(pair, () => blocked, "the block to be saved");
         await WaitFor(pair, () => !HasLayer(), "the client to stop drawing blocked art");
         await server.WaitAssertion(() =>
-            Assert.That(server.EntMan.GetComponent<HumanoidAppearanceComponent>(body).CustomMarkings, Is.Empty));
+        {
+            var appearance = server.EntMan.GetComponent<HumanoidAppearanceComponent>(body);
+            Assert.That(appearance.CustomMarkings, Is.Empty);
+            Assert.That(appearance.HiddenCustomMarkings, Is.Empty);
+        });
         await client.WaitAssertion(() => Assert.That(cSystem.TryGetArt(hash, out _), Is.False));
 
         await pair.CleanReturnAsync();

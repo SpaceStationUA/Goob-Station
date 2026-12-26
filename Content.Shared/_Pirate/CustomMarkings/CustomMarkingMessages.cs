@@ -54,7 +54,12 @@ public sealed class CustomMarkingSaveEvent(
 
 /// <summary>Server to client: the saved entry, or a loc id saying why it wasn't saved.</summary>
 [Serializable, NetSerializable]
-public sealed class CustomMarkingSaveResultEvent(int request, CustomMarkingEntry? entry, string? previousHash, string? error)
+public sealed class CustomMarkingSaveResultEvent(
+    int request,
+    CustomMarkingEntry? entry,
+    string? previousHash,
+    string? error,
+    bool eraseDiscarded = false)
     : EntityEventArgs
 {
     public readonly int Request = request;
@@ -64,6 +69,9 @@ public sealed class CustomMarkingSaveResultEvent(int request, CustomMarkingEntry
     public readonly string? PreviousHash = previousHash;
 
     public readonly string? Error = error;
+
+    /// <summary>The server accepted the drawing without its submitted body erase mask.</summary>
+    public readonly bool EraseDiscarded = eraseDiscarded;
 }
 
 /// <summary>Client to server: remove an entry from my library. Characters wearing its art keep it.</summary>

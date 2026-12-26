@@ -130,16 +130,12 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
 
         _system.LibraryUpdated += Rebuild;
         _system.ArtLoaded += OnArtLoaded;
+        _system.LibraryShutdown += CloseForProfileChange;
         OnClose += () =>
         {
             _system.LibraryUpdated -= Rebuild;
             _system.ArtLoaded -= OnArtLoaded;
-            if (_editor is { } editor)
-            {
-                // A pending close prompt can outlive this library and the profile it was opened for.
-                editor.OnSaved -= OnSaved;
-                editor.Close();
-            }
+            _system.LibraryShutdown -= CloseForProfileChange;
             if (_doll is { } doll)
                 _entMan.DeleteEntity(doll);
 
@@ -148,6 +144,32 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
 
         _system.RequestLibrary();
         Rebuild();
+    }
+
+    internal void FocusLibrary()
+    {
+        MoveToFront();
+        _editor?.FocusEditor();
+    }
+
+    public override void Close()
+    {
+        _editor?.Close();
+        if (_editor is { IsOpen: true })
+        {
+            _editor.FocusEditor();
+            return;
+        }
+
+        base.Close();
+    }
+
+    /// <summary>A disconnected or replaced profile can no longer receive editor callbacks.</summary>
+    internal void CloseForProfileChange()
+    {
+        OnWornChanged = null;
+        _editor?.DiscardAndClose();
+        base.Close();
     }
 
     private int MaxWorn => Math.Min(_cfg.GetCVar(CustomMarkingCVars.MaxWorn), CustomMarkingRules.MaxWornCap);
@@ -392,7 +414,10 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
     {
         _editor?.Close();
         if (_editor is { IsOpen: true })
+        {
+            _editor.FocusEditor();
             return;
+        }
 
         // The body under the art wears everything else, but not the marking being changed.
         var body = _profile();
@@ -403,6 +428,7 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
         editor.OnSaved += OnSaved;
         editor.OnClose += () =>
         {
+            editor.OnSaved -= OnSaved;
             if (_editor == editor)
                 _editor = null;
         };
@@ -426,7 +452,7 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
         try
         {
             await using var file = await _dialog.OpenFile(new FileDialogFilters(new FileDialogFilters.Group("png")));
-            if (file == null || Disposed)
+            if (file == null || !IsOpen || Disposed)
                 return;
 
             var art = file.Length <= CustomMarkingPng.MaxFileBytes ? CustomMarkingPng.Read(file.CopyToArray()) : null;

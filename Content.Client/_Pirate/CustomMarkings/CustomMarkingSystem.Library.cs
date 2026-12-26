@@ -14,6 +14,7 @@ public sealed partial class CustomMarkingSystem
     public IReadOnlyList<CustomMarkingEntry>? Library => _library;
 
     public event Action? LibraryUpdated;
+    internal event Action? LibraryShutdown;
 
     /// <summary>Raised with the server's answer to a <see cref="Save"/>.</summary>
     public event Action<CustomMarkingSaveResultEvent>? SaveAnswered;
@@ -22,6 +23,12 @@ public sealed partial class CustomMarkingSystem
     {
         SubscribeNetworkEvent<CustomMarkingLibraryEvent>(OnLibrary);
         SubscribeNetworkEvent<CustomMarkingSaveResultEvent>(OnSaveResult);
+    }
+
+    public override void Shutdown()
+    {
+        LibraryShutdown?.Invoke();
+        base.Shutdown();
     }
 
     public void RequestLibrary()

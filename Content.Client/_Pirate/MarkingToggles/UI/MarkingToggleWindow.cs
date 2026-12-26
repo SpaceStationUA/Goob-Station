@@ -113,7 +113,7 @@ public sealed class MarkingToggleWindow : FancyWindow
             layout.Append(category).Append(':');
             foreach (var marking in markings)
             {
-                layout.Append(marking.MarkingId).Append(',');
+                layout.Append(marking.MarkingId).Append(':').Append(marking.Forced).Append(',');
             }
         }
 
@@ -132,18 +132,22 @@ public sealed class MarkingToggleWindow : FancyWindow
 
         foreach (var (category, markings) in humanoid.MarkingSet.Markings)
         {
-            if (markings.Count == 0)
-                continue;
-
-            AddHeading(Loc.GetString($"markings-category-{category}"));
+            // One toggle per sprite ID. Forced status markings cannot be hidden, even via a duplicate.
+            var seen = new HashSet<string>();
             foreach (var marking in markings)
             {
                 var id = marking.MarkingId;
+                if (markings.Exists(m => m.MarkingId == id && m.Forced) || !seen.Add(id))
+                    continue;
+
+                if (seen.Count == 1)
+                    AddHeading(Loc.GetString($"markings-category-{category}"));
+
                 var name = Loc.TryGetString($"marking-{id}", out var named) ? named : id;
                 AddBox(name,
                     shown => _toggles.SetVisible(category, id, shown),
                     body => body.MarkingSet.Markings.TryGetValue(category, out var list)
-                            && list.Find(m => m.MarkingId == id) is { Visible: true });
+                            && list.Exists(m => m.MarkingId == id && m.Visible));
             }
         }
 

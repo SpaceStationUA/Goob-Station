@@ -55,6 +55,7 @@ wf-custom-marking-editor-glow-tooltip = Мітка не залежить від 
 wf-custom-marking-editor-save = Зберегти в бібліотеці
 wf-custom-marking-editor-cancel = Скасувати
 wf-custom-marking-editor-saving = Збереження...
+wf-custom-marking-editor-newer-edits = Мітку збережено. Новіші зміни ще не збережено.
 wf-custom-marking-editor-frames = Кадри
 wf-custom-marking-editor-frame-count = { $frame } із { $frames }
 wf-custom-marking-editor-frame-previous = Попередній кадр

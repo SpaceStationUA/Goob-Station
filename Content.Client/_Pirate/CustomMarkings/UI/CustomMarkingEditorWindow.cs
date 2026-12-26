@@ -58,10 +58,12 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     private readonly HumanoidCharacterProfile? _profile;
 
     /// <summary>The library entry being changed, or null for a new marking.</summary>
-    private readonly CustomMarkingEntry? _entry;
+    private CustomMarkingEntry? _entry;
 
     private readonly CustomMarkingSketch _sketch;
-    private readonly CustomMarkingArt _opened;
+    private CustomMarkingArt _savedArt;
+    private string _savedName;
+    private (int Request, CustomMarkingArt Art, string Name)? _pending;
 
     /// <summary>The body pixels erased by the character's other markings, and what those draw over solidly.</summary>
     private readonly byte[] _othersErase = new byte[CustomMarkingRules.EraseBytes];
@@ -77,11 +79,7 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     private readonly CustomMarkingCanvas[] _facings = new CustomMarkingCanvas[CustomMarkingRules.Facings];
     private readonly CustomMarkingColorPicker _colour;
     private readonly Slider _opacity;
-    private readonly string _openedName;
-    private readonly CustomMarkingPlacement _openedPlacement;
     private CustomMarkingCloseWindow? _closePrompt;
-    // Set once the edits are saved or discarded, so closing no longer asks.
-    private bool _closeConfirmed;
     private readonly LineEdit _name;
     private readonly OptionButton _placement;
     private readonly RichTextLabel _placementHint;
@@ -114,7 +112,6 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     private Tool _tool = Tool.Pencil;
     private Vector2i? _last;
     private EntityUid? _body;
-    private int _request = -1;
     private bool _pickedColor;
 
     /// <summary>The frame shown and drawn on.</summary>
@@ -146,7 +143,8 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         _lobby = UserInterfaceManager.GetUIController<LobbyUIController>();
         _entry = entry;
         _sketch = new CustomMarkingSketch(art);
-        _opened = art.Clone();
+        _savedArt = art.Clone();
+        _savedName = CustomMarkingRules.CleanName(name);
         _profile = profile;
 
         Title = Loc.GetString(entry == null ? "wf-custom-marking-editor-title-new" : "wf-custom-marking-editor-title-edit");
@@ -468,8 +466,6 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         }
 
         _placement.SelectId((int) (entry?.Placement ?? CustomMarkingPlacement.Skin));
-        _openedName = CustomMarkingRules.CleanName(name);
-        _openedPlacement = Placement;
         _placement.OnItemSelected += args =>
         {
             _placement.SelectId(args.Id);
@@ -835,11 +831,11 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
     /// <summary>Brings everything that follows the art up to date with it.</summary>
     private void Changed()
     {
-        if (_playing)
-            SetPlaying(true);
-
         UpdateErase();
         UpdateButtons();
+        // Undo/redo can remove the current frame. Restart only after UpdateButtons clamps it.
+        if (_playing)
+            SetPlaying(true);
     }
 
     private void UpdateButtons()
@@ -1084,9 +1080,10 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
 
     private void Save()
     {
-        if (_request >= 0)
+        if (!IsOpen || _pending != null)
             return;
 
+        _closePrompt?.Close();
         if (Art.IsBlank() && !Art.HasErase())
         {
             SetStatus(Loc.GetString("wf-custom-marking-error-blank"), true);
@@ -1094,20 +1091,21 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         }
 
         // Unchanged art isn't sent again: the server keeps what the entry has.
-        var changed = _entry == null || !Art.Same(_opened);
-        // Pirate: the queued request owns its pixels while the player continues editing.
+        var changed = _entry == null || !Art.Same(_savedArt);
         var submitted = changed ? Art.Clone() : null;
-        _request = _system.Save(_entry?.Id ?? 0, CustomMarkingRules.CleanName(_name.Text), Placement, submitted, _glow.Pressed);
+        var name = CustomMarkingRules.CleanName(_name.Text);
+        var request = _system.Save(_entry?.Id ?? 0, name, Placement, submitted, _glow.Pressed);
+        _pending = (request, submitted ?? _savedArt, name);
         _saveButton.Disabled = true;
         SetStatus(Loc.GetString("wf-custom-marking-editor-saving"), false);
     }
 
     private void OnSaveAnswered(CustomMarkingSaveResultEvent ev)
     {
-        if (ev.Request != _request)
+        if (_pending is not { } pending || ev.Request != pending.Request)
             return;
 
-        _request = -1;
+        _pending = null;
         _saveButton.Disabled = false;
         if (ev.Entry is not { } saved)
         {
@@ -1115,19 +1113,60 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
             return;
         }
 
-        OnSaved?.Invoke(_entry, saved);
-        _closeConfirmed = true;
-        Close();
+        // Only the submitted version was saved. Keep any newer edits and reuse the same library entry.
+        var previous = _entry;
+        _entry = saved;
+        _savedArt = pending.Art;
+        _savedName = saved.Name;
+        if (CustomMarkingRules.CleanName(_name.Text) == pending.Name)
+            _name.Text = saved.Name;
+
+        // The server may have disabled erasing before our request arrived. Retain any newly drawn mask bits.
+        if (ev.EraseDiscarded)
+        {
+            for (var i = 0; i < Art.Erase.Length; i++)
+            {
+                Art.Erase[i] = (byte) (Art.Erase[i] & ~_savedArt.Erase[i]);
+            }
+
+            _savedArt.Erase.AsSpan().Clear();
+            UpdateErase();
+        }
+
+        OnSaved?.Invoke(previous, saved);
+        if (!HasUnsavedChanges)
+        {
+            base.Close();
+            return;
+        }
+
+        Title = Loc.GetString("wf-custom-marking-editor-title-edit");
+        SetStatus(Loc.GetString("wf-custom-marking-editor-newer-edits"), false);
     }
 
-    /// <summary>Whether the art or its library settings differ from what the editor opened with.</summary>
-    private bool HasUnsavedChanges => !Art.Same(_opened) || CustomMarkingRules.CleanName(_name.Text) != _openedName ||
-                                      Placement != _openedPlacement || _glow.Pressed != (_entry?.Glow ?? false);
+    private bool HasUnsavedChanges => !Art.Same(_savedArt) || CustomMarkingRules.CleanName(_name.Text) != _savedName ||
+                                      Placement != (_entry?.Placement ?? CustomMarkingPlacement.Skin) ||
+                                      _glow.Pressed != (_entry?.Glow ?? false);
+
+    internal void FocusEditor()
+    {
+        MoveToFront();
+        _closePrompt?.MoveToFront();
+    }
+
+    internal void DiscardAndClose()
+    {
+        _pending = null;
+        base.Close();
+    }
 
     /// <summary>Asks before closing over unsaved edits: save, discard, or keep editing.</summary>
     public override void Close()
     {
-        if (!IsOpen || _closeConfirmed || !HasUnsavedChanges)
+        if (!IsOpen || _pending != null)
+            return;
+
+        if (!HasUnsavedChanges)
         {
             base.Close();
             return;
@@ -1140,17 +1179,8 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
         }
 
         var prompt = new CustomMarkingCloseWindow();
-        prompt.OnSave += () =>
-        {
-            prompt.Close();
-            Save();
-        };
-        prompt.OnDiscard += () =>
-        {
-            prompt.Close();
-            _closeConfirmed = true;
-            Close();
-        };
+        prompt.OnSave += Save;
+        prompt.OnDiscard += DiscardAndClose;
         prompt.OnClose += () =>
         {
             if (_closePrompt == prompt)

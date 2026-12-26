@@ -52,19 +52,24 @@ public sealed class MarkingToggleSystem : EntitySystem
 
     private void OnToggle(MarkingToggleRequestEvent msg, EntitySessionEventArgs args)
     {
+        // Copies share one sprite layer. A forced copy (e.g. an injury) protects the entire ID.
         if (!TryGetBody(args.SenderSession, out var body)
-            || !body.Comp.MarkingSet.Markings.TryGetValue(msg.Category, out var markings))
+            || !body.Comp.MarkingSet.Markings.TryGetValue(msg.Category, out var markings)
+            || markings.Exists(m => m.MarkingId == msg.MarkingId && m.Forced))
             return;
 
+        var changed = false;
         foreach (var marking in markings)
         {
             if (marking.MarkingId != msg.MarkingId || marking.Visible == msg.Visible)
                 continue;
 
             marking.Visible = msg.Visible;
-            Dirty(body);
-            return;
+            changed = true;
         }
+
+        if (changed)
+            Dirty(body);
     }
 
     private void OnCustomToggle(CustomMarkingToggleRequestEvent msg, EntitySessionEventArgs args)
