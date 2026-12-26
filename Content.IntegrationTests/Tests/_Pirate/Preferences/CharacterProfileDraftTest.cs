@@ -79,7 +79,14 @@ public sealed class CharacterProfileDraftTest
             Assert.That(editor.CharacterSlot, Is.Zero);
             Assert.That(editor.Profile, Is.SameAs(draft));
             Assert.That(editor.IsSaving, Is.False);
-            editor.Profile = draft.WithTraitPreferences(traits);
+            // Invalid markup throws during local validation. The player must be able to correct it and retry.
+            draft = draft.WithTraitPreferences(traits);
+            editor.Profile = draft.WithPersonalityDescription("[");
+            editor.TrySave();
+            Assert.That(editor.IsSaving, Is.False);
+            Assert.That(editor.IsDirty, Is.True);
+            Assert.That(editor.FindControl<RichTextLabel>("SaveStatus").Visible, Is.True);
+            editor.Profile = draft;
         });
         await pair.RunTicksSync(5);
         await pair.Server.WaitAssertion(() =>

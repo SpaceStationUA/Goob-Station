@@ -11,24 +11,35 @@ public sealed partial class ClientPreferencesManager
 
     public void SaveCharacter(HumanoidCharacterProfile profile, int slot, Action<bool> completed)
     {
-        if (!_netManager.IsConnected || !Preferences.Characters.TryGetValue(slot, out var original))
-        {
-            completed(false);
-            return;
-        }
-
-        var copy = profile.Validated(_playerManager.LocalSession!, IoCManager.Instance!);
-        if (copy is not HumanoidCharacterProfile validated || !profile.TraitPreferences.SetEquals(validated.TraitPreferences))
-        {
-            completed(false);
-            return;
-        }
-
         // Zero is reserved for creating a slot without waiting for a reply.
         if (++_nextSaveId == 0)
             ++_nextSaveId;
 
         var id = _nextSaveId;
+        try
+        {
+            if (TrySendSave(id, profile, slot, completed))
+                return;
+        }
+        catch (Exception e)
+        {
+            // Validation or serialization can fail before the server has a chance to reply.
+            _pendingSaves.Remove(id);
+            Logger.WarningS("prefs", $"Could not send character slot {slot} ({e.GetType().Name}).");
+        }
+
+        completed(false);
+    }
+
+    private bool TrySendSave(uint id, HumanoidCharacterProfile profile, int slot, Action<bool> completed)
+    {
+        if (!_netManager.IsConnected || !Preferences.Characters.TryGetValue(slot, out var original))
+            return false;
+
+        var copy = profile.Validated(_playerManager.LocalSession!, IoCManager.Instance!);
+        if (copy is not HumanoidCharacterProfile validated || !profile.TraitPreferences.SetEquals(validated.TraitPreferences))
+            return false;
+
         _pendingSaves.Add(id, success =>
         {
             // A late reply must not restore a deleted or replaced character.
@@ -42,6 +53,7 @@ public sealed partial class ClientPreferencesManager
             completed(true);
         });
         _netManager.ClientSendMessage(new MsgUpdateCharacter { RequestId = id, Profile = validated, Slot = slot });
+        return true;
     }
 
     private void OnCharacterSaved(MsgCharacterSaveResult result)
