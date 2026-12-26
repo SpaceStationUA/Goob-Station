@@ -211,7 +211,19 @@ public sealed partial class ModularSuitSystem
 
     private void OnCellRemoved(Entity<ModularSuitComponent> ent, ref EntRemovedFromContainerMessage args)
     {
-        if (args.Container.ID != CellContainer)
+        if (args.Container.ID == ModuleContainer && TerminatingOrDeleted(args.Entity))
+        {
+            // Direct deletion bypasses the extraction path. Revoke the deployed module before shutdown.
+            if (TerminatingOrDeleted(ent.Owner))
+                return;
+
+            if (TryComp<ModularSuitModuleComponent>(args.Entity, out var module) && module.IsActive)
+            {
+                var removed = new ModularSuitRemovedEvent(ent.Owner, ent.Comp.Wearer);
+                RaiseLocalEvent(args.Entity, ref removed);
+            }
+        }
+        else if (args.Container.ID != CellContainer)
             return;
 
         RefreshPowerState(ent);

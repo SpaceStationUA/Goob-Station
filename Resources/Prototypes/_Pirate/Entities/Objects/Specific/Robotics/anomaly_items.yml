@@ -1,6 +1,6 @@
 # Wega #534 and #538
 - type: entity
-  parent: BaseAnomalyCore
+  parent: BaseAnomalyInertCore
   id: SynthCore
   name: synthetic anomaly core
   description: A synthetic power source compatible with all anomaly suit modules.

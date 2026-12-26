@@ -703,6 +703,7 @@
   - type: ModularSuitModuleWearerEffect
     conflictMessage: modsuit-shadow-already-cloaked
     activeComponents:
+    - type: ModularSuitStealth
     - type: Stealth
       minVisibility: 0.3
       lastVisibility: 0.3

@@ -5,7 +5,6 @@ using Content.Pirate.Shared.ModularSuit;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
 using Content.Shared.Actions;
-using Content.Shared.Body.Systems;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
@@ -21,7 +20,6 @@ namespace Content.Pirate.Server.ModularSuit;
 
 public sealed partial class AnomalyModuleHandler : ModuleActionHandler
 {
-    [Dependency] private readonly SharedBloodstreamSystem _bloodstream = default!;
     [Dependency] private readonly DamageableSystem _damage = default!;
     [Dependency] private readonly SharedEmpSystem _emp = default!;
     [Dependency] private readonly HungerSystem _hunger = default!;
@@ -132,12 +130,9 @@ public sealed partial class AnomalyModuleHandler : ModuleActionHandler
         // Pirate models persistent internal bleeding as trauma with a blood loss component.
         foreach (var trauma in traumas)
         {
-            if (!TryComp<TraumaBloodlossComponent>(trauma, out var bleed))
-                continue;
-
-            var amount = bleed.Amount;
-            _trauma.RemoveTrauma(trauma);
-            _bloodstream.TryModifyBleedAmount(args.Performer, -amount);
+            // TraumaBloodlossSystem removes its own bleed source on shutdown.
+            if (HasComp<TraumaBloodlossComponent>(trauma))
+                _trauma.RemoveTrauma(trauma);
         }
     }
 }
