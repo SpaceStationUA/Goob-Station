@@ -890,8 +890,10 @@ public sealed partial class AtmosphereSystem
         for (var i = 0; i < buf.OutCount[0]; i++)
         {
             ref readonly var candidate = ref buf.OutCandidates[i];
-            if (candidate.EntityIndex >= count || !float.IsFinite(candidate.MaxPressure) ||
-                !float.IsFinite(candidate.MaxDelta))
+            // The kernel emits one ordered pass over the batch. Reject duplicate damage.
+            if (candidate.EntityIndex >= count ||
+                (i > 0 && candidate.EntityIndex <= buf.OutCandidates[i - 1].EntityIndex) ||
+                !float.IsFinite(candidate.MaxPressure) || !float.IsFinite(candidate.MaxDelta))
                 return false;
         }
         return true;
