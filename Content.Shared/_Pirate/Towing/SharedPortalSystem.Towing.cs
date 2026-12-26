@@ -16,9 +16,12 @@ public abstract partial class SharedPortalSystem
     [Dependency] private readonly SharedPhysicsSystem _towPhysics = default!;
     [Dependency] private readonly SharedJointSystem _towJoints = default!;
 
+    private bool ServerMovesTow(EntityUid subject)
+        => HasComp<TiedComponent>(subject) || HasComp<JointRelayTargetComponent>(subject);
+
     private bool SkipTowContact(EntityUid portal, EntityUid subject)
     {
-        if (_netMan.IsClient && (HasComp<TiedComponent>(subject) || HasComp<JointRelayTargetComponent>(subject)))
+        if (_netMan.IsClient && ServerMovesTow(subject))
             return true;
 
         if (!TryComp<TiedComponent>(subject, out var tied) || tied.AttachedTo is not { } partner)

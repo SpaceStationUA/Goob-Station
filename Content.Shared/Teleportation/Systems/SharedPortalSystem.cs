@@ -230,6 +230,7 @@ public abstract partial class SharedPortalSystem : EntitySystem // Pirate: towin
             Dirty(subject, timeout);
         }
 
+        EntityUid? predictor = ServerMovesTow(subject) ? null : subject; // Pirate: tied players wait for the server.
         ReleasePulls(subject);
         TeleportTowPartner(ent.Owner, subject, target);
 
@@ -248,8 +249,8 @@ public abstract partial class SharedPortalSystem : EntitySystem // Pirate: towin
         if (!playSound)
             return;
 
-        _audio.PlayPredicted(departureSound, ent, subject);
-        _audio.PlayPredicted(arrivalSound, subject, subject);
+        _audio.PlayPredicted(departureSound, ent, predictor);
+        _audio.PlayPredicted(arrivalSound, subject, predictor);
     }
 
     /// <summary>

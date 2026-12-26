@@ -26,6 +26,7 @@ public sealed partial class TowingSystem : EntitySystem
 {
     private static readonly EntProtoId HitchHook = "HitchHook";
 
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly JointSystem _joint = default!;
     [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
@@ -167,7 +168,8 @@ public sealed partial class TowingSystem : EntitySystem
             return;
 
         if (!HasComp<HitchComponent>(target) || !CanTieTo(target) ||
-            IsHeldInside(hook, target) || Transform(hook).MapID != Transform(target).MapID)
+            IsHeldInside(hook, target) ||
+            !_transform.GetMapCoordinates(hook).InRange(_transform.GetMapCoordinates(target), 3f))
         {
             QueueDel(hook);
             return;
