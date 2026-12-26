@@ -148,8 +148,12 @@ namespace Pow3r
 
                 Begin($"Load {load.Id}##Load{load.Id}");
 
-                Checkbox("Enabled", ref load.Enabled);
-                SliderFloat("Desired", ref load.DesiredPower, 0, 1000, "%.0f W");
+                var enabled = load.Enabled;
+                if (Checkbox("Enabled", ref enabled))
+                    load.Enabled = enabled;
+                var desiredPower = load.DesiredPower;
+                if (SliderFloat("Desired", ref desiredPower, 0, 1000, "%.0f W"))
+                    load.DesiredPower = desiredPower;
 
                 displayLoad.CurrentWindowPos = CalcWindowCenter();
 
@@ -191,10 +195,18 @@ namespace Pow3r
                 var displaySupply = _displaySupplies[supply.Id];
                 Begin($"Generator {supply.Id}##Gen{supply.Id}");
 
-                Checkbox("Enabled", ref supply.Enabled);
-                SliderFloat("Available", ref supply.MaxSupply, 0, 1000, "%.0f W");
-                SliderFloat("Ramp", ref supply.SupplyRampRate, 0, 100, "%.0f W/s");
-                SliderFloat("Tolerance", ref supply.SupplyRampTolerance, 0, 100, "%.0f W");
+                var enabled = supply.Enabled;
+                if (Checkbox("Enabled", ref enabled))
+                    supply.Enabled = enabled;
+                var maxSupply = supply.MaxSupply;
+                if (SliderFloat("Available", ref maxSupply, 0, 1000, "%.0f W"))
+                    supply.MaxSupply = maxSupply;
+                var supplyRampRate = supply.SupplyRampRate;
+                if (SliderFloat("Ramp", ref supplyRampRate, 0, 100, "%.0f W/s"))
+                    supply.SupplyRampRate = supplyRampRate;
+                var supplyRampTolerance = supply.SupplyRampTolerance;
+                if (SliderFloat("Tolerance", ref supplyRampTolerance, 0, 100, "%.0f W"))
+                    supply.SupplyRampTolerance = supplyRampTolerance;
 
                 displaySupply.CurrentWindowPos = CalcWindowCenter();
 
@@ -238,21 +250,39 @@ namespace Pow3r
 
                 Begin($"Battery {battery.Id}##Bat{battery.Id}");
 
-                Checkbox("Enabled", ref battery.Enabled);
-                Checkbox("CanDischarge", ref battery.CanDischarge);
-                Checkbox("CanCharge", ref battery.CanCharge);
-                SliderFloat("Capacity", ref battery.Capacity, 0, 100000, "%.0f J");
-                SliderFloat("Max charge rate", ref battery.MaxChargeRate, 0, 1000, "%.0f W");
-                SliderFloat("Max supply", ref battery.MaxSupply, 0, 1000, "%.0f W");
-                SliderFloat("Ramp", ref battery.SupplyRampRate, 0, 100, "%.0f W/s");
-                SliderFloat("Tolerance", ref battery.SupplyRampTolerance, 0, 100, "%.0f W");
+                var enabled = battery.Enabled;
+                if (Checkbox("Enabled", ref enabled))
+                    battery.Enabled = enabled;
+                var canDischarge = battery.CanDischarge;
+                if (Checkbox("CanDischarge", ref canDischarge))
+                    battery.CanDischarge = canDischarge;
+                var canCharge = battery.CanCharge;
+                if (Checkbox("CanCharge", ref canCharge))
+                    battery.CanCharge = canCharge;
+                var capacity = battery.Capacity;
+                if (SliderFloat("Capacity", ref capacity, 0, 100000, "%.0f J"))
+                    battery.Capacity = capacity;
+                var maxChargeRate = battery.MaxChargeRate;
+                if (SliderFloat("Max charge rate", ref maxChargeRate, 0, 1000, "%.0f W"))
+                    battery.MaxChargeRate = maxChargeRate;
+                var maxSupply = battery.MaxSupply;
+                if (SliderFloat("Max supply", ref maxSupply, 0, 1000, "%.0f W"))
+                    battery.MaxSupply = maxSupply;
+                var supplyRampRate = battery.SupplyRampRate;
+                if (SliderFloat("Ramp", ref supplyRampRate, 0, 100, "%.0f W/s"))
+                    battery.SupplyRampRate = supplyRampRate;
+                var supplyRampTolerance = battery.SupplyRampTolerance;
+                if (SliderFloat("Tolerance", ref supplyRampTolerance, 0, 100, "%.0f W"))
+                    battery.SupplyRampTolerance = supplyRampTolerance;
                 var percent = 100 * battery.Efficiency;
                 SliderFloat("Efficiency", ref percent, 0, 100, "%.0f %%");
                 battery.Efficiency = percent / 100;
 
                 displayBattery.CurrentWindowPos = CalcWindowCenter();
 
-                SliderFloat("Ramp position", ref battery.SupplyRampPosition, 0, battery.MaxSupply, "%.0f W");
+                var supplyRampPosition = battery.SupplyRampPosition;
+                if (SliderFloat("Ramp position", ref supplyRampPosition, 0, battery.MaxSupply, "%.0f W"))
+                    battery.SupplyRampPosition = supplyRampPosition;
 
                 PlotLines("", ref displayBattery.SuppliedPowerData[0], MaxTickData, _tickDataIdx + 1,
                     $"OUT: {battery.CurrentSupply:N1} W",

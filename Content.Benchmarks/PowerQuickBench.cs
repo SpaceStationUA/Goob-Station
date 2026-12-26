@@ -242,28 +242,71 @@ public static class PowerQuickBench
 #if !DEBUG
         ProgramShared.PathOffset = "";
 #endif
-        var mapPath = ResolveMapPath(mapArg);
-        var iters = GetEnvInt("POWER_ITERS", DefaultIters);
-        var churnIters = GetEnvInt("POWER_CHURN_ITERS", DefaultChurnIters);
-        var warmup = GetEnvInt("POWER_WARMUP", DefaultWarmup);
-        var dt = GetEnvFloat("POWER_DT", DefaultDt);
         var disableParallel = Environment.GetEnvironmentVariable("POWER_DISABLE_PARALLEL") == "1";
         var compare = Environment.GetEnvironmentVariable("POWER_COMPARE") == "1";
         var nativeModeEnv = Environment.GetEnvironmentVariable("POWER_NATIVE");
         var nativeMode = int.TryParse(nativeModeEnv, NumberStyles.Integer, CultureInfo.InvariantCulture, out var nm)
             ? nm
             : 0;
-        var nativeLib = Environment.GetEnvironmentVariable("POWER_NATIVE_LIB")
-                        ?? Environment.GetEnvironmentVariable("POWER_CORE_LIB")
-                        ?? string.Empty;
         var parallelEnv = Environment.GetEnvironmentVariable("POWER_PARALLEL");
         var threadParallel = int.TryParse(parallelEnv, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tp)
             ? tp
             : 0;
 
+        var parLabel = parallelEnv != null ? $"0 base par={threadParallel}" : "0 base par";
+        (int Mode, bool DisableParallel, string Label)[] modes = compare
+            ? [
+                (0, false, parLabel),
+                (0, true, "0 base serial"),
+                (3, false, "3 C# SoA+Dirty"),
+                (2, false, "2 Blood SoA+Dirty"),
+                (1, false, "1 Shadow"),
+            ]
+            : [(nativeMode, disableParallel, $"mode {nativeMode}")];
+
         PoolManager.Startup();
+        try
+        {
+            var rows = new List<CompareRow>(modes.Length);
+            foreach (var spec in modes)
+            {
+                // A new seeded map per backend resets battery charge, ramp state and device events.
+                rows.Add(await RunSingleModeAsync(mapArg, compare, spec.Mode, spec.DisableParallel,
+                    spec.Label, rows.Count == 0, parallelEnv, threadParallel));
+            }
+
+            if (compare)
+                PrintCompareSummary(mapArg, rows);
+        }
+        finally
+        {
+            PoolManager.Shutdown();
+        }
+    }
+
+    private static async Task<CompareRow> RunSingleModeAsync(
+        string mapArg,
+        bool compare,
+        int nativeMode,
+        bool disableParallel,
+        string modeLabel,
+        bool showHeader,
+        string? parallelEnv,
+        int threadParallel)
+    {
+        var mapPath = ResolveMapPath(mapArg);
+        var iters = GetEnvInt("POWER_ITERS", DefaultIters);
+        var churnIters = GetEnvInt("POWER_CHURN_ITERS", DefaultChurnIters);
+        var warmup = GetEnvInt("POWER_WARMUP", DefaultWarmup);
+        var dt = GetEnvFloat("POWER_DT", DefaultDt);
+        var nativeLib = Environment.GetEnvironmentVariable("POWER_NATIVE_LIB")
+                        ?? Environment.GetEnvironmentVariable("POWER_CORE_LIB")
+                        ?? string.Empty;
+        CompareRow result = default;
         var logOut = Environment.GetEnvironmentVariable("POWER_DEBUG") != null ? Console.Out : StreamWriter.Null;
-        var pair = await PoolManager.GetServerClient(testContext: new ExternalTestContext("PowerQuick", logOut));
+        var pair = await PoolManager.GetServerClient(
+            new PoolSettings { Dirty = true },
+            testContext: new ExternalTestContext($"PowerQuick_m{nativeMode}", logOut));
         try
         {
             var entMan = pair.Server.ResolveDependency<IEntityManager>();
@@ -554,30 +597,7 @@ public static class PowerQuickBench
                         fbDelta);
                 }
 
-                if (!compare)
-                {
-                    RunMode(nativeMode, disableParallel, $"mode {nativeMode}", printHeader: true);
-                    return;
-                }
-
-                var parLabel = parallelEnv != null ? $"0 base par={threadParallel}" : "0 base par";
-                var modes = new (int Mode, bool DisableParallel, string Label)[]
-                {
-                    (0, false, parLabel),
-                    (0, true, "0 base serial"),
-                    (3, false, "3 C# SoA+Dirty"),
-                    (2, false, "2 Blood SoA+Dirty"),
-                    (1, false, "1 Shadow 50/50"),
-                };
-
-                var rows = new List<CompareRow>(modes.Length);
-                for (var i = 0; i < modes.Length; i++)
-                {
-                    var spec = modes[i];
-                    rows.Add(RunMode(spec.Mode, spec.DisableParallel, spec.Label, printHeader: i == 0));
-                }
-
-                PrintCompareSummary(mapArg, rows);
+                result = RunMode(nativeMode, disableParallel, modeLabel, showHeader);
             });
         }
         finally
@@ -590,8 +610,8 @@ public static class PowerQuickBench
             {
                 // Ignore NUnit teardown assertions from pool recycling in standalone benchmark.
             }
-            PoolManager.Shutdown();
         }
+        return result;
     }
 
     private static void PrintHeaderAndStats(

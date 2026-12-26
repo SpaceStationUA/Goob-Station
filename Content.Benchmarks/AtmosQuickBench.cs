@@ -275,7 +275,8 @@ public static class AtmosQuickBench
         if (!string.IsNullOrWhiteSpace(env))
             return env;
 
-        var fileName = OperatingSystem.IsMacOS() ? "libatmos_core.dylib" : "libatmos_core.so";
+        var fileName = OperatingSystem.IsWindows() ? "atmos_core.dll"
+            : OperatingSystem.IsMacOS() ? "libatmos_core.dylib" : "libatmos_core.so";
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 8 && dir != null; i++)
         {
@@ -468,14 +469,15 @@ public static class AtmosQuickBench
                 var origMaxProcessTime = pair.Server.CfgMan.GetCVar(CCVars.AtmosMaxProcessTime);
                 try
                 {
-                    // Uncap AtmosMaxProcessTime during stress scenarios so real per-stage cost is visible.
-                    pair.Server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+                    // Keep the normal tick budget unless an uncapped profiling pass was requested.
+                    var stressBudget = GetEnvFloat("ATMOS_STRESS_BUDGET_MS", origMaxProcessTime);
+                    pair.Server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, stressBudget);
 
                     var usedCoords = new HashSet<Vector2i>();
 
                     // Scenario 2: Pressure Wave + Space Breach Stress.
                     Console.WriteLine();
-                    Console.WriteLine("=== Scenario 2: Pressure Wave + Space Breach Stress (MaxProcessTime=1000ms) ===");
+                    Console.WriteLine($"=== Scenario 2: Pressure Wave + Space Breach Stress (MaxProcessTime={stressBudget:F2}ms) ===");
                     var breachSeed = SetupPressureAndBreach(entMan, atmosSys, mapSys, access, mainUid, mainAtmos, main.Overlay, main.Grid, mainMapUid, usedCoords);
                     var breachExposed = new ExposedStats();
                     modeResult.Breach = RunBreakdownPass(
@@ -500,7 +502,7 @@ public static class AtmosQuickBench
 
                     // Scenario 3: Plasma Fire + Superconductivity Stress.
                     Console.WriteLine();
-                    Console.WriteLine("=== Scenario 3: Plasma Fire + Superconductivity Stress (MaxProcessTime=1000ms) ===");
+                    Console.WriteLine($"=== Scenario 3: Plasma Fire + Superconductivity Stress (MaxProcessTime={stressBudget:F2}ms) ===");
                     SetupPlasmaFire(atmosSys, access, mainUid, mainAtmos, main.Overlay, mainMapUid, usedCoords, breachSeed);
                     var fireExposed = new ExposedStats();
                     modeResult.Fire = RunBreakdownPass(
@@ -541,6 +543,7 @@ public static class AtmosQuickBench
 
                 Console.WriteLine($"  Backend counters: native(L={modeResult.NativeLinda}, M={modeResult.NativeMonstermos}, DP={modeResult.NativeDeltaPressure}), csharpSoA(L={modeResult.CSharpSoALinda}, M={modeResult.CSharpSoAMonstermos}, DP={modeResult.CSharpSoADeltaPressure}), shadow(checks={modeResult.ShadowChecks}, mismatch={modeResult.ShadowMismatches}, maxDiff={modeResult.ShadowMaxDiff:G6}), fallbacks={modeResult.Fallbacks}");
 
+                Console.WriteLine($"  LINDA: compared tiles={GetAtmosProp<long>("LindaShadowComparedTiles")}, skipped tiles (reaction-connected)={GetAtmosProp<long>("LindaShadowReactionSkips")}, skipped Z-Atmos passes={GetAtmosProp<long>("LindaZAtmosSkips")}");
                 pair.Server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 0);
 
                 if (mode == 2)

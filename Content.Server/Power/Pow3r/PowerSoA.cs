@@ -159,7 +159,8 @@ internal sealed class PowerSoA
     public uint[] AliveLoads;
     public uint[] OutChangedLoads;
     public bool[] LoadDirtyQueued;
-    public readonly List<int> DirtyLoads = new(64);
+    private List<int> _dirtyLoads = new(64);
+    public List<int> ProcessingLoads { get; private set; } = new(64);
     public int AliveLoadsCount;
     public bool AliveLoadsDirty = true;
 
@@ -185,7 +186,8 @@ internal sealed class PowerSoA
     public uint[] AliveBatteries;
     public uint[] OutChangedBatSupply;
     public bool[] BatSupplyDirtyQueued;
-    public readonly List<int> DirtyBatSupply = new(32);
+    private List<int> _dirtyBatSupply = new(32);
+    public List<int> ProcessingBatSupply { get; private set; } = new(32);
     public int AliveBatteriesCount;
     public bool AliveBatteriesDirty = true;
 
@@ -402,7 +404,7 @@ internal sealed class PowerSoA
             return;
 
         LoadDirtyQueued[slot] = true;
-        DirtyLoads.Add(slot);
+        _dirtyLoads.Add(slot);
     }
 
     public void MarkBatSupplyDirty(int slot)
@@ -411,29 +413,21 @@ internal sealed class PowerSoA
             return;
 
         BatSupplyDirtyQueued[slot] = true;
-        DirtyBatSupply.Add(slot);
+        _dirtyBatSupply.Add(slot);
     }
 
-    public void ClearDirtyLoads()
+    // Pirate: synchronous power events may dirty a slot again, including the one being dispatched.
+    // Detach both queues before the first callback and leave new writes for the following tick.
+    public void BeginDirtyPass()
     {
-        for (var i = 0; i < DirtyLoads.Count; i++)
-        {
-            var slot = DirtyLoads[i];
-            if ((uint)slot < (uint)LoadDirtyQueued.Length)
-                LoadDirtyQueued[slot] = false;
-        }
-        DirtyLoads.Clear();
-    }
-
-    public void ClearDirtyBatSupply()
-    {
-        for (var i = 0; i < DirtyBatSupply.Count; i++)
-        {
-            var slot = DirtyBatSupply[i];
-            if ((uint)slot < (uint)BatSupplyDirtyQueued.Length)
-                BatSupplyDirtyQueued[slot] = false;
-        }
-        DirtyBatSupply.Clear();
+        ProcessingLoads.Clear();
+        ProcessingBatSupply.Clear();
+        (ProcessingLoads, _dirtyLoads) = (_dirtyLoads, ProcessingLoads);
+        (ProcessingBatSupply, _dirtyBatSupply) = (_dirtyBatSupply, ProcessingBatSupply);
+        foreach (var slot in ProcessingLoads)
+            LoadDirtyQueued[slot] = false;
+        foreach (var slot in ProcessingBatSupply)
+            BatSupplyDirtyQueued[slot] = false;
     }
 
     public void MarkAllAliveDirty()
@@ -713,6 +707,18 @@ internal sealed class PowerSoA
             Array.Copy(src.NetStats, NetStats, src.NetStats.Length);
             OutCounts[0] = 0;
             OutCounts[1] = 0;
+        }
+
+        public void RestoreAfterFailure(PowerSoA target)
+        {
+            Array.Copy(LoadReceiving, target.LoadReceiving, target.LoadReceiving.Length);
+            Array.Copy(LoadPrevRecv, target.LoadPrevRecv, target.LoadPrevRecv.Length);
+            Array.Copy(Supplies, target.Supplies, target.Supplies.Length);
+            Array.Copy(Batteries, target.Batteries, target.Batteries.Length);
+            Array.Copy(BatPrevSupply, target.BatPrevSupply, target.BatPrevSupply.Length);
+            Array.Copy(NetStats, target.NetStats, target.NetStats.Length);
+            Array.Clear(target.OutCounts);
+            target.IndicesValidated = false;
         }
 
         public RawPowerTickArgs BuildTickArgs(PowerSoA src, float frameTime, bool forceValidate = false)

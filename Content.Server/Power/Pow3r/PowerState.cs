@@ -836,6 +836,16 @@ namespace Content.Server.Power.Pow3r
                 }
             }
 
+            // Pirate: baseline workers own disjoint batteries and publish via a full scan.
+            // Never append to the shared dirty list from those workers.
+            internal void SetSolvedSupply(float value)
+            {
+                if (_soa != null)
+                    _soa.Batteries[_slot].CurrentSupply = value;
+                else
+                    _currentSupply = value;
+            }
+
             [ViewVariables(VVAccess.ReadWrite)]
             public float CurrentStorage
             {

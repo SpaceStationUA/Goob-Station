@@ -68,7 +68,11 @@ public sealed class AtmosNativeTest
             return env;
         }
 
-        var fileName = OperatingSystem.IsMacOS() ? "libatmos_core.dylib" : "libatmos_core.so";
+        var fileName = OperatingSystem.IsWindows() ? "atmos_core.dll"
+            : OperatingSystem.IsMacOS() ? "libatmos_core.dylib" : "libatmos_core.so";
+        var packaged = Path.Combine(AppContext.BaseDirectory, "native", fileName);
+        if (File.Exists(packaged))
+            return packaged;
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 8 && dir != null; i++)
         {
@@ -78,7 +82,10 @@ public sealed class AtmosNativeTest
             dir = dir.Parent;
         }
 
-        Assert.Fail($"Could not locate {fileName} under Tools/native/atmos-core/. Build it with blood build first or set ATMOS_CORE_LIB.");
+        var message = $"Could not locate {fileName}. Build the atmos core or set ATMOS_CORE_LIB.";
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CI")))
+            Assert.Ignore(message);
+        Assert.Fail(message);
         return string.Empty;
     }
 
@@ -303,6 +310,9 @@ public sealed class AtmosNativeTest
             for (var i = 0; i < 3; i++)
                 atmosSys.RunProcessingFull(processEnt, mapEnt, atmosSys.AtmosTime);
 
+            var checksBeforeStress = atmosSys.NativeShadowChecks;
+            var comparedBeforeStress = atmosSys.LindaShadowComparedTiles;
+
             // 2. Inject a pressurized cluster + space breach + plasma fire on distinct tiles.
             var pressurized = mainAtmos!.Tiles.Values
                 .Where(t => t.Air is { Immutable: false } && !t.Space && t.AdjacentBits == AtmosDirection.All)
@@ -365,7 +375,10 @@ public sealed class AtmosNativeTest
 
             Assert.Multiple(() =>
             {
-                Assert.That(atmosSys.NativeShadowChecks, Is.GreaterThan(0), "Shadow checks should have executed");
+                Assert.That(atmosSys.FastAtmos, Is.False, "Shadow mode must preserve the baseline device path.");
+                Assert.That(atmosSys.NativeShadowChecks, Is.GreaterThan(checksBeforeStress));
+                Assert.That(atmosSys.LindaShadowComparedTiles, Is.GreaterThan(comparedBeforeStress),
+                    "At least one LINDA batch must be compared after introducing the breach and fire.");
                 Assert.That(atmosSys.NativeShadowMismatches, Is.EqualTo(0), $"Shadow mismatches detected (maxDiff={atmosSys.NativeShadowMaxDiff})");
                 Assert.That(atmosSys.NativeFallbacks, Is.EqualTo(0), "Shadow mode should not fall back");
             });
@@ -491,6 +504,92 @@ public sealed class AtmosNativeTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase(0, 3)]
+    [TestCase(3, 0)]
+    public async Task TestPausedDamageAndLindaResumeAfterModeChange(int initialMode, int nextMode)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var atmosSys = server.System<AtmosphereSystem>();
+        const int count = 64;
+        var windows = new EntityUid[count];
+        EntityUid gridUid = default;
+        EntityUid mapUid = default;
+
+        await server.WaitAssertion(() =>
+        {
+            mapUid = mapSys.CreateMap(out var mapId);
+            var grid = mapSys.CreateGridEntity(mapId);
+            gridUid = grid.Owner;
+            for (var x = 0; x < count + 2; x++)
+            {
+                for (var y = 0; y < 3; y++)
+                    mapSys.SetTile(grid, new Vector2i(x, y), new Tile(1));
+                entMan.SpawnAtPosition("WallSolid", gridUid.ToCoordinates(x, 2));
+                if (x == 0 || x == count + 1)
+                {
+                    entMan.SpawnAtPosition("WallSolid", gridUid.ToCoordinates(x, 0));
+                    entMan.SpawnAtPosition("WallSolid", gridUid.ToCoordinates(x, 1));
+                }
+                else
+                    windows[x - 1] = entMan.SpawnAtPosition("AtmosNativeDpWindow", gridUid.ToCoordinates(x, 0));
+            }
+        });
+
+        await server.WaitRunTicks(2);
+        await server.WaitAssertion(() =>
+        {
+            var atmosphere = entMan.EnsureComponent<GridAtmosphereComponent>(gridUid);
+            var overlay = entMan.EnsureComponent<GasTileOverlayComponent>(gridUid);
+            var grid = new Entity<GridAtmosphereComponent?, GasTileOverlayComponent?>(gridUid, atmosphere, overlay);
+            var process = new Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent>(
+                gridUid, atmosphere, overlay, entMan.GetComponent<MapGridComponent>(gridUid), entMan.GetComponent<TransformComponent>(gridUid));
+            var map = new Entity<MapAtmosphereComponent?>(mapUid, null);
+            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+            atmosSys.RunProcessingFull(process, map, atmosSys.AtmosTime);
+            for (var x = 1; x <= count; x++)
+            {
+                var mix = atmosSys.GetTileMixture(grid, map, new Vector2i(x, 1), excite: true)!;
+                mix.AdjustMoles(Gas.Nitrogen, 500f);
+                mix.Temperature = Atmospherics.T20C;
+            }
+
+            float Damage(EntityUid uid) => entMan.GetComponent<DamageableComponent>(uid).TotalDamage.Float();
+            var before = windows.Select(Damage).ToArray();
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, initialMode);
+            // A zero budget deterministically yields between batches, without timing assumptions.
+            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 0f);
+            server.CfgMan.SetCVar(CCVars.DeltaPressureParallelToProcessPerIteration, 50);
+            bool StepDamage() => atmosSys.RunProcessingStage(process, AtmosphereProcessingState.DeltaPressure);
+            Assert.That(StepDamage(), Is.False);
+            Assert.That(atmosphere.DeltaPressureCursor, Is.EqualTo(50));
+            Assert.That(StepDamage(), Is.False);
+            Assert.That(StepDamage(), Is.False);
+            var damaged = windows.Where((uid, i) => Damage(uid) > before[i]).Count();
+            Assert.That(damaged, Is.InRange(1, count - 1));
+
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, nextMode);
+            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+            Assert.That(StepDamage(), Is.True);
+            for (var i = 0; i < count; i++)
+                Assert.That(Damage(windows[i]) - before[i], Is.EqualTo(10f), $"Window {i} must be damaged once.");
+
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 3);
+            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 0f);
+            Assert.That(atmosSys.RunProcessingStage(process, AtmosphereProcessingState.ActiveTiles), Is.False);
+            Assert.That(atmosphere.CurrentRunTiles, Is.Not.Empty);
+            var runs = atmosSys.CSharpSoALindaRuns;
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 0);
+            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+            Assert.That(atmosSys.RunProcessingStage(process, AtmosphereProcessingState.ActiveTiles), Is.True);
+            Assert.That(atmosSys.CSharpSoALindaRuns, Is.GreaterThan(runs));
+            Assert.That(atmosphere.CurrentRunTiles, Is.Empty);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task TestMissingLibraryAndNativeErrorFallback()
     {
@@ -560,6 +659,7 @@ public sealed class AtmosNativeTest
                 server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 2);
                 atmosSys.RunProcessingFull(processEnt, mapEnt, atmosSys.AtmosTime);
                 Assert.That(atmosSys.NativeFallbacks, Is.GreaterThan(0));
+                Assert.That(atmosSys.FastAtmos, Is.False);
                 Assert.That(right.TotalMoles, Is.GreaterThan(0f));
 
                 // 2. Native error (-1) falls back same-tick cleanly.
@@ -590,6 +690,14 @@ public sealed class AtmosNativeTest
                 Assert.That(atmosSys.NativeFallbacks, Is.EqualTo(0));
                 Assert.That(atmosSys.NativeLindaRuns + atmosSys.NativeMonstermosRuns + atmosSys.NativeDeltaPressureRuns, Is.GreaterThan(0));
             });
+
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNativeLib, libPath + ".missing");
+            Assert.That(atmosSys.NativeAvailable, Is.False);
+            Assert.That(atmosSys.FastAtmos, Is.False);
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNativeLib, libPath);
+            atmosSys.GetTileMixture(gridEnt, mapEnt, new Vector2i(1, 1), excite: true);
+            atmosSys.RunProcessingFull(processEnt, mapEnt, atmosSys.AtmosTime);
+            Assert.That(atmosSys.NativeAvailable, Is.True);
 
             server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 0);
         });

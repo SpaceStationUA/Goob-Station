@@ -3,6 +3,7 @@
 #nullable enable
 using System.IO;
 using System.Runtime.InteropServices;
+using Content.Server._Pirate.Native;
 using Content.Server.Atmos.Components;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
@@ -30,7 +31,7 @@ public sealed partial class AtmosphereSystem
     private readonly object _nativeInitLock = new();
     private bool _nativeInitAttempted;
     private bool _nativeAvailable;
-    private nint _nativeLib;
+    private BloodRuntime.ReadTrap? _readTrap;
     private AtmosCoreDeltaPressureDelegate? _nativeDeltaPressure;
     private AtmosCoreLindaStepDelegate? _nativeLindaStep;
     private AtmosCoreEqualizeZoneDelegate? _nativeEqualizeZone;
@@ -44,6 +45,9 @@ public sealed partial class AtmosphereSystem
     private long _csharpSoAMonstermosRuns;
     private long _csharpSoADeltaPressureRuns;
     private long _nativeShadowChecks;
+    private long _lindaShadowComparedTiles;
+    private long _lindaShadowReactionSkips;
+    private long _lindaZAtmosSkips;
     private long _nativeShadowMismatches;
     private float _nativeShadowMaxDiff;
     private long _nativeFallbacks;
@@ -62,7 +66,7 @@ public sealed partial class AtmosphereSystem
     private readonly TileAtmosphere[] _shadowMonstermosZoneTiles = new TileAtmosphere[Atmospherics.MonstermosTileLimit];
     private GasMixture? _hotspotScratch;
 
-    internal bool FastAtmos => _nativeMode != 0;
+    internal bool FastAtmos => _nativeMode == 3 || (_nativeMode == 2 && _nativeAvailable);
     internal int NativeMode => _nativeMode;
     internal bool NativeAvailable => _nativeAvailable;
     internal long NativeLindaRuns => _nativeLindaRuns;
@@ -72,6 +76,9 @@ public sealed partial class AtmosphereSystem
     internal long CSharpSoAMonstermosRuns => _csharpSoAMonstermosRuns;
     internal long CSharpSoADeltaPressureRuns => _csharpSoADeltaPressureRuns;
     internal long NativeShadowChecks => _nativeShadowChecks;
+    internal long LindaShadowComparedTiles => _lindaShadowComparedTiles;
+    internal long LindaShadowReactionSkips => _lindaShadowReactionSkips;
+    internal long LindaZAtmosSkips => _lindaZAtmosSkips;
     internal long NativeShadowMismatches => _nativeShadowMismatches;
     internal float NativeShadowMaxDiff => _nativeShadowMaxDiff;
     internal long NativeFallbacks => _nativeFallbacks;
@@ -96,11 +103,7 @@ public sealed partial class AtmosphereSystem
     {
         lock (_nativeInitLock)
         {
-            _nativeAvailable = false;
-            _nativeInitAttempted = false;
-            _nativeDeltaPressure = null;
-            _nativeLindaStep = null;
-            _nativeEqualizeZone = null;
+            ClearNativeBinding();
             _nativeFailureLogged = false;
             _nativeLindaRuns = 0;
             _nativeMonstermosRuns = 0;
@@ -109,6 +112,9 @@ public sealed partial class AtmosphereSystem
             _csharpSoAMonstermosRuns = 0;
             _csharpSoADeltaPressureRuns = 0;
             _nativeShadowChecks = 0;
+            _lindaShadowComparedTiles = 0;
+            _lindaShadowReactionSkips = 0;
+            _lindaZAtmosSkips = 0;
             _nativeShadowMismatches = 0;
             _nativeShadowMaxDiff = 0f;
             _nativeFallbacks = 0;
@@ -121,7 +127,26 @@ public sealed partial class AtmosphereSystem
         ResetNativeInit();
     }
 
-    private void OnAtmosNativeLibChanged(string _) => ResetNativeInit();
+    private void OnAtmosNativeLibChanged(string _)
+    {
+        lock (_nativeInitLock)
+        {
+            ClearNativeBinding();
+            _nativeFailureLogged = false;
+        }
+    }
+
+    // BloodRuntime owns module lifetime. Drop only this system's delegates and retry
+    // against the new path on demand, preserving diagnostic counters.
+    private void ClearNativeBinding()
+    {
+        _nativeAvailable = false;
+        _readTrap = null;
+        _nativeInitAttempted = false;
+        _nativeDeltaPressure = null;
+        _nativeLindaStep = null;
+        _nativeEqualizeZone = null;
+    }
 
     private void ResetNativeInit()
     {
@@ -227,6 +252,15 @@ public sealed partial class AtmosphereSystem
                 return false;
             }
 
+            if (Marshal.SizeOf<RawLindaArgs>() != 216 || Marshal.SizeOf<RawMonstermosArgs>() != 168 ||
+                Marshal.SizeOf<RawDeltaPressureArgs>() != 48 ||
+                !BloodRuntime.TryBind(handle, "atmos_core", out var readTrap))
+            {
+                Log.Error($"Native atmos core '{path}' has incompatible ABI layout or no trap reader.");
+                NativeLibrary.Free(handle);
+                return false;
+            }
+
             if (!NativeLibrary.TryGetExport(handle, "atmos_core_abi_version", out var versionPtr)
                 || !NativeLibrary.TryGetExport(handle, "atmos_core_delta_pressure", out var dpPtr)
                 || !NativeLibrary.TryGetExport(handle, "atmos_core_linda_step", out var lindaPtr)
@@ -239,14 +273,15 @@ public sealed partial class AtmosphereSystem
 
             var abiFn = Marshal.GetDelegateForFunctionPointer<AtmosCoreAbiVersionDelegate>(versionPtr);
             var abi = abiFn();
-            if (abi != ExpectedAtmosCoreAbi)
+            if (readTrap() != 0 || abi != ExpectedAtmosCoreAbi)
             {
                 Log.Error($"Native Atmos library '{path}' ABI version mismatch: got {abi}, expected {ExpectedAtmosCoreAbi}.");
                 NativeLibrary.Free(handle);
                 return false;
             }
 
-            _nativeLib = handle;
+            BloodRuntime.Retain(handle);
+            _readTrap = readTrap;
             _nativeDeltaPressure = Marshal.GetDelegateForFunctionPointer<AtmosCoreDeltaPressureDelegate>(dpPtr);
             _nativeLindaStep = Marshal.GetDelegateForFunctionPointer<AtmosCoreLindaStepDelegate>(lindaPtr);
             _nativeEqualizeZone = Marshal.GetDelegateForFunctionPointer<AtmosCoreEqualizeZoneDelegate>(eqPtr);
@@ -673,7 +708,7 @@ public sealed partial class AtmosphereSystem
         out int maxGroups)
     {
         var stamp = NextTilePackStamp();
-        activeCount = atmosphere.ActiveTiles.Count;
+        activeCount = Math.Min(atmosphere.CurrentRunTiles.Count, LagCheckIterations + 1);
         var localTileCount = 0;
         var localGroupCount = 0;
         _lindaGroupMap.Clear();
@@ -776,10 +811,12 @@ public sealed partial class AtmosphereSystem
 
         // First assign active tiles so their slots are dense at 0..activeCount-1.
         var aIdx = 0;
-        foreach (var tile in atmosphere.ActiveTiles)
+        foreach (var tile in atmosphere.CurrentRunTiles)
         {
             var slot = AssignSlot(tile);
             buf.ActiveSlots[aIdx++] = (uint)slot;
+            if (aIdx == activeCount)
+                break;
         }
 
         // Assign neighbors for every active tile (slot indices 0..activeCount-1).
@@ -814,6 +851,52 @@ public sealed partial class AtmosphereSystem
         }
     }
 
+    // Pirate: reject an incomplete batch before any live tile or group is changed.
+    private static bool ValidLindaOutput(LindaSoABuffers buf, int tileCount, int activeCount,
+        int initialGroupCount, int maxGroups)
+    {
+        if (buf.OutCounts[1] > activeCount || buf.OutCounts[2] > maxGroups - initialGroupCount)
+            return false;
+        for (var i = 0; i < buf.OutCounts[1]; i++)
+        {
+            if (buf.OutReactTiles[i] >= tileCount)
+                return false;
+        }
+
+        var groups = initialGroupCount + (int)buf.OutCounts[2];
+        for (var i = 0; i < tileCount; i++)
+        {
+            if (buf.GroupId[i] < -1 || buf.GroupId[i] >= groups)
+                return false;
+        }
+        for (var i = 0; i < groups; i++)
+        {
+            var root = i;
+            for (var depth = 0; buf.GroupParent[root] != root; depth++)
+            {
+                root = buf.GroupParent[root];
+                if ((uint)root >= (uint)groups || depth >= groups)
+                    return false;
+            }
+            buf.GroupParent[i] = root;
+        }
+        return true;
+    }
+
+    private static bool ValidPressureOutput(DeltaPressureSoABuffers buf, int count)
+    {
+        if (buf.OutCount[0] > count)
+            return false;
+        for (var i = 0; i < buf.OutCount[0]; i++)
+        {
+            ref readonly var candidate = ref buf.OutCandidates[i];
+            if (candidate.EntityIndex >= count || !float.IsFinite(candidate.MaxPressure) ||
+                !float.IsFinite(candidate.MaxDelta))
+                return false;
+        }
+        return true;
+    }
+
     private static int FindLindaGroupRoot(int[] parent, int id)
     {
         if (id < 0)
@@ -824,26 +907,54 @@ public sealed partial class AtmosphereSystem
         return cur;
     }
 
+    // Keep the original queue intact until a whole batch commits. On failure the baseline
+    // can finish the remaining work without replaying any earlier callbacks.
+    private bool ProcessLindaBatches(
+        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
+        int mode)
+    {
+        var atmosphere = ent.Comp1;
+        var queue = atmosphere.CurrentRunTiles;
+        var buf = mode == 1 ? _shadowLindaBuffers : _lindaBuffers;
+        while (queue.Count > 0)
+        {
+            PackLindaBatch(buf, atmosphere, out var tileCount, out var activeCount, out var initialGroupCount, out var maxGroups);
+            var completed = true;
+            try
+            {
+                if (mode == 1)
+                    ProcessActiveTilesShadow(ent, buf, tileCount, activeCount, initialGroupCount, maxGroups);
+                else
+                    completed = ProcessActiveTilesNative(ent, buf, tileCount, activeCount, initialGroupCount, maxGroups, mode == 2);
+            }
+            finally
+            {
+                Array.Clear(_lindaSlotTiles, 0, tileCount);
+                Array.Clear(_lindaSlotGroups, 0, maxGroups);
+                _lindaGroupMap.Clear();
+            }
+
+            if (!completed)
+                return ProcessActiveTilesBaseline(ent);
+
+            for (var i = 0; i < activeCount; i++)
+                queue.Dequeue();
+            if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
+                return false;
+        }
+        return true;
+    }
+
     private bool ProcessActiveTilesNative(
         Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
+        LindaSoABuffers buf,
+        int tileCount,
+        int activeCount,
+        int initialGroupCount,
+        int maxGroups,
         bool useBlood)
     {
         var atmosphere = ent.Comp1;
-        if (atmosphere.ProcessingPaused || HasZAtmosCandidates)
-            return ProcessActiveTilesBaseline(ent);
-
-        if (atmosphere.ActiveTiles.Count == 0)
-            return true;
-
-        if (useBlood && (!EnsureNativeLoaded() || _nativeLindaStep == null))
-        {
-            _nativeFallbacks++;
-            return ProcessActiveTilesBaseline(ent);
-        }
-
-        var buf = _lindaBuffers;
-        PackLindaBatch(buf, atmosphere, out var tileCount, out var activeCount, out var initialGroupCount, out var maxGroups);
-
         var fireCount = atmosphere.UpdateCounter;
         if (useBlood)
         {
@@ -858,7 +969,10 @@ public sealed partial class AtmosphereSystem
                 ExcitedGroups,
                 Superconduction,
                 validateIndices: true);
+            buf.OutCounts[1] = buf.OutCounts[2] = uint.MaxValue;
             var rc = _nativeLindaStep!(ref args);
+            if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidLindaOutput(buf, tileCount, activeCount, initialGroupCount, maxGroups)))
+                rc = -1;
             if (rc != 0)
             {
                 _nativeFallbacks++;
@@ -867,7 +981,7 @@ public sealed partial class AtmosphereSystem
                     _nativeFailureLogged = true;
                     Log.Error($"atmos_core_linda_step returned {rc}; falling back to C# baseline.");
                 }
-                return ProcessActiveTilesBaseline(ent);
+                return false;
             }
             _nativeLindaRuns++;
         }
@@ -1058,27 +1172,17 @@ public sealed partial class AtmosphereSystem
         return true;
     }
 
-    private bool ProcessActiveTilesShadow(
-        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+    private void ProcessActiveTilesShadow(
+        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
+        LindaSoABuffers shadow,
+        int tileCount,
+        int activeCount,
+        int initialGroupCount,
+        int maxGroups)
     {
-        var atmosphere = ent.Comp1;
-        if (atmosphere.ProcessingPaused || HasZAtmosCandidates || atmosphere.ActiveTiles.Count == 0)
-            return ProcessActiveTilesBaseline(ent);
-
-        if (!EnsureNativeLoaded() || _nativeLindaStep == null)
-        {
-            _nativeFallbacks++;
-            return ProcessActiveTilesBaseline(ent);
-        }
-
-        var shadow = _shadowLindaBuffers;
-        PackLindaBatch(shadow, atmosphere, out var tileCount, out var activeCount, out var initialGroupCount, out var maxGroups);
-        var fireCount = atmosphere.UpdateCounter;
-
-        // Run baseline C# LINDA.
-        var ok = ProcessActiveTilesBaseline(ent);
-        if (!ok)
-            return false;
+        var fireCount = ent.Comp1.UpdateCounter;
+        for (var i = 0; i < activeCount; i++)
+            ProcessCell(ent, _lindaSlotTiles[(int)shadow.ActiveSlots[i]], fireCount);
 
         var args = shadow.BuildArgs(
             tileCount,
@@ -1091,18 +1195,45 @@ public sealed partial class AtmosphereSystem
             ExcitedGroups,
             Superconduction,
             validateIndices: true);
+        shadow.OutCounts[1] = shadow.OutCounts[2] = uint.MaxValue;
         var rc = _nativeLindaStep!(ref args);
-        _nativeShadowChecks++;
+        if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidLindaOutput(shadow, tileCount, activeCount, initialGroupCount, maxGroups)))
+            rc = -1;
         if (rc != 0)
         {
             _nativeShadowMismatches++;
             Log.Error($"Atmos LINDA shadow failed with native rc={rc}.");
-            return true;
+            return;
         }
 
-        // Collect reacting slots and skip them (and their neighbors when reactions occurred)
-        // because C# baseline executes React() inline before later tiles share in the same tick.
-        var anyReact = shadow.OutCounts[1] > 0;
+        // React runs inline in the baseline. Exclude only connected tiles that could have
+        // exchanged gas with a reacting cell. A batch has at most 31 active tiles and 4 neighbours each.
+        Span<bool> affected = stackalloc bool[tileCount];
+        affected.Clear();
+        if (shadow.OutCounts[1] > 0)
+        {
+            for (var i = 0; i < shadow.OutCounts[1]; i++)
+                affected[(int)shadow.OutReactTiles[i]] = true;
+
+            bool changed;
+            do
+            {
+                changed = false;
+                for (var slot = 0; slot < activeCount; slot++)
+                {
+                    for (var d = 0; d < 4; d++)
+                    {
+                        var neighbor = shadow.AdjSlots[slot * 4 + d];
+                        if (neighbor >= tileCount || affected[slot] == affected[(int)neighbor])
+                            continue;
+                        affected[slot] = affected[(int)neighbor] = true;
+                        changed = true;
+                    }
+                }
+            } while (changed);
+        }
+
+        var compared = 0;
         var mismatch = false;
         string? detail = null;
         var maxDiff = _nativeShadowMaxDiff;
@@ -1115,39 +1246,45 @@ public sealed partial class AtmosphereSystem
             if (diff > maxDiff)
                 maxDiff = diff;
             var tol = MathF.Max(1e-3f, 1e-4f * MathF.Max(MathF.Abs(expected), MathF.Abs(actual)));
-            if (diff > tol && !mismatch)
+            if ((!float.IsFinite(diff) || diff > tol) && !mismatch)
             {
                 mismatch = true;
                 detail = $"LINDA slot[{slot}].{field}: expected={expected:G9}, actual={actual:G9}, diff={diff:G9}";
             }
         }
 
-        if (!anyReact)
+        for (var s = 0; s < tileCount; s++)
         {
-            for (var s = 0; s < tileCount; s++)
+            var tile = _lindaSlotTiles[s];
+            var air = tile.Air;
+            if (air == null || (shadow.TileFlags[s] & AtmosSoAFlags.TileHasAir) == 0)
+                continue;
+            if (air.Immutable)
+                continue;
+            if (affected[s])
             {
-                var tile = _lindaSlotTiles[s];
-                var air = tile.Air;
-                if (air == null || (shadow.TileFlags[s] & AtmosSoAFlags.TileHasAir) == 0)
-                    continue;
-                if (air.Immutable)
-                    continue;
-                var mBase = s * AtmosSoAFlags.GasStride;
-                for (var g = 0; g < AtmosSoAFlags.GasCount; g++)
-                    CheckVal(s, $"Moles[{g}]", air.Moles[g], shadow.Moles[mBase + g]);
-                CheckVal(s, "Temp", air.Temperature, shadow.Temp[s]);
-                CheckVal(s, "LastShare", tile.LastShare, shadow.LastShare[s]);
+                _lindaShadowReactionSkips++;
+                continue;
             }
+            compared++;
+            var mBase = s * AtmosSoAFlags.GasStride;
+            for (var g = 0; g < AtmosSoAFlags.GasCount; g++)
+                CheckVal(s, $"Moles[{g}]", air.Moles[g], shadow.Moles[mBase + g]);
+            CheckVal(s, "Temp", air.Temperature, shadow.Temp[s]);
+            CheckVal(s, "LastShare", tile.LastShare, shadow.LastShare[s]);
         }
 
+        if (compared == 0)
+            return;
+
+        _lindaShadowComparedTiles += compared;
+        _nativeShadowChecks++;
         _nativeShadowMaxDiff = maxDiff;
         if (mismatch)
         {
             _nativeShadowMismatches++;
             Log.Error($"Atmos LINDA shadow mismatch #{_nativeShadowMismatches}: {detail}");
         }
-
-        return true;
     }
 
     private int PackMonstermosZone(
@@ -1307,6 +1444,8 @@ public sealed partial class AtmosphereSystem
                         {
                             var args = buf.BuildArgs(tileCount, validateIndices: true);
                             var rc = _nativeEqualizeZone!(ref args);
+                            if (_readTrap?.Invoke() is > 0)
+                                rc = -1;
                             if (rc != 0)
                             {
                                 _nativeFallbacks++;
@@ -1511,7 +1650,8 @@ public sealed partial class AtmosphereSystem
             {
                 var args = shadow.BuildArgs(tc, validateIndices: true);
                 var rc = _nativeEqualizeZone!(ref args);
-                _nativeShadowChecks++;
+                if (_readTrap?.Invoke() is > 0)
+                    rc = -1;
                 if (rc != 0)
                 {
                     _nativeShadowMismatches++;
@@ -1519,6 +1659,7 @@ public sealed partial class AtmosphereSystem
                 }
                 else
                 {
+                    _nativeShadowChecks++;
                     var mismatch = false;
                     string? detail = null;
                     var maxDiff = _nativeShadowMaxDiff;
@@ -1539,7 +1680,7 @@ public sealed partial class AtmosphereSystem
                                 if (diff > maxDiff)
                                     maxDiff = diff;
                                 var tol = MathF.Max(1e-3f, 1e-4f * MathF.Max(MathF.Abs(exp), MathF.Abs(act)));
-                                if (diff > tol && !mismatch)
+                                if ((!float.IsFinite(diff) || diff > tol) && !mismatch)
                                 {
                                     mismatch = true;
                                     detail = $"Monstermos slot[{i}].Moles[{g}]: expected={exp:G9}, actual={act:G9}, diff={diff:G9}";
@@ -1552,7 +1693,7 @@ public sealed partial class AtmosphereSystem
                                 if (diff > maxDiff)
                                     maxDiff = diff;
                                 var tol = MathF.Max(1e-2f, 1e-4f * MathF.Max(MathF.Abs(exp), MathF.Abs(act)));
-                                if (diff > tol && !mismatch)
+                                if ((!float.IsFinite(diff) || diff > tol) && !mismatch)
                                 {
                                     mismatch = true;
                                     detail = $"Monstermos slot[{i}].Temp: expected={exp:G9}, actual={act:G9}, diff={diff:G9}";
@@ -1635,7 +1776,7 @@ public sealed partial class AtmosphereSystem
                         if (zDiff > maxDiff)
                             maxDiff = zDiff;
                         var zTol = MathF.Max(1e-2f, 1e-4f * MathF.Max(MathF.Abs(expTotalZone), MathF.Abs(actTotalZone)));
-                        if (zDiff > zTol && !mismatch)
+                        if ((!float.IsFinite(zDiff) || zDiff > zTol) && !mismatch)
                         {
                             mismatch = true;
                             detail = $"Monstermos(tie) zone.TotalMoles: expected={expTotalZone:G9}, actual={actTotalZone:G9}, diff={zDiff:G9}";
@@ -1647,7 +1788,7 @@ public sealed partial class AtmosphereSystem
                             if (gDiff > maxDiff)
                                 maxDiff = gDiff;
                             var gTol = MathF.Max(1e-2f, 1e-4f * MathF.Max(MathF.Abs(expGas[g]), MathF.Abs(actGas[g])));
-                            if (gDiff > gTol && !mismatch)
+                            if ((!float.IsFinite(gDiff) || gDiff > gTol) && !mismatch)
                             {
                                 mismatch = true;
                                 detail = $"Monstermos(tie) zone.Moles[{g}]: expected={expGas[g]:G9}, actual={actGas[g]:G9}, diff={gDiff:G9}";
@@ -1656,7 +1797,7 @@ public sealed partial class AtmosphereSystem
 
                         var eDiff = MathF.Abs(expEnergy - actEnergy);
                         var eTol = MathF.Max(1.0f, 1e-3f * MathF.Max(MathF.Abs(expEnergy), MathF.Abs(actEnergy)));
-                        if (eDiff > eTol && !mismatch)
+                        if ((!float.IsFinite(eDiff) || eDiff > eTol) && !mismatch)
                         {
                             mismatch = true;
                             detail = $"Monstermos(tie) zone.Energy: expected={expEnergy:G9}, actual={actEnergy:G9}, diff={eDiff:G9}";
@@ -1690,19 +1831,32 @@ public sealed partial class AtmosphereSystem
         public readonly DeltaPressureSoABuffers Buffers = new();
     }
 
-    private AtmosDeltaPressureCache EnsureDeltaPressureCache(GridAtmosphereComponent atmosphere)
+    private AtmosDeltaPressureCache EnsureDeltaPressureCache(GridAtmosphereComponent atmosphere, int start, int count)
     {
         var list = atmosphere.DeltaPressureEntities;
-        var count = list.Count;
-        var cache = atmosphere.DeltaPressureCache as AtmosDeltaPressureCache;
+        if (atmosphere.DeltaPressureCache is not Dictionary<int, AtmosDeltaPressureCache> batches)
+        {
+            batches = new();
+            atmosphere.DeltaPressureCache = batches;
+        }
 
-        if (!atmosphere.DeltaPressureCacheDirty && cache != null && cache.EntityCount == count)
+        if (atmosphere.DeltaPressureCacheDirty)
+        {
+            // Reuse pinned arrays while releasing stale references in all batches.
+            foreach (var old in batches.Values)
+            {
+                Array.Clear(old.Entities, 0, old.EntityCount);
+                Array.Clear(old.Airtights, 0, old.EntityCount);
+                old.UniqueTiles = [];
+                old.EntityCount = 0;
+            }
+            atmosphere.DeltaPressureCacheDirty = false;
+        }
+
+        if (!batches.TryGetValue(start, out var cache))
+            batches[start] = cache = new AtmosDeltaPressureCache();
+        else if (cache.EntityCount == count)
             return cache;
-
-        cache ??= new AtmosDeltaPressureCache();
-        atmosphere.DeltaPressureCache = cache;
-        atmosphere.DeltaPressureCacheDirty = false;
-        cache.EntityCount = count;
 
         if (cache.Entities.Length < count)
         {
@@ -1732,7 +1886,7 @@ public sealed partial class AtmosphereSystem
         var entries = cache.Buffers.Entries;
         for (var i = 0; i < count; i++)
         {
-            var ent = list[i];
+            var ent = list[start + i];
             var airtight = _airtightQuery.Comp(ent);
             cache.Entities[i] = ent;
             cache.Airtights[i] = airtight;
@@ -1766,6 +1920,7 @@ public sealed partial class AtmosphereSystem
         cache.UniqueTiles = uniqueList.ToArray();
         cache.Buffers.EnsureTileCapacity(Math.Max(1, cache.UniqueTiles.Length));
         cache.Buffers.IndicesValidated = false;
+        cache.EntityCount = count;
         return cache;
     }
 
@@ -1790,32 +1945,25 @@ public sealed partial class AtmosphereSystem
             entries[i].IsTakingDamage = entities[i].Comp.IsTakingDamage ? (byte)1 : (byte)0;
     }
 
-    private bool ProcessDeltaPressureNative(
-        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
-        bool useBlood)
+    private bool ProcessDeltaPressureNative(GridAtmosphereComponent atmosphere, int start, int count, bool useBlood)
     {
-        var atmosphere = ent.Comp1;
-        var count = atmosphere.DeltaPressureEntities.Count;
-        if (count == 0)
-        {
-            atmosphere.DeltaPressureCursor = 0;
-            return true;
-        }
-
         if (useBlood && (!EnsureNativeLoaded() || _nativeDeltaPressure == null))
         {
             _nativeFallbacks++;
-            return ProcessDeltaPressureBaseline(ent);
+            return false;
         }
 
-        var cache = EnsureDeltaPressureCache(atmosphere);
+        var cache = EnsureDeltaPressureCache(atmosphere, start, count);
         FillDeltaPressureTiles(cache);
         var buf = cache.Buffers;
 
         if (useBlood)
         {
             var args = buf.BuildArgs(cache.UniqueTiles.Length, count, forceValidate: false);
+            buf.OutCount[0] = uint.MaxValue;
             var rc = _nativeDeltaPressure!(ref args);
+            if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidPressureOutput(buf, count)))
+                rc = -1;
             if (rc != 0)
             {
                 _nativeFallbacks++;
@@ -1824,7 +1972,7 @@ public sealed partial class AtmosphereSystem
                     _nativeFailureLogged = true;
                     Log.Error($"atmos_core_delta_pressure returned {rc}; falling back to C# baseline.");
                 }
-                return ProcessDeltaPressureBaseline(ent);
+                return false;
             }
             buf.IndicesValidated = true;
             _nativeDeltaPressureRuns++;
@@ -1838,7 +1986,6 @@ public sealed partial class AtmosphereSystem
         var outCount = (int)buf.OutCount[0];
         var outCands = buf.OutCandidates;
         var entities = cache.Entities;
-        var entries = buf.Entries;
 
         for (var i = 0; i < outCount; i++)
         {
@@ -1848,45 +1995,36 @@ public sealed partial class AtmosphereSystem
             if (!_random.Prob(dpEnt.Comp.RandomDamageChance))
                 continue;
 
-            if (c.MaxPressure > dpEnt.Comp.MinPressure || c.MaxDelta > dpEnt.Comp.MinPressureDelta)
-                PerformDamage(dpEnt, c.MaxPressure, c.MaxDelta);
-            else
-                SetIsTakingDamageState(dpEnt, false);
-
-            entries[idx].IsTakingDamage = dpEnt.Comp.IsTakingDamage ? (byte)1 : (byte)0;
+            EnqueueDeltaPressureDamage(dpEnt, atmosphere, c.MaxPressure, c.MaxDelta);
         }
 
-        atmosphere.DeltaPressureCursor = 0;
         return true;
     }
 
-    private bool ProcessDeltaPressureShadow(
-        Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+    private void ProcessDeltaPressureShadow(GridAtmosphereComponent atmosphere, int start, int count)
     {
-        var atmosphere = ent.Comp1;
-        var count = atmosphere.DeltaPressureEntities.Count;
-        if (count == 0)
-            return ProcessDeltaPressureBaseline(ent);
-
         if (!EnsureNativeLoaded() || _nativeDeltaPressure == null)
         {
             _nativeFallbacks++;
-            return ProcessDeltaPressureBaseline(ent);
+            return;
         }
 
-        var cache = EnsureDeltaPressureCache(atmosphere);
+        var cache = EnsureDeltaPressureCache(atmosphere, start, count);
         FillDeltaPressureTiles(cache);
         var buf = cache.Buffers;
         var args = buf.BuildArgs(cache.UniqueTiles.Length, count, forceValidate: true);
+        buf.OutCount[0] = uint.MaxValue;
         var rc = _nativeDeltaPressure!(ref args);
-        _nativeShadowChecks++;
+        if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidPressureOutput(buf, count)))
+            rc = -1;
         if (rc != 0)
         {
             _nativeShadowMismatches++;
             Log.Error($"Atmos DeltaPressure shadow failed with native rc={rc}.");
-            return ProcessDeltaPressureBaseline(ent);
+            return;
         }
 
+        _nativeShadowChecks++;
         // Cross-check Blood output against C# scalar baseline formula before baseline mutates damage states.
         var outCount = (int)buf.OutCount[0];
         var outCands = buf.OutCandidates;
@@ -1927,7 +2065,7 @@ public sealed partial class AtmosphereSystem
             if (dp > maxDiff)
                 maxDiff = dp;
             var tol = MathF.Max(1e-2f, 1e-4f * MathF.Max(MathF.Abs(expMaxP), MathF.Abs(expMaxD)));
-            if (dp > tol && !mismatch)
+            if ((!float.IsFinite(dp) || dp > tol) && !mismatch)
             {
                 mismatch = true;
                 detail = $"DeltaPressure[{idx}]: exp=({expMaxP:G9},{expMaxD:G9}) act=({c.MaxPressure:G9},{c.MaxDelta:G9})";
@@ -1975,7 +2113,5 @@ public sealed partial class AtmosphereSystem
             _nativeShadowMismatches++;
             Log.Error($"Atmos DeltaPressure shadow mismatch #{_nativeShadowMismatches}: {detail}");
         }
-
-        return ProcessDeltaPressureBaseline(ent);
     }
 }

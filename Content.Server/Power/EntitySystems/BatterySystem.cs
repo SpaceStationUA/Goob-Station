@@ -54,7 +54,12 @@ public sealed class BatterySystem : SharedBatterySystem
 
     private void OnPowerNativeChanged(int val)
     {
-        _fastSync = val != 0;
+        _fastSync = val is 2 or 3;
+        if (!_fastSync)
+        {
+            _syncBatteries.Clear();
+            _syncListDirty = true;
+        }
     }
 
     internal void MarkSyncListDirty()

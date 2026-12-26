@@ -86,15 +86,26 @@ namespace Content.Server.Atmos.Piping.Unary.EntitySystems
             if (!scrubber.WideNet)
                 return;
 
-            // Scrub adjacent tiles too.
+            // Pirate: the adjacent mixture enumerator does not implement its excite parameter.
+            var movedAdjacent = false;
             var enumerator = _atmosphereSystem.GetAdjacentTileMixtures(grid, position, false, !fast);
             while (enumerator.MoveNext(out var adjacent))
             {
                 if (fast)
-                    ScrubInternal(timeDelta, scrubber.TransferRate * _atmosphereSystem.PumpSpeedup(), scrubber.PumpDirection, scrubber.FilterGases, adjacent, outlet.Air, out _);
+                {
+                    ScrubInternal(timeDelta, scrubber.TransferRate * _atmosphereSystem.PumpSpeedup(), scrubber.PumpDirection, scrubber.FilterGases, adjacent, outlet.Air, out var moved);
+                    if (moved)
+                    {
+                        movedAdjacent = true;
+                        _atmosphereSystem.ExciteTile(grid, enumerator.Tiles[enumerator.Index - 1]!.GridIndices);
+                    }
+                }
                 else
                     Scrub(timeDelta, scrubber, adjacent, outlet);
             }
+
+            if (movedAdjacent)
+                _atmosphereSystem.ExciteTile(grid, position);
         }
 
         private void OnVentScrubberLeaveAtmosphere(EntityUid uid, GasVentScrubberComponent component,

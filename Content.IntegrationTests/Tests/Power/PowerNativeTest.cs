@@ -152,7 +152,11 @@ public sealed class PowerNativeTest
             return env;
         }
 
-        var fileName = OperatingSystem.IsMacOS() ? "libpower_core.dylib" : "libpower_core.so";
+        var fileName = OperatingSystem.IsWindows() ? "power_core.dll"
+            : OperatingSystem.IsMacOS() ? "libpower_core.dylib" : "libpower_core.so";
+        var packaged = Path.Combine(AppContext.BaseDirectory, "native", fileName);
+        if (File.Exists(packaged))
+            return packaged;
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 8 && dir != null; i++)
         {
@@ -162,7 +166,10 @@ public sealed class PowerNativeTest
             dir = dir.Parent;
         }
 
-        Assert.Fail($"Could not locate {fileName} under Tools/native/power-core/. Build it with blood build first or set POWER_CORE_LIB.");
+        var message = $"Could not locate {fileName}. Build the power core or set POWER_CORE_LIB.";
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CI")))
+            Assert.Ignore(message);
+        Assert.Fail(message);
         return string.Empty;
     }
 
@@ -466,6 +473,59 @@ public sealed class PowerNativeTest
     }
 
     [Test]
+    public async Task TestLoadChangedDuringApcDispatchIsRetriedWithUnchangedSupply()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var mapSys = server.System<SharedMapSystem>();
+        var system = server.System<PowerNetSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(PowerNativeCVars.PowerNative, 3);
+            mapSys.CreateMap(out var mapId);
+            var grid = mapSys.CreateGridEntity(mapId);
+            mapSys.SetTile(grid, new Vector2i(0, 0), new Tile(1));
+            var uid = entMan.SpawnAtPosition("NativeApcReceiverDummy", grid.Owner.ToCoordinates(0, 0));
+            var receiver = entMan.GetComponent<ApcPowerReceiverComponent>(uid);
+            var load = receiver.NetworkLoad;
+            load.DesiredPower = 1f;
+            load.ReceivingPower = 1f;
+            InvokeMethod(system, "UpdateApcPowerReceiverDirty", 0.05f);
+            Assert.That(receiver.Powered, Is.True);
+
+            // Same timing as a charger changing its load from a PowerChangedEvent callback.
+            load.DesiredPower = 20f;
+            InvokeMethod(system, "UpdatePowerConsumerDirty");
+            InvokeMethod(system, "UpdateNetworkBatteryDirty");
+            InvokeMethod(system, "UpdateApcPowerReceiverDirty", 0.05f);
+            Assert.That(receiver.Powered, Is.False, "Receiving 1 W no longer covers the 20 W load.");
+            server.CfgMan.SetCVar(PowerNativeCVars.PowerNative, 0);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public void TestWorkerSupplyWritesBypassDirtyQueueButCallbackWritesSurvive()
+    {
+        var state = new PowerState();
+        var battery = new PowerState.Battery();
+        battery.Bind(state.SoA, 0);
+        state.SoA.BeginDirtyPass();
+        battery.SetSolvedSupply(5f);
+        state.SoA.BeginDirtyPass();
+        Assert.That(state.SoA.ProcessingBatSupply, Is.Empty);
+        battery.CurrentSupply = 10f;
+        state.SoA.BeginDirtyPass();
+        Assert.That(state.SoA.ProcessingBatSupply, Is.EqualTo(new[] { 0 }));
+        battery.CurrentSupply = 0f;
+        battery.CurrentSupply = 1f;
+        state.SoA.BeginDirtyPass();
+        Assert.That(state.SoA.ProcessingBatSupply, Is.EqualTo(new[] { 0 }));
+    }
+
+    [Test]
     public async Task TestLiveModeSwitching()
     {
         var libPath = RequirePowerCoreLib();
@@ -589,6 +649,13 @@ public sealed class PowerNativeTest
             Assert.That(GetField<long>(powerNetSys, "_nativeCutoverTicks"), Is.EqualTo(1));
             Assert.That(GetField<long>(powerNetSys, "_nativeFallbacks"), Is.EqualTo(0));
             Assert.That(recComp.Powered, Is.True);
+
+            // Changing a successfully loaded path must invalidate the old delegates without a test reset.
+            server.CfgMan.SetCVar(PowerNativeCVars.PowerNativeLib, libPath + ".missing");
+            Assert.That(GetField<bool>(powerNetSys, "_nativeAvailable"), Is.False);
+            server.CfgMan.SetCVar(PowerNativeCVars.PowerNativeLib, libPath);
+            powerNetSys.Update(0.05f);
+            Assert.That(GetField<long>(powerNetSys, "_nativeCutoverTicks"), Is.EqualTo(2));
 
             server.CfgMan.SetCVar(PowerNativeCVars.PowerNative, 0);
         });

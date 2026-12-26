@@ -3,6 +3,7 @@
 #nullable enable
 using System.IO;
 using System.Runtime.InteropServices;
+using Content.Server._Pirate.Native;
 using Content.Server.Power.Components;
 using Content.Server.Power.Pow3r;
 using Content.Shared.Power;
@@ -23,7 +24,7 @@ public sealed partial class PowerNetSystem
     private readonly object _nativeInitLock = new();
     private bool _nativeInitAttempted;
     private bool _nativeAvailable;
-    private nint _nativeLib;
+    private BloodRuntime.ReadTrap? _readTrap;
     private PowerCoreTickDelegate? _nativeTick;
     private bool _nativeFailureLogged;
 
@@ -70,9 +71,7 @@ public sealed partial class PowerNetSystem
     {
         lock (_nativeInitLock)
         {
-            _nativeAvailable = false;
-            _nativeInitAttempted = false;
-            _nativeTick = null;
+            ClearNativeBinding();
             _nativeFailureLogged = false;
             _nativeCutoverTicks = 0;
             _csharpSoATicks = 0;
@@ -91,9 +90,31 @@ public sealed partial class PowerNetSystem
 
         if ((mode == 2 || mode == 3) && prev != mode)
             _powerState.SoA.MarkAllAliveDirty();
+        else if (mode is not (2 or 3))
+        {
+            _internalBatReceivers.Clear();
+            _internalBatDirty = true;
+        }
     }
 
-    private void OnPowerNativeLibChanged(string _) => ResetNativeInit();
+    private void OnPowerNativeLibChanged(string _)
+    {
+        lock (_nativeInitLock)
+        {
+            ClearNativeBinding();
+            _nativeFailureLogged = false;
+        }
+    }
+
+    // BloodRuntime owns module lifetime. Drop only this system's delegates and retry
+    // against the new path on demand, preserving diagnostic counters.
+    private void ClearNativeBinding()
+    {
+        _nativeAvailable = false;
+        _readTrap = null;
+        _nativeInitAttempted = false;
+        _nativeTick = null;
+    }
 
     private void ResetNativeInit()
     {
@@ -206,6 +227,16 @@ public sealed partial class PowerNetSystem
                 return false;
             }
 
+            if (Marshal.SizeOf<RawPowerTickArgs>() != 208 || Marshal.SizeOf<RawActiveNet>() != 36 ||
+                Marshal.SizeOf<RawSupply>() != 36 || Marshal.SizeOf<RawBattery>() != 64 ||
+                Marshal.SizeOf<RawNetworkStats>() != 12 ||
+                !BloodRuntime.TryBind(handle, "power_core", out var readTrap))
+            {
+                Log.Error($"Native power core '{path}' has incompatible ABI layout or no trap reader.");
+                NativeLibrary.Free(handle);
+                return false;
+            }
+
             if (!NativeLibrary.TryGetExport(handle, "power_core_abi_version", out var versionPtr)
                 || !NativeLibrary.TryGetExport(handle, "power_core_tick", out var tickPtr))
             {
@@ -216,14 +247,15 @@ public sealed partial class PowerNetSystem
 
             var abiFn = Marshal.GetDelegateForFunctionPointer<PowerCoreAbiVersionDelegate>(versionPtr);
             var abi = abiFn();
-            if (abi != ExpectedPowerCoreAbi)
+            if (readTrap() != 0 || abi != ExpectedPowerCoreAbi)
             {
                 Log.Error($"Native PowerNet library '{path}' ABI version mismatch: got {abi}, expected {ExpectedPowerCoreAbi}.");
                 NativeLibrary.Free(handle);
                 return false;
             }
 
-            _nativeLib = handle;
+            BloodRuntime.Retain(handle);
+            _readTrap = readTrap;
             _nativeTick = Marshal.GetDelegateForFunctionPointer<PowerCoreTickDelegate>(tickPtr);
             _nativeAvailable = true;
             Log.Info($"Loaded native PowerNet library '{path}' (ABI {abi}).");
@@ -248,10 +280,21 @@ public sealed partial class PowerNetSystem
         }
 
         PrepareSoAForTick();
-        var args = _powerState.SoA.BuildTickArgs(frameTime);
+        // Pirate: the solver writes through pinned pointers. A trap can occur after
+        // battery charge or supply ramps have already advanced, so keep a rollback copy.
+        var soa = _powerState.SoA;
+        var snapshot = soa.GetOrCreateShadowBuffers();
+        snapshot.CopyFrom(soa);
+        soa.OutCounts[0] = soa.OutCounts[1] = uint.MaxValue;
+        var args = soa.BuildTickArgs(frameTime);
         var rc = _nativeTick(ref args);
+        if (_readTrap?.Invoke() is > 0 || !ValidChanges(soa.OutChangedLoads, soa.OutCounts[0], soa.AliveLoadsCount, soa.LoadReceiving.Length) ||
+            !ValidChanges(soa.OutChangedBatSupply, soa.OutCounts[1], soa.AliveBatteriesCount, soa.Batteries.Length))
+            rc = -1;
+
         if (rc != 0)
         {
+            snapshot.RestoreAfterFailure(soa);
             _nativeFallbacks++;
             if (!_nativeFailureLogged)
             {
@@ -263,6 +306,20 @@ public sealed partial class PowerNetSystem
 
         _nativeCutoverTicks++;
         _powerState.SoA.IndicesValidated = true;
+        return true;
+    }
+
+    private static bool ValidChanges(uint[] slots, uint count, int alive, int capacity)
+    {
+        if (count > alive || count > slots.Length)
+            return false;
+
+        for (var i = 0; i < count; i++)
+        {
+            if (slots[i] >= capacity)
+                return false;
+        }
+
         return true;
     }
 
@@ -290,7 +347,8 @@ public sealed partial class PowerNetSystem
 
         var args = shadow.BuildTickArgs(soa, frameTime, forceValidate: true);
         var rc = _nativeTick(ref args);
-        _nativeShadowChecks++;
+        if (_readTrap?.Invoke() is > 0)
+            rc = -1;
         if (rc != 0)
         {
             _nativeShadowMismatches++;
@@ -299,6 +357,7 @@ public sealed partial class PowerNetSystem
         }
 
         VerifyShadowParity(soa, shadow);
+        _nativeShadowChecks++;
     }
 
     private void VerifyShadowParity(PowerSoA soa, PowerSoA.ShadowBuffers shadow)
@@ -315,7 +374,7 @@ public sealed partial class PowerNetSystem
             if (diff > maxDiff)
                 maxDiff = diff;
             var tol = MathF.Max(1e-4f, 1e-5f * MathF.Max(MathF.Abs(expected), MathF.Abs(actual)));
-            if (diff > tol && !mismatch)
+            if ((!float.IsFinite(diff) || diff > tol) && !mismatch)
             {
                 mismatch = true;
                 detail = $"{kind}[{slot}].{field}: expected={expected:G9}, actual={actual:G9}, diff={diff:G9}";
@@ -396,6 +455,8 @@ public sealed partial class PowerNetSystem
 
     private void UpdateApcPowerReceiverDirty(float frameTime)
     {
+        _powerState.SoA.BeginDirtyPass();
+
         // Pass A: Internal battery receivers (typically ~16-22 entities on an entire station).
         EnsureInternalBatReceivers();
         var batEntries = CollectionsMarshal.AsSpan(_internalBatReceivers);
@@ -455,7 +516,7 @@ public sealed partial class PowerNetSystem
         var soa = _powerState.SoA;
         var changedCount = (int)soa.OutCounts[0];
         var changed = soa.OutChangedLoads;
-        var dirty = soa.DirtyLoads;
+        var dirty = soa.ProcessingLoads;
         if (changedCount == 0 && dirty.Count == 0)
             return;
 
@@ -500,7 +561,7 @@ public sealed partial class PowerNetSystem
         var soa = _powerState.SoA;
         var changedCount = (int)soa.OutCounts[0];
         var changed = soa.OutChangedLoads;
-        var dirty = soa.DirtyLoads;
+        var dirty = soa.ProcessingLoads;
         if (changedCount == 0 && dirty.Count == 0)
             return;
 
@@ -509,8 +570,6 @@ public sealed partial class PowerNetSystem
             ProcessDirtyPowerConsumer((int)changed[i], stamp);
         for (var i = 0; i < dirty.Count; i++)
             ProcessDirtyPowerConsumer(dirty[i], stamp);
-
-        soa.ClearDirtyLoads();
     }
 
     private void ProcessDirtyPowerConsumer(int slot, uint stamp)
@@ -542,7 +601,7 @@ public sealed partial class PowerNetSystem
         var soa = _powerState.SoA;
         var changedCount = (int)soa.OutCounts[1];
         var changed = soa.OutChangedBatSupply;
-        var dirty = soa.DirtyBatSupply;
+        var dirty = soa.ProcessingBatSupply;
         if (changedCount == 0 && dirty.Count == 0)
             return;
 
@@ -551,8 +610,6 @@ public sealed partial class PowerNetSystem
             ProcessDirtyNetworkBattery((int)changed[i], stamp);
         for (var i = 0; i < dirty.Count; i++)
             ProcessDirtyNetworkBattery(dirty[i], stamp);
-
-        soa.ClearDirtyBatSupply();
     }
 
     private void ProcessDirtyNetworkBattery(int slot, uint stamp)
