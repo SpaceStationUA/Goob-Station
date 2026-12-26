@@ -122,3 +122,20 @@
   cost: 1500
   category: cargoproduct-category-name-fun
   group: market
+
+- type: entity
+  parent: BoxCardboard
+  id: BoxRemotePlushies
+  components:
+  - type: Storage
+    grid:
+    - 0,0,3,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: PlushieFlox
+        - id: PlushieRouny
+        - id: HandheldRemoteControlToy
+          amount: !type:ConstantNumberSelector
+            value: 2

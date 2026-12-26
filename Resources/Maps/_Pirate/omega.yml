@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 19:14:53
-  entityCount: 14347
+  entityCount: 14350
 maps:
 - 1
 grids:
@@ -5552,6 +5552,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 9522
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 14351
+    components:
+    - type: Transform
+      parent: 2
+      pos: -2.5,-1.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 14350
+    components:
+    - type: Transform
+      parent: 2
+      pos: -2.5,0.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 10
@@ -13474,6 +13491,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 9.508356,-39.449745
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 14352
+    components:
+    - type: Transform
+      parent: 2
+      pos: -2.5,7.5
 - proto: BoxSterileMask
   entities:
   - uid: 1150
@@ -39813,7 +39837,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -2.4722648,3.4643836
+      pos: -2.74,6.3
   - uid: 6011
     components:
     - type: Transform
@@ -43251,7 +43275,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -2.4620848,-1.5182357
+      pos: -2.76,-2.71
 - proto: FoodSnackLollypopWeh
   entities:
   - uid: 6434
@@ -67393,7 +67417,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -2.5035148,7.4145155
+      pos: -2.19,8.72
   - uid: 9818
     components:
     - type: Transform
@@ -67608,6 +67632,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -10.5,11.5
+- proto: PokerTable
+  entities:
+  - uid: 11956
+    components:
+    - type: Transform
+      parent: 2
+      pos: -2.5,3.5
 - proto: PortableFlasher
   entities:
   - uid: 9848
@@ -81624,11 +81655,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -2.5,6.5
-  - uid: 11956
-    components:
-    - type: Transform
-      parent: 2
-      pos: -2.5,3.5
   - uid: 11957
     components:
     - type: Transform

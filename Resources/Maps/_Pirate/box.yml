@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/08/2026 14:41:27
-  entityCount: 30833
+  entityCount: 30838
 maps:
 - 1
 grids:
@@ -11541,6 +11541,23 @@ entities:
       parent: 21
     - type: Physics
       canCollide: False
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 43541
+    components:
+    - type: Transform
+      parent: 2
+      pos: 19.5,-6.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 43540
+    components:
+    - type: Transform
+      parent: 2
+      pos: 21.5,-5.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 29
@@ -22987,6 +23004,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -11.662264,-21.224953
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 43543
+    components:
+    - type: Transform
+      parent: 2
+      pos: 20.5,-7.5
 - proto: BoxSecglasses
   entities:
   - uid: 43045
@@ -146371,6 +146395,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 44.357338,7.686471
+- proto: PokerTable
+  entities:
+  - uid: 43544
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,-8.5
 - proto: PortableFlasher
   entities:
   - uid: 42003
@@ -153835,7 +153866,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 19.5,-6.5
+      pos: 26.19,-4.77
   - uid: 21239
     components:
     - type: Transform
@@ -175032,6 +175063,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.5,42.5
+  - uid: 43542
+    components:
+    - type: Transform
+      parent: 2
+      pos: 20.5,-7.5
 - proto: TapeDeck
   entities:
   - uid: 29280
