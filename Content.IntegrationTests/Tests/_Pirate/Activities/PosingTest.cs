@@ -20,6 +20,16 @@ public sealed class PosingTest : InteractionTest
     [Test]
     public async Task PoseMovesOnlyTheSpriteAndRestoresControls()
     {
+        await RunTicks(5);
+        var initialOffset = Vector2.Zero;
+        var initialRotation = Angle.Zero;
+        await Client.WaitAssertion(() =>
+        {
+            var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
+            initialOffset = sprite.Offset;
+            initialRotation = sprite.Rotation;
+        });
+
         await PressKey(PosingKeyFunctions.TogglePosing);
         for (var i = 0; i < 8; i++)
             await PressKey(PosingKeyFunctions.PosingOffsetRight);
@@ -39,8 +49,8 @@ public sealed class PosingTest : InteractionTest
             Client.System<PosingSystem>().FrameUpdate(0f);
             Assert.That(InputManager.Contexts.ActiveContext.Name, Is.EqualTo("posing"));
             var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
-            Assert.That(sprite.Offset, Is.EqualTo(new Vector2(0.3f, 0)));
-            Assert.That(sprite.Rotation.Degrees, Is.EqualTo(-5).Within(0.001));
+            Assert.That(sprite.Offset, Is.EqualTo(initialOffset + new Vector2(0.3f, 0)));
+            Assert.That((sprite.Rotation - initialRotation).Degrees, Is.EqualTo(-5).Within(0.001));
         });
 
         await PressKey(PosingKeyFunctions.TogglePosing);
@@ -51,8 +61,8 @@ public sealed class PosingTest : InteractionTest
             Client.System<PosingSystem>().FrameUpdate(0f);
             Assert.That(InputManager.Contexts.ActiveContext.Name, Is.EqualTo("human"));
             var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
-            Assert.That(sprite.Offset, Is.EqualTo(Vector2.Zero));
-            Assert.That(sprite.Rotation, Is.EqualTo(Angle.Zero));
+            Assert.That(sprite.Offset, Is.EqualTo(initialOffset));
+            Assert.That(sprite.Rotation, Is.EqualTo(initialRotation));
         });
 
         await PressKey(PosingKeyFunctions.TogglePosing);
