@@ -180,20 +180,20 @@ build_core() {
     if [[ "$DO_STRESS" -eq 1 ]]; then
       case "$stress_mode" in
         pvs)
-          python3 tests/direct_stress.py "$out_lib"
-          python3 tests/direct_stress.py "$out_lib" --threads 4 --iters 10 --enter
+          python3 tests/direct_stress.py "$core_dir/$out_lib"
+          python3 tests/direct_stress.py "$core_dir/$out_lib" --threads 4 --iters 10 --enter
           ;;
         power)
-          python3 tests/power_stress.py "$out_lib"
+          python3 tests/power_stress.py "$core_dir/$out_lib"
           ;;
         atmos)
-          python3 tests/atmos_stress.py "$out_lib"
+          python3 tests/atmos_stress.py "$core_dir/$out_lib"
           ;;
         path)
-          python3 tests/path_stress.py "$out_lib"
+          python3 tests/path_stress.py "$core_dir/$out_lib"
           ;;
         physics)
-          python3 tests/physics_stress.py "$out_lib"
+          python3 tests/physics_stress.py "$core_dir/$out_lib"
           ;;
         *)
           echo "Unknown stress mode: $stress_mode" >&2
