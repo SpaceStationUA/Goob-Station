@@ -285,12 +285,23 @@ public sealed partial class PathfindingSystem
                 chunkA.PortalPolys.TryAdd(portal, polyA);
                 chunkB.PortalPolys.TryAdd(portal, polyB);
                 AddNeighbors(polyA, polyB);
+                // Pirate: the other grid may already have finished its graph update.
+                SyncNativePortalEndpoint(polyA);
+                SyncNativePortalEndpoint(polyB);
             }
 
             if (comp.NativeGraph != null)
-                SyncNativeGraphAdditions(comp.NativeGraph, dirt, dirtyPortals);
+                SyncNativeGraphAdditions(comp.NativeGraph, dirt);
 
             comp.DirtyChunks.Clear();
+        }
+
+        // Pirate: keep capacity, but do not retain the last grid's chunks across rounds.
+        if (_dirtyChunkScratch.Count > 0)
+        {
+            _dirtyChunkScratch.Clear();
+            foreach (var quadrant in _quadrantScratch)
+                quadrant.Clear();
         }
     }
 
@@ -834,6 +845,9 @@ public sealed partial class PathfindingSystem
         foreach (var neighbor in poly.Neighbors)
         {
             neighbor.Neighbors.Remove(poly);
+            // Pirate: portal links are cleared before parallel chunk work and on grid shutdown.
+            if (neighbor.GraphUid != poly.GraphUid)
+                SyncNativePortalEndpoint(neighbor);
         }
 
         // If any paths have a ref to it let them know that the class is no longer a valid node.

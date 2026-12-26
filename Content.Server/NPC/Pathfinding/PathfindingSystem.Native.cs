@@ -298,6 +298,11 @@ public sealed partial class PathfindingSystem
         return graph;
     }
 
+    // A managed fallback may span ticks. Resume its frontier instead of starting
+    // another native search on every tick. Shadow still checks the final result.
+    private bool NeedsNativeSolver(PathRequest request) =>
+        _nativeMode == 1 || (_nativeMode != 0 && !request.Started);
+
     // Build only graphs requested by this tick's batch. Graph mutation must be
     // complete before the parallel read phase starts.
     private void EnsureNativeGraphsReady(int amount)
@@ -308,9 +313,15 @@ public sealed partial class PathfindingSystem
         for (var i = 0; i < amount; i++)
         {
             var request = _pathRequests[i];
-            if (request.Task.IsCanceled || _transform.GetGrid(request.Start) is not { } gridUid ||
+            if (!NeedsNativeSolver(request) || request.Task.IsCanceled || _transform.GetGrid(request.Start) is not { } gridUid ||
                 !TryComp<GridPathfindingComponent>(gridUid, out var comp) ||
                 comp.NativeGraph != null || comp.Chunks.Count == 0)
+                continue;
+
+            // No-op and cross-grid queries never enter the flat solver. Building the
+            // entire start grid for them could consume the tick's search budget.
+            if (request is AStarPathRequest astar &&
+                (astar.Start.Equals(astar.End) || _transform.GetGrid(astar.End) != gridUid))
                 continue;
 
             EnsureNativeGraph(gridUid, comp);
@@ -364,10 +375,14 @@ public sealed partial class PathfindingSystem
         }
     }
 
-    private void SyncNativeGraphAdditions(
-        GridNativeGraph graph,
-        List<GridPathfindingChunk> dirt,
-        List<PathPortal> dirtyPortals)
+    private void SyncNativePortalEndpoint(PathPoly poly)
+    {
+        // Newly built nodes will be registered by SyncNativeGraphAdditions below.
+        if (poly.NativeNodeId >= 0 && TryComp<GridPathfindingComponent>(poly.GraphUid, out var comp))
+            comp.NativeGraph?.SyncNodeNeighbors(poly);
+    }
+
+    private static void SyncNativeGraphAdditions(GridNativeGraph graph, List<GridPathfindingChunk> dirt)
     {
         for (var d = 0; d < dirt.Count; d++)
         {
@@ -403,17 +418,6 @@ public sealed partial class PathfindingSystem
                     }
                 }
             }
-        }
-
-        for (var i = 0; i < dirtyPortals.Count; i++)
-        {
-            var portal = dirtyPortals[i];
-            var polyA = GetPoly(portal.CoordinatesA);
-            if (polyA != null)
-                graph.QueueNeighborResync(polyA);
-            var polyB = GetPoly(portal.CoordinatesB);
-            if (polyB != null)
-                graph.QueueNeighborResync(polyB);
         }
 
         graph.FlushPendingNeighborResync();
@@ -579,11 +583,9 @@ public sealed partial class PathfindingSystem
         };
     }
 
-    private PathResult ApplyNativeRouteResult(PathRequest request, in PreparedQuery query, int status)
+    private PathResult ApplyNativeRouteResult(PathRequest request, in PreparedQuery query, int status, ref long runs)
     {
-        if (status == PathNativeConstants.StatusNoPath)
-            return PathResult.NoPath;
-        if (status != PathNativeConstants.StatusPath)
+        PathResult Fallback()
         {
             Interlocked.Increment(ref _nativeFallbacks);
             return request is AStarPathRequest astar
@@ -591,25 +593,41 @@ public sealed partial class PathfindingSystem
                 : UpdateBFSPath(_random, (BFSPathRequest) request);
         }
 
+        if (status == PathNativeConstants.StatusNoPath)
+        {
+            Interlocked.Increment(ref runs);
+            return PathResult.NoPath;
+        }
+
         var scratch = query.Scratch;
         var routeLen = scratch.OutCounts[0];
-        if (routeLen <= 0 || routeLen > scratch.OutRoute.Length || routeLen > query.Graph.NodeCount)
-        {
-            Interlocked.Increment(ref _nativeFallbacks);
-            return request is AStarPathRequest astarFallback
-                ? UpdateAStarPath(astarFallback)
-                : UpdateBFSPath(_random, (BFSPathRequest) request);
-        }
+        if (status != PathNativeConstants.StatusPath ||
+            routeLen <= 0 || routeLen > scratch.OutRoute.Length || routeLen > query.Graph.NodeCount ||
+            scratch.OutRoute[0] != query.Params.StartNode || scratch.OutRoute[routeLen - 1] != scratch.OutCounts[3])
+            return Fallback();
 
+        // Both solvers reconstruct the route from this search's stamped parent chain.
+        // Check it while mapping node IDs, before publishing any part of the path.
         var route = new List<PathPoly>(routeLen);
+        var previous = -1;
         for (var i = 0; i < routeLen; i++)
         {
-            var poly = query.Graph.GetPoly(scratch.OutRoute[i]);
-            if (poly == null || !poly.IsValid())
-                return PathResult.NoPath;
+            var id = scratch.OutRoute[i];
+            var poly = query.Graph.GetPoly(id);
+            if (poly == null || !poly.IsValid() ||
+                scratch.Stamp[id] != query.Params.CurrentStamp || scratch.CameFrom[id] != previous)
+                return Fallback();
             route.Add(poly);
+            previous = id;
         }
 
+        // A* may stop within range. BFS chooses any visited node.
+        if (query.EndPoly != null && previous != query.Params.EndNode &&
+            (query.Params.DistanceSq <= 0f ||
+             Vector2.DistanceSquared(route[^1].Box.Center, new Vector2(query.Params.EndX, query.Params.EndY)) > query.Params.DistanceSq))
+            return Fallback();
+
+        Interlocked.Increment(ref runs);
         request.Polys = route;
         return PathResult.Path;
     }
@@ -638,14 +656,7 @@ public sealed partial class PathfindingSystem
             }
 
             var rc = PathfindingSoASolver.SolveAStar(query.Graph, query.Scratch, query.Params);
-            if (rc == PathNativeConstants.StatusFallback || rc == PathNativeConstants.StatusInvalidArgs)
-            {
-                Interlocked.Increment(ref _nativeFallbacks);
-                return UpdateAStarPath(request);
-            }
-
-            Interlocked.Increment(ref _csharpSoAAStarRuns);
-            return ApplyNativeRouteResult(request, query, rc);
+            return ApplyNativeRouteResult(request, query, rc, ref _csharpSoAAStarRuns);
         }
 
         if (!EnsureNativeLoaded() || _nativeSolveAStar == null)
@@ -675,8 +686,7 @@ public sealed partial class PathfindingSystem
             return UpdateAStarPath(request);
         }
 
-        Interlocked.Increment(ref _nativeAStarRuns);
-        return ApplyNativeRouteResult(request, nativeQuery, status);
+        return ApplyNativeRouteResult(request, nativeQuery, status, ref _nativeAStarRuns);
     }
 
     private PathResult ProcessNativeBFSPath(BFSPathRequest request, PathNativeScratch scratch)
@@ -702,14 +712,7 @@ public sealed partial class PathfindingSystem
             }
 
             var rc = PathfindingSoASolver.SolveBfs(query.Graph, query.Scratch, query.Params);
-            if (rc == PathNativeConstants.StatusFallback || rc == PathNativeConstants.StatusInvalidArgs)
-            {
-                Interlocked.Increment(ref _nativeFallbacks);
-                return UpdateBFSPath(_random, request);
-            }
-
-            Interlocked.Increment(ref _csharpSoABfsRuns);
-            return ApplyNativeRouteResult(request, query, rc);
+            return ApplyNativeRouteResult(request, query, rc, ref _csharpSoABfsRuns);
         }
 
         if (!EnsureNativeLoaded() || _nativeSolveBfs == null)
@@ -740,8 +743,7 @@ public sealed partial class PathfindingSystem
             return UpdateBFSPath(_random, request);
         }
 
-        Interlocked.Increment(ref _nativeBfsRuns);
-        return ApplyNativeRouteResult(request, nativeQuery, status);
+        return ApplyNativeRouteResult(request, nativeQuery, status, ref _nativeBfsRuns);
     }
 
     private void RecordShadowMismatch(string detail)

@@ -494,6 +494,84 @@ public sealed class PathfindingNativeParityTest
     }
 
     [Test]
+    public async Task TestLateDockingPortalRefreshesBothGraphs()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var maps = server.System<SharedMapSystem>();
+        var paths = server.System<PathfindingSystem>();
+        var (station, grid) = await CreateTiledGrid(pair, 7, 1);
+        var left = TileCenter(station, 2, 0);
+        var right = TileCenter(station, 4, 0);
+        Task<PathResultEvent> Query() => RunPathQuery(pair, new AStarPathRequest(
+            left, right, RequestFlags, 0f, PathfindingSystem.PathfindingCollisionLayer,
+            PathfindingSystem.PathfindingCollisionMask, CancellationToken.None));
+
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(GoobCVars.DisablePathfinding, false);
+            server.CfgMan.SetCVar(PathfindingNativeCVars.PathNative, 3);
+            entMan.SpawnAtPosition("WallSolid", TileCenter(station, 3, 0));
+        });
+        await WaitGridSettle(pair);
+        Assert.That((await Query()).Result, Is.EqualTo(PathResult.NoPath));
+
+        // Start the station's update cooldown first. Its portal cannot link until the new
+        // shuttle builds its own navmesh, after the station's flat graph is already current.
+        await server.WaitAssertion(() => maps.SetTile(station, grid, new Vector2i(7, 0), new Tile(1)));
+        await server.WaitRunTicks(4);
+        EntityUid shuttle = default;
+        int first = -1, second = -1;
+        await server.WaitAssertion(() =>
+        {
+            var other = maps.CreateGridEntity(entMan.GetComponent<TransformComponent>(station).MapID);
+            shuttle = other.Owner;
+            server.System<SharedTransformSystem>().SetWorldPosition(shuttle, new Vector2(12f, 0f));
+            for (var x = 0; x < 3; x++)
+                maps.SetTile(other, new Vector2i(x, 0), new Tile(1));
+            Assert.That(paths.TryCreatePortal(left, TileCenter(shuttle, 0, 0), out first), Is.True);
+            Assert.That(paths.TryCreatePortal(right, TileCenter(shuttle, 2, 0), out second), Is.True);
+            paths.ResetNativeCounters();
+        });
+        await WaitGridSettle(pair);
+
+        // The solver can only handle a single grid. A cross-grid request should not
+        // allocate and pin a graph for the shuttle just to fall back immediately.
+        var dock = TileCenter(shuttle, 0, 0);
+        var across = await RunPathQuery(pair, new AStarPathRequest(
+            dock, left, RequestFlags, 0f, PathfindingSystem.PathfindingCollisionLayer,
+            PathfindingSystem.PathfindingCollisionMask, CancellationToken.None));
+        await ValidateRouteAsync(pair, across, dock, left, 0f, true);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<GridPathfindingComponent>(shuttle).NativeGraph, Is.Null);
+            paths.ResetNativeCounters();
+        });
+
+        var detour = await Query();
+        await ValidateRouteAsync(pair, detour, left, right, 0f, true);
+        Assert.That(detour.Path.Exists(poly => poly.GraphUid == shuttle), Is.True);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(paths.NativeFallbacks, Is.Positive);
+            Assert.That(paths.RemovePortal(first), Is.True);
+            Assert.That(paths.RemovePortal(second), Is.True);
+            entMan.DeleteEntity(shuttle);
+            paths.ResetNativeCounters();
+        });
+
+        // Grid shutdown must remove the cross-grid flag before the station's next rebuild.
+        Assert.That((await Query()).Result, Is.EqualTo(PathResult.NoPath));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(paths.NativeFallbacks, Is.Zero);
+            Assert.That(paths.CSharpSoAAStarRuns, Is.Positive);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task TestGracefulFallbackOnMissingLibraryAndSentinel()
     {
         var libPath = RequirePathCoreLib();
@@ -664,6 +742,37 @@ public sealed class PathfindingNativeParityTest
             {
                 Assert.That(pathSys.NativeFallbacks, Is.GreaterThan(0));
                 Assert.That(pathSys.NativeAStarRuns, Is.Zero);
+            });
+
+            // Plausible length and success code, but the A* shortcut is not in the
+            // current search tree and the BFS destination is outside the graph.
+            static int BadRoute(ref RawPathArgs args)
+            {
+                var last = args.EndNode >= 0 ? args.EndNode : (int) args.NodeCount;
+                Marshal.WriteInt32((nint) args.OutCountsPtr, 0, 2);
+                Marshal.WriteInt32((nint) args.OutCountsPtr, 3 * sizeof(int), last);
+                Marshal.WriteInt32((nint) args.OutRoutePtr, 0, args.StartNode);
+                Marshal.WriteInt32((nint) args.OutRoutePtr, sizeof(int), last);
+                Marshal.WriteInt32((nint) args.StampPtr, args.StartNode * sizeof(int), args.CurrentStamp);
+                Marshal.WriteInt32((nint) args.CameFromPtr, args.StartNode * sizeof(int), -1);
+                return PathNativeConstants.StatusPath;
+            }
+
+            await server.WaitAssertion(() =>
+            {
+                pathSys.ResetNativeCounters();
+                pathSys.SetNativeForTests(BadRoute, BadRoute);
+            });
+            var invalidAStar = await RunPathQuery(pair, new AStarPathRequest(
+                start, end, RequestFlags, 0.5f, layer, mask, CancellationToken.None));
+            await ValidateRouteAsync(pair, invalidAStar, start, end, 0.5f, true);
+            var invalidBfs = await RunPathQuery(pair, new BFSPathRequest(
+                20f, 40, start, RequestFlags, layer, mask, CancellationToken.None));
+            await ValidateRouteAsync(pair, invalidBfs, start, null, 0f, false);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(pathSys.NativeFallbacks, Is.EqualTo(2));
+                Assert.That(pathSys.NativeAStarRuns + pathSys.NativeBfsRuns, Is.Zero);
             });
         }
         finally

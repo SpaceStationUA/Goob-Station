@@ -224,7 +224,7 @@ namespace Content.Server.NPC.Pathfinding
             PathNativeScratch? scratch = null;
             try
             {
-                if (_nativeMode != 0)
+                if (NeedsNativeSolver(request))
                 {
                     if (_nativeMode == 3 || _nativeAvailable)
                         scratch = RentNativeScratch();
