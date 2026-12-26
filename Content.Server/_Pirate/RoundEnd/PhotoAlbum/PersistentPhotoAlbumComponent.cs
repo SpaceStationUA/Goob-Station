@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-only
 
+using Robust.Shared.Network;
+
 namespace Content.Server._Pirate.RoundEnd.PhotoAlbum;
 
 [RegisterComponent]
@@ -18,6 +20,9 @@ public sealed partial class PersistentPhotoAlbumComponent : Component
 
     [DataField]
     public bool IsPublic = true;
+
+    // Bound when the player spawns, independent of the signature and round-end publication.
+    public NetUserId? OwnerUserId;
 
     public bool SupportsPrivacy => OwnerKind == PersistentPhotoAlbumOwnerKinds.Profile && AlbumKey == "personal";
 

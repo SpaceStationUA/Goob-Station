@@ -218,7 +218,7 @@ public sealed class PhotoAlbumPersistenceSystem : EntitySystem
         return new List<PersistentPhotoAlbumSnapshot>(snapshots.Values);
     }
 
-    private void RestoreAlbumSnapshot(
+    internal void RestoreAlbumSnapshot(
         EntityUid uid,
         PhotoAlbumComponent component,
         PersistentPhotoAlbumSnapshot snapshot)
@@ -232,7 +232,7 @@ public sealed class PhotoAlbumPersistenceSystem : EntitySystem
             var photoUid = Spawn("PhotoCard", coords);
             if (!TryComp<PhotoCardComponent>(photoUid, out var photoCard) ||
                 !_photo.TryApplyPersistentPhotoData(photoUid, photoCard, photoData) ||
-                !_container.Insert(photoUid, container))
+                !InsertRestoredPhoto(uid, photoUid, container))
             {
                 Del(photoUid);
                 continue;
@@ -240,6 +240,23 @@ public sealed class PhotoAlbumPersistenceSystem : EntitySystem
 
             photoCard.IsArchivedAlbumPhoto = true;
             _photo.UpdatePhotoCardExamineDescription(photoUid, photoCard);
+        }
+    }
+
+    private bool InsertRestoredPhoto(EntityUid album, EntityUid photo, BaseContainer container)
+    {
+        if (!TryComp<PhotoAlbumLockComponent>(album, out var albumLock))
+            return _container.Insert(photo, container);
+
+        // Retain the normal storage whitelist, size and capacity checks during restoration.
+        albumLock.RestoringPhoto = photo;
+        try
+        {
+            return _container.Insert(photo, container);
+        }
+        finally
+        {
+            albumLock.RestoringPhoto = null;
         }
     }
 
