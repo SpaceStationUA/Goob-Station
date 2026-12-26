@@ -73,14 +73,10 @@
 
 - type: entity
   id: PirateBitrunningExitMarker
-  name: exit marker
+  parent: MarkerBase
+  name: domain exit marker
   description: Stand here to leave the virtual domain.
-  placement:
-    mode: SnapgridCenter
-  save: true
   components:
-  - type: Transform
-    anchored: true
   - type: Clickable
   - type: Sprite
     drawdepth: FloorObjects
@@ -92,15 +88,10 @@
 
 - type: entity
   id: PirateBitrunningDeliveryPoint
+  parent: MarkerBase
   name: delivery point
   description: Deliver the encrypted crate here.
-  placement:
-    mode: SnapgridCenter
-  save: true
   components:
-  - type: Transform
-    anchored: true
-  - type: Clickable
   - type: Sprite
     drawdepth: FloorObjects
     sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
@@ -180,7 +171,6 @@
   - type: AccessReader
     access: [[Cargo]]
 
-# Nova Sector code/modules/bitrunning/orders/tech.dm, direct delivery prices.
 - type: shopInventory
   id: PirateBitrunnerDisks
   listings:
@@ -218,7 +208,6 @@
     cost: 500
   - id: PirateBitrunnerDodgeChip
     cost: 1500
-  # Nova's flair and experimental products, using the local food and machine catalogues.
   - id: FoodSnackBoritos
     cost: 50
   - id: FoodBoxDonkpocket
@@ -358,6 +347,7 @@
     tags:
     - VimPilot
     - DoorBumpOpener # A solo gondola has no hands to open the airlock on the return trip.
+  - type: ComplexInteraction
   - type: Puller
     needsHands: false
 
@@ -376,15 +366,10 @@
 
 - type: entity
   id: PirateBitrunningSpawnMarker
+  parent: MarkerBase
   name: spawn marker
   description: Stand here to enter the virtual domain.
-  placement:
-    mode: SnapgridCenter
-  save: true
   components:
-  - type: Transform
-    anchored: true
-  - type: Clickable
   - type: Sprite
     drawdepth: FloorObjects
     sprite: _Pirate/Bitrunning/effects_bitrunning.rsi

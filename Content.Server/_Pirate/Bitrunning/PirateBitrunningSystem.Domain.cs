@@ -79,6 +79,9 @@ public sealed partial class PirateBitrunningSystem
         var gravity = EnsureComp<GravityComponent>(grid.Value.Owner);
         gravity.Enabled = gravity.Inherent = true;
         Dirty(grid.Value.Owner, gravity);
+        // Entities on the grid initialized while gravity was off, so refresh their weightless state.
+        var gravityChanged = new GravityChangedEvent(grid.Value.Owner, true);
+        RaiseLocalEvent(grid.Value.Owner, ref gravityChanged, true);
         var moles = new float[Atmospherics.AdjustedNumberOfGases];
         moles[(int) Gas.Oxygen] = Atmospherics.OxygenMolesStandard;
         moles[(int) Gas.Nitrogen] = Atmospherics.NitrogenMolesStandard;
