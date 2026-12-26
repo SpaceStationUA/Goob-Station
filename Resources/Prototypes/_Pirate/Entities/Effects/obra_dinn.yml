@@ -1,0 +1,11 @@
+# The client copies the witness's sprite without bringing its gameplay components to life.
+- type: entity
+  id: PirateObraDinnEcho
+  name: unknown
+  categories: [ HideSpawnMenu, DoNotMap ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+  - type: Appearance
+  - type: HologramVisuals

@@ -3,34 +3,37 @@ using Robust.Shared.Map;
 
 namespace Content.Goobstation.Shared.ObraDinn;
 
-[RegisterComponent,NetworkedComponent,AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class ObraDinnClockComponent : Component
 {
     /// <summary>
-    /// how long holograms last
+    /// Lifetime of echoes in seconds.
     /// </summary>
+    // Pirate: allow more time to identify witnesses.
     [DataField]
-    public float Lifetime = 30f;
+    public float Lifetime = 45f;
 
     /// <summary>
-    /// how close you need to be the  murder scene to activate
+    /// Maximum distance from the scene for activation.
     /// </summary>
     [DataField]
-    public float DistanceFromCrimeScene = 2f;
+    public float DistanceFromCrimeScene = 3f;
+
+    // Pirate: hide the exact distance near the scene.
+    [DataField]
+    public float CloseDistance = 7f;
 
     /// <summary>
-    /// For Internal cooldown
+    /// Earliest time the clock can be used again.
     /// </summary>
-    [DataField]
-    public TimeSpan Cooldown = TimeSpan.Zero;
+    public TimeSpan Cooldown;
     [DataField]
     public TimeSpan CooldownTime = TimeSpan.FromSeconds(1);
 
-    /// <summary>
-    /// data from the victim
-    /// </summary>
-    [DataField]
-    public List<ObraDinnWitness> Witnesses = new List<ObraDinnWitness>();
+    // Pirate: only the server needs the witness list and death time.
+    public readonly List<ObraDinnWitness> Witnesses = new();
+    public TimeSpan TimeOfDeath;
+
     // Pirate: the scene can outlive its grid. Keep the network ID for this round only.
     [AutoNetworkedField]
     public NetCoordinates? Location = null;

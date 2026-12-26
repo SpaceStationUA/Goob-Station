@@ -1,86 +1,61 @@
-using Content.Shared._DV.Carrying;
-using Content.Shared._Goobstation.Wizard.Components;
-using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
-using Content.Shared.Damage;
-using Content.Shared.Damage.Components;
-using Content.Shared.Ghost.Roles.Components;
-using Content.Shared.Mind.Components;
-using Content.Shared.Mobs.Components;
-using Content.Shared.Movement.Components;
-using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Speech;
 using Content.Shared.Speech.Components;
-using Content.Shared.SSDIndicator;
 using Content.Shared.Storage.Components;
-using Content.Shared.Strip.Components;
 using Robust.Shared.Audio.Systems;
-using Robust.Shared.Physics;
-using Robust.Shared.Physics.Components;
-using Robust.Shared.Player;
+using Robust.Shared.Network;
+using Robust.Shared.Spawners;
 
 namespace Content.Goobstation.Shared.ObraDinn;
 
 /// <summary>
-/// This handles temporary holograms from the obra dinn clock
+/// Reveals an echo when a nearby player says the witness's name.
 /// </summary>
 public sealed partial class ObraDinnHologramSystem : EntitySystem
 {
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<ObraDinnHologramComponent, InsertIntoEntityStorageAttemptEvent>(OnStorage);
+
+        // Pirate: play effects once, never on PVS entry or map cleanup.
+        if (_net.IsClient)
+            return;
+
         SubscribeLocalEvent<ObraDinnHologramComponent, ListenEvent>(Chat);
         SubscribeLocalEvent<ObraDinnHologramComponent, ComponentStartup>(OnStartup);
-        SubscribeLocalEvent<ObraDinnHologramComponent, ComponentShutdown>(OnShutdown);
-        SubscribeLocalEvent<ObraDinnHologramComponent, InsertIntoEntityStorageAttemptEvent>(OnStorage);
+        SubscribeLocalEvent<ObraDinnHologramComponent, TimedDespawnEvent>(OnDespawn);
     }
 
     private void Chat(Entity<ObraDinnHologramComponent> ent, ref ListenEvent arg)
     {
-        if (!arg.Message.ToLower().Equals(ent.Comp.RealName.ToLower()))
+        // ListeningSystem already applies the listener's range.
+        if (!string.Equals(arg.Message, ent.Comp.RealName, StringComparison.OrdinalIgnoreCase))
             return;
 
-        if (!Transform(ent.Owner).Coordinates.TryDistance(EntityManager,Transform(arg.Source).Coordinates, out var dist) || dist > ent.Comp.MinDistance )
-            return;
-
-        _metaData.SetEntityName(ent.Owner, ent.Comp.RealName);
-
-        SpawnAtPosition(ent.Comp.SpawnEffect,Transform(ent).Coordinates);
-        _audio.PlayPvs(ent.Comp.Sound, ent );
+        _metaData.SetEntityName(ent, ent.Comp.RealName);
+        RemCompDeferred<ActiveListenerComponent>(ent);
+        PlayEffect(ent);
     }
 
-    private void OnStartup(Entity<ObraDinnHologramComponent> ent, ref ComponentStartup arg)
+    private void OnStartup(Entity<ObraDinnHologramComponent> ent, ref ComponentStartup args)
     {
-        SpawnAtPosition(ent.Comp.SpawnEffect,Transform(ent).Coordinates);
-        _audio.PlayPvs(ent.Comp.Sound, ent );
-
-        var listenerr = EnsureComp<ActiveListenerComponent>(ent.Owner);// needed for ListenEvent
-        listenerr.Range=ent.Comp.MinDistance;
-
-
-        // comps we dont want the hologram to have
-        RemCompDeferred<PullableComponent>(ent);
-        RemCompDeferred<WoundableComponent>(ent);
-        RemCompDeferred<ActorComponent>(ent);
-        RemCompDeferred<MindContainerComponent>(ent);
-        RemCompDeferred<FixturesComponent>(ent);
-        RemCompDeferred<PhysicsComponent>(ent);
-        RemCompDeferred<StrippableComponent>(ent);
-        RemCompDeferred<SSDIndicatorComponent>(ent);
-        RemCompDeferred<GhostRoleMobSpawnerComponent>(ent);
-        RemCompDeferred<DamageableComponent>(ent);
-        RemCompDeferred<MobMoverComponent>(ent);
-        RemCompDeferred<CarriableComponent>(ent);
-        RemCompDeferred<HasJobIconsComponent>(ent);
-        RemCompDeferred<MobStateComponent>(ent);
+        EnsureComp<ActiveListenerComponent>(ent).Range = ent.Comp.MinDistance;
+        PlayEffect(ent);
     }
 
-    private void OnShutdown(Entity<ObraDinnHologramComponent> ent, ref ComponentShutdown arg)
+    private void OnDespawn(Entity<ObraDinnHologramComponent> ent, ref TimedDespawnEvent args)
     {
-        var effect =SpawnAtPosition(ent.Comp.SpawnEffect,Transform(ent).Coordinates);
-        _audio.PlayPvs(ent.Comp.Sound, effect );
+        PlayEffect(ent);
+    }
+
+    private void PlayEffect(Entity<ObraDinnHologramComponent> ent)
+    {
+        var effect = SpawnAtPosition(ent.Comp.SpawnEffect, Transform(ent).Coordinates);
+        _audio.PlayPvs(ent.Comp.Sound, effect);
     }
 
     private void OnStorage(Entity<ObraDinnHologramComponent> ent, ref InsertIntoEntityStorageAttemptEvent arg)

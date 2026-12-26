@@ -1,130 +1,150 @@
 using Content.Shared.Humanoid;
-using Content.Shared.Humanoid.Markings;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Nyanotrasen.Holograms;
 using Content.Shared.Popups;
+using Content.Shared.Rotation;
+using Robust.Shared.Network;
 using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
 
 namespace Content.Goobstation.Shared.ObraDinn;
 
 /// <summary>
-/// This handles the clock item
+/// Loads a death scene from a body and replays it near the original location.
 /// </summary>
 public sealed partial class ObraDinnClockSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobstate = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
-    [Dependency] private MetaDataSystem _metaData = default!;
-    [Dependency] private SharedHumanoidAppearanceSystem _humanoidAppearance = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<ObraDinnClockComponent,UseInHandEvent>(OnUseInHand);
-        SubscribeLocalEvent<ObraDinnClockComponent,AfterInteractEvent>(OnInteract);
+        // Pirate: the server owns the snapshot and cooldown, even if the clock changes hands.
+        if (_net.IsClient)
+            return;
+
+        SubscribeLocalEvent<ObraDinnClockComponent, UseInHandEvent>(OnUseInHand);
+        SubscribeLocalEvent<ObraDinnClockComponent, AfterInteractEvent>(OnInteract);
     }
 
     private void OnUseInHand(Entity<ObraDinnClockComponent> ent, ref UseInHandEvent args)
     {
-        if (_timing.CurTime < ent.Comp.Cooldown)
+        if (args.Handled || _timing.CurTime < ent.Comp.Cooldown)
             return;
+
+        args.Handled = true;
         ent.Comp.Cooldown = _timing.CurTime + ent.Comp.CooldownTime;
 
-        if (ent.Comp.Map == null && ent.Comp.Location == null )
+        if (ent.Comp.Location is not { } location)
         {
-            _popup.PopupPredicted(Loc.GetString("obradinn-activate-fail-case"),args.User,args.User);
+            _popup.PopupEntity(Loc.GetString("obradinn-activate-fail-case"), args.User, args.User);
             return;
         }
-        if (ent.Comp.Map == null ||  ent.Comp.Map.Value != Transform(args.User).MapID)
+
+        var user = Transform(args.User);
+        if (ent.Comp.Map != user.MapID)
         {
-            _popup.PopupPredicted(Loc.GetString("obradinn-activate-fail-map"),args.User,args.User);
+            _popup.PopupEntity(Loc.GetString("obradinn-activate-fail-map"), args.User, args.User);
             return;
         }
-        // Pirate: resolve the scene when needed. A removed grid has no valid distance.
-        if (ent.Comp.Location is not { } location ||
-            !Transform(args.User).Coordinates.TryDistance(EntityManager, GetCoordinates(location), out var distance))
+
+        // Pirate: a removed grid has no valid distance.
+        if (!user.Coordinates.TryDistance(EntityManager, GetCoordinates(location), out var distance))
         {
-            _popup.PopupPredicted(Loc.GetString("obradinn-activate-fail-no-distance"),args.User,args.User);
+            _popup.PopupEntity(Loc.GetString("obradinn-activate-fail-no-distance"), args.User, args.User);
             return;
         }
 
         if (distance > ent.Comp.DistanceFromCrimeScene)
         {
-            _popup.PopupPredicted(Loc.GetString("obradinn-activate-fail-distance", ("distance",Math.Round(distance))),args.User,args.User);
+            var hint = distance > ent.Comp.CloseDistance
+                ? Loc.GetString("obradinn-activate-fail-distance", ("distance", Math.Round(distance)))
+                : Loc.GetString("obradinn-activate-close");
+            _popup.PopupEntity(hint, args.User, args.User);
             return;
         }
 
-        _popup.PopupPredicted(Loc.GetString("obradinn-activate-success"), args.User,args.User);
+        var minutes = (_timing.CurTime - ent.Comp.TimeOfDeath).TotalMinutes;
+        var message = minutes switch
+        {
+            < 2.5 => Loc.GetString("obradinn-murder-recent"),
+            > 90 => Loc.GetString("obradinn-murder-long-ago"),
+            _ => Loc.GetString("obradinn-murder-time", ("minutes", (int)Math.Round(minutes / 5, MidpointRounding.AwayFromZero) * 5)),
+        };
+        _popup.PopupEntity(message, args.User, args.User);
 
-        WatchActivates(ent, args.User);
+        foreach (var witness in ent.Comp.Witnesses)
+            SpawnEcho(witness, ent.Comp.Lifetime);
 
         ent.Comp.Location = null;
         ent.Comp.Map = null;
+        ent.Comp.TimeOfDeath = default;
         ent.Comp.Witnesses.Clear();
-        ent.Comp.Cooldown = _timing.CurTime + TimeSpan.FromSeconds(ent.Comp.Lifetime);// clock cant be used as long as the holograms are active
-
+        ent.Comp.Cooldown = _timing.CurTime + TimeSpan.FromSeconds(ent.Comp.Lifetime);
         Dirty(ent);
     }
+
     private void OnInteract(Entity<ObraDinnClockComponent> ent, ref AfterInteractEvent args)
     {
-        if (_timing.CurTime < ent.Comp.Cooldown)
+        if (args.Handled || !args.CanReach || args.Target is not { } target || _timing.CurTime < ent.Comp.Cooldown)
             return;
+
+        args.Handled = true;
         ent.Comp.Cooldown = _timing.CurTime + ent.Comp.CooldownTime;
 
-        if (args.Target == null)
-            return;
-
-        if (!_mobstate.IsDead(args.Target.Value) || !TryComp<ObraDinnBodyComponent>(args.Target, out var body))
+        if (!TryComp<ObraDinnBodyComponent>(target, out var body) || !_mobstate.IsDead(target))
         {
-            _popup.PopupPredicted(Loc.GetString("obradinn-interact-fail-target"), args.User, args.User);
+            _popup.PopupEntity(Loc.GetString("obradinn-interact-fail-target"), args.User, args.User);
+            return;
+        }
+
+        if (body.Location == null || body.Witnesses.Count == 0)
+        {
+            _popup.PopupEntity(Loc.GetString("obradinn-interact-fail-witness"), args.User, args.User);
             return;
         }
 
         ent.Comp.Location = body.Location;
         ent.Comp.Map = body.Map;
+        ent.Comp.TimeOfDeath = body.TimeOfDeath;
         ent.Comp.Witnesses.Clear();
+        ent.Comp.Witnesses.AddRange(body.Witnesses);
 
-        foreach (var witness in body.Witnesses) //if we just copy the list it gets deleted on clear.
-            ent.Comp.Witnesses.Add(witness);
-
-        _popup.PopupPredicted(Loc.GetString("obradinn-interact-success"), args.User,args.User);
+        _popup.PopupEntity(Loc.GetString("obradinn-interact-success"), args.User, args.User);
         Dirty(ent);
     }
 
-    private void WatchActivates(Entity<ObraDinnClockComponent> ent, EntityUid user)
+    // Pirate: reproduce only the visuals. A full mob would spawn organs and trigger real death events.
+    private void SpawnEcho(in ObraDinnWitness witness, float lifetime)
     {
-        foreach (var witness in ent.Comp.Witnesses)
+        if (!witness.Loc.IsValid(EntityManager))
+            return;
+
+        var echo = SpawnAttachedTo("PirateObraDinnEcho", witness.Loc, rotation: witness.Rotation);
+        var hologram = EnsureComp<ObraDinnHologramComponent>(echo);
+        hologram.RealName = witness.Name;
+        hologram.SpritePrototype = witness.Prototype;
+        Dirty(echo, hologram);
+        EnsureComp<TimedDespawnComponent>(echo).Lifetime = lifetime;
+
+        if (witness.Appearance != null)
         {
-            if (TerminatingOrDeleted(witness.Uid) || !witness.Loc.IsValid(EntityManager)) // Pirate
-                continue;
+            var appearance = EnsureComp<HumanoidAppearanceComponent>(echo);
+            witness.Appearance.ApplyTo(appearance);
+            Dirty(echo, appearance);
+        }
 
-            var proto = MetaData(witness.Uid).EntityPrototype;
-            if(proto == null)
-                continue;
-
-            var hologram = PredictedSpawnAtPosition (proto.ID, witness.Loc);
-
-            _humanoidAppearance.CloneAppearance(witness.Uid, hologram);
-
-            _metaData.SetEntityName(hologram, Loc.GetString("obradinn-hologram-name"));
-            _mobstate.ChangeMobState(hologram, witness.MobState);
-
-            if (TryComp<HumanoidAppearanceComponent>(hologram, out var humanoidAppearance))
-                humanoidAppearance.MarkingSet = new MarkingSet(witness.Markings); // Makes sure Hair stays the same as when the death happened
-
-            //add despawn
-            var despawn = EnsureComp<TimedDespawnComponent>(hologram);
-            despawn.Lifetime = ent.Comp.Lifetime;
-
-            EnsureComp<HologramVisualsComponent>(hologram);
-
-            var hologramComp = EnsureComp<ObraDinnHologramComponent>(hologram);
-            hologramComp.RealName = witness.Name;
+        _appearance.SetData(echo, MobStateVisuals.State, witness.MobState);
+        if (witness.HorizontalRotation is { } angle)
+        {
+            EnsureComp<RotationVisualsComponent>(echo).HorizontalRotation = angle;
+            _appearance.SetData(echo, RotationVisuals.RotationState, RotationState.Horizontal);
         }
     }
-
 }
