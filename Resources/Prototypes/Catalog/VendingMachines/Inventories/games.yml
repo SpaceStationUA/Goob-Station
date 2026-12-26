@@ -25,6 +25,9 @@
     CardBoxTarot: 2 # GoobStation
     CardBoxNuno: 1 # GoobStation
     GoFishCardDeckBox: 1 # Pirate
+    HandheldRemoteControlToy: 2 # Pirate
+    PlushieFlox: 1 # Pirate
+    PlushieRouny: 1 # Pirate
     PokerChips100: 6 # GoobStation
     # Pirate: CMU cassette players and tapes
     RMCCassettePlayer: 3

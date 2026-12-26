@@ -231,6 +231,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (!CanSendInGame(message, shell, player))
             return;
 
+        source = ArenaSpeaker(source); // Pirate: console players speak from their bodies.
         ignoreActionBlocker = CheckIgnoreSpeechBlocker(source, ignoreActionBlocker);
         // Pirate: reject before speech transforms, radio, emotes and TTS; generated speech has no player.
         if (EntityManager.System<Content.Server._Pirate.Chat.Systems.PirateChatFilterSystem>().Reject(player, message))
@@ -760,7 +761,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         {
             if (session.AttachedEntity is not { Valid: true } listener)
                 continue;
-            listener = session.AttachedEntity.Value;
+            listener = ArenaSpeaker(session.AttachedEntity.Value); // Pirate
 
             if (MessageRangeCheck(session, data, range) != MessageRangeCheckResult.Full)
                 continue; // Won't get logged to chat, and ghosts are too far away to see the pop-up, so we just won't send it to them.
@@ -1153,7 +1154,7 @@ public sealed partial class ChatSystem : SharedChatSystem
                 continue;
             if (checkLOS && !data.Observer && !data.InLOS)
                 continue; // Floofstation - Some things don't go through walls, but they can go through windows!
-            EntityUid listener = session.AttachedEntity.Value;
+            EntityUid listener = ArenaSpeaker(session.AttachedEntity.Value); // Pirate
 
             // Goob edit start
             // Raises a event for the deaf and blind component
@@ -1401,6 +1402,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             if (player.AttachedEntity is not { Valid: true } playerEntity)
                 continue;
 
+            playerEntity = ArenaSpeaker(playerEntity); // Pirate: use the same hearing range and line of sight as outside the game.
             if (!xforms.TryGetComponent(playerEntity, out var transformEntity)) // Goob
                 continue;
 

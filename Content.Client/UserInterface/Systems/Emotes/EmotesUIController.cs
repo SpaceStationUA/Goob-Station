@@ -168,6 +168,13 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
                 emotesByCategory.Add(emote.Category, list);
             }
 
+            // Pirate: choose the pushup form before starting a routine.
+            if (emote.ID == "RMCPushupRoutine")
+            {
+                list.Add(_Pirate.Pushup.RMCPushupRadialMenuSystem.Create(emote, EntityManager));
+                continue;
+            }
+
             // Pirate: capture the target before the mouse moves into the radial menu.
             var actionOption = new RadialMenuActionOption<(EmotePrototype, NetEntity?)>(
                 HandleRadialButtonClick, (emote, targeted ? target : null))
