@@ -25,7 +25,9 @@ public sealed partial class ClientPreferencesManager
         {
             // Validation or serialization can fail before the server has a chance to reply.
             _pendingSaves.Remove(id);
-            Logger.WarningS("prefs", $"Could not send character slot {slot} ({e.GetType().Name}).");
+            // Incomplete markup is a normal editing error shown to the player.
+            if (e is not Pidgin.ParseException<char>)
+                Logger.WarningS("prefs", $"Could not send character slot {slot} ({e.GetType().Name}).");
         }
 
         completed(false);
