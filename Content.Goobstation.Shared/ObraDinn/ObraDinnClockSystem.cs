@@ -20,6 +20,8 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private SharedHumanoidAppearanceSystem _humanoidAppearance = default!;
+    // Pirate: ObraDinn clock enhancements — echo rotation
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {
@@ -52,14 +54,19 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
             return;
         }
 
-        if (distance > ent.Comp.DistanceFromCrimeScene)
+        if (distance > 7f)
         {
             _popup.PopupPredicted(Loc.GetString("obradinn-activate-fail-distance", ("distance",Math.Round(distance))),args.User,args.User);
             return;
         }
 
-        _popup.PopupPredicted(Loc.GetString("obradinn-activate-success"), args.User,args.User);
+        if (distance > 3f)
+        {
+            _popup.PopupPredicted(Loc.GetString("obradinn-activate-close"), args.User,args.User);
+            return;
+        }
 
+        // Pirate: within 3 tiles — activate the watch and spawn echoes.
         WatchActivates(ent, args.User);
 
         ent.Comp.Location = null;
@@ -115,6 +122,9 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
 
             if (TryComp<HumanoidAppearanceComponent>(hologram, out var humanoidAppearance))
                 humanoidAppearance.MarkingSet = new MarkingSet(witness.Markings); // Makes sure Hair stays the same as when the death happened
+
+            // Pirate: ObraDinn clock enhancements — echo matches the source entity's facing direction at time of death.
+            _transform.SetWorldRotation(hologram, witness.Rotation);
 
             //add despawn
             var despawn = EnsureComp<TimedDespawnComponent>(hologram);

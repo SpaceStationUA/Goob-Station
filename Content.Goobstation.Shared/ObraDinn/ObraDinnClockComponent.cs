@@ -9,8 +9,9 @@ public sealed partial class ObraDinnClockComponent : Component
     /// <summary>
     /// how long holograms last
     /// </summary>
+    // Pirate: ObraDinn clock enhancements — increased from 30 to 45 seconds.
     [DataField]
-    public float Lifetime = 30f;
+    public float Lifetime = 45f;
 
     /// <summary>
     /// how close you need to be the  murder scene to activate

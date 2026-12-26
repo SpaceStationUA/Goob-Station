@@ -3,6 +3,7 @@ using Content.Shared.Humanoid.Markings;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Robust.Shared.Maths;
 
 
 namespace Content.Goobstation.Shared.ObraDinn;
@@ -48,11 +49,16 @@ public sealed partial class ObraDinnBodySystem : EntitySystem
             if (TryComp<HumanoidAppearanceComponent>(possibleWitness, out var appearanceComponent))
                 markings = new MarkingSet(appearanceComponent.MarkingSet);
 
+            // Capture rotation at time of death for echo orientation
+            var witnessXform = Transform(possibleWitness);
+            Angle rotation = witnessXform.WorldRotation;
+
             ent.Comp.Witnesses.Add( new ObraDinnWitness( possibleWitness,
                 Transform(possibleWitness).Coordinates,
                 Identity.Name(possibleWitness,EntityManager,ent.Owner),
                 mobStateComponent.CurrentState,
-                markings
+                markings,
+                rotation
                 ));
         }
         Dirty(ent);
