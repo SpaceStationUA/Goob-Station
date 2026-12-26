@@ -42,4 +42,5 @@ public sealed partial class ObraDinnClockComponent : Component
     /// When the snapshot (death) occurred.
     /// </summary>
     public TimeSpan TimeOfDeath;
+    [AutoNetworkedField]
 }
