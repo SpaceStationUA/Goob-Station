@@ -37,6 +37,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                     <Button Name="ResetButton" Disabled="True" Text="{Loc 'humanoid-profile-editor-reset-button'}"
                             StyleClasses="HullPlate" VerticalAlignment="Center" />
                 </BoxContainer>
+                <RichTextLabel Name="SaveStatus" Visible="False" MaxWidth="290" /> <!-- Pirate -->
                 <GridContainer Columns="2" HSeparationOverride="4" VSeparationOverride="4">
                     <Button Name="ImportButton" Text="{Loc 'humanoid-profile-editor-import-button'}" StyleClasses="HullPlate" HorizontalExpand="True" />
                     <Button Name="ExportButton" Text="{Loc 'humanoid-profile-editor-export-button'}" StyleClasses="HullPlate" HorizontalExpand="True" />

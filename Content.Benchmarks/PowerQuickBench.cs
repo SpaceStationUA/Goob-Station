@@ -392,7 +392,7 @@ public static class PowerQuickBench
                 var solverDisableParallelField = typeof(BatteryRampPegSolver).GetField("_disableParallel", flags)!;
                 var clearLoadsAndSuppliesMethod = typeof(BatteryRampPegSolver).GetMethod("ClearLoadsAndSupplies", flags)!;
                 var updateNetworkMethod = typeof(BatteryRampPegSolver).GetMethod("UpdateNetwork", flags)!;
-                var clearBatteriesMethod = typeof(BatteryRampPegSolver).GetMethod("ClearBatteries", flags)!;
+                var updateBatteriesMethod = typeof(BatteryRampPegSolver).GetMethod("UpdateBatteries", flags)!;
 
                 var stats = powerNetSys.GetStatistics();
                 if (stats.CountNetworks == 0)
@@ -430,10 +430,10 @@ public static class PowerQuickBench
                         typeof(Action<PowerState.Network, PowerState, float>),
                         solver,
                         updateNetworkMethod);
-                    var clearBatteries = (Action<PowerState>)Delegate.CreateDelegate(
-                        typeof(Action<PowerState>),
+                    var updateBatteries = (Action<float, PowerState>)Delegate.CreateDelegate(
+                        typeof(Action<float, PowerState>),
                         solver,
-                        clearBatteriesMethod);
+                        updateBatteriesMethod);
 
                     // Warm up steady-state ticks (also guarantees GroupedNets is populated).
                     for (var i = 0; i < warmup; i++)
@@ -497,7 +497,7 @@ public static class PowerQuickBench
                             solverDisableParallel,
                             clearLoadsAndSupplies,
                             updateNetwork,
-                            clearBatteries);
+                            updateBatteries);
                     }
 
                     // Steady dynamic change counts.
@@ -770,11 +770,11 @@ public static class PowerQuickBench
         bool disableParallel,
         Action<PowerState> clearLoadsAndSupplies,
         Action<PowerState.Network, PowerState, float> updateNetwork,
-        Action<PowerState> clearBatteries)
+        Action<float, PowerState> updateBatteries)
     {
         var grouped = powerState.GroupedNets!;
         var layerTicks = new long[grouped.Count];
-        long tClearLS = 0, tClearBat = 0, tRamp = 0;
+        long tClearLS = 0, tBatteries = 0, tRamp = 0;
 
         for (var i = 0; i < iters; i++)
         {
@@ -796,16 +796,16 @@ public static class PowerQuickBench
             }
 
             var c = Stopwatch.GetTimestamp();
-            clearBatteries(powerState);
+            updateBatteries(dt, powerState);
             var d = Stopwatch.GetTimestamp();
-            PowerSolverShared.UpdateRampPositions(dt, powerState);
+            PowerSolverShared.UpdateSupplyRampPositions(dt, powerState);
             var e = Stopwatch.GetTimestamp();
 
-            tClearBat += d - c;
+            tBatteries += d - c;
             tRamp += e - d;
         }
 
-        var sum = tClearLS + tClearBat + tRamp;
+        var sum = tClearLS + tBatteries + tRamp;
         for (var g = 0; g < layerTicks.Length; g++)
             sum += layerTicks[g];
 
@@ -817,8 +817,8 @@ public static class PowerQuickBench
         Console.WriteLine($"  ClearLoadsAndSupplies    : {Us(tClearLS),7:F1} us/tick ({Pct(tClearLS),5:F1}%)");
         for (var g = 0; g < layerTicks.Length; g++)
             Console.WriteLine($"  Layer {g} (nets={grouped[g].Count,4})      : {Us(layerTicks[g]),7:F1} us/tick ({Pct(layerTicks[g]),5:F1}%)");
-        Console.WriteLine($"  ClearBatteries           : {Us(tClearBat),7:F1} us/tick ({Pct(tClearBat),5:F1}%)");
-        Console.WriteLine($"  UpdateRampPositions      : {Us(tRamp),7:F1} us/tick ({Pct(tRamp),5:F1}%)");
+        Console.WriteLine($"  UpdateBatteries          : {Us(tBatteries),7:F1} us/tick ({Pct(tBatteries),5:F1}%)");
+        Console.WriteLine($"  UpdateSupplyRampPositions: {Us(tRamp),7:F1} us/tick ({Pct(tRamp),5:F1}%)");
     }
 
     private static ChangeTotals SampleDynamicChanges(

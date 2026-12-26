@@ -13,6 +13,9 @@ namespace Content.Shared.Preferences
     {
         public override MsgGroups MsgGroup => MsgGroups.Command;
 
+        // Pirate: preserve slot operation order before the server queue.
+        public override NetDeliveryMethod DeliveryMethod => NetDeliveryMethod.ReliableOrdered;
+
         public int Slot;
 
         public override void ReadFromBuffer(NetIncomingMessage buffer, IRobustSerializer serializer)

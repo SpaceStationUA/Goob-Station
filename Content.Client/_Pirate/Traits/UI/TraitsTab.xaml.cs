@@ -36,6 +36,8 @@ public sealed partial class TraitsTab : BoxContainer
 
     private HumanoidCharacterProfile? _profile;
 
+    internal bool CanSave { get; private set; } = true;
+
     public TraitsTab()
     {
         RobustXamlLoader.Load(this);
@@ -48,20 +50,23 @@ public sealed partial class TraitsTab : BoxContainer
         _cfg.OnValueChanged(PirateVars.MaxTraitCount, OnMaxTraitCountChanged, true);
         _cfg.OnValueChanged(PirateVars.MaxTraitPoints, OnMaxTraitPointsChanged, true);
 
-        PopulateCategories();
-        UpdateGlobalStats();
+        RefreshTraits();
     }
 
     private void OnMaxTraitCountChanged(int value)
     {
         _maxGlobalTraits = value;
         UpdateGlobalStats();
+        if (_profile != null)
+            UpdateAllConditions();
     }
 
     private void OnMaxTraitPointsChanged(int value)
     {
         _maxGlobalPoints = value;
         UpdateGlobalStats();
+        if (_profile != null)
+            UpdateAllConditions();
     }
 
     private void OnProtoReload(PrototypesReloadedEventArgs args)
@@ -76,7 +81,8 @@ public sealed partial class TraitsTab : BoxContainer
     public void RefreshTraits()
     {
         PopulateCategories();
-        UpdateGlobalStats();
+        SetSelectedTraits(_selectedTraits.ToArray());
+        UpdateAllConditions();
     }
 
     private void PopulateCategories()
@@ -104,9 +110,6 @@ public sealed partial class TraitsTab : BoxContainer
             _categoryUis[category.ID] = categoryUi;
             CategoriesContainer.AddChild(categoryUi);
         }
-
-        ApplySearchFilter();
-        UpdateAllConditions();
     }
 
     private void OnTraitToggled(ProtoId<TraitPrototype> traitId, bool selected)
@@ -122,7 +125,7 @@ public sealed partial class TraitsTab : BoxContainer
                 return;
             }
 
-            if (_currentPointsSpent + trait.Cost > _maxGlobalPoints)
+            if (trait.Cost >= 0 && _currentPointsSpent + trait.Cost > _maxGlobalPoints)
             {
                 RevertTraitToggle(traitId);
                 return;
@@ -167,9 +170,6 @@ public sealed partial class TraitsTab : BoxContainer
         }
 
         UpdateGlobalStats();
-        if (trait.Category != null)
-            UpdateCategoryStats(trait.Category.Value);
-
         OnTraitsChanged?.Invoke(_selectedTraits);
         UpdateAllConditions();
     }
@@ -308,49 +308,40 @@ public sealed partial class TraitsTab : BoxContainer
     private void UpdateAllConditions()
     {
         var remainingPoints = _maxGlobalPoints - _currentPointsSpent;
+        var draft = _profile?.WithTraitPreferences(_selectedTraits);
         foreach (var (_, categoryUi) in _categoryUis)
         {
-            categoryUi.UpdateConditions(_profile, _selectedTraits, remainingPoints);
+            categoryUi.UpdateConditions(draft, _selectedTraits, remainingPoints);
         }
 
-        RecalculateStats();
+        // The profile is authoritative. Rebuilding the controls must never emit an edit.
+        var warning = GetSelectionWarning();
+        CanSave = warning == null;
+        SelectionWarning.Visible = !CanSave;
+        if (warning != null)
+            SelectionWarning.SetMessage(warning, Color.FromHex("#f87171"));
+
         ApplySearchFilter();
     }
 
-    private void RecalculateStats()
+    private string? GetSelectionWarning()
     {
-        _currentTraitCount = 0;
-        _currentPointsSpent = 0;
-
-        var previouslySelected = new HashSet<ProtoId<TraitPrototype>>(_selectedTraits);
-        _selectedTraits.Clear();
-
-        foreach (var (_, categoryUi) in _categoryUis)
+        foreach (var id in _selectedTraits)
         {
-            var selectedInCategory = categoryUi.GetSelectedTraitIds();
-
-            foreach (var traitId in selectedInCategory)
-            {
-                if (!_prototype.TryIndex(traitId, out var trait))
-                    continue;
-
-                _selectedTraits.Add(traitId);
-                if (CountsTowardsGlobalLimit(trait))
-                    _currentTraitCount++;
-                _currentPointsSpent += trait.Cost;
-            }
+            if (_prototype.TryIndex(id, out var trait) && trait.Category is { } category &&
+                _categoryUis.TryGetValue(category, out var ui) && !ui.TraitMeetsConditions(id))
+                return Loc.GetString("trait-editor-unavailable-selection", ("trait", Loc.GetString(trait.Name)));
         }
 
-        UpdateGlobalStats();
-        foreach (var (categoryId, _) in _categoryUis)
-        {
-            UpdateCategoryStats(categoryId);
-        }
+        if (_currentPointsSpent > _maxGlobalPoints)
+            return Loc.GetString("trait-editor-missing-points", ("count", _currentPointsSpent - _maxGlobalPoints));
 
-        if (!_selectedTraits.SetEquals(previouslySelected))
-        {
-            OnTraitsChanged?.Invoke(_selectedTraits);
-        }
+        // Check the same global and category limits as EnsureValid before it can trim the profile.
+        if (_profile != null &&
+            _profile.GetValidTraits(_selectedTraits, _prototype, _maxGlobalPoints, _maxGlobalTraits).Count < _selectedTraits.Count)
+            return Loc.GetString("trait-editor-selection-limit");
+
+        return null;
     }
 
     /// <summary>
