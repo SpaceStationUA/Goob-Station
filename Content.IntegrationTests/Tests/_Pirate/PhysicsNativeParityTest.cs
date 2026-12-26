@@ -833,8 +833,9 @@ public sealed class PhysicsNativeParityTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task TestSolverShadowParity()
+    [TestCase(0)]
+    [TestCase(37)]
+    public async Task TestSolverShadowParity(int gridDegrees)
     {
         var libPath = RequirePhysicsCoreLib();
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
@@ -842,6 +843,13 @@ public sealed class PhysicsNativeParityTest
 
         await ConfigureLibraryAndMode(pair, libPath, 0, 0);
         var scene = await CreatePhysicsScene(pair);
+        if (gridDegrees != 0)
+        {
+            // Exercise world-to-local finalisation against the baseline on a rotated parent.
+            await server.WaitAssertion(() =>
+                server.System<SharedTransformSystem>().SetWorldRotation(scene.GridUid, Angle.FromDegrees(gridDegrees)));
+        }
+
         await server.WaitRunTicks(3);
 
         await server.WaitAssertion(() =>
