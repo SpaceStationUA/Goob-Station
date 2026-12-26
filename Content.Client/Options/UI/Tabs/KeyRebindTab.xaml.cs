@@ -211,6 +211,15 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.RotateStoredItem);
             AddButton(ContentKeyFunctions.SaveItemLocation);
 
+            AddHeader("ui-options-header-posing"); // Pirate: photo poses
+            AddButton(PosingKeyFunctions.TogglePosing);
+            AddButton(PosingKeyFunctions.PosingOffsetLeft);
+            AddButton(PosingKeyFunctions.PosingOffsetRight);
+            AddButton(PosingKeyFunctions.PosingOffsetUp);
+            AddButton(PosingKeyFunctions.PosingOffsetDown);
+            AddButton(PosingKeyFunctions.PosingRotateNegative);
+            AddButton(PosingKeyFunctions.PosingRotatePositive);
+
             AddHeader("ui-options-header-interaction-adv");
             AddButton(ContentKeyFunctions.SmartEquipBackpack);
             AddButton(ContentKeyFunctions.SmartEquipBelt);

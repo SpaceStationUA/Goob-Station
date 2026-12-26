@@ -13,4 +13,7 @@ public partial interface IBiomeWorldLayer : IBiomeLayer
     /// What tiles we're allowed to spawn on, real or biome.
     /// </summary>
     List<ProtoId<ContentTileDefinition>> AllowedTiles { get; }
+
+    // Pirate: wrecks use the tiles from a station map.
+    bool AllowAllTiles { get; }
 }
