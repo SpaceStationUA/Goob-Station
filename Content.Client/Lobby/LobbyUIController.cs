@@ -308,21 +308,12 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
 
         _characterSetup.SelectCharacter += args =>
         {
-            if (!_profileEditor.TryCloseCustomMarkings()) // Pirate: undo the tentative button selection.
-            {
-                _characterSetup.ReloadCharacterPickers();
-                return;
-            }
-
             _preferencesManager.SelectCharacter(args);
             ReloadCharacterSetup();
         };
 
         _characterSetup.DeleteCharacter += args =>
         {
-            if (EditedSlot == args && !_profileEditor.TryCloseCustomMarkings()) // Pirate
-                return;
-
             _preferencesManager.DeleteCharacter(args);
 
             // Reload everything

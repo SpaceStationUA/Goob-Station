@@ -29,6 +29,7 @@ namespace Content.Client.Lobby.UI
         [Dependency] private readonly IConfigurationManager _cfg = default!;
 
         private readonly Button _createNewCharacterButton;
+        private readonly HumanoidProfileEditor _profileEditor; // Pirate
 
         public event Action<int>? SelectCharacter;
         public event Action<int>? DeleteCharacter;
@@ -54,6 +55,7 @@ namespace Content.Client.Lobby.UI
                 args.Event.Handle();
             };
 
+            _profileEditor = profileEditor; // Pirate
             CharEditor.AddChild(profileEditor);
             RulesButton.OnPressed += _ => new RulesAndInfoWindow().Open();
 
@@ -97,11 +99,21 @@ namespace Content.Client.Lobby.UI
 
                 characterPickerButton.OnPressed += args =>
                 {
+                    // Pirate: the lobby and in-game editor both use this picker.
+                    if (!_profileEditor.TryCloseCustomMarkings())
+                    {
+                        ReloadCharacterPickers();
+                        return;
+                    }
+
                     SelectCharacter?.Invoke(slot);
                 };
 
                 characterPickerButton.OnDeletePressed += () =>
                 {
+                    if (_profileEditor.CharacterSlot == slot && !_profileEditor.TryCloseCustomMarkings()) // Pirate
+                        return;
+
                     DeleteCharacter?.Invoke(slot);
                 };
             }

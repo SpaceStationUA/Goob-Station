@@ -275,6 +275,9 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
 
         _characterSetup.CloseButton.OnPressed += _ =>
         {
+            if (!_profileEditor.TryCloseCustomMarkings()) // Pirate
+                return;
+
             if (_profileEditor.Profile != null && _profileEditor.IsDirty)
             {
                 OpenCharacterSavePanel();
@@ -300,7 +303,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
                 _characterSetup.ReloadCharacterPickers();
         };
 
-        _characterWindow = new DefaultWindow
+        _characterWindow = new CharacterSetupWindow(_profileEditor) // Pirate
         {
             Title = Loc.GetString("ui-escape-character"),
             Resizable = true,
@@ -310,6 +313,7 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
             SetHeight = 700
         };
 
+        _characterWindow.OnClose += CloseCharacterSetup; // Pirate
         _characterWindow.Contents.AddChild(_characterSetup);
 
         if (_preferencesManager.ServerDataLoaded)
@@ -321,6 +325,16 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         }
 
         _characterWindow.OpenCentered();
+    }
+
+    // Pirate: the title bar and Esc must also respect an open drawing.
+    private sealed class CharacterSetupWindow(HumanoidProfileEditor editor) : DefaultWindow
+    {
+        public override void Close()
+        {
+            if (editor.TryCloseCustomMarkings())
+                base.Close();
+        }
     }
 
     private void CloseCharacterSetup()
@@ -351,17 +365,24 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
     private void OpenCharacterSavePanel()
     {
         var savePanel = new CharacterSetupGuiSavePanel();
+        var editor = _profileEditor; // Pirate: the panel can outlive the window that opened it.
 
         savePanel.SaveButton.OnPressed += _ =>
         {
-            SaveCharacterProfile();
             savePanel.Close();
+            if (editor == null || editor != _profileEditor || !editor.TryCloseCustomMarkings()) // Pirate
+                return;
+
+            SaveCharacterProfile();
             CloseCharacterSetup();
         };
 
         savePanel.NoSaveButton.OnPressed += _ =>
         {
             savePanel.Close();
+            if (editor == null || editor != _profileEditor || !editor.TryCloseCustomMarkings()) // Pirate
+                return;
+
             CloseCharacterSetup();
         };
 
