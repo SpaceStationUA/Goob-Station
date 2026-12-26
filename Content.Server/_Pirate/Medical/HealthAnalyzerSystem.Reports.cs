@@ -65,7 +65,7 @@ public sealed partial class HealthAnalyzerSystem
         _uiSystem.ServerSendUiMessage(scanner.Owner, HealthAnalyzerUiKey.Key, new HealthAnalyzerReportReadyMessage(), user);
     }
 
-    private static string PrintLabel => Loc.TryGetString("analyzer-print-last-report", out var text)
+    private string PrintLabel => Loc.TryGetString("analyzer-print-last-report", out var text)
         ? text
         : Loc.GetString("forensic-scanner-interface-print");
 
