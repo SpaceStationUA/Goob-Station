@@ -121,7 +121,8 @@ namespace Content.Client.Lobby.UI
 
                 characterPickerButton.OnDeletePressed += () =>
                 {
-                    if (_profileEditor.CharacterSlot == slot && !_profileEditor.TryCloseCustomMarkings()) // Pirate
+                    if (_profileEditor.IsSaving || // Pirate: the pending switch may target this slot.
+                        _profileEditor.CharacterSlot == slot && !_profileEditor.TryCloseCustomMarkings())
                         return;
 
                     SavePanel?.Close(); // Pirate: the pending switch may target this slot.

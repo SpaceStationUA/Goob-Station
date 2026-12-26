@@ -9,6 +9,9 @@ trait-editor-unavailable-selection = Риса «{$trait}» недоступна.
 trait-editor-missing-points = Для збереження бракує очок: {$count}. Змініть набір рис.
 trait-editor-selection-limit = Перевищено ліміт рис або очок у категорії. Змініть набір рис перед збереженням.
 
+profile-save-pending = Зберігаємо персонажа…
+profile-save-failed = Не вдалося зберегти персонажа. Зміни залишилися в редакторі. Спробуйте ще раз.
+
 ## Disabled Traits Popup
 disabled-traits-popup-title = Риси вимкнуто
 disabled-traits-popup-label = Риси вимкнуто

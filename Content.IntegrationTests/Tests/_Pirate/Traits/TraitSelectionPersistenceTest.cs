@@ -3,18 +3,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client._Pirate.Traits.UI;
-using Content.Client.Lobby;
-using Content.Client.Lobby.UI;
-using Content.Client.Players.PlayTimeTracking;
-using Content.Shared.Humanoid.Markings;
 using Content.Shared.Preferences;
 using Content.Shared.Traits;
-using Robust.Client.Player;
-using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Configuration;
-using Robust.Shared.ContentPack;
-using Robust.Shared.Log;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Pirate.Traits;
@@ -63,36 +54,20 @@ public sealed class TraitSelectionPersistenceTest
 
         await client.WaitAssertion(() =>
         {
-            using var editor = new HumanoidProfileEditor(
-                client.ResolveDependency<IClientPreferencesManager>(),
-                client.ResolveDependency<IConfigurationManager>(),
-                client.EntMan,
-                client.ResolveDependency<IFileDialogManager>(),
-                client.ResolveDependency<ILogManager>(),
-                client.ResolveDependency<IPlayerManager>(),
-                client.ResolveDependency<IPrototypeManager>(),
-                client.ResolveDependency<IResourceManager>(),
-                client.ResolveDependency<JobRequirementsManager>(),
-                client.ResolveDependency<MarkingManager>());
-            var tab = editor.FindControl<TraitsTab>("TraitsTab");
+            using var tab = new TraitsTab();
             var warning = tab.FindControl<RichTextLabel>("SelectionWarning");
             var profile = HumanoidCharacterProfile.DefaultWithSpecies("Human").WithTraitPreferences(
                 ["PainNumbness", "BloodDeficiency", "TraitColdWeakness", "Trainability", "Snoring", "TraitNightVision"]);
-            var saves = 0;
-            editor.Save += () => saves++;
-            editor.CharacterSlot = 0;
-            editor.Profile = profile;
-            editor.RefreshTraits();
+            tab.OnTraitsChanged += _ => Assert.Fail("Refreshing requirements must not change the draft.");
+            tab.SetSelectedTraits(profile.TraitPreferences);
+            tab.UpdateConditions(profile);
             Assert.That(tab.CanSave, Is.True);
 
-            editor.Profile = editor.Profile.WithSpecies("IPC");
-            editor.RefreshTraits();
-            Assert.That(editor.TrySave(), Is.False);
+            tab.UpdateConditions(profile.WithSpecies("IPC"));
+            Assert.That(tab.CanSave, Is.False);
             Assert.That(warning.Visible, Is.True);
-            Assert.That(editor.Profile.TraitPreferences, Is.EquivalentTo(profile.TraitPreferences));
 
-            editor.Profile = editor.Profile.WithSpecies("Human");
-            editor.RefreshTraits();
+            tab.UpdateConditions(profile);
             tab.RefreshTraits();
             var checkedTraits = tab.FindControl<BoxContainer>("CategoriesContainer").Children
                 .OfType<TraitCategory>().SelectMany(category => category.GetSelectedTraitIds());
@@ -100,16 +75,12 @@ public sealed class TraitSelectionPersistenceTest
             Assert.That(warning.Visible, Is.False);
 
             // Losing two points must not silently drop the eight-point night vision trait.
-            editor.Profile = editor.Profile.WithoutTraitPreference("BloodDeficiency", client.ProtoMan);
-            Assert.That(editor.TrySave(), Is.False);
+            var overBudget = profile.WithoutTraitPreference("BloodDeficiency", client.ProtoMan);
+            tab.SetSelectedTraits(overBudget.TraitPreferences);
+            tab.UpdateConditions(overBudget);
+            Assert.That(tab.CanSave, Is.False);
             Assert.That(warning.Visible, Is.True);
-            Assert.That(editor.Profile.TraitPreferences, Does.Contain(new ProtoId<TraitPrototype>("TraitNightVision")));
-            Assert.That(saves, Is.Zero);
-
-            editor.Profile = editor.Profile.WithTraitPreference("BloodDeficiency", client.ProtoMan);
-            Assert.That(editor.TrySave(), Is.True);
-            Assert.That(editor.Profile.TraitPreferences, Is.EquivalentTo(profile.TraitPreferences));
-            Assert.That(saves, Is.EqualTo(1));
+            Assert.That(checkedTraits, Is.EquivalentTo(overBudget.TraitPreferences));
         });
 
         await pair.CleanReturnAsync();

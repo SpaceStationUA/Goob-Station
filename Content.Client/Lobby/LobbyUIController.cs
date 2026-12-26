@@ -55,11 +55,6 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
     /// </summary>
     private LobbyCharacterPreviewPanel? PreviewPanel => GetLobbyPreview();
 
-    /// <summary>
-    /// This is the modified profile currently being edited.
-    /// </summary>
-    private HumanoidCharacterProfile? EditedProfile => _profileEditor?.Profile;
-
     private int? EditedSlot => _profileEditor?.CharacterSlot;
 
     public override void Initialize()
@@ -201,22 +196,6 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
         _profileEditor?.RefreshLoadouts();
     }
 
-    private void SaveProfile()
-    {
-        DebugTools.Assert(EditedProfile != null);
-
-        if (EditedProfile == null || EditedSlot == null)
-            return;
-
-        var selected = _preferencesManager.Preferences?.SelectedCharacterIndex;
-
-        if (selected == null)
-            return;
-
-        _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value);
-        ReloadCharacterSetup();
-    }
-
     // Pirate: closing the editor and joining must resolve the same draft as switching characters.
     internal void RequestCloseProfileEditor(Action? afterClose = null)
     {
@@ -258,7 +237,7 @@ public sealed class LobbyUIController : UIController, IOnStateEntered<LobbyState
         _characterSetup = new CharacterSetupGui(_profileEditor);
 
         _characterSetup.CloseButton.OnPressed += _ => RequestCloseProfileEditor(); // Pirate
-        _profileEditor.Save += SaveProfile;
+        _profileEditor.Saved += ReloadCharacterSetup; // Pirate
 
         _characterSetup.SelectCharacter += args =>
         {

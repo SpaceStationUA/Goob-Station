@@ -20,6 +20,9 @@ public sealed partial class CharacterSetupGui
     /// <summary>Protect the current draft before leaving it in the lobby or in game.</summary>
     internal void ConfirmProfileChange(Action proceed)
     {
+        if (_profileEditor.IsSaving)
+            return;
+
         if (SavePanel is { IsOpen: true } open)
         {
             open.MoveToFront();
@@ -48,10 +51,13 @@ public sealed partial class CharacterSetupGui
 
             panel.Close();
             // The player may have opened a drawing while the question was visible.
-            if (!_profileEditor.TryCloseCustomMarkings() || save && !_profileEditor.TrySave())
+            if (!_profileEditor.TryCloseCustomMarkings())
                 return;
 
-            proceed();
+            if (save)
+                _profileEditor.TrySave(proceed);
+            else
+                proceed();
         }
     }
 }

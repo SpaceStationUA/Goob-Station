@@ -269,9 +269,8 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         if (_guide != null)
             _profileEditor.OnOpenGuidebook += _guide.OpenHelp;
 
-        _profileEditor.Save += SaveCharacterProfile;
-
         _characterSetup = new CharacterSetupGui(_profileEditor);
+        _profileEditor.Saved += _characterSetup.ReloadProfile; // Pirate
 
         _characterSetup.CloseButton.OnPressed += _ => _characterWindow?.Close(); // Pirate
 
@@ -328,14 +327,5 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         _characterWindow = null;
         _characterSetup = null;
         _profileEditor = null;
-    }
-
-    private void SaveCharacterProfile()
-    {
-        if (_profileEditor?.Profile == null || _profileEditor.CharacterSlot == null)
-            return;
-
-        _preferencesManager.UpdateCharacter(_profileEditor.Profile, _profileEditor.CharacterSlot.Value);
-        _characterSetup?.ReloadProfile(); // Pirate
     }
 }

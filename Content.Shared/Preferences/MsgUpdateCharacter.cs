@@ -17,6 +17,7 @@ namespace Content.Shared.Preferences
         // Pirate: preserve slot operation order before the server queue.
         public override NetDeliveryMethod DeliveryMethod => NetDeliveryMethod.ReliableOrdered;
 
+        public uint RequestId; // Pirate: zero for updates that need no acknowledgement.
         public int Slot;
         public ICharacterProfile Profile = default!;
 
@@ -27,6 +28,8 @@ namespace Content.Shared.Preferences
             buffer.AssertAtLeastSize(length); // Pirate: Omu #2166
             using var stream = new MemoryStream(length);
             buffer.ReadAlignedMemory(stream, length);
+            buffer.AssertAtLeastSize(sizeof(uint)); // Pirate: trailing save request ID.
+            RequestId = buffer.ReadUInt32();
             Profile = serializer.Deserialize<ICharacterProfile>(stream);
         }
 
@@ -40,6 +43,7 @@ namespace Content.Shared.Preferences
                 stream.TryGetBuffer(out var segment);
                 buffer.Write(segment);
             }
+            buffer.Write(RequestId); // Pirate
         }
     }
 }
