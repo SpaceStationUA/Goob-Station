@@ -178,7 +178,16 @@ public sealed partial class PathfindingSystem
         if (!string.IsNullOrWhiteSpace(env))
             return env;
 
-        var fileName = OperatingSystem.IsMacOS() ? "libpath_core.dylib" : "libpath_core.so";
+        var fileName = OperatingSystem.IsMacOS()
+            ? "libpath_core.dylib"
+            : OperatingSystem.IsWindows()
+                ? "path_core.dll"
+                : "libpath_core.so";
+
+        var inNativeDir = Path.Combine(AppContext.BaseDirectory, "native", fileName);
+        if (File.Exists(inNativeDir))
+            return inNativeDir;
+
         var besideAssembly = Path.Combine(AppContext.BaseDirectory, fileName);
         if (File.Exists(besideAssembly))
             return besideAssembly;

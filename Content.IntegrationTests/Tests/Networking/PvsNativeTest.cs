@@ -195,13 +195,14 @@ public sealed class PvsNativeTest
     [Test]
     public async Task TestNativeLoaderRetriesAfterConfigChange()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true, Dirty = true });
         var server = pair.Server;
         var (pvs, pvsType) = GetPvs(server);
 
         var attemptedField = pvsType.GetField("_nativeInitAttempted", Flags)!;
         try
         {
+            ResetNativeStub(pvs, pvsType);
             var path1 = Path.Combine(Path.GetTempPath(), $"pvs-native-missing-{Guid.NewGuid():N}.so");
             var path2 = Path.Combine(Path.GetTempPath(), $"pvs-native-missing-{Guid.NewGuid():N}.so");
 

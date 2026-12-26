@@ -154,7 +154,16 @@ public sealed partial class PowerNetSystem
         if (!string.IsNullOrWhiteSpace(env))
             return env;
 
-        var fileName = OperatingSystem.IsMacOS() ? "libpower_core.dylib" : "libpower_core.so";
+        var fileName = OperatingSystem.IsMacOS()
+            ? "libpower_core.dylib"
+            : OperatingSystem.IsWindows()
+                ? "power_core.dll"
+                : "libpower_core.so";
+
+        var inNativeDir = Path.Combine(AppContext.BaseDirectory, "native", fileName);
+        if (File.Exists(inNativeDir))
+            return inNativeDir;
+
         var besideAssembly = Path.Combine(AppContext.BaseDirectory, fileName);
         if (File.Exists(besideAssembly))
             return besideAssembly;

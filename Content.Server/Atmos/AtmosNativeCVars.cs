@@ -18,8 +18,8 @@ public sealed class AtmosNativeCVars
         CVarDef.Create("atmos.native", 0, CVar.SERVERONLY);
 
     /// <summary>
-    /// Optional explicit path to libatmos_core.dylib / libatmos_core.so.
-    /// Falls back to ATMOS_CORE_LIB env var, then beside assembly, then Tools/native/atmos-core/.
+    /// Optional explicit path to libatmos_core.
+    /// Falls back to ATMOS_CORE_LIB env var, native/, beside assembly, then Tools/native/atmos-core/.
     /// </summary>
     public static readonly CVarDef<string> AtmosNativeLib =
         CVarDef.Create("atmos.native_lib", string.Empty, CVar.SERVERONLY);

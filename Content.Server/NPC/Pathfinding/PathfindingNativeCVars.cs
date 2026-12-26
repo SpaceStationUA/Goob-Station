@@ -18,8 +18,8 @@ public sealed class PathfindingNativeCVars
         CVarDef.Create("path.native", 0, CVar.SERVERONLY);
 
     /// <summary>
-    /// Optional explicit path to libpath_core.dylib / libpath_core.so.
-    /// Falls back to PATH_CORE_LIB env var, then beside assembly, then Tools/native/path-core/.
+    /// Optional explicit path to libpath_core.
+    /// Falls back to PATH_CORE_LIB env var, native/, beside assembly, then Tools/native/path-core/.
     /// </summary>
     public static readonly CVarDef<string> PathNativeLib =
         CVarDef.Create("path.native_lib", string.Empty, CVar.SERVERONLY);

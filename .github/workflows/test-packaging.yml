@@ -13,6 +13,7 @@ on:
       # why not just do both
       - 'RobustToolbox'
       - 'RobustToolbox/**'
+      - 'Tools/native/**'
   merge_group:
   pull_request:
     types: [ opened, reopened, synchronize, ready_for_review ]
@@ -25,6 +26,7 @@ on:
       - '**.yml'
       - 'RobustToolbox'
       - 'RobustToolbox/**'
+      - 'Tools/native/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -75,8 +77,30 @@ jobs:
       - name: Build Packaging
         run: dotnet build Content.Packaging --configuration Release --no-restore /m
 
+      - name: Setup Blood
+        if: matrix.target.name == 'linux'
+        uses: ./.github/actions/setup-blood
+
+      - name: Build Blood native cores (linux-x64)
+        if: matrix.target.name == 'linux'
+        run: Tools/native/build_native.sh --rid linux-x64
+
       - name: Package ${{ matrix.target.name }}
         run: dotnet run --project Content.Packaging ${{ matrix.target.args }}
+
+      - name: Verify Blood cores in linux-x64 package only
+        if: matrix.target.name == 'linux'
+        run: |
+          set -euo pipefail
+          x64_list="$(unzip -Z1 release/SS14.Server_linux-x64.zip)"
+          arm64_list="$(unzip -Z1 release/SS14.Server_linux-arm64.zip)"
+          for lib in libpvs_core.so libpower_core.so libatmos_core.so libpath_core.so libphysics_core.so; do
+            grep -Fxq "native/$lib" <<< "$x64_list"
+            if grep -Fxq "native/$lib" <<< "$arm64_list"; then
+              echo "Unexpected linux-x64 library native/$lib in linux-arm64 package" >&2
+              exit 1
+            fi
+          done
 
   success:
     name: Test Packaging

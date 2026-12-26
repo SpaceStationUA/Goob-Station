@@ -175,7 +175,16 @@ public sealed partial class AtmosphereSystem
         if (!string.IsNullOrWhiteSpace(env))
             return env;
 
-        var fileName = OperatingSystem.IsMacOS() ? "libatmos_core.dylib" : "libatmos_core.so";
+        var fileName = OperatingSystem.IsMacOS()
+            ? "libatmos_core.dylib"
+            : OperatingSystem.IsWindows()
+                ? "atmos_core.dll"
+                : "libatmos_core.so";
+
+        var inNativeDir = Path.Combine(AppContext.BaseDirectory, "native", fileName);
+        if (File.Exists(inNativeDir))
+            return inNativeDir;
+
         var besideAssembly = Path.Combine(AppContext.BaseDirectory, fileName);
         if (File.Exists(besideAssembly))
             return besideAssembly;

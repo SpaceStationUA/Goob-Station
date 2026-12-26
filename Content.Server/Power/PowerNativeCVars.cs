@@ -19,7 +19,7 @@ public sealed class PowerNativeCVars
         CVarDef.Create("power.native", 0, CVar.SERVERONLY);
 
     /// <summary>
-    /// Optional path to libpower_core.{dylib,so}. Falls back to POWER_CORE_LIB env or default Tools/native/power-core location.
+    /// Optional path to libpower_core. Falls back to POWER_CORE_LIB env var, native/, beside assembly, then Tools/native/power-core/.
     /// </summary>
     public static readonly CVarDef<string> PowerNativeLib =
         CVarDef.Create("power.native_lib", string.Empty, CVar.SERVERONLY);

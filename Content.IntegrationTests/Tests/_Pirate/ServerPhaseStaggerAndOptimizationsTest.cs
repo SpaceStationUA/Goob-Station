@@ -412,32 +412,40 @@ public sealed class ServerPhaseStaggerAndOptimizationsTest
         var server = pair.Server;
         var map = await pair.CreateTestMap();
 
+        EntityUid autoGun = default;
+        EntityUid burstGun = default;
+        var autoAmmoBefore = 0;
+        var burstAmmoBefore = 0;
+
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
             var gunSys = server.System<GunSystem>();
-            var timing = server.ResolveDependency<IGameTiming>();
 
-            var autoGun = em.SpawnAttachedTo("WeaponLaserCarbine", map.GridCoords);
+            autoGun = em.SpawnAttachedTo("WeaponLaserCarbine", map.GridCoords);
             var autoShoot = em.EnsureComponent<AutoShootGunComponent>(autoGun);
             gunSys.SetEnabled((autoGun, autoShoot), true);
             var autoComp = em.GetComponent<GunComponent>(autoGun);
             autoComp.NextFire = TimeSpan.Zero;
             autoComp.ShootCoordinates = new EntityCoordinates(map.Grid.Owner, 3f, 0f);
-            var autoAmmoBefore = gunSys.GetAmmoCount(autoGun);
+            autoAmmoBefore = gunSys.GetAmmoCount(autoGun);
             Assert.That(autoAmmoBefore, Is.GreaterThan(0));
 
-            var burstGun = em.SpawnAttachedTo("WeaponLaserCarbine", map.GridCoords);
+            burstGun = em.SpawnAttachedTo("WeaponLaserCarbine", map.GridCoords);
             Assert.That(em.HasComponent<AutoShootGunComponent>(burstGun), Is.False);
             var burstComp = em.GetComponent<GunComponent>(burstGun);
             burstComp.BurstActivated = true;
             burstComp.NextFire = TimeSpan.Zero;
             burstComp.ShootCoordinates = new EntityCoordinates(map.Grid.Owner, 3f, 0f);
-            var burstAmmoBefore = gunSys.GetAmmoCount(burstGun);
+            burstAmmoBefore = gunSys.GetAmmoCount(burstGun);
             Assert.That(burstAmmoBefore, Is.GreaterThan(0));
+        });
 
-            timing.CurTick = new GameTick(timing.CurTick.Value + 1);
-            gunSys.Update(0.05f);
+        await server.WaitRunTicks(1);
+
+        await server.WaitAssertion(() =>
+        {
+            var gunSys = server.System<GunSystem>();
 
             Assert.That(gunSys.GetAmmoCount(autoGun), Is.EqualTo(autoAmmoBefore - 1),
                 "AutoShootGunComponent gun should fire once via split query.");

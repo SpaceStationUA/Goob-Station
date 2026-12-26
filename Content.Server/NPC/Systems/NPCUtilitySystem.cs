@@ -567,7 +567,7 @@ public sealed partial class NPCUtilitySystem : EntitySystem // Goob
                 return temperature.CurrentTemperature <= con.MinTemp ? 1f : 0f;
             }
             default:
-                return GetExternalScore(blackboard, owner, targetUid, consideration); // Goob
+                return GetExternalScore(ctx.Blackboard, owner, targetUid, consideration); // Goob
         }
     }
 
@@ -1062,6 +1062,8 @@ public sealed partial class NPCUtilitySystem : EntitySystem // Goob
             _turretSettings = null;
             _turretSettingsResolved = false;
         }
+
+        public NPCBlackboard Blackboard => _blackboard;
 
         public EntityUid Owner
         {

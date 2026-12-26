@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Setup Blood
+description: Install and cache Blood compiler (linux-x86_64) and ensure Clang >= 16 is configured for BLOOD_CC.
+
+inputs:
+  version:
+    description: Blood release version without leading 'v'
+    required: false
+    default: '0.0.23'
+  sha256:
+    description: Expected SHA-256 digest of blood-<version>-linux-x86_64.tar.gz
+    required: false
+    default: '22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a'
+
+runs:
+  using: composite
+  steps:
+    - name: Cache Blood toolchain
+      id: cache-blood
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.tool_cache }}/blood/${{ inputs.version }}
+        key: blood-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
+
+    - name: Download and verify Blood toolchain
+      if: steps.cache-blood.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        BLOOD_VERSION: ${{ inputs.version }}
+        BLOOD_SHA256: ${{ inputs.sha256 }}
+        INSTALL_DIR: ${{ runner.tool_cache }}/blood/${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        archive="$RUNNER_TEMP/blood-${BLOOD_VERSION}-linux-x86_64.tar.gz"
+        url="https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}/blood-${BLOOD_VERSION}-linux-x86_64.tar.gz"
+        curl -fsSL "$url" -o "$archive"
+        echo "${BLOOD_SHA256}  ${archive}" | sha256sum -c -
+        mkdir -p "$INSTALL_DIR"
+        tar -xzf "$archive" -C "$INSTALL_DIR"
+        rm -f "$archive"
+
+    - name: Configure Blood PATH and BLOOD_CC
+      shell: bash
+      env:
+        INSTALL_DIR: ${{ runner.tool_cache }}/blood/${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        blood_bin="$(find "$INSTALL_DIR" -type f -name blood -executable | head -n 1)"
+        if [[ -z "$blood_bin" ]]; then
+          echo "Failed to locate executable 'blood' under $INSTALL_DIR" >&2
+          exit 1
+        fi
+        blood_dir="$(dirname "$blood_bin")"
+        echo "$blood_dir" >> "$GITHUB_PATH"
+
+        find_clang() {
+          for candidate in clang-20 clang-19 clang-18 clang-17 clang-16 clang; do
+            if command -v "$candidate" >/dev/null 2>&1; then
+              resolved="$(command -v "$candidate")"
+              ver="$("$resolved" --version | head -n 1 || true)"
+              if [[ "$ver" =~ clang[[:space:]]version[[:space:]]([0-9]+)\. ]] && [[ "${BASH_REMATCH[1]}" -ge 16 ]]; then
+                echo "$resolved"
+                return 0
+              fi
+            fi
+          done
+          return 1
+        }
+
+        if ! cc="$(find_clang)"; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang
+          cc="$(find_clang)"
+        fi
+
+        echo "BLOOD_CC=$cc" >> "$GITHUB_ENV"
+        "$blood_bin" --version
+        "$cc" --version | head -n 1
