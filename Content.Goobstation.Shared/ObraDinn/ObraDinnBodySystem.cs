@@ -1,9 +1,9 @@
 using Content.Shared.Body.Organ;
 using Content.Shared.Humanoid;
-using Content.Shared.Humanoid.Markings;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Rotation;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
@@ -62,7 +62,8 @@ public sealed partial class ObraDinnBodySystem : EntitySystem
         foreach (var (uid, state) in witnesses)
         {
             // Detached Doll organs also have MobState.
-            if (HasComp<OrganComponent>(uid) || TerminatingOrDeleted(uid))
+            if (HasComp<OrganComponent>(uid) || TerminatingOrDeleted(uid) ||
+                MetaData(uid).EntityPrototype is not { } prototype)
                 continue;
 
             var witness = Transform(uid);
@@ -71,13 +72,16 @@ public sealed partial class ObraDinnBodySystem : EntitySystem
                 ? witness.LocalRotation
                 : _transform.GetWorldRotation(witness) - _transform.GetWorldRotation(location.EntityId);
             ent.Comp.Witnesses.Add(new ObraDinnWitness(
-                uid,
+                prototype.ID,
                 location,
                 rotation,
                 Identity.Name(uid, EntityManager, ent.Owner),
                 state.CurrentState,
+                state.CurrentState != MobState.Alive && TryComp<RotationVisualsComponent>(uid, out var visuals)
+                    ? visuals.HorizontalRotation
+                    : null,
                 TryComp<HumanoidAppearanceComponent>(uid, out var appearance)
-                    ? new MarkingSet(appearance.MarkingSet)
+                    ? new ObraDinnAppearance(appearance)
                     : null));
         }
 

@@ -1,5 +1,4 @@
 using Content.Shared.Humanoid;
-using Content.Shared.Humanoid.Markings;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs;
@@ -20,7 +19,6 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobstate = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
-    [Dependency] private SharedHumanoidAppearanceSystem _humanoidAppearance = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private INetManager _net = default!;
 
@@ -125,28 +123,27 @@ public sealed partial class ObraDinnClockSystem : EntitySystem
     // Pirate: reproduce only the visuals. A full mob would spawn organs and trigger real death events.
     private void SpawnEcho(in ObraDinnWitness witness, float lifetime)
     {
-        if (TerminatingOrDeleted(witness.Uid) || !witness.Loc.IsValid(EntityManager) ||
-            MetaData(witness.Uid).EntityPrototype is not { } proto)
+        if (!witness.Loc.IsValid(EntityManager))
             return;
 
         var echo = SpawnAttachedTo("PirateObraDinnEcho", witness.Loc, rotation: witness.Rotation);
         var hologram = EnsureComp<ObraDinnHologramComponent>(echo);
         hologram.RealName = witness.Name;
-        hologram.SpritePrototype = proto.ID;
+        hologram.SpritePrototype = witness.Prototype;
         Dirty(echo, hologram);
         EnsureComp<TimedDespawnComponent>(echo).Lifetime = lifetime;
 
-        if (witness.Markings != null && TryComp<HumanoidAppearanceComponent>(witness.Uid, out var source))
+        if (witness.Appearance != null)
         {
             var appearance = EnsureComp<HumanoidAppearanceComponent>(echo);
-            _humanoidAppearance.CloneAppearance(witness.Uid, echo, source, appearance);
-            appearance.MarkingSet = new MarkingSet(witness.Markings);
+            witness.Appearance.ApplyTo(appearance);
+            Dirty(echo, appearance);
         }
 
         _appearance.SetData(echo, MobStateVisuals.State, witness.MobState);
-        if (witness.MobState != MobState.Alive && TryComp<RotationVisualsComponent>(witness.Uid, out var rotation))
+        if (witness.HorizontalRotation is { } angle)
         {
-            EnsureComp<RotationVisualsComponent>(echo).HorizontalRotation = rotation.HorizontalRotation;
+            EnsureComp<RotationVisualsComponent>(echo).HorizontalRotation = angle;
             _appearance.SetData(echo, RotationVisuals.RotationState, RotationState.Horizontal);
         }
     }

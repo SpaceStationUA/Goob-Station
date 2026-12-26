@@ -9,7 +9,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Pirate.Client.ObraDinn;
 
-public sealed class ObraDinnEchoSystem : EntitySystem
+public sealed partial class ObraDinnEchoSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SpriteSystem _sprites = default!;
@@ -26,7 +26,7 @@ public sealed class ObraDinnEchoSystem : EntitySystem
         // The witness can be outside PVS. Use its prototype's layers before the hologram shader starts.
         if (ent.Comp.SpritePrototype is not { } id ||
             !_prototypes.TryIndex(id, out var proto) ||
-            !proto.TryGetComponent(out SpriteComponent? source, Factory) ||
+            !proto.TryComp(out SpriteComponent? source, Factory) ||
             !TryComp<SpriteComponent>(ent, out var sprite))
             return;
 
@@ -34,7 +34,7 @@ public sealed class ObraDinnEchoSystem : EntitySystem
         if (TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
             _humanoids.UpdateSprite((ent.Owner, humanoid, sprite));
 
-        if (proto.TryGetComponent(out DamageStateVisualsComponent? visuals, Factory))
+        if (proto.TryComp(out DamageStateVisualsComponent? visuals, Factory))
             EnsureComp<DamageStateVisualsComponent>(ent).States = visuals.States;
     }
 }

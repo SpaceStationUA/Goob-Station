@@ -35,18 +35,22 @@ public sealed class ObraDinnClockTest
         await server.WaitAssertion(() =>
         {
             var transforms = server.System<SharedTransformSystem>();
-            var victim = em.SpawnEntity("MobHuman", map.GridCoords);
-            var doll = em.SpawnEntity("MobDoll", map.GridCoords);
-            var cat = em.SpawnEntity("MobCat", map.GridCoords);
-            em.SpawnEntity("OrganDollHeart", map.GridCoords);
+            var victim = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var doll = em.SpawnAttachedTo("MobDoll", map.GridCoords);
+            var cat = em.SpawnAttachedTo("MobCat", map.GridCoords);
+            em.SpawnAttachedTo("OrganDollHeart", map.GridCoords);
             transforms.SetLocalRotation(doll, facing);
+            var original = em.GetComponent<HumanoidAppearanceComponent>(doll);
+            original.EyeColor = Color.Blue;
             server.System<MobStateSystem>().ChangeMobState(victim, MobState.Dead);
             var body = em.GetComponent<ObraDinnBodyComponent>(victim);
-            Assert.That(body.Witnesses.Select(w => w.Uid), Is.EquivalentTo(new[] { victim, doll, cat }));
+            Assert.That(body.Witnesses.Select(w => w.Prototype.Id), Is.EquivalentTo(new[] { "MobHuman", "MobDoll", "MobCat" }));
+            original.EyeColor = Color.Red;
+            em.DeleteEntity(cat);
             transforms.SetLocalRotation(doll, Angle.Zero);
 
-            var user = em.SpawnEntity("MobHuman", map.GridCoords);
-            var watch = em.SpawnEntity("ObraDinnClock", map.GridCoords);
+            var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var watch = em.SpawnAttachedTo("ObraDinnClock", map.GridCoords);
             var clock = em.GetComponent<ObraDinnClockComponent>(watch);
             em.EventBus.RaiseLocalEvent(watch, new AfterInteractEvent(user, watch, victim, map.GridCoords, false));
             Assert.That(clock.Location, Is.Null);
@@ -72,7 +76,7 @@ public sealed class ObraDinnClockTest
             Assert.That(clock.Cooldown, Is.EqualTo(server.Timing.CurTime + TimeSpan.FromSeconds(45)));
             Assert.That(body.Witnesses, Has.Count.EqualTo(3));
 
-            var echoes = em.EntityQuery<ObraDinnHologramComponent>().ToArray();
+            var echoes = em.AllEntities<ObraDinnHologramComponent>();
             Assert.That(echoes, Has.Length.EqualTo(3));
             foreach (var echo in echoes)
             {
@@ -81,10 +85,11 @@ public sealed class ObraDinnClockTest
                 Assert.That(em.GetComponent<TimedDespawnComponent>(echo.Owner).Lifetime, Is.EqualTo(45f));
             }
 
-            dollEcho = echoes.Single(e => e.SpritePrototype?.Id == "MobDoll").Owner;
-            catEcho = echoes.Single(e => e.SpritePrototype?.Id == "MobCat").Owner;
+            dollEcho = echoes.Single(e => e.Comp.SpritePrototype?.Id == "MobDoll").Owner;
+            catEcho = echoes.Single(e => e.Comp.SpritePrototype?.Id == "MobCat").Owner;
             Assert.That(em.GetComponent<TransformComponent>(dollEcho).LocalRotation, Is.EqualTo(facing));
-            var name = body.Witnesses.Single(w => w.Uid == doll).Name;
+            Assert.That(em.GetComponent<HumanoidAppearanceComponent>(dollEcho).EyeColor, Is.EqualTo(Color.Blue));
+            var name = body.Witnesses.Single(w => w.Prototype.Id == "MobDoll").Name;
             em.EventBus.RaiseLocalEvent(dollEcho, new ListenEvent(name.ToUpperInvariant(), user));
             Assert.That(em.GetComponent<MetaDataComponent>(dollEcho).EntityName, Is.EqualTo(name));
         });
@@ -94,6 +99,7 @@ public sealed class ObraDinnClockTest
         {
             var client = pair.Client.EntMan;
             var doll = pair.ToClientUid(dollEcho);
+            Assert.That(client.GetComponent<HumanoidAppearanceComponent>(doll).EyeColor, Is.EqualTo(Color.Blue));
             var sprite = client.GetComponent<SpriteComponent>(doll);
             var sprites = pair.Client.System<SpriteSystem>();
             Assert.That(sprites.LayerMapTryGet((doll, sprite), HumanoidVisualLayers.Head, out var head, false), Is.True);
