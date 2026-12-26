@@ -21,7 +21,7 @@ reagent-effect-guidebook-deal-stamina-damage = { $chance ->
 reagent-effect-guidebook-immunity-modifier = { $chance ->
         [1] Змінює
         *[other] змінити
-    } швидкість приросту імунітету на {NATURALFIXED($gainrate, 5)}, силу на {NATURALFIXED($strength, 5)} щонайменше на {NATURALFIXED($time, 3)} {MANY("second", $time)}
+    } швидкість набуття імунітету на {NATURALFIXED($gainrate, 5)}, а його силу — на {NATURALFIXED($strength, 5)} щонайменше на {NATURALFIXED($time, 3)} с
 reagent-effect-guidebook-disease-progress-change = { $chance ->
         [1] Змінює
         *[other] змінити

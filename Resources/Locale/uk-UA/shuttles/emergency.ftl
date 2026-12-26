@@ -1,46 +1,46 @@
 # Commands
 ## Delay shuttle round end
-emergency-shuttle-command-round-desc = Зупиняє таймер, що закінчує раунд, коли аварійний шатл покидає гіперпростір.
-emergency-shuttle-command-round-yes = Раунд відкладено.
+emergency-shuttle-command-round-desc = Зупиняє таймер завершення раунду після виходу евакуаційного шатла з гіперпростору.
+emergency-shuttle-command-round-yes = Завершення раунду відкладено.
 emergency-shuttle-command-round-no = Неможливо відкласти закінчення раунду.
 
 ## Dock emergency shuttle
-emergency-shuttle-command-dock-desc = Викликає аварійний шатл і пристиковує його до станції... якщо це можливо.
+emergency-shuttle-command-dock-desc = Викликає евакуаційний шатл і за можливості стикує його зі станцією.
 
 ## Launch emergency shuttle
-emergency-shuttle-command-launch-desc = Ранній запуск аварійного шатлу, якщо це можливо.
+emergency-shuttle-command-launch-desc = Достроково запускає евакуаційний шатл, якщо це можливо.
 
 # Emergency shuttle
-emergency-shuttle-left = Аварійний Шатл покинув станцію. Приблизний час до прибуття на ЦК: {$transitTime} секунд.
-emergency-shuttle-launch-time = Аварійний Шатл стартує через {$consoleAccumulator} секунд.
-emergency-shuttle-docked = Аварійний шатл пришвартувався {$direction} від станції, {$location}. Він відлетить через {$time} секунд.{$extended}
-emergency-shuttle-good-luck = Аварійний Шатл не може знайти станцію. Хай щастить.
-emergency-shuttle-nearby = Аварійний шатл не зміг знайти придатний док. Він виринув {$direction} від станції, {$location}. Він відлетить через {$time} секунд.{$extended}
+emergency-shuttle-left = Евакуаційний шатл покинув станцію. До прибуття на ЦК орієнтовно {$transitTime} с.
+emergency-shuttle-launch-time = Евакуаційний шатл стартує через {$consoleAccumulator} с.
+emergency-shuttle-docked = Евакуаційний шатл пристикувався до станції. Напрямок: {$direction}, {$location}. Відліт через {$time} с.{$extended}
+emergency-shuttle-good-luck = Евакуаційний шатл не може знайти станцію. Хай щастить.
+emergency-shuttle-nearby = Евакуаційний шатл не знайшов придатного стикувального порту й зупинився поблизу станції. Напрямок: {$direction}, {$location}. Відліт через {$time} с.{$extended}
 emergency-shuttle-console-no-early-launches = Достроковий запуск вимкнено
-emergency-shuttle-console-auth-left = Для дострокового запуску шатла необхідно підтверджень: {$remaining}.
-emergency-shuttle-console-auth-revoked = Авторизацію для дострокового запуску скасовано, необхідно авторизацій: {$remaining}.
+emergency-shuttle-console-auth-left = Для дострокового запуску шатла бракує підтверджень: {$remaining}.
+emergency-shuttle-console-auth-revoked = Дозвіл на достроковий запуск шатла відкликано. Бракує підтверджень: {$remaining}.
 emergency-shuttle-console-denied = У доступі відмовлено.
 
 # UI
-emergency-shuttle-console-window-title = Консоль Аварійного Шатлу
+emergency-shuttle-console-window-title = Консоль евакуаційного шатла
 emergency-shuttle-ui-engines = ДВИГУНИ:
-emergency-shuttle-ui-idle = У режимі очікування
-emergency-shuttle-ui-repeal-all = Анулювати всі
-emergency-shuttle-ui-early-authorize = Авторизація Дострокового Запуску
-emergency-shuttle-ui-authorize = АВТОРИЗУВАТИ
-emergency-shuttle-ui-repeal = СКАСУВАТИ
-emergency-shuttle-ui-authorizations = Авторизацій
+emergency-shuttle-ui-idle = Очікування
+emergency-shuttle-ui-repeal-all = Відкликати всі
+emergency-shuttle-ui-early-authorize = Достроковий запуск
+emergency-shuttle-ui-authorize = ПІДТВЕРДИТИ
+emergency-shuttle-ui-repeal = ВІДКЛИКАТИ
+emergency-shuttle-ui-authorizations = Підтвердження
 emergency-shuttle-ui-remaining = Залишилося: {$remaining}
-emergency-shuttle-extended = {" "}Час запуску подовжено через несприятливі обставини.
-map-name-centcomm = Центральне Командування
+emergency-shuttle-extended = {" "}Через несприятливі обставини час до відльоту збільшено.
+map-name-centcomm = Центральне командування
 map-name-terminal = Термінал прибуття
-cmd-delayroundend-desc = Зупиняє таймер, який завершує раунд, коли аварійний шатл виходить з гіперпростору.
+cmd-delayroundend-desc = Зупиняє таймер завершення раунду після виходу евакуаційного шатла з гіперпростору.
 cmd-delayroundend-help = Використання: delayroundend
-cmd-dockemergencyshuttle-desc = Викликає аварійний шатл і пристиковує його до станції... якщо це можливо.
+cmd-dockemergencyshuttle-desc = Викликає евакуаційний шатл і за можливості стикує його зі станцією.
 cmd-dockemergencyshuttle-help = Використання: dockemergencyshuttle
 
 ## Запустити аварійний шатл
-cmd-launchemergencyshuttle-desc = Запускає аварійний шатл раніше, якщо це можливо.
+cmd-launchemergencyshuttle-desc = Достроково запускає евакуаційний шатл, якщо це можливо.
 cmd-launchemergencyshuttle-help = Використання: launchemergencyshuttle
 
 # Аварійний шатл

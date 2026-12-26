@@ -26,23 +26,11 @@ log-probe-print-button = Друкувати журнали
 log-probe-printout-device = Просканований пристрій: {$name}
 log-probe-printout-header = Останні записи журналу:
 log-probe-printout-entry = #{$number} / {$time} / {$accessor}
-nano-task-ui-heading-high-priority-tasks = { $amount ->
-        [zero] Немає завдань з високим пріоритетом
-        [one] 1 завдання з високим пріоритетом
-       *[other] {$amount} завдань з високим пріоритетом
-    }
-nano-task-ui-heading-medium-priority-tasks = { $amount ->
-        [zero] Немає завдань із середнім пріоритетом
-        [one] 1 завдання із середнім пріоритетом
-       *[other] {$amount} завдань із середнім пріоритетом
-    }
-nano-task-ui-heading-low-priority-tasks = { $amount ->
-        [zero] Немає завдань з низьким пріоритетом
-        [one] 1 завдання з низьким пріоритетом
-       *[other] {$amount} завдань з низьким пріоритетом
-    }
+nano-task-ui-heading-high-priority-tasks = Високий пріоритет ({$amount})
+nano-task-ui-heading-medium-priority-tasks = Середній пріоритет ({$amount})
+nano-task-ui-heading-low-priority-tasks = Низький пріоритет ({$amount})
 nano-task-ui-done = Готово
-nano-task-ui-revert-done = Скасувати виконання
+nano-task-ui-revert-done = Поновити
 nano-task-ui-priority-low = Низький
 nano-task-ui-priority-medium = Середній
 nano-task-ui-priority-high = Високий

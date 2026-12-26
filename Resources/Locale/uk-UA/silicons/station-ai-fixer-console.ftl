@@ -1,7 +1,7 @@
 # System
 station-ai-fixer-console-is-locked = Консоль заблокована.
 station-ai-fixer-console-station-ai-holder-required = У консоль можна вставляти лише сховища ШІ.
-station-ai-fixer-console-examination-station-ai-holder-present = У консоль вставлено {INDEFINITE($holder)} [color=cyan]{$holder}[/color].
+station-ai-fixer-console-examination-station-ai-holder-present = У консолі встановлено [color=cyan]{$holder}[/color].
 station-ai-fixer-console-examination-station-ai-holder-absent = Є вільний слот для [color=cyan]сховища ШІ[/color].
 station-ai-fixer-console-repair-finished = Ремонт завершено. Спроба перезавантажити ШІ...
 station-ai-fixer-console-repair-successful = Ремонт завершено. ШІ успішно перезавантажено.

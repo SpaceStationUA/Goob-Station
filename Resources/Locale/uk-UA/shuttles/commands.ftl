@@ -5,14 +5,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # FTLdiskburner
-cmd-ftldisk-desc = Створює диск з FTL-координатами для перельоту на карту, на якій знаходиться вказаний EntityID
+cmd-ftldisk-desc = Створює диск із FTL-координатами для перельоту на карту, де перебуває сутність із вказаним EntityID.
 cmd-ftldisk-help = ftldisk [EntityID]
 cmd-ftldisk-no-transform = Сутність {$destination} не має компонента Transform!
 cmd-ftldisk-no-map = Сутність {$destination} не має карти!
-cmd-ftldisk-no-map-comp = Сутність {$destination} якимось чином знаходиться на карті {$map} без компонента карти.
-cmd-ftldisk-map-not-init = Сутність {$destination} знаходиться на карті {$map}, яка не ініціалізована! Перевірте, чи безпечно її ініціалізувати, а потім ініціалізуйте карту, інакше гравці застрягнуть на місці!
-cmd-ftldisk-map-paused = Сутність {$desintation} знаходиться на карті {$map}, яка призупинена! Будь ласка, спочатку зніміть паузу з карти, інакше гравці застрягнуть на місці.
-cmd-ftldisk-planet = Сутність {$desintation} знаходиться на карті планети {$map} і вимагатиме точки FTL. Вона може вже існувати.
-cmd-ftldisk-already-dest-not-enabled = Сутність {$destination} знаходиться на карті {$map}, яка вже має FTLDestinationComponent, але він не увімкнений! Встановіть це вручну для безпеки.
-cmd-ftldisk-requires-ftl-point = Сутність {$destination} знаходиться на карті {$map}, яка вимагає точки FTL для переміщення! Вона може вже існувати.
+cmd-ftldisk-no-map-comp = Сутність {$destination} перебуває на карті {$map} без компонента карти.
+cmd-ftldisk-map-not-init = Карту {$map}, де перебуває сутність {$destination}, не ініціалізовано! Переконайтеся, що це безпечно, і ініціалізуйте карту, інакше гравці застрягнуть на місці.
+cmd-ftldisk-map-paused = Карту {$map}, де перебуває сутність {$destination}, призупинено! Спочатку зніміть карту з паузи, інакше гравці застрягнуть на місці.
+cmd-ftldisk-planet = Сутність {$destination} перебуває на карті планети {$map}. Для перельоту потрібна точка FTL. Можливо, вона вже існує.
+cmd-ftldisk-already-dest-not-enabled = Сутність {$destination} перебуває на карті {$map}, де компонент FTLDestinationComponent вимкнено. З міркувань безпеки його потрібно ввімкнути вручну.
+cmd-ftldisk-requires-ftl-point = Для перельоту на карту {$map}, де перебуває сутність {$destination}, потрібна точка FTL. Можливо, вона вже існує.
 cmd-ftldisk-hint = Мережевий ID карти

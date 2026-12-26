@@ -1,20 +1,20 @@
 ### UI
 
-chat-manager-max-message-length = Довжина вашого повідомлення перевищує ліміт у {$maxMessageLength} символів
+chat-manager-max-message-length = Повідомлення задовге. Ліміт символів: {$maxMessageLength}.
 chat-manager-ooc-chat-enabled-message = OOC увімкнено.
 chat-manager-ooc-chat-disabled-message = OOC вимкнено.
 chat-manager-looc-chat-enabled-message = LOOC увімкнено.
 chat-manager-looc-chat-disabled-message = LOOC вимкнено.
 chat-manager-dead-looc-chat-enabled-message = Мерці тепер можуть використовувати LOOC.
 chat-manager-dead-looc-chat-disabled-message = Мерці тепер не можуть використовувати LOOC.
-chat-manager-crit-looc-chat-enabled-message = Гравці у криті можуть користуватись LOOC.
-chat-manager-crit-looc-chat-disabled-message = Гравці у криті більше не можуть користуватись LOOC.
-chat-manager-admin-ooc-chat-enabled-message = Адмінське OOC увімнено.
-chat-manager-admin-ooc-chat-disabled-message = Адмінське OOC вимкнено.
-chat-manager-max-message-length-exceeded-message = Ваше повідомлення перевищило ліміт у {$limit} символів
+chat-manager-crit-looc-chat-enabled-message = У критичному стані можна писати в LOOC.
+chat-manager-crit-looc-chat-disabled-message = У критичному стані більше не можна писати в LOOC.
+chat-manager-admin-ooc-chat-enabled-message = OOC для адміністраторів увімкнено.
+chat-manager-admin-ooc-chat-disabled-message = OOC для адміністраторів вимкнено.
+chat-manager-max-message-length-exceeded-message = Повідомлення задовге. Ліміт символів: {$limit}.
 chat-manager-no-headset-on-message = У вас немає гарнітури!
 chat-manager-no-radio-key = Не вказано ключ радіоканалу!
-chat-manager-no-such-channel = Немає такого каналу '{$key}'!
+chat-manager-no-such-channel = Каналу «{$key}» немає!
 chat-manager-whisper-headset-on-message = Через радіо не можна шепотіти!
 chat-manager-server-wrap-message = [bold]{$message}[/bold]
 chat-manager-sender-announcement-wrap-message = [font size=14][bold]Оголошення {$sender}:[/font][font size=12]
@@ -31,7 +31,7 @@ chat-manager-entity-me-wrap-message = [italic]{ PROPER($entity) ->
     }
 chat-manager-entity-looc-wrap-message = LOOC: [bold]{$entityName}:[/bold] {$message}
 chat-manager-send-ooc-wrap-message = OOC: [bold]{$playerName}:[/bold] {$message}
-pirate-chat-manager-send-ooc-icon-wrap-message = ООС: [icon src="{$oocIcon}"/] [bold]{$playerName}:[/bold] {$message}
+pirate-chat-manager-send-ooc-icon-wrap-message = OOC: [icon src="{$oocIcon}"/] [bold]{$playerName}:[/bold] {$message}
 chat-manager-send-ooc-patron-wrap-message = OOC: [icon src="{$tierIcon}"/] [bold][color={$patronColor}]{$playerName}[/color]:[/bold] {$message}
 chat-manager-send-dead-chat-wrap-message = {$deadChannelName}: [bold][BubbleHeader]{$playerName}[/BubbleHeader][/bold] {$verb}: "[BubbleContent]{$message}[/BubbleContent]"
 chat-manager-send-admin-dead-chat-wrap-message = {$adminChannelName}: [bold]([BubbleHeader]{$userName}[/BubbleHeader])[/bold] {$verb}: "[BubbleContent]{$message}[/BubbleContent]"
@@ -54,7 +54,7 @@ chat-speech-verb-exclamation = вигукує
 chat-speech-verb-exclamation-strong = кричить
 chat-speech-verb-question = питає
 chat-speech-verb-stutter = заїкається
-chat-speech-verb-mumble = бурмочить
+chat-speech-verb-mumble = бурмоче
 chat-speech-verb-insect-1 = цвіркоче
 chat-speech-verb-insect-2 = цвірінькає
 chat-speech-verb-insect-3 = клацає
@@ -117,7 +117,7 @@ chat-speech-verb-name-robotic = Робот
 chat-speech-verb-robotic-3 = бум!
 chat-speech-verb-name-reptilian = Рептилія
 chat-speech-verb-name-skeleton = Скелет
-chat-speech-verb-name-vox = Vox
+chat-speech-verb-name-vox = Вокс
 chat-speech-verb-name-canine = Собачий
 chat-speech-verb-name-small-mob = Миша
 chat-speech-verb-name-large-mob = Короп

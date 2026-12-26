@@ -44,15 +44,15 @@ reagent-effect-guidebook-status-effect = { $type ->
         [add]   { $chance ->
                     [1] Спричиняє
                     *[other] спричинити
-                } {LOC($key)} щонайменше на {NATURALFIXED($time, 3)} {MANY("second", $time)} з накопиченням
+                } ефект «{LOC($key)}» щонайменше на {NATURALFIXED($time, 3)} с із накопиченням
         *[set]  { $chance ->
                     [1] Спричиняє
                     *[other] спричинити
-                } {LOC($key)} щонайменше на {NATURALFIXED($time, 3)} {MANY("second", $time)} без накопичення
+                } ефект «{LOC($key)}» щонайменше на {NATURALFIXED($time, 3)} с без накопичення
         [remove]{ $chance ->
-                    [1] Прибирає
-                    *[other] прибрати
-                } {NATURALFIXED($time, 3)} {MANY("second", $time)} {LOC($key)}
+                    [1] Скорочує
+                    *[other] скоротити
+                } тривалість ефекту «{LOC($key)}» на {NATURALFIXED($time, 3)} с
     }
 reagent-effect-guidebook-activate-artifact = { $chance ->
         [1] Намагається
@@ -61,7 +61,7 @@ reagent-effect-guidebook-activate-artifact = { $chance ->
 reagent-effect-guidebook-set-solution-temperature-effect = { $chance ->
         [1] Встановлює
         *[other] встановити
-    } температуру розчину рівно на {NATURALFIXED($temperature, 2)}k
+    } температуру розчину на рівні {NATURALFIXED($temperature, 2)} К
 reagent-effect-guidebook-adjust-solution-temperature-effect = { $chance ->
         [1] { $deltasign ->
                 [1] Нагріває
@@ -73,8 +73,8 @@ reagent-effect-guidebook-adjust-solution-temperature-effect = { $chance ->
                 *[-1] охолодити
             }
     } розчин, доки його температура не досягне { $deltasign ->
-                [1] не більше {NATURALFIXED($maxtemp, 2)}k
-                *[-1] не менше {NATURALFIXED($mintemp, 2)}k
+                [1] не більше {NATURALFIXED($maxtemp, 2)} К
+                *[-1] не менше {NATURALFIXED($mintemp, 2)} К
             }
 reagent-effect-guidebook-adjust-reagent-reagent = { $chance ->
         [1] { $deltasign ->
@@ -168,7 +168,7 @@ reagent-effect-guidebook-drunk = { $chance ->
 reagent-effect-guidebook-electrocute = { $chance ->
         [1] Б'є струмом
         *[other] вдарити струмом
-    } метаболізатор протягом {NATURALFIXED($time, 3)} {MANY("second", $time)}
+    } протягом {NATURALFIXED($time, 3)} с
 reagent-effect-guidebook-extinguish-reaction = { $chance ->
         [1] гасить
         *[other] загасити
@@ -210,13 +210,13 @@ reagent-effect-guidebook-modify-blood-level = { $chance ->
                  }
     } рівень крові
 reagent-effect-guidebook-paralyze = { $chance ->
-        [1] паралізує
+        [1] Паралізує
         *[other] паралізувати
-    } метаболізатор принаймні на {NATURALFIXED($time, 3)} {MANY("second", $time)}
+    } щонайменше на {NATURALFIXED($time, 3)} с
 reagent-effect-guidebook-movespeed-modifier = { $chance ->
         [1] Змінює
         *[other] змінити
-    } швидкість руху на {NATURALFIXED($walkspeed, 3)}x принаймні на {NATURALFIXED($time, 3)} {MANY("second", $time)}
+    } множник швидкості руху до {NATURALFIXED($walkspeed, 3)} щонайменше на {NATURALFIXED($time, 3)} с
 reagent-effect-guidebook-reset-narcolepsy = { $chance ->
         [1] Тимчасово стримує
         *[other] тимчасово стримати
@@ -238,9 +238,9 @@ reagent-effect-guidebook-innoculate-zombie-infection = { $chance ->
         *[other] вилікувати
     } поточну зомбі-інфекцію та забезпечує імунітет до майбутніх інфекцій
 reagent-effect-guidebook-reduce-rotting = { $chance ->
-        [1] Регенерує
-        *[other] регенерувати
-    } {NATURALFIXED($time, 3)} {MANY("second", $time)} гниття
+        [1] Повертає
+        *[other] повернути
+    } процес гниття на {NATURALFIXED($time, 3)} с назад
 reagent-effect-guidebook-missing = { $chance ->
         [1] Спричиняє
         *[other] спричинити
@@ -295,7 +295,7 @@ reagent-effect-guidebook-flash-reaction-effect = { $chance ->
 reagent-effect-guidebook-area-reaction = { $chance ->
         [1] Спричиняє
         *[other] спричинити
-    } реакцію диму або піни на {NATURALFIXED($duration, 3)} {MANY("секунду", "секунди", "секунд", $duration)}
+    } утворення диму або піни протягом {NATURALFIXED($duration, 3)} с
 reagent-effect-guidebook-add-to-solution-reaction = { $chance ->
         [1] Спричиняє
         *[other] спричинити
