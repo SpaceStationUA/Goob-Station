@@ -212,6 +212,8 @@
     - type: Tag
       tags:
       - Flash
+    - type: StealTarget # Pirate: tourist souvenir
+      stealGroup: Flash
 
 - type: entity
   name: flash

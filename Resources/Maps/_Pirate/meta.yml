@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/20/2026 10:44:39
-  entityCount: 32617
+  entityCount: 32622
 maps:
 - 1
 grids:
@@ -19354,6 +19354,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -74.5,13.5
+- proto: ArmWrestlingTable
+  entities:
+  - uid: 27650
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,-3.5
 - proto: ArtistCircuitBoard
   entities:
   - uid: 888
@@ -21602,7 +21609,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -7.706428,-27.45418
+      pos: -7.82,-27.25
   - uid: 1206
     components:
     - type: Transform
@@ -71535,6 +71542,13 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 23413
+- proto: ChemistryColdplate
+  entities:
+  - uid: 33735
+    components:
+    - type: Transform
+      parent: 2
+      pos: -11.5,-38.5
 - proto: ChemistryEmptyBottle01
   entities:
   - uid: 845
@@ -78013,14 +78027,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -5.375203,-32.411476
-  - uid: 10521
-    components:
-    - type: Transform
-      parent: 2
-      pos: -29.5,6.5
-    - type: Physics
-      canCollide: False
-      bodyType: Static
   - uid: 10523
     components:
     - type: Transform
@@ -78037,11 +78043,6 @@ entities:
     - type: Physics
       canCollide: False
       bodyType: Static
-  - uid: 10525
-    components:
-    - type: Transform
-      parent: 2
-      pos: -8.590656,-27.399559
   - uid: 23364
     components:
     - type: Transform
@@ -87940,7 +87941,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 21.540792,-6.330486
+      pos: 21.84,-6.18
   - uid: 30002
     components:
     - type: Transform
@@ -153489,7 +153490,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -7.710558,-27.4835
+      pos: -7.17,-27.23
   - uid: 30911
     components:
     - type: Transform
@@ -153687,6 +153688,30 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 23413
+- proto: PirateCargoBell
+  entities:
+  - uid: 10521
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,6.5
+    - type: Physics
+      canCollide: False
+      bodyType: Static
+- proto: PirateGlassDryingRack
+  entities:
+  - uid: 33737
+    components:
+    - type: Transform
+      parent: 2
+      pos: 20.5,-6.5
+- proto: PirateMedicalBell
+  entities:
+  - uid: 10525
+    components:
+    - type: Transform
+      parent: 2
+      pos: -8.590656,-27.399559
 - proto: PirateSyringeGunCabinetSecurityFilled
   entities:
   - uid: 237
@@ -162089,12 +162114,12 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 22.5,-3.5
+      pos: 30.5,-3.5
   - uid: 20568
     components:
     - type: Transform
       parent: 2
-      pos: 20.5,-6.5
+      pos: 19.5,-6.5
   - uid: 20569
     components:
     - type: Transform
@@ -167541,6 +167566,20 @@ entities:
     - type: Transform
       parent: 2
       pos: 29.36,-9.79
+- proto: RotaryPhoneStandMedical
+  entities:
+  - uid: 33739
+    components:
+    - type: Transform
+      parent: 2
+      pos: -7.5,-27.5
+- proto: RotaryPhoneStandService
+  entities:
+  - uid: 33738
+    components:
+    - type: Transform
+      parent: 2
+      pos: 21.5,-6.5
 - proto: RPD
   entities:
   - uid: 25173
@@ -168220,7 +168259,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -11.492153,-38.37877
+      pos: -11.81,-38.82
 - proto: SheetPlasteel
   entities:
   - uid: 4465
@@ -176422,6 +176461,14 @@ entities:
     - type: Transform
       parent: 2
       pos: -14.5,36.5
+- proto: StationAiFixerComputer
+  entities:
+  - uid: 33736
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 103.5,-13.5
 - proto: StationAiUploadComputer
   entities:
   - uid: 22574
@@ -181121,11 +181168,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 30.5,-3.5
-  - uid: 27650
-    components:
-    - type: Transform
-      parent: 2
-      pos: 22.5,-3.5
 - proto: TableGlass
   entities:
   - uid: 2051

@@ -104,8 +104,7 @@
   cost: 10000
   recipeUnlocks:
   - WeaponGauntletGorilla
-  - AntiGravitySuitModule # Pirate: Wega modular suit port.
-  - TeleporterSuitModule # Pirate: Wega modular suit port.
+  - OtherCoreSuitModuleNoCoreSelector # Pirate: Wega modular suit port.
   # Goobstation R&D Console rework start
   position: -3,1
   technologyPrerequisites:

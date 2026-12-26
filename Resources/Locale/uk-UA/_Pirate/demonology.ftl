@@ -40,3 +40,8 @@ enchant-scroll-gravity-curse = сувій сингулярності
 enchant-scroll-invisibility-curse = сувій осліпленого ока
 enchant-scroll-binding-curse = сувій зрощення плоті
 enchant-scroll-vanishing-curse = сувій тління
+
+spellbook-crate-of-demonology-name = Скриня демонології
+spellbook-crate-of-demonology-description = Кров, ритуальний кинджал, порожній сувій, випадкове магічне чорнило та матеріали для ритуалів.
+ent-CrateWizardDemonology = скриня демонології
+    .desc = Усе необхідне для перших кроків у демонології.

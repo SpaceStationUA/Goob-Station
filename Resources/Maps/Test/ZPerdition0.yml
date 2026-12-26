@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/27/2026 22:28:48
-  entityCount: 7266
+  entityCount: 7269
 maps:
 - 3
 grids:
@@ -5108,6 +5108,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -21.5,37.5
+- proto: ArmWrestlingTable
+  entities:
+  - uid: 542
+    components:
+    - type: Transform
+      parent: 2
+      pos: 19.5,-22.5
 - proto: ArrivalsShuttleTimer
   entities:
   - uid: 1290
@@ -6424,6 +6431,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -0.31486207,0.72797275
+- proto: BoxGeneticsDisk
+  entities:
+  - uid: 7269
+    components:
+    - type: Transform
+      parent: 2
+      pos: -14.3,14.28
 - proto: BrigTimer
   entities:
   - uid: 1454
@@ -31757,7 +31771,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 21.5,-17.5
+      pos: 21.18,-17.82
 - proto: Pen
   entities:
   - uid: 1472
@@ -31856,6 +31870,13 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 1028
+- proto: PirateGlassDryingRack
+  entities:
+  - uid: 7270
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,-17.5
 - proto: PlantBag
   entities:
   - uid: 4104
@@ -35943,19 +35964,19 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 23.5,-17.5
+      pos: 23.82,-17.19
 - proto: RandomDrinkGlass
   entities:
   - uid: 494
     components:
     - type: Transform
       parent: 2
-      pos: 22.5,-17.5
+      pos: 22.14,-17.14
   - uid: 496
     components:
     - type: Transform
       parent: 2
-      pos: 22.78,-17.73
+      pos: 22.86,-17.14
 - proto: RandomFoodBreakfast
   entities:
   - uid: 486
@@ -36645,6 +36666,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 27.36,-17.79
+- proto: RotaryPhoneStandService
+  entities:
+  - uid: 7271
+    components:
+    - type: Transform
+      parent: 2
+      pos: 21.5,-17.5
 - proto: RPD
   entities:
   - uid: 6797
@@ -38810,12 +38838,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 19.5,-23.5
-  - uid: 542
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 19.5,-22.5
   - uid: 2489
     components:
     - type: Transform

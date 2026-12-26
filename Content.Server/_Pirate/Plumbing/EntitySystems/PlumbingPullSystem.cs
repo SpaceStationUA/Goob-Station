@@ -341,7 +341,7 @@ public sealed partial class PlumbingPullSystem : EntitySystem
                 continue;
 
             // Raise destination-side event — allows the puller to cap or deny the pull
-            var intoEv = new PlumbingPullIntoAttemptEvent(sourceOwner, reagent.Prototype, toPull);
+            var intoEv = new PlumbingPullIntoAttemptEvent(sourceOwner, reagent, toPull);
             RaiseLocalEvent(puller, ref intoEv);
 
             if (intoEv.Cancelled)
@@ -425,7 +425,7 @@ public sealed partial class PlumbingPullSystem : EntitySystem
             if (toPull <= 0)
                 continue;
 
-            var intoEv = new PlumbingPullIntoAttemptEvent(sourceOwner, reagent.Prototype, toPull);
+            var intoEv = new PlumbingPullIntoAttemptEvent(sourceOwner, reagent, toPull);
             RaiseLocalEvent(puller, ref intoEv);
 
             if (intoEv.Cancelled)

@@ -17,5 +17,6 @@ namespace Content.Server.Light.Components
         public bool Activated => CurrentState is ExpendableLightState.Lit or ExpendableLightState.Fading;
 
         [ViewVariables] public float StateExpiryTime = default;
+        public float FadeElapsed; // Pirate: visual fade continues when a torch is refuelled.
     }
 }

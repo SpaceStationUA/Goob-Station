@@ -29,7 +29,7 @@ public sealed partial class GeneticStorage : BoxContainer
 
     private EntProtoId<MutationComponent>? _diskMutation;
     private bool _cooldown;
-    private List<Button> _buttons = new();
+    private readonly List<(Button Button, GeneticsPrint Print)> _buttons = new();
 
     public GeneticStorage()
     {
@@ -44,19 +44,17 @@ public sealed partial class GeneticStorage : BoxContainer
         for (var i = 0; i < comp.Prints.Count; i++)
         {
             var index = (uint) i;
-            var cost = comp.Prints[i].Cost;
-            var proto = comp.Prints[i].Proto;
             var button = new Button()
             {
-                Text = Loc.GetString("genetics-console-print-item", ("item", _proto.Index(proto).Name), ("cost", cost)),
                 Margin = new Thickness(i == 0 ? 0 : 2, 0, i == comp.Prints.Count - 1 ? 0 : 2, 0),
                 HorizontalExpand = true
             };
             button.Disabled = true;
             button.OnPressed += _ => OnPrint?.Invoke(index);
-            _buttons.Add(button);
+            _buttons.Add((button, comp.Prints[i]));
             PrintButtons.AddChild(button);
         }
+        UpdateDiskMutation(_diskMutation);
     }
 
     public void UpdateDisk(Entity<GeneticsDiskComponent>? disk)
@@ -71,6 +69,15 @@ public sealed partial class GeneticStorage : BoxContainer
         MutationName.Text = _proto.TryIndex(mutation, out var proto)
             ? proto.Name
             : Loc.GetString("genetics-console-disk-empty");
+        var multiplier = mutation is { } id && _entMan.System<MutationSystem>().AllMutations.TryGetValue(id, out var data)
+            ? data.BiomassMultiplier
+            : 1;
+        foreach (var (button, print) in _buttons)
+        {
+            button.Text = Loc.GetString("genetics-console-print-item",
+                ("item", _proto.Index(print.Proto).Name), ("cost", print.Cost * multiplier));
+        }
+
         UpdateCooldowns(_cooldown);
     }
 
@@ -78,7 +85,7 @@ public sealed partial class GeneticStorage : BoxContainer
     {
         _cooldown = cooldown;
         var disabled = cooldown || _diskMutation == null;
-        foreach (var button in _buttons)
+        foreach (var (button, _) in _buttons)
         {
             button.Disabled = disabled;
         }

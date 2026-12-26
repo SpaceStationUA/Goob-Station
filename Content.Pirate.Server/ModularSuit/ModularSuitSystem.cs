@@ -8,6 +8,7 @@ using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Lock;
 using Content.Pirate.Shared.ModularSuit;
 using Content.Shared.Popups;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Tools.Components;
 using Content.Shared.Tools.Systems;
 using Content.Shared.Verbs;
@@ -28,6 +29,7 @@ public sealed partial class ModularSuitSystem : SharedModularSuitSystem
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPointLightSystem _light = default!;
     [Dependency] private LockSystem _lock = default!;
+    [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedToolSystem _tool = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
 
@@ -551,6 +553,17 @@ public sealed partial class ModularSuitSystem : SharedModularSuitSystem
                 Del(moduleUid);
             }
         }
+
+        // The controller already uses ContainerFill for its parts, so it cannot use StorageFill.
+        foreach (var item in suit.Comp.StoredItems)
+        {
+            var uid = Spawn(item, Transform(suit).Coordinates);
+            if (!_storage.Insert(suit, uid, out _, playSound: false))
+            {
+                Log.Error($"Failed to store {item} in {ToPrettyString(suit)}");
+                Del(uid);
+            }
+        }
     }
 
     private void OnGetPartVerbs(Entity<ModularSuitPartComponent> part, ref GetVerbsEvent<Verb> args)
@@ -767,6 +780,10 @@ public sealed partial class ModularSuitSystem : SharedModularSuitSystem
 
     private bool TryInstallModule(Entity<ModularSuitComponent> suit, Entity<ModularSuitModuleComponent> module, EntityUid user)
     {
+        // A fitted module's core slot is inaccessible. Verify it before granting passive effects.
+        if (HasComp<ModularSuitModuleContainerRequirementComponent>(module) && !CanActivateModule(suit, module))
+            return false;
+
         if (!CanInstallUpstreamModule(suit, module, user))
             return false;
 
@@ -811,6 +828,13 @@ public sealed partial class ModularSuitSystem : SharedModularSuitSystem
 
         Popup.PopupEntity(Loc.GetString("pirate-modsuit-module-installed"), suit, user);
         _audio.PlayPredicted(suit.Comp.InsertSound, suit.Owner, null);
+
+        // Core-powered passive modules follow suit power, even when installed while unsealed.
+        if (!module.Comp.CanBeDisabled && HasComp<ModularSuitModuleContainerRequirementComponent>(module))
+        {
+            module.Comp.IsActive = suit.Comp.Active;
+            Dirty(module);
+        }
 
         var ev = new ModularSuitInstalledEvent(suit, user);
         RaiseLocalEvent(module.Owner, ref ev);
