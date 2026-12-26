@@ -45,7 +45,6 @@ public sealed class SpreaderSystem : EntitySystem
     /// </summary>
     private readonly Dictionary<EntityUid, int[]> _gridUpdates = [];
 
-    private readonly List<EntityUid> _dueGrids = new();
     private readonly List<(EntityUid Uid, ActiveEdgeSpreaderComponent Comp)> _spreaderBuffer = new();
 
     private EntityQuery<EdgeSpreaderComponent> _query;
@@ -112,6 +111,9 @@ public sealed class SpreaderSystem : EntitySystem
     /// <inheritdoc/>
     public override void Update(float frameTime)
     {
+        // Pirate: only grids whose accumulator expired this tick may spend their budget.
+        _gridUpdates.Clear();
+
         // Advance grid accumulators even with no active spreaders. This keeps idle ticks
         // allocation-free while preserving the accumulator timing when spreading resumes.
         if (Count<ActiveEdgeSpreaderComponent>() == 0)
@@ -129,7 +131,6 @@ public sealed class SpreaderSystem : EntitySystem
 
         // Check which grids are valid for spreading
         var spreadGrids = EntityQueryEnumerator<SpreaderGridComponent>();
-        _dueGrids.Clear();
 
         while (spreadGrids.MoveNext(out var uid, out var grid))
         {
@@ -139,18 +140,14 @@ public sealed class SpreaderSystem : EntitySystem
 
             grid.UpdateAccumulator += SpreadCooldownSeconds;
 
-            if (!_gridUpdates.TryGetValue(uid, out var budgets) ||
-                budgets.Length != _prototypeMaxUpdates.Length)
-            {
-                budgets = new int[_prototypeMaxUpdates.Length];
-                _gridUpdates[uid] = budgets;
-            }
+            if (grid.SpreadBudget.Length != _prototypeMaxUpdates.Length)
+                grid.SpreadBudget = new int[_prototypeMaxUpdates.Length];
 
-            Array.Copy(_prototypeMaxUpdates, budgets, _prototypeMaxUpdates.Length);
-            _dueGrids.Add(uid);
+            _prototypeMaxUpdates.CopyTo(grid.SpreadBudget, 0);
+            _gridUpdates.Add(uid, grid.SpreadBudget);
         }
 
-        if (_dueGrids.Count == 0)
+        if (_gridUpdates.Count == 0)
             return;
 
         var query = EntityQueryEnumerator<ActiveEdgeSpreaderComponent>();
@@ -200,6 +197,8 @@ public sealed class SpreaderSystem : EntitySystem
             Spread(uid, xform, spreader.Id, ref updates);
             groupUpdates[prototypeIndex] = updates;
         }
+
+        _spreaderBuffer.Clear();
     }
 
     private void Spread(EntityUid uid, TransformComponent xform, ProtoId<EdgeSpreaderPrototype> prototype, ref int updates)

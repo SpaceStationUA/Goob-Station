@@ -11,6 +11,7 @@ using Content.Server.Chemistry.EntitySystems;
 using Content.Server.IgnitionSource;
 using Content.Server.Materials;
 using Content.Server.NPC;
+using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Server.Parallax;
 using Content.Server.Spreader;
@@ -23,6 +24,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.IgnitionSource;
 using Content.Shared.Maps;
 using Content.Shared.Materials.OreSilo;
+using Content.Shared.NPC;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Nutrition.Components;
@@ -175,6 +177,38 @@ public sealed class MidRoundTailOptimizationsTest
     }
 
     [Test]
+    public async Task PausedActiveNpcDoesNotAdvancePlan()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var mapSys = server.System<SharedMapSystem>();
+            FillFloor(mapSys, map, 2);
+            var uid = em.SpawnAttachedTo("MobCockroach", mapSys.GridTileToLocal(map.Grid.Owner, map.Grid.Comp, Vector2i.Zero));
+            var htn = em.GetComponent<HTNComponent>(uid);
+            if (!em.HasComponent<ActiveNPCComponent>(uid))
+                server.System<NPCSystem>().WakeNPC(uid, htn);
+
+            htn.PlanAccumulator = 10f;
+            var cursor = 0;
+            var system = server.System<HTNSystem>();
+            var metadata = server.System<MetaDataSystem>();
+            metadata.SetEntityPaused(uid, true);
+            system.UpdateNPC(ref cursor, int.MaxValue, 1f);
+            Assert.That(htn.PlanAccumulator, Is.EqualTo(10f));
+            metadata.SetEntityPaused(uid, false);
+            system.UpdateNPC(ref cursor, int.MaxValue, 1f);
+            Assert.That(htn.PlanAccumulator, Is.EqualTo(9f));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task SpreaderIdleIsAllocationFreeAndActiveBudgetSpreadsNeighbors()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
@@ -183,6 +217,7 @@ public sealed class MidRoundTailOptimizationsTest
         var em = server.EntMan;
         var mapSys = server.System<SharedMapSystem>();
         var spreaderSys = server.System<SpreaderSystem>();
+        var otherMap = await pair.CreateTestMap();
 
         await server.WaitAssertion(() =>
         {
@@ -218,8 +253,17 @@ public sealed class MidRoundTailOptimizationsTest
                 server.System<SharedTransformSystem>().AnchorEntity(kudzu, xform);
 
             var before = em.Count<KudzuComponent>();
-            // Four 0.33s spread updates reach the 1s Kudzu growth threshold and spend the 1-update grid budget.
-            for (var i = 0; i < 4; i++)
+            gridComp.UpdateAccumulator = 0.05f;
+            var otherGrid = em.EnsureComponent<SpreaderGridComponent>(otherMap.Grid.Owner);
+            otherGrid.UpdateAccumulator = 0.15f;
+            spreaderSys.Update(0.1f);
+            Assert.That(kudzuComp.TimeAccumulated, Is.EqualTo(SpreaderSystem.SpreadCooldownSeconds));
+            spreaderSys.Update(0.1f);
+            Assert.That(kudzuComp.TimeAccumulated, Is.EqualTo(SpreaderSystem.SpreadCooldownSeconds),
+                "A different grid became due while the original grid still had spare budget.");
+
+            // Three more updates on the original grid reach the 1s growth threshold.
+            for (var i = 0; i < 3; i++)
                 spreaderSys.Update(SpreaderSystem.SpreadCooldownSeconds);
 
             Assert.That(em.Count<KudzuComponent>(), Is.EqualTo(before + 1),

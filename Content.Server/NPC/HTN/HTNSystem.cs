@@ -270,7 +270,8 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
                 if (!_htnQuery.TryGetComponent(uid, out var comp) || !_activeQuery.HasComponent(uid))
                     continue;
 
-                if (!comp.Enabled)
+                // Pirate: the cached list also contains NPCs on paused maps.
+                if (!comp.Enabled || Paused(uid))
                     continue;
 
                 if (comp.PlanningJob != null)
