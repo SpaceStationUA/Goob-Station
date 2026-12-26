@@ -1196,6 +1196,8 @@ public sealed partial class CustomMarkingEditorWindow : CustomMarkingWindow
             return;
         }
 
+        // Esc removes its target from the recent list. Keep this editor directly behind its prompt.
+        UserInterfaceManager.GetUIController<CloseRecentWindowUIController>().SetMostRecentlyInteractedWindow(this);
         if (_closePrompt is { IsOpen: true })
         {
             FocusClosePrompt();

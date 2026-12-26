@@ -334,6 +334,9 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         if (_profileEditor.Profile == null || !_profileEditor.IsDirty)
             return true;
 
+        // Pirate: keep this window in the Esc order when closing opens a prompt.
+        if (_characterWindow is { IsOpen: true } window)
+            UIManager.GetUIController<CloseRecentWindowUIController>().SetMostRecentlyInteractedWindow(window);
         OpenCharacterSavePanel();
         return false;
     }
