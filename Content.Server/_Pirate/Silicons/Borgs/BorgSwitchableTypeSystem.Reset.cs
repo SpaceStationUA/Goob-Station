@@ -123,7 +123,7 @@ public sealed partial class BorgSwitchableTypeSystem
             radio.Channels = [.. borg.Comp.InherentRadioChannels];
         if (TryComp<BorgTransponderComponent>(borg, out var transponder))
         {
-            var sprite = Prototypes.Index<BorgSubtypePrototype>("generic_default").SpritePath;
+            var sprite = Prototypes.Index(DefaultSubtype).SpritePath;
             _borgSystem.SetTransponderSprite((borg.Owner, transponder), new SpriteSpecifier.Rsi(sprite, "robot"));
             _borgSystem.SetTransponderName((borg.Owner, transponder), Loc.GetString("borg-reset-transponder"));
         }

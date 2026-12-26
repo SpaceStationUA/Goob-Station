@@ -26,6 +26,10 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
 
     public static readonly EntProtoId ActionId = "ActionSelectBorgType";
 
+    // Pirate: visual defaults for a blank chassis.
+    private static readonly ProtoId<BorgTypePrototype> DefaultType = "generic";
+    protected static readonly ProtoId<BorgSubtypePrototype> DefaultSubtype = "generic_default";
+
     public override void Initialize()
     {
         base.Initialize();
@@ -76,7 +80,7 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
 
     private void SelectTypeMessageHandler(Entity<BorgSwitchableTypeComponent> ent, ref BorgSelectTypeMessage args)
     {
-        if (ent.Comp.SelectedBorgType != null)
+        if (args.Actor != ent.Owner || ent.Comp.SelectedBorgType != null) // Pirate: only the borg can pick a type.
             return;
 
         #region Pirate: update borg sprite layers with their RSI states (check that the skin matches the selected chassis)
@@ -127,9 +131,7 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
         // Pirate: a blank chassis uses the original robot layers, including after a reset.
         if (entity.Comp.SelectedBorgType == null)
         {
-            UpdateEntityAppearance(entity,
-                Prototypes.Index<BorgTypePrototype>("generic"),
-                Prototypes.Index<BorgSubtypePrototype>("generic_default"));
+            UpdateEntityAppearance(entity, Prototypes.Index(DefaultType), Prototypes.Index(DefaultSubtype));
             return;
         }
 

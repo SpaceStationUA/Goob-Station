@@ -162,10 +162,13 @@ public abstract partial class SharedBorgSystem
             return;
 
         var xform = Transform(chassis);
+        // Pirate: a reset must not generate fresh loose supplies, even through the replacement path.
+        var resetDefault = HasComp<BorgChassisResetComponent>(chassis) && Comp<BorgModuleComponent>(module).DefaultModule;
 
         for (var i = 0; i < module.Comp.Hands.Count; i++)
         {
             var hand = module.Comp.Hands[i];
+            var canSpawn = !resetDefault || !IsDroppableHand(hand); // Pirate
             var handId = $"{GetNetEntity(module.Owner)}-hand-{i}";
 
             _hands.AddHand((chassis.Owner, hands), handId, hand.Hand);
@@ -184,14 +187,12 @@ public abstract partial class SharedBorgSystem
                     else
                     {
                         module.Comp.StoredItems.Remove(handId);
-                        if (hand.Item is { } replacementPrototype)
+                        if (canSpawn && hand.Item is { } replacementPrototype)
                             item = PredictedSpawnAtPosition(replacementPrototype, xform.Coordinates);
                     }
                 }
             }
-            // Pirate: resetting must not be a source of infinite removable supplies.
-            else if (hand.Item is { } itemProto && !(IsDroppableHand(hand) &&
-                     HasComp<BorgChassisResetComponent>(chassis) && Comp<BorgModuleComponent>(module).DefaultModule))
+            else if (canSpawn && hand.Item is { } itemProto) // Pirate
             {
                 item = PredictedSpawnAtPosition(itemProto, xform.Coordinates);
             }

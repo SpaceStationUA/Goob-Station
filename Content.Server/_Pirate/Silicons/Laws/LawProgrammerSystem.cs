@@ -220,8 +220,9 @@ public sealed class LawProgrammerSystem : EntitySystem
         var program = EnsureComp<ProgrammedBorgBrainComponent>(args.Mind);
         program.Brain = args.Brain;
         program.Program = board.Laws;
-        if (HasComp<BorgChassisComponent>(target))
-            ApplyProgram(target.Owner, program);
+        program.WrittenChassis = HasComp<BorgChassisComponent>(target) ? target.Owner : null;
+        if (program.WrittenChassis is { } chassis)
+            ApplyProgram(chassis, program);
 
         _adminLog.Add(LogType.SiliconLaws, LogImpact.High,
             $"{ToPrettyString(args.User):player} programmed {ToPrettyString(target.Owner)} with {ToPrettyString(board.Id)}: {board.Laws.LoggingString()}");
@@ -258,10 +259,10 @@ public sealed class LawProgrammerSystem : EntitySystem
     private void OnMindAdded(Entity<LawProgrammerTargetComponent> target, ref MindAddedMessage args)
     {
         // Special chassis provide their own laws. Inserting a pre-programmed brain must not bypass their longer write.
-        if (target.Comp.DurationMultiplier > 1 || IsProtected(target) ||
+        if (!TryComp<ProgrammedBorgBrainComponent>(args.Mind.Owner, out var program) ||
             !TryComp<BorgChassisComponent>(target, out var chassis) || chassis.BrainEntity is not { } brain ||
-            !HasComp<SiliconLawProviderComponent>(target) ||
-            !TryComp<ProgrammedBorgBrainComponent>(args.Mind.Owner, out var program) || program.Brain != brain)
+            program.Brain != brain || !HasComp<SiliconLawProviderComponent>(target) || IsProtected(target) ||
+            target.Comp.DurationMultiplier > 1 && program.WrittenChassis != target.Owner)
             return;
 
         ApplyProgram(target.Owner, program);

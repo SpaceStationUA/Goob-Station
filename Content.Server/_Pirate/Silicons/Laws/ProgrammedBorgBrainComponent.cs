@@ -12,6 +12,7 @@ namespace Content.Server._Pirate.Silicons.Laws;
 public sealed partial class ProgrammedBorgBrainComponent : Component
 {
     public EntityUid? Brain;
+    public EntityUid? WrittenChassis;
     public SiliconLawset Program = default!;
     public EntityUid? Chassis;
     public SiliconLawset? Previous;
