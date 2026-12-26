@@ -162,14 +162,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
         <!-- Jobs -->
         <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="6">
-            <BoxContainer Orientation="Horizontal" SeparationOverride="6">
-                <!-- Pirate: employer selection. -->
+            <!-- Pirate: keep the employer and filter separate from the fallback job choices. -->
+            <WrapContainer SeparationOverride="6" CrossSeparationOverride="6">
                 <Button Name="EmployerButton" MinWidth="200" StyleClasses="HullPlate" />
+                <Button Name="HideLockedJobsCheck" ToggleMode="True" StyleClasses="HullTab" Text="{Loc 'humanoid-profile-editor-hide-locked-jobs'}"
+                        HorizontalExpand="True" HorizontalAlignment="Right" />
+            </WrapContainer>
+            <WrapContainer SeparationOverride="6" CrossSeparationOverride="6">
                 <Label Text="{Loc 'humanoid-profile-editor-jobs-unavailable-label'}" StyleClasses="HullFieldLabel" VAlign="Center" />
                 <hull:SegmentedOptions Name="PreferenceUnavailableButton" />
-                <Control HorizontalExpand="True" />
-                <Button Name="HideLockedJobsCheck" ToggleMode="True" StyleClasses="HullTab" Text="{Loc 'humanoid-profile-editor-hide-locked-jobs'}" />
-            </BoxContainer>
+            </WrapContainer>
             <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
                 <BoxContainer Name="JobList" Orientation="Vertical" />
             </ScrollContainer>
