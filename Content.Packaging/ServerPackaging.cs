@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
-using Content.Goobstation.Server.VoiceChat; // Pirate
+using Content.Packaging._Pirate; // Pirate
 using Robust.Packaging;
 using Robust.Packaging.AssetProcessing;
 using Robust.Packaging.AssetProcessing.Passes;

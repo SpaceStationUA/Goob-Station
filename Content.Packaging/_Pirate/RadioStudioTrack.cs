@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json.Serialization;
 
-namespace Content.Goobstation.Server.VoiceChat;
+namespace Content.Packaging._Pirate;
 
-// Shared with Content.Packaging so the server always ships exactly the studio's allowlist.
+// Shared with the web studio so the server always ships exactly the studio's allowlist.
 public sealed record RadioStudioTrack(
     [property: JsonIgnore] string File,
     string Name,

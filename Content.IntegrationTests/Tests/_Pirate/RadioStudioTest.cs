@@ -9,6 +9,7 @@ using System.Threading;
 using Content.Goobstation.Common.CCVar;
 using Content.Goobstation.Server.VoiceChat;
 using Content.Goobstation.Shared.VoiceChat;
+using Content.Packaging._Pirate;
 using Content.Pirate.Client.Radio;
 using Content.Pirate.Server.Radio;
 using Content.Server._Pirate.StationRadio.Systems;

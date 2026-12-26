@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Content.Packaging._Pirate;
 using Content.Shared._Pirate.StationRadio;
 using Robust.Server.ServerStatus;
 using Robust.Shared.ContentPack;
