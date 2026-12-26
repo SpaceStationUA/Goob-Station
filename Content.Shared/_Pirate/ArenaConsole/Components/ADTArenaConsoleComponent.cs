@@ -65,7 +65,7 @@ public sealed partial class ADTArenaConsoleComponent : Component
     public TimeSpan InstallEnd;
 
     [ViewVariables, AutoNetworkedField]
-    public ProtoId<ADTArenaGamePrototype>? Running;
+    public ProtoId<ADTArenaGamePrototype>? RunningGame;
 
     [ViewVariables, AutoNetworkedField]
     public int RunningMode;

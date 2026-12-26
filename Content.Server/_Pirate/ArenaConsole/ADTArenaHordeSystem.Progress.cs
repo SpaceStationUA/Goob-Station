@@ -44,7 +44,7 @@ public sealed partial class ADTArenaHordeSystem
 
             var position = _transform.GetWorldPosition(xform);
 
-            if (projectile.Owner is { } owner)
+            if (projectile.Shooter is { } owner)
             {
                 if (projectile.ReturnAt is { } returnAt)
                 {

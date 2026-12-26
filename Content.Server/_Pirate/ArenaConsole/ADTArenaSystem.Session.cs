@@ -176,7 +176,8 @@ public sealed partial class ADTArenaSystem
     {
         var team = pad.Comp.Team;
 
-        if (!HasComp<ActorComponent>(user) || game.Map != null && !_mind.TryGetMind(user, out _, out _))
+        if (session.Comp.EndAt != null || !HasComp<ActorComponent>(user) ||
+            game.Map != null && !_mind.TryGetMind(user, out _, out _))
             return;
 
         if (session.Comp.Players.ContainsKey(team))
@@ -211,6 +212,37 @@ public sealed partial class ADTArenaSystem
         Enter(console, session, game, team, user, player);
     }
 
+    private void CheckPads(EntityUid uid, ADTArenaSessionComponent session)
+    {
+        if (!TryComp<ADTArenaConsoleComponent>(uid, out var console))
+            return;
+
+        // Detach removes the player from the dictionary. During a visit the actor is on the avatar.
+        foreach (var team in ADTArenaTeams.All)
+        {
+            if (!session.Players.TryGetValue(team, out var user))
+                continue;
+
+            if (!TryComp<ADTArenaPlayerComponent>(user, out var player) || player.Console != uid || player.Team != team)
+            {
+                session.Players.Remove(team);
+                continue;
+            }
+
+            if (!HasValidPad((uid, console), user, player) || session.StartAt != null && !HasComp<ActorComponent>(user))
+                Detach(user);
+        }
+    }
+
+    private bool HasValidPad(Entity<ADTArenaConsoleComponent> console, EntityUid user, ADTArenaPlayerComponent player)
+    {
+        return player.Pad is { } pad &&
+               console.Comp.Pads.TryGetValue(player.Team, out var paired) && paired == pad &&
+               TryComp<ADTArenaGamepadComponent>(pad, out var controller) &&
+               controller.Console == console.Owner && controller.Team == player.Team &&
+               _hands.IsHolding(user, pad) && _transform.InRange(console.Owner, user, console.Comp.PadRange);
+    }
+
     private void Enter(
         Entity<ADTArenaConsoleComponent> console,
         Entity<ADTArenaSessionComponent> session,
@@ -219,10 +251,7 @@ public sealed partial class ADTArenaSystem
         EntityUid user,
         ADTArenaPlayerComponent player)
     {
-        // Pirate: the pad can change hands or lose its pairing during the countdown.
-        if (!HasComp<ActorComponent>(user) || player.Pad is not { } pad ||
-            !TryComp<ADTArenaGamepadComponent>(pad, out var controller) || controller.Console != console.Owner ||
-            !_hands.IsHolding(user, pad) || !_transform.InRange(console.Owner, user, console.Comp.PadRange))
+        if (!HasComp<ActorComponent>(user) || !HasValidPad(console, user, player))
         {
             Detach(user);
             return;
@@ -387,7 +416,7 @@ public sealed partial class ADTArenaSystem
         if (coordinates == null)
             return null;
 
-        var avatar = Spawn(proto, coordinates.Value);
+        var avatar = SpawnAttachedTo(proto, coordinates.Value);
         _transform.SetLocalRotation(avatar, rotation);
 
         if (game.Gear.TryGetValue(team, out var gear))
@@ -757,7 +786,7 @@ public sealed partial class ADTArenaSystem
         TryComp<ADTArenaSessionComponent>(console, out var session);
 
         comp.HasPicture = HasPicture(console);
-        comp.Running = session?.Game;
+        comp.RunningGame = session?.Game;
         comp.RunningMode = session?.Mode ?? 0;
         comp.StartAt = session?.StartAt;
         comp.Playing.Clear();

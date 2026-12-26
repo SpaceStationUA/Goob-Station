@@ -81,7 +81,7 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
     {
         var rule = ent.Comp;
 
-        rule.Running = false;
+        rule.WavesRunning = false;
         rule.Finished = false;
         rule.Grid = null;
         rule.SpawnSpots.Clear();
@@ -127,7 +127,7 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         rule.StartedAt = now;
         rule.NextHud = now;
         rule.NextRelocate = now + TimeSpan.FromSeconds(1);
-        rule.Running = rule.Grid != null && rule.SpawnSpots.Count > 0;
+        rule.WavesRunning = rule.Grid != null && rule.SpawnSpots.Count > 0;
     }
 
     private void OnAvatarSpawned(Entity<ADTArenaHordeRuleComponent> ent, ref ADTArenaAvatarSpawnedEvent args)
@@ -155,7 +155,7 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
 
     private void OnGetInfo(Entity<ADTArenaHordeRuleComponent> ent, ref ADTArenaGetInfoEvent args)
     {
-        if (!ent.Comp.Running)
+        if (!ent.Comp.WavesRunning)
             return;
 
         var left = ent.Comp.Duration - (float) (_timing.CurTime - ent.Comp.StartedAt).TotalSeconds;
@@ -173,7 +173,7 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         survivor.ReviveProgress = 0f;
         Dirty(args.Avatar, survivor);
 
-        if (survivor.Downed && ent.Comp.Running)
+        if (survivor.Downed && ent.Comp.WavesRunning)
             _popup.PopupEntity(Loc.GetString("adt-arena-horde-down"), args.Avatar, PopupType.LargeCaution);
 
         CheckDefeat(ent);
@@ -186,13 +186,13 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
 
     private void OnSessionEnding(Entity<ADTArenaHordeRuleComponent> ent, ref ADTArenaSessionEndingEvent args)
     {
-        ent.Comp.Running = false;
+        ent.Comp.WavesRunning = false;
         ent.Comp.Bombs.Clear();
     }
 
     private void CheckDefeat(Entity<ADTArenaHordeRuleComponent> ent)
     {
-        if (!ent.Comp.Running || ent.Comp.Finished || !TryComp<ADTArenaSessionComponent>(ent, out var session))
+        if (!ent.Comp.WavesRunning || ent.Comp.Finished || !TryComp<ADTArenaSessionComponent>(ent, out var session))
             return;
 
         var any = false;
@@ -218,7 +218,7 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         var now = _timing.CurTime;
 
         rule.Finished = true;
-        rule.Running = false;
+        rule.WavesRunning = false;
         rule.Bombs.Clear();
 
         var elapsed = (float) (now - rule.StartedAt).TotalSeconds;
@@ -317,7 +317,7 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         var query = EntityQueryEnumerator<ADTArenaHordeRuleComponent, ADTArenaSessionComponent>();
         while (query.MoveNext(out var uid, out var rule, out var session))
         {
-            if (!rule.Running || rule.Finished || session.StartAt != null)
+            if (!rule.WavesRunning || rule.Finished || session.StartAt != null)
                 continue;
 
             UpdateSession((uid, rule), session, frameTime, now);

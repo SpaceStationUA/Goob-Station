@@ -265,7 +265,7 @@ public sealed class OsConsoleDashboard : Control
         _play.Visible = game != null;
         _play.Disabled = true;
         _mode.Visible = false;
-        _stop.Visible = console?.Running != null;
+        _stop.Visible = console?.RunningGame != null;
         _status.Text = string.Empty;
         _hint.Text = string.Empty;
         _chip.Visible = false;
@@ -283,7 +283,7 @@ public sealed class OsConsoleDashboard : Control
             return;
         }
 
-        var running = console.Running == entry.Value.Game;
+        var running = console.RunningGame == entry.Value.Game;
         var mode = running ? console.RunningMode : SelectedMode(entry.Value.Game);
         var team = _player.LocalEntity is { } local ? _system.FindHeldTeam(_context.Owner, local) : null;
         var taken = team is { } own && console.Playing.Contains(own);
@@ -311,11 +311,11 @@ public sealed class OsConsoleDashboard : Control
             _status.Text = Loc.GetString("adt-arena-dashboard-no-picture");
 
         _play.Text = Loc.GetString(running ? "adt-arena-dashboard-join" : "adt-arena-dashboard-play");
-        _play.Disabled = team == null || !console.HasPicture || taken || full || (console.Running != null && !running);
+        _play.Disabled = team == null || !console.HasPicture || taken || full || (console.RunningGame != null && !running);
 
         if (team == null)
             _hint.Text = Loc.GetString("adt-arena-dashboard-hint-pad");
-        else if (console.Running != null && !running)
+        else if (console.RunningGame != null && !running)
             _hint.Text = Loc.GetString("adt-arena-dashboard-hint-busy");
         else if (taken)
             _hint.Text = Loc.GetString("adt-arena-dashboard-hint-taken");
@@ -474,7 +474,7 @@ public sealed class OsArenaCountdown : Control
 
         handle.DrawRect(new UIBox2(Vector2.Zero, size), Color.Black.WithAlpha(0.7f));
 
-        if (console.Running is { } running && _context.Prototypes.TryIndex(running, out var game))
+        if (console.RunningGame is { } running && _context.Prototypes.TryIndex(running, out var game))
         {
             var title = Loc.GetString(game.Name);
             var titleSize = handle.GetDimensions(_title, title, scale);

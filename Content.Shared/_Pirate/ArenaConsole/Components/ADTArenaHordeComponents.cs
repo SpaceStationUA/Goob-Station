@@ -168,7 +168,7 @@ public sealed partial class ADTArenaHordeRuleComponent : Component
     public TimeSpan StartedAt;
 
     [ViewVariables]
-    public bool Running;
+    public bool WavesRunning;
 
     [ViewVariables]
     public bool Finished;
@@ -477,7 +477,7 @@ public sealed partial class ADTArenaHordeProjectileComponent : Component
     public HashSet<EntityUid> Hit = new();
 
     [ViewVariables]
-    public EntityUid? Owner;
+    public EntityUid? Shooter;
 
     [ViewVariables]
     public TimeSpan? ReturnAt;

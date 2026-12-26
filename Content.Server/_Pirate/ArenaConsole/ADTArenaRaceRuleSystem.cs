@@ -71,7 +71,7 @@ public sealed class ADTArenaRaceRuleSystem : EntitySystem
             if (spawned >= ent.Comp.Bots || xform.MapUid != map)
                 continue;
 
-            var bot = Spawn(ent.Comp.BotKart, xform.Coordinates);
+            var bot = SpawnAttachedTo(ent.Comp.BotKart, xform.Coordinates);
             _transform.SetLocalRotation(bot, xform.LocalRotation);
 
             EnsureComp<ADTArenaKartBotComponent>(bot).Console = ent;

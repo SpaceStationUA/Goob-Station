@@ -90,7 +90,11 @@ public sealed partial class ADTArenaSystem : EntitySystem
         var query = EntityQueryEnumerator<ADTArenaSessionComponent>();
         while (query.MoveNext(out var uid, out var session))
         {
-            if (session.EndAt is { } endAt && now >= endAt)
+            // Pirate: prune disconnected pads before loading a map, including on round changes.
+            if (now >= _nextViewerCheck || now >= session.StartAt || now >= session.RegenAt)
+                CheckPads(uid, session);
+
+            if (session.Players.Count == 0 || session.EndAt is { } endAt && now >= endAt)
             {
                 _ending.Add(uid);
                 continue;

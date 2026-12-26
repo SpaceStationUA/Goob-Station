@@ -427,7 +427,7 @@ public sealed partial class ADTArenaHordeSystem
         var projectile = EnsureComp<ADTArenaHordeProjectileComponent>(uid);
         projectile.Console = console;
         projectile.Team = team;
-        projectile.Owner = owner;
+        projectile.Shooter = owner;
         projectile.Damage = damage;
         projectile.Pierce = pierce;
         projectile.Knockback = knockback;

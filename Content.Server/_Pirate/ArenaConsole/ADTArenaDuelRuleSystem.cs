@@ -44,7 +44,7 @@ public sealed class ADTArenaDuelRuleSystem : EntitySystem
         if (ent.Comp.Weapon is not { } proto)
             return;
 
-        var weapon = Spawn(proto, Transform(args.Avatar).Coordinates);
+        var weapon = SpawnAttachedTo(proto, Transform(args.Avatar).Coordinates);
 
         if (!_hands.TryPickupAnyHand(args.Avatar, weapon, checkActionBlocker: false, animate: false))
             QueueDel(weapon);

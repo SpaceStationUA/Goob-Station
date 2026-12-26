@@ -38,7 +38,7 @@ public sealed partial class ADTArenaSystem
             return;
 
         if (game.DeathEffect is { } effect)
-            Spawn(effect, Transform(ent).Coordinates);
+            SpawnAttachedTo(effect, Transform(ent).Coordinates);
 
         var side = ADTArenaTeams.Side(ent.Comp.Team);
 
