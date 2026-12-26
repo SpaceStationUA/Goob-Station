@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.Shared.FixedPoint;
 using Content.Server._Shitmed.Medical.Surgery;
+using Content.Server._Shitmed.Medical.Trauma;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Conditions;
 using Content.Shared._Shitmed.Medical.Surgery.Pain.Components;
@@ -59,6 +60,134 @@ public sealed class SurgeryRegressionTest
             Assert.That(trauma.SetBoneIntegrity(bone, integrity), Is.True);
             Assert.That(movement.BaseWalkSpeed, Is.EqualTo(walk).Within(0.001f));
             entities.DeleteEntity(human);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task BoneSurgeryTracksServerProgressEvenWithoutATraumaEntity()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        EntityUid patient = default, surgeon = default, part = default, bone = default;
+        await server.WaitAssertion(() =>
+        {
+            patient = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            surgeon = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, surgeon);
+            part = server.System<SharedBodySystem>().GetBodyChildrenOfType(patient, BodyPartType.Head).Single().Id;
+            bone = entities.GetComponent<WoundableComponent>(part).Bone.ContainedEntities.Single();
+            var trauma = server.System<TraumaSystem>();
+            Assert.That(trauma.ApplyDamageToBone(bone, 10), Is.True);
+            Assert.That(trauma.HasWoundableTrauma(part, TraumaSystem.BoneDamage), Is.False);
+            entities.EnsureComponent<IncisionOpenComponent>(part);
+            entities.EnsureComponent<SkinRetractedComponent>(part);
+            server.System<SharedUserInterfaceSystem>().OpenUi(patient, SurgeryUIKey.Key, surgeon);
+        });
+
+        await pair.RunTicksSync(80);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetState().Choices[entities.GetNetEntity(part)]["SurgeryMendBones"], Is.Zero);
+            // Only the steps change, so the periodic refresh must compare progress as well as IDs.
+            entities.EnsureComponent<BonesSawedComponent>(part);
+            entities.EnsureComponent<InternalBleedersClampedComponent>(part);
+        });
+
+        await pair.RunTicksSync(80);
+        await server.WaitAssertion(() =>
+        {
+            var progress = GetState().Choices[entities.GetNetEntity(part)];
+            Assert.That(progress["SurgeryMendBones"], Is.EqualTo(2));
+            var surgery = server.System<SurgerySystem>();
+            var procedure = surgery.GetSingleton("SurgeryMendBones")!.Value;
+            var step = surgery.GetSingleton("SurgeryStepMendBones")!.Value;
+            var treat = new SurgeryStepEvent(surgeon, patient, part, surgeon, procedure, step, false);
+            entities.EventBus.RaiseLocalEvent(step, ref treat);
+            var healed = entities.GetComponent<BoneComponent>(bone);
+            Assert.That(healed.BoneIntegrity, Is.EqualTo(healed.IntegrityCap));
+            Assert.That(surgery.GetNextStep(patient, part, procedure, surgeon), Is.Null);
+
+            // Simulate a client that sees a healthy bone while the server still requests treatment.
+            Assert.That(surgery.GetNextStep(patient, part, procedure, surgeon, progress)?.Step, Is.EqualTo(2));
+            var valid = new SurgeryValidEvent(patient, part);
+            entities.EventBus.RaiseLocalEvent(procedure, ref valid);
+            Assert.That(valid.Cancelled, Is.True);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            entities.DeleteEntity(surgeon);
+            entities.DeleteEntity(patient);
+        });
+        await pair.CleanReturnAsync();
+
+        SurgeryBuiState GetState()
+        {
+            var ui = server.System<SharedUserInterfaceSystem>();
+            Assert.That(ui.TryGetUiState<SurgeryBuiState>(patient, SurgeryUIKey.Key, out var state), Is.True);
+            return state!;
+        }
+    }
+
+    [Test]
+    public async Task LeftFootShrapnelCanBeExtractedAndStopsConstantBleeding()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnEntity("MobHuman", MapCoordinates.Nullspace);
+            var foot = server.System<SharedBodySystem>()
+                .GetBodyChildrenOfType(patient, BodyPartType.Foot, symmetry: BodyPartSymmetry.Left).Single().Id;
+            var trauma = server.System<TraumaSystem>();
+            var surgery = server.System<SurgerySystem>();
+            var procedure = surgery.GetSingleton("SurgeryExtractForeignBody")!.Value;
+            var step = surgery.GetSingleton("SurgeryStepExtractForeignBody")!.Value;
+            var woundable = entities.GetComponent<WoundableComponent>(foot);
+            Assert.That(trauma.TryInflictTrauma((foot, woundable), "Shrapnel", 40), Is.True);
+            Assert.That(entities.HasComponent<ConstantBleedComponent>(patient), Is.True);
+            entities.EnsureComponent<IncisionOpenComponent>(foot);
+            entities.EnsureComponent<SkinRetractedComponent>(foot);
+
+            var valid = new SurgeryValidEvent(patient, foot);
+            entities.EventBus.RaiseLocalEvent(procedure, ref valid);
+            Assert.That(valid.Cancelled, Is.False);
+            Assert.That(surgery.GetNextStep(patient, foot, procedure, patient)?.Step, Is.Zero);
+            var extract = new SurgeryStepEvent(patient, patient, foot, patient, procedure, step, false);
+            entities.EventBus.RaiseLocalEvent(step, ref extract);
+            Assert.That(trauma.HasWoundableTrauma(foot, "Shrapnel"), Is.False);
+            Assert.That(entities.HasComponent<ConstantBleedComponent>(patient), Is.False);
+            Assert.That(surgery.GetNextStep(patient, foot, procedure, patient), Is.Null);
+            entities.DeleteEntity(patient);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task StitchesRemainAvailableAfterClampingTheLastBleed()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnEntity("MobHuman", MapCoordinates.Nullspace);
+            var part = server.System<SharedBodySystem>().GetBodyChildrenOfType(patient, BodyPartType.Chest).Single().Id;
+            var surgery = server.System<SurgerySystem>();
+            var procedure = surgery.GetSingleton("SurgeryStopBloodOutput")!.Value;
+            entities.EnsureComponent<IncisionOpenComponent>(part);
+            entities.EnsureComponent<SkinRetractedComponent>(part);
+            entities.EnsureComponent<BleedersClampedComponent>(part);
+            var clamped = new SurgeryValidEvent(patient, part);
+            entities.EventBus.RaiseLocalEvent(procedure, ref clamped);
+            Assert.That(clamped.Cancelled, Is.False);
+            Assert.That(surgery.GetNextStep(patient, part, procedure, patient)?.Step, Is.EqualTo(1));
+            entities.RemoveComponent<BleedersClampedComponent>(part);
+            var closed = new SurgeryValidEvent(patient, part);
+            entities.EventBus.RaiseLocalEvent(procedure, ref closed);
+            Assert.That(closed.Cancelled, Is.True);
+            entities.DeleteEntity(patient);
         });
         await pair.CleanReturnAsync();
     }
