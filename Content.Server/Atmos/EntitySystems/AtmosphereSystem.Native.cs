@@ -681,9 +681,10 @@ public sealed partial class AtmosphereSystem
         var localGroupCount = 0;
         _lindaGroupMap.Clear();
 
-        var estTiles = Math.Max(activeCount * 5, 16);
-        buf.EnsureTileCapacity(estTiles);
-        EnsureLindaTileObjCapacity(estTiles);
+        // AssignSlot only visits active tiles and their immediate neighbors.
+        var maxTiles = activeCount * (1 + Atmospherics.Directions);
+        buf.EnsureTileCapacity(maxTiles);
+        EnsureLindaTileObjCapacity(maxTiles);
 
         int AssignSlot(TileAtmosphere t)
         {
@@ -691,8 +692,6 @@ public sealed partial class AtmosphereSystem
                 return t.NativeSlot;
 
             var s = localTileCount++;
-            buf.EnsureTileCapacity(localTileCount);
-            EnsureLindaTileObjCapacity(localTileCount);
             t.NativeStamp = stamp;
             t.NativeSlot = s;
             _lindaSlotTiles[s] = t;
@@ -1260,7 +1259,7 @@ public sealed partial class AtmosphereSystem
         string? detail = null;
         var maxDiff = _nativeShadowMaxDiff;
 
-        void CheckVal(int slot, string field, float expected, float actual)
+        void CheckVal(int slot, string field, float expected, float actual, int gas = -1)
         {
             if (expected == actual || (float.IsNaN(expected) && float.IsNaN(actual)))
                 return;
@@ -1271,6 +1270,8 @@ public sealed partial class AtmosphereSystem
             if ((!float.IsFinite(diff) || diff > tol) && !mismatch)
             {
                 mismatch = true;
+                if (gas >= 0)
+                    field = $"{field}[{gas}]";
                 detail = $"LINDA slot[{slot}].{field}: expected={expected:G9}, actual={actual:G9}, diff={diff:G9}";
             }
         }
@@ -1291,7 +1292,7 @@ public sealed partial class AtmosphereSystem
             compared++;
             var mBase = s * AtmosSoAFlags.GasStride;
             for (var g = 0; g < AtmosSoAFlags.GasCount; g++)
-                CheckVal(s, $"Moles[{g}]", air.Moles[g], shadow.Moles[mBase + g]);
+                CheckVal(s, "Moles", air.Moles[g], shadow.Moles[mBase + g], g);
             CheckVal(s, "Temp", air.Temperature, shadow.Temp[s]);
             CheckVal(s, "LastShare", tile.LastShare, shadow.LastShare[s]);
         }
