@@ -1,1 +1,1 @@
-ent-BedsheetSpawner = Випадковий генератор листків
+ent-BedsheetSpawner = спавнер випадкової постільної білизни

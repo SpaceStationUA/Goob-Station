@@ -543,7 +543,10 @@ namespace Content.Server.Decals
                     updatedChunks[netGrid] = newChunks;
             }
 
-            //send all gridChunks to client
+            // Pirate: previouslySent now owns the sets. Recycle only the outer dictionary.
+            chunksInRange.Clear();
+            _chunkViewerPool.Return(chunksInRange);
+
             SendChunkUpdates(player, updatedChunks, staleChunks);
         }
 
@@ -564,6 +567,14 @@ namespace Content.Server.Decals
             Dictionary<NetEntity, HashSet<Vector2i>> updatedChunks,
             Dictionary<NetEntity, HashSet<Vector2i>> staleChunks)
         {
+            // Pirate: avoid building an empty update for every stationary viewer each tick.
+            if (updatedChunks.Count == 0 && staleChunks.Count == 0)
+            {
+                _chunkViewerPool.Return(updatedChunks);
+                _chunkViewerPool.Return(staleChunks);
+                return;
+            }
+
             var updatedDecals = new Dictionary<NetEntity, Dictionary<Vector2i, DecalChunk>>();
             foreach (var (netGrid, chunks) in updatedChunks)
             {

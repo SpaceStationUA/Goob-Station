@@ -23,6 +23,8 @@
     size: Normal
   - type: StaticPrice
     price: 200
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: Instrument
 
 #These are for instruments that are larger, can't be picked up, or have collision
 - type: entity
@@ -74,6 +76,8 @@
   - type: StaticPrice
     price: 300
   - type: RequireProjectileTarget
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: Instrument
 
 - type: entity
   abstract: true

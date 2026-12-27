@@ -1,6 +1,6 @@
 role-subtype-Chimera = Хімера
 roles-antag-letoferol-sleeper-name = Сплячий агент летоферолу
-roles-antag-Chimera-objective = Поширюйте інфекцію та перетворіть усі живі істоти.
+roles-antag-Chimera-objective = Поширюйте інфекцію та перетворіть усіх живих істот.
 leto-role-greeting = Ви знали, на що погоджувалися. Скористайтеся виданою пігулкою та пляшечкою на власний розсуд. Заразьте всіх.
 letoinfected = Агент летоферолу
 admin-verb-make-chimera = Перетворює ціль на початкового агента хімер.
@@ -45,7 +45,7 @@ ent-MindRoleChimeraInitial = Початковий агент хімер
     .desc = { ent-BaseMindRole.desc }
 ent-MindRoleGhostRoleChimeraOmu = Роль привида (хімера)
 ent-roles-antag-Chimera-objective = Поширити інфекцію
-    .desc = Заразьте всі живі істоти.
+    .desc = Заразьте всіх живих істот.
 ent-ChimeraFleshKudzu = біомаса вулика хімер
     .desc = Скупчення біомаси хімер, що стрімко розростається. НАВІЩО ВИ ЗУПИНИЛИСЯ, ЩОБ ЙОГО РОЗГЛЯДАТИ?!
 ent-MonoBaseMobLetoferol = хімера

@@ -1,1 +1,1 @@
-ent-RandomPainting = спавнер випадкового малюнку
+ent-RandomPainting = спавнер випадкового малюнка

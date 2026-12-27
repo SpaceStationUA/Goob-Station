@@ -15,7 +15,7 @@ public sealed partial class BankCardSystem
     }
 
     // All departments count, so a Command cut also reaches the Captain, who has no primary department.
-    private int ApplyRevolutionSalaryCut(EntityUid mind, int salary)
+    public int ApplyRevolutionSalaryCut(EntityUid mind, int salary)
     {
         if (!TryComp<MindComponent>(mind, out var mindComp) || mindComp.CurrentEntity is not { } mob ||
             GetSalaryJob(mind) is not { } job || !_job.TryGetAllDepartments(job, out var departments) ||

@@ -12,7 +12,7 @@
 reagent-name-juice-apple = яблучний сік
 reagent-desc-juice-apple = Це маленький шматочок Едему.
 reagent-name-juice-banana = банановий сік
-reagent-desc-juice-banana = Сира есенція банана. ГОНК.
+reagent-desc-juice-banana = Чиста есенція банана. ГОНК.
 reagent-name-juice-berry = ягідний сік
 reagent-desc-juice-berry = Смачна суміш з кількох різних видів ягід.
 reagent-name-juice-blue-pumpkin = сік синього гарбуза
@@ -30,7 +30,7 @@ reagent-desc-juice-lemon = Цей сік ДУЖЕ кислий.
 reagent-name-juice-lime = лаймовий сік
 reagent-desc-juice-lime = Кисло-солодкий сік лаймів.
 reagent-name-juice-orange = апельсиновий сік
-reagent-desc-juice-orange = І смачний, І багатий на вітамін С. Чого ще бажати?
+reagent-desc-juice-orange = І смачний, і багатий на вітамін C. Чого ще бажати?
 reagent-name-juice-pineapple = ананасовий сік
 reagent-desc-juice-pineapple = Смачний сік ананаса.
 reagent-name-juice-potato = картопляний сік

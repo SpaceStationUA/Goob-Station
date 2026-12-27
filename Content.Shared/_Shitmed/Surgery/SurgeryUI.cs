@@ -11,10 +11,11 @@ public enum SurgeryUIKey
     Key
 }
 
+// Pirate: each available surgery maps to its first unfinished step, or null when complete.
 [Serializable, NetSerializable]
-public sealed class SurgeryBuiState(Dictionary<NetEntity, List<EntProtoId>> choices) : BoundUserInterfaceState
+public sealed class SurgeryBuiState(Dictionary<NetEntity, Dictionary<EntProtoId, int?>> choices) : BoundUserInterfaceState
 {
-    public readonly Dictionary<NetEntity, List<EntProtoId>> Choices = choices;
+    public readonly Dictionary<NetEntity, Dictionary<EntProtoId, int?>> Choices = choices;
 }
 
 [Serializable, NetSerializable]

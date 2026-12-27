@@ -1,1 +1,1 @@
-particle-accelerator-control-box-component-wires-update-limiter-on-pulse = Блок управління видає дзижчання.
+particle-accelerator-control-box-component-wires-update-limiter-on-pulse = Блок керування дзижчить.

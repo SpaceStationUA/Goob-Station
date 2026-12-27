@@ -6,7 +6,6 @@ using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Chat;
 using Content.Shared.Inventory;
-using Content.Shared.Inventory.Events;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -15,7 +14,6 @@ namespace Content.Goobstation.Server.Hailer;
 
 public sealed partial class HailerSystem : EntitySystem
 {
-    [Dependency] private SharedActionsSystem _actionsSystem = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ChatSystem _chat = default!;
@@ -25,23 +23,16 @@ public sealed partial class HailerSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<ActionsComponent, HailerActionEvent>(OnHail);
-        SubscribeLocalEvent<HailerComponent, GotEquippedEvent>(OnGotEquipped);
-        SubscribeLocalEvent<HailerComponent, GotUnequippedEvent>(OnGotUnequipped);
+        SubscribeLocalEvent<HailerComponent, GetItemActionsEvent>(OnGetActions); // Pirate
     }
-    private void OnGotEquipped(EntityUid uid, HailerComponent component, GotEquippedEvent args)
+
+    // Pirate: keep the action on the mask when it changes wearers.
+    private void OnGetActions(Entity<HailerComponent> ent, ref GetItemActionsEvent args)
     {
         if (args.SlotFlags == SlotFlags.MASK)
-        {
-            _actionsSystem.AddAction(args.Equipee, ref component.HailActionEntity, component.HailerAction, args.Equipee);
-        }
+            args.AddAction(ref ent.Comp.HailActionEntity, ent.Comp.HailerAction);
     }
-    private void OnGotUnequipped(EntityUid uid, HailerComponent component, GotUnequippedEvent args)
-    {
-        if (args.SlotFlags == SlotFlags.MASK)
-        {
-            _actionsSystem.RemoveAction(args.Equipee, component.HailActionEntity);
-        }
-    }
+
     string[] _sounds = [
         "/Audio/_Goobstation/Hailer/asshole.ogg",
         "/Audio/_Goobstation/Hailer/bash.ogg",

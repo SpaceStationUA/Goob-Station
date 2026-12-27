@@ -412,6 +412,7 @@ namespace Content.Server.Administration.Systems
         {
             // Whether an embed already exists for this player
             var exists = _relayMessages.TryGetValue(userId, out var existingEmbed);
+            var onCallRelay = NeedsOnCall(messages); // Pirate: check the last non-guide message for an unanswered SOS.
 
             // Whether the message will become too long after adding these new messages
             var tooLong = exists && messages.Sum(msg => Math.Min(msg.Message.Length, MessageLengthCap) + "\n".Length)
@@ -455,6 +456,7 @@ namespace Content.Server.Administration.Systems
                     Description = linkToPrevious,
                     Username = lookup.Username,
                     LastRunLevel = _gameTicker.RunLevel,
+                    OnCall = onCallRelay == null && existingEmbed?.OnCall == true, // Pirate: a guide reply can start a new embed.
                 };
 
                 _relayMessages[userId] = existingEmbed;
@@ -474,11 +476,6 @@ namespace Content.Server.Administration.Systems
 
                 existingEmbed.LastRunLevel = _gameTicker.RunLevel;
             }
-
-            // If last message of the new batch is SOS then relay it to on-call.
-            // ... as long as it hasn't been relayed already.
-            var discordMention = messages.Last();
-            var onCallRelay = !discordMention.Receivers && !existingEmbed.OnCall;
 
             // Add available messages to the embed description
             while (messages.TryDequeue(out var message))
@@ -544,7 +541,7 @@ namespace Content.Server.Administration.Systems
             _relayMessages[userId] = existingEmbed;
 
             // Actually do the on call relay last, we just need to grab it before we dequeue every message above.
-            if (onCallRelay &&
+            if (onCallRelay == true && !existingEmbed.OnCall && // Pirate: only a new SOS needs a ping.
                 _onCallData != null &&
                 !HasRecentDiscordReply(userId)) // Pirate: a Discord reply can arrive while the embed is being updated.
             {
@@ -582,7 +579,7 @@ namespace Content.Server.Administration.Systems
                     }
                 }
             }
-            else
+            else if (onCallRelay.HasValue) // Pirate: a guide-only update cannot reset an existing ping.
             {
                 existingEmbed.OnCall = false;
             }
@@ -875,7 +872,9 @@ namespace Content.Server.Administration.Systems
                     adminOnly: bwoinkParams.Message.AdminOnly,
                     noReceivers: nonAfkAdmins.Count == 0
                 );
-                _messageQueues[msg.UserId].Enqueue(GenerateAHelpMessage(messageParams));
+                var relay = GenerateAHelpMessage(messageParams);
+                relay.IsGuideReply = IsGuideReply(bwoinkParams); // Pirate: keep the reply visible without affecting SOS.
+                _messageQueues[msg.UserId].Enqueue(relay);
             }
 
             if (admins.Count != 0 || sendsWebhook)
@@ -943,8 +942,10 @@ namespace Content.Server.Administration.Systems
             };
         }
 
-        private record struct DiscordRelayedData
+        internal record struct DiscordRelayedData // Pirate: also used by the on-call check.
         {
+            public bool IsGuideReply; // Pirate
+
             /// <summary>
             /// Was anyone online to receive it.
             /// </summary>

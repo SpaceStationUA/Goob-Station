@@ -1,5 +1,5 @@
 # UI
-pirate-modsuit-ui-title = Контролер МОД-костюма
+pirate-modsuit-ui-title = Контролер MOD-костюма
 pirate-modsuit-ui-activate = АКТИВУВАТИ
 pirate-modsuit-ui-deactivate = ДЕАКТИВУВАТИ
 pirate-modsuit-ui-no-core = НЕМАЄ ЯДРА
@@ -16,27 +16,27 @@ modsuit-ui-battery-present = Є
 modsuit-ui-no-battery = НЕМАЄ
 modsuit-ui-not-worn = Не вдягнено
 modsuit-ui-power-draw = Споживання
-modsuit-ui-power-draw-value = {$power} Вт/с
+modsuit-ui-power-draw-value = {$power} Вт
 modsuit-ui-remaining-time = Залишилося часу
 modsuit-ui-time-core = [ЯДРО]
-modsuit-ui-time-hours = INFO:{$hours}г {$minutes}хв
-modsuit-ui-time-minutes = INFO:{$minutes}хв {$seconds}с
-modsuit-ui-time-extensive = INFO:{$hours}г+
-modsuit-ui-time-critical = CRIT:{$seconds}с
+modsuit-ui-time-hours = INFO:{$hours} год {$minutes} хв
+modsuit-ui-time-minutes = INFO:{$minutes} хв {$seconds} с
+modsuit-ui-time-extensive = INFO:{$hours} год+
+modsuit-ui-time-critical = CRIT:{$seconds} с
 modsuit-ui-time-infinite = INFO:НЕСКІНЧЕННО
-modsuit-ui-time-depleted = WARN:ВИСНАЖЕНО
+modsuit-ui-time-depleted = WARN:РОЗРЯДЖЕНО
 modsuit-ui-infinity-core = !ERR:Н/Д
 modsuit-ui-power-draw-error = !ERR:DIV/0
-modsuit-ui-no-power-usage = Пасивно НЕ споживає енергію
+modsuit-ui-no-power-usage = Пасивно енергії не споживає
 modsuit-ui-power-usage = Споживає {$power} Вт
-modsuit-ui-power-instance-usage = За використання споживає {$power} Вт
-modsuit-ui-os-footer = МОД-костюм#ОС ™ v2.5
+modsuit-ui-power-instance-usage = За використання: {$power} Вт
+modsuit-ui-os-footer = MOD-костюм#ОС ™ v2.5
 modsuit-ui-no-parts = Частини не встановлено
 modsuit-tab-modules = МОДУЛІ
 modsuit-tab-parts = ЧАСТИНИ
 modsuit-light-ui-title = Налаштування модуля освітлення
 modsuit-light-ui-color = Колір світла
-modsuit-light-ui-multicoloured = Різноколірний режим
+modsuit-light-ui-multicoloured = Багатоколірний режим
 modsuit-light-ui-confirm = Підтвердити
 
 # Suit parts
@@ -60,7 +60,7 @@ modsuit-module-permanent = Цей модуль неможливо вилучит
 modsuit-module-blacklist-conflict = Цей модуль неможливо встановити на костюм.
 modsuit-module-proto-conflict = Такий самий модуль уже встановлено.
 modsuit-module-tag-conflict = Модуль із такою функцією вже встановлено.
-modsuit-module-requires-part = Цей модуль потребує встановленої частини "{$part}".
+modsuit-module-requires-part = Цей модуль потребує встановленої частини «{$part}».
 modsuit-cant-install = Неможливо встановити цей модуль.
 modsuit-install-failed = Не вдалося встановити модуль.
 modsuit-not-active = Костюм неактивний.
@@ -100,7 +100,6 @@ modsuit-action-deactivate-desc = Вимикає живлення та розге
 modsuit-impossible-equipped-part = Неможливо вдягнути частину модульного скафандра без контролера.
 modsuit-light-on = Ви вмикаєте освітлення костюма.
 modsuit-light-off = Ви вимикаєте освітлення костюма.
-modsuit-teleporter-no-targets = Поблизу немає придатних цілей для телепортації.
 modsuit-holster-empty-hand = У руці немає придатного предмета для кобури.
 modsuit-holster-cant-holster = Цей предмет неможливо покласти до кобури.
 modsuit-grabber-cannot-grab = Ви не можете захопити цей предмет.
@@ -124,8 +123,8 @@ modsuit-atrocinator-no-targets = Нічого не відбувається...
 
 # Requirements
 modsuit-module-requires-item = Для роботи модуля потрібен установлений елемент.
-modsuit-module-requires-gravity-core = Для роботи модуля потрібне гравітаційне ядро.
-modsuit-module-requires-bluespace-core = Для роботи модуля потрібне блюспейс-ядро.
+modsuit-module-requires-gravity-core = Модулю потрібне гравітаційне або синтетичне ядро.
+modsuit-module-requires-bluespace-core = Модулю потрібне блюспейс-ядро або синтетичне ядро.
 
 # Verbs
 modsuit-grabber-eject-all = Вилучити всі предмети
@@ -139,7 +138,7 @@ ent-ToggleModularSuitUiAction = [color=#58c4e8]Відкрити інтерфей
 ent-ToggleLightModuleAction = [color=#58c4e8]Перемкнути освітлення[/color]
     .desc = Вмикає або вимикає вбудовану систему освітлення костюма.
 ent-ActivateTeleporterModuleAction = [color=#58c4e8]Активувати телепортер[/color]
-    .desc = Миттєво телепортує користувача на місце випадкової істоти поблизу. Потребує блюспейс-ядра.
+    .desc = Телепортує вас у видиму точку на відстані до 16 клітинок.
 ent-ToggleHolsterModuleAction = [color=#58c4e8]Перемкнути кобуру[/color]
     .desc = Висуває або ховає кобуру для швидкого доступу до зброї.
 ent-ActivatePaperDispenserModuleAction = [color=#58c4e8]Активувати диспенсер паперу[/color]
@@ -147,7 +146,7 @@ ent-ActivatePaperDispenserModuleAction = [color=#58c4e8]Активувати д�
 ent-ActivateBurgerDispenserModuleAction = [color=#58c4e8]Активувати диспенсер бургерів[/color]
     .desc = Створює їстівний бургер з енергії костюма. Результат може відрізнятися.
 ent-ActivateTanningModuleAction = [color=#58c4e8]Активувати засмагу[/color]
-    .desc = Вмикає ультрафіолетові лампи для безпечної засмаги. Наявність функції "рак шкіри" не доведено.
+    .desc = Вмикає ультрафіолетові лампи для безпечної засмаги. Наявність функції «рак шкіри» не доведено.
 ent-ToggleJetpackModuleAction = [color=#58c4e8]Перемкнути джетпак[/color]
     .desc = Вмикає або вимикає іонний джетпак костюма, що дозволяє рухатися поза станцією.
 ent-OpenGpsModuleAction = [color=#58c4e8]Відкрити GPS[/color]
@@ -183,14 +182,14 @@ research-technology-adv-industrial-modifier = Просунуті промисл�
 research-technology-gidravlik = Гідравлічні системи
 research-technology-medical-modifier = Медичні модифікації
 uplink-syndie-noslip-module-name = модуль захисту від ковзання
-uplink-syndie-noslip-module-desc = Секретний прототип Cybersun Industries, що забезпечує ідеальне зчеплення з поверхнею без споживання енергії та магнітної сигнатури.
+uplink-syndie-noslip-module-desc = Секретний прототип Cybersun Industries, що забезпечує ідеальне зчеплення з поверхнею без споживання енергії та магнітного сліду.
 uplink-syndie-plate-compression-name = модуль стиснення бронепластин
 uplink-syndie-plate-compression-desc = Експериментальний модуль, що стискає бронепластини та дає змогу пролазити крізь вентиляцію. Під час роботи костюм неможливо зняти.
 uplink-syndie-energy-shield-module-name = модуль енергетичного щита Mk. II
-uplink-syndie-energy-shield-module-desc = Зменшена версія корабельного дефлекторного щита, з подвоєним резервуаром. Гасить лише атаки, що не обходять щит, доки не вичерпає заряд.
-uplink-syndie-modsuit-name = попередньо зібраний MOD-костюм Синдикату
+uplink-syndie-energy-shield-module-desc = Зменшена версія корабельного дефлекторного щита, з подвоєним запасом енергії. Гасить лише атаки, що не обходять щит, доки не вичерпає заряд.
+uplink-syndie-modsuit-name = зібраний MOD-костюм Синдикату
 uplink-syndie-modsuit-desc = Набір із бойовим MOD-костюмом Gorlex Marauders, батареєю надвисокої ємності, штатними модулями та спорядженням для роботи у вакуумі.
-uplink-elite-modsuit-name = попередньо зібраний елітний MOD-костюм Синдикату
+uplink-elite-modsuit-name = зібр. елітний MOD-костюм Синдикату
 uplink-elite-modsuit-desc = Набір з елітним MOD-костюмом Cybersun Industries: не сповільнює, краще захищає від жару, радіації та вибухів. Має нічне бачення, захист від спалахів і вдосконалені магнітні чоботи.
 uplink-syndie-holster-module-name = модуль кобури MOD-костюма
 uplink-syndie-holster-module-desc = Вбудована кобура для швидкого приховування та діставання більшості видів балістичної зброї.
@@ -206,3 +205,33 @@ uplink-syndie-holding-storage-module-name = блюспейс-модуль схо
 uplink-syndie-holding-storage-module-desc = Значно розширює внутрішнє сховище костюма. Перед встановленням потрібно вийняти штатний модуль сховища.
 uplink-energy-shield-module-bundle-name = набір модулів енергетичного щита Mk. II
 uplink-energy-shield-module-bundle-desc = П'ять модулів енергетичного щита Mk. II у зручній сумці для оснащення всієї команди.
+research-technology-synthcore = Синтетичні ядра аномалій
+modsuit-shadow-already-cloaked = Спершу вимкніть інше маскування.
+modsuit-action-too-hungry = Ви надто голодні, щоб активувати відновлення.
+modsuit-hypo-select = Вибрати реагент
+modsuit-hypo-off = вимкнено
+modsuit-hypo-selected = Синтез реагенту — { $reagent }.
+modsuit-ash-accretion-engaged = На броні утворився захисний шар вулканічного попелу.
+modsuit-ash-accretion-disengaged = Попелясте покриття осипалося.
+modsuit-ash-accretion-armor-examine = Додатковий захист герметичного костюма на Лаваленді
+modsuit-module-requires-flesh-core = Модулю потрібне ядро аномалії плоті або синтетичне ядро.
+modsuit-module-requires-flame-core = Модулю потрібне ядро пірокластичної аномалії або синтетичне ядро.
+modsuit-module-requires-ice-core = Модулю потрібне ядро крижаної аномалії або синтетичне ядро.
+modsuit-module-requires-chem-core = Модулю потрібне ядро рідинної аномалії або синтетичне ядро.
+modsuit-module-requires-elec-core = Модулю потрібне ядро електричної аномалії або синтетичне ядро.
+modsuit-module-requires-shadow-core = Модулю потрібне ядро тіньової аномалії або синтетичне ядро.
+modsuit-module-requires-flora-core = Модулю потрібне ядро рослинної аномалії або синтетичне ядро.
+modsuit-module-requires-rock-core = Модулю потрібне ядро кам’яної аномалії або синтетичне ядро.
+modsuit-module-requires-tech-core = Модулю потрібне ядро технологічної аномалії або синтетичне ядро.
+
+ent-ToggleKineticHolsterModuleAction = [color=#58c4e8]Скористатися кобурою прискорювача[/color]
+    .desc = Дістає протокінетичний прискорювач із кобури або ховає його в ній.
+ent-ActivateAntiGravitationModuleAction = [color=#58c4e8]Увімкнути антигравітацію[/color]
+    .desc = Усі істоти в радіусі 10 клітинок, окрім вас, на 15 секунд опиняються в невагомості.
+ent-ModularSuitWeightless = антигравітаційний імпульс
+ent-ActivateFleshModuleAction = [color=#58c4e8]Активувати метаболічне відновлення[/color]
+    .desc = Витрачає 100 одиниць ситості, щоб загоїти рани та зменшити наслідки отруєння, задухи й крововтрати.
+ent-ActivateEMPModuleAction = [color=#58c4e8]Випустити ЕМІ[/color]
+    .desc = Випромінює електромагнітний імпульс у радіусі 4 клітинок.
+ent-ActivateFloraModuleAction = [color=#58c4e8]Зупинити внутрішню кровотечу[/color]
+    .desc = Видаляє уламки, що спричиняють внутрішню кровотечу.

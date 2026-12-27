@@ -60,6 +60,9 @@ namespace Content.Server.Light.EntitySystems
             if (!component.Activated)
                 return;
 
+            if (component.CurrentState == ExpendableLightState.Fading)
+                component.FadeElapsed += frameTime; // Pirate
+
             component.StateExpiryTime -= frameTime;
 
             if (component.StateExpiryTime <= 0f)
@@ -68,6 +71,7 @@ namespace Content.Server.Light.EntitySystems
                 {
                     case ExpendableLightState.Lit:
                         component.CurrentState = ExpendableLightState.Fading;
+                        component.FadeElapsed = 0f; // Pirate
                         component.StateExpiryTime = (float)component.FadeOutDuration.TotalSeconds;
 
                         UpdateVisualizer(ent);

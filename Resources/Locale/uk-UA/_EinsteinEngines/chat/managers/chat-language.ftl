@@ -31,7 +31,7 @@ chat-language-NalRasan-name = Нал'расан
 chat-language-SiikTajr-name = Сіік'тайр
 chat-language-SiikMaas-name = Сіік'маас
 chat-language-YaSsa-name = Я'сса
-chat-language-Delvahii-name = Делвахії
+chat-language-Delvahii-name = Дельвахії
 chat-language-Shadowmind-name = Тіньовий розум
 chat-language-Qiilour-name = Кіілур
 
@@ -40,7 +40,7 @@ chat-language-Cat-name = Котяча
 chat-language-Chicken-name = Куряча
 chat-language-Cow-name = Коров'яча
 chat-language-Crab-name = Крабова
-chat-language-Deer-name = Олень
+chat-language-Deer-name = Оленяча
 chat-language-Dog-name = Собача
 chat-language-Duck-name = Качина
 chat-language-Eldritch-name = Потойбічна

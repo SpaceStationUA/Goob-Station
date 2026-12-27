@@ -1,12 +1,12 @@
 atm-trying-insert-cash-error = Приймач грошей закрито.
-atm-wrong-pin = Невірний PIN-код.
+atm-wrong-pin = Неправильний PIN-код.
 atm-not-enough-cash = Недостатньо коштів.
 atm-ui-enter-pin = Введіть PIN
 atm-ui-select-withdraw-amount = Оберіть суму для зняття.
 atm-ui-insert-card = Вставте картку.
 atm-ui-balance = Баланс: { $balance }电
-atm-keypad-clear = CLR
-atm-keypad-enter = ENT
+atm-keypad-clear = СТЕР
+atm-keypad-enter = ОК
 atm-keypad-insert-card = ВСТАВТЕ КАРТКУ
 atm-keypad-enter-amount = ВВЕДІТЬ СУМУ
 atm-keypad-enter-pin = ВВЕДІТЬ PIN

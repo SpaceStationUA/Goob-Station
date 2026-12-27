@@ -7,13 +7,13 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-admin-announce-title = Створити Оголошення
-admin-announce-announcement-placeholder = Текст оголошення..
-admin-announce-announcer-placeholder = Оголосив
-admin-announce-announcer-default = Центральне Командування
+admin-announce-title = Створити оголошення
+admin-announce-announcement-placeholder = Текст оголошення...
+admin-announce-announcer-placeholder = Відправник
+admin-announce-announcer-default = Центральне командування
 admin-announce-button = Сповістити
 admin-announce-type-station = Станція
 admin-announce-type-server = Сервер
-admin-announce-keep-open = Тримати відкритим
+admin-announce-keep-open = Залишити відкритим
 cmd-announceui-desc = Відкриває інтерфейс оголошень.
 cmd-announceui-help = Використання: announceui

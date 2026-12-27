@@ -6,6 +6,6 @@ ent-RandomNeutralMobSpawner = спавнер випадкових нейтрал
 ent-RandomPassiveMobSpawner = спавнер випадкових пасивних істот
 ent-XenoExtractChronofield = сепієве хронополе
     .desc = { ent-Chronofield.desc }
-ent-XenoExtractChronofieldSpawner = спавнер сепійного хрополе
+ent-XenoExtractChronofieldSpawner = спавнер сепієвого хронополя
 ent-XenoGooWall = драглистий наріст
     .desc = Це цілком може бути блоб із космічного ЛІДЛу.

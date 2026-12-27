@@ -1,4 +1,4 @@
-disease-swab-unclean = Цей тампон виглядає брудним.
+disease-swab-unclean = Цей тампон має брудний вигляд.
 disease-swab-cant-swab = Ви не можете взяти мазок у {$target}.
 disease-swab-swabbed = Ви берете пробу з {$target}.
 disease-swab-swabbed-by = {$user} бере у вас мазок.
@@ -13,3 +13,4 @@ disease-analyzer-report-complexity = Складність: {NATURALFIXED($comple
 disease-analyzer-report-effects-header = Виявлені ефекти:
 disease-analyzer-report-effect-line = - {$effect} (Тяжкість {NATURALFIXED($severity, 2)}): {$description}
 disease-analyzer-unknown-effect = Невідомо
+disease-swab-nothing = Тут немає нічого придатного для посіву.

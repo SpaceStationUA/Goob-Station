@@ -11,7 +11,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-job-supervisors-centcom = Центральне Командування
+job-supervisors-centcom = Центральне командування
 job-supervisors-captain = капітан
 job-supervisors-hop = голова персоналу
 job-supervisors-hos = голова служби безпеки

@@ -1,2 +1,2 @@
-ent-SpawnMobHorse = Спавнер Коня
-ent-SpawnMobHorseTrevor = Спавнер Тревора
+ent-SpawnMobHorse = спавнер коня
+ent-SpawnMobHorseTrevor = спавнер Тревора

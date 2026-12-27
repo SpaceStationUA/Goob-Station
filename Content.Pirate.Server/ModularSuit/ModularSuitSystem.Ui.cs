@@ -133,6 +133,7 @@ public sealed partial class ModularSuitSystem
         }
 
         module.IsActive = args.Active;
+        module.WasActive = false;
         Dirty(moduleEnt.Value, module);
 
         var ev = new ModularSuitModuleToggledEvent(ent, ent.Comp.Wearer, args.Active);

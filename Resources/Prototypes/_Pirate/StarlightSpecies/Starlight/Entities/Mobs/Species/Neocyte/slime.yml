@@ -44,7 +44,7 @@
     - Hair
   - type: UserInterface
     interfaces:
-      enum.StorageComponent.StorageUiKey.Key:
+      enum.StorageUiKey.Key:
         type: StorageBoundUserInterface
       enum.HumanoidMarkingModifierKey.Key:
         type: HumanoidMarkingModifierBoundUserInterface

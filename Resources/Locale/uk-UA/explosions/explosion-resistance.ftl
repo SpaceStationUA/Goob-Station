@@ -1,2 +1,2 @@
-explosion-resistance-coefficient-value = - [color=orange]Ушкодження від вибуху[/color] зменшується на [color=lightblue]{$value}%[/color].
-explosion-resistance-contents-coefficient-value = - шкода [color=orange]Вибуху[/color] [color=white]для сутності[/color] зменшена на [color=lightblue]{$value}%[/color].
+explosion-resistance-coefficient-value = - [color=orange]Шкода від вибуху[/color] зменшується на [color=lightblue]{$value}%[/color].
+explosion-resistance-contents-coefficient-value = - Шкода від [color=orange]вибуху[/color] [color=white]для вмісту[/color] зменшується на [color=lightblue]{$value}%[/color].

@@ -33,21 +33,6 @@
 
 - type: reagent
   parent: BaseDrink
-  id: Caramel
-  name: reagent-name-caramel
-  desc: reagent-desc-caramel
-  physicalDesc: reagent-physical-desc-syrupy
-  flavor: sweet
-  color: "#F39E33"
-  recognizable: true
-  metabolisms:
-    Drink:
-      effects:
-      - !type:SatiateThirst
-        factor: 1
-
-- type: reagent
-  parent: BaseDrink
   id: ChoppedNuts
   name: reagent-name-chopped-nuts
   desc: reagent-desc-chopped-nuts

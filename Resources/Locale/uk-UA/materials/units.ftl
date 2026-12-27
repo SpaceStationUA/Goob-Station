@@ -14,11 +14,11 @@ materials-unit-plank = дошка
 # rolls of cloth
 materials-unit-roll = рулон
 # pieces of biomass
-materials-unit-piece = кусок
+materials-unit-piece = шматок
 # bunches of bananium
 materials-unit-bunch = купа
 # slabs of meat
-materials-unit-slab = кусок
+materials-unit-slab = шмат
 # webs of silk
 materials-unit-web = павутина
 # chunks of ore

@@ -11,11 +11,11 @@ trait-night-vision-desc = З якихось причин ваші очі кра�
 trait-photophobia-name = Фотофобія
 trait-photophobia-desc = Ваші очі надзвичайно чутливі до світла. Яскраві ділянки здаватимуться засвіченими, а якщо хтось увімкне ліхтарик у вашому напрямку, вас засліпить. Оберіть цю рису, якщо хочете відігрувати ніану так, як задумано Богом.
 trait-high-pain-tolerance-name = Висока стійкість до болю
-trait-high-pain-tolerance-desc = Ви впадаєте в критичний стан при 110 пошкодженнях.
+trait-high-pain-tolerance-desc = Ви впадаєте в критичний стан за 110 одиниць пошкоджень.
 trait-low-pain-tolerance-name = Низька стійкість до болю
-trait-low-pain-tolerance-desc = Ви впадаєте в критичний стан при 90 пошкодженнях.
+trait-low-pain-tolerance-desc = Ви впадаєте в критичний стан за 90 одиниць пошкоджень.
 trait-light-step-name = Легкий крок
-trait-light-step-desc = Ваші кроки тихіші, ніж у інших представників вашого виду.
+trait-light-step-desc = Ваші кроки тихіші, ніж в інших представників вашого виду.
 trait-pirate-lightweight-name = Легковаговик
 trait-pirate-lightweight-desc = Ви важите менше за інших представників свого виду. Вас легше підняти, кинути чи тягнути.
 

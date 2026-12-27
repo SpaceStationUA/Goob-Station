@@ -1,4 +1,4 @@
-ent-ClothingUniformJumpskirtSyndieTactical = тактичний гольф-спідниця
+ent-ClothingUniformJumpskirtSyndieTactical = тактичний гольф зі спідницею
     .desc = Обтислий гольф кольору Синдикату з чорною спідницею. Успіхів у суперечках щодо лояльності в цьому вбранні.
 ent-ClothingUniformJumpsuitBloodRedPajamas = криваво-червона піжама
     .desc = Чи сняться оперативникам ядерні вівці?

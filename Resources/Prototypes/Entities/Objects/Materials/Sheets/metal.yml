@@ -65,6 +65,13 @@
   - type: Appearance
   - type: Extractable
     grindableSolutionName: steel
+  # Pirate: improvised shrapnel - start
+  - type: ToolRefinable
+    qualityNeeded: Cutting
+    refineFuel: 0
+    refineResult:
+    - id: MetalShrapnel1
+  # Pirate: improvised shrapnel - end
   # Goob start - Afterlight synths
   - type: Edible
     requiresSpecialDigestion: true

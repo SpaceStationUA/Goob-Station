@@ -1,1 +1,1 @@
-objective-condition-other-traitor-progress-title = Переконайтеся, що ваш спільник-зрадник {$targetName}, {CAPITALIZE($job)} досягне принаймні половини своїх цілей.
+objective-condition-other-traitor-progress-title = Допоможіть іншому зраднику виконати всі завдання. Ваш спільник — {$targetName} ({CAPITALIZE($job)}).

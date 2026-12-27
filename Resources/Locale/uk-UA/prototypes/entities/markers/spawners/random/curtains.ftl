@@ -1,1 +1,1 @@
-ent-CurtainSpawner = випадковий спайдер штор
+ent-CurtainSpawner = спавнер випадкових штор

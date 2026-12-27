@@ -1,0 +1,13 @@
+hygienebot-found-unhygienic = Виявлено неохайного клієнта. Стійте, будь ласка, на місці, щоб я міг вас помити.
+hygienebot-threat-airlock = Або ти припиняєш тікати, або я, бляха, викину тебе через шлюз.
+hygienebot-threat-foul-smell = Ану вернися сюди, смердючий засранцю.
+hygienebot-threat-troglodyte = Я просто хочу тебе, бляха, відмити, троглодите.
+hygienebot-threat-green-cloud = Якщо не повернешся сюди, я сам огорну тебе зеленою хмарою, падлюко.
+hygienebot-threat-arsehole = Та дай мені вже, бляха, тебе помити, придурку!
+hygienebot-threat-arteries = ПРИПИНИ ТІКАТИ, БО Я ПЕРЕРІЖУ ТОБІ АРТЕРІЇ!
+hygienebot-threat-stop-running = ГОДІ. ТІКАТИ.
+hygienebot-done-finally = Нарешті, бляха.
+hygienebot-done-thank-god = Слава богу, нарешті ти стоїш на місці.
+hygienebot-done-degenerate = Давно вже пора, бляха, дегенерате.
+petting-success-hygienebot = Ви гладите {THE($target)} по {POSS-ADJ($target)} металевому корпусу, з якого ще скрапує вода.
+petting-failure-hygienebot = Ви простягаєте руку, щоб погладити {THE($target)}, але {SUBJECT($target)} {CONJUGATE-BE($target)} надто зайнятий оцінкою вашої гігієни!

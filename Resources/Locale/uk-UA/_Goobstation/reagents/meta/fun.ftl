@@ -17,7 +17,7 @@ reagent-desc-binglejuice = Бінг-бонг.
 reagent-popup-binglejuice = Вам, мабуть, спадало на думку, що ви зайшли занадто далеко. Що це квиток в один кінець. Тож навіщо боротися з неминучим? Прийміть це. Просто ляжте й відпочиньте. У цій темряві є краса, яку можна приборкати, щоб започаткувати щось нове.
 reagent-name-carpolin = карполін
 reagent-desc-carpolin = Змушує того, хто його вживає, перетворитися на вищу форму життя.
-reagent-popup-carpolin = Ви відчуваєте... себе дивно.
+reagent-popup-carpolin = Ви почуваєтеся... дивно.
 
 # CREATED BY Goldminermac
 # https://github.com/space-wizards/space-station-14/pull/31149
@@ -28,12 +28,12 @@ reagent-desc-profanol = Хімічна сполука, відома тим, що
 # END OF MIT-LICENSED CODE
 reagent-name-copium = копіум
 reagent-desc-copium = Для тих випадків, коли вам потрібен заряд бадьорості.
-reagent-popup-copium-1 = Ви почуваєтесь дуже міцним.
+reagent-popup-copium-1 = Ви почуваєтеся дуже міцним.
 reagent-popup-copium-2 = Ви відчуваєте, що скоро отримаєте підвищення.
-reagent-popup-copium-3 = Ви ніколи не помиляєтесь.
-reagent-popup-copium-4 = Ви - герой цієї історії.
+reagent-popup-copium-3 = Ви ніколи не помиляєтеся.
+reagent-popup-copium-4 = Ви — герой цієї історії.
 reagent-popup-copium-5 = Ваші інвестиції летять на місяць.
-reagent-popup-copium-6 = Ви - той самий.
+reagent-popup-copium-6 = Ви — той самий.
 reagent-popup-copium-7 = Ви можете зупинитися, коли захочете.
 reagent-popup-copium-8 = Ви все контролюєте.
 reagent-popup-copium-9 = Ви маєте бути капітаном.

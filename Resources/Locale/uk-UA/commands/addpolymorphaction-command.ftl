@@ -1,2 +1,2 @@
-cmd-addpolymorphaction-desc = Бере сутність і надає їй добровільний поліморф.
+cmd-addpolymorphaction-desc = Надає сутності дію добровільного перетворення.
 cmd-addpolymorphaction-help = Використання: addpolymorphaction <id> <прототип поліморфа>

@@ -1,2 +1,2 @@
-ent-HolopadMachineCircuitboard = плата верстата holopad
-    .desc = Машинна друкована плата для голопаду.
+ent-HolopadMachineCircuitboard = плата голопада
+    .desc = Машинна друкована плата для голопада.

@@ -3,4 +3,4 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-defibrillator-missing-organs = Пацієнту не вистачає життєво важливих органів! Відродження неможливе.
+defibrillator-missing-organs = Пацієнтові бракує життєво важливих органів! Оживлення неможливе.

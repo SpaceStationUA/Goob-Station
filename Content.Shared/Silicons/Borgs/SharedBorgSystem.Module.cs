@@ -2,7 +2,7 @@ using Content.Shared.Examine;
 using Content.Shared.Hands.Components;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Localizations;
-using Content.Shared._Pirate.Silicons; // Pirate: reusable security borg holocuffs.
+using Content.Shared._Pirate.Silicons; // Pirate: reusable security borg holocuffs and chassis reset.
 using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Containers;
 
@@ -162,10 +162,13 @@ public abstract partial class SharedBorgSystem
             return;
 
         var xform = Transform(chassis);
+        // Pirate: a reset must not generate fresh loose supplies, even through the replacement path.
+        var resetDefault = HasComp<BorgChassisResetComponent>(chassis) && Comp<BorgModuleComponent>(module).DefaultModule;
 
         for (var i = 0; i < module.Comp.Hands.Count; i++)
         {
             var hand = module.Comp.Hands[i];
+            var canSpawn = !resetDefault || !IsDroppableHand(hand); // Pirate
             var handId = $"{GetNetEntity(module.Owner)}-hand-{i}";
 
             _hands.AddHand((chassis.Owner, hands), handId, hand.Hand);
@@ -184,12 +187,12 @@ public abstract partial class SharedBorgSystem
                     else
                     {
                         module.Comp.StoredItems.Remove(handId);
-                        if (hand.Item is { } replacementPrototype)
+                        if (canSpawn && hand.Item is { } replacementPrototype)
                             item = PredictedSpawnAtPosition(replacementPrototype, xform.Coordinates);
                     }
                 }
             }
-            else if (hand.Item is { } itemProto)
+            else if (canSpawn && hand.Item is { } itemProto) // Pirate
             {
                 item = PredictedSpawnAtPosition(itemProto, xform.Coordinates);
             }
@@ -197,7 +200,7 @@ public abstract partial class SharedBorgSystem
             if (item is { } pickUp)
             {
                 _hands.DoPickup(chassis, handId, pickUp, hands);
-                if (!hand.ForceRemovable && hand.Hand.Whitelist == null && hand.Hand.Blacklist == null)
+                if (!IsDroppableHand(hand)) // Pirate
                 {
                     EnsureComp<UnremoveableComponent>(pickUp);
                 }

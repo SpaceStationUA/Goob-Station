@@ -9,6 +9,9 @@ ent-ActionToggleAGhostHide = Приховатися від привидів
     .desc = Приховайтеся від звичайних привидів або знову станьте видимими для них. Інші адмінські привиди бачитимуть вас в обох випадках.
 pirate-aghost-hidden = Звичайні привиди вас більше не бачать.
 pirate-aghost-visible = Звичайні привиди знову вас бачать.
+pirate-aghost-transfer-title = Передати керування тілом
+pirate-aghost-transfer-prompt = Переселити привида «{ $ghost }» (№{ $ghostId }, гравець { $player }) у тіло «{ $body }» (№{ $bodyId })?
+pirate-aghost-transfer-unavailable = Переселення скасовано. Перевірте свої права, стан привида й тіла.
 
 verb-categories-mark = Позначки Toolshed
 toolshed-verb-append-marked = Додати до вибірки

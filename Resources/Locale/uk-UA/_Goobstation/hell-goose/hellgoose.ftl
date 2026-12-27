@@ -1,5 +1,5 @@
 ghost-role-information-hell-goose-name = Пекельний гусак
-ghost-role-information-hell-goose-description = Просвітіть екіпаж станції щодо їхнього істинного потенціалу як гусей.
+ghost-role-information-hell-goose-description = Просвітіть екіпаж станції щодо їхнього справжнього гусячого потенціалу.
 language-Honkese-name = Гусячий
 language-Honkese-description = Рідна мова гусей.
 chat-language-Honkese-name = Гусячий

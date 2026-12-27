@@ -31,23 +31,8 @@
     unequipDelay: 1 # Pirate clothingDelay
   - type: Sprite
     state: icon
-  #region Pirate: stains
-  - type: Appearance
-  - type: SolutionContainerManager
-    solutions:
-      stain:
-        maxVol: 10
-  - type: Stainable
-    clothingVisuals:
-      outerClothing:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: outerclothing
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: outerclothing
-  - type: StainBlocker
-    slots: [INNERCLOTHING]
-  #endregion Pirate: stains
+  - type: StainCover # Pirate: outer gear shields the uniform.
+    slots: [jumpsuit]
   #region Pirate: wetness
   - type: Wettable
   # Outer gear keeps the inner uniform dry.
@@ -62,6 +47,10 @@
   components:
   - type: Item
     size: Huge
+  - type: StainCover # Goob
+    slots: # Goob
+    - jumpsuit # Goob
+    - shoes # Goob
   - type: Clothing
     slots:
     - outerClothing
@@ -72,19 +61,6 @@
   - type: Tag
     tags:
       - WhitelistChameleon
-  #region Pirate: stains
-  - type: Stainable
-    clothingVisuals:
-      outerClothing:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: suitblood
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: suitbloodicon
-  # Outer suits only block uniform stains.
-  - type: StainBlocker
-    slots: [INNERCLOTHING]
-  #endregion Pirate: stains
   # Inherits wetness behavior from ClothingOuterBase.
 
 - type: entity
@@ -105,16 +81,6 @@
         type: StorageBoundUserInterface
   - type: StaticPrice
     price: 70
-  #region Pirate: stains
-  - type: Stainable
-    clothingVisuals:
-      outerClothing:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: coatblood
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: coatbloodicon
-  #endregion Pirate: stains
 
 - type: entity
   abstract: true
@@ -136,16 +102,6 @@
     - state: icon-open
       map: ["foldedLayer"]
       visible: false
-  #region Pirate: stains
-  - type: Stainable
-    clothingVisuals:
-      outerClothing:
-      - sprite: _Pirate/Effects/blood.rsi
-        state: outerclothing
-    iconVisuals:
-    - sprite: _Pirate/Effects/blood.rsi
-      state: outerclothing
-  #endregion Pirate: stains
 
 - type: entity
   abstract: true

@@ -39,3 +39,8 @@ poll-control-seen-by = Seen by {$count} {$count ->
 # Client Commands
 cmd-polls-desc = Opens the community polls window.
 cmd-polls-help = Usage: polls
+
+poll-voting-window-active-closed-count = Active: {$active}, closed: {$closed}
+poll-control-multiple-choice = Multiple Choice
+poll-control-vote = Vote
+poll-control-vote-count = Votes: {$count} ({$percentage}%)

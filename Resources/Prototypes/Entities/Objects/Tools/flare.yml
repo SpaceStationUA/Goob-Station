@@ -30,6 +30,7 @@
     litRadius: 10.0
     litEnergy: 9.0
     fadeInDuration: 45.0
+    initialRadius: 2.5
   - type: Sprite
     sprite: Objects/Misc/flare.rsi
     layers:

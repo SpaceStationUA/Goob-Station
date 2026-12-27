@@ -7,14 +7,14 @@ flavor-profile-unknown = Смакує невимовно.
 # of other flavors. When the flavors are processed, these
 # will go in front so you don't get this like "Tastes like tomatoes, sweet and spicy",
 # instead, you get "Tastes sweet, spicy and like tomatoes".
-flavor-base-savory = пахуче
+flavor-base-savory = пікантно
 flavor-base-sweet = солодко
 flavor-base-salty = солоно
 flavor-base-sour = кисло
 flavor-base-bitter = гірко
 flavor-base-spicy = гостро
-flavor-base-metallic = металічно
-flavor-base-meaty = м'ясисто
+flavor-base-metallic = металево
+flavor-base-meaty = м'ясно
 flavor-base-fishy = рибно
 flavor-base-crabby = крабово
 flavor-base-cheesy = сирно
@@ -36,15 +36,15 @@ flavor-base-smokey = димно
 flavor-base-fruity = фруктово
 flavor-base-creamy = вершково
 flavor-base-fizzy = шипуче
-flavor-base-shocking = шокуюче
+flavor-base-shocking = приголомшливо
 flavor-base-cheap = дешево
 flavor-base-piquant = пікантно
 flavor-base-sharp = гостро
 flavor-base-syrupy = сиропоподібно
 flavor-base-spaceshroom = загадково
 flavor-base-clean = чисто
-flavor-base-alkaline = лужний
-flavor-base-holy = святий
+flavor-base-alkaline = лужно
+flavor-base-holy = священно
 flavor-base-horrible = жахливо
 # lmao
 flavor-base-terrible = погано
@@ -58,7 +58,7 @@ flavor-complex-honey = як солодкий мед
 # Condiments
 flavor-complex-ketchunaise = як помідори та майонез
 flavor-complex-mayonnaise = як майонез
-flavor-complex-mustard = як гірчиця.
+flavor-complex-mustard = як гірчиця
 
 
 # Харчові ароматизатори.
@@ -74,7 +74,7 @@ flavor-complex-food = як їжа
 
 ## Basic foodstuffs (ingredients, generic flavors)
 flavor-complex-bun = наче булочка
-flavor-complex-bread = наче шмат хлібу
+flavor-complex-bread = наче шмат хліба
 flavor-complex-batter = як тісто
 flavor-complex-butter = як масло
 flavor-complex-egg = як яйце
@@ -110,7 +110,7 @@ flavor-complex-banana = наче банани
 flavor-complex-apple = яблучно
 flavor-complex-cotton = як бавовна
 flavor-complex-bungo = як бунго
-flavor-complex-raisins = як сушений виноград
+flavor-complex-raisins = як родзинки
 flavor-complex-orange = апельсиново
 flavor-complex-watermelon = як кавун
 flavor-complex-garlic = часниково
@@ -131,8 +131,8 @@ flavor-complex-borsch-3 = як борщ з салом
 flavor-complex-borsch-4 = наче борщ
 flavor-complex-borsch-5 = як борщ
 flavor-complex-mre-brownie = як дешевий брауні
-flavor-complex-fortune-cookie = як випадкове відчуття
-flavor-complex-nutribrick = ніби ви командос десь у Олешківських пісках
+flavor-complex-fortune-cookie = як випадковий збіг
+flavor-complex-nutribrick = ніби ви командос десь в Олешківських пісках
 flavor-complex-cheap-noodles = як дешева локшина
 flavor-complex-syndi-cakes = як епіцентр злості
 flavor-complex-sus-jerky = як пальці поляків
@@ -144,11 +144,11 @@ flavor-complex-bad-joke = як поганий жарт
 flavor-complex-memory-leek = як виделкова бомба
 flavor-complex-gunpowder = як порох
 flavor-complex-validhunting = як валідхантер
-flavor-complex-people = як людські почки
+flavor-complex-people = як людські нирки
 flavor-complex-cat = як кіт
 flavor-complex-homerun = як хоум-ран
 flavor-complex-grass = як трава
-flavor-complex-flare = як димлячий факел
+flavor-complex-flare = як сигнальний вогонь, що димить
 flavor-complex-cobwebs = як павутиння
 flavor-complex-sadness = як смуток
 flavor-complex-hope = як надія
@@ -158,26 +158,26 @@ flavor-complex-electrons = як електрони
 flavor-complex-parents = як чиїсь батьки
 flavor-complex-plastic = як пластик
 flavor-complex-glue = як клей
-flavor-complex-spaceshroom-cooked = як космічний грибочки
+flavor-complex-spaceshroom-cooked = як космічні грибочки
 flavor-complex-lost-friendship = як втрачена дружба
 flavor-complex-light = наче світло згасло
-flavor-complex-profits = наприклад, прибутки
+flavor-complex-profits = як прибутки
 flavor-complex-fishops = як жахливі фішопи
-flavor-complex-violets = як фіалки.
+flavor-complex-violets = як фіалки
 
 # Аромати для напоїв.
 
 ## Загальний смак алкоголю/соди. Він повинен бути замінений на справжній профіль смаку
 flavor-complex-alcohol = як майбутній перегар
 flavor-complex-soda = як газована вода
-flavor-complex-juice = як вижатий фрукт
+flavor-complex-juice = як вичавлений фрукт
 flavor-complex-rocksandstones = як рокси і стоунси
 
 ## Basic drinks
 flavor-complex-water = водянисто
 flavor-complex-beer = наче бармен насцяв в пляшку
 flavor-complex-cognac = як сухий пряний алкоголь
-flavor-complex-mead = як перебродивший мед
+flavor-complex-mead = як зброджений мед
 flavor-complex-vermouth = як трав'яні виноградні шкірки
 flavor-complex-ale = хлібно
 flavor-complex-tonic-water = як розлючена вода
@@ -192,7 +192,7 @@ flavor-complex-citrus-soda = як цитрусова сода
 flavor-complex-space-up-soda = як космос
 flavor-complex-starkist-soda = як апельсинова газована вода
 flavor-complex-fourteen-loko-soda = як солодкий солод
-flavor-complex-vodka = як зброджений зерно
+flavor-complex-vodka = як зброджене зерно
 flavor-complex-tequila = як зброджений мексиканець
 flavor-complex-sake = як солодкий алкогольний рис
 flavor-complex-rum = як зброджений пірат
@@ -210,7 +210,7 @@ flavor-complex-mopwata = як застояна, брудна вода
 ## Коктейлі
 flavor-complex-long-island = як повна брехня, що це чай
 flavor-complex-three-mile-island = як чай, відварений у радіоактивних відходах
-flavor-complex-whiskey-cola = як знущання над 150 річним віскі
+flavor-complex-whiskey-cola = як знущання над 150-річним віскі
 flavor-complex-root-beer-float = як морозиво в рутбірі
 flavor-complex-black-russian = як алкогольна кава
 flavor-complex-white-russian = як алкогольна підсолоджена кава
@@ -218,13 +218,13 @@ flavor-complex-moonshine = як чистий спирт
 flavor-complex-singulo = як ожиріння 3 стадії
 flavor-complex-syndie-bomb = як бабаха
 flavor-complex-tequila-sunrise = як 10 годин блекауту взимку
-flavor-complex-irish-coffee = як призив до революції
+flavor-complex-irish-coffee = як заклик до революції
 flavor-complex-iced-beer = як заморожена сеча бармена
 flavor-complex-gargle-blaster = наче ти готовий вступати у третю мотопіхотну
 flavor-complex-bloody-mary = наче таємний ритуал на крові незайманої курки
 flavor-complex-beepsky = наче ви готові отримувати станбатоном по голові
 flavor-complex-banana-honk = як благословення Хонкоматері
-flavor-complex-atomic-bomb = як злиденні азіати
+flavor-complex-atomic-bomb = як ядерна пустка
 flavor-complex-atomic-cola = як термоядерний двигун без транзисторів
 flavor-complex-cuba-libre = як збройний переворот на Кубі
 flavor-complex-gin-tonic = як дешевий напій з АТБ
@@ -247,7 +247,7 @@ flavor-complex-bee = необджілковно
 flavor-complex-sax = як джазмени непомнітного бару
 flavor-complex-bottledlightning = як блискавка в банці
 flavor-complex-punishment = як покарання
-flavor-weh = як, наприклад
+flavor-weh = як «ве»
 flavor-complex-ginger-soda = як імбир
 flavor-complex-coconut-rum = як горіховий ферментований цукор
 flavor-complex-arnold-palmer = як влучити в яблучко
@@ -257,21 +257,21 @@ flavor-complex-painkiller = як ананасовий сік з прянощам
 flavor-complex-pina-colada = як тропічне сонце
 flavor-complex-pyrotton = як пекучий рот
 flavor-complex-mothballs = як нафталін
-flavor-complex-paint-thinner = як розчинник для фарби.
+flavor-complex-paint-thinner = як розчинник для фарби
 
 # Ароматизатори для напоїв.
 
 ## Загальний смак алкоголю/соди. Його слід замінити на справжній смаковий профіль
 flavor-complex-vodka-red-bool = як серцевий напад
-flavor-complex-irish-bool = кофеїн та Ірландія
-flavor-complex-xeno-basher = наприклад, вбивати жуків
-flavor-complex-budget-insuls-drink = наприклад, злом дверей
+flavor-complex-irish-bool = як кофеїн та Ірландія
+flavor-complex-xeno-basher = наче винищення жуків
+flavor-complex-budget-insuls-drink = як злам дверей
 flavor-complex-watermelon-wakeup = як солодкий дзвінок для пробудження
 flavor-complex-rubberneck = як синтетика
 flavor-complex-cherry = як вишня
 flavor-complex-numbing-tranquility = як заціпенілий спокій
 flavor-complex-true-nature = як справжня природа реальності
-flavor-complex-false-meat = не зовсім схоже на м'ясо
+flavor-complex-false-meat = не зовсім несхоже на м'ясо
 flavor-complex-paper = як кашоподібна м'якоть
 flavor-complex-compressed-meat = як пресоване м'ясо
 flavor-complex-supernova = наче наднова, застигла на піку
@@ -282,7 +282,7 @@ flavor-complex-absinthe = як зелена смерть
 flavor-complex-blue-curacao = як ферментовані апельсини
 flavor-complex-acidspit = як шлункова кислота
 flavor-complex-allies-cocktail = як військове товариство
-flavor-complex-amasec = як димлячий пістолет
+flavor-complex-amasec = як пістолет, що димить
 flavor-complex-andalusia = як літо
 flavor-complex-b52 = як гонка ядерних озброєнь
 flavor-complex-bahama-mama = як тропічні канікули
@@ -298,21 +298,21 @@ flavor-complex-gildlager = як пікантний секрет, розказа�
 flavor-complex-grog = як день у відкритому морі
 flavor-complex-hippies-delight = як в повній дупі, чувак
 flavor-complex-hooch = як домашня вогняна вода
-flavor-complex-manhattan = темний і таємничий
+flavor-complex-manhattan = темно й таємниче
 flavor-complex-manhattan-project = дві хвилини до півночі
 flavor-complex-margarita = як рай у космосі
 flavor-complex-martini = як почуття гумору
 flavor-complex-mojito = м'ятно-свіжий і трохи солодкуватий
 flavor-complex-neurotoxin = як поїздка до лікарні швидкої допомоги
 flavor-complex-patron = як розкіш
-flavor-complex-red-mead = як перебродивший мед з бризками крові
+flavor-complex-red-mead = як зброджений мед із бризками крові
 flavor-complex-sbiten = як склянка молока
-flavor-complex-sui-dream = як фруктовий салат, ідеально підходить для працюючої жінки
+flavor-complex-sui-dream = як фруктовий салат, ідеальний для жінки, яка працює
 flavor-complex-toxins-special = як плазмовий вогонь
 flavor-complex-vodka-martini = збовтати, але не перемішувати
 flavor-complex-vodka-tonic = як депресія в запереченні
-flavor-base-strange = дивний
-flavor-base-chewy = жувальний
+flavor-base-strange = дивно
+flavor-base-chewy = наче щось тягуче
 
 # Складні смаки. Додайте сюди смак, коли вам потрібно щось більш
 # конкретне
@@ -343,15 +343,15 @@ flavor-complex-tortuga = як солодкий чай
 flavor-complex-jack-rose = як свідчення
 flavor-complex-jungle-bird = ніби ви у тропічному воль'єрі
 flavor-complex-kalimotxo = як вишукана кола з алкоголем
-flavor-complex-vampiro = фруктовий, пікантний та гострий
+flavor-complex-vampiro = фруктово, пікантно та гостро
 flavor-complex-bronx = як злегка солодкий, алкогольний фрукт
 flavor-complex-monkey-business = наче мавпування
 flavor-complex-alien-brain-hemorrhage = як позаземна травма
 flavor-complex-eggnog = як розтоплений заварний крем
 flavor-complex-dark-and-stormy = як імбирний ель з ромом
 flavor-complex-radler = як лимонад з алкоголем
-flavor-base-trashy = сміттєвий
+flavor-base-trashy = наче сміття
 flavor-complex-dog-food = як собачий корм
 flavor-complex-artifact-glue = як подрібнені артефакти
-flavor-base-motivating = мотивуючий
+flavor-base-motivating = надихаюче
 flavor-complex-canned-tuna = як консервований тунець

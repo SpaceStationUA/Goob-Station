@@ -1,2 +1,2 @@
-ent-SpawnPointHeadOfSecurityWeapon = спавнер зброї голови служби безпеки
+ent-SpawnPointHeadOfSecurityWeapon = спавнер зброї голови СБ
 ent-SpawnPointWardenWeapon = спавнер зброї наглядача

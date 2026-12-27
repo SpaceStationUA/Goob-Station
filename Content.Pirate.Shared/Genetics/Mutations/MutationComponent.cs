@@ -29,6 +29,10 @@ public sealed partial class MutationComponent : Component
     [DataField(required: true)]
     public int Instability;
 
+    /// <summary>Biomass multiplier for printing injectors from a disk.</summary>
+    [DataField]
+    public int BiomassMultiplier = 1;
+
     /// <summary>
     /// How many bases will be missing when trying to sequence it for the first time.
     /// The chance to roll entire missing pairs increases linearly with this.

@@ -1,2 +1,2 @@
-ent-TouchSpellMansus = хватка мансуса
+ent-TouchSpellMansus = хватка Мансуса
     .desc = Сила Старих Богів, спрямована через твою руку.

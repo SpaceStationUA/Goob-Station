@@ -1,2 +1,2 @@
-ent-SlimeGrinderMachineCircuitboard = плата машини слаймоподрібнювача
-    .desc = Друкована плата машини для слаймоподрібнювача.
+ent-SlimeGrinderMachineCircuitboard = плата слаймоподрібнювача
+    .desc = Друкована плата для слаймоподрібнювача.

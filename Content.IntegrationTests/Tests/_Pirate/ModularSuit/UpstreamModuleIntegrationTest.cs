@@ -8,6 +8,7 @@ using Content.Goobstation.Shared.ModSuits.Modules;
 using Content.Goobstation.Shared.ModSuits.Systems;
 using Content.Goobstation.Shared.Loudspeaker.Components;
 using Content.Pirate.Shared.ModularSuit;
+using Content.Server.Gravity;
 using Content.Server.Speech.Components;
 using Content.Server.Chat.Systems;
 using Content.Server.VoiceMask;
@@ -19,6 +20,8 @@ using Content.Shared.Storage;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Forensics.Components;
+using Content.Shared.Gravity;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Stealth.Components;
 using Content.Shared.VoiceMask;
 using Content.Shared.Weapons.Melee.Events;
@@ -33,6 +36,43 @@ namespace Content.IntegrationTests.Tests._Pirate.ModularSuit;
 [TestFixture]
 public sealed class UpstreamModuleIntegrationTest
 {
+    [Test]
+    public async Task AntigravityPulseAndWearerModuleExpireIndependently()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var gravity = server.System<GravitySystem>();
+        var effects = server.System<StatusEffectsSystem>();
+        EntityUid wearer = default;
+
+        await server.WaitAssertion(() =>
+        {
+            gravity.EnableGravity(map.Grid, entities.EnsureComponent<GravityComponent>(map.Grid));
+            wearer = entities.SpawnEntity("MobHuman", map.GridCoords);
+            Assert.That(gravity.IsWeightless(wearer), Is.False);
+
+            entities.EnsureComponent<ModAntiGravityComponent>(wearer);
+            Assert.That(effects.TrySetStatusEffectDuration(wearer, "ModularSuitWeightless", TimeSpan.FromSeconds(15)), Is.True);
+            entities.RemoveComponent<ModAntiGravityComponent>(wearer);
+            Assert.That(gravity.IsWeightless(wearer), Is.True, "The pulse survives switching off the module.");
+
+            entities.EnsureComponent<ModAntiGravityComponent>(wearer);
+            Assert.That(effects.TryRemoveStatusEffect(wearer, "ModularSuitWeightless"), Is.True);
+        });
+
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(effects.HasStatusEffect(wearer, "ModularSuitWeightless"), Is.False);
+            Assert.That(gravity.IsWeightless(wearer), Is.True, "The active module survives the pulse.");
+            entities.RemoveComponent<ModAntiGravityComponent>(wearer);
+            Assert.That(gravity.IsWeightless(wearer), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task PassiveEffectUsesPirateWearerAndIsRemovedWithModule()
     {

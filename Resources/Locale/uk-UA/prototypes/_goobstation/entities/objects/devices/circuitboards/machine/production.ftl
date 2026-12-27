@@ -1,7 +1,7 @@
 ent-CargoTechFabCircuitboard = плата вантажного техфаба
     .desc = Друкована плата для вантажного техфаба.
-ent-ERTTechFabCircuitboard = плата машини техфаба ЕРТ
-    .desc = Друкована плата машини для техфаба ЕРТ.
+ent-ERTTechFabCircuitboard = плата техфаба ЗШР
+    .desc = Друкована плата для техфаба ЗШР.
 ent-EnergyChemDispenserMachineCircuitboard = машинна плата енергетичного хімічного диспенсера
     .desc = Друкована плата машини для енергетичного хімічного диспенсера.
 ent-EngineeringTechFabCircuitboard = плата інженерного техфаба

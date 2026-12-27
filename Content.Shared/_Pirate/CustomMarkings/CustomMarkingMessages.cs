@@ -28,7 +28,8 @@ public sealed class CustomMarkingSaveEvent(
     byte[]? pixels,
     int[]? frameTimes = null,
     byte[]? erase = null,
-    bool glow = false)
+    bool glow = false,
+    bool pingPong = false)
     : EntityEventArgs
 {
     /// <summary>Echoed in the result, so the editor can tell which save it answers.</summary>
@@ -48,11 +49,17 @@ public sealed class CustomMarkingSaveEvent(
     public readonly byte[]? Erase = erase;
 
     public readonly bool Glow = glow;
+    public readonly bool PingPong = pingPong;
 }
 
 /// <summary>Server to client: the saved entry, or a loc id saying why it wasn't saved.</summary>
 [Serializable, NetSerializable]
-public sealed class CustomMarkingSaveResultEvent(int request, CustomMarkingEntry? entry, string? previousHash, string? error)
+public sealed class CustomMarkingSaveResultEvent(
+    int request,
+    CustomMarkingEntry? entry,
+    string? previousHash,
+    string? error,
+    bool eraseDiscarded = false)
     : EntityEventArgs
 {
     public readonly int Request = request;
@@ -62,6 +69,9 @@ public sealed class CustomMarkingSaveResultEvent(int request, CustomMarkingEntry
     public readonly string? PreviousHash = previousHash;
 
     public readonly string? Error = error;
+
+    /// <summary>The server accepted the drawing without its submitted body erase mask.</summary>
+    public readonly bool EraseDiscarded = eraseDiscarded;
 }
 
 /// <summary>Client to server: remove an entry from my library. Characters wearing its art keep it.</summary>
@@ -83,7 +93,8 @@ public sealed class CustomMarkingArtRequestEvent(List<string> hashes) : EntityEv
 /// show for that hash.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class CustomMarkingArtEvent(string hash, byte[]? png, int[]? frameTimes = null, byte[]? erase = null) : EntityEventArgs
+public sealed class CustomMarkingArtEvent(string hash, byte[]? png, int[]? frameTimes = null, byte[]? erase = null, bool pingPong = false)
+    : EntityEventArgs
 {
     public readonly string Hash = hash;
     public readonly byte[]? Png = png;
@@ -93,4 +104,7 @@ public sealed class CustomMarkingArtEvent(string hash, byte[]? png, int[]? frame
 
     /// <summary>The body pixels the marking erases, as a <see cref="CustomMarkingErase"/> mask. Null for none.</summary>
     public readonly byte[]? Erase = erase;
+
+    /// <summary>Whether the animation plays back to the first frame at the end.</summary>
+    public readonly bool PingPong = pingPong;
 }

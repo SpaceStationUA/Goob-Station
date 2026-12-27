@@ -1,4 +1,4 @@
-ent-PlastitaniumWindow = пластанітове вікно
+ent-PlastitaniumWindow = пластитанове вікно
     .desc = { ent-PlastitaniumWindowBase.desc }
 ent-PlastitaniumWindowBase = пластитанове вікно
     .desc = Не заляпуйте скло там, унизу.

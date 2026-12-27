@@ -54,6 +54,9 @@
   chatTriggers:
     - гав
     - гавкає
+  effects: # Goob
+  - !type:SpreadEmote
+    emote: Bark
 
 - type: emote
   id: Snarl

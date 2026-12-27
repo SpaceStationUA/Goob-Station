@@ -73,6 +73,10 @@
                             <Label Text="{Loc 'vending-machine-keypad-target'}" StyleClasses="LabelSubText" FontColorOverride="#1a551a" HorizontalAlignment="Center"/> <!-- Pirate -->
                             <Label Name="BufferLabel" HorizontalAlignment="Center" Margin="0 2 0 0" StyleClasses="LabelBig" FontColorOverride="#33ff33" />
                             <Label Name="CreditsLabel" HorizontalAlignment="Center" Margin="0 4 0 0" StyleClasses="LabelSubText" FontColorOverride="#1a551a" />
+                            <BoxContainer Name="GoobPriceBox" Orientation="Vertical" HorizontalAlignment="Center" Visible="False"> <!-- Goob -->
+                                <Label Text="{Loc 'vending-machine-keypad-price'}" StyleClasses="LabelSubText" FontColorOverride="#1a551a" HorizontalAlignment="Center" Margin="0 4 0 0"/>
+                                <Label Name="GoobPriceLabel" HorizontalAlignment="Center" FontColorOverride="#33ff33" />
+                            </BoxContainer>
                         </BoxContainer>
                     </PanelContainer>
                 </controls:StripeBack>

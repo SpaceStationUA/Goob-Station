@@ -1,1 +1,1 @@
-ent-RandomDrinkSoda = спавнер випадкової соди
+ent-RandomDrinkSoda = спавнер випадкового газованого напою

@@ -12,7 +12,7 @@ autodoc-program-step-grab-item = взяти предмет: '{$name}'
 autodoc-program-step-grab-any = взяти будь-який: {$name}
 autodoc-item-organ = Орган
 autodoc-item-part = Частина тіла
-autodoc-program-step-store-item = зберегти предмет
+autodoc-program-step-store-item = покласти предмет на зберігання
 autodoc-program-step-set-label = встановити мітку: '{$label}'
 autodoc-program-step-wait = чекати {$length} секунд
 autodoc-program-completed = ПРОГРАМУ ЗАВЕРШЕНО
@@ -25,7 +25,7 @@ autodoc-error-surgery-impossible = ОБРАНА ОПЕРАЦІЯ НЕМОЖЛИ�
 autodoc-error-item-unavailable = ПРЕДМЕТ НЕДОСТУПНИЙ
 autodoc-error-surgery-failed = ОПЕРАЦІЯ НЕ ВДАЛАСЯ
 autodoc-error-hand-full = МАНІПУЛЯТОР ПРЕДМЕТІВ ЗАЙНЯТИЙ
-autodoc-error-storage-full = ЛІТКИ ДЛЯ ПРЕДМЕТІВ ЗАПОВНЕНІ
+autodoc-error-storage-full = ЛОТКИ ДЛЯ ПРЕДМЕТІВ ЗАПОВНЕНІ
 autodoc-error-patient-unsedated = ПАЦІЄНТ ПОТРЕБУЄ СЕДАЦІЇ
 
 # Вони навмисно мають китайські символи поруч для естетики.
@@ -64,20 +64,20 @@ autodoc-export-program = ЕКСПОРТ ПРОГРАМИ
 autodoc-add-step-surgery = ВИКОНАТИ ОПЕРАЦІЮ
 # Китайський текст приблизно перекладається як "Взяти Предмет"
 autodoc-add-step-grab-item = ВЗЯТИ ПРЕДМЕТ
-autodoc-add-step-grab-item-prompt = Назва предмету
+autodoc-add-step-grab-item-prompt = Назва предмета
 autodoc-add-step-grab-item-placeholder = серце гнома
 # Китайський текст приблизно перекладається як "Взяти Орган"
 autodoc-add-step-grab-organ = ВЗЯТИ ОРГАН
 # Китайський текст приблизно перекладається як "Підняти частину тіла"
 autodoc-add-step-grab-part = ВЗЯТИ ЧАСТИНУ ТІЛА
 # Китайський текст приблизно перекладається як "Помістити предмет у місце для зберігання", це занадто довго, бо я не знаю, як написати це коротше!!
-autodoc-add-step-store-item = ЗБЕРЕГТИ ПРЕДМЕТ
+autodoc-add-step-store-item = ПОКЛАСТИ ПРЕДМЕТ НА ЗБЕРІГАННЯ
 # Китайський текст приблизно перекладається як "Встановити Мітку"
 autodoc-add-step-set-label = ВСТАНОВИТИ МІТКУ
 autodoc-add-step-set-label-prompt = Мітка
 # Китайський текст приблизно перекладається як "Чекати" це, ймовірно, найнечемніший спосіб сказати це, але я дурний і це все, що я знаю :)
 autodoc-add-step-wait = ЧЕКАТИ
-autodoc-add-step-wait-prompt = Кількість секунд для очікування
+autodoc-add-step-wait-prompt = Час очікування в секундах
 autodoc-body-part-Other = Інше
 autodoc-body-part-Vital = Життєво важливі частини
 autodoc-body-part-Torso = Торс
@@ -96,9 +96,9 @@ autodoc-body-symmetry-Right = Права
 autodoc-submit = Підтвердити
 autodoc-error-reality-breaking = ПОРУШЕННЯ РЕАЛЬНОСТІ
 autodoc-error-step-invalid-None = ОБРАНИЙ КРОК НЕМОЖЛИВИЙ
-autodoc-error-step-invalid-MissingSkills = У ПРИСТРОЮ ВІДСУТНІ НАВИЧКИ
+autodoc-error-step-invalid-MissingSkills = ПРИСТРОЮ БРАКУЄ НАВИЧОК
 autodoc-error-step-invalid-NeedsOperatingTable = ВІДСУТНІЙ ОПЕРАЦІЙНИЙ СТІЛ
-autodoc-error-step-invalid-Armor = КІНЦІВКА ПЕРЕКРИТА ОДЯГОМ
+autodoc-error-step-invalid-Armor = КІНЦІВКА ЗАКРИТА ОДЯГОМ
 autodoc-error-step-invalid-ToolInvalid = ОБРАНИЙ ІНСТРУМЕНТ НЕПРИДАТНИЙ
 autodoc-error-step-invalid-SurgeryInvalid = ПАЦІЄНТ НЕОПЕРАБЕЛЬНИЙ
 autodoc-error-step-invalid-MissingPreviousSteps = ПОПЕРЕДНІ КРОКИ НЕ ЗАВЕРШЕНО

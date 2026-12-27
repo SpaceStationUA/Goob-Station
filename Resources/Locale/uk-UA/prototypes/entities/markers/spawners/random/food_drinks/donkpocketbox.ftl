@@ -1,1 +1,1 @@
-ent-DonkpocketBoxSpawner = спавнер Donkpocket Box
+ent-DonkpocketBoxSpawner = спавнер коробки донк-покетів

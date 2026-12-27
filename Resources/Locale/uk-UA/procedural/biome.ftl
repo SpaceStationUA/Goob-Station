@@ -1,4 +1,4 @@
-cmd-biome_clear-desc = Повністю очищає біосферу
+cmd-biome_clear-desc = Повністю очищає біом
 cmd-biome_clear-help = biome_clear <біокомпонент>
 cmd-biome_addlayer-desc = Додає ще один шар біомів
 cmd-biome_addlayer-help = biome_addlayer <mapid> <biometemplate> [seed offset]

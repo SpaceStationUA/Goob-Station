@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+# Pirate: removed obsolete BorgModuleGPS and ClothingNeckCloakMiner placements.
 meta:
   format: 6
   postmapinit: false
@@ -529,13 +530,6 @@ entities:
     components:
     - type: Transform
       pos: 24.5,32.5
-      parent: 2
-- proto: BorgModuleGPS
-  entities:
-  - uid: 800
-    components:
-    - type: Transform
-      pos: 43.60813,21.699238
       parent: 2
 - proto: BorgModuleL6C
   entities:
@@ -1693,13 +1687,6 @@ entities:
     components:
     - type: Transform
       pos: 20.506927,28.78566
-      parent: 2
-- proto: ClothingNeckCloakMiner
-  entities:
-  - uid: 1039
-    components:
-    - type: Transform
-      pos: 13.46296,18.77332
       parent: 2
 - proto: ClothingOuterHardsuitSalvage
   entities:

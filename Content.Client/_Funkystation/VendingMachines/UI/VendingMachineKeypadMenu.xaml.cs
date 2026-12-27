@@ -194,7 +194,7 @@ public sealed partial class VendingMachineKeypadMenu : FancyWindow
             var displayIndex = _slots.Count;
             var slot = new VendingMachineGridSlot();
             slot.SetItem(entry.ID, GetCode(displayIndex), entry.Amount,
-                (int)(entry.Price * _priceMultiplier), entry.Amount == 0);
+                GoobGetPrice?.Invoke(entry) ?? (int)(entry.Price * _priceMultiplier), entry.Amount == 0);
 
             ItemGrid.AddChild(slot);
             _slots.Add(slot);
@@ -230,7 +230,10 @@ public sealed partial class VendingMachineKeypadMenu : FancyWindow
         {
             var entry = inventory[_slotInventoryIndices[i]];
             _slots[i].SetAmount(entry.Amount, entry.Amount == 0);
+            _slots[i].SetPrice(GoobGetPrice?.Invoke(entry) ?? (int)(entry.Price * _priceMultiplier));
         }
+
+        GoobUpdatePriceScreen(); // Goob
     }
     #endregion
 
@@ -496,6 +499,8 @@ public sealed partial class VendingMachineKeypadMenu : FancyWindow
 
             _slots[i].SetHighlight(isRowMatch, isExactMatch);
         }
+
+        GoobUpdatePriceScreen(); // Goob
     }
 
     private static string GetCode(int index)

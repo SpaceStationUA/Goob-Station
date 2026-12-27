@@ -1,2 +1,2 @@
-radar-console-window-title = Консоль космiчних тiл
-shuttle-console-window-title = Консоль Шатлу
+radar-console-window-title = Консоль сканера мас
+shuttle-console-window-title = Консоль шатла

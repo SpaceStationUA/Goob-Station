@@ -4,6 +4,6 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-traitor-codes-message-singular = кодове слово синдикату:
-traitor-codes-message-plural = кодові слова синдикату:
+traitor-codes-message-singular = кодове слово Синдикату:
+traitor-codes-message-plural = кодові слова Синдикату:
 traitor-codes-none = немає відомих кодових слів

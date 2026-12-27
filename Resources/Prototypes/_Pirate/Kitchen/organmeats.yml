@@ -65,7 +65,7 @@
 - type: entity
   name: raw sausage
   parent: FoodMeatBase
-  id: FoodSausage
+  id: FoodSausageRawPirate
   description: Don't undercook it.
   components:
     - type: FlavorProfile

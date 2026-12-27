@@ -108,7 +108,7 @@ public sealed partial class CustomMarkingSystem : EntitySystem
         _unavailable.Remove(hash);
         _requested.Remove(hash);
         _toRequest.Remove(hash);
-        Store(hash, art.ToPng(), art.GetFrameTimes(), art.Erase);
+        Store(hash, art.ToPng(), art.GetFrameTimes(), art.Erase, art.PingPongs);
         if (Load(hash, out _))
             ArtLoaded?.Invoke(hash);
     }
@@ -140,6 +140,8 @@ public sealed partial class CustomMarkingSystem : EntitySystem
 
         if (_resources.TryGetErase(hash, out var erase))
             erase.CopyTo(read.Erase, 0);
+
+        read.PingPong = _resources.GetPingPong(hash);
 
         art = read;
         return true;
@@ -193,7 +195,7 @@ public sealed partial class CustomMarkingSystem : EntitySystem
         if (!asked)
             return;
 
-        Store(ev.Hash, ev.Png, ev.FrameTimes, ev.Erase);
+        Store(ev.Hash, ev.Png, ev.FrameTimes, ev.Erase, ev.PingPong);
         if (!Load(ev.Hash, out _))
             return;
 
@@ -201,10 +203,10 @@ public sealed partial class CustomMarkingSystem : EntitySystem
         ArtLoaded?.Invoke(ev.Hash);
     }
 
-    private void Store(string hash, byte[] png, int[]? frameTimes, byte[]? erase)
+    private void Store(string hash, byte[] png, int[]? frameTimes, byte[]? erase, bool pingPong)
     {
         _eraseMasks.Remove(hash);
-        _resources.Store(hash, png, frameTimes, erase);
+        _resources.Store(hash, png, frameTimes, erase, pingPong: pingPong);
     }
 
     private void RefreshWearers(string hash)
@@ -275,7 +277,8 @@ public sealed partial class CustomMarkingSystem : EntitySystem
         for (var i = 0; i < worn.Count && i < MaxLayers; i++)
         {
             var marking = worn[i];
-            if (!TryGetArt(marking.Hash, out var rsi))
+            // Hidden for now by its wearer (MarkingToggles).
+            if (ent.Comp.HiddenCustomMarkings.Contains(marking) || !TryGetArt(marking.Hash, out var rsi))
                 continue;
 
             // Art on the body goes without the pixels that lay on a hidden body part.
@@ -283,9 +286,15 @@ public sealed partial class CustomMarkingSystem : EntitySystem
             if (ArtFor(sprite, marking, rsi, depth) is not { } shown)
                 continue;
 
-            var visible = marking.Placement != CustomMarkingPlacement.Hair
-                          || !ent.Comp.HiddenLayers.ContainsKey(HumanoidVisualLayers.Hair)
-                          && !ent.Comp.PermanentlyHidden.Contains(HumanoidVisualLayers.Hair);
+            var parent = marking.Placement switch
+            {
+                CustomMarkingPlacement.Hair => HumanoidVisualLayers.Hair,
+                CustomMarkingPlacement.UndergarmentTop => HumanoidVisualLayers.UndergarmentTop,
+                CustomMarkingPlacement.UndergarmentBottom => HumanoidVisualLayers.UndergarmentBottom,
+                _ => (HumanoidVisualLayers?) null,
+            };
+            var visible = parent is not { } key
+                          || !ent.Comp.HiddenLayers.ContainsKey(key) && !ent.Comp.PermanentlyHidden.Contains(key);
             if (visible && TryGetErase(marking.Hash, out var mask))
                 CustomMarkingErase.Add(erase, mask);
 
@@ -293,8 +302,7 @@ public sealed partial class CustomMarkingSystem : EntitySystem
                 continue;
 
             // Clothing that hides part of the body hides the art on that part, which ArtFor has cut out already;
-            // the rest of the marking stays, under or over the clothing as its placement has it. Art on the hair
-            // is the exception: it is there to change the hair, so all of it goes whenever the hair is hidden.
+            // the rest stays under or over the clothing. Hair and underwear also follow their parent's visibility.
             var layer = _sprite.AddRsiLayer(sprite, CustomMarkingResources.State, shown.Rsi, depth);
             _sprite.LayerMapSet(sprite, LayerKey(i), layer);
 
@@ -355,6 +363,16 @@ public sealed partial class CustomMarkingSystem : EntitySystem
                 return GetIndexOverHead(sprite);
             case CustomMarkingPlacement.Front:
                 if (_sprite.LayerMapTryGet(sprite, "helmetcover", out index, false))
+                    return index;
+
+                break;
+            case CustomMarkingPlacement.UndergarmentTop:
+            case CustomMarkingPlacement.UndergarmentBottom:
+                var underwear = placement == CustomMarkingPlacement.UndergarmentTop
+                    ? HumanoidVisualLayers.UndergarmentTop
+                    : HumanoidVisualLayers.UndergarmentBottom;
+                if (_sprite.LayerMapTryGet(sprite, underwear, out index, false)
+                    || _sprite.LayerMapTryGet(sprite, "jumpsuit", out index, false))
                     return index;
 
                 break;

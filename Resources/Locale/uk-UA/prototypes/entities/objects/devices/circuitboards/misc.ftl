@@ -1,2 +1,2 @@
-ent-StationMapCircuitboard = електроніка карти станції
+ent-StationMapCircuitboard = електроніка мапи станції
     .desc = Електронна плата, що використовується в мапах станцій.

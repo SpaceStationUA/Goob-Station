@@ -1,4 +1,4 @@
-ent-ParticleAcceleratorControlBox = Консоль контроля ПЧ
+ent-ParticleAcceleratorControlBox = консоль керування ПЧ
     .desc = Це контролює щільність у прискорювачі частинок.
-ent-ParticleAcceleratorControlBoxUnfinished = Консоль контроля ПЧ
+ent-ParticleAcceleratorControlBoxUnfinished = консоль керування ПЧ
     .desc = Це контролює щільність частинок ПЧ. Виглядає незавершеним.

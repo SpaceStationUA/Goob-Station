@@ -1,1 +1,1 @@
-wieldable-component-requires-fumble = {CAPITALIZE(THE($item))} занадто важкий, щоб використовувати його однією рукою! Ви спотикаєтесь і все впускаєте.
+wieldable-component-requires-fumble = {CAPITALIZE(THE($item))} надто важкий для однієї руки! Ви спотикаєтеся й усе впускаєте.

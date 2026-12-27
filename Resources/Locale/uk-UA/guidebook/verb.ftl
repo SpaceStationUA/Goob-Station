@@ -1,1 +1,1 @@
-guide-help-verb = Допоможіть!
+guide-help-verb = Довідка

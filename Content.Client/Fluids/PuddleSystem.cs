@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-using Content.Client.IconSmoothing; // Pirate: restore old ground puddle textures
+using Content.Client.IconSmoothing;
+using Content.Goobstation.Shared.Splatter; // Goob
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Fluids;
 using Content.Shared.Fluids.Components;
@@ -9,9 +10,9 @@ using Robust.Shared.Map;
 
 namespace Content.Client.Fluids;
 
-public sealed partial class PuddleSystem : SharedPuddleSystem // Goob
+public sealed class PuddleSystem : SharedPuddleSystem
 {
-    [Dependency] private readonly IconSmoothSystem _smooth = default!; // Pirate: restore old ground puddle textures
+    [Dependency] private readonly IconSmoothSystem _smooth = default!;
     [Dependency] private readonly SpriteSystem _sprite = default!;
 
     public override void Initialize()
@@ -26,6 +27,9 @@ public sealed partial class PuddleSystem : SharedPuddleSystem // Goob
         if (args.Sprite == null)
             return;
 
+        if (HasComp<SplatterComponent>(uid)) // Goob
+            return;
+
         var volume = 1f;
 
         if (args.AppearanceData.TryGetValue(PuddleVisuals.CurrentVolume, out var volumeObj))
@@ -33,7 +37,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem // Goob
             volume = (float)volumeObj;
         }
 
-        // Pirate edit start: restore old ground puddle textures
+        // Update smoothing and sprite based on volume.
         if (TryComp<IconSmoothComponent>(uid, out var smooth))
         {
             if (volume < LowThreshold)
@@ -46,20 +50,28 @@ public sealed partial class PuddleSystem : SharedPuddleSystem // Goob
                 _sprite.LayerSetRsiState((uid, args.Sprite), 0, $"{smooth.StateBase}b");
                 _smooth.SetEnabled(uid, false, smooth);
             }
-            else if (!smooth.Enabled)
+            else
             {
-                _sprite.LayerSetRsiState((uid, args.Sprite), 0, $"{smooth.StateBase}0");
-                _smooth.SetEnabled(uid, true, smooth);
-                _smooth.DirtyNeighbours(uid);
+                if (!smooth.Enabled)
+                {
+                    _sprite.LayerSetRsiState((uid, args.Sprite), 0, $"{smooth.StateBase}0");
+                    _smooth.SetEnabled(uid, true, smooth);
+                    _smooth.DirtyNeighbours(uid);
+                }
             }
         }
 
         var baseColor = Color.White;
+
         if (args.AppearanceData.TryGetValue(PuddleVisuals.SolutionColor, out var colorObj))
-            _sprite.SetColor((uid, args.Sprite), (Color) colorObj * baseColor);
+        {
+            var color = (Color)colorObj;
+            _sprite.SetColor((uid, args.Sprite), color * baseColor);
+        }
         else
+        {
             _sprite.SetColor((uid, args.Sprite), args.Sprite.Color * baseColor);
-        // Pirate edit end
+        }
     }
 
     #region Spill

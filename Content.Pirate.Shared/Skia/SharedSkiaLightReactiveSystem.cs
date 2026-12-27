@@ -61,12 +61,19 @@ public abstract class SharedSkiaLightReactiveSystem : EntitySystem
 
     public float GetLightLevelForPoint(EntityUid uid, TransformComponent? xform = null)
     {
+        return GetLightLevelAtPosition(uid, _transform.GetWorldPosition(uid), xform);
+    }
+
+    /// <summary>
+    /// Sample light at a world position using the entity's map and nearby light sources.
+    /// </summary>
+    public float GetLightLevelAtPosition(EntityUid uid, Vector2 position, TransformComponent? xform = null)
+    {
         var value = 0f;
         var map = _transform.GetMap((uid, xform));
         if (TryComp(map, out MapLightComponent? mapLight))
             value += (mapLight.AmbientLightColor.R + mapLight.AmbientLightColor.G + mapLight.AmbientLightColor.B) / 3f;
 
-        var position = _transform.GetWorldPosition(uid);
         foreach (var (lightUid, lightComp) in GetLights(uid))
         {
             var energy = lightComp.Energy;

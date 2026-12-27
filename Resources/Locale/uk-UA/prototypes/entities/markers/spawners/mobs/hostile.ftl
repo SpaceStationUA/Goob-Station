@@ -1,10 +1,10 @@
-ent-SpawnClownSpider = нерест павука-клоуна
+ent-SpawnClownSpider = спавнер павука-клоуна
 ent-SpawnMobBear = Спавнер Космічного Ведмедя
-ent-SpawnMobBehonker = Спавнер Біхонкера
+ent-SpawnMobBehonker = спавнер Бехонкера
 ent-SpawnMobBoxingKangaroo = Спавнер Боксерського Кенгуру
 ent-SpawnMobHellspawn = Спавнер Пекельного Відроддя
 ent-SpawnMobKangaroo = Спавнер Космічних Кенгуру
-ent-SpawnMobLuminousEntity = спавнер ентіті, що світяться
+ent-SpawnMobLuminousEntity = спавнер сутностей, що світяться
 ent-SpawnMobLuminousObject = спавнер об'єктів, що світяться
 ent-SpawnMobLuminousPerson = спавнер людини, що світиться
 ent-SpawnMobOreCrab = спавнер рудного краба

@@ -19,6 +19,7 @@
   recipes:
   - ClothingHandsGlovesDolphin # Pirate: Omu equipment
   - AnomalyScanner
+  - SynthCore # Pirate: Wega modular suit port.
   - NodeScanner
   - AnomalyLocator
   - AnomalyLocatorWide

@@ -62,3 +62,19 @@ zzzz-conjugate-basic = { GENDER($ent) ->
     [epicene] { $first }
    *[other] { $second }
    }
+
+# Використовується всередині функції DAT-OBJ().
+zzzz-dat-object = { GENDER($ent) ->
+    [male] йому
+    [female] їй
+    [epicene] їм
+   *[neuter] йому
+   }
+
+# Використовується всередині функції GENITIVE().
+zzzz-genitive = { GENDER($ent) ->
+    [male] його
+    [female] її
+    [epicene] їх
+   *[neuter] його
+   }

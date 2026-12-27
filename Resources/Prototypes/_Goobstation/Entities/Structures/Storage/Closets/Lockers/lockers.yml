@@ -5,6 +5,8 @@
   name: blueshield officer locker
   parent: LockerBaseSecure
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: Sprite
     sprite: _Goobstation/Structures/Storage/closet.rsi
@@ -20,6 +22,8 @@
   name: nanotrasen representative locker
   parent: LockerBaseSecure
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Electronic
   - type: Appearance
   - type: Sprite
     sprite: _Goobstation/Structures/Storage/closet.rsi

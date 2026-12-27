@@ -1,2 +1,2 @@
-ent-WeaponMeleeToolboxRobust = надійний інструментарій
+ent-WeaponMeleeToolboxRobust = міцний ящик для інструментів
     .desc = Зброя ловця.

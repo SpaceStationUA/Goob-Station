@@ -1,23 +1,28 @@
 # CustomMarkings
 
 Ported from [Wolfgate PR #179](https://github.com/VanguardControl/Wolfgate/pull/179), commit
-`4cd4d80138eaec04e746b4e78bfff35d49b7e9e2`. The RobustToolbox revision is identical to Pirate
-(`f47f6b02bf08bec9be36328208b728f9cff64aad`).
+`4cd4d80138eaec04e746b4e78bfff35d49b7e9e2`. Later updates include the [preview mask](https://github.com/VanguardControl/Wolfgate/pull/121),
+[unsaved changes prompt and opacity input](https://github.com/VanguardControl/Wolfgate/pull/266),
+[animation tools and visibility controls](https://github.com/VanguardControl/Wolfgate/pull/373)
+and [underwear layers](https://github.com/VanguardControl/Wolfgate/pull/761).
 
-Pirate adaptations: the local humanoid rebuild event, two underwear layers and additional body sprites;
-creator cards use the local stylesheet and fonts. PostgreSQL and SQLite have one migration each against
-Pirate's existing model, and the editor strings live in `uk-UA` only. Source CVars, limits, shader IDs,
-art format, frame timings and shipped icons are preserved.
+Pirate uses its own humanoid rebuild event, underwear layers, additional body sprites, glow option,
+stylesheet and fonts. The editor strings live in `uk-UA`. The original frame limits and body clipping still apply.
 
 
 Markings players draw themselves. The Custom markings card on the creator's Markings tab opens the player's
 library: draw a new marking in the pixel editor or import a PNG, then wear up to four on a character. A marking is
 four 32x32 facings and a placement, which sets its depth: behind the body, on the skin, on the hands and feet, over
-the hair and ears or over everything. It only ever shows on the wearer's body and other markings, such as a tail or
+the hair and ears, on either underwear layer or over everything. It only ever shows on the wearer's body and other markings, such as a tail or
 ears, and two pixels around them.
 
-A marking can be animated: up to eight frames, each shown for a time of its own. And it can erase parts of the body
-under it, so that what is drawn takes the body's place instead of lying on top of it.
+A marking can have up to eight frames with individual durations. With at least three frames it can play
+back and forth. The high bit of the final stored frame time enables that mode. Only the client sprite
+includes the return frames, so editing and exporting preserve the original sheet. The body eraser
+removes parts of the body under the drawing.
+
+Right-click your own character and choose **Мітки** to hide or show species and custom markings.
+These choices last until the next profile load.
 
 The library shows each marking on the character from all four sides, as it will look, with its name, placement and
 icon actions. The editor keeps the drawing tools beside the canvas, the operations on the shown facing under them,

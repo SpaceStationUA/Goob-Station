@@ -1,6 +1,6 @@
-ent-ApcNetSwitch = мережевий перемикач apc
+ent-ApcNetSwitch = мережевий перемикач АПЦ
     .desc = Це перемикач для перемикання ліхтарів, які підключені до одного акумулятора.
-ent-ApcNetSwitchDirectional = мережевий перемикач apc
+ent-ApcNetSwitchDirectional = мережевий перемикач АПЦ
     .desc = { ent-ApcNetSwitch.desc }
 ent-ButtonFrame = рамка для кнопок
     .desc = Це рамка, яка допомагає візуально розрізняти перемикачі.

@@ -21,6 +21,7 @@
       litRadius: 6.0
       litEnergy: 5.0
       fadeInDuration: 8.0
+      initialRadius: 1.0
     - type: Sprite
       sprite: Objects/Misc/torch.rsi
       layers:

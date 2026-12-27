@@ -21,6 +21,11 @@
   - type: SkiaExpendableLight # Pirate: server-side values for Skia light reactions.
     litRadius: 5.0
     litEnergy: 3.0
+    fadeInDuration: 10
+    initialEnergy: 0
+    visualFadeOut: 10
+    finalRadius: 1.5
+    finalEnergy: 0.2
   - type: Sprite
     sprite: Objects/Misc/glowstick.rsi
     layers:

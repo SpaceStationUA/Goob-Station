@@ -7,10 +7,11 @@
 				<gfx:StyleBoxFlat BackgroundColor="#18211b" />
 			</PanelContainer.PanelOverride>
 			<BoxContainer Orientation="Vertical" HorizontalExpand="True">
-			<GridContainer Margin="5" Columns="2" MinSize="600 0">
-				<Label Name="SetName" Text="Set" StyleClasses="StatusFieldTitle"></Label>
-				<Button Margin="0 10" Name="SetButton" Text="Select" StyleClasses="OpenRight" Access="Public" HorizontalAlignment="Right"/>
-			</GridContainer>
+			<!-- Pirate: wrap long names and keep both button states the same width. -->
+			<Control Margin="5">
+				<RichTextLabel Name="SetName" Margin="0 0 150 0" VerticalAlignment="Center"/>
+				<Button Margin="0 10" Name="SetButton" SetWidth="140" StyleClasses="OpenRight" Access="Public" HorizontalAlignment="Right"/>
+			</Control>
 			<controls:HLine Color="#404040" Thickness="1" Margin="0 5"/>
 			<!-- Icon and Description -->
 			<!-- Pirate: set selector wrap -->

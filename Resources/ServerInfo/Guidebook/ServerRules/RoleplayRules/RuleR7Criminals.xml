@@ -3,20 +3,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Roleplay Rule 7 - Deal with the bad guys in proportion to their crime(s).
-  Restricted antagonists (or crewmembers) should be handled in proportion to their committed crimes. The decision to execute an antagonist should have good in-character reasoning based on their crimes and the state of the shift. Punishments against antagonists that repeatedly commit minor crimes may be escalated. Only antagonists that have committed the most severe crimes may be met with immediate execution.
+  # Правило рольової гри 7 — Поводьтеся зі злочинцями відповідно до тяжкості їхніх злочинів.
+  До обмежених антагоністів (або членів екіпажу) слід застосовувати заходи, пропорційні скоєним ними злочинам. Рішення про страту антагоніста має бути належно обґрунтоване з погляду персонажа з урахуванням злочинів і поточного стану зміни. Покарання антагоністів, які неодноразово скоюють незначні злочини, можна посилювати. Негайна страта допустима лише щодо антагоністів, які скоїли найтяжчі злочини.
 
-  Security members are expected to consider the full range of punishment options available when dealing with antags. This includes (but is not always limited to) pacification, implants, timed brig sentences, gulag sentences, permabrig, forced borging and execution. Forced borging is considered equivalent to execution in punishment severity.
+  Від працівників служби безпеки очікують розгляду всіх доступних варіантів покарання антагоністів. До них належать (але не обов'язково ними обмежуються) умиротворення, імпланти, ув'язнення в бригу на певний строк, засудження до гулагу, довічне ув'язнення в бригу, примусова кіборгізація та страта. Примусову кіборгізацію за тяжкістю покарання прирівнюють до страти.
 
-  Explicitly friendly antagonists do not have this protection and may be treated as the crew or admin team see fit.
+  Явно дружні антагоністи не мають цього захисту, і з ними можна поводитися так, як вважатимуть за потрібне екіпаж або команда адміністраторів.
 
-  See: [textlink="Space Law" link="SpaceLaw"]
+  Див.: [textlink="Космічний закон" link="SpaceLaw"]
 
-  ## Precedents
+  ## Прецеденти
 
-  - When dealing with the crew and antagonists, make sure their punishments are in proportion to their crime(s). Minor crimes such as departmental break-ins, stolen equipment should be met with short, but increasing sentences depending on recurring visits by the apprehended. Stealing critical station equipment and items such as the hand teleporter, Chief Engineer's hardsuit, or AI upload boards are more severe crimes and should be met with longer prison times, or potentially permabrigging if the crime is deemed severe enough.
-  - Murder and Major Sabotage rank amongst the most severe of crimes and can generally be met with permanent imprisonment or death, though leniency can still be offered. These are all general guidelines, and the particular context of a situation can vary greatly, so you are given some leeway as to how harsh or lenient you can be.
-  - You should make an effort, if the situation permits, to contact a superior as to their thoughts when a situation arises in which a prisoner may be executed or permanently imprisoned.
-  - The overall status of the station factors in to the severity of committed crimes and the proportionality of security response, an assault on an officer resulting in an arrest is unlikely to be worthy of execution while the station is in perfect shape and security are otherwise unoccupied, but is reasonably worthy of an on-the-spot field execution if it occurs during active assault by war-ops with comms down and half the station torn in half by explosions.
-  - Security are fully allowed and encouraged to use non-standard or lesser punishments such as community service, mandatory psychological visits or other interaction-focused less punitive punishments where relevant and fun – crimes do not have to be met with standard punishments where other options are more interesting.
+  - Поводячись з екіпажем та антагоністами, переконайтеся, що покарання відповідає тяжкості скоєних ними злочинів. Незначні злочини, як-от проникнення до відділів чи крадіжка обладнання, мають каратися короткими строками ув'язнення, які збільшуються в разі повторних затримань тієї самої особи. Крадіжка критично важливого обладнання станції та предметів, як-от ручного телепортера, скафандра головного інженера або плат завантаження ШІ, є тяжчим злочином і має каратися тривалішим ув'язненням або, якщо злочин визнано достатньо тяжким, довічним ув'язненням у бригу.
+  - Убивство й масштабна диверсія належать до найтяжчих злочинів і зазвичай можуть каратися довічним ув'язненням або смертю, хоча поблажливість усе ще допустима. Усе це загальні настанови, а конкретні обставини можуть суттєво відрізнятися, тому вам надається певна свобода у визначенні суворості або м'якості покарання.
+  - Якщо обставини дозволяють, постарайтеся зв'язатися з керівником і дізнатися його думку, коли виникає ситуація, у якій в'язня можуть стратити або ув'язнити довічно.
+  - Загальний стан станції впливає на тяжкість скоєних злочинів і пропорційність реакції служби безпеки. Напад на офіцера, що завершився арештом, навряд чи заслуговує на страту, коли станція в ідеальному стані, а служба безпеки більше нічим не зайнята. Однак він може бути достатньою підставою для страти на місці, якщо відбувається під час активного нападу ядерних оперативників, які оголосили війну, коли зв'язок не працює, а половина станції зруйнована вибухами.
+  - Службі безпеки цілком дозволено й рекомендовано застосовувати нестандартні або м'якші покарання, як-от громадські роботи, обов'язкові відвідування психолога чи інші менш каральні заходи, спрямовані на взаємодію, коли це доречно й цікаво. За злочини не обов'язково призначати стандартні покарання, якщо інші варіанти цікавіші.
 </Document>

@@ -1,6 +1,6 @@
-ent-ClothingNeckCloakCarp = плащ карпа
+ent-ClothingNeckCloakCarp = плащ коропа
     .desc = Займаємося рибними справами, так?
-ent-ClothingNeckCloakCarpAlt = плащ карпа
+ent-ClothingNeckCloakCarpAlt = плащ коропа
     .desc = Дозволено лише позаземним істотам. Це означає НЕ вам.
 ent-ClothingNeckCloakCentComPoncho = пончо Центрального Командування
     .desc = Королівське зелено-чорне пончо, прикрашене багатими золотими акцентами.
@@ -21,4 +21,4 @@ ent-ClothingNeckCloakResonant = резонансний плащ
 ent-ClothingNeckCloakSanabi = плащ бригадного генерала
     .desc = Пошарпаний, але грізний плащ, який носять елітні воїни.
 ent-ClothingNeckCloakVetCap = Плащ капітана-ветерана
-    .desc = Плащ аури капітана
+    .desc = Плащ аури капітана.

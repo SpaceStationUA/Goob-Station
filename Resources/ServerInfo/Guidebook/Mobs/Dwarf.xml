@@ -3,13 +3,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Гноми
+  # Дворфи
 
   <Box>
     <GuideEntityEmbed Entity="MobDwarf" Caption=""/>
   </Box>
 
-  Дварфи переважно схожі на людей, хоча й нижчі на зріст.
+  Дворфи переважно схожі на людей, хоча й нижчі на зріст.
 
   ## Унікальні здібності
 

@@ -45,30 +45,30 @@ entity-condition-guidebook-reagent-threshold = { $max ->
                     *[other] є від {NATURALFIXED($min, 2)}u до {NATURALFIXED($max, 2)}u {$reagent}
                  }
     }
-entity-condition-guidebook-mob-state-condition = моб перебуває у стані { $state }
-entity-condition-guidebook-job-condition = посада цілі - { $job }
+entity-condition-guidebook-mob-state-condition = істота перебуває у стані { $state }
+entity-condition-guidebook-job-condition = посада цілі — { $job }
 entity-condition-guidebook-solution-temperature = температура розчину { $max ->
-            [2147483648] щонайменше {NATURALFIXED($min, 2)}k
+            [2147483648] щонайменше {NATURALFIXED($min, 2)} К
             *[other] { $min ->
-                        [0] щонайбільше {NATURALFIXED($max, 2)}k
-                        *[other] від {NATURALFIXED($min, 2)}k до {NATURALFIXED($max, 2)}k
+                        [0] щонайбільше {NATURALFIXED($max, 2)} К
+                        *[other] від {NATURALFIXED($min, 2)} до {NATURALFIXED($max, 2)} К
                      }
     }
 entity-condition-guidebook-body-temperature = температура тіла { $max ->
-            [2147483648] щонайменше {NATURALFIXED($min, 2)}k
+            [2147483648] щонайменше {NATURALFIXED($min, 2)} К
             *[other] { $min ->
-                        [0] щонайбільше {NATURALFIXED($max, 2)}k
-                        *[other] від {NATURALFIXED($min, 2)}k до {NATURALFIXED($max, 2)}k
+                        [0] щонайбільше {NATURALFIXED($max, 2)} К
+                        *[other] від {NATURALFIXED($min, 2)} до {NATURALFIXED($max, 2)} К
                      }
     }
-entity-condition-guidebook-organ-type = орган, що метаболізує, { $shouldhave ->
-                                [true] є
-                                *[false] не є
-                           } органом {INDEFINITE($name)} {$name}
+entity-condition-guidebook-organ-type = орган, що переробляє речовину, { $shouldhave ->
+                                [true] належить
+                                *[false] не належить
+                           } до типу «{$name}»
 entity-condition-guidebook-has-tag = ціль { $invert ->
-                 [true] не має
-                 *[false] має
-                } тег {$tag}
+                 [true] не має тегу
+                 *[false] має тег
+                } {$tag}
 entity-condition-guidebook-this-reagent = цей реагент
 entity-condition-guidebook-blood-reagent-threshold = { $max ->
         [2147483648] є щонайменше {NATURALFIXED($min, 2)}u {$reagent}

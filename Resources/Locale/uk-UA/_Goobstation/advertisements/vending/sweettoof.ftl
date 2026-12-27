@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-advertisement-sweettoof-1 = 99.9% штучного цукру!
+advertisement-sweettoof-1 = 99,9% штучного цукру!
 advertisement-sweettoof-2 = Спонсоровано Donk Co.!
 advertisement-sweettoof-3 = SweetToof! Кожен заслуговує на трохи цукерок!
 advertisement-sweettoof-4 = Гей! Хочеш цукерок?

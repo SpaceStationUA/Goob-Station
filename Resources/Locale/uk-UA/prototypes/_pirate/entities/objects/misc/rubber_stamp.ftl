@@ -1,4 +1,4 @@
-ent-RubberStampAdminAssistant = адміністративний асистент гумова печатка
+ent-RubberStampAdminAssistant = гумова печатка адміністративного асистента
     .desc = { ent-RubberStampBase.desc }
 ent-RubberStampDeputyInterdyne = печатка заступника офіцера Інтердайну
     .desc = { ent-RubberStampBase.desc }

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-grapple-start = Твої {LOC($part)} впиваються в {$victim}!
-grapple-start-victim = {THE($grappler)} впивається в тебе {LOC($part)}!
+grapple-start = Ти міцно хапаєш {$victim} за допомогою {LOC($part)}!
+grapple-start-victim = {THE($grappler)} міцно хапає тебе за допомогою {LOC($part)}!
 grapple-start-escaping = {THE($victim)} намагається звільнитися!
 grapple-start-escaping-victim = Ти починаєш звільнятися від {LOC($part)}!
 grapple-manual-release = Ти обережно відпускаєш {$victim} зі своїх {LOC($part)}.
@@ -17,7 +17,7 @@ specialized-clothing-default-failure = Тобі це не підходить.
 ghost-role-information-secdog-name = Розумний службовий пес
 ghost-role-information-secdog-description = Допомагай службі безпеки, кусаючи порушників і гавкаючи на все, що рухається.
 ghost-role-information-laika-name = Лайка
-ghost-role-information-laika-description = Службова собака безпеки. Випрошуй почухування за вухом в офіцерів та хапай небезпечних порушників за п'яти.
+ghost-role-information-laika-description = Службова собака СБ. Випрошуй, щоб офіцери чухали тебе за вухами, та хапай небезпечних порушників за п'яти.
 role-name-laika = Лайка
 role-description-laika = Гав! Гав! Гарр!
 role-name-k9-officer = Офіцер K9
@@ -58,7 +58,7 @@ ent-CrateNPCSecDog = вантажний ящик зі службовим псо�
     .desc = Містить одного безпородного собаку, навченого для роботи в службі безпеки.
 ent-LivestockSecDog = { ent-CrateNPCSecDog }
     .desc = { ent-CrateNPCSecDog.desc }
-ent-SpawnMobSecDogLaika = спавнер Лайки
+ent-SpawnMobSecDogLaika = точка появи Лайки
     .desc = Місце для появи Лайки.
-ent-SpawnMobSecLaikaOrShiva = спавнер службової тварини
+ent-SpawnMobSecLaikaOrShiva = точка появи службової тварини
     .desc = Випадково створює Лайку або Шиву.

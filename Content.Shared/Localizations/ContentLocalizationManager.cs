@@ -140,30 +140,24 @@ namespace Content.Shared.Localizations
 
         // TODO: allow fluent to take in lists of strings so this can be a format function like it should be.
         /// <summary>
-        /// Formats a list as per english grammar rules.
+        /// Joins items with the localized equivalent of "and".
         /// </summary>
-        public static string FormatList(List<string> list)
-        {
-            return list.Count switch
-            {
-                <= 0 => string.Empty,
-                1 => list[0],
-                2 => $"{list[0]} and {list[1]}",
-                _ => $"{string.Join(", ", list.GetRange(0, list.Count - 1))}, and {list[^1]}"
-            };
-        }
+        public static string FormatList(List<string> list) => JoinList(list, "generic-and");
 
         /// <summary>
-        /// Formats a list as per english grammar rules, but uses or instead of and.
+        /// Joins alternatives with the localized equivalent of "or".
         /// </summary>
-        public static string FormatListToOr(List<string> list)
+        public static string FormatListToOr(List<string> list) => JoinList(list, "generic-or");
+
+        // Pirate: Ukrainian lists use a conjunction without a serial comma.
+        private static string JoinList(List<string> list, string conjunction)
         {
             return list.Count switch
             {
                 <= 0 => string.Empty,
                 1 => list[0],
-                2 => $"{list[0]} or {list[1]}",
-                _ => $"{string.Join(", ", list.GetRange(0, list.Count - 1))}, or {list[^1]}"
+                2 => $"{list[0]} {Loc.GetString(conjunction)} {list[1]}",
+                _ => $"{string.Join(", ", list.Take(list.Count - 1))} {Loc.GetString(conjunction)} {list[^1]}"
             };
         }
 

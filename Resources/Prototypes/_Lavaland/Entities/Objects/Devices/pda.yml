@@ -29,4 +29,5 @@
       - BountyContractsCartridge # Pirate
       - AstroNavCartridge
       - NanoChatCartridge # DeltaV
+      - BankCartridge
       - RadioCartridge # Pirate

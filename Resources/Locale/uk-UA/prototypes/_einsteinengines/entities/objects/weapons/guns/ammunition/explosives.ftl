@@ -1,9 +1,9 @@
-ent-Grenade0000Buckshot = 40мм 0000-Картеч
+ent-Grenade0000Buckshot = 40 мм 0000 картеч
     .desc = Для випадків, коли ви полюєте на інопланетних тварин розміром з десантний корабель.
-ent-Grenade00Buckshot = 40мм 00-Картеч
+ent-Grenade00Buckshot = 40 мм 00 картеч
     .desc = Для випадків, коли ви полюєте на інопланетних тварин розміром з будинок.
-ent-GrenadeBeanbagShotgun = 40мм мішечок з дробом
-ent-GrenadeBirdshot = 40мм дріб
+ent-GrenadeBeanbagShotgun = 40 мм мішечковий набій
+ent-GrenadeBirdshot = 40 мм дріб
     .desc = Для полювання на інопланетних птахів незвичайного розміру.
-ent-GrenadeSlug = 40мм слаг
+ent-GrenadeSlug = 40 мм кульовий набій
     .desc = Для полювання на інопланетну дичину розміром з гору.

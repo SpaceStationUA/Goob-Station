@@ -1,6 +1,6 @@
 gunnery-window-title = Керування зброєю
-gunnery-window-disconnected = ВІДКЛЮЧЕНО
-gunnery-window-connected = ПІДКЛЮЧЕНО
+gunnery-window-disconnected = ВІД'ЄДНАНО
+gunnery-window-connected = ПІД'ЄДНАНО
 gunnery-select-all = Вибрати все
 gunnery-unselect-all = Скасувати вибір
 gunnery-guns = Зброя

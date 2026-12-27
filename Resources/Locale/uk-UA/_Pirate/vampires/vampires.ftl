@@ -2,13 +2,13 @@ vampires-title = Вампіри
 
 ## Alerts
 alerts-vampire-blood-name = Випита кров
-alerts-vampire-blood-desc = Показує, скільки крові ти випив. Витягни ікла й клацни по цілі, щоб пити кров.
+alerts-vampire-blood-desc = Показує, скільки крові ти випив. Витягни ікла й клацни ціль, щоб пити кров.
 alerts-vampire-fed-name = Ситість кров'ю
 alerts-vampire-fed-desc = Твоя поточна вампірська ситість. Пий кров, щоб не голодувати.
 alerts-vampire-blood-swell-name = Криваве набухання
 alerts-vampire-blood-swell-desc = М'язи наливаються нечестивою силою.
 alerts-vampire-blood-rush-name = Кривавий ривок
-alerts-vampire-blood-rush-desc = Надприродна швидкість проходить крізь твоє тіло.
+alerts-vampire-blood-rush-desc = Твоє тіло набуває надприродної швидкості.
 
 ## Roles and round state
 roles-antag-vamire-name = Вампір
@@ -24,14 +24,14 @@ objective-issuer-vampire = [color=crimson]Вампір[/color]
 roundend-prepend-vampire-drained-low = Вампіри майже не харчувалися цієї зміни, випивши лише { $blood } крові.
 roundend-prepend-vampire-drained-medium = Вампіри непогано попоїли, випивши { $blood } крові.
 roundend-prepend-vampire-drained-high = Вампіри влаштували кривавий бенкет, випивши { $blood } крові!
-roundend-prepend-vampire-drained-critical = Вампіри зірвалися у криваве шаленство, випивши неймовірні { $blood } крові!
+roundend-prepend-vampire-drained-critical = Вампіри впали в криваве шаленство, випивши неймовірну кількість крові ({ $blood })!
 roundend-prepend-vampire-drained = Жоден вампір не зміг випити суттєву кількість крові цього раунду.
 roundend-prepend-vampire-drained-named = { $name } був найкровожерливішим вампіром, випивши загалом { $number } крові.
 
 ## Objectives
 objective-condition-drain-title = Випити { $count } крові
 objective-condition-drain-description = Випий { $count } крові з членів екіпажу, використовуючи свої ікла.
-objective-vampire-thrall-obey-master-title = Слухатися свого господаря, { $targetName }.
+objective-vampire-thrall-obey-master-title = Слухатися свого господаря ({ $targetName }).
 ent-VampireSurviveObjective = Вижити
     .desc = Я маю вижити, чого б це не коштувало.
 ent-VampireEscapeObjective = Полетіти до Центкому живим і не скутим.
@@ -68,7 +68,7 @@ action-vampire-class-select-desc = Обери свій вампірський п
 vampire-class-hemomancer-tooltip = Гемомант
     Зосереджується на магії крові та маніпуляції кров'ю навколо себе.
 vampire-class-umbrae-tooltip = Умбра
-    Зосереджується на темряві, засідках зі скритності та мобільності.
+    Зосереджується на темряві, прихованих засідках і швидкому пересуванні.
 vampire-class-gargantua-tooltip = Гаргантюа
     Зосереджується на витривалості та ближньому бою.
 vampire-class-dantalion-tooltip = Данталіон
@@ -126,9 +126,9 @@ ent-ActionVampireDecoy = Приманка
 ent-ActionVampireRallyThralls = Зібрати рабів
     .desc = Наказати рабам поруч прийти до тями.
 ent-ActionVampireBloodBond = Кривавий зв'язок
-    .desc = Зв'язати себе з рабами кривавими путами, ділячи вхідну шкоду.
+    .desc = Зв'язати себе з рабами кривавими путами, розподіляючи отриману шкоду.
 ent-ActionVampireMassHysteria = Масова істерія
-    .desc = Наповнити жахом усіх нерабів поруч.
+    .desc = Потребує повної сили. Засліплює гуманоїдів у радіусі 8 плиток на 3 секунди й викликає в них істерію на 30 секунд. Не діє на рабів вампірів.
 ent-ActionVampireBloodSwell = Криваве набухання
     .desc = Налити тіло кров'ю, зменшуючи отриману шкоду.
 ent-ActionVampireBloodRush = Кривавий ривок
@@ -156,7 +156,7 @@ action-vampire-sanguine-pool-exit = Ти знову збираєшся з кро
 action-vampire-blood-eruption-activated = Ти змушуєш кров вибухнути шипами навколо себе!
 action-vampire-blood-eruption-no-blood = Поблизу немає крові на підлозі, яку можна підняти шипами.
 action-vampire-blood-eruption-no-targets = Поблизу немає жертв біля крові, яку можна підняти шипами.
-action-vampire-blood-bringers-rite-not-enough-power = Бракує повної вампірської сили: потрібно понад 1000 загальної крові та 8 унікальних жертв.
+action-vampire-blood-bringers-rite-not-enough-power = Бракує повної вампірської сили: потрібно понад 1000 крові загалом і 8 різних жертв.
 action-vampire-blood-brighters-rite-not-enough-blood = Недостатньо крові, щоб активувати обряд носія крові.
 action-vampire-blood-bringers-rite-start = Обряд носія крові активовано!
 action-vampire-blood-bringers-rite-stop = Обряд носія крові вимкнено.
@@ -215,7 +215,7 @@ vampire-blood-bond-start = Потоки крові зшивають тебе з 
 vampire-blood-bond-stop = Ти послаблюєш кривавий зв'язок.
 vampire-blood-bond-no-thralls = У тебе немає поневолених слуг для зв'язку.
 vampire-blood-bond-stop-blood = Зв'язок рветься: тобі бракує крові для підтримки.
-action-vampire-not-enough-power = Твоєї сили недостатньо: потрібно понад 1000 загальної крові та 8 унікальних жертв.
+action-vampire-not-enough-power = Твоєї сили недостатньо: потрібно понад 1000 крові загалом і 8 різних жертв.
 Vamp-converted-title = Поневолено!
 Vamp-converted-text = Тебе поневолено!
     Вірно слухайся свого господаря.

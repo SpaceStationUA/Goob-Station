@@ -1,1 +1,1 @@
-construction-guide-condition-empty-or-window-valid-in-tile = Ви маєте розмістити це на існуючу плитку.
+construction-guide-condition-empty-or-window-valid-in-tile = Це потрібно розмістити на придатній плитці.

@@ -1,5 +1,5 @@
 ent-BaseBallBat = бейсбольна біта
-    .desc = Міцна бейсбольна бита.
+    .desc = Міцна бейсбольна біта.
 ent-IncompleteBaseBallBat = незавершена бейсбольна біта
     .desc = Кілька дерев'яних дощок, скріплених разом.
 ent-WeaponMeleeKnockbackStick = ударна палиця

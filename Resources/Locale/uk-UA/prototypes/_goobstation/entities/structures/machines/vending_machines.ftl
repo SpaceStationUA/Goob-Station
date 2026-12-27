@@ -1,7 +1,7 @@
 ent-VendingMachineFitness = SweatMAX
     .desc = Продавець тренажерів і харчових добавок, який наживається на вашій неадекватності.
 ent-VendingMachineHotfood = гарячі страви
-    .desc = Старий торговий автомат, що обіцяє "гарячу їжу". Ви сумніваєтеся, що його вміст ще їстівний.
+    .desc = Старий торговий автомат, що обіцяє «гарячу їжу». Ви сумніваєтеся, що його вміст ще їстівний.
 ent-VendingMachineSolsnack = Марс Март
     .desc = Торговий автомат SolCentric видає ласощі з дому.
 ent-VendingMachineSweetToof = цукерки Sweet-toof Co.

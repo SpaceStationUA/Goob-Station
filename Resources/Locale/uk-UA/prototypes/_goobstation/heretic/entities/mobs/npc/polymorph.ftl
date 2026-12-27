@@ -1,4 +1,4 @@
-ent-MobHereticFleshAscend = олдріт хоррор
+ent-MobHereticFleshAscend = потойбічний жах
     .desc = Незрозуміле місиво з кінцівок і очей. Ти відчуваєш, як воно дивиться тобі в душу.
 ent-PolymorphAshJaunt = Невідомо
     .desc = Ви не можете зрозуміти, що це таке.
@@ -7,4 +7,4 @@ ent-PolymorphAshJauntAnimation = Невідомо
 ent-PolymorphAshJauntEndAnimation = Невідомо
     .desc = Ви не можете зрозуміти, що це таке.
 ent-VoidPrison = В'язниця Пустки
-    .desc = Позіхаюча пустка огортає їхню смертну оболонку.
+    .desc = Зяюча Пустка огортає їхню смертну оболонку.

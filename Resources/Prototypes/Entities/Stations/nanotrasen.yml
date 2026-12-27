@@ -33,6 +33,7 @@
     - BaseStationWizardTarget # Goobstation
     - BaseStationStockMarket # Pirate port - Delta-V stocks trading
     - BaseStationAutomaticSpareId # Pirate port - DeltaV automatic acting captain procedure
+    - BaseStationEconomy # Goobstation
   categories: [ HideSpawnMenu ]
   components:
     - type: Transform

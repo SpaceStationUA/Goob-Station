@@ -1,13 +1,13 @@
-markings-used = Використане маркування
-markings-unused = Невикористане маркування
-markings-add = Додати позначку
-markings-remove = Видалити маркування
+markings-used = Вибрані
+markings-unused = Доступні
+markings-add = Додати
+markings-remove = Прибрати
 markings-rank-up = Вгору
 markings-rank-down = Вниз
 markings-search = Пошук
-marking-points-remaining = Залишилося маркувань: {$points}
+marking-points-remaining = Залишилося: {$points}
 marking-used = {$marking-name}
-marking-used-forced = {$marking-name} (Примусово)
+marking-used-forced = {$marking-name} (примусово)
 marking-slot-add = Додати
 marking-slot-remove = Видалити
 

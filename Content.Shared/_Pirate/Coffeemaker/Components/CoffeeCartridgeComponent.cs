@@ -16,7 +16,7 @@ public sealed partial class CoffeeCartridgeFancyVariant
     public string Name = string.Empty;
 }
 
-[RegisterComponent]
+[RegisterComponent, ComponentProtoName("PirateCoffeeCartridge")]
 public sealed partial class CoffeeCartridgeComponent : Component
 {
     [DataField]

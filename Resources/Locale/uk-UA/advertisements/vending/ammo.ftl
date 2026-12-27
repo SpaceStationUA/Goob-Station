@@ -1,7 +1,7 @@
-advertisement-ammo-1 = Liberation Station: ваше єдиний вибір для всього, що стосується Другої Поправки!
+advertisement-ammo-1 = Liberation Station: ваш єдиний вибір для всього, що стосується Другої поправки!
 advertisement-ammo-2 = Будь патріотом вже сьогодні, бери зброю в руки!
-advertisement-ammo-3 = Якісна таки зброя за доступними цінами!
-advertisement-ammo-4 = Краще мертвий ніж комуніст!
+advertisement-ammo-3 = Якісна зброя за доступними цінами!
+advertisement-ammo-4 = Краще мертвий, ніж комуніст!
 advertisement-ammo-5 = Пурхай, як космонавт, жаль, як бджола!
 advertisement-ammo-6 = Вислови своє останнє попередження вже сьогодні!
 advertisement-ammo-7 = Зброя не вбиває людей, але ви можете!

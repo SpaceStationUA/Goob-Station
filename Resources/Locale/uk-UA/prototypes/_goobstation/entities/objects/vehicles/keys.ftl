@@ -6,5 +6,5 @@ ent-VehicleKeyJanicart = ключі від дженікарта
     .desc = Цікавий дизайн.
 ent-VehicleKeySecway = ключі від секвею
     .desc = Ключі до майбутнього.
-ent-VehicleKeySyndicateSegway = синдикат ключів від сегвея
+ent-VehicleKeySyndicateSegway = ключі від сегвея Синдикату
     .desc = За зразком культового дизайну EMAG.

@@ -50,7 +50,7 @@ station-goal-exotic-harvest-description = Центральне командув�
 station-goal-exotic-harvest-objective = Продайте плоди { $kinds } різних видів. Вид зараховується після продажу { $amount } плодів.
 station-goal-artifact-shipment-name = Дослідження артефактів
 station-goal-artifact-shipment-description = Дослідницькому підрозділу потрібні інопланетні артефакти. Знайдіть їх, дослідіть і продайте через карго.
-station-goal-artifact-shipment-objective = Продайте { $amount } інопланетні артефакти.
+station-goal-artifact-shipment-objective = Продайте інопланетні артефакти (кількість: { $amount }).
 
 cmd-stationgoal-desc = Керує цілями станції.
 cmd-stationgoal-help = stationgoal list | refresh | vote | propose <доручення для сервісу й карго> | activate <ціль> | progress <ключ> [значення] | complete <ціль> | cancel <ціль>

@@ -1,2 +1,2 @@
-ent-WeaponNailgunRecharging = експериментальний цвяхомет
-    .desc = Модифікований цвяхомет Nanotrasen із вбудованим фабрикатором. Повільно виготовляє бронебійні цвяхи, тому ніколи не потребує магазину.
+ent-NailgunEmitterBolt = промінь емітера цвяхомета
+    .desc = { ent-BaseBullet.desc }

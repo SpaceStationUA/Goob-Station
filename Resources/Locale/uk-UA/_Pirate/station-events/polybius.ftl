@@ -7,8 +7,8 @@ ent-PolybiusArcade = Полібіус
 ent-StatusEffectPolybius = Полібіус
 polybius-arcade-title = Полібіус
 polybius-arcade-play = ГРАТИ
-polybius-arcade-warning = Шепіт і провали в пам’яті на 20 хв. Вийти — ПКМ по собі.
-polybius-arcade-play-popup = Га?.. Щоб припинити гру, клацніть по собі правою кнопкою.
+polybius-arcade-warning = Шепіт і провали в пам’яті на 20 хв. Вихід — ПКМ на собі.
+polybius-arcade-play-popup = Га?.. Щоб припинити гру, клацніть на собі правою кнопкою.
 polybius-stop = Припинити гру в Полібіус
 polybius-forgotten-popup = Стривайте, а як же називалася ця гра?
 

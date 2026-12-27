@@ -2,7 +2,7 @@
   name: experimental nail gun
   parent: [ BaseItem, BaseEngineeringContraband ]
   id: WeaponNailgunRecharging
-  description: A modified Nanotrasen nail gun with a built-in fabricator. It slowly produces armor-piercing nails, so it never needs a magazine.
+  description: A modified Nanotrasen nail gun with a built-in fabricator. It slowly produces armor-piercing nails and doubles as an emitter gun for charging containment fields.
   components:
   - type: WeaponClass
     class: Tool
@@ -30,19 +30,52 @@
       path: /Audio/_Goobstation/Weapons/Guns/Gunshots/nailgun.ogg
     soundEmpty:
       path: /Audio/Weapons/Guns/Empty/lmg_empty.ogg
-  - type: BasicEntityAmmoProvider
-    proto: NailArmorPiercing
-    capacity: 40
-    count: 40
-  - type: RechargeBasicEntityAmmo
-    rechargeCooldown: 5
-    rechargeSound:
-      path: /Audio/Weapons/Guns/MagIn/bullet_insert.ogg
-      params:
-        volume: -5
+  - type: SwitchableBasicEntityAmmo
+    modes:
+    - name: switchable-ammo-mode-nailgun
+      proto: NailArmorPiercing
+      capacity: 40
+      rechargeAmount: 3
+      rechargeCooldown: 5
+      rechargeSound:
+        path: /Audio/Weapons/Guns/MagIn/bullet_insert.ogg
+        params:
+          volume: -5
+      fireRate: 6
+      projectileSpeed: 30
+      selectedFireMode: FullAuto
+      availableFireModes: FullAuto
+      soundGunshot:
+        path: /Audio/_Goobstation/Weapons/Guns/Gunshots/nailgun.ogg
+    - name: switchable-ammo-mode-emitter
+      proto: NailgunEmitterBolt
+      capacity: 10
+      rechargeAmount: 1
+      rechargeCooldown: 2
+      rechargeSound:
+        path: /Audio/Weapons/Guns/MagIn/energycrossbow_reload.ogg
+      fireRate: 2
+      projectileSpeed: 40
+      selectedFireMode: SemiAuto
+      availableFireModes: SemiAuto
+      soundGunshot:
+        path: /Audio/Weapons/emitter.ogg
   - type: Tag
     tags:
     - Nailgun
   - type: Appearance
   - type: StaticPrice
     price: 250
+
+- type: entity
+  name: emitter bolt
+  parent: EmitterBolt
+  id: NailgunEmitterBolt
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage: {} # Stamina only, no health or structure damage
+  - type: GatheringProjectile
+    amount: 0 # Do not gather resources with the emitter mode
+  - type: StaminaDamageOnCollide
+    damage: 6.665 # half of BulletDisabler's 13.33

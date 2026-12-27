@@ -1,8 +1,8 @@
-ent-BaseAntagSpawner = точка спавну для ролі привида
-ent-SpawnPointGhostCerberus = точка спавну гост-ролі
-ent-SpawnPointGhostDragon = точка спавну гост-ролі
-ent-SpawnPointGhostNukeOperative = точка спавну гост-ролі
-ent-SpawnPointGhostRatKing = точка спавну примарної ролі
-ent-SpawnPointGhostRemilia = точка спавну гост-ролі
-ent-SpawnPointGhostSpaceNinja = точка спавну гост-ролі
-ent-SpawnPointLoneNukeOperative = точка спавну гост-ролі
+ent-BaseAntagSpawner = точка появи для ролі привида
+ent-SpawnPointGhostCerberus = точка появи для ролі привида
+ent-SpawnPointGhostDragon = точка появи для ролі привида
+ent-SpawnPointGhostNukeOperative = точка появи для ролі привида
+ent-SpawnPointGhostRatKing = точка появи для ролі привида
+ent-SpawnPointGhostRemilia = точка появи для ролі привида
+ent-SpawnPointGhostSpaceNinja = точка появи для ролі привида
+ent-SpawnPointLoneNukeOperative = точка появи для ролі привида

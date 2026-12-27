@@ -37,7 +37,7 @@
   name: coffeemaker cartridge - Caffe Generico
   description: A coffee cartridge manufactured for use with the Modello 3 coffeemaker system.
   components:
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       charges: 5
       variant: Basic
       brewReagent: Coffee
@@ -54,7 +54,7 @@
   name: coffeemaker cartridge - Caffe Fantasioso
   description: A fancy coffee cartridge manufactured for use with the Modello 3 coffeemaker system.
   components:
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       brewReagent: Coffee
       brewAmount: 120
       extraReagents:
@@ -77,7 +77,7 @@
   name: coffeemaker cartridge - Caffe Decaffeinato
   description: A cartridge with decaf coffee for use with the Modello 3 coffeemaker system.
   components:
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       variant: Decaf
     - type: Icon
       state: cartridge_decaf
@@ -88,7 +88,7 @@
   name: coffeemaker cartridge - Botany blend
   description: A jury-rigged cartridge. It works, but probably voids the warranty.
   components:
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       brewReagent: Coffee
       brewAmount: 120
       extraReagents:
@@ -106,7 +106,7 @@
   name: coffeemaker cartridge - Caffe Sintetico
   description: A synthetic coffee cartridge for use with the Modello 3 coffeemaker system.
   components:
-    - type: CoffeeCartridge
+    - type: PirateCoffeeCartridge
       brewReagent: SyntheticCoffee
       brewAmount: 120
       extraReagents:

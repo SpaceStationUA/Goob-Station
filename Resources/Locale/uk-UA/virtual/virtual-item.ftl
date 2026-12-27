@@ -1,1 +1,1 @@
-virtual-item-dropped-other = Ти впустив {THE($dropped)}!
+virtual-item-dropped-other = Ви впустили {THE($dropped)}!

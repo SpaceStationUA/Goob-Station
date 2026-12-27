@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-silicon-charger-overheatwarning = Ви відчуваєте, ніби перебуваєте у мікрохвильовці!
-silicon-charger-chargerate-string = Швидкість зарядки
+silicon-charger-overheatwarning = Ви почуваєтеся так, ніби опинилися в мікрохвильовці!
+silicon-charger-chargerate-string = Швидкість заряджання
 silicon-charger-efficiency-string = Ефективність
 silicon-charger-list-full = {CAPITALIZE(THE($charger))} може вмістити лише обмежену кількість цілей!

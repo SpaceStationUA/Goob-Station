@@ -1,8 +1,8 @@
 curse-weakness-slow = Ви раптово відчуваєте сильну втому.
 curse-weakness-pale-1 = Ваші м'язи напружуються.
 curse-weakness-pale-2 = Ви відчуваєте запаморочення.
-curse-weakness-pale-3 = Ваші ноги майже підкошуються.
-curse-weakness-drowsy-1 = Ваша свідомість вислизає.
+curse-weakness-pale-3 = Ваші ноги мало не підкошуються.
+curse-weakness-drowsy-1 = Ви втрачаєте свідомість.
 curse-weakness-drowsy-2 = Ви відчуваєте жахливу сонливість.
 curse-blood-1 = {CAPITALIZE(THE($entity))} блює багато крові!
 curse-rot-cant-eat = Вам занадто зле, щоб їсти...
@@ -20,4 +20,4 @@ curse-popup-death = Їхня душа схиляється перед вашим
 curse-fail-require-all = Спочатку ви маєте накласти чотири інші прокляття.
 curse-immune-fail = Дивна сила не дає вам проклясти цю істоту, ваша енергія марнується.
 curse-fail-robot = Ви не можете проклинати машину.
-curse-not-anymore = Вас зцілено від проклять невідомого духа!
+curse-not-anymore = Вас зцілено від проклять невідомого духу!

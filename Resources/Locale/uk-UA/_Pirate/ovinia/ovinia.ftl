@@ -1,6 +1,6 @@
 language-Caprine-name = Капрін
 chat-language-Caprine-name = Капрін
-language-Caprine-description = Мова овіній, у якій різні звуки бекання та мекання поєднуються у слова.
+language-Caprine-description = Мова овіній, у якій різні звуки бекання та мекання поєднуються в слова.
 metabolizer-type-ovinia = Овінія
 chat-speech-verb-name-ovinia = Овінія
 chat-speech-verb-ovinia-1 = бекає

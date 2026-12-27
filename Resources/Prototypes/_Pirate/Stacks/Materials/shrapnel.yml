@@ -1,0 +1,6 @@
+- type: stack
+  id: MetalShrapnel
+  name: stack-metal-shrapnel
+  icon: { sprite: Objects/Materials/Shards/shrapnel.rsi, state: shrapnellarge }
+  spawn: MetalShrapnel1
+  maxCount: 30

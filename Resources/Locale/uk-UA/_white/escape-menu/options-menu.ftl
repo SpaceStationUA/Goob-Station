@@ -4,5 +4,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 ui-options-log-in-chat = Записувати дії в чат
-ui-options-function-auto-get-up = Автоматично підніматися після падіння
+ui-options-function-auto-get-up = Автоматично вставати після падіння
 ui-options-hud-theme-xenomorph = Ксеноморф

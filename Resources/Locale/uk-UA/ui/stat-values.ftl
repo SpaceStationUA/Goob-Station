@@ -1,1 +1,1 @@
-stat-values-ui-title = Стати ближнього бою
+stat-values-ui-title = Показники ближнього бою

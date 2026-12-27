@@ -235,7 +235,7 @@ public abstract class SharedBiomeSystem : EntitySystem
                 case BiomeDummyLayer:
                     continue;
                 case IBiomeWorldLayer worldLayer:
-                    if (!worldLayer.AllowedTiles.Contains(tileId))
+                    if (!worldLayer.AllowAllTiles && !worldLayer.AllowedTiles.Contains(tileId)) // Pirate: station wrecks
                         continue;
 
                     break;
@@ -311,7 +311,7 @@ public abstract class SharedBiomeSystem : EntitySystem
                 case BiomeDummyLayer:
                     continue;
                 case IBiomeWorldLayer worldLayer:
-                    if (!worldLayer.AllowedTiles.Contains(tileId))
+                    if (!worldLayer.AllowAllTiles && !worldLayer.AllowedTiles.Contains(tileId)) // Pirate: station wrecks
                         continue;
 
                     break;

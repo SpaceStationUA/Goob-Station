@@ -1,3 +1,3 @@
 shared-interaction-system-in-range-unobstructed-cannot-reach = Туди не дотягнешся!
 interaction-system-user-interaction-cannot-reach = Туди не дотягнешся!
-interaction-rate-limit-admin-announcement = Гравець { $player } порушив обмеження швидкості взаємодії. Він може використовувати макроси, автокліки або модифікований клієнт. Хоча, можливо, вони просто розсилають спам на кнопки або мають проблеми з мережею.
+interaction-rate-limit-admin-announcement = Гравець { $player } перевищив обмеження частоти взаємодії. Можливо, він використовує макроси, автоклікери або модифікований клієнт, хоча може просто надто часто натискати кнопки чи мати проблеми з мережею.

@@ -244,6 +244,25 @@ public sealed class QualityIntegrationTest
     }
 
     [Test]
+    public async Task PoorQualityCannotAmplifyExplosionDamage()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var uid = server.EntMan.SpawnEntity("PirateQualityAllConsumers", MapCoordinates.Nullspace);
+            var quality = server.EntMan.GetComponent<QualityComponent>(uid);
+            quality.Quality = -5;
+
+            Assert.That(server.System<QualitySystem>().ApplyQuality((uid, quality)), Is.True);
+            Assert.That(server.EntMan.GetComponent<ExplosionResistanceComponent>(uid).DamageCoefficient, Is.EqualTo(1f));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task QualityTransfersSplitsAndOnlyMergesIdenticalStacks()
     {
         await using var pair = await PoolManager.GetServerClient();

@@ -210,3 +210,12 @@
     - !type:MovementSpeedModifier
       walkSpeedModifier: 3
       sprintSpeedModifier: 3
+
+- type: entity
+  parent: MobStatusEffectBase
+  id: StatusEffectWizardChickenPower
+  name: wizard egg effect
+  components:
+  - type: TemporaryActionGrantEffect
+    actionPrototypes:
+    - ActionMagicMissileWizardChicken

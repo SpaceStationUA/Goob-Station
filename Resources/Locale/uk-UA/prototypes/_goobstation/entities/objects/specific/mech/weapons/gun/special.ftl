@@ -1,4 +1,4 @@
-ent-WeaponMechSpecialBananaMortar = банановий розчин
+ent-WeaponMechSpecialBananaMortar = бананова мортира
     .desc = Навісна пускова установка для бананової шкірки.
-ent-WeaponMechSpecialMousetrapMortar = розчин для мишоловок
+ent-WeaponMechSpecialMousetrapMortar = мортира для мишоловок
     .desc = Навісна мишоловка-пускова установка.

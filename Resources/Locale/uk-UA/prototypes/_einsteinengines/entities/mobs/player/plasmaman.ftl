@@ -1,1 +1,1 @@
-ent-MobPlasmaman = Уріст Макплазма
+ent-MobPlasmaman = Уріст МакПлазма

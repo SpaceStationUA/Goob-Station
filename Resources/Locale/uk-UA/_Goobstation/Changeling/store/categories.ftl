@@ -7,4 +7,4 @@
 # Changeling
 store-ling-category-combat = Бій
 store-ling-category-sting = Жала
-store-ling-category-utility = Утилітарне
+store-ling-category-utility = Допоміжні

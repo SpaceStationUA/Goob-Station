@@ -25,6 +25,7 @@ public sealed partial class BorgMenu : FancyWindow
     private readonly PowerCellSystem _powerCell;
     private readonly SharedBatterySystem _battery;
 
+    public Action? ResetChassisButtonPressed; // Pirate: Starlight chassis reset
     public Action? BrainButtonPressed;
     public Action? EjectBatteryButtonPressed;
     public Action<string>? NameChanged;
@@ -53,6 +54,7 @@ public sealed partial class BorgMenu : FancyWindow
         _lastValidName = NameLineEdit.Text;
 
         EjectBatteryButton.OnPressed += _ => EjectBatteryButtonPressed?.Invoke();
+        ResetChassisButton.OnPressed += _ => ResetChassisButtonPressed?.Invoke(); // Pirate
         BrainButton.OnPressed += _ => BrainButtonPressed?.Invoke();
 
         NameLineEdit.OnTextChanged += OnNameChanged;
@@ -126,6 +128,7 @@ public sealed partial class BorgMenu : FancyWindow
 
     public void UpdateModulePanel()
     {
+        ResetChassisButton.Visible = _entity.System<BorgSwitchableTypeSystem>().CanResetChassis(Entity); // Pirate
         if (!_entity.TryGetComponent(Entity, out BorgChassisComponent? chassis))
             return;
 

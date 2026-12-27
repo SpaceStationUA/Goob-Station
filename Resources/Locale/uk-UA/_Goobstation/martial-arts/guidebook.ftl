@@ -1,9 +1,9 @@
-guide-entry-martial-arts = Бій та Бойові Мистецтва
+guide-entry-martial-arts = Бій і бойові мистецтва
 guide-entry-cqc = Ближній бій
-guide-entry-sleeping-carp = Сплячий Короп
+guide-entry-sleeping-carp = Сплячий короп
 guide-entry-krav-maga = Крав-мага
-guide-entry-corporate-judo = Корпоративне Дзюдо
+guide-entry-corporate-judo = Корпоративне дзюдо
 guide-entry-capoeira = Капоейра
 guide-entry-ninjutsu = Ніндзюцу
 guide-entry-dragon-kung-fu = Кунг-фу Дракона
-guide-entry-hell-rip = Пекельний Розрив
+guide-entry-hell-rip = Пекельний розрив

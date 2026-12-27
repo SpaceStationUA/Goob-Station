@@ -1,3 +1,5 @@
+using Content.Goobstation.Shared.Economy;
+using Content.Goobstation.Shared.GuestPass;
 using Content.Server.CartridgeLoader;
 using Content.Shared.CartridgeLoader;
 using Content.Shared._Pirate.Banking;
@@ -48,24 +50,32 @@ public sealed class BankCartridgeSystem : EntitySystem
                 GetEntity(oldAccount.CartridgeUid.Value) == uid)
                 oldAccount.CartridgeUid = null;
 
-            if (account.CartridgeUid != null)
-            {
-                var previousCartridge = GetEntity(account.CartridgeUid.Value);
-                Comp<BankCartridgeComponent>(previousCartridge).AccountId = null;
-                UpdateUiState(previousCartridge);
-            }
-
+            UnlinkWallet(account);
             account.CartridgeUid = GetNetEntity(uid);
             component.AccountId = args.AccountId;
         }
 
-        if (!TryComp(GetEntity(args.LoaderUid), out PdaComponent? pda) || !pda.ContainedId.HasValue ||
-            HasComp<BankCardComponent>(pda.ContainedId.Value))
+        if (!TryComp(GetEntity(args.LoaderUid), out PdaComponent? pda)
+            || pda.ContainedId is not { } id
+            || !_bankCardSystem.CanLinkCard(account, id))
             return;
 
-        var bankCard = AddComp<BankCardComponent>(pda.ContainedId.Value);
-        bankCard.AccountId = account.AccountId;
-        _bankCardSystem.RaiseAccountLinked(account.AccountId);
+        _bankCardSystem.LinkCard(account, id);
+    }
+
+    public void UnlinkWallet(BankAccount account)
+    {
+        if (account.CartridgeUid is not { } cartridge)
+            return;
+
+        account.CartridgeUid = null;
+        var previous = GetEntity(cartridge);
+        if (!TryComp<BankCartridgeComponent>(previous, out var component) || component.AccountId != account.AccountId)
+            return;
+
+        component.AccountId = null;
+        component.AccountLinkResult = string.Empty;
+        UpdateUiState(previous);
     }
 
     private void OnUiReady(EntityUid uid, BankCartridgeComponent component, CartridgeUiReadyEvent args)
@@ -89,9 +99,13 @@ public sealed class BankCartridgeSystem : EntitySystem
         var accountLinkMessage = Loc.GetString("bank-program-ui-link-program") + '\n';
         if (TryComp(loaderUid, out PdaComponent? pda) && pda.ContainedId.HasValue)
         {
-            accountLinkMessage += TryComp(pda.ContainedId.Value, out BankCardComponent? bankCard)
-                ? Loc.GetString("bank-program-ui-link-id-card-linked", ("account", bankCard.AccountId!.Value))
-                : Loc.GetString("bank-program-ui-link-id-card");
+            var id = pda.ContainedId.Value;
+            if (HasComp<GuestPassComponent>(id))
+                accountLinkMessage += Loc.GetString("bank-program-ui-link-guest-pass");
+            else if (TryComp<BankCardComponent>(id, out var bankCard) && bankCard.AccountId is { } number)
+                accountLinkMessage += Loc.GetString("bank-program-ui-link-id-card-linked", ("account", number));
+            else
+                accountLinkMessage += Loc.GetString("bank-program-ui-link-id-card");
         }
         else
         {
@@ -111,6 +125,11 @@ public sealed class BankCartridgeSystem : EntitySystem
             state.AccountId = account.AccountId;
             state.OwnerName = account.Name;
             state.Transactions = account.Transactions.ToArray();
+            if (TryComp<StationEconomyComponent>(account.PayrollStation, out var economy))
+            {
+                state.LastPaycheck = account.LastPaycheck;
+                state.NextPayday = economy.NextPayday;
+            }
         }
         _cartridgeLoaderSystem?.UpdateCartridgeUiState(loaderUid, state);
     }

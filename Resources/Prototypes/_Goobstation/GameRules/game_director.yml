@@ -142,6 +142,9 @@
     - id: GameRuleMeteorSwarmSmall
     - id: GameRuleMeteorSwarmMedium
     - id: GameRuleMeteorSwarmLarge
+    - id: GameRuleSmallWreckSwarmSpawn # Pirate
+    - id: GameRuleMediumWreckSwarmSpawn # Pirate
+    - id: GameRuleLargeWreckSwarmSpawn # Pirate
     # Pirate: immovable rod events remain disabled.
 
 - type: entity

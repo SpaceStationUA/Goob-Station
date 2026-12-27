@@ -1,4 +1,4 @@
-ent-LockerBlueshieldOfficer = офіцерська шафка з блакитним щитом
+ent-LockerBlueshieldOfficer = шафка офіцера Блакитного Щита
     .desc = { ent-ClosetBase.desc }
-ent-LockerNanorep = шафка представника Нанотрейзен
+ent-LockerNanorep = шафка представника НаноТрейзен
     .desc = { ent-ClosetBase.desc }

@@ -1,4 +1,4 @@
-wraith-haunted-expiration = Спливає через: { $minutes }хв { $seconds }с
+wraith-haunted-expiration = Спливає через: { $minutes } хв { $seconds } с
 wraith-already-haunted = { CAPITALIZE(SUBJECT($target)) } вже під впливом Примари.
 wraith-possess = Ваша сутність захоплює предмет!
 wraith-banishment = Я цілий — востаннє.

@@ -17,7 +17,7 @@ public sealed partial class SelectableSet : Control
         RobustXamlLoader.Load(this);
 
         Icon.Texture = spriteSystem.Frame0(set.Sprite);
-        SetName.Text = Loc.GetString(set.Name);
+        SetName.SetMessage(Loc.GetString(set.Name), Color.FromHex("#A88B5E")); // Pirate: wrap plain text in the original title color.
         SetDescription.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString(set.Description))); // Pirate: set selector wrap
         SetButton.Text = Loc.GetString(set.Selected ? "set-selector-button-deselect" : "set-selector-button-select");
         SetButton.ModulateSelfOverride = set.Selected ? new Color(40, 84, 35) : new Color(68, 75, 103);

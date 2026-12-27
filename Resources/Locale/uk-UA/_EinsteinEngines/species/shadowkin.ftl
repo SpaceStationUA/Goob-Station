@@ -1,2 +1,2 @@
 species-name-shadowkin = Тіньовик
-ethereal-pickup-fail = Моя рука обпікається, коли вона проходить крізь нього.
+ethereal-pickup-fail = Мою руку обпікає, коли вона проходить крізь нього.

@@ -1,1 +1,1 @@
-ent-CartridgeLowCaliber = патрон (5x23мм)
+ent-CartridgeLowCaliber = патрон (5×23 мм)

@@ -10,6 +10,7 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Maps;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
+using Content.Shared.Projectiles; // Pirate
 using Content.Shared.Stealth;
 using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Stealth.Components;
@@ -72,7 +73,7 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
         if (!_net.IsClient)
         {
             EnableSneakMode(uid, component);
-            SetStealth(uid, !IsOnSubfloor(uid)); // We use stealth component for allowing medhuds and such to be hidden, terrible solution, couldn't think of anything better.
+            SetStealth(uid, component.Enabled && !component.WasOnSubfloor); // Pirate: no cover when spawned in space.
         }
     }
 
@@ -95,6 +96,8 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
 
         var wasOnSubfloor = IsOnSubfloor(uid);
         var result = component.Enabled ? DisableSneakMode(uid, component) : EnableSneakMode(uid, component);
+        if (!result) // Pirate: a failed toggle must not pry a tile or announce a state change.
+            return;
 
         RefreshCrawlSubfloorState(uid, component, false);
 
@@ -114,7 +117,7 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString(selfKey), uid, uid);
         _popup.PopupEntity(Loc.GetString(othersKey, ("name", Name(uid))), uid, Filter.PvsExcept(uid), true, PopupType.Medium);
 
-        args.Handled = result;
+        args.Handled = true; // Pirate
     }
 
 
@@ -171,6 +174,15 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
     {
         var otherUid = args.OtherEntity;
 
+        // Pirate: the fly-by fixture can still overlap our movement mask and trigger a lag-compensated hit.
+        if (component.Enabled &&
+            args.OurFixture.CollisionLayer == (int) CollisionGroup.None &&
+            HasComp<ProjectileComponent>(otherUid))
+        {
+            args.Cancelled = true;
+            return;
+        }
+
         // Always prevent collision with mobs
         if (HasComp<MobStateComponent>(otherUid))
         {
@@ -206,6 +218,8 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
 
     protected bool EnableSneakMode(EntityUid uid, CrawlUnderFloorComponent component)
     {
+        if (IsInSpace(uid)) // Pirate: there is no floor to crawl under.
+            return false;
         if (TryComp<VentCrawlerComponent>(uid, out var vent) && vent.InTube)
             return false;
         if (component.Enabled || (TryComp<ClimbingComponent>(uid, out var climbing) && climbing.IsClimbing))
@@ -221,6 +235,14 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
             return false;
         if (!component.Enabled || IsOnCollidingTile(uid) || (TryComp<ClimbingComponent>(uid, out var climbing) && climbing.IsClimbing))
             return false;
+
+        StopCrawling(uid, component);
+        return true;
+    }
+
+    // Pirate: losing the floor must end cover even when the manual toggle is blocked.
+    private void StopCrawling(EntityUid uid, CrawlUnderFloorComponent component)
+    {
         component.Enabled = false;
         Dirty(uid, component);
         if (TryComp(uid, out FixturesComponent? fixtureComponent))
@@ -234,7 +256,6 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
         }
         component.ChangedFixtures.Clear();
         component.ChangedFixtureLayers.Clear();
-        return true;
     }
 
 
@@ -333,7 +354,8 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
             foreach (var (id, fixture) in fixtures.Fixtures)
             {
                 _physics.SetCollisionMask(uid, id, fixture, (int)CollisionGroup.SmallMobMask, fixtures);
-                _physics.SetCollisionLayer(uid, id, fixture, (int)CollisionGroup.SmallMobLayer, fixtures);
+                // Pirate: shots and laser rays pass over the goblin under an intact tile.
+                _physics.SetCollisionLayer(uid, id, fixture, (int) CollisionGroup.None, fixtures);
             }
         }
         else
@@ -389,7 +411,12 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
     {
         if (comp.Enabled && IsInSpace(uid))
         {
-            DisableSneakMode(uid, comp);
+            // Pirate: restore the exposed collision layer when the floor disappears.
+            if (_net.IsServer)
+            {
+                StopCrawling(uid, comp);
+                SetStealth(uid, false);
+            }
             return;
         }
 

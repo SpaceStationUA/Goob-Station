@@ -27,7 +27,8 @@ public sealed class SlavedBorgSystem : SharedSlavedBorgSystem
 
     private void OnGetSiliconLaws(Entity<SlavedBorgComponent> ent, ref GetSiliconLawsEvent args)
     {
-        if (ent.Comp.Added || !TryComp<SiliconLawProviderComponent>(ent, out var provider))
+        // Pirate: mining chassis may add this component after applying the FreeMAG lawset.
+        if (ent.Comp.Added || !TryComp<SiliconLawProviderComponent>(ent, out var provider) || provider.Laws == "FreeLawset")
             return;
 
         if (provider.Lawset is {} lawset)

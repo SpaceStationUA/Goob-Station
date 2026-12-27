@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-cmd-tilepry-desc = Підриває всі плитки в радіусі навколо користувача.
+cmd-tilepry-desc = Підважує всі плитки в радіусі навколо користувача.
 cmd-tilepry-help = Використання: tilepry <радіус>
-cmd-tilepry-radius-must-be-positive = Радіус має бути додатнім.
-cmd-tilepry-arg-must-be-number = {$arg} не є дійсним цілим числом.
+cmd-tilepry-radius-must-be-positive = Радіус має бути додатним.
+cmd-tilepry-arg-must-be-number = {$arg} не є коректним цілим числом.

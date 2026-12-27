@@ -3,6 +3,8 @@
   abstract: true
   parent: BaseItem
   components:
+  - type: Tag # Pirate: kinetic holster for modular suits.
+    tags: [ PKAWeapon ]
   - type: WeaponClass # Pirate: weapon skills
     class: Mining # Pirate: weapon skills
   - type: Sprite

@@ -1,2 +1,2 @@
-ent-ArtifactContainer = { CrateArtifactContainer }
-    .desc = { CrateArtifactContainer.desc }
+ent-ArtifactContainer = { ent-CrateArtifactContainer }
+    .desc = { ent-CrateArtifactContainer.desc }

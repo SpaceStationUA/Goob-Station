@@ -119,4 +119,4 @@ shoes-examine-selfaware = • Ваш { $id ->
 } на ваших ногах
 comp-hands-examine-empty-selfaware = Ви нічого не тримаєте.
 comp-hands-examine-selfaware = Ви тримаєте { $items }.
-humanoid-appearance-component-examine-selfaware = Ви { INDEFINITE($age) } { $age } { $species }.
+humanoid-appearance-component-examine-selfaware = Ви — { $age } { $species }.

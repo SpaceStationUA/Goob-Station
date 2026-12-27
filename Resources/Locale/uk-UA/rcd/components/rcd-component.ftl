@@ -16,7 +16,7 @@ rcd-component-cannot-build-floor-tile-not-empty-message = Ви можете по
 rcd-component-cannot-build-wall-tile-not-empty-message = Ви не можете побудувати стіну в космосі!
 rcd-component-cannot-build-airlock-tile-not-empty-message = Ви не можете побудувати шлюз в космосі!
 rcd-component-examine-mode-details = Наразі встановлено режим '{$mode}'.
-rcd-component-examine-build-details = Зараз налаштовано на будівництво: {MAKEPLURAL($name)}
+rcd-component-examine-build-details = Вибрано для будівництва: {$name}
 rcd-component-change-build-mode = Тепер УЗК налаштовано на збірку {$name}.
 
 # Кількість набоїв
@@ -40,10 +40,10 @@ rcd-component-lighting = Освітлення
 
 ### Назви прототипів (примітка: елементи, що конструюються, будуть пуралізовані)
 rcd-component-deconstruct = деконструювати
-rcd-component-floor-steel = сталева черепиця
+rcd-component-floor-steel = сталева плитка
 rcd-component-plating = пластина корпусу
 rcd-component-piping = Трубопровід
-rcd-component-atmosphericutility = Атмосферні утиліти
+rcd-component-atmosphericutility = Атмосферне обладнання
 # Pirate: heat exchange pipes
 rcd-component-heat-exchange = Теплообмін
 rcd-component-pumps = Насоси та клапани

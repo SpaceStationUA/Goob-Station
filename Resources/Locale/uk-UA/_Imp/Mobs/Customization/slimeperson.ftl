@@ -6,21 +6,21 @@ marking-fishbowl = Акваріум
 marking-fishbowl-fishbowl1 = Риба
 marking-fishbowl-fishbowl2 = Риб'ячі бульбашки
 marking-SlimeBonechest = Плавуча грудна клітка
-marking-SlimeBonechest-bone = Плаваюча грудна клітка
+marking-SlimeBonechest-bone = Плавуча грудна клітка
 marking-SlimeCore = Ядро
 marking-SlimeCore-core = Ядро
-marking-SlimeCoreGlowing = Ядро (Сяюче)
-marking-SlimeCoreGlowing-core = Ядро (Сяюче)
+marking-SlimeCoreGlowing = Ядро (сяюче)
+marking-SlimeCoreGlowing-core = Ядро (сяюче)
 marking-SlimeLungs = Легені
 marking-SlimeLungs-lungs = Легені
-marking-FadingStars = Згасаюче світло зірок
+marking-FadingStars = Світло зірок, що згасає
 marking-FadingStars-fadingstars1 = Найяскравіші
 marking-FadingStars-fadingstars2 = Середні
 marking-FadingStars-fadingstars3 = Найтемніші
 marking-fizz = Шипіння
 marking-fizz-fizz = Шипіння
 marking-SlimeBonehead = Плавучий череп
-marking-SlimeBonehead-bone = Плаваючій череп
+marking-SlimeBonehead-bone = Плавучий череп
 marking-SlimeNose = Ніс (профіль)
 marking-SlimeNose-nose = Ніс (профіль)
 marking-SlimeMouth = Рот
@@ -28,7 +28,7 @@ marking-SlimeMouth-mouth = Рот
 marking-SlimeBrain = Мозок
 marking-SlimeBrain-brain = Мозок
 marking-SlimeEyesDefault = Очі
-marking-SlimeEyesDefault-eyes = Очі (Стандартні)
+marking-SlimeEyesDefault-eyes = Очі (стандартні)
 marking-SlimeEyeglow = Сяючі очі
 marking-SlimeEyeglow-glow = Сяючі очі
 marking-SlimeEyesDroopy = Опущені очі
@@ -42,39 +42,39 @@ marking-SlimeEyesCyclopsGlowing-cyclopsglow = Сяюче око циклопа
 
 # ПРука
 marking-SlimeBonearmright = Плавучі кістки (права рука)
-marking-SlimeBonearmright-bone = Плаваючі кістки (Права рука)
+marking-SlimeBonearmright-bone = Плавучі кістки (права рука)
 
 # ЛРука
 marking-SlimeBonearmleft = Плавучі кістки (ліва рука)
-marking-SlimeBonearmleft-bone = Плаваючі кістки (Ліва рука)
+marking-SlimeBonearmleft-bone = Плавучі кістки (ліва рука)
 
 # ПНога
-marking-SlimeBonelegright = Літаючі кістки (права нога)
-marking-SlimeBonelegright-bone = Плаваючі кістки (Права нога)
+marking-SlimeBonelegright = Плавучі кістки (права нога)
+marking-SlimeBonelegright-bone = Плавучі кістки (права нога)
 
 # ЛНога
-marking-SlimeBonelegleft = Літаючі кістки (ліва нога)
-marking-SlimeBonelegleft-bone = Плаваючі кістки (Ліва нога)
+marking-SlimeBonelegleft = Плавучі кістки (ліва нога)
+marking-SlimeBonelegleft-bone = Плавучі кістки (ліва нога)
 
 # Нижня білизна (низ)
 
 # Нижня білизна (верх)
 
 # ЛСтопа
-marking-SlimeBonefootleft = Літаючі кістки (ліва ступня)
-marking-SlimeBonefootleft-bone = Плаваючі кістки (Ліва стопа)
+marking-SlimeBonefootleft = Плавучі кістки (ліва стопа)
+marking-SlimeBonefootleft-bone = Плавучі кістки (ліва стопа)
 
 # ПСтопа
-marking-SlimeBonefootright = Літаючі кістки (права ступня)
-marking-SlimeBonefootright-bone = Плаваючі кістки (Права стопа)
+marking-SlimeBonefootright = Плавучі кістки (права стопа)
+marking-SlimeBonefootright-bone = Плавучі кістки (права стопа)
 
 # ЛКисть
-marking-SlimeBonehandleft = Літаючі кістки (ліва кисть)
-marking-SlimeBonehandleft-bone = Плаваючі кістки (Ліва кисть)
+marking-SlimeBonehandleft = Плавучі кістки (ліва кисть)
+marking-SlimeBonehandleft-bone = Плавучі кістки (ліва кисть)
 
 # ПКисть
-marking-SlimeBonehandright = Літаючі кістки (права кисть)
-marking-SlimeBonehandright-bone = Плаваючі кістки (Права кисть)
+marking-SlimeBonehandright = Плавучі кістки (права кисть)
+marking-SlimeBonehandright-bone = Плавучі кістки (права кисть)
 
 # Борода/вуса
 

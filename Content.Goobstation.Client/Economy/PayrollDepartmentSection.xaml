@@ -1,0 +1,23 @@
+<economy:PayrollDepartmentSection xmlns="https://spacestation14.io"
+                                  xmlns:economy="clr-namespace:Content.Goobstation.Client.Economy"
+                                  Orientation="Vertical"
+                                  HorizontalExpand="True"
+                                  Margin="0 0 0 6">
+    <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
+        <PanelContainer Name="Stripe" MinWidth="4" Margin="0 0 6 0"/>
+        <Button Name="CollapseButton" Text="-" MinWidth="24" StyleClasses="OpenBoth" VerticalAlignment="Center"/>
+        <!-- Pirate: keep the payout summary clear of the wage controls. -->
+        <BoxContainer Orientation="Vertical" HorizontalExpand="True" Margin="6 0 0 0">
+            <BoxContainer Orientation="Horizontal">
+                <Label Name="NameLabel" HorizontalExpand="True" VerticalAlignment="Center" ClipText="True" Margin="0 0 8 0"/>
+                <BoxContainer Name="WageControls" Orientation="Horizontal">
+                    <Label Text="{Loc 'payroll-console-wage'}" VerticalAlignment="Center" Margin="0 0 4 0"/>
+                    <LineEdit Name="WageEdit" MinWidth="80"/>
+                    <Button Name="SetButton" Text="{Loc 'payroll-console-set'}"/>
+                </BoxContainer>
+            </BoxContainer>
+            <Label Name="InfoLabel" StyleClasses="LabelSubText"/>
+        </BoxContainer>
+    </BoxContainer>
+    <BoxContainer Name="EmployeeContainer" Orientation="Vertical" HorizontalExpand="True" Margin="10 2 0 0"/>
+</economy:PayrollDepartmentSection>

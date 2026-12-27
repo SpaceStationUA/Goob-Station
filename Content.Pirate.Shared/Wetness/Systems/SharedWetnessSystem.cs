@@ -1,7 +1,5 @@
 using Content.Shared.FixedPoint;
 using Content.Goobstation.Shared.ModSuits.Components;
-using Content.Pirate.Shared.Fluids;
-using Content.Pirate.Shared.Stains.Systems;
 using Content.Pirate.Shared.Wetness.Components;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
@@ -15,7 +13,6 @@ using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Network;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
@@ -42,9 +39,7 @@ public abstract class SharedWetnessSystem : EntitySystem
     [Dependency] private readonly SharedPuddleSystem _puddle = null!;
     [Dependency] private readonly SharedPopupSystem _popup = null!;
     [Dependency] private readonly SharedAudioSystem _audio = null!;
-    [Dependency] private readonly SharedStainSystem _stains = null!;
     [Dependency] private readonly INetManager _net = null!;
-    [Dependency] private readonly IPrototypeManager _proto = null!;
     [Dependency] private readonly IRobustRandom _random = null!;
     [Dependency] protected readonly IGameTiming Timing = null!;
 
@@ -145,13 +140,12 @@ public abstract class SharedWetnessSystem : EntitySystem
     }
 
     /// <summary>
-    /// Soaks worn clothing and rinses stains without pooling runoff.
+    /// Soaks worn clothing without pooling runoff.
     /// </summary>
     public void ImmerseInWater(EntityUid mob, FixedPoint2 flow)
     {
         var worn = GetWornItems(mob, SlotFlags.WITHOUT_POCKET);
-        var washTargets = new List<EntityUid>(worn) { mob };
-        ApplyWater(mob, flow, worn, washTargets, drainRunoff: true);
+        DistributeWetness(worn, flow);
     }
 
     #endregion
@@ -163,54 +157,26 @@ public abstract class SharedWetnessSystem : EntitySystem
         if (args.Method != ReactionMethod.Touch || args.Reagent.ID != WaterReagent)
             return;
 
-        // Loose items pool leftover water beneath themselves.
-        var single = new List<EntityUid> { ent.Owner };
-        ApplyWater(ent.Owner, args.ReagentQuantity.Quantity, single, single);
+        ApplyWater(ent.Owner, args.ReagentQuantity.Quantity, new List<EntityUid>(1) { ent.Owner });
     }
 
-    // Owns mob-level touch reactions for wetness and stain cleaning.
     private void OnMobReaction(Entity<InventoryComponent> ent, ref ReactionEntityEvent args)
     {
-        if (args.Method != ReactionMethod.Touch)
+        if (args.Method != ReactionMethod.Touch || args.Reagent.ID != WaterReagent)
             return;
 
-        switch (args.Reagent.ID)
-        {
-            case WaterReagent:
-                var worn = GetWornItems(ent.Owner, SlotFlags.WITHOUT_POCKET);
-                // Bare-body stains are washed with worn clothing.
-                var washTargets = new List<EntityUid>(worn) { ent.Owner };
-                ApplyWater(ent.Owner, args.ReagentQuantity.Quantity, worn, washTargets);
-                break;
-            case "SpaceCleaner":
-                _stains.CleanEntityAndEquipment(ent.Owner);
-                break;
-        }
+        ApplyWater(ent.Owner, args.ReagentQuantity.Quantity, GetWornItems(ent.Owner, SlotFlags.WITHOUT_POCKET));
     }
 
-    private void ApplyWater(EntityUid at, FixedPoint2 water, List<EntityUid> wetTargets, List<EntityUid> washTargets, bool drainRunoff = false)
+    private void ApplyWater(EntityUid at, FixedPoint2 water, List<EntityUid> wetTargets)
     {
-        // Wetness, stain removal, and puddles are server-only.
         if (water <= 0 || !_net.IsServer)
             return;
 
-        var absorbed = DistributeWetness(wetTargets, water);
-        var runoff = CollectWashedStains(washTargets, water);
-
-        // Unabsorbed water runs off with washed stains.
-        var excess = water - absorbed;
+        // The upstream stain system handles the same touch separately.
+        var excess = water - DistributeWetness(wetTargets, water);
         if (excess > 0)
-            runoff.AddReagent(WaterReagent, excess);
-
-        // Draining containers and immersion discard runoff.
-        if (runoff.Volume > 0 && !drainRunoff && !IsRunoffDrained(at))
-            _puddle.TrySpillAt(Transform(at).Coordinates, runoff, out _, sound: false);
-    }
-
-    private bool IsRunoffDrained(EntityUid target)
-    {
-        return _container.TryGetContainingContainer(target, out var container)
-               && HasComp<RunoffDrainComponent>(container.Owner);
+            _puddle.TrySpillAt(Transform(at).Coordinates, new Solution(WaterReagent, excess), out _, sound: false);
     }
 
     private FixedPoint2 DistributeWetness(List<EntityUid> targets, FixedPoint2 water)
@@ -278,46 +244,6 @@ public abstract class SharedWetnessSystem : EntitySystem
         }
 
         return absorbed;
-    }
-
-    private Solution CollectWashedStains(List<EntityUid> targets, FixedPoint2 water)
-    {
-        var stained = new List<EntityUid>();
-        foreach (var target in targets)
-        {
-            if (_stains.GetStainVolume(target) > 0)
-                stained.Add(target);
-        }
-
-        var runoff = new Solution();
-        var remaining = water;
-
-        // Spread the water evenly, redistributing what a lightly-stained target doesn't need so an
-        // ample splash fully cleans everything up to its volume instead of wasting water on light stains.
-        var progressed = true;
-        while (remaining > 0 && stained.Count > 0 && progressed)
-        {
-            progressed = false;
-            var share = remaining / stained.Count;
-            if (share <= 0)
-                break;
-
-            for (var i = stained.Count - 1; i >= 0; i--)
-            {
-                var washed = _stains.WashStain(stained[i], share);
-                if (washed != null && washed.Volume > 0)
-                {
-                    runoff.AddSolution(washed, _proto);
-                    remaining -= washed.Volume;
-                    progressed = true;
-                }
-
-                if (_stains.GetStainVolume(stained[i]) <= 0)
-                    stained.RemoveAt(i);
-            }
-        }
-
-        return runoff;
     }
 
     #endregion

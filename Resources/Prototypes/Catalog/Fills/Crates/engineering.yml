@@ -227,6 +227,8 @@
   name: particle decelerators crate
   description: A crate containing 3 Particle Decelerators.
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: None
   - type: EntityTableContainerFill
     containers:
       entity_storage:

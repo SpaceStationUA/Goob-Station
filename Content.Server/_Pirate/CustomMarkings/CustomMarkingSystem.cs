@@ -110,7 +110,7 @@ public sealed partial class CustomMarkingSystem : EntitySystem
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         hash.AppendData(art.Pixels);
-        if (CustomMarkingRules.PackFrameTimes(art.GetFrameTimes()) is { } times)
+        if (CustomMarkingRules.PackFrameTimes(art.GetFrameTimes(), art.PingPongs) is { } times)
             hash.AppendData(times);
 
         if (art.HasErase())
@@ -153,18 +153,20 @@ public sealed partial class CustomMarkingSystem : EntitySystem
     private async void OnSave(CustomMarkingSaveEvent msg, EntitySessionEventArgs args)
     {
         var session = args.SenderSession;
-        var result = await Save(session, msg);
+        var eraseEnabled = _cfg.GetCVar(CustomMarkingCVars.EraseBody);
+        var result = await Save(session, msg, eraseEnabled);
 
         if (session.Status == SessionStatus.Disconnected)
             return;
 
         CustomMarkingEntry? entry = result.Entry is { } row ? ToEntry(row) : null;
-        RaiseNetworkEvent(new CustomMarkingSaveResultEvent(msg.Request, entry, result.PreviousHash, result.Error), session);
+        var discarded = entry != null && !eraseEnabled && msg.Pixels != null && msg.Erase != null;
+        RaiseNetworkEvent(new CustomMarkingSaveResultEvent(msg.Request, entry, result.PreviousHash, result.Error, discarded), session);
         if (entry != null)
             await SendLibrary(session);
     }
 
-    private async Task<CustomMarkingSaveResult> Save(ICommonSession session, CustomMarkingSaveEvent msg)
+    private async Task<CustomMarkingSaveResult> Save(ICommonSession session, CustomMarkingSaveEvent msg, bool eraseEnabled)
     {
         if (!Enabled)
             return CustomMarkingSaveResult.Fail("wf-custom-marking-error-disabled");
@@ -181,9 +183,9 @@ public sealed partial class CustomMarkingSystem : EntitySystem
         if (msg.Pixels != null)
         {
             // With erasing turned off, a mask is dropped rather than refused: the drawing is still good.
-            var erase = _cfg.GetCVar(CustomMarkingCVars.EraseBody) ? msg.Erase : null;
+            var erase = eraseEnabled ? msg.Erase : null;
             var maxFrames = Math.Max(1, _cfg.GetCVar(CustomMarkingCVars.MaxFrames));
-            if (CustomMarkingArt.FromPixels(msg.Pixels, msg.FrameTimes, erase, maxFrames) is not { } art)
+            if (CustomMarkingArt.FromPixels(msg.Pixels, msg.FrameTimes, erase, maxFrames, msg.PingPong) is not { } art)
                 return CustomMarkingSaveResult.Fail("wf-custom-marking-error-invalid");
 
             if (art.IsBlank() && !art.HasErase())
@@ -192,7 +194,7 @@ public sealed partial class CustomMarkingSystem : EntitySystem
             hash = Hash(art);
             stored = new CustomMarkingStoredArt(
                 art.ToPng(),
-                CustomMarkingRules.PackFrameTimes(art.GetFrameTimes()),
+                CustomMarkingRules.PackFrameTimes(art.GetFrameTimes(), art.PingPongs),
                 art.HasErase() ? art.Erase : null);
         }
 
@@ -262,7 +264,11 @@ public sealed partial class CustomMarkingSystem : EntitySystem
                 return;
 
             RaiseNetworkEvent(
-                new CustomMarkingArtEvent(hash, art?.Png, CustomMarkingRules.UnpackFrameTimes(art?.FrameTimes), art?.Erase),
+                new CustomMarkingArtEvent(hash,
+                    art?.Png,
+                    CustomMarkingRules.UnpackFrameTimes(art?.FrameTimes),
+                    art?.Erase,
+                    CustomMarkingRules.UnpackPingPong(art?.FrameTimes)),
                 session);
         }
     }
@@ -358,7 +364,9 @@ public sealed partial class CustomMarkingSystem : EntitySystem
         var query = EntityQueryEnumerator<HumanoidAppearanceComponent>();
         while (query.MoveNext(out var uid, out var humanoid))
         {
-            if (humanoid.CustomMarkings.RemoveAll(marking => marking.Hash == hash) > 0)
+            var removed = humanoid.CustomMarkings.RemoveAll(marking => marking.Hash == hash);
+            var hidden = humanoid.HiddenCustomMarkings.RemoveAll(marking => marking.Hash == hash);
+            if (removed > 0 || hidden > 0)
                 Dirty(uid, humanoid);
         }
 
@@ -393,6 +401,7 @@ public sealed partial class CustomMarkingSystem : EntitySystem
                 _adminLog.Add(LogType.Identity, LogImpact.Medium,
                     $"{ToPrettyString(user):actor} removed the custom markings {Worn(body)} from {ToPrettyString(target):target}");
                 body.CustomMarkings.Clear();
+                body.HiddenCustomMarkings.Clear();
                 Dirty(target, body);
             },
         });

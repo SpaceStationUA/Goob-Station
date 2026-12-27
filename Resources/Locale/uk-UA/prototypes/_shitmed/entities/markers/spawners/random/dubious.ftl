@@ -1,1 +1,1 @@
-ent-DubiousOrganSpawner = Сумнівний орган-розплідник
+ent-DubiousOrganSpawner = спавнер сумнівного органа

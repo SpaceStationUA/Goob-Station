@@ -3,7 +3,7 @@
 ent-EnergyDomeTurtle = BR-40c «Черепаха»
     .desc = Компактний одноручний генератор захисного енергокупола з дуже низьким пасивним споживанням. Може бути під'єднаний мультитулом.
 ent-HandheldSecurityMonitor = планшет камер СБ
-    .desc = Показує станційні камери та бодікамери офіцерів служби безпеки.
+    .desc = Показує станційні камери та нагрудні камери офіцерів служби безпеки.
 ent-HandheldBrigmedicCrewMonitor = BrigBuddy 5000
     .desc = Портативний монітор стану, який відстежує лише співробітників служби безпеки.
 ent-HandheldBrigmedicCrewMonitorEmpty = { ent-HandheldBrigmedicCrewMonitor }

@@ -20,7 +20,7 @@
       catalyst: true
   effects:
     - !type:SpawnEntity
-      entity: FoodSausage
+      entity: FoodSausageRawPirate
 
 - type: constructionGraph
   id: MeatSausage
@@ -81,7 +81,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeHaggis
-  name: pirate-kitchen-haggis-recipe
   result: FoodHaggis
   time: 15
   group: Savory
@@ -92,7 +91,6 @@
 
 - type: microwaveMealRecipe
   id: RecipeBlackPudding
-  name: pirate-kitchen-black-pudding-recipe
   result: FoodBlackPudding
   time: 15
   group: Savory

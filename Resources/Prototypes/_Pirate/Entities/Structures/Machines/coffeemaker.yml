@@ -4,7 +4,7 @@
   name: coffeemaker
   description: A Modello 3 coffeemaker that brews coffee and keeps it hot.
   components:
-  - type: Coffeemaker
+  - type: PirateCoffeemaker
     usesBeans: false
     brewTime: 20
     steamOffset: 0, 0.2975
@@ -20,12 +20,12 @@
   - type: Appearance
   - type: GenericVisualizer
     visuals:
-      enum.CoffeemakerVisuals.PotState:
+      enum.PirateCoffeemakerVisuals.PotState:
         pot:
           None: { visible: false }
           Empty: { visible: true, state: coffeemaker_pot_empty }
           Full: { visible: true, state: coffeemaker_pot_full }
-      enum.CoffeemakerVisuals.HasCartridge:
+      enum.PirateCoffeemakerVisuals.HasCartridge:
         cartridge:
           True: { visible: true, state: coffeemaker_cartridge }
           False: { visible: false }
@@ -70,7 +70,7 @@
         insertOnInteract: false
         whitelist:
           components:
-          - CoffeeCartridge
+          - PirateCoffeeCartridge
   - type: ContainerContainer
     containers:
       potSlot: !type:ContainerSlot
@@ -95,7 +95,7 @@
   name: impressa coffeemaker
   description: An industry-grade impressa coffeemaker. Makes coffee from dried whole beans.
   components:
-  - type: Coffeemaker
+  - type: PirateCoffeemaker
     usesBeans: true
     cartridgeSlotId: null
     brewTime: 15
@@ -112,30 +112,30 @@
   - type: Appearance
   - type: GenericVisualizer
     visuals:
-      enum.CoffeemakerVisuals.PotState:
+      enum.PirateCoffeemakerVisuals.PotState:
         pot:
           None: { visible: false }
           Empty: { visible: true, state: pot_empty }
           Full: { visible: true, state: pot_full }
-      enum.CoffeemakerVisuals.CupsState:
+      enum.PirateCoffeemakerVisuals.CupsState:
         cups:
           None: { visible: false }
           Low: { visible: true, state: cups_1 }
           Medium: { visible: true, state: cups_2 }
           High: { visible: true, state: cups_3 }
-      enum.CoffeemakerVisuals.HasSugar:
+      enum.PirateCoffeemakerVisuals.HasSugar:
         sugar:
           True: { visible: true, state: extras_1 }
           False: { visible: false }
-      enum.CoffeemakerVisuals.HasCreamer:
+      enum.PirateCoffeemakerVisuals.HasCreamer:
         creamer:
           True: { visible: true, state: extras_2 }
           False: { visible: false }
-      enum.CoffeemakerVisuals.HasSweetener:
+      enum.PirateCoffeemakerVisuals.HasSweetener:
         sweetener:
           True: { visible: true, state: extras_3 }
           False: { visible: false }
-      enum.CoffeemakerVisuals.GrinderState:
+      enum.PirateCoffeemakerVisuals.GrinderState:
         grinder:
           None: { visible: false }
           Half: { visible: true, state: grinder_half }

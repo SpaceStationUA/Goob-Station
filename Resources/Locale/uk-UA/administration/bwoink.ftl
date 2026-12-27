@@ -1,7 +1,7 @@
-bwoink-user-title = Повідомлення Адмінів
-bwoink-system-starmute-message-no-other-users = *СИСТЕМА: Нікому отримати повідомлення. Зверніться до адміністрації у дискорді.
-bwoink-system-messages-being-relayed-to-discord = Повідомлення відправляються адмінам у Дискорд.
-    Відповідь може зайняти час.
+bwoink-user-title = Повідомлення адміністрації
+bwoink-system-starmute-message-no-other-users = *СИСТЕМА: Нікому отримати ваше повідомлення. Спробуйте звернутися до адміністрації в Discord.
+bwoink-system-messages-being-relayed-to-discord = Повідомлення надсилаються адміністраторам через Discord.
+    Відповідь може забрати певний час.
 bwoink-system-typing-indicator = {$players} {$count ->
 [one] друкує
 *[other] друкують
@@ -9,12 +9,12 @@ bwoink-system-typing-indicator = {$players} {$count ->
 admin-bwoink-play-sound = Бвоінк?
 bwoink-system-rate-limited = Система: ви надсилаєте повідомлення занадто швидко.
 bwoink-system-player-disconnecting = від'єднався.
-bwoink-system-player-reconnecting = відновив зв'язок.
-bwoink-system-player-banned = було забанено: {$banReason}
+bwoink-system-player-reconnecting = відновив з'єднання.
+bwoink-system-player-banned = заблоковано з причини: {$banReason}
 bwoink-title-none-selected = Не вибрано
-bwoink-system-introductory-message = Будь ласка, детально опишіть проблему, з якою ви зіткнулися. Припускайте, що адміністратор гри, який вирішує проблему, не має безпосередніх знань про те, що сталося.
+bwoink-system-introductory-message = Будь ласка, детально опишіть проблему, з якою зіткнулися. Виходьте з того, що адміністратор гри, який розглядає проблему, не бачив подій на власні очі.
     Будь ласка, не просіть про спеціальні події чи покарання для інших гравців.
-    Про будь-які помилки та інші пов'язані з цим проблеми слід повідомляти через Discord або Github.
+    Про помилки та пов'язані з ними проблеми слід повідомляти через Discord або GitHub.
     Зловживання цією системою повідомлень може призвести до дисциплінарних стягнень.
 admin-ahelp-admin-only = Лише для адміністраторів
 admin-ahelp-admin-only-tooltip = Якщо позначено, повідомлення не буде видимим для гравця,

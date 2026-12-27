@@ -39,6 +39,7 @@ public sealed class OrganChipSystem : EntitySystem
     [Dependency] private readonly SharedBodySystem _body = default!;
     [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedKnowledgeSystem _knowledge = default!;
@@ -863,7 +864,9 @@ public sealed class OrganChipSystem : EntitySystem
         if (!container.Contains(chip) || !_containers.Remove(chip, container))
             return;
 
-        _hands.TryPickupAnyHand(user, chip);
+        if (!_hands.TryPickupAnyHand(user, chip))
+            _transform.AttachToGridOrMap(chip);
+
         _popup.PopupClient(Loc.GetString("organ-chip-remove-success", ("organ", Name(ent.Owner))), user, user);
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(user):user} removed organ chip {ToPrettyString(chip):chip} from {ToPrettyString(ent.Owner):target}");

@@ -1,1 +1,1 @@
-solution-heater-upgrade-heat = Сила нагріву
+solution-heater-upgrade-heat = Потужність нагрівання

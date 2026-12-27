@@ -1,2 +1,2 @@
 roles-antag-contractor-name = Контрактор
-roles-antag-contractor-description = Здобудьте свої цілі — живими чи мертвими.
+roles-antag-contractor-description = Захопіть призначені цілі — живими чи мертвими.

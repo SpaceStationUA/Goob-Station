@@ -1,2 +1,2 @@
-ent-SeedExtractor = витяжка насіння
+ent-SeedExtractor = екстрактор насіння
     .desc = Витягує насіння з продуктів.

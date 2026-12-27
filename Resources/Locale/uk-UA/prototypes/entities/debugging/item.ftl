@@ -7,4 +7,4 @@ ent-PonderingOrbRadioactive = зäдумливий шäр [700 рад]
 ent-PonderingOrbRadioactiveM = зäдумливий шäр [100 рад]
     .desc = На славу Річарда Турка
 ent-PonderingOrbRadioactiveS = зäдумливий шäр [7 рад]
-    .desc = Місцевий артефакт став випромінюючим
+    .desc = Місцевий артефакт став радіоактивним

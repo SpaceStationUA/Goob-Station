@@ -8,5 +8,5 @@ ent-MachineParticleAcceleratorEndCapCircuitboard = плата кінцевої �
     .desc = Машинна плата для кінцевої кришки прискорювача частинок.
 ent-MachineParticleAcceleratorFuelChamberCircuitboard = плата паливної камери ПЧ
     .desc = Машинна плата для паливної камери прискорювача частинок.
-ent-MachineParticleAcceleratorPowerBoxCircuitboard = плата блоку живлення ПЧ
-    .desc = Машинна плата для блоку живлення прискорювача частинок.
+ent-MachineParticleAcceleratorPowerBoxCircuitboard = плата блока живлення ПЧ
+    .desc = Машинна плата для блока живлення прискорювача частинок.

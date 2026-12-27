@@ -98,6 +98,8 @@
     damage:
       types:
         Slash: 10
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: KitchenKnife
 
 - type: entity
   name: butcher's cleaver
@@ -143,6 +145,8 @@
     speed: 0.3
   - type: BoneSaw # Shitmed: Better than tg 25% because its a cleaver its meant to hack off limbs
     speed: 0.5
+  - type: StealTarget # Pirate: tourist souvenir
+    stealGroup: KitchenKnife
 
 - type: entity
   name: combat knife

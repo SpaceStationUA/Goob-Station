@@ -13,31 +13,31 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <GuideEntityEmbed Entity="HeadHuman" Caption="голова"/>
 </Box>
 <Box>
-<GuideEntityEmbed Entity="RightHandHuman" Caption="права рука"/>
+<GuideEntityEmbed Entity="RightHandHuman" Caption="права кисть"/>
 <GuideEntityEmbed Entity="RightArmHuman" Caption="права рука"/>
 <GuideEntityEmbed Entity="ChestHuman" Caption="тулуб"/>
 <GuideEntityEmbed Entity="GroinHuman" Caption="пах"/>
 <GuideEntityEmbed Entity="LeftArmHuman" Caption="ліва рука"/>
-<GuideEntityEmbed Entity="LeftHandHuman" Caption="ліва рука"/>
+<GuideEntityEmbed Entity="LeftHandHuman" Caption="ліва кисть"/>
 </Box>
 <Box>
-<GuideEntityEmbed Entity="RightFootHuman" Caption="права нога"/>
+<GuideEntityEmbed Entity="RightFootHuman" Caption="права стопа"/>
 <GuideEntityEmbed Entity="RightLegHuman" Caption="права нога"/>
 <GuideEntityEmbed Entity="LeftLegHuman" Caption="ліва нога"/>
-<GuideEntityEmbed Entity="LeftFootHuman" Caption="ліва нога"/>
+<GuideEntityEmbed Entity="LeftFootHuman" Caption="ліва стопа"/>
 </Box>
 
   Деякі види можуть мати більше або менше частин, наприклад, хвости, крила або додаткові кінцівки, але це приблизний опис того, що ви побачите.
   Щоб від'єднати кінцівку, вам потрібно буде застосувати до неї операцію з видалення частини, яка потім видалить її, не завдаючи шкоди пацієнту.
 
-  Однак, якщо ви хочете знову прикріпити кінцівку, вам потрібно буде застосувати операцію з прикріплення частини там, де ви хочете її прикріпити.
-  Руки прикріплені до рук, ноги прикріплені до ніг. А все інше прикріплено до тулуба.
+  Однак якщо ви хочете знову прикріпити кінцівку, вам потрібно буде застосувати операцію з прикріплення частини там, де ви хочете її прикріпити.
+  Кисті прикріплені до рук, стопи — до ніг. А все інше прикріплено до тулуба.
 
 
   ## Де взяти більше частин?
 
   Зазвичай, коли ваші пацієнти приходять з потребою в нових кінцівках, їм потрібно буде отримати нову, оскільки їхні старі будуть або відсутні, або пошкоджені до неможливості відновлення.
-  Для цього ви можете використовувати медичний біофабрикатор з деякою кількістю біомаси. Який може виробляти біосинтетичні кінцівки для всіх видів.
+  Для цього ви можете використовувати медичний біофабрикатор з деякою кількістю біомаси. Він може виробляти біосинтетичні кінцівки для всіх видів.
 
   <Box>
 <GuideEntityEmbed Entity="MedicalBiofabricator" Caption="медичний біофабрикатор"/>

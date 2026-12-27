@@ -17,10 +17,12 @@ using Content.Server.Polymorph.Systems;
 using Content.Server.Polymorph.Components;
 using Content.Shared.Actions;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Clumsy;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Interaction;
 using Content.Shared.Polymorph;
 using Content.Shared.Speech.Muting;
 using Content.Shared.Temperature.Components;
@@ -38,6 +40,47 @@ namespace Content.IntegrationTests.Tests._Pirate.Genetics;
 [TestFixture]
 public sealed class GeneticsMutationIntegrationTest
 {
+    [Test]
+    public async Task ElasticArmsOnlyExtendReachForEnabledArms()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var mutations = server.System<MutationSystem>();
+        var body = server.System<SharedBodySystem>();
+        var map = await pair.CreateTestMap();
+        EntityUid human = default;
+
+        float Range()
+        {
+            var ev = new InRangeOverrideEvent(human, human) { Range = 2f };
+            entities.EventBus.RaiseLocalEvent(human, ref ev);
+            return ev.Range;
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            human = entities.SpawnEntity("MobHuman", map.GridCoords);
+            Assert.That(Range(), Is.EqualTo(2f));
+            Assert.That(mutations.AddMutation(human, "MutationElasticArms"), Is.True);
+            Assert.That(Range(), Is.EqualTo(3f));
+
+            var arm = body.GetBodyChildren(human).First(p => p.Component.PartType == BodyPartType.Arm).Component;
+            arm.Enabled = false;
+            Assert.That(Range(), Is.EqualTo(2.5f));
+            arm.Enabled = true;
+            Assert.That(Range(), Is.EqualTo(3f));
+            Assert.That(mutations.RemoveMutation(human, "MutationElasticArms"), Is.True);
+        });
+        await server.WaitRunTicks(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Range(), Is.EqualTo(2f));
+            entities.DeleteEntity(human);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task TongueSpikeActionReachesItsHandlerAndKeepsTheProjectilePhysical()
     {

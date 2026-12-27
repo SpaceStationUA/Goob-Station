@@ -94,6 +94,12 @@ public sealed class WormholeAnomalySystem : EntitySystem
         return null;
     }
 
+    public bool IsSafeDestination(EntityCoordinates coords)
+    {
+        return _transform.GetGrid(coords) is { } grid && TryComp<MapGridComponent>(grid, out var mapGrid) &&
+               IsSafeTile((grid, mapGrid), _map.CoordinatesToTile(grid, mapGrid, coords));
+    }
+
     private bool IsSafeTile(Entity<MapGridComponent> grid, Vector2i tile, EntityUid? except = null)
     {
         if (Transform(grid).MapUid is not { } map ||

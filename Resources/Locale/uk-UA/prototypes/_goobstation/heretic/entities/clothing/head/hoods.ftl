@@ -1,4 +1,4 @@
 ent-ClothingHeadHatHoodHeretic = зловісний капюшон
     .desc = Подертий, вкритий пилом капюшон. Зсередини дивляться дивні очі.
-ent-ClothingHeadHatHoodVoidCloakHeretic = порожній каптур
+ent-ClothingHeadHatHoodVoidCloakHeretic = каптур Пустки
     .desc = Чорний, як смола, не відбиває світла. Рунічні символи вишикувані зовні. З кожним спалахом ви втрачаєте розуміння того, що бачите.

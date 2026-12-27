@@ -1,0 +1,35 @@
+- type: entity
+  parent: [ BaseItem, BaseMinorContraband ]
+  id: MetalShrapnel
+  name: shrapnel
+  description: Sharp bits of metal, snipped off a steel sheet.
+  suffix: Full
+  components:
+  - type: Sprite
+    sprite: Objects/Materials/Shards/shrapnel.rsi
+    layers:
+    - state: shrapnellarge
+      map: ["base"]
+  - type: Item
+    size: Small
+  - type: Stack
+    stackType: MetalShrapnel
+    count: 30
+    baseLayer: base
+    layerStates:
+    - shrapnelsmall
+    - shrapnelmedium
+    - shrapnellarge
+  - type: Appearance
+
+- type: entity
+  parent: MetalShrapnel
+  id: MetalShrapnel1
+  suffix: Single
+  components:
+  - type: Sprite
+    layers:
+    - state: shrapnelsmall
+      map: ["base"]
+  - type: Stack
+    count: 1

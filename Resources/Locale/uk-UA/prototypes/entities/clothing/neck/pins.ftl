@@ -1,4 +1,4 @@
-ent-ClothingNeckAllyPin = значок гетеро-союзника
+ent-ClothingNeckAllyPin = значок гетеросоюзника
     .desc = Будь союзником, чини злочин.
 ent-ClothingNeckAroacePin = значок ароейс
     .desc = Будь ароейс, чини злочин.
@@ -18,9 +18,9 @@ ent-ClothingNeckGenderqueerPin = значок гендерквіра
     .desc = будь злочином, твори гендер
 ent-ClothingNeckGoldAutismPin = значок аутизму
     .desc = Будь аутистом, чини злочини.
-ent-ClothingNeckIntersexPin = інтерсекс значок
+ent-ClothingNeckIntersexPin = інтерсекс-значок
     .desc = Будь інтерсексом, роби злочини.
-ent-ClothingNeckLGBTPin = ЛГБТ значок
+ent-ClothingNeckLGBTPin = ЛГБТ-значок
     .desc = Будь геєм, роби злочини.
 ent-ClothingNeckLesbianPin = лесбійський значок
     .desc = Будь лесбійкою, роби злочини.

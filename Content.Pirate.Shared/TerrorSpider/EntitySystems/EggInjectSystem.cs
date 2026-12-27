@@ -1,6 +1,7 @@
 using Content.Shared.Actions;
 using Content.Shared.Charges.Systems;
 using Content.Shared.DoAfter;
+using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Spider;
 using Robust.Shared.Player;
@@ -12,6 +13,7 @@ public sealed partial class EggInjectSystem : EntitySystem
 {
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedUserInterfaceSystem _uiSystem = default!;
     [Dependency] private readonly SharedActionsSystem _actions = default!;
@@ -91,7 +93,11 @@ public sealed partial class EggInjectSystem : EntitySystem
             return;
         }
 
-        ev.Handled = true;
+        if (!_interaction.InRangeAndAccessible(ev.Performer, ev.Target, 1f))
+        {
+            _popup.PopupPredicted(Loc.GetString("terror-spider-egg-inject-too-far-away"), ev.Performer, ev.Performer);
+            return;
+        }
 
         if (HasComp<HasEggHolderComponent>(wrapEntityHolder.Hold.Value))
         {
@@ -111,6 +117,7 @@ public sealed partial class EggInjectSystem : EntitySystem
             DistanceThreshold = 1f
         };
 
-        _doAfter.TryStartDoAfter(doAfter);
+        if (_doAfter.TryStartDoAfter(doAfter))
+            ev.Handled = true;
     }
 }

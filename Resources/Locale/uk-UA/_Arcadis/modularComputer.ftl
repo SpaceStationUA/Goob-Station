@@ -13,5 +13,5 @@ disk-burner-incompatible-board = Дисковод повідомляє, що в�
 disk-burner-ready = Дисковод повідомляє, що він готовий.
 disk-burner-admemes-fail = Дисковод повідомляє, що потрібний слот недоступний.
 disk-burner-activate-not-ready = Дисковод ще не готовий!
-disk-burner-activate-finished = Дисковод успішно видає звуковий сигнал!
+disk-burner-activate-finished = Дисковод видає звуковий сигнал про успішне завершення!
 research-technology-modular-computing = Модульні обчислення

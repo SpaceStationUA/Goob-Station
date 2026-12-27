@@ -1,5 +1,7 @@
 using System.Linq;
 using Content.Shared.FixedPoint;
+using Content.Pirate.Server.Felionoid;
+using Content.Shared._DV.Carrying;
 using Content.Shared._Shitmed.Damage;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Body.Part;
@@ -17,6 +19,31 @@ namespace Content.IntegrationTests.Tests._Pirate.StarlightSpecies;
 [TestFixture]
 public sealed class StarlightDamageTest
 {
+    [Test]
+    public async Task CarriedFelionoidHealsInjuredLegOfCarrier()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        await server.WaitAssertion(() =>
+        {
+            var carrier = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var felionoid = em.SpawnAttachedTo("MobFelionoid", map.GridCoords);
+            var blunt = server.ProtoMan.Index<DamageTypePrototype>("Blunt");
+            server.System<DamageableSystem>().ChangeDamage(carrier, new DamageSpecifier(blunt, 5),
+                targetPart: TargetBodyPart.LeftLeg, canMiss: false);
+            Assert.That(em.GetComponent<DamageableComponent>(carrier).Damage.DamageDict["Blunt"].Float(), Is.EqualTo(5));
+            Assert.That(server.System<CarryingSystem>().TryCarry(carrier, felionoid), Is.True);
+
+            // Exercise one heal before the unpressurized test map can inflict barotrauma.
+            server.System<RegenerativeSleepSystem>().Update(0f);
+            var remaining = em.GetComponent<DamageableComponent>(carrier).Damage.DamageDict["Blunt"];
+            Assert.That(remaining.Float(), Is.EqualTo(4).Within(0.01f));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task SpawnedLimbsHaveTheirSpeciesInnateResistance()
     {

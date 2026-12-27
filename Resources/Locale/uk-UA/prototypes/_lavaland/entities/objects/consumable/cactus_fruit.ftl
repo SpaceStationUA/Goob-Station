@@ -1,2 +1,2 @@
-ent-FoodMealCactusFruit = плодоносний кактус
+ent-FoodMealCactusFruit = плід кактуса
     .desc = Плід кактуса, вкритий товстою червонуватою шкіркою. І трохи попелу.

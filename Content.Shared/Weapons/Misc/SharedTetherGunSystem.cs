@@ -48,6 +48,7 @@ public abstract partial class SharedTetherGunSystem : EntitySystem
         SubscribeLocalEvent<TetherGunComponent, ActivateInWorldEvent>(OnTetherActivate);
         SubscribeLocalEvent<TetherGunComponent, AfterInteractEvent>(OnTetherRanged);
         SubscribeLocalEvent<TetherGunComponent, ComponentShutdown>(OnTetherShutdown); // Pirate: mutation cleanup.
+        SubscribeLocalEvent<ForceGunComponent, ComponentShutdown>(OnTetherShutdown); // Pirate: also sets ThrownItem.Thrower.
         SubscribeAllEvent<RequestTetherMoveEvent>(OnTetherMove);
 
         SubscribeLocalEvent<TetheredComponent, BuckleAttemptEvent>(OnTetheredBuckleAttempt);
@@ -171,11 +172,11 @@ public abstract partial class SharedTetherGunSystem : EntitySystem
     }
 
     // Pirate: release before the owning component disappears, regardless of mutation component removal order.
-    private void OnTetherShutdown(Entity<TetherGunComponent> ent, ref ComponentShutdown args)
+    private void OnTetherShutdown(EntityUid uid, BaseForceGunComponent component, ref ComponentShutdown args)
     {
         // The client receives removal of the target's tether components in the same state update.
-        if (_netManager.IsServer)
-            StopTether(ent, ent.Comp);
+        if (_netManager.IsServer && component.Tethered != null)
+            StopTether(uid, component);
     }
 
     public bool TryTether(EntityUid gun, EntityUid target, EntityUid? user, BaseForceGunComponent? component = null)

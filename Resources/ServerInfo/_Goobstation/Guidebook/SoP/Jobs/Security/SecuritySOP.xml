@@ -4,15 +4,15 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <Document>
 # СОП Відділу безпеки
-Це перелік СОП, яких повинен дотримуватися персонал служби безпеки. Як вже зазначалося, це [bold]не контрольні списки[/bold] і їх слід розглядати як керівні принципи.
+Це перелік СОП, яких повинен дотримуватися персонал служби безпеки. Як уже зазначалося, це [bold]не контрольні списки[/bold], і їх слід розглядати як керівні принципи.
 
 Для довідки, [color=#ba292c][bold]Офіцер служби безпеки[/bold][/color] та [color=#ba292c][bold]Кадет служби безпеки[/bold][/color] були об'єднані в один запис для зручності використання.
 
 Наступні посади мають записи в цьому відділі, з [color=#1b67a5][bold]Головою служби безпеки[/bold][/color] на чолі та [color=#ba292c][bold]Наглядачем[/bold][/color] під його командуванням:
-- [textlink="Голова служби безпеки" link="HeadOfSecurity SOP"]
-- [textlink="Наглядач" link="Warden SOP"]
-- [textlink="Детектив" link="Detective SOP"]
-- [textlink="Офіцер служби безпеки" link="OfficerCadet SOP"]
-- [textlink="Кадет служби безпеки" link="OfficerCadet SOP"]
+- [textlink="Голова служби безпеки" link="HeadOfSecuritySOP"]
+- [textlink="Наглядач" link="WardenSOP"]
+- [textlink="Детектив" link="DetectiveSOP"]
+- [textlink="Офіцер служби безпеки" link="OfficerCadetSOP"]
+- [textlink="Кадет служби безпеки" link="OfficerCadetSOP"]
 
 </Document>

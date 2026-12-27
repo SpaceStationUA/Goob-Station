@@ -1,4 +1,4 @@
-marking-GrayCuteEyes-eyes_cute = Сіроокий (милий)
-marking-GrayCuteEyes = Сіроокий (милий)
-marking-GrayCoolEyes-eyes_cool = Сірі очі (прохолодно)
-marking-GrayCoolEyes = Сірі очі (прохолодно)
+marking-GrayCuteEyes-eyes_cute = Милі очі
+marking-GrayCuteEyes = Милі очі
+marking-GrayCoolEyes-eyes_cool = Круті очі
+marking-GrayCoolEyes = Круті очі

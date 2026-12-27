@@ -1,9 +1,9 @@
 accent-mobster-prefix-1 = Ехх,
 accent-mobster-suffix-boss-1 = , б-бач?
-accent-mobster-suffix-boss-2 = , з-забудь п-про є-єто.
+accent-mobster-suffix-boss-2 = , з-забудь п-про ц-це.
 accent-mobster-suffix-boss-3 = , к-капіш?
 accent-mobster-suffix-minion-1 = , т-так!
-accent-mobster-suffix-minion-2 = , х-хазяін к-каже!
+accent-mobster-suffix-minion-2 = , х-хазяїн к-каже!
 accent-mobster-words-1 = дозвольте мені
 accent-mobster-words-replace-1 = лемме
 accent-mobster-words-2 = повинен

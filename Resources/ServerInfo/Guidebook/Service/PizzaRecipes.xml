@@ -8,6 +8,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 Піца — чудовий спосіб приготувати їжу для великого екіпажу, оскільки кожна піца розрахована на 8 порцій.
 
-<GuideMicrowaveGroupEmbed Group="Pizza"/>
+<GuideMealGroupEmbed Group="Pizza"/>
 
 </Document>

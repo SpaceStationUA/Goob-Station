@@ -73,7 +73,8 @@ public sealed partial class EnergyDomeSystem : EntitySystem
         SubscribeLocalEvent<EnergyDomeComponent, PreventCollideEvent>(OnDomePreventCollide);
 
         // Stamina hits bypass DamageChangedEvent; SharedStaminaSystem owns the stamina-component events.
-        SubscribeLocalEvent<ProjectileComponent, ProjectileHitEvent>(OnStaminaProjectileHit);
+        // ImpactMarksSystem handles ProjectileComponent. Listen on the projectile transform instead.
+        SubscribeLocalEvent<TransformComponent, ProjectileHitEvent>(OnStaminaProjectileHit);
         SubscribeLocalEvent<ThrownItemComponent, ThrowDoHitEvent>(OnStaminaThrowHit);
     }
 
@@ -182,9 +183,10 @@ public sealed partial class EnergyDomeSystem : EntitySystem
         DrainGeneratorForDome(dome, args.DamageDelta.GetTotal().Float());
     }
 
-    private void OnStaminaProjectileHit(Entity<ProjectileComponent> ent, ref ProjectileHitEvent args)
+    private void OnStaminaProjectileHit(Entity<TransformComponent> ent, ref ProjectileHitEvent args)
     {
         if (TryComp<StaminaDamageOnCollideComponent>(ent, out var stamina) &&
+            HasComp<ProjectileComponent>(ent) &&
             TryComp<EnergyDomeComponent>(args.Target, out var domeComp))
         {
             DrainGeneratorForDome((args.Target, domeComp), stamina.Damage);

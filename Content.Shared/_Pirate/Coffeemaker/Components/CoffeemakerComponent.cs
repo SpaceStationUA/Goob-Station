@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace Content.Shared._Pirate.Coffeemaker.Components;
 
-[RegisterComponent]
+[RegisterComponent, ComponentProtoName("PirateCoffeemaker")]
 public sealed partial class CoffeemakerComponent : Component
 {
     [DataField]

@@ -100,7 +100,7 @@ public sealed partial class PlumbingSmartDispenserSystem : EntitySystem
         if (!_solutionSystem.TryGetSolution(ent.Owner, ent.Comp.SolutionName, out _, out var solution))
             return;
 
-        var current = solution.GetReagentQuantity(new ReagentId(args.ReagentPrototype, null));
+        var current = solution.GetReagentQuantity(args.Reagent);
         var room = ent.Comp.MaxPerReagent - current;
 
         if (room <= FixedPoint2.Zero)
@@ -124,7 +124,8 @@ public sealed partial class PlumbingSmartDispenserSystem : EntitySystem
         {
             args.Handled = true;
 
-            TryDispenseReagent(ent, reagentId, args.Used, null, args.User, true);
+            // Container labels identify a prototype only. UI selections must match the whole sample.
+            TryDispenseReagent(ent, new ReagentId(reagentId, null), args.Used, null, args.User, true, matchPrototypeOnly: true);
             UpdateUiState(ent);
             return;
         }
@@ -413,12 +414,17 @@ public sealed partial class PlumbingSmartDispenserSystem : EntitySystem
 
     private bool TryDispenseReagent(
         Entity<PlumbingSmartDispenserComponent> ent,
-        string reagentId,
+        ReagentId reagentId,
         EntityUid targetContainer,
         FixedPoint2? requestedAmount,
         EntityUid? user,
-        bool showPopup)
+        bool showPopup,
+        bool matchPrototypeOnly = false)
     {
+        if (string.IsNullOrEmpty(reagentId.Prototype.Id) ||
+            !_prototypeManager.TryIndex(reagentId.Prototype, out var prototype))
+            return false;
+
         if (!_solutionSystem.TryGetSolution(ent.Owner, ent.Comp.SolutionName, out var sourceEnt, out var sourceSolution))
             return false;
 
@@ -429,7 +435,7 @@ public sealed partial class PlumbingSmartDispenserSystem : EntitySystem
 
         foreach (var reagent in sourceSolution.Contents)
         {
-            if (reagent.Reagent.Prototype != reagentId)
+            if (matchPrototypeOnly ? reagent.Reagent.Prototype != reagentId.Prototype : reagent.Reagent != reagentId)
                 continue;
 
             sourceReagent = reagent;
@@ -444,7 +450,7 @@ public sealed partial class PlumbingSmartDispenserSystem : EntitySystem
             {
                 _popup.PopupEntity(
                     Loc.GetString("plumbing-smart-dispenser-not-in-stock",
-                        ("reagent", _prototypeManager.Index<ReagentPrototype>(reagentId).LocalizedName)),
+                        ("reagent", prototype.LocalizedName)),
                     ent.Owner,
                     user.Value);
             }
@@ -484,7 +490,7 @@ public sealed partial class PlumbingSmartDispenserSystem : EntitySystem
 
         if (showPopup && accepted > FixedPoint2.Zero && user is { Valid: true })
         {
-            var reagentName = _prototypeManager.Index<ReagentPrototype>(reagentId).LocalizedName;
+            var reagentName = prototype.LocalizedName;
             _popup.PopupEntity(
                 Loc.GetString("plumbing-smart-dispenser-filled",
                     ("reagent", reagentName),
@@ -559,7 +565,7 @@ public sealed partial class PlumbingSmartDispenserSystem : EntitySystem
                     continue;
 
                 entries.Add(new PlumbingSmartDispenserReagentEntry(
-                    proto.ID,
+                    reagent.Reagent,
                     proto.LocalizedName,
                     reagent.Quantity,
                     proto.SubstanceColor));

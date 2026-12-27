@@ -1,6 +1,6 @@
 ### Loc for the pneumatic cannon.
 
-pneumatic-cannon-component-itemslot-name = Бензобак
+pneumatic-cannon-component-itemslot-name = Газовий балон
 
 ## Відображається при спробі запуску, але немає газу
 pneumatic-cannon-component-fire-no-gas = { CAPITALIZE(THE($cannon)) } клацає, але газ не виходить.

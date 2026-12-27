@@ -11,5 +11,5 @@ make-ghost-roles-window-make-button = Створити
 make-ghost-roles-window-raffle-not-button = Не розігрувати
 make-ghost-roles-window-raffle-custom-settings-button = Власні налаштування
 make-ghost-roles-window-raffle-role-label = Розігрувати роль?
-make-ghost-roles-window-raffle-settings-label = {$id} (початкова {$initialDuration}с, макс. {$maxDuration}с, приєднання додає {$joinExtendsDurationBy}с)
+make-ghost-roles-window-raffle-settings-label = {$id} (початкова {$initialDuration} с, макс. {$maxDuration} с, приєднання додає {$joinExtendsDurationBy} с)
 make-ghost-roles-window-raffle-warning-tooltip = Початкова тривалість не має перевищувати максимальну тривалість.

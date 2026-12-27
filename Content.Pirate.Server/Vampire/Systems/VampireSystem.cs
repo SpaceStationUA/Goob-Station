@@ -325,6 +325,9 @@ public sealed partial class VampireSystem : EntitySystem
     private bool ProcessBloodDecay(Entity<VampireComponent> ent, float elapsed)
     {
         var (uid, comp) = ent;
+        if (TryComp<MobStateComponent>(uid, out var mobState) && mobState.CurrentState == MobState.Dead)
+            return false;
+
         var before = comp.BloodFullness;
         var wasStarving = before <= 0f;
         var changed = false;

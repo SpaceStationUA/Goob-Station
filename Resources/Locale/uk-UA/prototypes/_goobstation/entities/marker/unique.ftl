@@ -1,2 +1,2 @@
-ent-UniqueMarkerBlueshieldLocker = унікальний маркер для шафки blueshield
-ent-UniqueMarkerNanorepLocker = унікальний маркер для шафки нанореп
+ent-UniqueMarkerBlueshieldLocker = унікальний маркер шафки Блакитного Щита
+ent-UniqueMarkerNanorepLocker = унікальний маркер шафки представника НТ

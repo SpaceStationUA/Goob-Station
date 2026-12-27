@@ -29,6 +29,7 @@ namespace Content.Client.Lobby.UI
         [Dependency] private readonly IConfigurationManager _cfg = default!;
 
         private readonly Button _createNewCharacterButton;
+        private readonly HumanoidProfileEditor _profileEditor; // Pirate
 
         public event Action<int>? SelectCharacter;
         public event Action<int>? DeleteCharacter;
@@ -54,13 +55,28 @@ namespace Content.Client.Lobby.UI
                 args.Event.Handle();
             };
 
+            _profileEditor = profileEditor; // Pirate
             CharEditor.AddChild(profileEditor);
             RulesButton.OnPressed += _ => new RulesAndInfoWindow().Open();
 
             StatsButton.OnPressed += _ => new PlaytimeStatsWindow().OpenCentered();
-
-            _cfg.OnValueChanged(CCVars.SeeOwnNotes, p => AdminRemarksButton.Visible = p, true);
         }
+
+        // Pirate: release the character editor when leaving the lobby or closing the in-game window.
+        protected override void EnteredTree()
+        {
+            base.EnteredTree();
+            _cfg.OnValueChanged(CCVars.SeeOwnNotes, UpdateRemarksButton, true);
+        }
+
+        protected override void ExitedTree()
+        {
+            SavePanel?.Close(); // Pirate: discard pending actions when leaving the lobby or window.
+            _cfg.UnsubValueChanged(CCVars.SeeOwnNotes, UpdateRemarksButton);
+            base.ExitedTree();
+        }
+
+        private void UpdateRemarksButton(bool visible) => AdminRemarksButton.Visible = visible;
 
         /// <summary>
         /// Disposes and reloads all character picker buttons from the preferences data.
@@ -97,11 +113,19 @@ namespace Content.Client.Lobby.UI
 
                 characterPickerButton.OnPressed += args =>
                 {
-                    SelectCharacter?.Invoke(slot);
+                    // Pirate: restore the current picker while a save or drawing prompt is open.
+                    ConfirmProfileChange(() => SelectCharacter?.Invoke(slot));
+                    if (_profileEditor.CharacterSlot != slot)
+                        ReloadCharacterPickers();
                 };
 
                 characterPickerButton.OnDeletePressed += () =>
                 {
+                    if (_profileEditor.IsSaving || // Pirate: the pending switch may target this slot.
+                        _profileEditor.CharacterSlot == slot && !_profileEditor.TryCloseCustomMarkings())
+                        return;
+
+                    SavePanel?.Close(); // Pirate: the pending switch may target this slot.
                     DeleteCharacter?.Invoke(slot);
                 };
             }

@@ -6,7 +6,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-world-target-out-of-range = Ваша ціль знаходиться не на тій самій мапі, що й ви. Спробуйте дістатися туди за допомогою FTL.
+world-target-out-of-range = Ваша ціль не на тій самій мапі, що й ви. Спробуйте дістатися туди за допомогою FTL.
 action-speech-implant-vaporize = Це все.
 action-speech-implant-stoptime = Приготуйтеся до непередбачуваних наслідків.
 action-popup-lay-egg-unable = Ви більше не можете створювати потомство...

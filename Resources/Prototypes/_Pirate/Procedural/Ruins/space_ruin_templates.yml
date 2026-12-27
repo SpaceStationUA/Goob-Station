@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2024-2026 Starlight
+# SPDX-License-Identifier: MIT
+# Ported from ss14Starlight/space-station-14 #5700 (a20579381e35).
+
+# Used by WreckSwarm ruin chunks — no structure layer (avoids thrusters/gyros on kinetic debris).
+- type: biomeTemplate
+  id: SpaceRuinWreck
+  layers:
+  - !type:BiomeDecalLayer
+    allowAllTiles: true
+    threshold: -0.5
+    divisions: 1
+    noise:
+      seed: 1
+      frequency: 1
+    decals:
+    - DirtHeavy
+    - DirtHeavy
+    - DirtHeavy
+    - DirtMedium
+    - DirtMedium
+    - DirtLight
+  - !type:BiomeEntityLayer
+    allowAllTiles: true
+    threshold: 0.2
+    noise:
+      seed: 1
+      frequency: 1
+    entities:
+    - SalvageSpawnerScrapValuable
+    - SalvageSpawnerScrapCommon
+    - SalvageSpawnerScrapCommon
+    - SalvageSpawnerScrapCommon
+    - SalvageSpawnerScrapCommon75
+  - !type:BiomeEntityLayer
+    allowAllTiles: true
+    threshold: 0.7
+    noise:
+      seed: 1
+      frequency: 1
+    entities:
+    - SalvageSpawnerTreasure
+    - SalvageSpawnerTreasure
+    - SalvageSpawnerTreasureValuable
+  - !type:BiomeEntityLayer
+    allowAllTiles: true
+    threshold: 0.925
+    noise:
+      seed: 1
+      frequency: 1
+    entities:
+    - SalvageSpawnerMobMagnet75

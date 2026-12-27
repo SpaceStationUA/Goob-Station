@@ -1,9 +1,9 @@
 plant-attribute-growth = вік
 plant-attribute-water = рівень води
-plant-attribute-potency = потенція
+plant-attribute-potency = потужність
 plant-attribute-weeds = рівень бур'янів
 plant-attribute-toxins = рівень токсинів
-plant-attribute-nutrition = рівень харчування
+plant-attribute-nutrition = рівень поживних речовин
 plant-attribute-mutation-level = рівень мутації
 plant-attribute-pests = рівень шкідників
 plant-attribute-mutation-mod = модифікатор мутації

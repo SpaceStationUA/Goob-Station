@@ -1,2 +1,2 @@
-construction-step-condition-no-unstackable-in-tile = Ви не можете робити стак таких приладів.
-pipe-restrict-overlap-popup-blocked = { CAPITALIZE(THE($pipe)) } не підходить до інших труб!
+construction-step-condition-no-unstackable-in-tile = Не можна розміщувати такі пристрої один на одному.
+pipe-restrict-overlap-popup-blocked = { CAPITALIZE(THE($pipe)) } не поміщається поверх інших труб!

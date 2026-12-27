@@ -22,7 +22,7 @@ modsuit-part-retract-instead = Складіть цю частину через �
 modsuit-part-slot-occupied = Ви не можете вдягнути частину костюма поверх {THE($item)}!
 modsuit-part-seal-up = {CAPITALIZE(THE($part))} герметизується.
 modsuit-part-seal-down = {CAPITALIZE(THE($part))} розгерметизується.
-modsuit-part-seal-up-helmet = {CAPITALIZE(THE($part))} із шипінням закривається.
+modsuit-part-seal-up-helmet = {CAPITALIZE(THE($part))} із шипінням зачиняється.
 modsuit-part-seal-down-helmet = {CAPITALIZE(THE($part))} із шипінням відкривається.
 modsuit-part-seal-up-gauntlets = {CAPITALIZE(THE($part))} щільно облягають ваші пальці та зап'ястки.
 modsuit-part-seal-down-gauntlets = {CAPITALIZE(THE($part))} послаблюють обхват ваших пальців.
@@ -104,9 +104,9 @@ modsuit-holster-draw = Ви дістаєте {THE($item)} з кобури.
 modsuit-holster-store = Ви кладете {THE($item)} в кобуру.
 modsuit-holster-empty = Вам нічого класти в кобуру.
 modsuit-holster-invalid = {CAPITALIZE(THE($item))} не поміститься в кобурі.
-modsuit-clamp-examine = У захваті [color=yellow]{$count}[/color] із [color=yellow]{$max}[/color] ящиків.
-modsuit-clamp-full = У захваті більше немає місця!
-modsuit-clamp-grab = Ви підхоплюєте {THE($item)} захватом.
+modsuit-clamp-examine = У захоплювачі [color=yellow]{$count}[/color] із [color=yellow]{$max}[/color] ящиків.
+modsuit-clamp-full = У захоплювачі більше немає місця!
+modsuit-clamp-grab = Ви підхоплюєте {THE($item)} захоплювачем.
 modsuit-transport-already-linked = Ви вже когось транспортуєте!
 shove-blocked-popup = {CAPITALIZE(THE($target))} не зрушує з місця!
 modsuit-access-denied = Костюм відмовляється виконувати ваші команди!

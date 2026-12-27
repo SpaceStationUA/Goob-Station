@@ -1,2 +1,2 @@
-ent-BulletGrenadeSlug = шрапнельна граната
+ent-BulletGrenadeSlug = кульова граната
     .desc = { ent-BaseBullet.desc }

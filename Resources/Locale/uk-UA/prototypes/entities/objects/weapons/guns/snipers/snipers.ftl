@@ -1,10 +1,10 @@
-ent-BaseWeaponSniper = BaseWeaponSniper
+ent-BaseWeaponSniper = базова снайперська гвинтівка
     .desc = Корінцевий зубастий і пагонистий.
-ent-BaseWeaponSniperMagazine = БазовийСнайперськийМагазин
+ent-BaseWeaponSniperMagazine = базовий снайперський магазин
     .desc = Цілься, стріляй, вбивай.
 ent-Musket = мушкет
     .desc = Цьому місце в музеї задовго до вашого народження. Заряджається одним набоєм .60 Anti-Materiel.
-ent-WeaponPistolFlintlock = кремінний пістолет
+ent-WeaponPistolFlintlock = кременевий пістолет
     .desc = Піратський напарник. Арр! Заряджається одним набоєм .45 Magnum.
 ent-WeaponPistolFlintlockEmpty = кременевий пістолет
     .desc = Супутник пірата. Яррр! Використовує патрони .45 магнум.

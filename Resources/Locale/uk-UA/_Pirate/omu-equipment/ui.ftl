@@ -1,4 +1,5 @@
 guide-entry-tackle = Силове затримання стрибком
+hos-belt-dragon-success-learned = Ви опанували драконяче кунг-фу. Пояс згорає у ваших руках.
 ui-options-function-tackle = Силове затримання стрибком
 fibers-red-and-black-woven = червоні та чорні плетені
 fibers-blue-and-black-woven = сині та чорні плетені
@@ -6,7 +7,7 @@ no-dash-while-weightless = Для випаду потрібна опора пі�
 loadout-group-instructor-duty-weapon = Службова зброя інструктора
 loadout-group-brigmedic-duty-weapon = Службова зброя бригмедика
 loadout-group-detective-duty-weapon = Револьвер детектива
-loadout-group-bso-duty-belt = Піхви синього щита
+loadout-group-bso-duty-belt = Піхви Блакитного Щита
 research-technology-APDS = Бронебійні підкаліберні боєприпаси
 uplink-guerrilla-name = Партизанські рукавиці
 uplink-guerrilla-desc = Особливі рукавиці для силових затримань стрибком із покращеним показником майстерності.

@@ -1,5 +1,5 @@
 names-hologram-dataset-1 = Аполлон
-names-hologram-dataset-2 = Дата
+names-hologram-dataset-2 = Дейта
 names-hologram-dataset-3 = МЕРЕХТІННЯ
 names-hologram-dataset-4 = Ель Рой
 names-hologram-dataset-5 = Гефест

@@ -8,5 +8,5 @@ ent-ChangelingDartLethargic = летаргічний органічний дро
     .desc = { ent-ChangelingDart.desc }
 ent-ChangelingDartMute = німий органічний дротик
     .desc = { ent-ChangelingDart.desc }
-ent-DartGunChangeling = жало з широким діапазоном
-    .desc = Реагентне жало здатне стріляти органічними дротиками по мішенях.
+ent-DartGunChangeling = дистанційне жало
+    .desc = Реагентне жало, здатне стріляти органічними дротиками по мішенях.

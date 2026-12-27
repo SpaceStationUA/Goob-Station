@@ -1,3 +1,4 @@
+using Content.Shared.Chemistry.Reagent;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
 
@@ -13,9 +14,9 @@ public sealed class ClickableBeakerBarChart : ContainerButton
     private readonly ProgressBar _chart;
     private readonly Label _label;
 
-    public event Action<string>? OnChartPressed;
+    public event Action<ReagentId>? OnChartPressed;
 
-    public string ReagentId { get; set; } = string.Empty;
+    public ReagentId? ReagentId { get; private set; }
 
     public float Capacity
     {
@@ -63,19 +64,21 @@ public sealed class ClickableBeakerBarChart : ContainerButton
 
     public void Clear()
     {
+        ReagentId = null;
         _chart.Value = 0;
         _label.Text = string.Empty;
         ToolTip = string.Empty;
     }
 
     public void SetEntry(
-        string uid,
+        ReagentId reagentId,
         string label,
         float amount,
         Color color,
         Color? textColor = null,
         string? tooltip = null)
     {
+        ReagentId = reagentId;
         ToolTip = tooltip;
         _label.Text = label;
         _label.FontColorOverride = textColor;
@@ -91,10 +94,8 @@ public sealed class ClickableBeakerBarChart : ContainerButton
 
     private void HandlePressed()
     {
-        if (string.IsNullOrEmpty(ReagentId))
-            return;
-
-        OnChartPressed?.Invoke(ReagentId);
+        if (ReagentId is { } reagentId)
+            OnChartPressed?.Invoke(reagentId);
     }
 
     private void UpdateButtonStyle()

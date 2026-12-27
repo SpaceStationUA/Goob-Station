@@ -8,15 +8,15 @@ implanter-draw-failed = Ви намагалися видалити імплан�
 ## ІНТЕРФЕЙС
 implanter-draw-text = Витягування
 implanter-inject-text = Ін'єкція
-implanter-empty-text = Пустий
+implanter-empty-text = Порожній
 implanter-label = Імплант: [color=green]{$implantName}[/color] Режим: [color=white]{$modeString}[/color]{$lineBreak}{$implantDescription}
 implanter-contained-implant-text = [color=green]{$desc}[/color]
 implanter-component-implant-already = {$target} вже має імплант {$implant}!
 
 ## UI
 implanter-draw-failed-catastrophically = Імплантатор нічого не знаходить і зазнає катастрофічної невдачі, викидаючи генетичний матеріал в руку {$user}!
-implanter-set-draw-verb = Встановити витяг імпланта
-implanter-set-draw-window = Встановити витяг імпланта
+implanter-set-draw-verb = Налаштувати вилучення імпланта
+implanter-set-draw-window = Налаштувати вилучення імпланта
 implanter-set-draw-info = Виберіть тип імпланта, який цей імплантатор повинен видалити:
 implanter-set-draw-type = Тип імпланта:
 implanter-label-inject = [color=green]{$implantName}[/color]

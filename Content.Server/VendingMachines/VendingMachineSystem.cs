@@ -1,3 +1,4 @@
+using Content.Goobstation.Shared.Economy; // Pirate
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
@@ -332,7 +333,8 @@ namespace Content.Server.VendingMachines
 
             var price = GetPrice(entry, component);
             // Pirate banking - IgnoreBalanceChecks tag bypass
-            if (price > 0 && !_tag.HasTag(sender, "IgnoreBalanceChecks"))
+            // Pirate: Goob-priced machines charge once during TryEjectVendorItem.
+            if (price > 0 && !HasComp<VendingPriceComponent>(uid) && !_tag.HasTag(sender, "IgnoreBalanceChecks"))
             {
                 if (component.Credits >= price)
                 {
@@ -371,7 +373,7 @@ namespace Content.Server.VendingMachines
 
         private void OnInteractUsing(EntityUid uid, VendingMachineComponent component, InteractUsingEvent args)
         {
-            if (args.Handled)
+            if (args.Handled || HasComp<CashCreditComponent>(uid)) // Pirate: one cash receptacle.
                 return;
 
             if (component.Broken || !this.IsPowered(uid, EntityManager))

@@ -153,11 +153,14 @@ public static class CustomMarkingRules
         return true;
     }
 
+    /// <summary>Set on the last packed time when the animation plays back to the start instead of jumping to it.</summary>
+    private const int PingPongBit = 0x8000;
+
     /// <summary>
-    /// Frame times as stored beside art: two bytes for each frame, low byte first. Null for a still marking, which
-    /// has none worth keeping.
+    /// Frame times as stored beside art: two bytes for each frame, low byte first, with
+    /// <paramref name="pingPong"/> as the top bit of the last. Null for a still marking, which has none worth keeping.
     /// </summary>
-    public static byte[]? PackFrameTimes(int[] times)
+    public static byte[]? PackFrameTimes(int[] times, bool pingPong = false)
     {
         if (times.Length <= 1)
             return null;
@@ -165,8 +168,12 @@ public static class CustomMarkingRules
         var packed = new byte[times.Length * 2];
         for (var i = 0; i < times.Length; i++)
         {
-            packed[i * 2] = (byte) times[i];
-            packed[i * 2 + 1] = (byte) (times[i] >> 8);
+            var time = times[i] & ~PingPongBit;
+            if (pingPong && i == times.Length - 1)
+                time |= PingPongBit;
+
+            packed[i * 2] = (byte) time;
+            packed[i * 2 + 1] = (byte) (time >> 8);
         }
 
         return packed;
@@ -181,10 +188,16 @@ public static class CustomMarkingRules
         var times = new int[packed.Length / 2];
         for (var i = 0; i < times.Length; i++)
         {
-            times[i] = packed[i * 2] | packed[i * 2 + 1] << 8;
+            times[i] = (packed[i * 2] | packed[i * 2 + 1] << 8) & ~PingPongBit;
         }
 
         return times;
+    }
+
+    /// <summary>Whether <see cref="PackFrameTimes"/> bytes play back and forth.</summary>
+    public static bool UnpackPingPong(byte[]? packed)
+    {
+        return packed is { Length: >= 6 } && packed.Length % 2 == 0 && (packed[^1] << 8 & PingPongBit) != 0;
     }
 
     /// <summary>Glowing entries add <c>:g</c> after placement; other entries keep the legacy format.</summary>

@@ -6,10 +6,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 mindcontrolled = Під контролем розуму
-mindcontrol-popup-start = Ваш розум під контролем
+mindcontrol-popup-start = Ваш розум контролюють
 mindcontrol-popup-stop = Ви відчуваєте, як туман розсіюється у вашій свідомості
-mindcontrol-briefing-start = Ваш розум під контролем. Підкоряйтеся {$master}
-mindcontrol-briefing-get = ВАШ РОЗУМ ПІД КОНТРОЛЕМ
+mindcontrol-briefing-start = Ваш розум контролюють. Підкоряйтеся {$master}
+mindcontrol-briefing-get = ВАШ РОЗУМ КОНТРОЛЮЮТЬ
 mindcontrol-briefing-get-master = Підкоряйтеся {$master}
 
 ## Магазин аплінка

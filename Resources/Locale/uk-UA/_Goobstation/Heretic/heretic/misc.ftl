@@ -8,19 +8,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 heretic-influence-start = Висмоктування впливу...
-heretic-ritualrune-examine = Поточний обраний ритуал: [color=yellow]{$rit}[/color]
+heretic-ritualrune-examine = Обраний ритуал: [color=yellow]{$rit}[/color]
 heretic-knowledge-gain = Ви дещо дізналися
 heretic-knowledge-loss = Ви дещо забули
 heretic-clothing-component-fail = Неможливо це вдягнути!
 heretic-protective-blade-component-no-targets = Немає цілей!
 rust-corruption-silicon-damage = Ви піддаєтеся корозії іржі!
-disgust-effect-warning = Ви почуваєтесь якось дивно...
+disgust-effect-warning = Ви почуваєтеся якось дивно...
 chat-speech-verb-name-hiss = Шипіння
 void-ascend-begin = За вікнами раптово з'являється хуртовина. Насувається всепоглинаюче почуття жаху...
 void-ascend-end = Хуртовина починає вщухати...
 void-ascend-restart = Хуртовина раптово з'являється знову...
 cosmic-field-component-bomb-defused-message = {$bomb} раптово вимикається!
-ghoul-weapon-comp-examine = [color=red]Ця зброя виглядає надзвичайно крихкою. При детальнішому огляді видно, що вона виготовлена з плоті й крові. Вона належить одній із істот Мансусу й зникне, коли істота помре.[/color]
+ghoul-weapon-comp-examine = [color=red]Ця зброя виглядає надзвичайно крихкою. Під час детальнішого огляду видно, що вона виготовлена з плоті й крові. Вона належить одній із істот Мансусу й зникне, коли істота помре.[/color]
 
 # Pirate: Trauma Lock path.
 species-name-shattered = розколотий повсталий
@@ -31,7 +31,7 @@ eldritch-id-card-component-examine-message = Зачаровано Мансусо
     Використання іншої ID-картки на цій або цієї картки на іншій поглинає іншу картку та копіює її доступ.
     Використання цієї картки в руці дозволяє змінити її вигляд.
     Використання на парі дверей пов'язує їх. Єретик, що входить в одні двері, потрапляє до інших, а язичник - до випадкового шлюзу.
-    Клацання правою кнопкою змушує нові портали працювати навпаки: єретик потрапляє до випадкового шлюзу станції, а язичник - до пов'язаного виходу.
+    Alt + ЛКМ на картці змушує нові портали працювати навпаки: єретик потрапляє до випадкового шлюзу станції, а язичник - до пов'язаного виходу.
 eldritch-id-card-component-on-invert = { $inverted ->
       [true] Картка тепер створюватиме інвертовані розломи.
      *[false] Картка більше не створюватиме інвертовані розломи.

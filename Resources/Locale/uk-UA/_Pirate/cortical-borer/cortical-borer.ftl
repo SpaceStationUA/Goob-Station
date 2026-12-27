@@ -1,7 +1,7 @@
 ## Зараження
 
 cortical-borer-has-host = У вас уже є носій.
-cortical-borer-host-already-infested = {$target} вже заражений кортикальним бурильником.
+cortical-borer-host-already-infested = {$target} уже заражений кортикальним бурильником.
 cortical-borer-invalid-host = {$target} не підходить як носій.
 cortical-borer-face-covered = Обличчя {$target} закрите.
 cortical-borer-headless = У {$target} немає голови!
@@ -32,7 +32,7 @@ cortical-borer-self-examine = У вас [color=#d842fc]{$chempoints}[/color] х�
 
 ## Сповіщення та канали
 alerts-borer-chemical-name = Хімікати
-alerts-borer-chemical-desc = Хімікати, які виробляє ваше тіло та витрачають ваші здібності.
+alerts-borer-chemical-desc = Хімікати, які виробляє ваше тіло і які витрачаються під час використання здібностей.
 collective-mind-borer = Колективний розум бурильників
 chat-radio-cortical-borer = Колективний розум бурильників
 

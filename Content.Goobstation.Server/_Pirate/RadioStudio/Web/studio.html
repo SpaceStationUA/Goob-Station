@@ -6,77 +6,152 @@
   <title>Радіостудія · Pirate FM</title>
   <link rel="stylesheet" href="studio.css">
   <script type="application/json" id="config">/*STUDIO_CONFIG*/</script>
+  <script defer src="playlists.js"></script>
   <script defer src="studio.js"></script>
+  <script defer src="sources.js"></script>
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="wave" viewBox="0 0 32 32"><path d="M2 14v4m5-10v16m6-21v26m6-19v12m6-16v20m5-12v4" stroke-width="3.2"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5z"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2" transform="translate(1.2 1.2) scale(.9)"/></symbol>
+    <symbol id="radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7"/></symbol>
+    <symbol id="note" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 10l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></symbol>
+  </svg>
   <main>
     <header>
-      <div class="brand">
-        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 16v8m8-14v20m8-26v32m8-26v20m8-14v8"/>
-        </svg>
-        Pirate <b>FM</b>
-      </div>
+      <h1><svg aria-hidden="true"><use href="#wave"/></svg>Pirate <b>FM</b></h1>
       <span id="status" role="status">Підключення…</span>
-      <button id="end" disabled>Завершити ефір</button>
+      <button id="end" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v9M6 5a9 9 0 1 0 12 0"/></svg>Завершити ефір</button>
     </header>
     <div class="notice" id="notice" role="alert" hidden></div>
     <div class="desk">
       <section class="deck">
-        <div class="title"><h1>Радіостудія</h1><span id="air">Поза ефіром</span></div>
+        <div class="title"><h2>Пульт ведучого</h2><span id="air" role="status">Поза ефіром</span></div>
         <div class="display">
-          <span class="kicker" id="position">Програвач</span>
-          <h2 id="track" dir="auto">Додайте музику до черги</h2>
+          <div class="now">
+            <div class="disc" aria-hidden="true"></div>
+            <div class="details">
+              <span id="position">Програвач</span>
+              <h3 id="track" dir="auto">Виберіть трек</h3>
+              <span id="source">Додайте музику до черги</span>
+            </div>
+          </div>
           <div class="seek"><time id="elapsed">0:00</time>
-            <input type="range" id="seek" min="0" step="0.1" max="1" value="0" disabled aria-label="Позиція у треку">
-            <time id="duration">0:00</time></div>
+            <input id="seek" type="range" min="0" step="0.1" max="1" value="0" disabled aria-label="Позиція у треку">
+            <time id="duration">0:00</time>
+          </div>
         </div>
         <div class="transport">
           <button id="prev" aria-label="Попередній трек" title="Попередній трек" disabled>
-            <svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4 8 12l12 8z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h3v16H4zM20 4 8 12l12 8z"/></svg>
           </button>
-          <button id="play" class="primary" disabled>
-            <svg viewBox="0 0 24 24"><path id="playIcon" d="M6 3v18l15-9z"/></svg>
+          <button class="primary" id="play" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M6 3v18l15-9z"/></svg>
             <span id="playLabel">В ефір</span>
           </button>
           <button id="next" aria-label="Наступний трек" title="Наступний трек" disabled>
-            <svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4l12 8-12 8z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h3v16h-3zM4 4l12 8-12 8z"/></svg>
           </button>
         </div>
         <div class="strip music">
-          <label for="music">Музика</label><output id="musicLevel">75%</output>
-          <div class="meter"><i id="musicMeter"></i></div>
+          <label for="music">Музика</label>
+          <div class="meter"><i id="musicMeter"></i></div><output id="musicLevel" for="music">75%</output>
           <input id="music" type="range" min="0" max="100" value="75">
           <label class="check"><input type="checkbox" id="monitor" checked> Чути музику в навушниках</label>
         </div>
         <div class="strip mic">
-          <label for="mic">Мікрофон</label><output id="micLevel">90%</output>
-          <div class="meter"><i id="micMeter"></i></div>
+          <label for="mic">Мікрофон</label>
+          <div class="meter"><i id="micMeter"></i></div><output id="micLevel" for="mic">90%</output>
           <input id="mic" type="range" min="0" max="100" value="90">
           <button id="talk" aria-pressed="false" disabled>
-            <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>
             <span id="micLabel">Увімкнути мікрофон</span>
           </button>
           <p>Коли ви говорите, музика стихає. Мікрофон працює і під час паузи.</p>
         </div>
       </section>
-      <section class="queue" id="queue">
-        <div class="title"><h2>Черга ефіру</h2><span id="count">0</span></div>
-        <input type="file" accept=".mp3,.ogg,.wav,audio/mpeg,audio/ogg,audio/wav" multiple hidden id="files">
-        <button id="add" disabled>＋ Додати треки</button>
-        <p>Перетягніть сюди файли MP3, OGG або WAV.</p>
-        <ol id="list"></ol>
-        <div class="empty" id="empty">
-          <svg viewBox="0 0 112 112" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="56" cy="56" r="51"/><circle cx="56" cy="56" r="21"/><circle cx="56" cy="56" r="5"/>
-            <path d="M13 54a43 43 0 0 1 41-41M21 54a35 35 0 0 1 33-33m45 37a43 43 0 0 1-41 41m33-41a35 35 0 0 1-33 33"/>
-          </svg>
-          <strong>Черга порожня</strong>
-          <p>Можна почати ефір із розмови.</p>
+      <section id="workspace" aria-label="Музика для ефіру" inert>
+        <nav aria-label="Джерела музики">
+          <button aria-controls="queue" aria-pressed="true">Черга <span id="count">0</span></button>
+          <button aria-controls="library" aria-pressed="false">Медіатека</button>
+          <button aria-controls="saved" aria-pressed="false">Плейлисти</button>
+        </nav>
+        <div id="queue" class="pane">
+          <div class="actions">
+            <input type="file" accept=".mp3,.ogg,.wav,audio/mpeg,audio/ogg,audio/wav" multiple hidden id="files">
+            <button id="add"><svg aria-hidden="true"><use href="#plus"/></svg>Файли</button>
+            <button id="url"><svg aria-hidden="true"><use href="#link"/></svg>Посилання</button>
+            <button id="station"><svg aria-hidden="true"><use href="#radio"/></svg>Радіо</button>
+          </div>
+          <ol id="list" aria-label="Черга ефіру"></ol>
+          <div class="empty" id="empty">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 18V12a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V18h13"/><path d="M26 32V21l8-2v5l-8 2"/><ellipse cx="22" cy="32" rx="4" ry="3"/></svg>
+            <strong>Перетягніть аудіо сюди</strong>
+            <p>MP3, OGG або WAV</p>
+            <button id="browse"><svg aria-hidden="true"><use href="#record"/></svg>Вибрати з медіатеки</button>
+          </div>
+          <div class="row bottom">
+            <button id="save" disabled><svg aria-hidden="true"><use href="#bookmark"/></svg>Зберегти плейлист</button>
+            <button id="clear" class="quiet" disabled><svg aria-hidden="true"><use href="#trash"/></svg>Очистити</button>
+          </div>
+        </div>
+        <div id="library" class="pane" hidden>
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="search" aria-label="Пошук за назвою або виконавцем" placeholder="Назва або виконавець" maxlength="120">
+          </label>
+          <ul id="catalog" aria-label="Медіатека"></ul>
+          <p id="noResults" hidden>Нічого не знайдено. Спробуйте іншу назву.</p>
+        </div>
+        <div id="saved" class="pane" hidden>
+          <p>Плейлисти з файлами й посиланнями доступні в цьому браузері між раундами. Очищення даних сайту видалить їх.</p>
+          <ul id="collections" aria-label="Збережені плейлисти"></ul>
+          <div class="empty" id="noSaved" hidden>
+            <svg aria-hidden="true"><use href="#bookmark"/></svg>
+            <strong>Плейлистів ще немає</strong>
+            <p>Додайте музику до черги й збережіть її.</p>
+          </div>
+          <button id="saveCurrent" disabled><svg aria-hidden="true"><use href="#bookmark"/></svg>Зберегти поточну чергу</button>
         </div>
       </section>
     </div>
-    <footer>Залишайтеся біля мікшера. Закриття вкладки завершує ефір. Файли залишаються на вашому пристрої.</footer>
+    <footer><svg aria-hidden="true"><use href="#radio"/></svg>Залишайтеся біля мікшера в грі. Закриття вкладки завершує ефір.</footer>
+    <div id="toast" role="status"></div>
   </main>
+  <dialog id="remote" aria-labelledby="remoteTitle">
+    <form id="remoteForm">
+      <h2 id="remoteTitle"></h2>
+      <label>Пряме посилання HTTPS<input id="address" type="url" placeholder="https://" required maxlength="4096" autocomplete="off" autofocus></label>
+      <label>Назва <small>за бажанням</small><input id="alias" type="text" maxlength="120" autocomplete="off"></label>
+      <p id="guidance"></p>
+      <p>Джерело побачить вашу IP-адресу. Використовуйте лише аудіо, яке маєте право транслювати.</p>
+      <div class="row"><button type="button" class="quiet" data-close>Скасувати</button><button class="primary">До черги</button></div>
+    </form>
+  </dialog>
+  <dialog id="saveDialog" aria-labelledby="saveTitle">
+    <form id="saveForm">
+      <h2 id="saveTitle">Зберегти плейлист</h2>
+      <label>Назва<input id="playlistName" type="text" required maxlength="64" autocomplete="off" autofocus></label>
+      <p>Копії файлів і посилання залишаться в цьому браузері. Не зберігайте приватні посилання на спільному пристрої.</p>
+      <p id="saveError" role="alert" hidden></p>
+      <div class="row"><button type="button" class="quiet" data-close>Скасувати</button><button id="confirmSave" class="primary">Зберегти</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirmation" aria-labelledby="question">
+    <form method="dialog">
+      <h2 id="question"></h2>
+      <div class="row">
+        <button value="cancel" class="quiet" autofocus>Скасувати</button>
+        <button value="ok" class="primary" id="accept"></button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

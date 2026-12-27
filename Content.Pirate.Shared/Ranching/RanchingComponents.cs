@@ -197,7 +197,14 @@ public enum EggIncubatorVisuals : byte
 public sealed partial class RaptorEggComponent : Component;
 
 [RegisterComponent]
-public sealed partial class RanchingTriggerOnFullyEatenComponent : Component;
+public sealed partial class RanchingTriggerOnFullyEatenComponent : Component
+{
+    [DataField]
+    public EntProtoId? StatusEffect;
+
+    [DataField]
+    public TimeSpan Duration;
+}
 
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class AnimalAgeingComponent : Component

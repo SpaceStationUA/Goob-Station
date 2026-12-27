@@ -4,9 +4,9 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-marking-HumanLongEars = Довгі вуха стандартні
-marking-LongEarsWide = Довгі вуха широкі
-marking-LongEarsSmall = Довгі вуха малі
+marking-HumanLongEars = Стандартні довгі вуха
+marking-LongEarsWide = Широкі довгі вуха
+marking-LongEarsSmall = Малі довгі вуха
 marking-LongEarsUpwards = Довгі вуха догори
-marking-LongEarsTall = Довгі вуха високі
-marking-LongEarsThin = Довгі вуха тонкі
+marking-LongEarsTall = Високі довгі вуха
+marking-LongEarsThin = Тонкі довгі вуха

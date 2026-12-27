@@ -13,4 +13,4 @@ reagent-desc-pineapple-blast = Для тих випадків, коли дере
 reagent-name-torpedo-juice = торпедний сік
 reagent-desc-torpedo-juice = Радощі пияцтва та необмеженої підводної війни в одному! Має сильний алкогольний запах.
 reagent-name-bees-knees = бджолині коліна
-reagent-desc-bees-knees = БДЖОООООООООООЛИ!!! Має жалючий запах.
+reagent-desc-bees-knees = БДЖОООООООООООЛИ!!! Має пекучий запах.

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Pirate
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.Emotes;
 using Robust.Shared.Input.Binding;
 
 namespace Content.Client.UserInterface.Systems.Emotes;
@@ -17,7 +18,8 @@ public sealed partial class EmotesUIController
     private NetEntity? GetEmoteTarget(EntityUid? target)
     {
         if (target is not { Valid: true } uid || !EntityManager.TryGetNetEntity(uid, out var net) ||
-            net.Value.IsClientSide())
+            net.Value.IsClientSide() || _playerManager.LocalEntity is not { } player ||
+            !EntityManager.System<EmoteTargetSystem>().CanTarget(player, uid))
             return null;
 
         return net;

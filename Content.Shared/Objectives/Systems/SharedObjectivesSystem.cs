@@ -41,10 +41,15 @@ public abstract class SharedObjectivesSystem : EntitySystem
         if (ev.Cancelled)
             return false;
 
+        return CheckUniqueness(mindId, mind, _metaQuery.GetComponent(uid).EntityPrototype?.ID, comp);
+    }
+
+    // Pirate: random selection can reject duplicates before spawning the objective.
+    protected bool CheckUniqueness(EntityUid mindId, MindComponent mind, string? proto, ObjectiveComponent comp)
+    {
         // only check for duplicate prototypes if it's unique
         if (comp.Unique)
         {
-            var proto = _metaQuery.GetComponent(uid).EntityPrototype?.ID;
             foreach (var objective in mind.Objectives)
             {
                 if (_metaQuery.GetComponent(objective).EntityPrototype?.ID == proto)

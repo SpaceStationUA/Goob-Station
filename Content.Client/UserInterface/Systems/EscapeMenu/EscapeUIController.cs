@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Client._Pirate.CustomMarkings.UI; // Pirate
 using Content.Client.Gameplay;
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.Guidebook;
@@ -23,7 +24,6 @@ using Robust.Client.ResourceManagement;
 using Robust.Shared.Prototypes;
 using Robust.Client.UserInterface.CustomControls;
 using Content.Shared.Humanoid.Markings;
-using Content.Shared.Preferences;
 using Content.Client.Guidebook;
 using Content.Client.Lobby.UI;
 using Content.Client.Players.PlayTimeTracking;
@@ -269,25 +269,15 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         if (_guide != null)
             _profileEditor.OnOpenGuidebook += _guide.OpenHelp;
 
-        _profileEditor.Save += SaveCharacterProfile;
-
         _characterSetup = new CharacterSetupGui(_profileEditor);
+        _profileEditor.Saved += _characterSetup.ReloadProfile; // Pirate
 
-        _characterSetup.CloseButton.OnPressed += _ =>
-        {
-            if (_profileEditor.Profile != null && _profileEditor.IsDirty)
-            {
-                OpenCharacterSavePanel();
-                return;
-            }
-
-            CloseCharacterSetup();
-        };
+        _characterSetup.CloseButton.OnPressed += _ => _characterWindow?.Close(); // Pirate
 
         _characterSetup.SelectCharacter += slot =>
         {
             _preferencesManager.SelectCharacter(slot);
-            ReloadCharacterSetup();
+            _characterSetup.ReloadProfile(); // Pirate
         };
 
         _characterSetup.DeleteCharacter += slot =>
@@ -295,12 +285,12 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
             _preferencesManager.DeleteCharacter(slot);
 
             if (_profileEditor.CharacterSlot == slot)
-                ReloadCharacterSetup();
+                _characterSetup.ReloadProfile(); // Pirate
             else
                 _characterSetup.ReloadCharacterPickers();
         };
 
-        _characterWindow = new DefaultWindow
+        _characterWindow = new CharacterSetupWindow(this) // Pirate
         {
             Title = Loc.GetString("ui-escape-character"),
             Resizable = true,
@@ -310,17 +300,25 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
             SetHeight = 700
         };
 
+        _characterWindow.OnClose += CloseCharacterSetup; // Pirate
         _characterWindow.Contents.AddChild(_characterSetup);
 
         if (_preferencesManager.ServerDataLoaded)
-        {
-            _characterSetup.ReloadCharacterPickers();
-            _profileEditor.SetProfile(
-                (HumanoidCharacterProfile?) _preferencesManager.Preferences?.SelectedCharacter,
-                _preferencesManager.Preferences?.SelectedCharacterIndex);
-        }
+            _characterSetup.ReloadProfile(); // Pirate
 
         _characterWindow.OpenCentered();
+    }
+
+    // Pirate: the title bar and Esc must also respect an open drawing.
+    private sealed class CharacterSetupWindow(EscapeUIController owner) : DefaultWindow, IWindowWithClosePrompt
+    {
+        public BaseWindow? ClosePrompt => owner._profileEditor?.CustomMarkingPrompt ?? owner._characterSetup?.SavePanel;
+
+        public override void Close()
+        {
+            if (IsOpen)
+                owner._characterSetup?.ConfirmProfileChange(() => base.Close());
+        }
     }
 
     private void CloseCharacterSetup()
@@ -329,42 +327,5 @@ public sealed class EscapeUIController : UIController, IOnStateEntered<GameplayS
         _characterWindow = null;
         _characterSetup = null;
         _profileEditor = null;
-    }
-
-    private void SaveCharacterProfile()
-    {
-        if (_profileEditor?.Profile == null || _profileEditor.CharacterSlot == null)
-            return;
-
-        _preferencesManager.UpdateCharacter(_profileEditor.Profile, _profileEditor.CharacterSlot.Value);
-        ReloadCharacterSetup();
-    }
-
-    private void ReloadCharacterSetup()
-    {
-        _characterSetup?.ReloadCharacterPickers();
-        _profileEditor?.SetProfile(
-            (HumanoidCharacterProfile?) _preferencesManager.Preferences?.SelectedCharacter,
-            _preferencesManager.Preferences?.SelectedCharacterIndex);
-    }
-
-    private void OpenCharacterSavePanel()
-    {
-        var savePanel = new CharacterSetupGuiSavePanel();
-
-        savePanel.SaveButton.OnPressed += _ =>
-        {
-            SaveCharacterProfile();
-            savePanel.Close();
-            CloseCharacterSetup();
-        };
-
-        savePanel.NoSaveButton.OnPressed += _ =>
-        {
-            savePanel.Close();
-            CloseCharacterSetup();
-        };
-
-        savePanel.OpenCentered();
     }
 }

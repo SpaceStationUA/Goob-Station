@@ -143,6 +143,27 @@ public sealed class CustomMarkingVisualsTest
                 Assert.That(at[1], Is.GreaterThan(Index("outerClothing")), "over clothing");
             });
 
+            var underwear = profile.WithCustomMarkings(new List<CustomMarking>
+            {
+                new(Hash, CustomMarkingPlacement.UndergarmentTop),
+                new(OtherHash, CustomMarkingPlacement.UndergarmentBottom),
+            });
+            entMan.System<HumanoidAppearanceSystem>().LoadProfile(doll, underwear);
+            at = Layers(2);
+            Assert.Multiple(() =>
+            {
+                Assert.That(at[0] + 1, Is.EqualTo(Index(HumanoidVisualLayers.UndergarmentTop)));
+                Assert.That(at[1] + 1, Is.EqualTo(Index(HumanoidVisualLayers.UndergarmentBottom)));
+            });
+            var appearance = entMan.GetComponent<HumanoidAppearanceComponent>(doll);
+            appearance.HiddenCustomMarkings.Add(appearance.CustomMarkings[0]);
+            system.Refresh((doll, appearance));
+            Assert.That(sprites.LayerMapTryGet(sprite, CustomMarkingSystem.LayerKey(0), out _, false), Is.False);
+            Assert.That(sprites.LayerMapTryGet(sprite, CustomMarkingSystem.LayerKey(1), out _, false), Is.True);
+            entMan.System<HumanoidAppearanceSystem>().LoadProfile(doll, underwear);
+            Assert.That(appearance.HiddenCustomMarkings, Is.Empty);
+            Layers(2);
+
             entMan.DeleteEntity(doll);
             return;
 

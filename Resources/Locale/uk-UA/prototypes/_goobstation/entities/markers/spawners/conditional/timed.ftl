@@ -1,1 +1,1 @@
-ent-AncientXenoAITimedSpawner = Древній ШІ-спавнер ксеноморфів
+ent-AncientXenoAITimedSpawner = Стародавній ШІ-спавнер ксеноморфів

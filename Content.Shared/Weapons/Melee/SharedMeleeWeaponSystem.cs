@@ -737,7 +737,8 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem // Goob - p
 
         _meleeSound.PlayHitSound(target.Value, user, GetHighestDamageSound(modifiedDamage, _protoManager), hitEvent.HitSoundOverride, component);
 
-        if (damageResult.GetTotal() > FixedPoint2.Zero)
+        // Pirate: damage can delete the target before the visual effect.
+        if (damageResult.GetTotal() > FixedPoint2.Zero && !TerminatingOrDeleted(target.Value))
         {
             DoDamageEffect(targets, user, targetXform);
             DoMeleeScreenshake(user, targets); // Goob
@@ -770,7 +771,7 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem // Goob - p
 
         var damage = GetDamage(meleeUid, user, component);
         var resistanceBypass = GetResistanceBypass(meleeUid, user, component);
-        var entities = GetEntityList(ev.Entities);
+        var entities = GetEntityList(ev.Entities).Distinct().ToList(); // Goob
 
         if (entities.Count == 0)
         {
@@ -951,11 +952,23 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem // Goob - p
             _meleeSound.PlayHitSound(target, user, GetHighestDamageSound(appliedDamage, _protoManager), hitEvent.HitSoundOverride, component);
         }
 
-        DoMeleeScreenshake(user, targets); // Goob
-
-        if (appliedDamage.GetTotal() > FixedPoint2.Zero)
+        // Pirate: skip destroyed targets for effects, but preserve every hit for AfterMeleeHitEvent.
+        var effectTargets = targets;
+        for (var i = targets.Count - 1; i >= 0; i--)
         {
-            DoDamageEffect(targets, user, Transform(targets[0]));
+            if (!TerminatingOrDeleted(targets[i]))
+                continue;
+
+            if (effectTargets == targets)
+                effectTargets = new(targets);
+            effectTargets.RemoveAt(i);
+        }
+
+        DoMeleeScreenshake(user, effectTargets); // Goob
+
+        if (effectTargets.Count > 0 && appliedDamage.GetTotal() > FixedPoint2.Zero)
+        {
+            DoDamageEffect(effectTargets, user, Transform(effectTargets[0]));
         }
 
         // Pirate: Starlight post-hit event for features that need actually applied melee damage.
@@ -994,6 +1007,7 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem // Goob - p
                 ignore,
                 false)
                 .Where(x => !_tag.HasTag(x.HitEntity, "WideSwingIgnore")) // Goobstation
+                .Where(x => !_carrying.IsPiggybackMount(ignore, x.HitEntity)) // Goob
                 .ToList();
 
 #region Pirate: malf AI sentient mob damage

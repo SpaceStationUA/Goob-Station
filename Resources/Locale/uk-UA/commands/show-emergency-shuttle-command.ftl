@@ -2,5 +2,5 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-cmd-showemergencyshuttle-desc = Показує очікуване положення аварійного шатла.
-cmd-showemergencyshuttle-status = Налагодження аварійного шатла встановлено на {$status}.
+cmd-showemergencyshuttle-desc = Показує очікуване положення евакуаційного шатла.
+cmd-showemergencyshuttle-status = Стан налагодження евакуаційного шатла: {$status}.

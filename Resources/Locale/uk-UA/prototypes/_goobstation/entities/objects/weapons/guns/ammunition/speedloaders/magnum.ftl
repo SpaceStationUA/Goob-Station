@@ -1,2 +1,2 @@
-ent-SpeedLoaderMatebaAP = спідлоадер Центкому (.45 magnum бронебійний)
+ent-SpeedLoaderMatebaAP = спідлоадер ЦентКому (.45 магнум бронебійний)
     .desc = { ent-SpeedLoaderMagnumAP.desc }

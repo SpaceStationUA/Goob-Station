@@ -26,7 +26,7 @@ namespace Content.Client.Eui
         {
             foreach (var openUi in _openUis)
             {
-                openUi.Value.Eui.Closed();
+                openUi.Value.Eui.Shutdown(); // Pirate
             }
             _openUis.Clear();
         }
@@ -48,7 +48,7 @@ namespace Content.Client.Eui
             // Will always close the window first when getting a control message
             if (_openUis.TryGetValue(message.Id, out var openEui))
             {
-                openEui.Eui.Closed();
+                openEui.Eui.Shutdown(); // Pirate
                 _openUis.Remove(message.Id);
             }
 

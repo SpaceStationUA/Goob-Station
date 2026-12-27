@@ -1,2 +1,2 @@
-marking-OniBloodhornsDouble = Кроваві рога
-marking-OniBloodhornsDouble-bloodhorns = Кроваві рога
+marking-OniBloodhornsDouble = Криваві роги
+marking-OniBloodhornsDouble-bloodhorns = Криваві роги

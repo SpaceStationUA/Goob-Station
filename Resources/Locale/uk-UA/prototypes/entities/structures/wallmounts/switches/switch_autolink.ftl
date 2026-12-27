@@ -1,4 +1,4 @@
-ent-SignalButtonBridge = Кнопка "Вікна мосту
+ent-SignalButtonBridge = кнопка «Вікна містка»
     .desc = { ent-SignalButton.desc }
 ent-SignalButtonExt1 = зовнішня кнопка 1
     .desc = { ent-SignalButton.desc }

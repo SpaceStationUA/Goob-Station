@@ -41,7 +41,7 @@
       netsync: false
       startingCharge: 0
       maxCharge: 120000000 # Pirate - SMES buff
-      pricePerJoule: .0003 # Goobstation - rebalance, reduced, .00095 -> .0003
+      pricePerJoule: 0.00001 # Goob
     - type: ExaminableBattery
     - type: NodeContainer
       examinable: true

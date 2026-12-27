@@ -1,1 +1,1 @@
-command-description-unpolymorph = Повертає поліморф.
+command-description-unpolymorph = Скасовує поліморф.

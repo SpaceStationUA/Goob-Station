@@ -1,4 +1,4 @@
-prayer-verbs-subtle-message = Тонке повідомлення
+prayer-verbs-subtle-message = Потайне повідомлення
 prayer-verbs-pray = Молитися
 prayer-verbs-call = Кликати
 prayer-chat-notify-pray = МОЛИТВА
@@ -10,8 +10,8 @@ prayer-popup-notify-honkmother-sent = Ви залишили повідомлен
 prayer-popup-notify-centcom-sent = Ви залишили повідомлення голосової пошти для Центрального Командування...
 prayer-popup-notify-syndicate-sent = Ви залишили голосове повідомлення для Верховного Командування Синдикату.
 prayer-popup-notify-pray-sent = Ваше повідомлення було надіслано богам...
-prayer-popup-notify-pray-locked = Ви не відчуваєте себе достатньо гідним...
-prayer-verbs-rub = Прошепотіти
+prayer-popup-notify-pray-locked = Ви не почуваєтеся достатньо гідним...
+prayer-verbs-rub = Потерти
 prayer-chat-notify-lamp = ЛАМПА
 prayer-popup-notify-lamp-sent = Ваші думки, здається, відлунюють...
 prayer-popup-notify-pray-ui-message = Повідомлення

@@ -4,16 +4,16 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-cmd-changecvar-no-arguments = Ви повинні вказати cvar.
-cmd-changecvar-cvar-not-registered = Cvar {$cvar} не зареєстровано.
-cmd-changecvar-cvar-not-allowed = Ви не можете змінити цей cvar.
+cmd-changecvar-no-arguments = Потрібно вказати CVar.
+cmd-changecvar-cvar-not-registered = CVar {$cvar} не зареєстровано.
+cmd-changecvar-cvar-not-allowed = Ви не можете змінити цей CVar.
 cmd-changecvar-value-out-of-range = Значення виходить за межі діапазону. Діапазон від {$min} до {$max}.
-cmd-changecvar-desc = Змінити значення cvar.
+cmd-changecvar-desc = Змінює значення CVar.
 cmd-changecvar-help = Використання: changecvar <cvar | ? | search> <значення>
-cmd-changecvar-available-cvars = Список доступних cvar:
-cmd-changecvar-no-cvars = Не знайдено cvar, які ви можете змінити.
+cmd-changecvar-available-cvars = Список доступних CVar:
+cmd-changecvar-no-cvars = Не знайдено CVar, які ви можете змінити.
 cmd-changecvar-success = CVar {$cvar} змінено з "{$old}" на "{$value}".
-cmd-changecvar-search-no-arguments = Ви повинні вказати термін для пошуку.
-cmd-changecvar-search-no-matches = Не знайдено cvar, що відповідають терміну пошуку.
-cmd-changecvar-search-matches = Знайдено {$count} cvar, що відповідають терміну пошуку:
-cmd-changecvar-arg-name = <назва | ? | пошук>
+cmd-changecvar-search-no-arguments = Потрібно вказати пошуковий запит.
+cmd-changecvar-search-no-matches = Не знайдено CVar, що відповідають запиту.
+cmd-changecvar-search-matches = Знайдено {$count} CVar, що відповідають запиту:
+cmd-changecvar-arg-name = <назва | ? | search>

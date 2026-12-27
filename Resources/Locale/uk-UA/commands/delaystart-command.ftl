@@ -4,4 +4,4 @@ cmd-delaystart-help = Використання: delaystart [seconds]
 cmd-delaystart-invalid-seconds = {$value} не є коректною кількістю секунд.
 cmd-delaystart-paused = Відлік призупинено.
 cmd-delaystart-unpaused = Відлік відновлено.
-cmd-delaystart-too-late = Початок раунду не вдалося вчасно затримати!
+cmd-delaystart-too-late = Не вдалося затримати початок раунду: запізно!

@@ -104,7 +104,6 @@ public sealed partial class PuddleSystem
             var splitSolution = _solutionContainerSystem.SplitSolution(soln.Value, totalSplit / hitCount);
 
             AdminLogger.Add(LogType.MeleeHit, $"{ToPrettyString(args.User)} splashed {SharedSolutionContainerSystem.ToPrettyString(splitSolution):solution} from {ToPrettyString(entity.Owner):entity} onto {ToPrettyString(hit):target}");
-            RaiseLocalEvent(hit, new SpilledOnEvent(entity.Owner, splitSolution.Clone())); // Pirate: stains
             PlayMeleeSplashEffect(hit, splitSolution); // Pirate: stains
             Reactive.DoEntityReaction(hit, splitSolution, ReactionMethod.Touch);
 

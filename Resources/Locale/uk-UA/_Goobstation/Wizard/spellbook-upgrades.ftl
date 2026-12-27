@@ -4,8 +4,8 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-spellbook-upgrade-mime-malaise-name = Покращення «Хвороба міма»
-spellbook-upgrade-mime-malaise-desc = Покращує «Хворобу міма» до 5-го рівня!
+spellbook-upgrade-mime-malaise-name = Покращення «Нездужання міма»
+spellbook-upgrade-mime-malaise-desc = Покращує «Нездужання міма» до 5-го рівня!
 spellbook-upgrade-cluwne-curse-name = Покращення «Прокляття Клууна»
 spellbook-upgrade-cluwne-curse-desc = Покращує «Прокляття Клууна» до 3-го рівня!
 spellbook-upgrade-banana-touch-name = Покращення «Банановий дотик»
@@ -20,8 +20,8 @@ spellbook-upgrade-repulse-name = Покращення «Відштовхуван
 spellbook-upgrade-repulse-desc = Покращує «Відштовхування» до 5-го рівня!
 spellbook-upgrade-stop-time-name = Покращення «Зупинка часу»
 spellbook-upgrade-stop-time-desc = Покращує «Зупинку часу» до 3-го рівня!
-spellbook-upgrade-blind-name = Покращення «Осліплення»
-spellbook-upgrade-blind-desc = Покращує «Осліплення» до 5-го рівня!
+spellbook-upgrade-blind-name = Покращення «Засліплення»
+spellbook-upgrade-blind-desc = Покращує «Засліплення» до 5-го рівня!
 spellbook-upgrade-mutate-name = Покращення «Мутація»
 spellbook-upgrade-mutate-desc = Покращує «Мутацію» до 2-го рівня!
 spellbook-upgrade-tesla-blast-name = Покращення «Вибух Тесли»
@@ -34,8 +34,8 @@ spellbook-upgrade-arcane-barrage-name = Покращення «Таємний ш
 spellbook-upgrade-arcane-barrage-desc = Покращує «Таємний шквал» до 3-го рівня!
 spellbook-upgrade-lesser-summon-guns-name = Покращення «Мале прикликання зброї»
 spellbook-upgrade-lesser-summon-guns-desc = Покращує «Мале прикликання зброї» до 3-го рівня!
-spellbook-upgrade-barnyard-name = Покращення «Прокляття скотного двору»
-spellbook-upgrade-barnyard-desc = Покращує «Прокляття скотного двору» до 3-го рівня!
+spellbook-upgrade-barnyard-name = Покращення «Прокляття скотарського двору»
+spellbook-upgrade-barnyard-desc = Покращує «Прокляття скотарського двору» до 3-го рівня!
 spellbook-upgrade-scream-for-me-name = Покращення «Кричи для мене»
 spellbook-upgrade-scream-for-me-desc = Покращує «Кричи для мене» до 5-го рівня!
 spellbook-upgrade-teleport-name = Покращення «Телепорт»
@@ -67,6 +67,6 @@ spellbook-upgrade-force-wall-desc = Покращує «Силову стіну»
 spellbook-upgrade-simians-name = Покращення «Прикликання мавп»
 spellbook-upgrade-simians-desc = Покращує «Прикликання мавп» до 5-го рівня!
 spellbook-upgrade-rathen-name = Покращення Таємниці Ратена
-spellbook-upgrade-rathen-desc = Покращує Таємницю Ратена максимум до 3 рівня!
+spellbook-upgrade-rathen-desc = Покращує Таємницю Ратена до 3-го рівня!
 spellbook-upgrade-summon-supermatter-name = Покращення виклику суперматерії
-spellbook-upgrade-summon-supermatter-desc = Покращує виклик суперматерії до 5 рівня! Кожен рівень скорочує час відновлення на одну хвилину.
+spellbook-upgrade-summon-supermatter-desc = Покращує виклик суперматерії до 5-го рівня! Кожен рівень скорочує час відновлення на одну хвилину.

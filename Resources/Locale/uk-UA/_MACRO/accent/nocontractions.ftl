@@ -1,5 +1,5 @@
 trait-nocontractions-name = Без скорочень
-trait-nocontractions-desc = Ненавидить скорочення з пристрастю; відмовляється їх використовувати.
+trait-nocontractions-desc = Запекло ненавидить скорочені форми слів і відмовляється їх використовувати.
 
 # Word replacements operate on English text and are language-independent
 accent-nocontractions-words-french = 'im

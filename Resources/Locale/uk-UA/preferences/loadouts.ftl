@@ -8,9 +8,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Name
-loadout-name-edit-label = Встановлює власне ім'я для використання, якщо ви граєте цю роль. Якщо поле порожнє, буде використано ім'я вашого персонажа.
-loadout-name-edit-label-dataset = Встановлює власне ім'я для використання, якщо ви граєте цю роль. Якщо поле порожнє, буде вибрано випадкове ім'я.
-loadout-name-edit-tooltip = Максимум {$max} символів. Якщо ім'я не вказано, для вас може бути обрано випадкове.
+loadout-name-edit-label = Вкажіть ім’я для цієї ролі або залиште поле порожнім, щоб зберегти ім’я персонажа.
+loadout-name-edit-label-dataset = Вкажіть ім’я для цієї ролі або залиште поле порожнім для випадкового вибору.
+loadout-name-edit-tooltip = Ліміт символів: {$max}. Якщо поле порожнє, гра може вибрати випадкове ім’я.
 
 # Обмеження
 loadout-restrictions = Обмеження
@@ -19,6 +19,7 @@ loadouts-max-limit = Макс. кількість: {$count}
 loadouts-points-limit = Очки: {$count} / {$max}
 loadouts-points-restriction = Недостатньо очок
 loadouts-count-items-in-group = {$item} та ще {$count} {$count ->
-[1] предмет
+[one] предмет
+[few] предмети
 *[other] предметів
 }

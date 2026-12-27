@@ -16,7 +16,7 @@ subspecies-name-neohuman = Неолюдина
 subspecies-name-neokin = Неотіньовик
 subspecies-name-neolagomorph = Неолагоморф
 subspecies-name-neomoth = Неоніан
-subspecies-name-neoreptilian = Неорептилія
+subspecies-name-neoreptilian = Неоунаті
 subspecies-name-neoresomi = Неоресомі
 subspecies-name-neoslimeperson = Неослайм
 subspecies-name-neothaven = Неотавен
@@ -36,7 +36,7 @@ metabolizer-type-doll = Лялька
 metabolizer-type-neo-vox = Неовокс
 metabolizer-type-neocyte = Неоцит
 metabolizer-type-resomi = Ресомі
-chat-emote-name-howl = Завити
+chat-emote-name-howl = Вити
 chat-emote-msg-howl = виє.
 chat-emote-name-marr = Марркнути
 chat-emote-msg-marr = марркає.
@@ -46,7 +46,7 @@ chat-speech-verb-name-felionoid = Феліоноїд
 chat-speech-verb-felionoid-1 = муркоче
 chat-speech-verb-felionoid-2 = нявкає
 chat-speech-verb-felionoid-3 = шипить
-chat-speech-verb-felionoid-4 = завиває
+chat-speech-verb-felionoid-4 = виє
 chat-speech-verb-name-lagomorph = Лагоморф
 chat-speech-verb-lagomorph = пищить
 doll-snap-shell-action = Ви на мить вагаєтеся, збираючись із силами, щоб відламати шматочок власної оболонки.
@@ -55,22 +55,22 @@ alerts-surge-desc = Ваша витривалість відновлюється
 alerts-zoomies-name = [color=lightblue]Шалений забіг![/color]
 alerts-zoomies-desc = Ви рухаєтеся швидше [color=red]ціною швидшого виснаження запасів води[/color].
 alerts-doll-shell-integrity-name = Цілісність оболонки
-alerts-doll-shell-integrity-desc = Стан вашої оболонки. Що нижча її цілісність, то більше оголюється ваше ядро! Втратити всю оболонку — жахливо. Уникайте цього за будь-яку ціну!
+alerts-doll-shell-integrity-desc = Стан вашої оболонки. Що нижча її цілісність, то більше оголюється ядро! Втратити всю оболонку — жахливо. Уникайте цього за будь-яку ціну!
 entity-effect-guidebook-regrow-doll-shell = { $chance ->
-    [1] Відновлює один фрагмент панцира
-    *[other] Може відновити один фрагмент панцира
+    [1] Відновлює один фрагмент оболонки
+    *[other] Може відновити один фрагмент оболонки
     }
 laspi-storage-accessing = { CAPITALIZE(THE($user)) } намагається дістатися до вашого внутрішнього сховища!
 action-storage-accessing-outsider = { CAPITALIZE(THE($user)) } намагається відкрити ваше сховище!
 glitch-on-ion-storm-start-message = Таке відчуття, наче ваш мозок поклали в мікрохвильовку!
 guidebook-armor-neocyte = Корпуси неоцитів
 markings-category-FaceCover = Візор
-markings-category-FaceCoverCover = Підсвічування візора
+markings-category-FaceCoverCover = Підсвічення візора
 markings-category-BodyCover = Кібернетичний корпус
-markings-category-BodyCoverCover = Підсвічування корпусу
+markings-category-BodyCoverCover = Підсвічення корпусу
 trait-category-aielith-ethnicity = Походження айеліта
 trait-ethnicity-elf-high-name = Квела
-trait-ethnicity-elf-high-desc = Нащадок філософів, науковців і мандрівників Квеланських світів. Володіє айельською мовою.
+trait-ethnicity-elf-high-desc = Нащадок філософів, науковців і мандрівників квеланських світів. Володіє айельською мовою.
 trait-ethnicity-elf-wood-name = Лаурассе
 trait-ethnicity-elf-wood-desc = Виходець із зеленого Тавасу, близький до рослин і діон. Володіє коренемовою.
 trait-ethnicity-elf-dark-name = Сейріт

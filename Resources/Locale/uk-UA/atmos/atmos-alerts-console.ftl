@@ -1,4 +1,4 @@
-atmos-alerts-window-title = Комп'ютер атмосферних сповiщень
+atmos-alerts-window-title = Комп'ютер атмосферних сповіщень
 atmos-alerts-window-station-name = [color=white][font size=14]{$stationName}[/font][/color]
 atmos-alerts-window-unknown-location = Невідоме місцезнаходження
 atmos-alerts-window-tab-no-alerts = Сповіщення
@@ -15,7 +15,7 @@ atmos-alerts-window-oxygenation-value = {$value}%
 atmos-alerts-window-other-gases-label = Інші присутні гази
 atmos-alerts-window-other-gases-value = {$shorthand} ({$value}%)
 atmos-alerts-window-other-gases-value-nil = Немає
-atmos-alerts-window-silence-alerts = Приглушення сповіщень від цієї тривоги
+atmos-alerts-window-silence-alerts = Приглушити сповіщення від цієї сигналізації
 atmos-alerts-window-label-alert-types = Рівень тривоги:
 atmos-alerts-window-normal-state = Нормально
 atmos-alerts-window-warning-state = Попередження
@@ -28,5 +28,5 @@ atmos-alerts-window-toggle-overlays = Перемикання індикатор�
 atmos-alerts-window-flavor-left = Зверніться за допомогою до фахівця з атмосферних систем
 atmos-alerts-window-flavor-right = v1.8
 atmos-alerts-window-invalid-value = Н/Д
-atmos-alerts-window-total-mol-label = Загальна кількість моль
+atmos-alerts-window-total-mol-label = Загальна кількість речовини (моль)
 atmos-alerts-window-total-mol-value = {$value} моль

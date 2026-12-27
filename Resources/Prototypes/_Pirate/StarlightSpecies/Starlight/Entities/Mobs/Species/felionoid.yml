@@ -8,6 +8,11 @@
   id: BaseMobFelionoid
   abstract: true
   components:
+  - type: RegenerativeSleep
+    purrSound:
+      collection: FelionoidPurrs
+      params:
+        volume: -2
   - type: TastyBlood # Pirate: race blood taste
     raceTaste: bloodsucker-taste-race-felionoid
   - type: LanguageKnowledge

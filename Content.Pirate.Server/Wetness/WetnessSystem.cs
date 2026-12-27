@@ -1,3 +1,4 @@
+using Content.Shared._Pirate.Fluids;
 using Content.Shared.FixedPoint;
 using Content.Pirate.Shared.Wetness.Components;
 using Content.Pirate.Shared.Wetness.Systems;
@@ -22,8 +23,27 @@ public sealed class WetnessSystem : SharedWetnessSystem
     {
         base.Initialize();
 
+        SubscribeLocalEvent<WettableComponent, LaundryDriedEvent>(OnDried);
+        SubscribeLocalEvent<WettableComponent, ShowerSprayEvent>(OnSprayed);
+        SubscribeLocalEvent<InventoryComponent, ShowerSprayEvent>(OnWearerSprayed);
         SubscribeLocalEvent<WettableComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WettableComponent, WetnessChangedEvent>(OnWetnessChanged);
+    }
+
+    private void OnDried(Entity<WettableComponent> ent, ref LaundryDriedEvent args)
+    {
+        DryFully(ent);
+    }
+
+    private void OnSprayed(Entity<WettableComponent> ent, ref ShowerSprayEvent args)
+    {
+        if (!HasComp<InventoryComponent>(ent))
+            AddWetness(ent, 10);
+    }
+
+    private void OnWearerSprayed(Entity<InventoryComponent> ent, ref ShowerSprayEvent args)
+    {
+        ImmerseInWater(ent, 10);
     }
 
     private void OnMapInit(Entity<WettableComponent> ent, ref MapInitEvent args)

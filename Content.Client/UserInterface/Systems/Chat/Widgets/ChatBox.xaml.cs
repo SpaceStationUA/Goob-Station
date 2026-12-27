@@ -61,6 +61,7 @@ public partial class ChatBox : UIWidget
         _controller.HighlightsUpdated += OnHighlightsUpdated;
         _controller.RegisterChat(this);
         InitializeSearch(); // Pirate: chat search
+        InitializeGhostFollow(); // Pirate
 
         // WD EDIT START
         _coalescence = _cfg.GetCVar(GoobCVars.CoalesceIdenticalMessages); // i am uncomfortable calling repopulate on chatbox in its ctor, even though it worked in testing i'll still err on the side of caution
@@ -98,9 +99,6 @@ public partial class ChatBox : UIWidget
         // Thanks robustengine, very cool.
         if (_coalescence && msg.CanCoalesce && _lastLine == tup)
         {
-            if (!msg.CanCoalesce) // Goobstation Edit - Coalescing Chat
-                return;
-
             _lastLineRepeatCount++;
             AddLine(msg.WrappedMessage, color, _lastLineRepeatCount);
             Contents.RemoveEntry(^2);
@@ -108,10 +106,11 @@ public partial class ChatBox : UIWidget
         else
         {
             _lastLineRepeatCount = 0;
-            _lastLine = (msg.WrappedMessage, color);
             AddLine(msg.WrappedMessage, color, _lastLineRepeatCount);
         } // WD EDIT END
 
+        _lastLine = msg.CanCoalesce ? tup : null; // Pirate: keep non-mergeable lines separate.
+        TrackSender(msg, Contents.EntryCount - 1); // Pirate
         _messageLines[msg] = Contents.EntryCount - 1; // Pirate: search jumps to the displayed line.
     }
 
@@ -165,6 +164,7 @@ public partial class ChatBox : UIWidget
 
     public void AddLine(string message, Color color, int repeat = 0)
     {
+        _lastLine = null; // Pirate: a local warning must not be merged into the next player's line.
         Contents.AddMessage(FormatLine(message, color, repeat), tagsAllowed: null);
     }
 

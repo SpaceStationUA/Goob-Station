@@ -11,17 +11,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 reagent-name-flour = борошно
-reagent-desc-flour = Використовується для випічки.
+reagent-desc-flour = Використовується для випікання.
 reagent-name-cornmeal = кукурудзяне борошно
-reagent-desc-cornmeal = Використовується для випічки.
-reagent-name-oats = вівсянка
+reagent-desc-cornmeal = Використовується для випікання.
+reagent-name-oats = овес
 reagent-desc-oats = Використовується для різноманітних смачних цілей.
 reagent-name-enzyme = універсальний фермент
 reagent-desc-enzyme = Використовується для приготування різноманітних страв.
 reagent-name-egg = варене яйце
 reagent-desc-egg = Приготований курячий ембріон, смакота.
 reagent-name-raw-egg = сире яйце
-reagent-desc-raw-egg = Використовується для випічки.
+reagent-desc-raw-egg = Використовується для випікання.
 reagent-name-sugar = цукор
 reagent-desc-sugar = Смачний космічний цукор!
 reagent-name-blackpepper = чорний перець
@@ -29,7 +29,7 @@ reagent-desc-blackpepper = Часто використовується для п
 reagent-name-vinegar = оцет
 reagent-desc-vinegar = Часто використовується для приправлення їжі.
 reagent-name-rice = рис
-reagent-desc-rice = Тверді, маленькі білі зерна.
+reagent-desc-rice = Дрібні тверді білі зерна.
 reagent-name-oil-olive = оливкова олія
 reagent-desc-oil-olive = В'язка та ароматна.
 reagent-name-oil = олія

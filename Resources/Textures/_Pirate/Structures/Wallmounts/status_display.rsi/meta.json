@@ -1,7 +1,7 @@
 {
     "version": 1,
     "license": "CC-BY-SA-3.0",
-    "copyright": "Taken from Baystation12 at https://github.com/Baystation12/Baystation12/blob/926c09fe7fe69d647e530d03dce356737af82a3a/icons/misc/security_state.dmi and https://github.com/Baystation12/Baystation12/blob/926c09fe7fe69d647e530d03dce356737af82a3a/icons/obj/machines/status_display.dmi. white, octarine, zeta, yellow, gamma, epsilon made by sowelipililimute based on prior sprites",
+    "copyright": "Taken from Baystation12 at https://github.com/Baystation12/Baystation12/blob/926c09fe7fe69d647e530d03dce356737af82a3a/icons/misc/security_state.dmi and https://github.com/Baystation12/Baystation12/blob/926c09fe7fe69d647e530d03dce356737af82a3a/icons/obj/machines/status_display.dmi. white, octarine, zeta, yellow, gamma, epsilon made by sowelipililimute based on prior sprites. Ukrainian lettering by Pirate (status_display_blue, status_display_red, status_display_white, status_display_yellow).",
     "size": {
         "x": 32,
         "y": 32

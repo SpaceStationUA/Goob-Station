@@ -1,9 +1,7 @@
 using System.Numerics;
 using Content.Shared.FixedPoint;
-using Content.Pirate.Shared.Stains.Components;
+using Content.Goobstation.Shared.Stains;
 using Content.Pirate.Shared.Wetness.Components;
-using Content.Shared.Chemistry.Components;
-using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Inventory;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -13,7 +11,7 @@ using Robust.Shared.Enums;
 namespace Content.Pirate.Client.Wetness;
 
 /// <summary>
-/// Debug overlay for worn wetness and stain reagents.
+/// Debug overlay for worn wetness and stain intensity.
 /// </summary>
 public sealed class WetnessDebugOverlay : Overlay
 {
@@ -23,7 +21,6 @@ public sealed class WetnessDebugOverlay : Overlay
 
     private readonly EntityLookupSystem _lookup;
     private readonly InventorySystem _inventory;
-    private readonly SharedSolutionContainerSystem _solution;
 
     private readonly Font _font;
     private readonly Font _fontHeader;
@@ -38,7 +35,6 @@ public sealed class WetnessDebugOverlay : Overlay
 
         _lookup = _entMan.System<EntityLookupSystem>();
         _inventory = _entMan.System<InventorySystem>();
-        _solution = _entMan.System<SharedSolutionContainerSystem>();
 
         _font = new VectorFont(resource.GetResource<FontResource>("/EngineFonts/NotoSans/NotoSansMono-Regular.ttf"), 9);
         _fontHeader = new VectorFont(resource.GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Bold.ttf"), 10);
@@ -97,18 +93,9 @@ public sealed class WetnessDebugOverlay : Overlay
         if (_entMan.TryGetComponent<WettableComponent>(item, out var w) && w.Wetness > FixedPoint2.Zero)
             wet = w;
 
-        // Stains come from the item's stain solution.
-        StainableComponent? stainComp = null;
-        Solution? stainSol = null;
-        if (_entMan.TryGetComponent<StainableComponent>(item, out var stain)
-            && _solution.TryGetSolution(item, stain.SolutionName, out _, out var sol)
-            && sol.Volume > FixedPoint2.Zero)
-        {
-            stainComp = stain;
-            stainSol = sol;
-        }
-
-        if (wet == null && stainSol == null)
+        // Only intensity and blood residue are replicated to clients.
+        _entMan.TryGetComponent<StainableComponent>(item, out var stain);
+        if (wet == null && (stain == null || stain.Intensity <= 0 && stain.Residue <= 0))
             return;
 
         lines.Add((label, Color.LightGray, false));
@@ -116,12 +103,8 @@ public sealed class WetnessDebugOverlay : Overlay
         if (wet != null)
             lines.Add(($"   wet {wet.Wetness}/{wet.MaxWetness}  (Water)", Color.Cyan, false));
 
-        if (stainSol != null)
-        {
-            lines.Add(($"   stain {stainSol.Volume}/{stainComp!.MaxStainVolume}", Color.Orange, false));
-            foreach (var content in stainSol.Contents)
-                lines.Add(($"     {content.Reagent.Prototype} {content.Quantity}", Color.Yellow, false));
-        }
+        if (stain != null)
+            lines.Add(($"   stain {stain.Intensity:P0}  residue {stain.Residue:P0}", Color.Orange, false));
     }
 
     private string GetName(EntityUid uid)

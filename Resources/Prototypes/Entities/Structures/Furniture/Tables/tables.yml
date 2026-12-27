@@ -343,13 +343,13 @@
         - !type:DoActsBehavior
           acts: [ "Destruction" ]
         - !type:PlaySoundBehavior
-          sound: /Audio//Weapons/pierce.ogg
+          sound: /Audio/Weapons/pierce.ogg # Pirate
     - trigger:
         !type:DamageTrigger
         damage: 15
       behaviors:
       - !type:PlaySoundBehavior
-        sound: /Audio//Weapons/pierce.ogg
+        sound: /Audio/Weapons/pierce.ogg # Pirate
       - !type:SpawnEntitiesBehavior
         spawn:
           MaterialCardboard:

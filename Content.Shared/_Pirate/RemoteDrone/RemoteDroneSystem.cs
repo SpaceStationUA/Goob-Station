@@ -113,7 +113,6 @@ public sealed class RemoteDroneSystem : EntitySystem
         args.Cancel();
     }
 
-    // this might break if this event becomes pure
     private void OnControllerLinkAttempt(Entity<RemoteDroneControllerComponent> entity, ref LinkAttemptEvent args)
     {
         if (args.SourcePort != entity.Comp.SourcePort.ToString())
@@ -121,13 +120,7 @@ public sealed class RemoteDroneSystem : EntitySystem
 
         if (!_droneQuery.TryGetComponent(args.Sink, out var droneComponent) ||
             args.SinkPort != droneComponent.SinkPort.ToString())
-        {
             args.Cancel();
-            return;
-        }
-
-        droneComponent.LinkedControllerUid = args.Source;
-        Dirty(args.Sink, droneComponent);
     }
 
     private void OnControllerLinked(Entity<RemoteDroneControllerComponent> entity, ref NewLinkEvent args)
@@ -139,14 +132,16 @@ public sealed class RemoteDroneSystem : EntitySystem
             args.SinkPort != droneComponent.SinkPort.ToString())
             return;
 
-        // remove earlier link if it exists
-        if (entity.Comp.LinkedDroneUid is { } alreadyLinkedDroneUid &&
-            alreadyLinkedDroneUid != args.Sink)
-        {
-            _sharedDeviceLinkSystem.RemoveSinkFromSource(entity.Owner, alreadyLinkedDroneUid);
-        }
+        // Only change either endpoint once both ports have accepted the link.
+        if (entity.Comp.LinkedDroneUid is { } oldDrone && oldDrone != args.Sink)
+            _sharedDeviceLinkSystem.RemoveSinkFromSource(entity.Owner, oldDrone);
+
+        if (droneComponent.LinkedControllerUid is { } oldController && oldController != entity.Owner)
+            _sharedDeviceLinkSystem.RemoveSinkFromSource(oldController, args.Sink);
 
         entity.Comp.LinkedDroneUid = args.Sink;
+        droneComponent.LinkedControllerUid = entity.Owner;
+        Dirty(args.Sink, droneComponent);
 
         var linkEvent = new RemoteDroneLinkedEvent(entity, args.Sink);
         RaiseLocalEvent(entity, ref linkEvent);
@@ -165,25 +160,23 @@ public sealed class RemoteDroneSystem : EntitySystem
 
     private void TryHandleUnlink(Entity<RemoteDroneControllerComponent> controllerEntity, EntityUid droneUid)
     {
-        var droneExists = _droneQuery.TryGetComponent(droneUid, out var droneComponent);
+        // Shutdown and device disconnection can report the same unlink more than once.
+        var linked = _droneQuery.TryGetComponent(droneUid, out var drone) &&
+                     drone.LinkedControllerUid == controllerEntity.Owner;
 
-        if (!droneExists)
+        if (controllerEntity.Comp.LinkedDroneUid != droneUid)
+            return;
+
+        TryStopControlling(controllerEntity, linked ? droneUid : null);
+        if (linked)
         {
-            DebugTools.Assert($"Tried to unlink remote drone controller `{ToPrettyString(controllerEntity.Owner)}` from entity that doesn't have RemoteDroneComponent `{ToPrettyString(droneUid)}`.");
-            Log.Error($"Tried to unlink remote drone controller `{ToPrettyString(controllerEntity.Owner)}` from entity that doesn't have RemoteDroneComponent `{ToPrettyString(droneUid)}`.");
-        }
-
-        TryStopControlling(controllerEntity, droneExists ? droneUid : null);
-
-        if (droneComponent != null)
-        {
-            droneComponent.LinkedControllerUid = null;
-            Dirty(droneUid, droneComponent);
+            drone!.LinkedControllerUid = null;
+            Dirty(droneUid, drone);
         }
 
         var unlinkEvent = new RemoteDroneUnlinkedEvent(controllerEntity, droneUid);
         RaiseLocalEvent(controllerEntity, ref unlinkEvent);
-        if (droneExists)
+        if (linked)
             RaiseLocalEvent(droneUid, ref unlinkEvent);
 
         controllerEntity.Comp.LinkedDroneUid = null;
@@ -215,11 +208,6 @@ public sealed class RemoteDroneSystem : EntitySystem
 
         if (TryComp<RemoteDroneControllerComponent>(linkedControllerUid, out var controllerComp))
             TryHandleUnlink((linkedControllerUid, controllerComp), entity);
-        else
-        {
-            DebugTools.Assert($"Tried to unlink remote drone `{ToPrettyString(entity.Owner)}` from entity that doesn't have RemoteDroneControllerComponent `{ToPrettyString(linkedControllerUid)}`.");
-            Log.Error($"Tried to unlink remote drone `{ToPrettyString(entity.Owner)}` from entity that doesn't have RemoteDroneControllerComponent `{ToPrettyString(linkedControllerUid)}`.");
-        }
     }
 
     #endregion

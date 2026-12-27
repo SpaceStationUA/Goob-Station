@@ -40,6 +40,7 @@ public sealed class BorgSwitchableTypeSystem : SharedBorgSwitchableTypeSystem
     private void AfterStateHandler(Entity<BorgSwitchableTypeComponent> ent, ref AfterAutoHandleStateEvent args)
     {
         UpdateEntityAppearance(ent);
+        _borgSystem.UpdateUI(ent.Owner); // Pirate: refresh the maintenance panel on reset or selection.
     }
 
     #region Pirate: update borg sprite layers with their RSI states

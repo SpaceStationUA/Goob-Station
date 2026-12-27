@@ -31,6 +31,7 @@ using Content.Server._Pirate.StationRecords; // Pirate: records photos
 using Content.Server._Pirate.Banking;
 using Content.Shared._Pirate.Banking;
 using Content.Server.Roles.Jobs;
+using Content.Shared.Roles.Components;
 using Content.Server.Roles;
 // Pirate banking end
 
@@ -165,6 +166,24 @@ public sealed class IdCardConsoleSystem : SharedIdCardConsoleSystem
         if (component.TargetIdSlot.Item is not { Valid: true } targetId || !PrivilegedIdIsAuthorized(uid, component, out var privilegedId))
             return;
 
+        // Pirate: reject unauthorized edits before changing the job used by payroll.
+        if (!newAccessList.TrueForAll(x => component.AccessLevels.Contains(x)))
+        {
+            _sawmill.Warning($"User {ToPrettyString(uid)} tried to write unknown access tag.");
+            return;
+        }
+
+        var oldTags = _access.TryGetTags(targetId)?.ToList() ?? new List<ProtoId<AccessLevelPrototype>>();
+
+        var difference = oldTags.ToHashSet();
+        difference.SymmetricExceptWith(newAccessList);
+        var privilegedPerms = _accessReader.FindAccessTags(privilegedId.Value);
+        if (!difference.IsSubsetOf(privilegedPerms))
+        {
+            _sawmill.Warning($"User {ToPrettyString(uid)} tried to modify permissions they could not give/take!");
+            return;
+        }
+
         _idCard.TryChangeFullName(targetId, newFullName, player: player);
         _idCard.TryChangeJobTitle(targetId, newJobTitle, player: player);
 
@@ -193,50 +212,30 @@ public sealed class IdCardConsoleSystem : SharedIdCardConsoleSystem
             Comp<IdCardComponent>(targetId).JobPrototype = newJobProto;
         }
 
-        if (!newAccessList.TrueForAll(x => component.AccessLevels.Contains(x)))
+        // Pirate banking start
+        if (job != null &&
+            TryComp<BankCardComponent>(targetId, out var bankCard) &&
+            bankCard.AccountId is { } number &&
+            _bankCard.TryGetAccount(number, out var account) &&
+            account.Mind is { } owner)
         {
-            _sawmill.Warning($"User {ToPrettyString(uid)} tried to write unknown access tag.");
-            return;
+            var mindId = GetEntity(owner);
+            if (!_job.MindHasJobWithId(mindId, job.ID))
+            {
+                if (_job.MindTryGetJob(mindId, out _))
+                    _roles.MindRemoveRole<JobRoleComponent>(mindId);
+
+                _job.MindAddJob(mindId, job.ID);
+            }
         }
+        // Pirate banking end
 
-        var oldTags = _access.TryGetTags(targetId)?.ToList() ?? new List<ProtoId<AccessLevelPrototype>>();
-
-        if (oldTags.SequenceEqual(newAccessList))
+        if (difference.Count == 0)
             return;
-
-        // I hate that C# doesn't have an option for this and don't desire to write this out the hard way.
-        // var difference = newAccessList.Difference(oldTags);
-        var difference = newAccessList.Union(oldTags).Except(newAccessList.Intersect(oldTags)).ToHashSet();
-        var privilegedPerms = _accessReader.FindAccessTags(privilegedId.Value);
-        if (!difference.IsSubsetOf(privilegedPerms))
-        {
-            _sawmill.Warning($"User {ToPrettyString(uid)} tried to modify permissions they could not give/take!");
-            return;
-        }
 
         var addedTags = newAccessList.Except(oldTags).Select(tag => "+" + tag).ToList();
         var removedTags = oldTags.Except(newAccessList).Select(tag => "-" + tag).ToList();
         _access.TrySetTags(targetId, newAccessList);
-
-        // Pirate banking start
-        if (newJobProto.Id != string.Empty &&
-            TryComp<BankCardComponent>(targetId, out var bankCard) &&
-            bankCard.AccountId.HasValue &&
-            _bankCard.TryGetAccount(bankCard.AccountId.Value, out var account) &&
-            account.Mind != null)
-        {
-            var mindId = GetEntity(account.Mind.Value);
-
-            if (_prototype.TryIndex<JobPrototype>(newJobProto, out var jobPrototype))
-            {
-                if (_job.MindTryGetJob(mindId, out var oldJob))
-                {
-                    _roles.MindRemoveRole(mindId, oldJob.ID);
-                }
-                _job.MindAddJob(mindId, jobPrototype.ID);
-            }
-        }
-        // Pirate banking end
 
         /*TODO: ECS SharedIdCardConsoleComponent and then log on card ejection, together with the save.
         This current implementation is pretty shit as it logs 27 entries (27 lines) if someone decides to give themselves AA*/

@@ -1,1 +1,1 @@
-weldable-component-examine-is-welded = Воно було намертво заварено.
+weldable-component-examine-is-welded = Наглухо заварено.

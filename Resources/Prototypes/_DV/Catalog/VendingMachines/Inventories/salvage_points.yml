@@ -57,6 +57,8 @@
     cost: 750
   - id: SpaceCash2000 # Pirate: mining cash rate
     cost: 750
+  - id: KineticHolsterSuitModule # Pirate
+    cost: 750
   - id: MiningDrill
     cost: 800
   - id: OreBagMagnetic
@@ -138,12 +140,12 @@
   - id: JetpackAdvancedSuitModule
     cost: 4500
   #endregion Pirate: salvage modsuit modules
-  - id: ClothingModularControllerMiningPreassembled # Pirate
-    cost: 5000
   - id: ClothingModularControllerAsteroidPreassembled # Pirate
     cost: 6000
   - id: ProjectileDampenerSuitModule # Pirate: salvage modsuit modules
     cost: 8000 # Pirate: salvage modsuit modules
+  - id: ClothingModularControllerMiningPreassembled # Pirate
+    cost: 10000
   - id: ClothingNeckEnsembleSalvager #Earn. It.
     cost: 10000
   - id: CrateCargoClarkeAssembly

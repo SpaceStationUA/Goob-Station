@@ -1,4 +1,4 @@
 ent-CardBaseNanotrasen = картка
-ent-CardBoxNanotrasen = нанотрасен колодний ящик
+ent-CardBoxNanotrasen = коробка для колоди НаноТрейзен
     .desc = { ent-BoxCardboard.desc }
 ent-CardDeckNanotrasen = колода карт

@@ -8,9 +8,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Examine
-nanochat-card-examine-no-number = Картці NanoChat ще не присвоєно номер.
+nanochat-card-examine-no-number = Картці NanoChat ще не призначено номер.
 nanochat-card-examine-number = На картці NanoChat відображається #{$number}.
 
 # Взаємодії з мікрохвильовкою
-nanochat-card-microwave-erased = {$card} видає тихий звуковий сигнал, і вся її історія повідомлень зникає в ефірі!
+nanochat-card-microwave-erased = {$card} видає тихий звуковий сигнал, і вся її історія повідомлень зникає без сліду!
 nanochat-card-microwave-scrambled = {$card} тріщить, а її повідомлення перетворюються на мішанину!

@@ -30,16 +30,6 @@
 
 - type: entity
   parent: SeedBase
-  id: PeanutSeeds
-  name: packet of peanut seeds
-  components:
-  - type: Seed
-    seedId: Peanut
-  - type: Sprite
-    sprite: _Pirate/Ranching/Objects/Specific/Hydroponics/peanut.rsi
-
-- type: entity
-  parent: SeedBase
   id: MagicMushroomSeeds
   name: packet of magic mushroom spores
   components:

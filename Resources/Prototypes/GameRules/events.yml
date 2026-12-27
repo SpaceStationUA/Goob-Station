@@ -83,6 +83,8 @@
     - id: DuoAbductorSpawn # Shitmed - Starlight Abductors
     - id: BingleSpawn #Goobstation - Bingle
     - id: ReplicatorSpawn # Pirate - Replicators
+    - id: BongleSpawn #Goobstation - Bongle
+    - id: BingleBongleSpawn #Goobstation - Bongle
     - id: SlaughterDemonMidround # Goobstation - Slaughter Demon
     - id: XenomorphsInfestation # WD EDIT
     # - id: SlasherSpawn # Pirate disable

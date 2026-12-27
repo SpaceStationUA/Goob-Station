@@ -1,1 +1,1 @@
-xenomorph-egg-clean-butsting-egg = Ви прибираєте яйце, з якого вилупилися.
+xenomorph-egg-clean-butsting-egg = Ви прибираєте яйце, з якого вже вилупилася істота.

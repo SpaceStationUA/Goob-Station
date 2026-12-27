@@ -1,6 +1,6 @@
 ui-options-runechat = Повідомлення над персонажами в стилі SS13
-ui-options-runechat-font-size = Розмір шрифту тексту над головою
-ui-options-runechat-outline = Товщина обведення тексту над головою
+ui-options-runechat-font-size = Розмір шрифту над головою
+ui-options-runechat-outline = Товщина обведення над головою
 ui-options-runechat-preview = Попередній перегляд
 ui-options-runechat-preview-normal = Звичайний
 ui-options-runechat-preview-normal-text = Привіт!

@@ -10,6 +10,7 @@ using Content.Shared.Preferences;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Configuration;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Utility;
@@ -20,8 +21,10 @@ namespace Content.Client._Pirate.CustomMarkings.UI;
 /// A player's library of custom markings, opened from the character creator: draw or import new ones, change or
 /// remove old ones, and pick which the character being edited wears.
 /// </summary>
-public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
+public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow, IWindowWithClosePrompt
 {
+    public BaseWindow? ClosePrompt => _editor?.ClosePrompt;
+
     private const int ThumbnailScale = 2;
 
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -130,11 +133,12 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
 
         _system.LibraryUpdated += Rebuild;
         _system.ArtLoaded += OnArtLoaded;
+        _system.LibraryShutdown += CloseForProfileChange;
         OnClose += () =>
         {
             _system.LibraryUpdated -= Rebuild;
             _system.ArtLoaded -= OnArtLoaded;
-            _editor?.Close();
+            _system.LibraryShutdown -= CloseForProfileChange;
             if (_doll is { } doll)
                 _entMan.DeleteEntity(doll);
 
@@ -143,6 +147,32 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
 
         _system.RequestLibrary();
         Rebuild();
+    }
+
+    internal void FocusLibrary()
+    {
+        MoveToFront();
+        _editor?.FocusEditor();
+    }
+
+    public override void Close()
+    {
+        _editor?.Close();
+        if (_editor is { IsOpen: true })
+        {
+            _editor.FocusEditor();
+            return;
+        }
+
+        base.Close();
+    }
+
+    /// <summary>A disconnected or replaced profile can no longer receive editor callbacks.</summary>
+    internal void CloseForProfileChange()
+    {
+        OnWornChanged = null;
+        _editor?.DiscardAndClose();
+        base.Close();
     }
 
     private int MaxWorn => Math.Min(_cfg.GetCVar(CustomMarkingCVars.MaxWorn), CustomMarkingRules.MaxWornCap);
@@ -386,6 +416,11 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
     private void OpenEditor(CustomMarkingEntry? entry, CustomMarkingArt art, string name)
     {
         _editor?.Close();
+        if (_editor is { IsOpen: true })
+        {
+            _editor.FocusEditor();
+            return;
+        }
 
         // The body under the art wears everything else, but not the marking being changed.
         var body = _profile();
@@ -396,6 +431,7 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
         editor.OnSaved += OnSaved;
         editor.OnClose += () =>
         {
+            editor.OnSaved -= OnSaved;
             if (_editor == editor)
                 _editor = null;
         };
@@ -419,7 +455,7 @@ public sealed partial class CustomMarkingLibraryWindow : CustomMarkingWindow
         try
         {
             await using var file = await _dialog.OpenFile(new FileDialogFilters(new FileDialogFilters.Group("png")));
-            if (file == null || Disposed)
+            if (file == null || !IsOpen || Disposed)
                 return;
 
             var art = file.Length <= CustomMarkingPng.MaxFileBytes ? CustomMarkingPng.Read(file.CopyToArray()) : null;

@@ -49,6 +49,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Replays;
 using Robust.Shared.Utility;
+using Robust.Shared.Timing;
 using Content.Pirate.Shared.Psionics;
 using Content.Shared._RMC14.CCVar;
 
@@ -230,6 +231,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (!CanSendInGame(message, shell, player))
             return;
 
+        source = ArenaSpeaker(source); // Pirate: console players speak from their bodies.
         ignoreActionBlocker = CheckIgnoreSpeechBlocker(source, ignoreActionBlocker);
         // Pirate: reject before speech transforms, radio, emotes and TTS; generated speech has no player.
         if (EntityManager.System<Content.Server._Pirate.Chat.Systems.PirateChatFilterSystem>().Reject(player, message))
@@ -434,8 +436,7 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
-        var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", sender), ("message", FormattedMessage.EscapeText(message)));
-        _chatManager.ChatMessageToAll(ChatChannel.Radio, message, wrappedMessage, default, false, true, colorOverride, isAnnouncement: true); // Pirate: announcement HUD
+        SendAnnouncementMessage(Filter.Broadcast(), message, sender, default, colorOverride); // Goob
         if (playSound)
         {
             _announcementAudio.PlayAnnouncement(announcementSound ?? DefaultAnnouncementSound, Filter.Broadcast(), AudioParams.Default.WithVolume(-2f)); // Pirate: announcement audio settings
@@ -455,8 +456,7 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
-        var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", sender), ("message", FormattedMessage.EscapeText(message)));
-        _chatManager.ChatMessageToManyFiltered(filter, ChatChannel.Radio, message, wrappedMessage, source ?? default, false, true, colorOverride, isAnnouncement: true); // Pirate: announcement HUD
+        SendAnnouncementMessage(filter, message, sender, source ?? default, colorOverride); // Goob
         if (playSound)
         {
             _announcementAudio.PlayAnnouncement(announcementSound ?? DefaultAnnouncementSound, filter, AudioParams.Default.WithVolume(-2f)); // Pirate: announcement audio settings
@@ -475,7 +475,6 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
-        var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", sender), ("message", FormattedMessage.EscapeText(message)));
         var station = _stationSystem.GetOwningStation(source);
 
         if (station == null)
@@ -488,7 +487,7 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         var filter = _stationSystem.GetInStation(stationDataComp);
 
-        _chatManager.ChatMessageToManyFiltered(filter, ChatChannel.Radio, message, wrappedMessage, source, false, true, colorOverride, isAnnouncement: true); // Pirate: announcement HUD
+        SendAnnouncementMessage(filter, message, sender, source, colorOverride); // Goob
 
         if (playDefaultSound)
         {
@@ -756,11 +755,13 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         // Goobstation End
 
+        // Pirate: only a clear whisper identifies its speaker.
+        var namedSpeaker = GetSenderAttachment(source, name);
         foreach (var (session, data) in GetRecipients(source, WhisperMuffledRange))
         {
             if (session.AttachedEntity is not { Valid: true } listener)
                 continue;
-            listener = session.AttachedEntity.Value;
+            listener = ArenaSpeaker(session.AttachedEntity.Value); // Pirate
 
             if (MessageRangeCheck(session, data, range) != MessageRangeCheckResult.Full)
                 continue; // Won't get logged to chat, and ghosts are too far away to see the pop-up, so we just won't send it to them.
@@ -783,6 +784,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             // Wrapped message is the result wrapped in an "x says y" string
             // Floof: handle languages that require LOS
             string result, wrappedMessage;
+            GameTick? senderAttachedAt = null; // Pirate
             // Pirate: preserve Starlight lagomorph hearing without changing language or line-of-sight rules.
             var clearRange = ListenerRange(listener, WhisperClearRange);
             var muffledRange = ListenerRange(listener, WhisperMuffledRange);
@@ -791,6 +793,7 @@ public sealed partial class ChatSystem : SharedChatSystem
                 || data.Observer)
             {
                 // Scenario 1: the listener can clearly understand the message
+                senderAttachedAt = namedSpeaker; // Pirate
                 result = perceivedMessage;
                 wrappedMessage = WrapWhisperMessage(source, "chat-manager-entity-whisper-wrap-message", name, result, language, colorOverride);
             }
@@ -810,7 +813,8 @@ public sealed partial class ChatSystem : SharedChatSystem
                 wrappedMessage = WrapWhisperMessage(source, "chat-manager-entity-whisper-unknown-wrap-message", string.Empty, result, language, colorOverride);
             }
 
-            _chatManager.ChatMessageToOne(ChatChannel.Whisper, result, wrappedMessage, source, false, session.Channel);
+            _chatManager.ChatMessageToOne(ChatChannel.Whisper, result, wrappedMessage, source, false, session.Channel,
+                senderAttachedAt: senderAttachedAt); // Pirate
         }
 
         var replayWrap = WrapWhisperMessage(source, "chat-manager-entity-whisper-wrap-message", name, message, language, colorOverride);
@@ -965,7 +969,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         var wrappedMessage = Loc.GetString("chat-manager-entity-me-wrap-message",
             ("entityName", name),
             ("entity", ent),
-            ("message", FormattedMessage.RemoveMarkupPermissive(action))); // Goob - Fix (malformed markup throws)
+            ("message", FormattedMessage.EscapeText(FormattedMessage.RemoveMarkupPermissive(action)))); // Goob - Fix (malformed markup throws)
 
         if (checkEmote && !TryEmoteChatInput(source, action))
             return;
@@ -1137,6 +1141,7 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         var language = languageOverride ?? _language.GetLanguage(source); // Einstein Engines - Language
 
+        var senderAttachedAt = GetSenderAttachment(source, name); // Pirate
         foreach (var (session, data) in GetRecipients(source, VoiceRange))
         {
             var entRange = MessageRangeCheck(session, data, range);
@@ -1149,7 +1154,7 @@ public sealed partial class ChatSystem : SharedChatSystem
                 continue;
             if (checkLOS && !data.Observer && !data.InLOS)
                 continue; // Floofstation - Some things don't go through walls, but they can go through windows!
-            EntityUid listener = session.AttachedEntity.Value;
+            EntityUid listener = ArenaSpeaker(session.AttachedEntity.Value); // Pirate
 
             // Goob edit start
             // Raises a event for the deaf and blind component
@@ -1162,13 +1167,21 @@ public sealed partial class ChatSystem : SharedChatSystem
 
             // If the channel does not support languages, or the entity can understand the message, send the original message, otherwise send the obfuscated version
             if (channel == ChatChannel.LOOC || channel == ChatChannel.Emotes || _language.CanUnderstand(listener, language.ID))
-                _chatManager.ChatMessageToOne(channel, message, wrappedMessage, source, entHideChat, session.Channel, author: author);
+                _chatManager.ChatMessageToOne(channel, message, wrappedMessage, source, entHideChat, session.Channel, author: author, senderAttachedAt: senderAttachedAt); // Pirate
             else
-                _chatManager.ChatMessageToOne(channel, obfuscated, obfuscatedWrappedMessage, source, entHideChat, session.Channel, author: author);
+                _chatManager.ChatMessageToOne(channel, obfuscated, obfuscatedWrappedMessage, source, entHideChat, session.Channel, author: author, senderAttachedAt: senderAttachedAt); // Pirate
             // Einstein Engines - Language end
         }
 
         _replay.RecordServerMessage(new ChatMessage(channel, message, wrappedMessage, GetNetEntity(source), null, MessageRangeHideChatForReplay(range)));
+    }
+
+    // Pirate: use the source id. A display name is only compared to rule out disguises.
+    internal GameTick? GetSenderAttachment(EntityUid source, string displayedName)
+    {
+        return TryComp<ActorComponent>(source, out var actor) &&
+               displayedName == FormattedMessage.EscapeText(Name(source))
+            ? actor.CreationTick : null;
     }
 
     /// <summary>
@@ -1389,6 +1402,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             if (player.AttachedEntity is not { Valid: true } playerEntity)
                 continue;
 
+            playerEntity = ArenaSpeaker(playerEntity); // Pirate: use the same hearing range and line of sight as outside the game.
             if (!xforms.TryGetComponent(playerEntity, out var transformEntity)) // Goob
                 continue;
 

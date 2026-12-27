@@ -1,1 +1,1 @@
-conveyor-component-failed-link = Порт бʼє вас током коли ви намагаєтесь його підʼєднати!
+conveyor-component-failed-link = Порт б'є вас струмом, коли ви намагаєтеся його під'єднати!

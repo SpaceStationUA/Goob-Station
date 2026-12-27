@@ -4,7 +4,7 @@ iv-drip-attach-self-drawing = Ви під'єднуєте {THE($iv)} до {$targe
 iv-drip-attach-others-drawing = {$user} під'єднує {THE($iv)} до {$target}, забираючи кров.
 iv-drip-detach-self = Ви від'єднуєте {THE($iv)} від {$target}.
 iv-drip-detach-others = {$user} від'єднує {THE($iv)} від {$target}.
-iv-drip-rip = Голку вириває з {$target}. Це мало бути боляче.
+iv-drip-rip = Голку вириває з {$target}. Мабуть, це боляче.
 iv-drip-now-injecting = Крапельниця тепер вводить рідину.
 iv-drip-now-taking = Крапельниця тепер забирає кров.
 iv-drip-verb-toggle-inject = Перемкнути режим введення
@@ -19,7 +19,7 @@ iv-drip-blood-pack-poke-self = Ви проколюєте {$target} за допо
 iv-drip-blood-pack-poke-others = {$user} проколює {$target} за допомогою {$pack}.
 iv-drip-blood-pack-contains = Містить: [color=#BB0000FF]{$units} од.[/color] рідини.
 ent-IVDrip = крапельниця
-    .desc = Дозволяє вводити кров пацієнту або забирати її для переливання.
+    .desc = Дає змогу вводити кров пацієнту або забирати її для переливання.
 ent-IVBloodPack = пакет крові для крапельниці
     .desc = Пакет крові для переливань через крапельницю.
 ent-IVBloodPackFull = пакет крові для крапельниці

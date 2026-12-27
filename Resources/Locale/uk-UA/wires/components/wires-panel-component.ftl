@@ -1,5 +1,5 @@
 wires-panel-component-on-examine-open = [color=lightgray]Панель обслуговування[/color] [color=red]відкрита[/color].
-wires-panel-component-on-examine-closed = [color=lightgray]Сервісна панель[/color] [color=darkgreen]закрита[/color]
+wires-panel-component-on-examine-closed = [color=lightgray]Панель обслуговування[/color] [color=darkgreen]закрита[/color].
 wire-name-color-red = Червоний
 wire-name-color-blue = Синій
 wire-name-color-green = Зелений
@@ -21,7 +21,7 @@ wire-letter-name-zeta = Зета
 wire-letter-name-eta = Ета
 wire-letter-name-theta = Тета
 wire-letter-name-iota = Йота
-wire-letter-name-kappa = Каппа
+wire-letter-name-kappa = Капа
 wire-letter-name-lambda = Лямбда
 wire-letter-name-mu = Мю
 wire-letter-name-nu = Ню

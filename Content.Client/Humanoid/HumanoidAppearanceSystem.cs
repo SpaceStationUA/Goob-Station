@@ -253,6 +253,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
 
         humanoid.MarkingSet = markings;
         humanoid.CustomMarkings = ProfileCustomMarkings(profile); // Pirate
+        humanoid.HiddenCustomMarkings.Clear(); // Pirate
         humanoid.PermanentlyHidden = new HashSet<HumanoidVisualLayers>();
         humanoid.HiddenLayers = new Dictionary<HumanoidVisualLayers, SlotFlags>();
         humanoid.CustomBaseLayers = customBaseLayers;
@@ -290,6 +291,9 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
                 if (_markingManager.TryGetMarking(marking, out var markingPrototype))
                 {
                     ApplyMarking(markingPrototype, marking.MarkingColors, marking.Visible, entity);
+                    if (!marking.Visible) // Pirate: hidden underwear must still allow the accessibility fallback.
+                        continue;
+
                     if (markingPrototype.BodyPart == HumanoidVisualLayers.UndergarmentTop)
                         applyUndergarmentTop = false;
                     else if (markingPrototype.BodyPart == HumanoidVisualLayers.UndergarmentBottom)
@@ -366,7 +370,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
             if (_markingManager.TryGetMarking(marking, out var prototype))
             {
                 // Markings are added to ClientOldMarkings because otherwise it causes issues when toggling the feature on/off.
-                humanoid.ClientOldMarkings.Markings.Add(MarkingCategories.UndergarmentTop, new List<Marking> { marking });
+                humanoid.ClientOldMarkings.Markings.GetOrNew(MarkingCategories.UndergarmentTop).Add(marking); // Pirate: may already contain hidden markings.
                 ApplyMarking(prototype, null, true, entity);
             }
         }
@@ -376,7 +380,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
             var marking = new Marking(humanoid.UndergarmentBottom, new List<Color> { new Color() });
             if (_markingManager.TryGetMarking(marking, out var prototype))
             {
-                humanoid.ClientOldMarkings.Markings.Add(MarkingCategories.UndergarmentBottom, new List<Marking> { marking });
+                humanoid.ClientOldMarkings.Markings.GetOrNew(MarkingCategories.UndergarmentBottom).Add(marking); // Pirate: may already contain hidden markings.
                 ApplyMarking(prototype, null, true, entity);
             }
         }
@@ -438,7 +442,8 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
 
         var hasParentShader = markingPrototype.BodyPart is HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair &&
                               HasParentShaderMarking(markingPrototype.BodyPart, humanoid.MarkingSet); // Pirate - hair gradients
-        TryApplyParentShader(markingPrototype, targetLayer, entity); // Pirate - hair gradients
+        if (visible) // Pirate: a hidden gradient must not change its parent hair.
+            TryApplyParentShader(markingPrototype, targetLayer, entity);
 
         for (var j = 0; j < markingPrototype.Sprites.Count; j++)
         {
@@ -578,6 +583,13 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
             return;
 
         spriteLayer.Visible = visible;
+
+        // Pirate: also reapply any accessibility underwear replacing a hidden marking.
+        if (layer is HumanoidVisualLayers.UndergarmentTop or HumanoidVisualLayers.UndergarmentBottom)
+        {
+            ApplyMarkingSet((ent.Owner, ent.Comp, sprite));
+            return;
+        }
 
         // I fucking hate this. I'll get around to refactoring sprite layers eventually I swear
         // Just a week away...

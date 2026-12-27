@@ -3,6 +3,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Shared._Pirate.Cleanup; // Pirate
+using Content.Shared._Pirate.Weapons.Ranged.Components; // Pirate: switchable self-recharging ammo
 using Content.Shared._Shitmed.Weapons.Ranged.Events; // Shitmed Change
 using Content.Shared._Pirate.ZLevels.Shooting; // Pirate: multiz
 using Content.Shared.ActionBlocker;
@@ -351,7 +352,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (gun.Comp.NextFire < curTime - fireRate || gun.Comp.ShotCounter == 0 && gun.Comp.NextFire < curTime)
             gun.Comp.NextFire = curTime;
 
-        bool isRechargingGun = HasComp<RechargeBasicEntityAmmoComponent>(gun); // Goobstation
+        bool isRechargingGun = HasComp<RechargeBasicEntityAmmoComponent>(gun) || HasComp<SwitchableBasicEntityAmmoComponent>(gun); // Goobstation + Pirate: switchable self-recharging ammo
 
         var shots = 0;
         var lastFire = gun.Comp.NextFire;

@@ -27,6 +27,7 @@ namespace Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
 public partial class TraumaSystem
 {
     private const string TraumaContainerId = "Traumas";
+    public const string OrganWoundDamage = "WoundableDamage"; // Pirate: shared with surgery and transplants.
     // Pirate: Dismemberment can synchronously induce a wound on the parent.
     // Ignore reentrant severity events for that parent until the amputation finishes.
     private readonly HashSet<EntityUid> _dismembermentInProgress = new();
@@ -165,8 +166,9 @@ public partial class TraumaSystem
     {
         var state = new TraumaComponentState
         {
-            TraumaTarget = GetNetEntity(comp.TraumaTarget),
-            HoldingWoundable = GetNetEntity(comp.HoldingWoundable),
+            // Pirate: the target or its part can disappear before the trauma leaves PVS.
+            TraumaTarget = TryGetNetEntity(comp.TraumaTarget, out var target) ? target : null,
+            HoldingWoundable = TryGetNetEntity(comp.HoldingWoundable, out var part) ? part : null,
             TargetType = comp.TargetType,
             TraumaType = comp.TraumaType,
             TraumaSeverity = comp.TraumaSeverity,
@@ -264,7 +266,10 @@ public partial class TraumaSystem
 
         foreach (var trauma in component.TraumaContainer.ContainedEntities)
         {
-            yield return (trauma, Comp<TraumaComponent>(trauma));
+            // Pirate: a deleted target cannot be treated and must not block wound healing.
+            var injury = Comp<TraumaComponent>(trauma);
+            if (injury.TraumaTarget is { } target && !Deleted(target))
+                yield return (trauma, injury);
         }
     }
 
@@ -282,9 +287,6 @@ public partial class TraumaSystem
 
         foreach (var trauma in GetAllWoundTraumas(woundInflicter, component))
         {
-            if (trauma.Comp.TraumaTarget == null)
-                continue;
-
             if (trauma.Comp.TraumaType != traumaType && traumaType != null)
                 continue;
 
@@ -317,9 +319,6 @@ public partial class TraumaSystem
         traumas = new List<Entity<TraumaComponent>>();
         foreach (var trauma in GetAllWoundTraumas(woundInflicter, component))
         {
-            if (trauma.Comp.TraumaTarget == null)
-                continue;
-
             if (trauma.Comp.TraumaType != traumaType && traumaType != null)
                 continue;
 
@@ -802,8 +801,8 @@ public partial class TraumaSystem
             var traumaEnt = AddTrauma(targetChosen, target, inflicter, OrganDamage, severity);
 
             if (traumaEnt != EntityUid.Invalid
-                && !TryChangeOrganDamageModifier(targetChosen, severity, traumaEnt, "WoundableDamage"))
-                TryCreateOrganDamageModifier(targetChosen, severity, traumaEnt, "WoundableDamage");
+                && !TryChangeOrganDamageModifier(targetChosen, severity, traumaEnt, OrganWoundDamage))
+                TryCreateOrganDamageModifier(targetChosen, severity, traumaEnt, OrganWoundDamage);
 
             args.Handled = true;
         }

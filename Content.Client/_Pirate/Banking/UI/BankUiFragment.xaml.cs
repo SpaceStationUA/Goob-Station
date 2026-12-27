@@ -14,6 +14,9 @@ public sealed partial class BankUiFragment : BoxContainer
 {
     public Action<BankAccountLinkMessage>? OnLinkAttempt;
 
+    [Dependency] private readonly IGameTiming _timing = default!;
+    private TimeSpan? _nextPayday;
+    private int _shownMinutes = -1;
     private bool _accountLinkActive;
 
     private readonly string _lineEditPattern = "[^0-9]";
@@ -21,6 +24,7 @@ public sealed partial class BankUiFragment : BoxContainer
     public BankUiFragment()
     {
         RobustXamlLoader.Load(this);
+        IoCManager.InjectDependencies(this);
 
         HeaderActionButton.OnPressed += _ =>
         {
@@ -65,6 +69,10 @@ public sealed partial class BankUiFragment : BoxContainer
         NoLinkedAccountLabel.Visible = !accountLinked;
         TransactionHistory.Visible = accountLinked;
         UpdateTransactionHistory(state.Transactions);
+        _nextPayday = state.NextPayday;
+        _shownMinutes = -1;
+        PaydayLabel.Visible = PaycheckLabel.Visible = _nextPayday != null;
+        PaycheckLabel.Text = Loc.GetString("bank-program-last-paycheck", ("amount", state.LastPaycheck));
 
         if (accountLinked)
         {
@@ -101,6 +109,15 @@ public sealed partial class BankUiFragment : BoxContainer
     {
         base.FrameUpdate(args);
         LinkConfirmButton.Disabled = PinLineEdit.Text.Length != 4 || AccountLineEdit.Text.Length != 6;
+        if (_nextPayday is not { } payday)
+            return;
+
+        var minutes = Math.Max(0, (int) Math.Ceiling((payday - _timing.CurTime).TotalMinutes));
+        if (_shownMinutes == minutes)
+            return;
+
+        _shownMinutes = minutes;
+        PaydayLabel.Text = Loc.GetString("bank-program-next-payday", ("minutes", minutes));
     }
 
     private void ValidateLineEdit(LineEdit lineEdit, int length)

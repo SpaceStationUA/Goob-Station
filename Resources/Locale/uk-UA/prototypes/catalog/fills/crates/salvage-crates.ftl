@@ -1,2 +1,2 @@
-ent-CrateSalvageEquipment = Ящик з рятувальним обладнанням
+ent-CrateSalvageEquipment = Ящик зі спорядженням утилізатора
     .desc = Для сміливих.

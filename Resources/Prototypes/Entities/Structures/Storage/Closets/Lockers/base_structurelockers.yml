@@ -5,6 +5,8 @@
   parent: ClosetBase
   abstract: true
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: Basic
   - type: AccessReader
   - type: Lock
   - type: LockVisuals
@@ -68,6 +70,8 @@
   parent: LockerBase
   abstract: true
   components:
+  - type: Lockpickable # Pirate: lockpicks
+    tier: None
   - type: Damageable
     damageContainer: StructuralInorganic
     damageModifierSet: StructuralMetallic

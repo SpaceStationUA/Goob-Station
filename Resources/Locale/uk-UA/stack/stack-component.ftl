@@ -7,7 +7,7 @@ comp-stack-examine-detail-count = {$count ->
 } в стопці.
 
 # Stack status control
-comp-stack-status = Рахунок: [color=white]{$count}[/color]
+comp-stack-status = Кількість: [color=white]{$count}[/color]
 
 ### Interaction Messages
 
@@ -19,8 +19,8 @@ comp-stack-becomes-full = Тепер стопка повна.
 
 # Text related to splitting a stack
 comp-stack-split = Ви поділили стопку
-comp-stack-split-halve = Розділити
-comp-stack-split-too-small = Стопка замала щоб її поділити
+comp-stack-split-halve = Поділити навпіл
+comp-stack-split-too-small = Стопка замала, щоб її поділити
 comp-stack-split-custom = Розділити кількість...
 comp-stack-split-size = Макс: {$size}
 ui-custom-stack-split-title = Розділити кількість

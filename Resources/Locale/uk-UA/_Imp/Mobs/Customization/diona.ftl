@@ -8,15 +8,15 @@ marking-DionaLivingNymph = Живі німфи
 marking-DionaLivingNymph-livingnymph = Живі німфи
 marking-DionaMossChest = Мохова накидка
 marking-DionaMossChest-moss = Мохова накидка
-marking-MycenaChest = Діона Грибна (Міцена)
+marking-MycenaChest = Грибна діона (міцена)
 marking-MycenaChest-mycena = Міцена
-marking-MycenaChestGlow = Діона Грибна (Сяюча Міцена)
+marking-MycenaChestGlow = Грибна діона (сяюча міцена)
 marking-MycenaChestGlow-mycena = Міцена
-marking-ShelfChest = Діона Грибна (Полиця)
-marking-ShelfChest-shelf = Полиця
+marking-ShelfChest = Грибна діона (трутовик)
+marking-ShelfChest-shelf = Трутовик
 
 # Голова
-marking-Amanita = Діона Грибна (Мухомор)
+marking-Amanita = Грибна діона (мухомор)
 marking-Amanita-amanita1 = Шапка
 marking-Amanita-amanita2 = Плями та пластинки
 marking-DionaBigFirefly = Великі світлячки
@@ -46,28 +46,28 @@ marking-DionaRoseyHead-rosey2 = Квіти (внутрішні)
 marking-DionaRoseyHead-rosey3 = Квіти
 marking-DionaSpinnerHeadSide-spinner1 = Коріння
 marking-DionaSpinnerHeadSide-spinner2 = Очі
-marking-DionaSproutHeadSide-sprout1 = Первинний
-marking-DionaSproutHeadSide-sprout2 = Вторинний
+marking-DionaSproutHeadSide-sprout1 = Основний
+marking-DionaSproutHeadSide-sprout2 = Додатковий
 marking-DionaVineHeadTop-vine1 = Корінь
 marking-DionaVineHeadTop-vine2 = Лози
-marking-DionaVinelHead-vinel1 = Первинний
-marking-DionaVinelHead-vinel2 = Вторинний
-marking-DionaVinesHead-vines1 = Первинний
-marking-DionaVinesHead-vines2 = Вторинний
+marking-DionaVinelHead-vinel1 = Основний
+marking-DionaVinelHead-vinel2 = Додатковий
+marking-DionaVinesHead-vines1 = Основний
+marking-DionaVinesHead-vines2 = Додатковий
 marking-DionaWildflowerHead-wildflower1 = Листя
 marking-DionaWildflowerHead-wildflower2 = Квіти (внутрішні)
 marking-DionaWildflowerHead-wildflower3 = Квіти 1
 marking-DionaWildflowerHead-wildflower4 = Квіти 2
 marking-DionaWildflowerHead-wildflower5 = Квіти 3
 marking-DionaWildflowerHead-wildflower6 = Квіти 4
-marking-JackHead = Діона Грибна (Джек-ліхтар)
+marking-JackHead = Грибна діона (гарбузовий ліхтар)
 marking-JackHead-jack = Гарбуз
-marking-MycenaHead = Діона Грибна (Міцена)
+marking-MycenaHead = Грибна діона (міцена)
 marking-MycenaHead-mycena = Міцена
-marking-MycenaHeadGlow = Діона Грибна (Сяюча Міцена)
+marking-MycenaHeadGlow = Грибна діона (сяюча міцена)
 marking-MycenaHeadGlow-mycena = Міцена
-marking-ShelfHead = Діона Грибна (Полиця)
-marking-ShelfHead-shelf = Полиця
+marking-ShelfHead = Грибна діона (трутовик)
+marking-ShelfHead-shelf = Трутовик
 
 # Морда
 
@@ -76,9 +76,9 @@ marking-ShelfHead-shelf = Полиця
 # ПРука
 
 # ЛРука
-marking-MycenaArm = Діона Грибна (Міцена)
+marking-MycenaArm = Грибна діона (міцена)
 marking-MycenaArm-mycena = Міцена
-marking-MycenaArmGlow = Діона Грибна (Сяюча Міцена)
+marking-MycenaArmGlow = Грибна діона (сяюча міцена)
 marking-MycenaArmGlow-mycena = Міцена
 
 # ПНога

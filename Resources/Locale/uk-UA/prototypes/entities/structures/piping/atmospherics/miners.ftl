@@ -1,6 +1,6 @@
 ent-GasMinerAmmonia = видобувач аміачного газу
     .desc = { ent-GasMinerBase.desc }
-ent-GasMinerBase = газовик
+ent-GasMinerBase = газовидобувач
     .desc = Гази, що видобуваються з газового гіганта внизу (вгорі?), витікають через цей масивний отвір.
 ent-GasMinerCarbonDioxide = Добувач газу CO2
     .desc = { ent-GasMinerBase.desc }
@@ -20,7 +20,7 @@ ent-GasMinerOxygenStation = Добувач газу O2
     .desc = { ent-GasMinerBase.desc }
 ent-GasMinerOxygenStationLarge = Добувач газу O2
     .desc = { ent-GasMinerBase.desc }
-ent-GasMinerPlasma = плазмовий газовий шахтар
+ent-GasMinerPlasma = видобувач плазмового газу
     .desc = { ent-GasMinerBase.desc }
 ent-GasMinerTritium = видобувач тритієвого газу
     .desc = { ent-GasMinerBase.desc }

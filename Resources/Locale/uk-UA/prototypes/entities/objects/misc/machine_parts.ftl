@@ -1,4 +1,4 @@
-ent-BaseStockPart = стокова частина
+ent-BaseStockPart = стандартна деталь
     .desc = Що?
 ent-MicroManipulatorStockPart = модульна деталь механізму
     .desc = Базова деталь механізму, що використовується для створення різноманітних пристроїв.

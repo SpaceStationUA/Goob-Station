@@ -11,4 +11,4 @@ advertisement-goodcleanfun-10 = Грайте з друзями!
 thankyou-goodcleanfun-1 = Веселіться!
 thankyou-goodcleanfun-2 = Тепер ви граєтеся з силою!
 thankyou-goodcleanfun-3 = Вперед, до гри!
-thankyou-goodcleanfun-4 = Починайте створювати свої листи персонажів!
+thankyou-goodcleanfun-4 = Починайте заповнювати аркуші персонажів!

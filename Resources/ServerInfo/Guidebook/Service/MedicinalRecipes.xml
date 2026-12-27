@@ -6,8 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Лікувальні рецепти
 
-Ці препарати мають цікаві медичні ефекти або є просто ліками.
+Ці засоби мають цікаві лікувальні властивості або є звичайними ліками.
 
-<GuideMicrowaveGroupEmbed Group="Medicinal"/>
+<GuideMealGroupEmbed Group="Medicinal"/>
 
 </Document>

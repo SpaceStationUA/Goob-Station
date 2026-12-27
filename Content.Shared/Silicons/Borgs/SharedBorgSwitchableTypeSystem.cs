@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
+using Content.Shared._DV.Silicons.Laws;
+using Content.Shared._Pirate.MalfAI;
 using Content.Shared.Actions;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
@@ -16,14 +19,16 @@ namespace Content.Shared.Silicons.Borgs;
 /// <seealso cref="BorgSwitchableTypeComponent"/>
 public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
 {
-    // TODO: Allow borgs to be reset to default configuration.
-
-    [Dependency] private readonly SharedActionsSystem _actionsSystem = default!;
-    [Dependency] private readonly SharedUserInterfaceSystem _userInterface = default!;
+    [Dependency] protected readonly SharedActionsSystem _actionsSystem = default!; // Pirate: chassis reset
+    [Dependency] protected readonly SharedUserInterfaceSystem _userInterface = default!; // Pirate: chassis reset
     [Dependency] protected readonly IPrototypeManager Prototypes = default!;
     [Dependency] private readonly InteractionPopupSystem _interactionPopup = default!;
 
     public static readonly EntProtoId ActionId = "ActionSelectBorgType";
+
+    // Pirate: visual defaults for a blank chassis.
+    private static readonly ProtoId<BorgTypePrototype> DefaultType = "generic";
+    protected static readonly ProtoId<BorgSubtypePrototype> DefaultSubtype = "generic_default";
 
     public override void Initialize()
     {
@@ -75,7 +80,7 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
 
     private void SelectTypeMessageHandler(Entity<BorgSwitchableTypeComponent> ent, ref BorgSelectTypeMessage args)
     {
-        if (ent.Comp.SelectedBorgType != null)
+        if (args.Actor != ent.Owner || ent.Comp.SelectedBorgType != null) // Pirate: only the borg can pick a type.
             return;
 
         #region Pirate: update borg sprite layers with their RSI states (check that the skin matches the selected chassis)
@@ -86,6 +91,16 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
         #endregion
 
         SelectBorgModule(ent, args.Prototype, args.Subtype); // GOOB
+    }
+
+    // Pirate: only standard station cyborgs with their own brain can be serviced.
+    public bool CanResetChassis(EntityUid uid)
+    {
+        return TryComp<BorgSwitchableTypeComponent>(uid, out var type)
+               && type.SelectedBorgType != null
+               && HasComp<SlavedBorgComponent>(uid)
+               && !HasComp<AiRemoteControllerComponent>(uid)
+               && !HasComp<MalfAiControlledComponent>(uid);
     }
 
     //
@@ -113,6 +128,13 @@ public abstract class SharedBorgSwitchableTypeSystem : EntitySystem
 
     protected void UpdateEntityAppearance(Entity<BorgSwitchableTypeComponent> entity)
     {
+        // Pirate: a blank chassis uses the original robot layers, including after a reset.
+        if (entity.Comp.SelectedBorgType == null)
+        {
+            UpdateEntityAppearance(entity, Prototypes.Index(DefaultType), Prototypes.Index(DefaultSubtype));
+            return;
+        }
+
         if (!Prototypes.Resolve(entity.Comp.SelectedBorgType, out var proto) || // GOOB
             !TryComp(entity, out BorgSwitchableSubtypeComponent? subtype) ||
             !Prototypes.Resolve(subtype.BorgSubtype, out var subtypeProto))

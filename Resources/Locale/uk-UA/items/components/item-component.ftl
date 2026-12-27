@@ -1,6 +1,6 @@
 ## PickUpVerb
 
-pick-up-verb-get-data-text = Підібрати.
+pick-up-verb-get-data-text = Підібрати
 
 # "Підбирати" не має сенсу, якщо товар вже є в інвентарі
 pick-up-verb-get-data-text-inventory = Покласти в руку

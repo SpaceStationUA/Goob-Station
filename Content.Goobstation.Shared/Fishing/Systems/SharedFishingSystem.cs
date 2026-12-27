@@ -245,6 +245,11 @@ public abstract partial class SharedFishingSystem : EntitySystem
 
     private void OnLureTerminating(Entity<FishingLureComponent> ent, ref EntityTerminatingEvent args)
     {
+        // Pirate: StopFishing skips terminating lures. Release their spot even if the rod is gone.
+        if (ent.Comp.AttachedEntity is { } spot && !TerminatingOrDeleted(spot) &&
+            ActiveFishSpotQuery.TryComp(spot, out var active) && active.AttachedFishingLure == ent.Owner)
+            RemCompDeferred(spot, active);
+
         TryStopFishing(ent);
     }
 
@@ -271,7 +276,8 @@ public abstract partial class SharedFishingSystem : EntitySystem
     /// </summary>
     private void TryStopFishing(Entity<FishingLureComponent> lure)
     {
-        if (!FishRodQuery.TryComp(lure.Comp.FishingRod, out var rodComp))
+        // Pirate: a queued deletion must not reel in the next cast.
+        if (!FishRodQuery.TryComp(lure.Comp.FishingRod, out var rodComp) || rodComp.FishingLure != lure.Owner)
             return;
 
         TryStopFishing((lure.Comp.FishingRod, rodComp));

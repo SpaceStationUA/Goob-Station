@@ -13,6 +13,59 @@ public sealed partial class HumanoidProfileEditor
         InitializeEmployerSelector();
     }
 
+    private HumanoidCharacterProfile? _loadedProfile;
+    internal bool IsSaving { get; private set; }
+
+    internal void TrySave(Action? proceed = null)
+    {
+        if (IsSaving || Profile is not { } draft || CharacterSlot is not { } slot)
+            return;
+
+        RefreshTraits();
+        if (!TraitsTab.CanSave)
+        {
+            TabContainer.CurrentTab = TraitsTab.GetPositionInParent();
+            return;
+        }
+
+        IsSaving = true;
+        UpdateSaveButton();
+        SaveStatus.Visible = true;
+        SaveStatus.SetMessage(Loc.GetString("profile-save-pending"));
+        _preferencesManager.SaveCharacter(draft, slot, success =>
+        {
+            if (Disposed)
+                return;
+
+            IsSaving = false;
+            UpdateSaveButton();
+            SaveStatus.Visible = false;
+            if (CharacterSlot != slot || Profile == null)
+                return;
+
+            if (!success)
+            {
+                IsDirty = true;
+                SaveStatus.Visible = true;
+                SaveStatus.SetMessage(Loc.GetString("profile-save-failed"), Color.FromHex("#f87171"));
+                return;
+            }
+
+            // The editor stays interactive during a save. Don't overwrite a newer draft.
+            _loadedProfile = draft;
+            if (!ReferenceEquals(Profile, draft) && !draft.MemberwiseEquals(Profile))
+            {
+                SetDirty();
+                return;
+            }
+
+            IsDirty = false;
+            Saved?.Invoke();
+            if (proceed != null && TryCloseCustomMarkings())
+                proceed();
+        });
+    }
+
     private void RefreshRequirementDependentOptions()
     {
         for (var i = 0; i < 3; i++)

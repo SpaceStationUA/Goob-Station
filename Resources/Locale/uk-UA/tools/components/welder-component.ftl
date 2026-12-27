@@ -1,6 +1,6 @@
 welder-component-welder-not-lit-message = Зварювальний апарат вимкнено!
-welder-component-cannot-weld-message = У апараті недостатньо палива для цього!
-welder-component-no-fuel-message = У зварнику закінічилося паливо!
+welder-component-cannot-weld-message = В апараті недостатньо палива для цього!
+welder-component-no-fuel-message = У зварнику закінчилося паливо!
 welder-component-no-fuel-in-tank = {$owner} порожній.
 welder-component-on-examine-welder-lit-message = [color=orange]Горить[/color]
 welder-component-on-examine-welder-not-lit-message = Не горить

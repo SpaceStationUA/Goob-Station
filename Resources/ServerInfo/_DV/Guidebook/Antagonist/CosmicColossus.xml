@@ -1,49 +1,49 @@
 <Document>
-  # Entropic Colossus
+  # Ентропійний Колос
 
   <Box>
-    [color=#999999][italic]"Neither ill will, nor impassioned desire. Neither malice, nor cruelty. Nothing."[/italic][/color]
+    [color=#999999][italic]"Ні злої волі, ні палкого бажання. Ні злоби, ні жорстокості. Нічого."[/italic][/color]
   </Box>
   <Box>
-    [color=#999999][italic]"Just an end."[/italic][/color]
+    [color=#999999][italic]"Лише кінець."[/italic][/color]
   </Box>
   <Box>
     <GuideEntityEmbed Entity="MobCosmicColossus" Caption=""/>
   </Box>
 
-  You are an Entropic Colossus, a towering monstrosity of malign plating and dendritic infestation. Your purpose is the same as that of the [color=#4cabb3]Cosmic Cult[/color]: The end of all things.
+  Ви — Ентропійний Колос, велетенське чудовисько зі зловісних пластин і деревоподібних наростів. Ваша мета та сама, що й у [color=#4cabb3]Космічного Культу[/color]: кінець усього сущого.
 
-  Some Colossi are remnants. Perhaps survivors of a conflict borne of The Unknown's influence, or the product of some strange Noospheric anomaly. These Colossi drift across the distal black of space until their energies deplete... Or until they impact civilization.
+  Деякі Колоси — залишки минулого. Можливо, вони пережили конфлікт, породжений впливом Невідомого, або виникли внаслідок дивної ноосферної аномалії. Ці Колоси дрейфують у далекій безодні космосу, доки їхня енергія не вичерпається... Або доки вони не зіткнуться з цивілізацією.
 
-  [textlink="For information on cult-created colossi, click here." link="CosmicCult"]
+  [textlink="Докладніше про колосів, створених культом." link="CosmicCult"]
 
-  ## Influences
+  ## Впливи
 
-  Entropic Colossi are posessed of powerful [color=#4cabb3]Malign Influences[/color], with which a capable colossus may lay waste to its enemies.
+  Ентропійні Колоси володіють потужними [color=#4cabb3]Зловісними Впливами[/color], за допомогою яких вправний колос може розгромити своїх ворогів.
 
-  - [color=#4cabb3][bold]Entropic Sunder:[/bold][/color] Warp to the target location and unleash a cascading detonation of malign energy. Careful - this will hurt allied cultists!
-  - [color=#4cabb3][bold]Colossal Ingress:[/bold][/color] Use your colossal strength to force open a doorway. Even securely bolted doorways will be torn open by your titanic power.
-  - [color=#4cabb3][bold]Slumber Shell:[/bold][/color] Slumber your body for a period of time to regenerate integrity. Must be done on stable ground. This will restore you for exactly half the damage you've taken.
+  - [color=#4cabb3][bold]Ентропійний Розкол:[/bold][/color] Перемістіться в обране місце й вивільніть каскадний вибух зловісної енергії. Обережно — це завдасть шкоди й дружнім культистам!
+  - [color=#4cabb3][bold]Колосальне Вторгнення:[/bold][/color] Використайте свою колосальну силу, щоб примусово відчинити двері. Навіть надійно заблоковані двері піддадуться вашій титанічній силі.
+  - [color=#4cabb3][bold]Сон Оболонки:[/bold][/color] Занурте своє тіло в сон на деякий час, щоб відновити цілісність. Це потрібно робити на стійкій поверхні. Так ви відновите рівно половину отриманої шкоди.
 
-  Colossi that have encountered the station by happenstance also have this influence:
-  - [color=#4cabb3][bold]Colossal Ingress:[/bold][/color] Use your colossal strength to force open a doorway. Even securely bolted doorways will be torn open by your titanic power.
+  Колоси, які випадково натрапили на станцію, також мають цей вплив:
+  - [color=#4cabb3][bold]Колосальне Вторгнення:[/bold][/color] Використайте свою колосальну силу, щоб примусово відчинити двері. Навіть надійно заблоковані двері піддадуться вашій титанічній силі.
 
-  ## Objectives
+  ## Цілі
   <Box>
     <GuideEntityEmbed Entity="MobTileDamageArea" Caption=""/>
   </Box>
 
-  Colossi that have encountered the station by happenstance:
-  - [color=#4cabb3][bold]Persist[/bold][/color]  - Collectively siphon a certain amount of Entropy from the crew. The more entropy you siphon, the more you can empower the Monument!
-  - [color=#4cabb3][bold]Beckon[/bold][/color] - Call forth an Effigy of Entropy at a designated location aboard the station.
+  Колоси, які випадково натрапили на станцію:
+  - [color=#4cabb3][bold]СТІЙ[/bold][/color] — спільно висмокчіть певну кількість Ентропії з екіпажу. Чим більше ентропії ви висмокчете, тим більше зможете посилити Монумент!
+  - [color=#4cabb3][bold]ЗАКЛИЧ[/bold][/color] — закличте Ефігію Ентропії у визначеному місці на станції.
 
-  Colossi created from Cyborgs by the Cosmic Cult:
-  - [color=#4cabb3][bold]Usher In The End[/bold][/color] - Complete the final ritual to beckon the Unknown and destroy the station.
+  Колоси, створені Космічним Культом із кіборгів:
+  - [color=#4cabb3][bold]Привести до Кінця[/bold][/color] — завершіть фінальний ритуал, щоб закликати Невідоме й знищити станцію.
 
-  ## Effigy of Entropy
+  ## Ефігія Ентропії
   <Box>
     <GuideEntityEmbed Entity="CosmicEffigy" Caption=""/>
   </Box>
-  Some Colossi may call forth an [color=#4cabb3]Effigy of Entropy[/color]. The effigy is a dangerously unstable malign anomaly, and should be dealt with by the Epistemics department immediately!
+  Деякі Колоси можуть закликати [color=#4cabb3]Ефігію Ентропії[/color]. Ефігія — небезпечно нестабільна зловісна аномалія, якою має негайно зайнятися науковий відділ!
 
 </Document>

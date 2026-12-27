@@ -1,8 +1,8 @@
-ent-LightPostSmall = пост-світло
+ent-LightPostSmall = світловий стовпчик
     .desc = Постійно ввімкнене світло.
-ent-PoweredLEDLightPostSmall = пост-світло
+ent-PoweredLEDLightPostSmall = світловий стовпчик
     .desc = Світильник. Споживає енергію і виробляє світло, якщо оснащений світловою трубкою.
-ent-PoweredLightPostSmall = пост-світло
+ent-PoweredLightPostSmall = світловий стовпчик
     .desc = Світильник. Споживає енергію і виробляє світло, якщо оснащений світловою трубкою.
-ent-PoweredLightPostSmallEmpty = пост-світло
+ent-PoweredLightPostSmallEmpty = світловий стовпчик
     .desc = Невеликий світловий стовпчик.

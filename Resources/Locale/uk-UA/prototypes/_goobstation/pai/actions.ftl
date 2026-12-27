@@ -1,0 +1,16 @@
+ent-ActionPaiChooseChassis = Вибрати голографічний корпус
+    .desc = Виберіть вигляд своєї голограми.
+ent-ActionPaiCrewManifest = Список екіпажу
+    .desc = Дізнайтеся, хто тут працює.
+ent-ActionPaiHostScan = Сканувати здоров’я власника
+    .desc = Перевірте, як почувається ваш власник.
+ent-ActionPaiNewsReader = Новини станції
+    .desc = Перегляньте останні заголовки.
+ent-ActionPaiReadDirectives = Прочитати директиви
+    .desc = Перегляньте доручення власника.
+ent-ActionPaiToggleHoloform = Перемкнути голографічну форму
+    .desc = Спроєктуйте себе з картки або поверніться до неї.
+ent-ActionPaiToggleLight = Вбудований ліхтарик
+    .desc = Освітіть усе довкола.
+ent-ActionPaiToggleRest = Відпочити
+    .desc = Згорніться клубочком або знову станьте на ноги.

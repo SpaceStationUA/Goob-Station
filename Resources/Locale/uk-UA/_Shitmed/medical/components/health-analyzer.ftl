@@ -1,22 +1,22 @@
-condition-body-trauma-BoneDamage-Normal = • {$woundable} має незначне пошкодження кістки.
-condition-body-trauma-BoneDamage-Damaged = • {$woundable} має пошкодження кістки.
-condition-body-trauma-BoneDamage-Cracked = • Кістка {$woundable} виглядає майже зламаною…
-condition-body-trauma-BoneDamage-Broken = • Кістка у {$woundable} зламана!
-condition-body-trauma-OrganDamage = • Органи у {$woundable} мають пошкодження.
-condition-body-trauma-VeinsDamage = • Вени у {$woundable} мають пошкодження.
-condition-body-trauma-NerveDamage = • Нерви у {$woundable} мають пошкодження.
+condition-body-trauma-BoneDamage-Normal = • {$woundable}: незначне пошкодження кістки.
+condition-body-trauma-BoneDamage-Damaged = • {$woundable}: пошкодження кістки.
+condition-body-trauma-BoneDamage-Cracked = • {$woundable}: кістка виглядає майже зламаною…
+condition-body-trauma-BoneDamage-Broken = • {$woundable}: кістка зламана!
+condition-body-trauma-OrganDamage = • {$woundable}: органи пошкоджено.
+condition-body-trauma-VeinsDamage = • {$woundable}: вени пошкоджено.
+condition-body-trauma-NerveDamage = • {$woundable}: нерви пошкоджено.
 condition-body-trauma-Dismemberment = • {$targetSymmetry}{$targetType} було видалено…
-condition-body-pain-decreased = • Нерви {$woundable} знеболені.
-condition-body-pain-increased = • Нерви {$woundable} аномально чутливі.
-condition-body-unrevivable = • {$entity} має особливо слабку конституцію. Він/вона не витримає розряду дефібрилятора.
+condition-body-pain-decreased = • {$woundable}: чутливість нервів пригнічено.
+condition-body-pain-increased = • {$woundable}: нерви аномально чутливі.
+condition-body-unrevivable = • {$entity} має особливо слабку конституцію й не витримає розряду дефібрилятора.
 condition-body-bleeding = • У {$entity} кровотеча.
 # Goobstation - low blood alert
-condition-body-low-blood = • У {$entity} [color=red]небезпечно низький[/color] рівень крові.
+condition-body-low-blood = • У {$entity} [color=red]небезпечно низький[/color] об'єм крові.
 condition-organ-damage-Normal = • {$organ} переважно в нормі.
 condition-organ-damage-Damaged = • {$organ} пошкоджений.
 condition-organ-damage-Destroyed = • {$organ} зруйнований…
 condition-organ-rotting = • {$organ} гниє!
-condition-none = • Жодних станів не виявлено.
+condition-none = • Відхилень не виявлено.
 group-organ-status = {$organ} функціонує на {$capacity}% від норми
 group-solution-name = {$solution}
 group-solution-unknown = Невідомо
@@ -32,5 +32,5 @@ condition-body-bleeding-LeftHand = • У {$entity} кровотеча з лів
 condition-body-bleeding-RightHand = • У {$entity} кровотеча з правої кисті.
 condition-body-bleeding-LeftFoot = • У {$entity} кровотеча з лівої стопи.
 condition-body-bleeding-RightFoot = • У {$entity} кровотеча з правої стопи.
-condition-body-trauma-Shrapnel = • У {$woundable} застрягли уламки.
+condition-body-trauma-Shrapnel = • {$woundable}: застрягли уламки.
 condition-body-trauma-Braindeath = • [color=red]Мозок мертвий.[/color] Для можливості оживлення його потрібно хірургічно відновити.

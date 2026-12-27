@@ -1,1 +1,1 @@
-vehicle-use-key = Встав {THE($keys)} щоб завести {THE($vehicle)}.
+vehicle-use-key = Вставте {THE($keys)}, щоб завести {THE($vehicle)}.

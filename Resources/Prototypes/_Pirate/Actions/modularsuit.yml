@@ -55,14 +55,19 @@
   parent: BaseAction
   id: ActivateTeleporterModuleAction
   name: "[color=#58c4e8]Activate Teleporter[/color]"
-  description: "Instantly teleports the user to the location of a random nearby creature. Requires a bluespace core to function."
+  description: "Teleports the wearer to a visible location up to 16 tiles away."
   categories: [ HideSpawnMenu ]
   components:
   - type: Action
     startDelay: true
-    useDelay: 15
-    icon: { sprite: _Pirate/Interface/Actions/actions_modules.rsi, state: teleporter }
-  - type: InstantAction
+    useDelay: 20
+    itemIconStyle: BigAction
+    icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: teleporter }
+  - type: TargetAction
+    range: 16
+    repeat: false
+    checkCanAccess: false
+  - type: WorldTargetAction
     event: !type:ActivateTeleporterModuleEvent
 
 - type: entity
@@ -210,3 +215,99 @@
     icon: { sprite: _Pirate/Interface/Actions/actions_modules.rsi, state: atrocinator }
   - type: InstantAction
     event: !type:ActivateAtrocinatorModuleEvent
+
+- type: entity
+  parent: BaseAction
+  id: ToggleKineticHolsterModuleAction
+  name: "[color=#58c4e8]Toggle Kinetic Holster[/color]"
+  description: Deploys or retracts the mining holster for quick accelerator access.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    startDelay: true
+    useDelay: 10
+    icon: { sprite: _Pirate/Interface/Actions/actions_modules.rsi, state: kinetic_holster-in }
+    iconOn: { sprite: _Pirate/Interface/Actions/actions_modules.rsi, state: kinetic_holster-out }
+  - type: InstantAction
+    event: !type:ToggleHolsterModuleEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActivateAntiGravitationModuleAction
+  name: "[color=#58c4e8]Activate antigravity[/color]"
+  description: Makes nearby creatures weightless for 15 seconds.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    startDelay: true
+    itemIconStyle: BigItem
+    useDelay: 60
+    icon: { sprite: _Pirate/Interface/Actions/actions_modules.rsi, state: antigrav_core }
+  - type: InstantAction
+    event: !type:AntiGravitationEvent
+
+- type: entity
+  parent: MobStatusEffectBase
+  id: ModularSuitWeightless
+  name: antigravity pulse
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GrantComponentsStatusEffect
+    components:
+    - type: ModularSuitWeightless
+
+- type: entity
+  parent: BaseAction
+  id: ActivateFleshModuleAction
+  name: "[color=#58c4e8]Activate metabolic healing[/color]"
+  description: Consumes nutrients to heal the wearer.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    startDelay: true
+    itemIconStyle: BigItem
+    useDelay: 120
+    icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: flash_core }
+  - type: InstantAction
+    event: !type:DamageOnActionModuleEvent
+      hungerPerUse: 100
+      damage:
+        types:
+          Blunt: -10
+          Slash: -10
+          Piercing: -10
+          Heat: -10
+          Cold: -10
+          Poison: -10
+          Asphyxiation: -20
+          Bloodloss: -20
+
+- type: entity
+  parent: BaseAction
+  id: ActivateEMPModuleAction
+  name: "[color=#58c4e8]Activate EMP[/color]"
+  description: Emits an electromagnetic pulse within four tiles.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    startDelay: true
+    itemIconStyle: BigItem
+    useDelay: 120
+    icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: electro_core }
+  - type: InstantAction
+    event: !type:ModuleEMPEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActivateFloraModuleAction
+  name: "[color=#58c4e8]Activate surgical treatment[/color]"
+  description: Stops persistent bleeding caused by internal trauma.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    startDelay: true
+    itemIconStyle: BigItem
+    useDelay: 120
+    icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: flora_core }
+  - type: InstantAction
+    event: !type:ModuleHealSurgeyEvent

@@ -64,3 +64,12 @@
       Female: NeoAvaliFSounds
       Unsexed: NeoAvaliMSounds
   - type: TongueVoiceOrgan
+
+- type: entity
+  id: OrganNeoAvaliLungs
+  parent: OrganNeocyteLungs
+  name: avali cybernetic lungs
+  suffix: Neo-Avali
+  components:
+  - type: Metabolizer
+    metabolizerTypes: [Resomi, Neocyte]

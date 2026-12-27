@@ -6,25 +6,25 @@ reagent-effect-condition-guidebook-total-damage = { $max ->
                  }
     }
 reagent-effect-condition-guidebook-reagent-threshold = { $max ->
-        [2147483648] є щонайменше {NATURALFIXED($min, 2)}u {$reagent}.
+        [2147483648] є щонайменше {NATURALFIXED($min, 2)}u {$reagent}
         *[other] { $min ->
                     [0] є щонайбільше {NATURALFIXED($max, 2)}u {$reagent}
-                    *[other] є між {NATURALFIXED($min, 2)}u та {NATURALFIXED($max, 2)}u {$reagent}
+                    *[other] є від {NATURALFIXED($min, 2)}u до {NATURALFIXED($max, 2)}u {$reagent}
                  }
     }
-reagent-effect-condition-guidebook-mob-state-condition = стан моба - { $state }
+reagent-effect-condition-guidebook-mob-state-condition = стан істоти — { $state }
 reagent-effect-condition-guidebook-solution-temperature = температура розчину { $max ->
-            [2147483648] не менше {NATURALFIXED($min, 2)}k
+            [2147483648] не менше {NATURALFIXED($min, 2)} K
             *[other] { $min ->
-                        [0] не більше {NATURALFIXED($max, 2)}k
-                        *[other] між {NATURALFIXED($min, 2)}k та {NATURALFIXED($max, 2)}k
+                        [0] не більше {NATURALFIXED($max, 2)} K
+                        *[other] від {NATURALFIXED($min, 2)} K до {NATURALFIXED($max, 2)} K
                      }
     }
 reagent-effect-condition-guidebook-body-temperature = температура тіла { $max ->
-            [2147483648] не менше {NATURALFIXED($min, 2)}k
+            [2147483648] не менше {NATURALFIXED($min, 2)} K
             *[other] { $min ->
-                        [0] не більше {NATURALFIXED($max, 2)}k
-                        *[other] між {NATURALFIXED($min, 2)}k та {NATURALFIXED($max, 2)}k
+                        [0] не більше {NATURALFIXED($max, 2)} K
+                        *[other] від {NATURALFIXED($min, 2)} K до {NATURALFIXED($max, 2)} K
                      }
     }
 reagent-effect-condition-guidebook-organ-type = метаболізувальний орган { $shouldhave ->
@@ -36,7 +36,7 @@ reagent-effect-condition-guidebook-has-tag = ціль { $invert ->
                  *[false] має
                 } тег {$tag}
 reagent-effect-condition-guidebook-this-reagent = цей реагент
-reagent-effect-condition-guidebook-job-condition = посада цілі - { $job }
+reagent-effect-condition-guidebook-job-condition = посада цілі — { $job }
 reagent-effect-condition-guidebook-blood-reagent-threshold = { $max ->
         [2147483648] є щонайменше {NATURALFIXED($min, 2)}u {$reagent}
         *[other] { $min ->

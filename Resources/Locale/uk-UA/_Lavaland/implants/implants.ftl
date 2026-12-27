@@ -1,1 +1,1 @@
-shop-listing-deathrattle-implant-lavaland = імплантер імпланта «Смертельний хрип» з Лаваленду
+shop-listing-deathrattle-implant-lavaland = імплантер «Передсмертний хрип» з Лаваленду

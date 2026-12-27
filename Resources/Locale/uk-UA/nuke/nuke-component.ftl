@@ -6,8 +6,8 @@ nuke-component-announcement-send-codes = Увага! Коди самознище
 nuke-component-doafter-warning = Ви починаєте возитися з дротами та ручками, щоб розмінувати ядерний заряд. Це може зайняти деякий час.
 # Nuke UI
 nuke-user-interface-title = Ядерний заряд
-nuke-user-interface-arm-button = ЗАМІНУВАТИ
-nuke-user-interface-disarm-button = РОЗМІНУВАТИ
+nuke-user-interface-arm-button = АКТИВУВАТИ
+nuke-user-interface-disarm-button = ДЕАКТИВУВАТИ
 nuke-user-interface-anchor-button = ПРИКРУТИТИ
 nuke-user-interface-eject-button = ДІСТАТИ
 
@@ -16,7 +16,7 @@ nuke-user-interface-first-status-device-locked = ПРИСТРІЙ ЗАБЛОКО
 nuke-user-interface-first-status-input-code = ВВЕДІТЬ КОД
 nuke-user-interface-first-status-input-time = ВВЕДІТЬ ЧАС
 nuke-user-interface-first-status-device-ready = ПРИСТРІЙ ГОТОВИЙ
-nuke-user-interface-first-status-device-armed = ПРИСТРІЙ ЗАМІНОВАНО
+nuke-user-interface-first-status-device-armed = ПРИСТРІЙ АКТИВОВАНО
 nuke-user-interface-first-status-device-cooldown = ДЕАКТИВОВАНО
 nuke-user-interface-status-error = ПОМИЛКА
 

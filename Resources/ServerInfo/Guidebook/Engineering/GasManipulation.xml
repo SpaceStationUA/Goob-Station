@@ -42,10 +42,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="PortableScrubber" Caption=""/>
   </Box>
   <Box>
-    ## Введення та виведення атмосфери
+    ## Подавання та відведення газів
   </Box>
   <Box>
-    [color=#999999][italic]Введення та виведення газів з наявної (або відсутньої) атмосфери[/italic][/color]
+    [color=#999999][italic]Подавання газів в атмосферу (або створення атмосфери) та їх відведення[/italic][/color]
   </Box>
 
   <Box>
@@ -85,7 +85,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     ## Газові балони
   </Box>
   <Box>
-    [color=#999999][italic]Зберігання та транспортування газу для легкого використання екіпажем[/italic][/color]
+    [color=#999999][italic]Зберігання й транспортування газу для зручного використання екіпажем[/italic][/color]
   </Box>
 
   <Box>

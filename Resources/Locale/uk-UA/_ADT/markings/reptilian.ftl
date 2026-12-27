@@ -1,4 +1,4 @@
-marking-TailMaw = Хвіст-Паща
+marking-TailMaw = Хвіст-паща
 marking-SnoutEasternDW = Ніс 1
 marking-SnoutEasternDNW = Ніс 2
 marking-EarsSylveon = Вуха Сільвеона

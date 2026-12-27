@@ -179,5 +179,6 @@
   components:
   - type: Action
     icon: { sprite: Clothing/Mask/gassecurity.rsi, state: icon }
+    raiseOnUser: true # Pirate: the mask owns the action, the wearer speaks.
   - type: InstantAction
     event: !type:HailerActionEvent

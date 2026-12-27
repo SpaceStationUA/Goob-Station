@@ -1,2 +1,2 @@
-ent-HandHeldMassScanner = ручний масовий сканер
-    .desc = Ручний масовий сканер.
+ent-HandHeldMassScanner = ручний сканер мас
+    .desc = Ручний сканер мас.

@@ -1,4 +1,4 @@
-ent-LauncherCreamPieRegenerating = регенеруюча пиріжкова гармата
+ent-LauncherCreamPieRegenerating = самовідновлювана пиріжкова гармата
     .desc = Пиріжкова гармата, що самостійно регенерує.
 ent-LauncherLollypopRegenerating = роздавач льодяників
     .desc = Використовує вбудований фабрикатор для створення льодяників з енергії.

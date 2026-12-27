@@ -1,1 +1,1 @@
-lawbringer-phrase = Я - ЗАКОН
+lawbringer-phrase = Я — ЗАКОН

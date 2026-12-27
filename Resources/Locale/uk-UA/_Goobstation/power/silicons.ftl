@@ -4,4 +4,4 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-ipc-overheat-popup = Схеми {$name} вимкнулись через перегрів!
+ipc-overheat-popup = Схеми {$name} вимкнулися через перегрів!

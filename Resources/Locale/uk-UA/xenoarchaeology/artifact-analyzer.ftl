@@ -1,11 +1,11 @@
-analysis-console-menu-title = консоль аналiзу артефактiв
-analysis-console-server-list-button = Список Серверів
+analysis-console-menu-title = Консоль аналізу артефактів
+analysis-console-server-list-button = Сервери
 analysis-console-scan-button = Сканувати
 analysis-console-scan-tooltip-info = Скануйте артефакти, щоб отримати інформацію про їхню структуру.
 analysis-console-print-button = Друкувати
 analysis-console-print-tooltip-info = Надрукувати поточну інформацію про артефакт.
-analysis-console-extract-button = Вилучити
-analysis-console-extract-button-info = Вилучіть бали з артефакту на основі нещодовно досліджених вузлів.
+analysis-console-extract-button = Вилучити бали
+analysis-console-extract-button-info = Вилучіть бали з артефакту на основі нещодавно досліджених вузлів.
 analysis-console-info-no-scanner = Аналізатор не підключено! Будь ласка, підключіть його за допомогою мультитула.
 analysis-console-info-no-artifact = Покладіть артефакт на платформу, щоб переглянути вузол.
 analysis-console-info-ready = Системи працюють і готові до сканування.
@@ -38,5 +38,5 @@ analysis-console-info-effect-value = [font="Monospace" size=11][color=gray]{ $st
 }[/color][/font]
 analysis-console-info-triggered-value = [font="Monospace" size=11][color=gray]{$triggers}[/color][/font]
 analysis-console-extract-value = [font="Monospace" size=11][color=orange]Вузол {$id} (+{$value})[/color][/font]
-analysis-console-extract-none = [font="Monospace" size=11][color=orange] У розблокованих вузлах не залишилося очок для вилучення [/color][/font]
+analysis-console-extract-none = [font="Monospace" size=11][color=orange] У розблокованих вузлах не залишилося балів для вилучення [/color][/font]
 analysis-console-extract-sum = [font="Monospace" size=11][color=orange]Загальне дослідження: {$value}[/color][/font]

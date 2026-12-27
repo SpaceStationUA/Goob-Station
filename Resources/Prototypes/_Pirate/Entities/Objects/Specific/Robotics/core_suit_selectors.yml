@@ -1,0 +1,282 @@
+# Wega #534
+# Core selector
+
+- type: entity
+  parent: AntiGravitySuitModule
+  id: AntiGravitySuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreGravity
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - GravityCore
+          - Synthcore
+
+- type: entity
+  parent: FleshSuitModule
+  id: FleshSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreFlesh
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - FleshCore
+          - Synthcore
+
+- type: entity
+  parent: TeleporterSuitModule
+  id: TeleporterSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreBluespace
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - BluespaceCore
+          - Synthcore
+
+- type: entity
+  parent: FlameSuitModule
+  id: FlameSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCorePyroclastic
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - FlameCore
+          - Synthcore
+
+- type: entity
+  parent: IceSuitModule
+  id: IceSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreIce
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - IceCore
+          - Synthcore
+
+- type: entity
+  parent: ChemSuitModule
+  id: ChemSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreLiquid
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - ChemCore
+          - Synthcore
+
+- type: entity
+  parent: ElecSuitModule
+  id: ElecSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreElectricity
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - ElecCore
+          - Synthcore
+
+- type: entity
+  parent: ShadowSuitModule
+  id: ShadowSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreShadow
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - ShadowCore
+          - Synthcore
+
+- type: entity
+  parent: FloraSuitModule
+  id: FloraSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreFlora
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - FloraCore
+          - Synthcore
+
+- type: entity
+  parent: RockModuleSuitModule
+  id: RockModuleSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreRock
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - RockCore
+          - Synthcore
+
+- type: entity
+  parent: TechVisorSuitModule
+  id: TechVisorSuitModuleSelector
+  suffix: Selector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ItemSlots
+    slots:
+      module_core:
+        name: module-core-slot-name-default
+        startingItem: AnomalyCoreTech
+        disableEject: true
+        swap: false
+        whitelist:
+          tags:
+          - TechCore
+          - Synthcore
+
+# Pirate uses its existing one-use radial item selector in place of Wega's ItemSelector.
+- type: entity
+  parent: BaseItem
+  id: BaseCoreSuitModuleSelector
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Misc/vouchers.rsi
+    state: core
+  - type: Item
+    size: Normal
+  - type: UserInterface
+    interfaces:
+      enum.RadialSelectorUiKey.Key:
+        type: AttachedRadialSelectorMenuBUI
+  - type: ActivatableUI
+    key: enum.RadialSelectorUiKey.Key
+    inHandsOnly: true
+    singleUser: true
+
+- type: entity
+  parent: BaseCoreSuitModuleSelector
+  id: OtherCoreSuitModuleNoCoreSelector
+  name: anomaly suit module selector
+  description: Select an anomaly module for a modular suit.
+  components:
+  - type: RadialItemSelector
+    entries:
+    - prototype: AntiGravitySuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: antigrav_core }
+    - prototype: TeleporterSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: teleporter_core }
+    - prototype: FlameSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: firewall_core }
+    - prototype: IceSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: cryogrenade_core }
+    - prototype: ChemSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: chem_core }
+    - prototype: ElecSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: electro_core }
+    - prototype: ShadowSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: shadow_core }
+    - prototype: FloraSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: flora_core }
+    - prototype: RockModuleSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: rock_core }
+    - prototype: TechVisorSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: omnivisor_core }
+    - prototype: FleshSuitModule
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: flash_core }
+
+- type: entity
+  parent: BaseCoreSuitModuleSelector
+  id: OtherCoreSuitModuleSelector
+  name: anomaly suit module selector
+  description: Select an anomaly module for a modular suit.
+  components:
+  - type: RadialItemSelector
+    entries:
+    - prototype: AntiGravitySuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: antigrav_core }
+    - prototype: TeleporterSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: teleporter_core }
+    - prototype: FlameSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: firewall_core }
+    - prototype: IceSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: cryogrenade_core }
+    - prototype: ChemSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: chem_core }
+    - prototype: ElecSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: electro_core }
+    - prototype: ShadowSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: shadow_core }
+    - prototype: FloraSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: flora_core }
+    - prototype: RockModuleSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: rock_core }
+    - prototype: TechVisorSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: omnivisor_core }
+    - prototype: FleshSuitModuleSelector
+      icon: { sprite: _Pirate/Objects/Specific/Robotics/modules.rsi, state: flash_core }

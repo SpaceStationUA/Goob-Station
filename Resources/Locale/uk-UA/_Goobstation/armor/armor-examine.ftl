@@ -7,18 +7,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 armor-examine-stamina = - Шкода [color=cyan]витривалості[/color] зменшена на [color=lightblue]{$num}%[/color].
-armor-examine-cancel-delayed-knockdown = - [color=green]Повністю скасовує[/color] відкладене оглушення від кийка.
+armor-examine-cancel-delayed-knockdown = - [color=green]Повністю скасовує[/color] відкладене збивання з ніг електрокийком.
 armor-examine-modify-delayed-knockdown-delay = - { $deltasign ->
           [1] [color=green]Збільшує[/color]
           *[-1] [color=red]Зменшує[/color]
-      } затримку відкладеного оглушення від електрошокера на [color=lightblue]{NATURALFIXED($amount, 2)} { $amount ->
+      } затримку збивання з ніг електрокийком на [color=lightblue]{NATURALFIXED($amount, 2)} { $amount ->
           [1] секунду
           *[other] секунди
       }[/color].
 armor-examine-modify-delayed-knockdown-time = - { $deltasign ->
           [1] [color=red]Збільшує[/color]
           *[-1] [color=green]Зменшує[/color]
-      } час відкладеного оглушення від електрошокера на [color=lightblue]{NATURALFIXED($amount, 2)} { $amount ->
+      } тривалість збивання з ніг електрокийком на [color=lightblue]{NATURALFIXED($amount, 2)} { $amount ->
           [1] секунду
           *[other] секунди
       }[/color].

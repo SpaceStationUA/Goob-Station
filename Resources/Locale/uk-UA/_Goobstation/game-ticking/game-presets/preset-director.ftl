@@ -21,5 +21,5 @@ director-feedback-antags-none = Режисер не обрав жодного а
 director-feedback-antags-too-many = Забагато
 director-feedback-antags-right = Якраз досить
 director-feedback-antags-too-few = Замало
-director-feedback-antags-wrong-kind = Кількість добра, але хотілося б інших типів
+director-feedback-antags-wrong-kind = Кількість підходить, але не типи
 director-feedback-antags-unsure = Важко сказати / замало часу в раунді

@@ -1,2 +1,2 @@
-marking-CatEars = Котячі Вушка
+marking-CatEars = Котячі вушка
 marking-CatTail = Котячий хвіст

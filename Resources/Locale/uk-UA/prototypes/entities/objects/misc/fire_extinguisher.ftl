@@ -1,6 +1,6 @@
 ent-BorgFireExtinguisher = маневровий двигун
     .desc = Заснований на технології вогнегасника, маневровий двигун... ну так, це просто більший вогнегасник.
-ent-ExtinguisherSpray = вогнегасник спрей
+ent-ExtinguisherSpray = струмінь вогнегасника
 ent-FireExtinguisher = вогнегасник
     .desc = Він гасить пожежі.
 ent-FireExtinguisherMini = кишеньковий вогнегасник

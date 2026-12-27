@@ -7,6 +7,6 @@ ent-DrinkHoochGlass = { ent-DrinkGlass }
 ent-DrinkJar = банка
     .desc = Чашка хіпстера.
 ent-DrinkSakeGlass = { ent-DrinkGlass }
-    .desc = Вино з рису, це ж саке!
+    .desc = Рисове вино — це ж саке!
 ent-DrinkWaterJug = глечик з водою
     .desc = Не забувайте пити воду.

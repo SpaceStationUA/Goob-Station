@@ -2,6 +2,7 @@
 
 using Content.Goobstation.Common.Ingestion;
 using Content.Goobstation.Common.Medical;
+using Content.Goobstation.Shared.Cooking.Components;
 using Content.Pirate.Shared.Ranching;
 using Content.Server.NPC.HTN;
 using Content.Shared.Damage;
@@ -147,7 +148,8 @@ public sealed class RanchingHappinessSystem : EntitySystem
 
     private void OnChickenChestFoodEaten(Entity<ChickenChestComponent> ent, ref AfterEatingEvent args)
     {
-        if (Prototype(args.Food) is not { } food)
+        // Frying an arbitrary item makes it edible without changing its prototype.
+        if (HasComp<DeepFriedComponent>(args.Food) || Prototype(args.Food) is not { } food)
             return;
 
         SpawnNextToOrDrop(food.ID, ent.Owner);

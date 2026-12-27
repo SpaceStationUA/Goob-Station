@@ -71,9 +71,8 @@ namespace Content.Server.Power.Pow3r
                     parallel.ProcessNow(_networkJob, group.Count);
             }
 
-            ClearBatteries(state);
-
-            PowerSolverShared.UpdateRampPositions(frameTime, state);
+            UpdateBatteries(frameTime, state);
+            PowerSolverShared.UpdateSupplyRampPositions(frameTime, state);
         }
 
         private void ClearLoadsAndSupplies(PowerState state)
@@ -295,7 +294,7 @@ namespace Content.Server.Power.Pow3r
             }
         }
 
-        private void ClearBatteries(PowerState state)
+        private void UpdateBatteries(float frameTime, PowerState state)
         {
             // Clear supplying/loading on any batteries that haven't been marked by usage.
             // Because we need this data while processing ramp-pegging, we can't clear it at the start.
@@ -318,6 +317,9 @@ namespace Content.Server.Power.Pow3r
 
                 battery.SupplyingMarked = false;
                 battery.LoadingMarked = false;
+
+                // Pirate: adjust the ramp after cleanup to avoid a second pass over all batteries.
+                PowerSolverShared.UpdateBatteryRampPosition(frameTime, battery);
             }
         }
 

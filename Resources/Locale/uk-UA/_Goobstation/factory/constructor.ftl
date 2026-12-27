@@ -1,2 +1,2 @@
 constructor-examine-unset = Немає налаштованої конструкції.
-constructor-examine = Він налаштований на створення одного [bold]{$name}[/bold].
+constructor-examine = Налаштовано на створення [bold]{$name}[/bold].

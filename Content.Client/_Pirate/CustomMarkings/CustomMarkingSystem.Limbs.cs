@@ -325,7 +325,7 @@ public sealed partial class CustomMarkingSystem
         // Named after itself, so the same cut is one RSI however it was reached, on this connection or the last.
         var name = $"{hash}-{cut.Fingerprint()}";
         if (!_resources.Has(name))
-            _resources.Store(name, cut.ToPng(), cut.GetFrameTimes());
+            _resources.Store(name, cut.ToPng(), cut.GetFrameTimes(), pingPong: cut.PingPongs);
 
         try
         {

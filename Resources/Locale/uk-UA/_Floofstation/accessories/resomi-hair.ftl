@@ -4,21 +4,21 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-marking-HairResomiBackstrafe = Зачіска "Зворотній політ" Ресомі
-marking-HairResomiBurstShort = Зачіска "Короткий вибух" Ресомі
-marking-HairResomiDefault = Звичайна зачіска Ресомі
-marking-HairResomiDroopy = Зачіска "Обвислі" Ресомі
-marking-HairResomiEars = Вуха Ресомі
-marking-HairResomiFluffymohawk = Зачіска "Пухнастий ірокез" Ресомі
-marking-HairResomiHedge = Зачіска "Їжачок" Ресомі
-marking-HairResomiLongway = Зачіска "Довгий шлях" Ресомі
-marking-HairResomiMane = Грива Ресомі
-marking-HairResomiManeBeardless = Грива Ресомі (без бороди)
-marking-HairResomiMohawk = Ірокез Ресомі
-marking-HairResomiMushroom = Зачіска "Грибок" Ресомі
-marking-HairResomiNotree = Зачіска "Без дерева" Ресомі
-marking-HairResomiSpiky = Зачіска "Колюча" Ресомі
-marking-HairResomiPointy = Зачіска "Гостра" Ресомі
-marking-HairResomiTwies = Зачіска "Двійнята" Ресомі
-marking-HairResomiUpright = Зачіска "Вертикальна" Ресомі
-marking-HairResomiLong = Зачіска "Довга" Ресомі
+marking-HairResomiBackstrafe = Зачіска ресомі «Зворотний політ»
+marking-HairResomiBurstShort = Зачіска ресомі «Короткий вибух»
+marking-HairResomiDefault = Звичайна зачіска ресомі
+marking-HairResomiDroopy = Зачіска ресомі «Обвисла»
+marking-HairResomiEars = Вуха ресомі
+marking-HairResomiFluffymohawk = Зачіска ресомі «Пухнастий ірокез»
+marking-HairResomiHedge = Зачіска ресомі «Їжачок»
+marking-HairResomiLongway = Зачіска ресомі «Довгий шлях»
+marking-HairResomiMane = Грива ресомі
+marking-HairResomiManeBeardless = Грива ресомі (без бороди)
+marking-HairResomiMohawk = Ірокез ресомі
+marking-HairResomiMushroom = Зачіска ресомі «Грибок»
+marking-HairResomiNotree = Зачіска ресомі «Без дерева»
+marking-HairResomiSpiky = Зачіска ресомі «Колюча»
+marking-HairResomiPointy = Зачіска ресомі «Гостра»
+marking-HairResomiTwies = Зачіска ресомі «Двійнята»
+marking-HairResomiUpright = Зачіска ресомі «Вертикальна»
+marking-HairResomiLong = Довга зачіска ресомі

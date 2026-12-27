@@ -35,7 +35,9 @@ public sealed partial class ModularSuitGrabberModuleSystem : EntitySystem
         SubscribeLocalEvent<ModularSuitGrabberToolComponent, ModularSuitModuleItemCreatedEvent>(OnCreated);
         SubscribeLocalEvent<ModularSuitGrabberToolComponent, ModuleGrabberDoAfterEvent>(OnGrabComplete);
 
-        SubscribeLocalEvent<ModularSuitGrabberModuleComponent, ModularSuitRemovedEvent>(OnModuleRemoved);
+        // Release cargo while the grabber is still available, even during direct module deletion.
+        SubscribeLocalEvent<ModularSuitGrabberModuleComponent, ModularSuitRemovedEvent>(OnModuleRemoved,
+            before: [typeof(ModularSuitItemModuleSystem)]);
         SubscribeLocalEvent<ModularSuitGrabberModuleComponent, ModularSuitModuleToggledEvent>(OnModuleToggled);
     }
 

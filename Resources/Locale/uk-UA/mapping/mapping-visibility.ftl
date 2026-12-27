@@ -1,13 +1,13 @@
 mapping-visibility-window-title = Видимість
 mapping-visibility-light = Світло
-mapping-visibility-fov = Фов
+mapping-visibility-fov = Поле зору
 mapping-visibility-shadows = Тіні
-mapping-visibility-entities = Суб'єкти
+mapping-visibility-entities = Сутності
 mapping-visibility-markers = Маркери
 mapping-visibility-walls = Стіни
 mapping-visibility-airlocks = Шлюзи
-mapping-visibility-decals = Наклейки
-mapping-visibility-subfloor = Підлога
+mapping-visibility-decals = Декалі
+mapping-visibility-subfloor = Під підлогою
 mapping-visibility-cables = Кабелі
 mapping-visibility-disposal = Утилізація
 mapping-visibility-atmos = Атмос

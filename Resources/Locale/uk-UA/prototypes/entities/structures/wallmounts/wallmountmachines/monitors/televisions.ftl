@@ -1,4 +1,4 @@
-ent-WallmountTelevision = телебачення
+ent-WallmountTelevision = телевізор
     .desc = Нарешті тут з'явився пристойний прийом...
-ent-WallmountTelevisionFrame = телевізійна рамка
+ent-WallmountTelevisionFrame = рама телевізора
     .desc = Нарешті тут з'явився пристойний прийом...

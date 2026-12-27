@@ -1,6 +1,6 @@
-ent-MobPurpleSnake = просторовий суматор
+ent-MobPurpleSnake = космічна гадюка
     .desc = Загрозлива фіолетова змія з Kepler-283c.
-ent-MobSmallPurpleSnake = просторовий суматор
+ent-MobSmallPurpleSnake = космічна гадюка
     .desc = Зменшена версія загрозливої фіолетової змії з Kepler-283c.
 ent-MobXeno = риївник
     .desc = Вони переважно приходять уночі. Переважно.

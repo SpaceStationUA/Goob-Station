@@ -77,6 +77,11 @@
   # Goobstation
   - type: SpamEmitSoundRequirePower
   - type: OreSiloClient
+  - type: ApcPowerReceiver
+    powerLoad: 150
+  - type: PowerState
+    idlePowerDraw: 150
+    workingPowerDraw: 1000
 
 # a lathe that can be sped up with space lube / slowed down with glue
 - type: entity
@@ -261,6 +266,7 @@
     - Instruments
     - Equipment # Goobstation note: handheld mass scanner is removed
     - WirelessCameraHandheld # Pirate: S.E.L.F. handheld camera.
+    - LawProgrammer # Pirate: Moffstation
     - FauxTiles
     # Goobstation Packs
     # - ServiceWeapons

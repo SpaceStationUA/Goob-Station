@@ -8,9 +8,10 @@ using System.Text;
 using Content.Client._Pirate.Chat;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
+using Content.Goobstation.Shared.Emoting.Interactions;
 using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Server.Chat.Systems;
-using Content.Server.Speech;
+using Content.Shared._Pirate.Emotes;
 using Content.Shared.Chat;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mind;
@@ -180,6 +181,41 @@ public sealed class CrewChatHudTest
     }
 
     [Test]
+    public async Task EmoteWheelHidesInteractionsBehindWalls()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var targets = server.System<EmoteTargetSystem>();
+        var interactions = server.System<EmoteInteractionsSystem>();
+        EntityUid player = default;
+        EntityUid target = default;
+        EntityUid wall = default;
+        await server.WaitAssertion(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            maps.SetTile(map.Grid, new Vector2i(1, 0), map.Tile.Tile);
+            maps.SetTile(map.Grid, new Vector2i(2, 0), map.Tile.Tile);
+            player = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            target = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(2.5f, 0.5f)));
+            Assert.That(interactions.GetInteractions(player, target), Is.Not.Empty);
+            wall = entities.SpawnAttachedTo("WallSolid", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+        });
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(targets.CanTarget(player, wall), Is.True);
+            Assert.That(targets.CanTarget(player, target), Is.False);
+            Assert.That(interactions.GetInteractions(player, target), Is.Empty);
+            entities.DeleteEntity(wall);
+        });
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() => Assert.That(interactions.GetInteractions(player, target), Is.Not.Empty));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task TargetedGesturesUseApparentIdentityAndAnnouncementsKeepChatDelivery()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
@@ -205,7 +241,7 @@ public sealed class CrewChatHudTest
 
         await server.WaitAssertion(() =>
         {
-            var menu = server.System<EmotesMenuSystem>();
+            var menu = server.System<EmoteTargetSystem>();
             var far = entities.SpawnAttachedTo("Pen", new EntityCoordinates(map.Grid.Owner, 100f, 0f));
             Assert.That(menu.CanTarget(player, far), Is.False);
             Assert.That(menu.CanTarget(player, target), Is.True);

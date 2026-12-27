@@ -7,11 +7,11 @@ strippable-component-item-slot-free-message = {$owner} нічого не міс�
 strippable-component-cannot-unequip-message = {$owner} неможливо зняти!
 strippable-component-cannot-drop-message = {$owner} неможливо кинути!
 strippable-component-alert-owner = {$user} забирає ваш {$item}!
-strippable-component-alert-owner-hidden = Ви відчуваєте як хтось риється в {$slot}!
+strippable-component-alert-owner-hidden = Ви відчуваєте, як хтось риється в {$slot}!
 strippable-component-alert-owner-insert = {$user} одягає {$item} на вас!
 
 # generic warning for when a user interacts with your equipped items
-strippable-component-alert-owner-interact = {$user} хтось мацає вашу річ {$item}!
+strippable-component-alert-owner-interact = {$user} мацає вашу річ {$item}!
 
 # StripVerb
 strip-verb-get-data-text = Роздягання

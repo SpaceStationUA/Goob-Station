@@ -1,4 +1,4 @@
 marking-HumanFacialHairShort = Борода (коротка)
-marking-HumanFacialHairMoustacheWithStubble = Вуса (щетина)
+marking-HumanFacialHairMoustacheWithStubble = Вуса зі щетиною
 marking-HumanFacialHairThickBristle = Борода (густа щетина)
-marking-HumanFacialHairHandlebar2 = Вуса (кермо 2)
+marking-HumanFacialHairHandlebar2 = Закручені вуса 2

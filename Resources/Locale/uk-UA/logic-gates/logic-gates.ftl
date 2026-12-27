@@ -1,5 +1,5 @@
-logic-gate-examine = Наразі це ворота {$gate}.
-logic-gate-cycle = Переключено на ворота {$gate}
+logic-gate-examine = Наразі це логічний елемент {$gate}.
+logic-gate-cycle = Перемкнено на логічний елемент {$gate}
 power-sensor-examine = Наразі він перевіряє {$output ->
     [true] вихідну
     *[false] вхідну

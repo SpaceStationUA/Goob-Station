@@ -9,6 +9,6 @@ gang-admin-set-leader = Призначити лідером
 gang-admin-add-member = Додати учасника
 gang-admin-add-member-title = Додати гравця до банди
 gang-admin-player-in-gang = {$name} (уже в банді)
-gang-admin-points-button = {$points} очк
+gang-admin-points-button = {$points} оч.
 gang-admin-set-points = Встановити очки
 gang-admin-points-title = Очки гравця {$name}

@@ -97,8 +97,14 @@ public sealed partial class TraumaSystem
         var markingIds = markingIdsRaw.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         foreach (var markingId in markingIds)
         {
-            if (_markingManager.Markings.TryGetValue(markingId, out var prototype))
-                humanoid.MarkingSet.Remove(prototype.MarkingCategory, markingId);
+            if (!_markingManager.Markings.TryGetValue(markingId, out var prototype)
+                || !humanoid.MarkingSet.Markings.TryGetValue(prototype.MarkingCategory, out var markings))
+                continue;
+
+            // The same ID can already be worn as a cosmetic. Remove only the appended injury.
+            var index = markings.FindLastIndex(marking => marking.Forced && marking.MarkingId == markingId);
+            if (index >= 0)
+                humanoid.MarkingSet.Remove(prototype.MarkingCategory, index);
         }
 
         Dirty(markingHolder, humanoid);

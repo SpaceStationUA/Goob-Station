@@ -16,17 +16,14 @@ namespace Content.Client.Cloning.UI
         {
             _window = new AcceptCloningWindow();
 
-            _window.DenyButton.OnPressed += _ =>
-            {
-                SendMessage(new AcceptCloningChoiceMessage(AcceptCloningUiButton.Deny));
-                _window.Close();
-            };
-
-            _window.OnClose += () => SendMessage(new AcceptCloningChoiceMessage(AcceptCloningUiButton.Deny));
+            // Pirate: send the choice once. Closing with X still declines the offer.
+            var choice = AcceptCloningUiButton.Deny;
+            _window.DenyButton.OnPressed += _ => _window.Close();
+            _window.OnClose += () => SendMessage(new AcceptCloningChoiceMessage(choice));
 
             _window.AcceptButton.OnPressed += _ =>
             {
-                SendMessage(new AcceptCloningChoiceMessage(AcceptCloningUiButton.Accept));
+                choice = AcceptCloningUiButton.Accept;
                 _window.Close();
             };
         }

@@ -1,4 +1,4 @@
-ent-BaseWeaponRevolver = BaseWeaponRevolver
+ent-BaseWeaponRevolver = базовий револьвер
     .desc = Корінцевий зубастий і пагонистий.
 ent-WeaponRevolverDeckard = Декард
     .desc = Прекрасно виготовлений, створений на замовлення револьвер. Використовується, коли немає часу на тест Войта-Кампфа. Заряджається 5 патронами .45 magnum.

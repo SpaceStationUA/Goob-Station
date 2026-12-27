@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.RCD.Systems;
+using Content.Shared._Pirate.RCD.Systems; // Pirate: RCD/RPD mode switching
 using Content.Shared.Atmos.Components; // Pirate: chem plumbing
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
@@ -16,7 +17,7 @@ namespace Content.Shared.RCD.Components;
 /// Charges can be refilled with RCD ammo
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
-[Access(typeof(RCDSystem))]
+[Access(typeof(RCDSystem), typeof(RCDModeSwitchSystem))] // Pirate: RCD/RPD mode switching
 public sealed partial class RCDComponent : Component
 {
     /// <summary>

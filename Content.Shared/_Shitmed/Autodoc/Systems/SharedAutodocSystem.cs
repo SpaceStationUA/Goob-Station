@@ -141,21 +141,30 @@ public abstract class SharedAutodocSystem : EntitySystem
 
     private void OnSurgeryStep(Entity<ActiveAutodocComponent> ent, ref SurgeryStepEvent args)
     {
-        if (!TryComp<AutodocComponent>(ent, out var comp))
+        if (ent.Comp.CurrentSurgery is not { } current)
             return;
 
-        var repeatable = HasComp<SurgeryRepeatableStepComponent>(args.Step);
-        if (args.Complete || !repeatable)
-        {
-            ent.Comp.Waiting = false; // try the next autodoc or surgery step
-            return;
-        }
-
-        // for tend wounds dont abort, more wounds need tending
-        if (HasComp<SurgeryRepeatableStepComponent>(args.Step))
+        var (patient, part, surgery) = current;
+        if (patient != args.Body || part != args.Part)
             return;
 
-        ent.Comp.Waiting = repeatable;
+        ent.Comp.Waiting = !args.Complete && HasComp<SurgeryRepeatableStepComponent>(args.Step);
+        if (ent.Comp.Waiting || _surgery.GetSingleton(surgery) != args.Surgery)
+            return;
+
+        // Pirate: finishing a procedure can undo its prerequisites, e.g. cautery closes the incision.
+        // Check the final step itself before Proceed tries to open the incision again.
+        var steps = Comp<SurgeryComponent>(args.Surgery).Steps;
+        if (_surgery.GetSingleton(steps[^1]) != args.Step)
+            return;
+
+        var check = new SurgeryStepCompleteCheckEvent(patient, part, args.Surgery);
+        RaiseLocalEvent(args.Step, ref check);
+        if (check.Cancelled)
+            return;
+
+        ent.Comp.CurrentSurgery = null;
+        ent.Comp.ProgramStep++;
     }
 
     private void OnSurgeryStepFailed(Entity<ActiveAutodocComponent> ent, ref SurgeryStepFailedEvent args)

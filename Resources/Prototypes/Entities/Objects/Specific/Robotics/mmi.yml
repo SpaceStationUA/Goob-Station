@@ -28,6 +28,7 @@
         components:
         - Unborgable
   - type: BorgBrain
+  - type: LawProgrammerTarget # Pirate: Moffstation
   - type: BlockMovement
   - type: Examiner
   - type: IntellicardableMind # Goobstation - we can finally turn clankers into humans
@@ -122,6 +123,7 @@
     - type: BlockMovement
     - type: Examiner
     - type: BorgBrain
+    - type: LawProgrammerTarget # Pirate: Moffstation
     - type: IntellicardableMind # Goobstation - intellicard on more AIs
     - type: IntrinsicRadioReceiver
     #- type: IntrinsicRadioTransmitter # Goobstation - Remove binary from certain silicons

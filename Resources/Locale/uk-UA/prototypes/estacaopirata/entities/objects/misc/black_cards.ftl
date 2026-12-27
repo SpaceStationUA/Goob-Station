@@ -1,9 +1,9 @@
 ent-CardBase = картка
-ent-CardBoxBase = палубний ящик
+ent-CardBoxBase = коробка для колоди карт
     .desc = { ent-BoxCardboard.desc }
 ent-CardBoxBlack = чорна колода
     .desc = { ent-BoxCardboard.desc }
 ent-CardDeckBase = колода карт
 ent-CardDeckBlack = колода карт
-ent-CardHandBase = картярська рука
+ent-CardHandBase = рука картяра
 ent-CardStackBase = стос карт

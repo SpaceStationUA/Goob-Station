@@ -8,6 +8,12 @@
   - GameRuleMeteorSwarmSmall
   - GameRuleMeteorSwarmMedium
   - GameRuleMeteorSwarmLarge
+  - GameRuleSmallWreckSwarmSpawn # Pirate
+  - GameRuleMediumWreckSwarmSpawn # Pirate
+  - GameRuleLargeWreckSwarmSpawn # Pirate
+  - BlueshiftSmallWreckSwarm # Pirate
+  - BlueshiftMediumWreckSwarm # Pirate
+  - BlueshiftLargeWreckSwarm # Pirate
   # - ImmovableRodSpawn # Pirate: disabled.
 
 - type: directorEventGroup

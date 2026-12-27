@@ -7,7 +7,7 @@ durability-state-destroyed = знищений
 durability-examine-condition = [color=#815dc9]Стан: [color={$color}]{$state}[/color].[/color]
 durability-examine-weapon = [color=#815dc9]Множник шкоди: [color={$color}]{$mod}x[/color].[/color]
 durability-examine-gun = [color=#815dc9]Множник характеристик зброї: [color={$color}]{$mod}x[/color].[/color]
-durability-attempt-melee-destroyed = {$weapon} надто зламано, щоб ним користуватися!
+durability-attempt-melee-destroyed = {$weapon} надто пошкоджено, щоб ним користуватися!
 durability-repair-popup = {$weapon} відремонтовано на {$amount}.
 durability-reinforce-popup = {$weapon} посилено на {$amount}.
 durability-repair-max = {$weapon} вже повністю відремонтовано.
@@ -53,7 +53,7 @@ durability-blade-9 = Лезо надто тупе, щоб щось різати!
 durability-blade-10 = Лезо ламається навпіл!
 durability-handle-2 = Руків'я стає менш міцним.
 durability-handle-3 = Руків'я розхитується.
-durability-handle-4 = Руків'я відчувається ненадійним.
+durability-handle-4 = Руків'я здається ненадійним.
 durability-handle-5 = Руків'я ось-ось відпаде.
 durability-handle-6 = Руків'я ледве тримається.
 durability-handle-7 = Руків'я відламується!

@@ -1,4 +1,4 @@
-ent-BasePortal = портал bluespace
+ent-BasePortal = портал синього простору
     .desc = Перенесе вас до пов'язаного пункту призначення!
 ent-PortalRed = { ent-BasePortal }
     .desc = Цей більше схожий на портал червоного простору.

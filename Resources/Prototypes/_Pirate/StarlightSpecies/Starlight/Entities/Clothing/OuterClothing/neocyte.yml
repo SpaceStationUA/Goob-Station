@@ -18,9 +18,8 @@
   - type: ArmorSparkEffect
   - type: Item
     size: Huge
-  - type: StainBlocker
-    slots:
-    - OUTERCLOTHING2
+  - type: StainCover
+    slots: [outerClothing2]
   - type: Tag
     tags:
     - NeocyteCybernetics

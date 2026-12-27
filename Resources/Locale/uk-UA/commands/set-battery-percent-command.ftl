@@ -5,4 +5,4 @@
 cmd-setbatterypercent-desc = Розряджає або перезаряджає батарею за ідентифікатором сутності та відсотком, наприклад: forall with Battery do setbatterypercent $ID 0
 cmd-setbatterypercent-help = Використання: setbatterypercent <id> <відсоток>
 cmd-setbatterypercent-battery-not-found = Не знайдено батарею з ідентифікатором {$id}.
-cmd-setbatterypercent-not-valid-percent = {$arg} не є дійсним числом з плаваючою комою (відсоток).
+cmd-setbatterypercent-not-valid-percent = {$arg} не є коректним числом із рухомою комою (відсоток).

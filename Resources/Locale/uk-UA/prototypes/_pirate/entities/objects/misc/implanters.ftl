@@ -1,4 +1,4 @@
-ent-DeathRattleImplanterInterdyne = Імплантер сповіщення про смерть в канал Interdyne
+ent-DeathRattleImplanterInterdyne = імплантер сповіщення про смерть у каналі Interdyne
     .desc = { ent-BaseImplantOnlyImplanter.desc }
-ent-RadioImplanterInterdyne = Імплантер радіо Interdyne
+ent-RadioImplanterInterdyne = імплантер радіо Interdyne
     .desc = { ent-BaseImplantOnlyImplanter.desc }

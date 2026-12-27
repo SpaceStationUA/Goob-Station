@@ -19,7 +19,7 @@ phrase-think = Думати
 # Команди й прохання
 phrase-come-here = Підійдіть сюди
 phrase-do-not = Не робіть
-phrase-give-me = Дайте
+phrase-give-me = Дайте мені
 phrase-go-away = Ідіть геть
 phrase-go-to = Ідіть до
 phrase-cant = Я не можу

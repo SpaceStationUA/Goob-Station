@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Pirate.Objectives.Systems; // Pirate
 using Content.Server.GameTicking;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.Cuffs.Components;
@@ -45,6 +46,7 @@ public sealed class ObjectivesSystem : SharedObjectivesSystem
     [Dependency] private readonly IConfigurationManager _cfg = default!;
     [Dependency] private readonly ISharedAdminLogManager _adminLog = default!;
     [Dependency] private readonly SharedRoleSystem _roles = default!;
+    [Dependency] private readonly ReputationConditionSystem _reputationCondition = default!; // Pirate
 
     private IEnumerable<string>? _objectives;
 
@@ -321,10 +323,15 @@ public sealed class ObjectivesSystem : SharedObjectivesSystem
             var objectives = group.Weights.ShallowClone();
             while (_random.TryPickAndTake(objectives, out var objectiveProto))
             {
-                if (!_prototypeManager.Index(objectiveProto).TryGetComponent<ObjectiveComponent>(out var objectiveComp, EntityManager.ComponentFactory))
+                var prototype = _prototypeManager.Index(objectiveProto);
+                if (!prototype.TryComp<ObjectiveComponent>(out var objectiveComp, EntityManager.ComponentFactory))
                     continue;
 
-                if (objectiveComp.Difficulty <= maxDifficulty && TryCreateObjective((mindId, mind), objectiveProto, out var objective))
+                // Pirate: skip ineligible rolls before spawning an objective and selecting its target.
+                if (objectiveComp.Difficulty <= maxDifficulty
+                    && _reputationCondition.MeetsRequirement(mindId, prototype)
+                    && CheckUniqueness(mindId, mind, prototype.ID, objectiveComp)
+                    && TryCreateObjective((mindId, mind), objectiveProto, out var objective))
                     return objective;
             }
         }

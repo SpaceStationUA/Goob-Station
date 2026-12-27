@@ -6,13 +6,14 @@
   parent: ClothingBeltSecurity
   id: ClothingBeltHOSCQC
   name: Qua Nar'Vulna
-  description: A ceremonial belt of an ancient martial art that gives its wearer terrifying power.
+  description: A ceremonial belt of an ancient martial art. Use it in your hand to learn Dragon Kung Fu. The belt burns to ash once you learn the style.
   components:
   - type: Sprite
     sprite: _Pirate/Omu/Clothing/Belt/clothingbelthoscqc.rsi
   - type: Clothing
     sprite: _Pirate/Omu/Clothing/Belt/clothingbelthoscqc.rsi
   - type: GrantKungFuDragon
+    learnMessage: hos-belt-dragon-success-learned
   - type: Storage
     whitelist:
       tags:
@@ -42,7 +43,7 @@
       - ScatteringGrenade
   - type: GuideHelp
     guides:
-    - Capoeira
+    - DragonKungFu
   - type: StealTarget
     stealGroup: WeaponSecHeadSword
 

@@ -96,7 +96,7 @@ public sealed class QualitySystem : EntitySystem
 
     private void OnExplosionResistanceApplyQuality(Entity<ExplosionResistanceComponent> ent, ref ApplyQualityEvent args)
     {
-        ent.Comp.DamageCoefficient *= args.Modifier(args.Prototype.ExplosionResist);
+        ent.Comp.DamageCoefficient = MathF.Min(1f, ent.Comp.DamageCoefficient * args.Modifier(args.Prototype.ExplosionResist));
         Dirty(ent);
     }
 

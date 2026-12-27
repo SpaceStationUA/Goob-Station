@@ -74,14 +74,6 @@
 
 - type: entity
   parent: [BaseAsakimObjective, BaseSurviveObjective]
-  id: AsakimUpgradeObjective
-  name: ">UPGRADE"
-  description: Preliminary sector scans detect possible high-value cybernetics. Upgrade your body.
-  components:
-  - type: Objective
-
-- type: entity
-  parent: [BaseAsakimObjective, BaseSurviveObjective]
   id: AsakimAllyObjective
   name: ">AFFILIATE"
   description: Prior records indicate possible persons-of-interest in this sector. Find or make allies in the local populace.
@@ -95,7 +87,6 @@
     AsakimObjectiveGroupTheft: 1
     AsakimObjectiveGroupInfiltrate: 1
     AsakimObjectiveGroupInterrogate: 1
-    AsakimObjectiveGroupUpgrade: 1
     AsakimObjectiveGroupAlly: 1
 
 - type: weightedRandom
@@ -117,11 +108,6 @@
   id: AsakimObjectiveGroupInterrogate
   weights:
     AsakimInterrogateObjective: 1
-
-- type: weightedRandom
-  id: AsakimObjectiveGroupUpgrade
-  weights:
-    AsakimUpgradeObjective: 1
 
 - type: weightedRandom
   id: AsakimObjectiveGroupAlly

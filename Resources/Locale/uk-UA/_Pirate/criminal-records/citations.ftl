@@ -25,7 +25,7 @@ criminal-records-citation-dialog-details-placeholder = Необовʼязков�
 criminal-records-citation-dialog-confirm = Виписати
 
 criminal-records-citation-pay-no-budget = Ця станція не має бюджету служби безпеки.
-criminal-records-citation-pay-no-card = Тримайте або носіть ID картку з банківським рахунком, щоб оплатити.
+criminal-records-citation-pay-no-card = Тримайте або носіть ID-картку з банківським рахунком, щоб оплатити.
 criminal-records-citation-pay-no-funds = Недостатньо коштів.
 criminal-records-citation-pay-success = Сплачено { $fine } спесо.
 criminal-records-citation-transaction = Штраф: { $reason }

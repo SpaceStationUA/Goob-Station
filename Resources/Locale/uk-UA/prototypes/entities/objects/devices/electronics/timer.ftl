@@ -1,4 +1,4 @@
-ent-BrigTimerElectronics = електроніка таймера бригу
+ent-BrigTimerElectronics = електроніка таймера брига
     .desc = { ent-SignalTimerElectronics.desc }
 ent-ScreenTimerElectronics = електроніка екранного таймера
     .desc = { ent-SignalTimerElectronics.desc }

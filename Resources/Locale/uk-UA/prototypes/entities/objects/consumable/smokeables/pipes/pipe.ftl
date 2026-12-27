@@ -1,8 +1,8 @@
-ent-SmokingPipe = труба
+ent-SmokingPipe = люлька
     .desc = Така сама, яку дідусь колись курив.
-ent-SmokingPipeFilledCannabis = труба
+ent-SmokingPipeFilledCannabis = люлька
     .desc = Така сама, яку дідусь колись курив.
-ent-SmokingPipeFilledCannabisRainbow = труба
-    .desc = Так само, як дідусь колись курив.
-ent-SmokingPipeFilledTobacco = труба
+ent-SmokingPipeFilledCannabisRainbow = люлька
+    .desc = Така сама, яку дідусь колись курив.
+ent-SmokingPipeFilledTobacco = люлька
     .desc = Така сама, яку дідусь колись курив.

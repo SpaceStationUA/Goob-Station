@@ -1,5 +1,5 @@
 ent-BaseCdDisk = CD-диск
-    .desc = CD-диск, зазвичай містить рекламу.
+    .desc = CD-диск, який зазвичай містить рекламу.
 ent-CdDiskBillMovie = CD-диск (фільм Білла)
     .desc = { ent-BaseCdDisk.desc }
 ent-CdDiskCapTraining = CD-диск (соцреклама: тренування капітана)
@@ -35,7 +35,7 @@ ent-CdDiskRobotics = CD-диск (робототехніка)
 ent-CdDiskSecurityPsa = CD-диск (соцреклама служби безпеки)
     .desc = { ent-BaseCdDisk.desc }
 ent-CdDiskWeird = дивний CD-диск
-    .desc = Дивний CD-диск, щось підказує, що в ньому немає реклами.
+    .desc = Дивний CD-диск. Щось підказує, що на ньому немає реклами.
 ent-CdDiskXgOnboarding1 = CD-диск (онбординг ЕксДжі 1)
     .desc = { ent-CdDiskWeird.desc }
 ent-CdDiskXgOnboarding2 = CD-диск (онбординг ЕксДжі 2)

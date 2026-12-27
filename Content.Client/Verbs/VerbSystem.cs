@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.UnderFurniture; // Pirate: items under furniture
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Client.Examine;
@@ -154,6 +155,16 @@ namespace Content.Client.Verbs
             {
                 if (_tagSystem.HasTag(entities[i], HideContextMenuTag))
                     entities.RemoveSwap(i);
+            }
+
+            // Pirate: items under furniture are only listed while looking under it.
+            if (!HasComp<LookingUnderFurnitureComponent>(player))
+            {
+                for (var i = entities.Count - 1; i >= 0; i--)
+                {
+                    if (HasComp<UnderFurnitureComponent>(entities[i]))
+                        entities.RemoveSwap(i);
+                }
             }
 
             // Unless we added entities in containers, every entity should already have a visible sprite due to

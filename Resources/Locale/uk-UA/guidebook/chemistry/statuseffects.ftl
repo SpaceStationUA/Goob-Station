@@ -1,5 +1,5 @@
 reagent-effect-status-effect-Stun = оглушення
-reagent-effect-status-effect-KnockedDown = нокдаун
+reagent-effect-status-effect-KnockedDown = збиття з ніг
 reagent-effect-status-effect-Jitter = тремтіння
 reagent-effect-status-effect-TemporaryBlindness = сліпота
 reagent-effect-status-effect-SeeingRainbows = галюцинації
@@ -9,7 +9,7 @@ reagent-effect-status-effect-ForcedSleep = непритомність
 reagent-effect-status-effect-Drunk = сп'яніння
 reagent-effect-status-effect-PressureImmunity = імунітет до тиску
 reagent-effect-status-effect-Pacified = бойове умиротворення
-reagent-effect-status-effect-RatvarianLanguage = ратварські мовні моделі
+reagent-effect-status-effect-RatvarianLanguage = ратварські мовні шаблони
 reagent-effect-status-effect-StaminaModifier = змінена витривалість
 reagent-effect-status-effect-RadiationProtection = радіаційний захист
 reagent-effect-status-effect-Drowsiness = сонливість

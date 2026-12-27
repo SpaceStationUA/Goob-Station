@@ -29,9 +29,8 @@ public sealed class TraitorCodePaperSystem : EntitySystem
 
     #region Pirate: mappable codeword paper
     /// <summary>
-    /// Grids that load during <c>LoadMaps</c> (centcomm, Lavaland and its ruins) map-init before
-    /// <see cref="CodewordSystem"/> has created the codeword manager, so any paper mapped onto them
-    /// fills itself in with the "no codewords" fallback. Fill them in again once codewords exist.
+    /// Fill papers on maps preloaded during <c>LoadMaps</c> (CentComm and Lavaland ruins)
+    /// once <see cref="CodewordSystem"/> has created the round's codeword manager.
     /// </summary>
     private void OnRoundStarting(RoundStartingEvent ev)
     {
@@ -45,6 +44,10 @@ public sealed class TraitorCodePaperSystem : EntitySystem
 
     private void OnMapInit(EntityUid uid, TraitorCodePaperComponent component, MapInitEvent args)
     {
+        // Pirate: OnRoundStarting handles papers that map-init before the manager exists.
+        if (Count<CodewordManagerComponent>() == 0)
+            return;
+
         SetupPaper(uid, component);
     }
 

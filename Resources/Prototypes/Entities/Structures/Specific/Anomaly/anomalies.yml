@@ -197,6 +197,22 @@
   parent: BaseAnomaly
   suffix: Flesh
   components:
+  - type: WallSpawnAnomaly # Pirate - Impstation
+    entries:
+    - settings:
+        spawnOnPulse: true
+        spawnOnStabilityChanged: true
+        spawnOnSeverityChanged: true
+        minAmount: 3
+        maxAmount: 7
+        maxRange: 4
+      wall: WallMeat
+    - settings:
+        spawnOnSuperCritical: true
+        minAmount: 10
+        maxAmount: 30
+        maxRange: 10
+      wall: WallMeat
   - type: AssayResponse # Pirate
     replaceMessage: anomaly-flesh-feedback
   - type: Anomaly
@@ -345,6 +361,22 @@
   parent: BaseAnomaly
   suffix: Ice
   components:
+  - type: WallSpawnAnomaly # Pirate - Impstation
+    entries:
+    - settings:
+        spawnOnPulse: true
+        spawnOnStabilityChanged: true
+        spawnOnSeverityChanged: true
+        minAmount: 3
+        maxAmount: 7
+        maxRange: 4
+      wall: WallIce
+    - settings:
+        spawnOnSuperCritical: true
+        minAmount: 10
+        maxAmount: 30
+        maxRange: 10
+      wall: WallIce
   - type: AssayResponse # Pirate
     replaceMessage: anomaly-ice-feedback
   - type: Sprite
@@ -404,6 +436,22 @@
   abstract: true
   suffix: Rock
   components:
+  - type: WallSpawnAnomaly # Pirate - Impstation
+    entries:
+    - settings:
+        spawnOnPulse: true
+        spawnOnStabilityChanged: true
+        spawnOnSeverityChanged: true
+        minAmount: 3
+        maxAmount: 7
+        maxRange: 4
+      wall: AsteroidRock
+    - settings:
+        spawnOnSuperCritical: true
+        minAmount: 10
+        maxAmount: 30
+        maxRange: 10
+      wall: AsteroidRock
   - type: Anomaly
     corePrototype: AnomalyCoreRock
     coreInertPrototype: AnomalyCoreRockInert
@@ -1051,6 +1099,22 @@
   parent: BaseAnomaly
   suffix: Shadow
   components:
+  - type: WallSpawnAnomaly # Pirate - Impstation
+    entries:
+    - settings:
+        spawnOnPulse: true
+        spawnOnStabilityChanged: true
+        spawnOnSeverityChanged: true
+        minAmount: 3
+        maxAmount: 7
+        maxRange: 4
+      wall: WallRockChromite
+    - settings:
+        spawnOnSuperCritical: true
+        minAmount: 10
+        maxAmount: 30
+        maxRange: 10
+      wall: WallRockChromite
   - type: AssayResponse # Pirate
     replaceMessage: anomaly-shadow-feedback
   - type: Sprite

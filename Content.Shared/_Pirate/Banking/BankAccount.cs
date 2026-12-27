@@ -1,11 +1,10 @@
-using Content.Shared.Mind;
+using Content.Shared.Roles;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
-using Robust.Shared.Map;
 
 namespace Content.Shared._Pirate.Banking;
 
 [DataDefinition]
-[Serializable, NetSerializable]
 public sealed partial class BankAccount
 {
     [DataField]
@@ -32,6 +31,18 @@ public sealed partial class BankAccount
     public bool NoSalary;
 
     public List<BankTransaction> Transactions = new();
+
+    // The station payroll indexes the same account that the wallet and ID use.
+    public int Number => AccountId;
+    public string OwnerName { get => Name; set => Name = value; }
+    public EntityUid? PayrollStation;
+    public EntityUid? Card;
+    public string JobTitle = string.Empty;
+    public ProtoId<JobPrototype>? Job;
+    public ProtoId<DepartmentPrototype>? Department;
+    public float PayMultiplier = 1f;
+    public float JobWeight = 1f;
+    public int LastPaycheck;
 
     public BankAccount(int accountId, int balance)
     {

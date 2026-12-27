@@ -97,6 +97,16 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         }
 
         var marking = markingPrototype.AsMarking();
+        // Pirate: wagging swaps the sprite of the same tail, keeping its visibility and forced status.
+        var previous = markings[index];
+        if (category == MarkingCategories.Tail &&
+            (_markingManager.TryGetWaggingMarking(previous.MarkingId, out var wag) && wag == markingId ||
+             _markingManager.TryGetStillMarking(previous.MarkingId, out var still) && still == markingId))
+        {
+            marking.Visible = previous.Visible;
+            marking.Forced = previous.Forced;
+        }
+
         for (var i = 0; i < marking.MarkingColors.Count && i < markings[index].MarkingColors.Count; i++)
         {
             marking.SetColor(i, markings[index].MarkingColors[i]);

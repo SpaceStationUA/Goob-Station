@@ -1,1 +1,1 @@
-ent-FancyTableSpawner = випадковий спавнер фантазійних таблиць
+ent-FancyTableSpawner = спавнер випадкових вишуканих столів

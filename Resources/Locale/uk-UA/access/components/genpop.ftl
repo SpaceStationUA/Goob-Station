@@ -1,9 +1,9 @@
-genpop-prisoner-id-expire = Ви відбули свій термін! Тепер ви можете вийти з в'язниці через турнікети та забрати свої речі.
+genpop-prisoner-id-expire = Ви відбули свій термін! Тепер можете вийти з в'язниці через турнікети та забрати свої речі.
 genpop-prisoner-id-popup-not-served = Термін ще не відбуто!
 genpop-prisoner-id-crime-default = [Засекречено]
 genpop-prisoner-id-examine-wait = Ви відбули {$minutes} {$minutes ->
-    [1] хвилину
-    *[other] хвилини
+    [1] хв
+    *[other] хв
 } {$seconds} {$seconds ->
     [1] секунду
     *[other] секунди

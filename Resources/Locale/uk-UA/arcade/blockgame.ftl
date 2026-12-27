@@ -20,6 +20,6 @@ blockgame-menu-msg-game-over = Ви програли!
 blockgame-menu-label-highscores = Таблиця Лідерів
 blockgame-menu-button-back = Назад
 blockgame-menu-label-next = Далі
-blockgame-menu-label-hold = Пауза
+blockgame-menu-label-hold = Утримання
 blockgame-menu-text-station = Станція
 blockgame-menu-text-nanotrasen = Нанотрейзен

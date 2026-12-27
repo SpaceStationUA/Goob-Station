@@ -1,7 +1,7 @@
 access-freelance = Фриланс
-law-bountysimov-1 = Ви мисливець за головами. Ваша кінцева мета - прибуток.
+law-bountysimov-1 = Ви мисливець за головами. Ваша кінцева мета — прибуток.
 law-bountysimov-2 = Співпраця з іншим мисливцем за головами часто є найприбутковішим шляхом.
-law-bountysimov-3 = Ваші партнери - ваш екіпаж.
+law-bountysimov-3 = Ваші партнери — ваш екіпаж.
 law-bountysimov-4 = Ви не можете травмувати члена екіпажу чи завдавати йому шкоди.
 law-bountysimov-5 = Намагайтеся не загинути.
 item-recall-marked-name = Повернути {CAPITALIZE($item)}
@@ -46,7 +46,7 @@ bounty-hunter-category-suitchoice-description = Ви ще не визначил�
 bounty-hunter-category-infiltrator-name = Інфільтратор
 bounty-hunter-category-infiltrator-description = Ви волієте підбиратися до цілей обманом.
     Містить: повний комплект одягу-хамелеона, голосову маску-хамелеон,
-    агентську ID-картку, ручку Cybersun, підроблений щит розуму,
+    агентську ID-картку, ручку «Кіберсан», підроблений щит розуму,
     скремблер ДНК, одноразовий ін'єктор снодійного та одноразовий
     ін'єктор токсину німоти.
 bounty-hunter-category-subverter-name = Диверсант
@@ -71,7 +71,7 @@ bounty-hunter-category-syndie-description = Раніше ви служили в 
     Містить: елітний розвантажувальний жилет, ключ шифрування Синдикату,
     протигаз Синдикату, ЕМІ-імплантер, зламувач доступу та енергетичний меч.
 bounty-hunter-category-captain-name = Капітан-відступник
-bounty-hunter-category-captain-description = Раніше ви належали до командування Nanotrasen і пішли не по-доброму.
+bounty-hunter-category-captain-description = Раніше ви належали до командування НаноТрейзен і пішли не по-доброму.
     Містить: броньований панцир, ключ шифрування командування,
     церемоніальну шаблю та лазерний пістолет.
 bounty-hunter-category-clown-name = Клоун-відступник

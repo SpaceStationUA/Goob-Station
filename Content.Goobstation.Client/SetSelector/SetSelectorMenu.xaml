@@ -7,16 +7,17 @@
 		<!-- First Informational panel -->
 		<Label Name="Description" Margin="5 5"/>
 		<controls:HLine Color="#404040" Thickness="2" Margin="0 5"/>
-		<Label Name="SelectedSets" Text="{Loc 'set-selector-window-selected'}" Margin="5 5"/>
+		<!-- Pirate: UpdateState supplies both counts for the localized label. -->
+		<Label Name="SelectedSets" Margin="5 5"/>
 
 		<!-- Second sets panel -->
-		<PanelContainer Margin="5 5">
+		<PanelContainer Margin="5 5" VerticalExpand="True">
 			<PanelContainer.PanelOverride>
 				<gfx:StyleBoxFlat BackgroundColor="#050505" />
 			</PanelContainer.PanelOverride>
 			<ScrollContainer
 					HScrollEnabled="False"
-					MinSize="0 600"
+					MinSize="0 200"
 					SizeFlagsStretchRatio="2"
 					VerticalExpand="True">
 				<BoxContainer Name="SetsGrid" Orientation="Vertical" MinSize="460 200">

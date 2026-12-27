@@ -198,3 +198,14 @@
     back:
     - PlushieNilaMil
   groupBy: "plushies"
+
+# Feroxi water bowl
+- type: loadout
+  id: ClothingHeadFeroxiWaterBowl
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Feroxi
+  storage:
+    back:
+    - ClothingHeadFeroxiWaterBowl

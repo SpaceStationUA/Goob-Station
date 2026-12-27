@@ -1,1 +1,1 @@
-teleporting-trait-component-slipped = Ти прослизаєш крізь блюспейс простір!
+teleporting-trait-component-slipped = Ви прослизаєте крізь блюспейс-простір!

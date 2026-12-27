@@ -1,2 +1,2 @@
-ent-BaseMagazineShotgunLeverRifle = магазин (8 калібр)
-ent-MagazineShotgunLeverRifle = магазин для важільної гвинтівки (8 калібр)
+ent-BaseMagazineShotgunLeverRifle = магазин (8-й калібр)
+ent-MagazineShotgunLeverRifle = магазин для важільної гвинтівки (8-й калібр)

@@ -2,13 +2,13 @@
 # try and reuse them so that a hint isn't a dead giveaway. -emo
 
 artifact-effect-hint-mental = Психічний вплив
-artifact-effect-hint-environment = Крах середовища
+artifact-effect-hint-environment = Порушення стану середовища
 artifact-effect-hint-electrical-interference = Електрична інтерференція
 artifact-effect-hint-displacement = Метафізичне зміщення
 artifact-effect-hint-creation = Створення матерії
 artifact-effect-hint-consumption = Споживання енергії
 artifact-effect-hint-release = Звільнення енергії
-artifact-effect-hint-biochemical = Біохімічне розпадання
+artifact-effect-hint-biochemical = Біохімічні порушення
 artifact-effect-hint-destruction = Руйнування в масштабах станції
 artifact-effect-hint-gun = Прискорювач малих об'єктів
 artifact-effect-hint-multitool = Уніфіковане з'єднування
@@ -16,7 +16,7 @@ artifact-effect-hint-storage = Внутрішня камера
 artifact-effect-hint-drill = Зубчастий ротатор
 artifact-effect-hint-soap = Змащена поверхня
 artifact-effect-hint-communication = Комунікація дальньої дії
-artifact-effect-hint-phasing = Структурна поетапність
+artifact-effect-hint-phasing = Структурне фазування
 artifact-effect-hint-sentience = Неврологічна активність
 artifact-effect-hint-polymorph = Трансмогріфікаційна активність
 artifact-effect-hint-magnet = Магнітні хвилі
@@ -34,7 +34,7 @@ artifact-trigger-hint-blood = Реакція з гематологічною р�
 artifact-trigger-hint-magnet = Магнітні хвилі
 artifact-trigger-hint-death = Життєва сутність
 artifact-trigger-hint-radiation = Радіація
-artifact-trigger-hint-pressure = Екстримальний тиск
+artifact-trigger-hint-pressure = Екстремальний тиск
 artifact-trigger-hint-regular-gases = Стандартні атмосферні гази
 artifact-trigger-hint-plasma = Газоподібна плазма
 artifact-trigger-hint-land = Активне уповільнення

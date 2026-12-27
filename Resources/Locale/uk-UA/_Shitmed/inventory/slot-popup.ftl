@@ -4,4 +4,4 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-equip-part-missing-error = У {$target} відсутня {$part}!
+equip-part-missing-error = У {$target} немає частини тіла: {$part}!

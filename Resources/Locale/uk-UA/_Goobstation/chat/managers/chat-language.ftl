@@ -1,2 +1,2 @@
-chat-language-SpaceItalian-name = Космічна Італійська
+chat-language-SpaceItalian-name = Космічна італійська
 chat-language-Cheval-name = Шеваль

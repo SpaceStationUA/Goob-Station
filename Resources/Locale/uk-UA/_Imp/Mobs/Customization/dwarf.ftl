@@ -2,14 +2,14 @@
 
 marking-DwarfConstellationChest = Сузір'я на грудях
 marking-DwarfConstellationChest-constellation = Сузір'я на грудях
-marking-DwarfMarkBear = Знак Ведмедя
-marking-DwarfMarkBear-markbear = Знак Ведмедя
-marking-DwarfMarkCobra = Знак Кобри
-marking-DwarfMarkCobra-markcobra = Знак Кобри
-marking-DwarfMarkSpider = Знак Павука
-marking-DwarfMarkSpider-markspider = Знак Павука
-marking-DwarfTattooShootingStar = Татуювання падаючої зірки
-marking-DwarfTattooShootingStar-shootingstar = Татуювання падаючої зірки
+marking-DwarfMarkBear = Знак ведмедя
+marking-DwarfMarkBear-markbear = Знак ведмедя
+marking-DwarfMarkCobra = Знак кобри
+marking-DwarfMarkCobra-markcobra = Знак кобри
+marking-DwarfMarkSpider = Знак павука
+marking-DwarfMarkSpider-markspider = Знак павука
+marking-DwarfTattooShootingStar = Татуювання падучої зірки
+marking-DwarfTattooShootingStar-shootingstar = Татуювання падучої зірки
 
 # Голова
 marking-DwarfBearCheeks = Сяючі щоки
@@ -24,20 +24,20 @@ marking-DwarfHeadGlow-glow = Сяюча зірка
 # Очі
 
 # ПРука
-marking-DwarfConstellationRArm = Сузір'я на руці (Права)
-marking-DwarfConstellationRArm-constellation = Сузір'я на руці (Права)
+marking-DwarfConstellationRArm = Сузір'я на правій руці
+marking-DwarfConstellationRArm-constellation = Сузір'я на правій руці
 
 # ЛРука
-marking-DwarfConstellationLArm = Сузір'я на руці (Ліва)
-marking-DwarfConstellationLArm-constellation = Сузір'я на руці (Ліва)
+marking-DwarfConstellationLArm = Сузір'я на лівій руці
+marking-DwarfConstellationLArm-constellation = Сузір'я на лівій руці
 
 # ПНога
-marking-DwarfConstellationRLeg = Сузір'я на нозі (Права)
-marking-DwarfConstellationRLeg-constellation = Сузір'я на нозі (Права)
+marking-DwarfConstellationRLeg = Сузір'я на правій нозі
+marking-DwarfConstellationRLeg-constellation = Сузір'я на правій нозі
 
 # ЛНога
-marking-DwarfConstellationLLeg = Сузір'я на нозі (Ліва)
-marking-DwarfConstellationLLeg-constellation = Сузір'я на нозі (Ліва)
+marking-DwarfConstellationLLeg = Сузір'я на лівій нозі
+marking-DwarfConstellationLLeg-constellation = Сузір'я на лівій нозі
 
 
 # Нижня білизна (низ)
@@ -45,24 +45,24 @@ marking-DwarfConstellationLLeg-constellation = Сузір'я на нозі (Лі
 # Нижня білизна (верх)
 
 # ЛСтопа
-marking-DwarfConstellationLFoot = Сузір'я на стопі (Ліва)
-marking-DwarfConstellationLFoot-constellation = Сузір'я на стопі (Ліва)
+marking-DwarfConstellationLFoot = Сузір'я на лівій стопі
+marking-DwarfConstellationLFoot-constellation = Сузір'я на лівій стопі
 
 # ПСтопа
-marking-DwarfConstellationRFoot = Сузір'я на стопі (Права)
-marking-DwarfConstellationRFoot-constellation = Сузір'я на стопі (Права)
+marking-DwarfConstellationRFoot = Сузір'я на правій стопі
+marking-DwarfConstellationRFoot-constellation = Сузір'я на правій стопі
 
 # ЛКисть
-marking-DwarfConstellationLHand = Сузір'я на кисті (Ліва)
-marking-DwarfConstellationLHand-constellation = Сузір'я на кисті (Ліва)
-marking-DwarfMarkKangarooLHand = Знак Кенгуру (Ліва)
-marking-DwarfMarkKangarooLHand-markkangaroo = Знак Кенгуру (Ліва)
+marking-DwarfConstellationLHand = Сузір'я на лівій кисті
+marking-DwarfConstellationLHand-constellation = Сузір'я на лівій кисті
+marking-DwarfMarkKangarooLHand = Знак кенгуру (ліва)
+marking-DwarfMarkKangarooLHand-markkangaroo = Знак кенгуру (ліва)
 
 # ПКисть
-marking-DwarfConstellationRHand = Сузір'я на кисті (Права)
-marking-DwarfConstellationRHand-constellation = Сузір'я на кисті (Права)
-marking-DwarfMarkKangarooRHand = Знак Кенгуру (Права)
-marking-DwarfMarkKangarooRHand-markkangaroo = Знак Кенгуру (Права)
+marking-DwarfConstellationRHand = Сузір'я на правій кисті
+marking-DwarfConstellationRHand-constellation = Сузір'я на правій кисті
+marking-DwarfMarkKangarooRHand = Знак кенгуру (права)
+marking-DwarfMarkKangarooRHand-markkangaroo = Знак кенгуру (права)
 
 # Голова (збоку)
 

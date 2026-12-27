@@ -2,5 +2,5 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-cmd-adminlogs-desc = Відкриває панель логів адміністратора.
+cmd-adminlogs-desc = Відкриває панель журналів адміністратора.
 cmd-adminlogs-help = adminlogs [нік або UUID гравця]

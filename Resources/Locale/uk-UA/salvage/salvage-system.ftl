@@ -14,7 +14,7 @@ salvage-system-magnet-examined-active = Магніт шахтарів утрим
 salvage-system-magnet-examined-releasing = Магніт перестає утримувати уламки.
 salvage-system-magnet-examined-cooling-down = Магніт шахтарів охолоджується. Він буде знову готовий через { $timeLeft ->
     [one] 1 секунду.
-    [few] { $timeLeft } секунд.
+    [few] { $timeLeft } секунди.
    *[other] { $timeLeft } секунд.
 }
 salvage-system-magnet-delay-upgrade = Затримка прикріплення/охолодження

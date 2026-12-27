@@ -1,5 +1,5 @@
 mage-round-end-agent-name = чаклун
-mage-role-greeting = Я чаклун!
-    Час розвеселити себе.
-    Купіть вміння, предмети та веселіть себе. Удачі!
-mage-not-enough-mana = Нема мани!
+mage-role-greeting = Ви чаклун!
+    Час розважитися.
+    Купіть здібності й предмети та веселіться. Удачі!
+mage-not-enough-mana = Бракує мани!

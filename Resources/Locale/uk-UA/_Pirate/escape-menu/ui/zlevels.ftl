@@ -1,1 +1,1 @@
-ui-options-zlevels-visible-below = Видимі поверхи знизу
+ui-options-zlevels-visible-below = Видимі поверхи нижче

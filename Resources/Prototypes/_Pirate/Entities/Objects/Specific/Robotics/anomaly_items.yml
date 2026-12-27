@@ -1,0 +1,116 @@
+# Wega #534 and #538
+- type: entity
+  parent: BaseAnomalyInertCore
+  id: SynthCore
+  name: synthetic anomaly core
+  description: A synthetic power source compatible with all anomaly suit modules.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Specific/Anomalies/Core/sinth_core.rsi
+  - type: Item
+    sprite: _Pirate/Structures/Specific/Anomalies/Core/sinth_core.rsi
+  - type: AnomalyCore
+    isDecayed: true
+    timeToDecay: 600 # Pirate: the core pricing calculation divides by this duration.
+    startPrice: 200
+    endPrice: 200
+  - type: Tag
+    tags: [ ForceableFollow, AnomalyCore, Synthcore ]
+
+- type: entity
+  parent: BaseItem
+  id: BaseItemTogglerSuit
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Research/anomalyscanner.rsi
+    state: icon
+  - type: ItemToggle
+  - type: PowerCellDraw
+    drawRate: 36
+  - type: ToggleCellDraw
+  - type: PowerCellSlot
+    cellSlotId: cell_slot
+  - type: ContainerContainer
+    containers:
+      cell_slot: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellSmallNuclear
+        disableEject: true
+        swap: false
+
+- type: entity
+  parent: BaseItemTogglerSuit
+  id: FlamecoreItem
+  name: anomaly heater
+  description: Heats the air on the current tile.
+  components:
+  - type: ComponentToggler
+    components:
+    - type: CoreTempChange
+      tempChangePerSecond: 500
+
+- type: entity
+  parent: BaseItemTogglerSuit
+  id: IcecoreItem
+  name: anomaly cooler
+  description: Cools the air on the current tile.
+  components:
+  - type: ComponentToggler
+    components:
+    - type: CoreTempChange
+      tempChangePerSecond: -500
+
+- type: entity
+  parent: BorgHypo
+  id: HypoGeneratedAdvensed
+  name: reagent synthesizing hypospray
+  description: Use in hand to cycle through medicines or choose one from the context menu.
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      hypospray:
+        maxVol: 15
+  - type: ChangeableReagent
+    reagents:
+    - Tricordrazine
+    - Epinephrine
+    - Bicaridine
+    - Dermaline
+    - Dylovene
+    - Hyronalin
+    - Dexalin
+
+- type: entity
+  parent: BaseWeaponBattery
+  id: WeaponLaserSuitModule
+  name: modular suit laser
+  description: An integrated burst laser that recharges automatically.
+  components:
+  - type: Battery
+    maxCharge: 1200
+    startingCharge: 1200
+  - type: Item
+    size: Large
+    shape:
+    - 0,0,2,1
+  - type: BatterySelfRecharger
+    autoRechargeRate: 50
+  - type: Sprite
+    sprite: _Pirate/Objects/Specific/Robotics/modules.rsi
+    state: gun
+  - type: Gun
+    selectedMode: Burst
+    availableModes:
+    - Burst
+    minAngle: 2
+    maxAngle: 2
+    angleIncrease: 3
+    angleDecay: 15
+  - type: BatteryAmmoProvider
+    proto: RedLightLaser
+    fireCost: 100
+  - type: Appearance

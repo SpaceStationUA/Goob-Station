@@ -1,10 +1,10 @@
-ent-Sink = раковина.
+ent-Sink = раковина
     .desc = { ent-SinkEmpty.desc }
-ent-SinkEmpty = раковина.
+ent-SinkEmpty = раковина
     .desc = Крани були затягнуті з максимально можливим моментом, але вони все одно капають.
-ent-SinkStemless = раковина.
+ent-SinkStemless = раковина
     .desc = { ent-SinkEmpty.desc }
-ent-SinkStemlessWater = раковина.
+ent-SinkStemlessWater = раковина
     .desc = { ent-SinkEmpty.desc }
 ent-SinkWide = широка раковина
     .desc = { ent-SinkEmpty.desc }

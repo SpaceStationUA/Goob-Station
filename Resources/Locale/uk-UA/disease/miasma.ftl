@@ -13,5 +13,5 @@ rotting-rotting = Тіло [color=orange]{ CAPITALIZE(POSS-ADJ($target)) } гн�
 rotting-bloated = Тіло [color=orangered]{ CAPITALIZE(POSS-ADJ($target)) } роздулось![/color]
 rotting-extremely-bloated = Тіло [color=red]{ CAPITALIZE(POSS-ADJ($target)) } дуже сильно роздулось![/color]
 rotting-rotting-nonmob = [color=orange]{ CAPITALIZE(SUBJECT($target)) } гниє![/color]
-rotting-bloated-nonmob = Тіло [color=orangered]{ CAPITALIZE(SUBJECT($target)) } роздулось![/color]
-rotting-extremely-bloated-nonmob = Тіло [color=red]{ CAPITALIZE(SUBJECT($target)) } дуже сильно роздулось![/color]
+rotting-bloated-nonmob = [color=orangered]{ CAPITALIZE(SUBJECT($target)) } роздулося![/color]
+rotting-extremely-bloated-nonmob = [color=red]{ CAPITALIZE(SUBJECT($target)) } дуже сильно роздулося![/color]

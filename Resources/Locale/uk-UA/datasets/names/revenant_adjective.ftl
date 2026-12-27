@@ -1,5 +1,5 @@
 names-revenant-adjective-dataset-1 = жахливий
-names-revenant-adjective-dataset-2 = безодній
+names-revenant-adjective-dataset-2 = безодневий
 names-revenant-adjective-dataset-3 = жорстокий
 names-revenant-adjective-dataset-4 = темний
 names-revenant-adjective-dataset-5 = нескінченний

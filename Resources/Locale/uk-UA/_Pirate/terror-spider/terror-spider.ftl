@@ -1,6 +1,7 @@
 spider-web-action-fail-single = Тут не можна розмістити павутину!
 spider-web-action-incontainer = Ви не можете плести павутину, перебуваючи всередині контейнера!
 terror-spider-egg-inject-already-has-eggs = У цілі вже є яйця.
+terror-spider-egg-inject-too-far-away = До кокона не дотягнутися!
 terror-spider-egg-inject-cocoon-empty = Цей кокон порожній!
 terror-princess-round-end-agent-name = принцеса жахливих павуків
 roles-antag-terror-princess-name = Принцеса жахливих павуків
@@ -29,7 +30,7 @@ objective-condition-evolve-description = Вам потрібно виконат�
 objective-spiderwebsspawned-condition-title = Павутина
 objective-spiderwebsspawned-condition-description = Вам потрібно сплести { $count } павутин, щоб еволюціонувати.
 objective-eggsinjected-condition-title = Ввести яйця
-objective-eggsinjected-condition-description = Вам потрібно ввести яйця у { $count } гуманоїдів, щоб еволюціонувати.
+objective-eggsinjected-condition-description = Вам потрібно ввести яйця в тіла гуманоїдів (кількість: { $count }), щоб еволюціонувати.
 objective-damagedeal-condition-title = Завдати шкоди
 objective-damagedeal-condition-description = Вам потрібно завдати { $count } шкоди, щоб еволюціонувати.
 alerts-wrapped-name = [color=lightblue]Обплутано[/color]

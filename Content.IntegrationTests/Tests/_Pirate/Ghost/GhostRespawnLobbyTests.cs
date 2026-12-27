@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Content.Client.CharacterInfo;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
 using Content.Goobstation.Common.CCVar;
 using Content.Goobstation.Common.Cloning;
 using Content.Goobstation.Server.MisandryBox.Mind;
 using Content.Goobstation.Shared.MisandryBox.Thunderdome;
 using Content.IntegrationTests.Pair;
+using Content.Server._Pirate.Character.Info;
 using Content.Server._Pirate.Ghost;
 using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles;
@@ -36,6 +38,7 @@ namespace Content.IntegrationTests.Tests._Pirate.Ghost;
 public sealed class GhostRespawnLobbyTests
 {
     private const string GhostRoleProtoId = "PirateGhostRespawnTestRole";
+    private const string DescriptionSpawnerId = "PirateDescriptionTestSpawner";
 
     [TestPrototypes]
     private const string Prototypes = $$"""
@@ -46,6 +49,16 @@ public sealed class GhostRespawnLobbyTests
           - type: GhostRole
           - type: GhostTakeoverAvailable
           - type: MobState
+
+        - type: entity
+          id: {{DescriptionSpawnerId}}
+          components:
+          - type: GhostRole
+            name: ghost-role-information-pirate-irs-name
+            description: ghost-role-information-pirate-irs-description
+            mindRoles: []
+          - type: GhostRoleMobSpawner
+            prototype: MobHuman
         """;
 
     [Test]
@@ -772,6 +785,69 @@ public sealed class GhostRespawnLobbyTests
             Assert.That(button.Disabled, Is.True);
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task GhostRoleDescriptionDoesNotOverwriteCrewProfile()
+    {
+        await using var pair = await SetupRoundPair(TimeSpan.FromSeconds(5));
+        var server = pair.Server;
+        var session = pair.Player!;
+        var crew = session.AttachedEntity!.Value;
+        var ticker = server.System<GameTicker>();
+        var info = server.System<PirateCharacterInfoSystem>();
+
+        async Task EditDescription(string description)
+        {
+            await pair.Client.WaitPost(() => pair.Client.System<CharacterInfoSystem>().UpdateDetailExaminable(description));
+            await pair.RunTicksSync(10);
+        }
+
+        const string crewText = "A scar on the left cheek.";
+        const string cloneText = "A birthmark on the neck.";
+        const string roleText = "A tattoo on the right arm.";
+        EntityUid clone = default;
+        await EditDescription(crewText);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(info.GetPhysicalDescription(crew), Is.EqualTo(crewText));
+            Assert.That(ticker.GetPlayerProfile(session).PhysicalDescription, Is.EqualTo(crewText));
+
+            var minds = server.System<MindSystem>();
+            Assert.That(minds.TryGetMind(crew, out var mindId, out _), Is.True);
+            var entities = server.EntMan;
+            clone = entities.SpawnEntity("MobHuman", entities.GetComponent<TransformComponent>(crew).Coordinates);
+            minds.TransferTo(mindId, clone, ghostCheckOverride: true);
+            var ev = new TransferredToCloneEvent(clone);
+            entities.EventBus.RaiseLocalEvent(crew, ref ev);
+        });
+        await pair.RunTicksSync(10);
+        await EditDescription(cloneText);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(info.GetPhysicalDescription(clone), Is.EqualTo(cloneText));
+            Assert.That(ticker.GetPlayerProfile(session).PhysicalDescription, Is.EqualTo(cloneText));
+        });
+
+        await Ghost(pair);
+        await server.WaitAssertion(() =>
+        {
+            // The spawner owns the GhostRole component. A spawned body need not have a ghost role marker.
+            var entities = server.EntMan;
+            var spawner = entities.SpawnAttachedTo(DescriptionSpawnerId, entities.GetComponent<TransformComponent>(crew).Coordinates);
+            var role = entities.GetComponent<GhostRoleComponent>(spawner);
+            Assert.That(server.System<GhostRoleSystem>().Takeover(session, role.Identifier), Is.True);
+        });
+
+        await EditDescription(roleText);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(info.GetPhysicalDescription(session.AttachedEntity!.Value), Is.EqualTo(roleText));
+            Assert.That(info.GetPhysicalDescription(crew), Is.EqualTo(crewText));
+            Assert.That(info.GetPhysicalDescription(clone), Is.EqualTo(cloneText));
+            Assert.That(ticker.GetPlayerProfile(session).PhysicalDescription, Is.EqualTo(cloneText));
+        });
         await pair.CleanReturnAsync();
     }
 

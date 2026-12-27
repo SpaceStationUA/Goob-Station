@@ -1,1 +1,1 @@
-ent-BaseClockworkWindoor = годинниковий механізм на дверях
+ent-BaseClockworkWindoor = годинникові вікнодвері

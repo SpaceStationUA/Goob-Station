@@ -38,12 +38,28 @@ public sealed class MindSystem : SharedMindSystem
     [Dependency] private readonly PvsOverrideSystem _pvsOverride = default!;
     [Dependency] private readonly TagSystem _tag = default!; // Goobstation
 
+    private bool _flushingEntities; // Pirate
+
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<MindContainerComponent, EntityTerminatingEvent>(OnMindContainerTerminating);
         SubscribeLocalEvent<MindComponent, ComponentShutdown>(OnMindShutdown);
+
+        EntityManager.BeforeEntityFlush += OnBeforeEntityFlush;
+        EntityManager.AfterEntityFlush += OnAfterEntityFlush;
+    }
+
+    // Pirate: during a world flush even the observer map is being removed.
+    private void OnBeforeEntityFlush() => _flushingEntities = true;
+    private void OnAfterEntityFlush() => _flushingEntities = false;
+
+    public override void Shutdown()
+    {
+        EntityManager.BeforeEntityFlush -= OnBeforeEntityFlush;
+        EntityManager.AfterEntityFlush -= OnAfterEntityFlush;
+        base.Shutdown();
     }
 
     private void OnMindShutdown(EntityUid uid, MindComponent mind, ref ComponentShutdown args)
@@ -82,7 +98,7 @@ public sealed class MindSystem : SharedMindSystem
         TransferTo(mindId, null, createGhost: false, mind: mind);
         DebugTools.AssertNull(mind.OwnedEntity);
 
-        if (!component.GhostOnShutdown || _gameTicker.RunLevel == GameRunLevel.PreRoundLobby)
+        if (_flushingEntities || !component.GhostOnShutdown || _gameTicker.RunLevel == GameRunLevel.PreRoundLobby)
             return;
 
         var ghost = _ghosts.SpawnGhost((mindId, mind), uid);

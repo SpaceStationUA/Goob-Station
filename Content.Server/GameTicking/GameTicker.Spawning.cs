@@ -3,6 +3,7 @@
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using Content.Server._Pirate.Character.Info; // Pirate
 using Content.Server.Administration.Managers;
 using Content.Server.Administration.Systems;
 using Content.Server.GameTicking.Events;
@@ -273,6 +274,12 @@ namespace Content.Server.GameTicking
                 character.JobPriorities,
                 true,
                 restrictedRoles);
+            // Pirate: spawning can remove restricted markings and replace the cached profile.
+            int? profileSlot = _prefsManager.TryGetCachedPreferences(player.UserId, out var preferences)
+                && character.Equals(preferences.SelectedCharacter)
+                ? preferences.SelectedCharacterIndex
+                : null;
+
             // Pirate: only leave the lobby and create a mind once the station can spawn the character.
             if (jobId is null ||
                 _stationSpawning.SpawnPlayerCharacterOnStation(station, jobId, character, ckey: player.Name) is not { } mob)
@@ -292,7 +299,7 @@ namespace Content.Server.GameTicking
                 return;
             }
 
-            FinishSpawn(player, character, mob, jobId, silent, out var jobPrototype, out var jobName);
+            FinishSpawn(player, character, mob, jobId, silent, profileSlot, out var jobPrototype, out var jobName); // Pirate
 
             if (lateJoin && !silent)
             {
@@ -374,6 +381,7 @@ namespace Content.Server.GameTicking
             EntityUid mob,
             string jobId,
             bool silent,
+            int? profileSlot, // Pirate
             out JobPrototype jobPrototype,
             out string jobName)
         {
@@ -385,6 +393,10 @@ namespace Content.Server.GameTicking
 
             var newMind = _mind.CreateMind(data!.UserId, character.Name);
             _mind.SetUserId(newMind, data.UserId);
+
+            // Pirate: the crew mind follows its clone. Ghost roles get their own unbound mind.
+            if (profileSlot is { } slot)
+                EnsureComp<PhysicalDescriptionProfileComponent>(newMind).Slot = slot;
 
             jobPrototype = _prototypeManager.Index<JobPrototype>(jobId);
 

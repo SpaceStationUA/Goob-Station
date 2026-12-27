@@ -115,7 +115,7 @@
       points: 2
       required: false
     Head:
-      points: 1
+      points: 2
       required: false
     Special:
       points: 2
@@ -157,6 +157,8 @@
     Hair: MobHumanoidAnyMarking
     FacialHair: MobHumanoidAnyMarking
     Chest: MobLagomorphTorso
+    UndergarmentTop: MobHumanoidAnyMarking
+    UndergarmentBottom: MobHumanoidAnyMarking
     Eyes: MobLagomorphEyes
     HeadTop: MobHumanoidAnyMarking
     LArm: MobLagomorphLArm

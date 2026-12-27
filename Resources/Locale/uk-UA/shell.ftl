@@ -4,10 +4,10 @@
 
 shell-server-cannot = Сервер не може цього зробити.
 shell-command-success = Команда успішна
-shell-invalid-command = Невірна команда.
-shell-invalid-command-specific = Невірна команда {$commandName}.
+shell-invalid-command = Недійсна команда.
+shell-invalid-command-specific = Недійсна команда {$commandName}.
 shell-cannot-run-command-from-server = Ви не можете запустити цю команду з сервера.
-shell-only-players-can-run-this-command = Тільки гравці можуть робити цю команду.
+shell-only-players-can-run-this-command = Лише гравці можуть виконувати цю команду.
 shell-must-be-attached-to-entity = Щоб виконати цю команду, ви маєте бути приєднані до сутності.
 
 ## Аргументи
@@ -15,19 +15,19 @@ shell-need-exactly-one-argument = Потрібно рівно 1 аргумент
 shell-wrong-arguments-number-need-specific = Потрібно {$properAmount} аргументів, надано {$currentAmount}.
 shell-argument-must-be-number = Аргумент має бути числом.
 shell-argument-must-be-boolean = Аргумент має бути true/false.
-shell-wrong-arguments-number = Невірна кількість аргументів.
+shell-wrong-arguments-number = Неправильна кількість аргументів.
 shell-need-between-arguments = Потрібно від {$lower} до {$upper} аргументів!
 shell-need-minimum-arguments = Потрібно щонайменше {$minimum} аргументів!
 shell-need-minimum-one-argument = Потрібно хоча б 1 аргумент!
 shell-argument-uid = EntityUid
 
 ## Охорона
-shell-entity-is-not-mob = Цільовий суб'єкт не є натовпом!
-shell-invalid-entity-id = Невірний ідентифікатор суб'єкта.
+shell-entity-is-not-mob = Цільова сутність не є істотою!
+shell-invalid-entity-id = Недійсний ідентифікатор сутності.
 shell-invalid-grid-id = Неправильний ідентифікатор сітки.
-shell-invalid-map-id = Невірний ідентифікатор мапи.
+shell-invalid-map-id = Недійсний ідентифікатор мапи.
 shell-invalid-entity-uid = {$uid} не є дійсним uid сутності
-shell-invalid-bool = Неправильний булін-вираз.
+shell-invalid-bool = Недійсне булеве значення.
 shell-entity-uid-must-be-number = EntityUid має бути числом.
 shell-could-not-find-entity = Не вдалося знайти сутність {$entity}
 shell-could-not-find-entity-with-uid = Не вдалося знайти сутність з uid {$uid}
@@ -51,5 +51,5 @@ shell-must-have-body = Ви повинні мати тіло, щоб викон�
 ## Аргументи
 shell-need-exactly-zero-arguments = Ця команда не приймає аргументів.
 shell-missing-required-permission = Вам потрібен дозвіл {$perm} для цієї команди!
-shell-can-only-run-from-pre-round-lobby = Цю команду можна виконувати лише коли гра у передраундовому лобі.
+shell-can-only-run-from-pre-round-lobby = Цю команду можна виконувати лише тоді, коли гра перебуває в передраундовому лобі.
 shell-can-only-run-while-round-is-active = Цю команду можна виконувати лише під час раунду.

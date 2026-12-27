@@ -1,5 +1,3 @@
-coffeemaker-slot-pot = coffeepot slot
-coffeemaker-slot-cartridge = cartridge slot
 
 coffeemaker-verb-brew = Brew
 coffeemaker-verb-take-cup = Take cup
@@ -46,7 +44,6 @@ coffeemaker-examine-header = The status display reads:
 coffeemaker-examine-brewing = - Brewing: {$value}
 coffeemaker-examine-pot = - Pot inserted: {$value}
 coffeemaker-examine-beans = - Beans: {$count}/{$capacity}
-coffeemaker-examine-cartridge = - Cartridge charges: {$charges}
 coffeemaker-examine-cups = - Cups left: {$count}
 coffeemaker-examine-sugar = - Sugar packets: {$count}
 coffeemaker-examine-sweetener = - Sweetener packets: {$count}

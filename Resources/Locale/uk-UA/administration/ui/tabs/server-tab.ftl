@@ -1,3 +1,3 @@
 server-shutdown = Вимкнення
-server-ooc-toggle = Переключити OOC
-server-looc-toggle = Перемикач LOOK
+server-ooc-toggle = Перемкнути OOC
+server-looc-toggle = Перемкнути LOOC

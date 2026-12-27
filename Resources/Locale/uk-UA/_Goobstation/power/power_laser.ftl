@@ -7,7 +7,7 @@ ptl-disabled = вимкнено
 ptl-firing = випромінює
 ptl-idle = очікує
 
-ptl-ui-title = Лазер передачі енергії
+ptl-ui-title = Лазер передавання енергії
 ptl-ui-status = Стан
 ptl-ui-reserve = Запас енергії
 ptl-ui-saturation = Навантаження на мережу

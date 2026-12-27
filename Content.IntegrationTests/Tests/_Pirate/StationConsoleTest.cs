@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.Power.Components;
 using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Robust.Shared.Maths;
 using Content.Shared._Pirate.Computers.TacticalPlanning;
 using Content.Shared._Pirate.Service;
@@ -80,7 +81,11 @@ public sealed class StationConsoleTest
             ui.CloseUi(regular, key, user);
             Assert.That(regularPlans.Watching.ContainsKey(user), Is.False);
 
-            ui.OpenUi(console, ServiceJobBoardUiKey.Key, user);
+            em.GetComponent<ApcPowerReceiverComponent>(console).Powered = true; // No power tick in this fixture.
+            var access = server.System<SharedAccessSystem>();
+            em.EnsureComponent<AccessComponent>(user);
+            Assert.That(access.TrySetTags(user, ["Service"]), Is.True);
+            Assert.That(ui.TryOpenUi(console, ServiceJobBoardUiKey.Key, user), Is.True);
             Assert.That(ui.TryGetUiState<ServiceJobBoardConsoleState>(console, ServiceJobBoardUiKey.Key, out var state), Is.True);
             Assert.That(state!.AvailableJobs.Select(id => id.Id), Is.EquivalentTo(new[]
             {
@@ -90,7 +95,6 @@ public sealed class StationConsoleTest
             Assert.That(state.ActiveJob, Is.Null);
 
             var second = em.SpawnAttachedTo("ComputerServiceJobBoard", map.GridCoords);
-            em.RemoveComponent<ApcPowerReceiverComponent>(console);
             void Select(int revision) => em.EventBus.RaiseLocalEvent(console,
                 new ServiceJobBoardSelectMessage("ServiceJobConcert", revision)
                 {
@@ -98,10 +102,12 @@ public sealed class StationConsoleTest
                     UiKey = ServiceJobBoardUiKey.Key,
                 });
 
+            // Access can be lost while the console is open. Selection must check it again.
+            Assert.That(access.TrySetTags(user, []), Is.True);
             Select(state.Revision);
             Assert.That(ui.TryGetUiState<ServiceJobBoardConsoleState>(console, ServiceJobBoardUiKey.Key, out var denied), Is.True);
             Assert.That(denied!.ActiveJob, Is.Null, "An unauthorized actor cannot start an event");
-            em.RemoveComponent<AccessReaderComponent>(console);
+            Assert.That(access.TrySetTags(user, ["Service"]), Is.True);
             Select(state.Revision);
             Select(state.Revision);
             Assert.That(ui.TryGetUiState<ServiceJobBoardConsoleState>(second, ServiceJobBoardUiKey.Key, out var active), Is.True);

@@ -8,6 +8,7 @@ using Content.Shared.Item;
 using Content.Shared.Mobs; // DOWNSTREAM-TPirates: ghost follow menu update
 using Content.Shared.Popups;
 using Robust.Shared.Serialization;
+using Robust.Shared.Timing;
 
 namespace Content.Shared.Ghost
 {
@@ -268,9 +269,13 @@ namespace Content.Shared.Ghost
     {
         public NetEntity Target { get; }
 
-        public GhostWarpToTargetRequestEvent(NetEntity target)
+        // Pirate: chat clicks may only follow the player who controlled the entity at send time.
+        public GameTick? SenderAttachedAt { get; }
+
+        public GhostWarpToTargetRequestEvent(NetEntity target, GameTick? senderAttachedAt = null)
         {
             Target = target;
+            SenderAttachedAt = senderAttachedAt;
         }
     }
 

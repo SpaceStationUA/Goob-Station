@@ -81,6 +81,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         });
         // Shitmed Change End
         InitializeTriage(); // Pirate
+        InitializeReports(); // Pirate
     }
 
     public override void Update(float frameTime)
@@ -162,6 +163,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 
         OpenUserInterface(args.User, uid);
         BeginAnalyzingEntity(uid, args.Target.Value);
+        CaptureReport(uid, args.User, args.Target.Value); // Pirate: only completed hand scans produce reports.
         args.Handled = true;
     }
 

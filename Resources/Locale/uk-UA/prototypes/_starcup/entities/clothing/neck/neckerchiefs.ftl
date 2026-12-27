@@ -1,10 +1,10 @@
-ent-ClothingNeckNeckerchiefBlack = чорний шийний хустинник
+ent-ClothingNeckNeckerchiefBlack = чорна шийна хустка
     .desc = { ent-ClothingNeckNeckerchief.desc }
-ent-ClothingNeckNeckerchiefBrown = коричневий шийний хустинник
+ent-ClothingNeckNeckerchiefBrown = коричнева шийна хустка
     .desc = { ent-ClothingNeckNeckerchief.desc }
-ent-ClothingNeckNeckerchiefDarkGreen = темно-зелений шийний хустинник
+ent-ClothingNeckNeckerchiefDarkGreen = темно-зелена шийна хустка
     .desc = { ent-ClothingNeckNeckerchief.desc }
-ent-ClothingNeckNeckerchiefGray = сірий шийний хустинник
+ent-ClothingNeckNeckerchiefGray = сіра шийна хустка
     .desc = { ent-ClothingNeckNeckerchief.desc }
-ent-ClothingNeckNeckerchiefPink = рожевий шийний хустинник
+ent-ClothingNeckNeckerchiefPink = рожева шийна хустка
     .desc = { ent-ClothingNeckNeckerchief.desc }

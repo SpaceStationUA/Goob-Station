@@ -314,7 +314,10 @@ public sealed partial class WoundSystem
             if (!TryComp<WoundableComponent>(id, out var woundable) || !TryComp<NerveComponent>(id, out var nerve))
                 continue;
 
-            var damageFeeling = woundable.WoundableIntegrity * nerve.PainFeels;
+            // Pirate: pain sensitivity can change how a wound feels, but cannot create one.
+            var damageFeeling = woundable.WoundableIntegrity;
+            if (damageFeeling < woundable.IntegrityCap)
+                damageFeeling *= nerve.PainFeels;
 
             woundable.SortedThresholds ??= [.. woundable.Thresholds.OrderByDescending(kv => kv.Value)];
             var nearestSeverity = woundable.WoundableSeverity;

@@ -1,7 +1,7 @@
 cassette-repair-start = Ви починаєте намотувати стрічку назад у {THE($item)}.
 cassette-repair-finish = Вам вдається намотати стрічку назад у {THE($item)}.
 tape-cassette-position = Касета прокручена приблизно на [color=green]{$position}%[/color].
-tape-cassette-damaged = Стрічка в касеті розмоталася, використайте ручку або викрутку, щоб відремонтувати її.
+tape-cassette-damaged = Стрічка в касеті розмоталася. Скористайтеся ручкою або викруткою, щоб полагодити касету.
 tape-recorder-playing = Магнітофон у режимі [color=green]відтворення[/color].
 tape-recorder-stopped = Магнітофон зупинено.
 tape-recorder-empty = У магнітофоні немає касети.

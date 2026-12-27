@@ -256,7 +256,7 @@
       CottonBurger: NukiePlushie
 
 - type: entity
-  parent: BasePlushie
+  parent: [BaseRemoteControlPlushie, BasePlushie] # Pirate: toy remote
   id: PlushieRouny
   name: rouny plushie
   description: Rouny.

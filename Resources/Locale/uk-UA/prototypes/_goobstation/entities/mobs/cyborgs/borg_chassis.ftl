@@ -1,5 +1,5 @@
-ent-BorgChassisDerelictSyndicateAssault = покинутий штурмовий кіборг синдикату
-    .desc = Струнка, зла машина для вбивства з доступом до різноманітних смертоносних модулів. Цей знаходиться у стані сильного занепаду.
+ent-BorgChassisDerelictSyndicateAssault = покинутий штурмовий кіборг Синдикату
+    .desc = Струнка, зла машина для вбивства з доступом до різноманітних смертоносних модулів. Цей кіборг у дуже поганому стані.
 ent-BorgChassisEngineerAntique = антикварний інженерний кіборг
     .desc = { ent-BaseBorgChassis.desc }
 ent-BorgChassisEngineerBasic = базовий інженерний кіборг
@@ -56,7 +56,7 @@ ent-BorgChassisMiningNoble = шляхетний шахтарський кібо�
     .desc = { ent-BaseBorgChassis.desc }
 ent-BorgChassisMiningSquat = присадкуватий кіборг
     .desc = { ent-BaseBorgChassis.desc }
-ent-BorgChassisSEC = охоронний кіборг
+ent-BorgChassisSEC = кіборг СБ
     .desc = Кіборг служби безпеки, створений для дотримання Космічного закону.
 ent-BorgChassisServiceBrobot = кіборг-бробот
     .desc = { ent-BaseBorgChassis.desc }

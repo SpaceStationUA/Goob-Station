@@ -197,9 +197,9 @@ public abstract class SharedFpvDroneSystem : EntitySystem
 
     private void OnFpvLinked(Entity<FpvDroneComponent> entity, ref RemoteDroneLinkedEvent args)
     {
-        var fpvControllerComponent = EntityManager.ComponentFactory.GetComponent<FpvDroneControllerComponent>();
+        var fpvControllerComponent = EnsureComp<FpvDroneControllerComponent>(args.ControllerEntity.Owner);
         fpvControllerComponent.HasSufficientCharge = _powerCellSystem.HasDrawCharge(entity.Owner);
-        AddComp(args.ControllerEntity, fpvControllerComponent);
+        Dirty(args.ControllerEntity.Owner, fpvControllerComponent);
     }
 
     private void OnFpvUnlinked(Entity<FpvDroneControllerComponent> entity, ref RemoteDroneUnlinkedEvent args)

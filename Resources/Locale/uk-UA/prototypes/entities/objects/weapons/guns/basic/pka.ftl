@@ -1,2 +1,2 @@
-ent-WeaponProtoKineticAccelerator = прото-кінетичний прискорювач
+ent-WeaponProtoKineticAccelerator = протокінетичний прискорювач
     .desc = Стріляє кінетичними снарядами високої шкоди на короткій відстані.

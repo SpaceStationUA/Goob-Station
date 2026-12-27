@@ -16,7 +16,12 @@ SPDX-License-Identifier: AGPL-3.0-only
                 <BoxContainer Orientation="Horizontal" HorizontalExpand="True" MinHeight="22" Margin="4 4 4 2">
                     <Label Name="PhotoNameLabel" HorizontalExpand="True" VerticalAlignment="Center" ClipText="True"/>
                     <PanelContainer StyleClasses="BackgroundPanel" VerticalAlignment="Top" HorizontalAlignment="Right">
-                        <TextureButton Name="CloseButton" StyleClasses="windowCloseButton"/>
+                        <BoxContainer Orientation="Horizontal">
+                            <TextureButton Name="ExportButton" Visible="False" Scale="0.375 0.375"
+                                           TexturePath="/Textures/Interface/VerbIcons/in.svg.192dpi.png"
+                                           ToolTip="{Loc 'pirate-photo-export-png'}" VerticalAlignment="Center"/>
+                            <TextureButton Name="CloseButton" StyleClasses="windowCloseButton"/>
+                        </BoxContainer>
                     </PanelContainer>
                 </BoxContainer>
 

@@ -1,2 +1,2 @@
-sheath-insert-verb = Обкладинка
-sheath-eject-verb = Розпакуйте
+sheath-insert-verb = Вкласти в піхви
+sheath-eject-verb = Вийняти з піхов

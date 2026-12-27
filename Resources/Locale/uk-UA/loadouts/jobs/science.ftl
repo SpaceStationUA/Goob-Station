@@ -1,3 +1,3 @@
-loadout-description-LoadoutScienceUniformJumpskirtSenior = Спідниця, сшита для найкращих з найкращих.
-loadout-description-LoadoutScienceUniformJumpsuitSenior = Костюм для кращих з кращих.
-loadout-description-LoadoutScienceOuterLabcoatSeniorResearcher = Лабораторний халат для кращих з кращих.
+loadout-description-LoadoutScienceUniformJumpskirtSenior = Спідниця, пошита для найкращих із найкращих.
+loadout-description-LoadoutScienceUniformJumpsuitSenior = Костюм для найкращих із найкращих.
+loadout-description-LoadoutScienceOuterLabcoatSeniorResearcher = Лабораторний халат для найкращих із найкращих.

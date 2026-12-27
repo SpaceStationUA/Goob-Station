@@ -1,2 +1,2 @@
-ent-MobPotyzhnobot = потужно бот
+ent-MobPotyzhnobot = потужнобот
     .desc = ПОТУЖНО

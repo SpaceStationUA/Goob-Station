@@ -6,7 +6,7 @@
 research-console-unlocks-text = Розблоковані рецепти:
 research-console-required-text = Передумови:
 research-console-no-tech-requirements = [color=green]Ця технологія не має передумов![/color]
-research-console-menu-recenter-button = Перецентрувати
+research-console-menu-recenter-button = Центрувати
 research-console-menu-server-researched-button = Досліджено
 research-console-tech-cost-label = { $cost } ОД
 research-console-tier-percentage = : { $perc }%

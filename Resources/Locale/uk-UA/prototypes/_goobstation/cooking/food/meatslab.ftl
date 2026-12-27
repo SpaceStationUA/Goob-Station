@@ -1,0 +1,16 @@
+ent-FoodMeatCutletGondola = котлета з гондоли
+    .desc = Готова м’ясна котлета.
+ent-FoodMeatCutletKillertomato = котлета з помідора-вбивці
+    .desc = Готова м’ясна котлета.
+ent-FoodMeatRawcutletGondola = сира котлета з гондоли
+    .desc = Сира м’ясна котлета.
+ent-FoodMeatSteakKillertomato = стейк із помідора-вбивці
+    .desc = Шматок гарячого м’яса з гострими прянощами.
+ent-FoodMeatSteakPenguin = стейк із пінгвіна
+    .desc = Гарячий шматок м’яса, щедро приправлений гострими спеціями.
+ent-FoodMeatSteakPlainSynth = синтестейк
+    .desc = Стейк із синтетичного м’яса. Щось у ньому не так, правда ж?
+ent-FoodMeatSteakSpider = стейк із павука
+    .desc = Шматок гарячого пряного м’яса.
+ent-FoodMeatSteakXeno = стейк із ксено
+    .desc = Гарячий шматок гострого м’яса.

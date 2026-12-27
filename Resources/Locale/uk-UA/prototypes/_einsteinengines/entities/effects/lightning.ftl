@@ -1,1 +1,1 @@
-ent-LightningNoospheric = ноосферні блискавки
+ent-LightningNoospheric = ноосферна блискавка

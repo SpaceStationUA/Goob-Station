@@ -1,4 +1,4 @@
-ent-BaseWeaponShotgun = BaseWeaponShotgun
+ent-BaseWeaponShotgun = базова рушниця
     .desc = Корінцевий зубастий і пагонистий.
 ent-WeaponShotgunBlunderbuss = мушкетон
     .desc = Смертельна з близької відстані.
@@ -16,7 +16,7 @@ ent-WeaponShotgunHushpup = Хашпап
     .desc = Маловідома модифікація Енфорсера, оснащена експериментальним глушником. Чудово підходить для тих, хто має суворий моральний кодекс. Використовує рушничні набої .50.
 ent-WeaponShotgunImprovised = імпровізований дробовик
     .desc = Дермовий, саморобний дробовик, що використовує патрони 12 калібру. В патронник вміщується лише один патрон.
-ent-WeaponShotgunImprovisedLoaded = імпровізовану рушницю
+ent-WeaponShotgunImprovisedLoaded = імпровізована рушниця
     .desc = { ent-WeaponShotgunImprovised.desc }
 ent-WeaponShotgunKammerer = Каммерер
     .desc = Стара й вірна помпова рушниця: Каммерер дешевий, легкий і, ймовірно, працюватиме навіть якщо залишити його в камері випалу на тиждень. Популярний серед цивільних і улюбленець NanoTrasen через мізерний цінник. Вміщує 7 набоїв 12 Gauge.

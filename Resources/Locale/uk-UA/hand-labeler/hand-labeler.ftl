@@ -12,7 +12,7 @@ hand-labeler-has-label = Цей об'єкт має етикетку '{$label}'
 
 # Текст дієслова
 hand-labeler-remove-label-text = Зняти етикетку
-hand-labeler-add-label-text = Застосувати етикетку
+hand-labeler-add-label-text = Нанести етикетку
 hand-labeler-ui-reset-label-text = Скинути
 hand-labeler-ui-clear-label-text = Очистити
 hand-labeler-examine-blank = Текст етикетки порожній.

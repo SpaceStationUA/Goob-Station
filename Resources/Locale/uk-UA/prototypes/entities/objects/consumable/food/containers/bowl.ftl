@@ -1,6 +1,6 @@
-ent-FoodBowlBig = чаша
+ent-FoodBowlBig = миска
     .desc = Проста миска, яку використовують для супів і салатів.
-ent-FoodBowlBigTrash = розбита чаша
+ent-FoodBowlBigTrash = розбита миска
     .desc = Проста миска, розбита і марна.
-ent-FoodBowlFancy = чаша
+ent-FoodBowlFancy = миска
     .desc = Вишукана миска, яку використовують для СПЕЦІАЛЬНИХ супів і салатів.

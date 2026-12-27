@@ -45,6 +45,8 @@
   name: pyroclastic anomaly core # Goobstation - anomaly core names
   suffix: Pyroclastic
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, FlameCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/pyro_core.rsi
   - type: PointLight
@@ -90,6 +92,8 @@
   name: ice anomaly core # Goobstation - anomaly core names
   suffix: Ice
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, IceCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/ice_core.rsi
   - type: PointLight
@@ -109,6 +113,8 @@
   description: The core of a destroyed flesh anomaly. Pulsates sickeningly, but might be a hearty meal if cooked.
   suffix: Flesh
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, FleshCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/flesh_core.rsi
   - type: PointLight
@@ -127,6 +133,8 @@
   name: rock anomaly core # Goobstation - anomaly core names
   suffix: Rock
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, RockCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/rock_core.rsi
   - type: PointLight
@@ -146,6 +154,8 @@
   name: liquid anomaly core # Goobstation - anomaly core names
   suffix: Liquid
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, ChemCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/liquid_core.rsi
   - type: PointLight
@@ -184,6 +194,8 @@
   name: electricity anomaly core # Goobstation - anomaly core names
   suffix: Electricity
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, ElecCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/electric_core.rsi
   - type: PointLight
@@ -202,6 +214,8 @@
   name: flora anomaly core # Goobstation - anomaly core names
   suffix: Flora
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, FloraCore ]
   - type: Seed
     seedId: anomalyBerry
   - type: Sprite
@@ -222,6 +236,8 @@
   name: shadow anomaly core # Goobstation - anomaly core names
   suffix: Shadow
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, ShadowCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/shadow_core.rsi
   - type: PointLight
@@ -236,6 +252,8 @@
   name: tech anomaly core # Goobstation - anomaly core names
   suffix: Tech
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, TechCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/tech_core.rsi
   - type: PointLight
@@ -286,6 +304,8 @@
   name: pyroclastic anomaly core # Goobstation - anomaly core names
   suffix: Pyroclastic, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, FlameCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/pyro_core.rsi
   - type: PointLight
@@ -328,6 +348,8 @@
   name: ice anomaly core # Goobstation - anomaly core names
   suffix: Ice, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, IceCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/ice_core.rsi
   - type: PointLight
@@ -347,6 +369,8 @@
   description: The inert core of a destroyed flesh anomaly. Pulsates sickeningly, but might be good food in the right hands?
   suffix: Flesh, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, FleshCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/flesh_core.rsi
   - type: PointLight
@@ -365,6 +389,8 @@
   name: rock anomaly core # Goobstation - anomaly core names
   suffix: Rock, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, RockCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/rock_core.rsi
   - type: PointLight
@@ -384,6 +410,8 @@
   name: liquid anomaly core # Goobstation - anomaly core names
   suffix: Liquid, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, ChemCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/liquid_core.rsi
   - type: PointLight
@@ -422,6 +450,8 @@
   name: electricity anomaly core # Goobstation - anomaly core names
   suffix: Electricity, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, ElecCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/electric_core.rsi
   - type: PointLight
@@ -440,6 +470,8 @@
   name: flora anomaly core # Goobstation - anomaly core names
   suffix: Flora, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, FloraCore ]
   - type: Seed
     seedId: anomalyBerry
   - type: Sprite
@@ -460,6 +492,8 @@
   name: shadow anomaly core # Goobstation - anomaly core names
   suffix: Shadow, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, ShadowCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/shadow_core.rsi
   - type: PointLight
@@ -474,6 +508,8 @@
   name: tech anomaly core # Goobstation - anomaly core names
   suffix: Tech, Inert
   components:
+  - type: Tag # Pirate: MODsuit anomaly modules.
+    tags: [ ForceableFollow, AnomalyCore, TechCore ]
   - type: Sprite
     sprite: Structures/Specific/Anomalies/Cores/tech_core.rsi
   - type: PointLight

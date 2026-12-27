@@ -1,5 +1,5 @@
 # addaction
-cmd-addaction-desc = Додає дію до цільової сутності. Дія не спрацює, якщо ціль вимагає додаткового компонента на своїй сутності (наприклад, Dragon's Devour).
+cmd-addaction-desc = Додає дію до цільової сутності. Дія не спрацює, якщо цільова сутність не має потрібного додаткового компонента (наприклад, для дії дракона «Пожирання»).
 cmd-addaction-help = addaction <EntityUid> <ActionPrototype>
 cmd-addaction-invalid-args = Очікується рівно 2 аргументи.
 cmd-addaction-actions-not-found = Цільова сутність не може використовувати дії.

@@ -1,4 +1,4 @@
-#Names
+# Назви
 chat-emote-name-reptile-purr = Муркотіння плазуна
 chat-emote-name-rattle = Торохтіння
 chat-emote-name-reptile-screech = Вереск плазуна

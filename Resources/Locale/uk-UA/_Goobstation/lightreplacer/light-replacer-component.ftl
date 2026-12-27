@@ -1,1 +1,1 @@
-comp-light-replacer-recycle-progress = Переробка у нову лампу завершена на {$num}%.
+comp-light-replacer-recycle-progress = Перероблення на нову лампу завершено на {$num}%.
