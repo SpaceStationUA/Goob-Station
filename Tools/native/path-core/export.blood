@@ -1,0 +1,27 @@
+namespace path_core
+
+/// C ABI: solves one flat-graph A* search (PathfindingSystem.AStar.cs parity).
+/// Returns STATUS_PATH(0), STATUS_NO_PATH(1), STATUS_FALLBACK(2), or STATUS_INVALID_ARGS(-1).
+@export("path_core_solve_astar")
+pub fn solve_astar_abi(args: Option<std.ffi.Ptr<RawPathArgs>>) -> i32 {
+    if args is .Some(ptr) {
+        provide { std.Unsafe } {
+            astar_impl(ptr.raw())
+        }
+    } else {
+        STATUS_INVALID_ARGS
+    }
+}
+
+/// C ABI: solves one flat-graph weighted BFS search (PathfindingSystem.BFS.cs parity).
+/// Returns STATUS_PATH(0), STATUS_NO_PATH(1), STATUS_FALLBACK(2), or STATUS_INVALID_ARGS(-1).
+@export("path_core_solve_bfs")
+pub fn solve_bfs_abi(args: Option<std.ffi.Ptr<RawPathArgs>>) -> i32 {
+    if args is .Some(ptr) {
+        provide { std.Unsafe } {
+            bfs_impl(ptr.raw())
+        }
+    } else {
+        STATUS_INVALID_ARGS
+    }
+}

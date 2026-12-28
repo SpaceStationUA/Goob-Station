@@ -8,17 +8,68 @@ using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Forensics;
 using Content.Shared.Forensics.Components;
+using Content.Shared.GameTicking;
+using Robust.Shared.Timing;
 
 namespace Content.Server.Body.Systems;
 
 public sealed class BloodstreamSystem : SharedBloodstreamSystem
 {
+    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly MetabolizerSystem _metabolizer = default!;
+
+    private EntityQuery<BloodstreamComponent> _bloodstreamQuery;
+    private readonly List<EntityUid> _pendingStagger = new();
+
     public override void Initialize()
     {
         base.Initialize();
 
+        _bloodstreamQuery = GetEntityQuery<BloodstreamComponent>();
+
         SubscribeLocalEvent<BloodstreamComponent, ComponentInit>(OnComponentInit);
         SubscribeLocalEvent<BloodstreamComponent, GenerateDnaEvent>(OnDnaGenerated);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
+    }
+
+    private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
+    {
+        _pendingStagger.Clear();
+    }
+
+    public override void Update(float frameTime)
+    {
+        if (_pendingStagger.Count > 0)
+        {
+            var curTime = _timing.CurTime;
+            for (var i = _pendingStagger.Count - 1; i >= 0; i--)
+            {
+                var uid = _pendingStagger[i];
+                if (!_bloodstreamQuery.TryComp(uid, out var comp) || Deleted(uid))
+                {
+                    _pendingStagger.RemoveAt(i);
+                    continue;
+                }
+
+                if (MetaData(uid).EntityLifeStage < EntityLifeStage.MapInitialized)
+                    continue;
+
+                if (comp.NextUpdate > curTime)
+                {
+                    var interval = comp.AdjustedUpdateInterval;
+                    var offset = _metabolizer.GetBodyPhaseOffset(uid, interval, maxWindow: interval);
+                    if (offset > TimeSpan.Zero && comp.NextUpdate - offset > curTime)
+                    {
+                        comp.NextUpdate -= offset;
+                        DirtyField(uid, comp, nameof(BloodstreamComponent.NextUpdate));
+                    }
+                }
+
+                _pendingStagger.RemoveAt(i);
+            }
+        }
+
+        base.Update(frameTime);
     }
 
     // not sure if we can move this to shared or not
@@ -43,6 +94,7 @@ public sealed class BloodstreamSystem : SharedBloodstreamSystem
         var solution = entity.Comp.BloodReferenceSolution.Clone();
         solution.ScaleTo(entity.Comp.BloodReferenceSolution.Volume - bloodSolution.Volume);
         bloodSolution.AddSolution(solution, PrototypeManager);
+        _pendingStagger.Add(entity.Owner);
     }
 
     // forensics is not predicted yet

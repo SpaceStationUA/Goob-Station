@@ -1,0 +1,130 @@
+namespace power_core
+
+/// Version of the C ABI contract. Bump whenever the layout of any exported struct or function changes.
+pub const ABI_VERSION: u32 = 1u32
+
+pub const TICK_FLAG_VALIDATE_INDICES: u32 = 1u32
+
+pub const LOAD_ENABLED: u8 = 1u8
+pub const LOAD_PAUSED: u8 = 2u8
+pub const LOAD_ALIVE: u8 = 4u8
+
+pub const SUPPLY_ENABLED: u8 = 1u8
+pub const SUPPLY_PAUSED: u8 = 2u8
+pub const SUPPLY_ALIVE: u8 = 4u8
+
+pub const BAT_ENABLED: u8 = 1u8
+pub const BAT_PAUSED: u8 = 2u8
+pub const BAT_CAN_DISCHARGE: u8 = 4u8
+pub const BAT_CAN_CHARGE: u8 = 8u8
+pub const BAT_ALIVE: u8 = 16u8
+pub const BAT_SUP_MARKED: u8 = 32u8
+pub const BAT_LOAD_MARKED: u8 = 64u8
+
+/// CSR descriptor for a single non-empty network (36 bytes).
+@repr(C) @derive(Copy)
+pub struct RawActiveNet {
+    pub net_slot: u32
+    pub load_start: u32
+    pub load_len: u32
+    pub bat_load_start: u32
+    pub bat_load_len: u32
+    pub sup_start: u32
+    pub sup_len: u32
+    pub bat_sup_start: u32
+    pub bat_sup_len: u32
+}
+
+/// Flat representation of PowerState.Supply (36 bytes).
+@repr(C) @derive(Copy)
+pub struct RawSupply {
+    pub max_supply: f32
+    pub ramp_rate: f32
+    pub ramp_tolerance: f32
+    pub ramp_scaling: f32
+    pub current_supply: f32
+    pub ramp_target: f32
+    pub ramp_position: f32
+    pub available_supply: f32
+    pub flags: u8
+    pub _pad0: u8
+    pub _pad1: u8
+    pub _pad2: u8
+}
+
+/// Flat representation of PowerState.Battery (64 bytes, one cache line).
+@repr(C) @derive(Copy)
+pub struct RawBattery {
+    pub capacity: f32
+    pub max_charge_rate: f32
+    pub max_supply: f32
+    pub ramp_tolerance: f32
+    pub ramp_rate: f32
+    pub efficiency: f32
+    pub ramp_position: f32
+    pub current_supply: f32
+    pub current_storage: f32
+    pub current_receiving: f32
+    pub loading_network_demand: f32
+    pub available_supply: f32
+    pub desired_power: f32
+    pub ramp_target: f32
+    pub max_effective_supply: f32
+    pub flags: u8
+    pub _pad0: u8
+    pub _pad1: u8
+    pub _pad2: u8
+}
+
+/// Flat representation of PowerState.Network aggregate stats (12 bytes).
+@repr(C) @derive(Copy)
+pub struct RawNetworkStats {
+    pub last_combined_load: f32
+    pub last_combined_supply: f32
+    pub last_combined_max_supply: f32
+}
+
+/// Direct pointer argument block for power_core_tick (208 bytes).
+@repr(C) @derive(Copy)
+pub struct RawPowerTickArgs {
+    pub load_desired_ptr: u64
+    pub load_receiving_ptr: u64
+    pub load_flags_ptr: u64
+    pub load_prev_recv_ptr: u64
+    pub alive_loads_ptr: u64
+    pub supplies_ptr: u64
+    pub alive_supplies_ptr: u64
+    pub batteries_ptr: u64
+    pub bat_prev_supply_ptr: u64
+    pub alive_batteries_ptr: u64
+    pub net_stats_ptr: u64
+    pub active_nets_ptr: u64
+    pub csr_loads_ptr: u64
+    pub csr_bat_loads_ptr: u64
+    pub csr_supplies_ptr: u64
+    pub csr_bat_supplies_ptr: u64
+    pub out_changed_loads_ptr: u64
+    pub out_changed_bat_supply_ptr: u64
+    pub out_counts_ptr: u64
+
+    pub load_cap: u32
+    pub alive_loads_count: u32
+    pub supply_cap: u32
+    pub alive_supplies_count: u32
+    pub battery_cap: u32
+    pub alive_batteries_count: u32
+    pub net_cap: u32
+    pub active_nets_count: u32
+    pub csr_loads_len: u32
+    pub csr_bat_loads_len: u32
+    pub csr_supplies_len: u32
+    pub csr_bat_supplies_len: u32
+    pub frame_time: f32
+    pub flags: u32
+}
+
+/// Returns the version of the C ABI implemented by this library.
+@export("power_core_abi_version")
+pub fn abi_version() -> u32 {
+    ABI_VERSION
+}

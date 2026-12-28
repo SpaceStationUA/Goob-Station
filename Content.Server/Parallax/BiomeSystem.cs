@@ -61,6 +61,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
     private static readonly ProtoId<TagPrototype> AllowBiomeLoadingTag = "AllowBiomeLoading";
 
     private List<(Vector2i, Tile)> _tiles = new();
+    private readonly List<(Vector2i, Tile)> _unloadTiles = new(ChunkSize * ChunkSize);
 
     private ObjectPool<HashSet<Vector2i>> _tilePool =
         new DefaultObjectPool<HashSet<Vector2i>>(new SetPolicy<Vector2i>(), 256);
@@ -331,6 +332,9 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        if (Count<BiomeComponent>() == 0)
+            return;
+
         var biomes = AllEntityQuery<BiomeComponent>();
 
         while (biomes.MoveNext(out var biome))
@@ -467,7 +471,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 // Lavaland Change end
             }
 
-            LoadChunkMarkers(component, gridUid, grid, chunk, seed);
+            if (component.PendingMarkers.ContainsKey(chunk))
+                LoadChunkMarkers(component, gridUid, grid, chunk, seed);
 
             if (loaded || !component.LoadedChunks.Add(chunk))
                 continue;
@@ -915,7 +920,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
     private void UnloadChunks(BiomeComponent component, EntityUid gridUid, MapGridComponent grid, int seed)
     {
         var active = _activeChunks[component];
-        List<(Vector2i, Tile)>? tiles = null;
+        _unloadTiles.Clear();
         TryComp<_Lavaland.Biome.BiomeOptimizeComponent>(gridUid, out var optimize); // Lavaland Change
 
         foreach (var chunk in component.LoadedChunks)
@@ -932,8 +937,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 continue;
 
             // Unload NOW!
-            tiles ??= new List<(Vector2i, Tile)>(ChunkSize * ChunkSize);
-            UnloadChunk(component, gridUid, grid, chunk, seed, tiles);
+            UnloadChunk(component, gridUid, grid, chunk, seed, _unloadTiles);
         }
     }
 

@@ -31,17 +31,26 @@ public sealed class SpreaderSystem : EntitySystem
     [Dependency] private readonly PuddleSystem _puddles = default!; // Pirate
 
     /// <summary>
-    /// Cached maximum number of updates per spreader prototype. This is applied per-grid.
+    /// Assigns each spreader prototype a dense index into the per-grid budget arrays.
     /// </summary>
-    private Dictionary<string, int> _prototypeUpdates = default!;
+    private readonly Dictionary<string, int> _prototypeIndex = new();
+
+    /// <summary>
+    /// Cached maximum number of updates per spreader prototype, indexed by <see cref="_prototypeIndex"/>.
+    /// </summary>
+    private int[] _prototypeMaxUpdates = [];
 
     /// <summary>
     /// Remaining number of updates per grid & prototype.
     /// </summary>
-    // TODO PERFORMANCE Assign each prototype to an index and convert dictionary to array
-    private readonly Dictionary<EntityUid, Dictionary<string, int>> _gridUpdates = [];
+    private readonly Dictionary<EntityUid, int[]> _gridUpdates = [];
+
+    private readonly List<(EntityUid Uid, ActiveEdgeSpreaderComponent Comp)> _spreaderBuffer = new();
 
     private EntityQuery<EdgeSpreaderComponent> _query;
+    private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<AirtightComponent> _airtightQuery;
+    private EntityQuery<DockingComponent> _dockQuery;
 
     // goob edit - faster smoke.
     // it's funny how it's stored here and spreader prototype updates have 0 references.
@@ -60,6 +69,9 @@ public sealed class SpreaderSystem : EntitySystem
         SetupPrototypes();
 
         _query = GetEntityQuery<EdgeSpreaderComponent>();
+        _xformQuery = GetEntityQuery<TransformComponent>();
+        _airtightQuery = GetEntityQuery<AirtightComponent>();
+        _dockQuery = GetEntityQuery<DockingComponent>();
     }
 
     private void OnPrototypeReload(PrototypesReloadedEventArgs obj)
@@ -70,11 +82,15 @@ public sealed class SpreaderSystem : EntitySystem
 
     private void SetupPrototypes()
     {
-        _prototypeUpdates = [];
+        _prototypeIndex.Clear();
+        var maxUpdates = new List<int>();
         foreach (var proto in _prototype.EnumeratePrototypes<EdgeSpreaderPrototype>())
         {
-            _prototypeUpdates.Add(proto.ID, proto.UpdatesPerSecond);
+            _prototypeIndex[proto.ID] = maxUpdates.Count;
+            maxUpdates.Add(proto.UpdatesPerSecond);
         }
+
+        _prototypeMaxUpdates = maxUpdates.ToArray();
     }
 
     private void OnAirtightChanged(ref AirtightChanged ev)
@@ -95,43 +111,62 @@ public sealed class SpreaderSystem : EntitySystem
     /// <inheritdoc/>
     public override void Update(float frameTime)
     {
+        // Pirate: only grids whose accumulator expired this tick may spend their budget.
+        _gridUpdates.Clear();
+
+        // Advance grid accumulators even with no active spreaders. This keeps idle ticks
+        // allocation-free while preserving the accumulator timing when spreading resumes.
+        if (Count<ActiveEdgeSpreaderComponent>() == 0)
+        {
+            var idleGrids = EntityQueryEnumerator<SpreaderGridComponent>();
+            while (idleGrids.MoveNext(out _, out var grid))
+            {
+                grid.UpdateAccumulator -= frameTime;
+                if (grid.UpdateAccumulator <= 0)
+                    grid.UpdateAccumulator += SpreadCooldownSeconds;
+            }
+
+            return;
+        }
+
         // Check which grids are valid for spreading
         var spreadGrids = EntityQueryEnumerator<SpreaderGridComponent>();
 
-        _gridUpdates.Clear();
         while (spreadGrids.MoveNext(out var uid, out var grid))
         {
             grid.UpdateAccumulator -= frameTime;
             if (grid.UpdateAccumulator > 0)
                 continue;
 
-            _gridUpdates[uid] = _prototypeUpdates.ShallowClone();
             grid.UpdateAccumulator += SpreadCooldownSeconds;
+
+            if (grid.SpreadBudget.Length != _prototypeMaxUpdates.Length)
+                grid.SpreadBudget = new int[_prototypeMaxUpdates.Length];
+
+            _prototypeMaxUpdates.CopyTo(grid.SpreadBudget, 0);
+            _gridUpdates.Add(uid, grid.SpreadBudget);
         }
 
         if (_gridUpdates.Count == 0)
             return;
 
         var query = EntityQueryEnumerator<ActiveEdgeSpreaderComponent>();
-        var xforms = GetEntityQuery<TransformComponent>();
-        var spreaderQuery = GetEntityQuery<EdgeSpreaderComponent>();
-
-        var spreaders = new List<(EntityUid Uid, ActiveEdgeSpreaderComponent Comp)>(Count<ActiveEdgeSpreaderComponent>());
+        _spreaderBuffer.Clear();
 
         // Build a list of all existing Edgespreaders, shuffle them
         while (query.MoveNext(out var uid, out var comp))
         {
-            spreaders.Add((uid, comp));
+            _spreaderBuffer.Add((uid, comp));
         }
 
-        _robustRandom.Shuffle(spreaders);
+        _robustRandom.Shuffle(_spreaderBuffer);
 
         // Remove the EdgeSpreaderComponent from any entity
         // that doesn't meet a few trivial prerequisites
-        foreach (var (uid, comp) in spreaders)
+        foreach (var (uid, comp) in _spreaderBuffer)
         {
             // Get xform first, as entity may have been deleted due to interactions triggered by other spreaders.
-            if (!xforms.TryGetComponent(uid, out var xform))
+            if (!_xformQuery.TryGetComponent(uid, out var xform))
                 continue;
 
             if (xform.GridUid == null)
@@ -143,25 +178,27 @@ public sealed class SpreaderSystem : EntitySystem
             if (!_gridUpdates.TryGetValue(xform.GridUid.Value, out var groupUpdates))
                 continue;
 
-            if (!spreaderQuery.TryGetComponent(uid, out var spreader))
+            if (!_query.TryGetComponent(uid, out var spreader))
             {
                 RemComp(uid, comp);
                 continue;
             }
 
-            if (!groupUpdates.TryGetValue(spreader.Id, out var updates) || updates < 1)
+            if (!_prototypeIndex.TryGetValue(spreader.Id, out var prototypeIndex))
+                continue;
+
+            var updates = groupUpdates[prototypeIndex];
+            if (updates < 1)
                 continue;
 
             // Edge detection logic is to be handled
             // by the subscribing system, see KudzuSystem
             // for a simple example
             Spread(uid, xform, spreader.Id, ref updates);
-
-            if (updates < 1)
-                groupUpdates.Remove(spreader.Id);
-            else
-                groupUpdates[spreader.Id] = updates;
+            groupUpdates[prototypeIndex] = updates;
         }
+
+        _spreaderBuffer.Clear();
     }
 
     private void Spread(EntityUid uid, TransformComponent xform, ProtoId<EdgeSpreaderPrototype> prototype, ref int updates)
@@ -185,7 +222,7 @@ public sealed class SpreaderSystem : EntitySystem
     /// </summary>
     public void GetNeighbors(EntityUid uid, TransformComponent comp, ProtoId<EdgeSpreaderPrototype> prototype, out ValueList<(MapGridComponent, TileRef)> freeTiles, out ValueList<Vector2i> occupiedTiles, out ValueList<EntityUid> neighbors)
     {
-        GetNeighbors(uid, comp, prototype, out freeTiles, out occupiedTiles, out neighbors, out _);
+        GetNeighborsCore(uid, comp, prototype, out freeTiles, out occupiedTiles, out neighbors, out _, trackOccupied: true);
     }
 
     // Pirate: expose geometric neighbors only for spreaders that can cross airtight tiles and space.
@@ -193,11 +230,18 @@ public sealed class SpreaderSystem : EntitySystem
         out ValueList<(MapGridComponent, TileRef)> freeTiles, out ValueList<Vector2i> occupiedTiles,
         out ValueList<EntityUid> neighbors, out ValueList<(EntityUid, MapGridComponent, Vector2i)> allNeighbors)
     {
+        GetNeighborsCore(uid, comp, prototype, out freeTiles, out occupiedTiles, out neighbors, out allNeighbors, trackOccupied: false);
+    }
+
+    private void GetNeighborsCore(EntityUid uid, TransformComponent comp, ProtoId<EdgeSpreaderPrototype> prototype,
+        out ValueList<(MapGridComponent, TileRef)> freeTiles, out ValueList<Vector2i> occupiedTiles,
+        out ValueList<EntityUid> neighbors, out ValueList<(EntityUid, MapGridComponent, Vector2i)> allNeighbors,
+        bool trackOccupied)
+    {
         allNeighbors = [];
         freeTiles = [];
         occupiedTiles = [];
         neighbors = [];
-        // TODO remove occupiedTiles -- its currently unused and just slows this method down.
         if (!_prototype.Resolve(prototype, out var spreaderPrototype))
             return;
 
@@ -205,10 +249,10 @@ public sealed class SpreaderSystem : EntitySystem
             return;
 
         var tile = _map.TileIndicesFor(comp.GridUid.Value, grid, comp.Coordinates);
-        var spreaderQuery = GetEntityQuery<EdgeSpreaderComponent>();
-        var airtightQuery = GetEntityQuery<AirtightComponent>();
-        var dockQuery = GetEntityQuery<DockingComponent>();
-        var xformQuery = GetEntityQuery<TransformComponent>();
+        var spreaderQuery = _query;
+        var airtightQuery = _airtightQuery;
+        var dockQuery = _dockQuery;
+        var xformQuery = _xformQuery;
         var blockedAtmosDirs = AtmosDirection.Invalid;
 
         // Due to docking ports they may not necessarily be opposite directions.
@@ -301,9 +345,9 @@ public sealed class SpreaderSystem : EntitySystem
                 directionEnumerator = _map.GetAnchoredEntities(neighborEnt, neighborGrid, neighborPos);
             }
 
-            var oldCount = occupiedTiles.Count;
             // Goob edit end
 
+            var foundSpreader = false;
             while (directionEnumerator.MoveNext(out var ent))
             {
                 if (!spreaderQuery.TryGetComponent(ent, out var spreader))
@@ -313,11 +357,13 @@ public sealed class SpreaderSystem : EntitySystem
                     continue;
 
                 neighbors.Add(ent.Value);
-                occupiedTiles.Add(neighborPos);
+                if (trackOccupied)
+                    occupiedTiles.Add(neighborPos);
+                foundSpreader = true;
                 break;
             }
 
-            if (oldCount == occupiedTiles.Count)
+            if (!foundSpreader)
                 freeTiles.Add((neighborGrid, tileRef));
         }
     }

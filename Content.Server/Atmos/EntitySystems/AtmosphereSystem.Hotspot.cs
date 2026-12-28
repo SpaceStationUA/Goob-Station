@@ -270,7 +270,16 @@ public sealed partial class AtmosphereSystem
         // Otherwise, pull out a fraction of the tile's air (the current hotspot volume) to perform reactions on.
         else
         {
-            var affected = tile.Air.RemoveVolume(tile.Hotspot.Volume);
+            GasMixture affected;
+            if (FastAtmos)
+            {
+                affected = GetHotspotScratch(tile.Air.Volume, tile.Hotspot.Temperature);
+                ExtractVolumeToScratch(tile.Air, tile.Hotspot.Volume, affected);
+            }
+            else
+            {
+                affected = tile.Air.RemoveVolume(tile.Hotspot.Volume);
+            }
             affected.Temperature = tile.Hotspot.Temperature;
             React(affected, tile);
             tile.Hotspot.Temperature = affected.Temperature;

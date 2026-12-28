@@ -68,6 +68,8 @@ namespace Content.Server.Atmos.EntitySystems
 
             if (!atmosphere.ProcessingPaused)
             {
+                if (atmosphere.InvalidatedCoords.Count > 0)
+                    atmosphere.DeltaPressureCacheDirty = true;
                 atmosphere.CurrentRunInvalidatedTiles.Clear();
                 atmosphere.CurrentRunInvalidatedTiles.EnsureCapacity(atmosphere.InvalidatedCoords.Count);
                 foreach (var indices in atmosphere.InvalidatedCoords)
@@ -84,6 +86,9 @@ namespace Content.Server.Atmos.EntitySystems
                 if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
                     return false;
             }
+
+            if (atmosphere.CurrentRunInvalidatedTiles.Count > 0)
+                atmosphere.DeltaPressureCacheDirty = true;
 
             var number = 0;
             while (atmosphere.CurrentRunInvalidatedTiles.TryDequeue(out var tile))
@@ -312,16 +317,48 @@ namespace Content.Server.Atmos.EntitySystems
             }
         }
 
+        // Pirate: CVars may change while a stage is suspended between ticks.
+        private int ProcessingMode(GridAtmosphereComponent atmosphere)
+        {
+            if (!atmosphere.ProcessingPaused)
+                atmosphere.ProcessingMode = _nativeMode;
+            return atmosphere.ProcessingMode;
+        }
+
         private bool ProcessTileEqualize(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
         {
             var atmosphere = ent.Comp1;
+            var mode = ProcessingMode(atmosphere);
+            // Pirate: take a single snapshot, including when a native zone fails mid-stage.
             if (!atmosphere.ProcessingPaused)
                 QueueRunTiles(atmosphere.CurrentRunTiles, atmosphere.ActiveTiles);
 
-            var number = 0;
-            while (atmosphere.CurrentRunTiles.TryDequeue(out var tile))
+            if (mode is not (1 or 2 or 3))
+                return ProcessTileEqualizeBaseline(ent);
+
+            var zone = mode == 1 ? _shadowMonstermosZoneTiles : _monstermosZoneTiles;
+            try
+            {
+                return mode == 1
+                    ? ProcessTileEqualizeShadow(ent)
+                    : ProcessTileEqualizeNative(ent, useBlood: mode == 2);
+            }
+            finally
+            {
+                Array.Clear(zone);
+            }
+        }
+
+        private bool ProcessTileEqualizeBaseline(
+            Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
+            TileAtmosphere? tile = null,
+            int number = 0)
+        {
+            var atmosphere = ent.Comp1;
+            while (tile != null || atmosphere.CurrentRunTiles.TryDequeue(out tile))
             {
                 EqualizePressureInZone(ent, tile, atmosphere.UpdateCounter);
+                tile = null;
 
                 if (number++ < LagCheckIterations)
                     continue;
@@ -341,9 +378,27 @@ namespace Content.Server.Atmos.EntitySystems
             Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
         {
             var atmosphere = ent.Comp1;
-            if(!atmosphere.ProcessingPaused)
+            var mode = ProcessingMode(atmosphere);
+            if (!atmosphere.ProcessingPaused)
                 QueueRunTiles(atmosphere.CurrentRunTiles, atmosphere.ActiveTiles);
 
+            if (mode is 1 or 2 or 3 && atmosphere.CurrentRunTiles.Count > 0)
+            {
+                if (HasZAtmosCandidates)
+                    _lindaZAtmosSkips++;
+                else if (mode != 3 && (!EnsureNativeLoaded() || _nativeLindaStep == null))
+                    _nativeFallbacks++;
+                else
+                    return ProcessLindaBatches(ent, mode);
+            }
+
+            return ProcessActiveTilesBaseline(ent);
+        }
+
+        private bool ProcessActiveTilesBaseline(
+            Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
+        {
+            var atmosphere = ent.Comp1;
             var number = 0;
             while (atmosphere.CurrentRunTiles.TryDequeue(out var tile))
             {
@@ -497,42 +552,50 @@ namespace Content.Server.Atmos.EntitySystems
         private bool ProcessDeltaPressure(Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent)
         {
             var atmosphere = ent.Comp1;
+            var mode = ProcessingMode(atmosphere);
             var count = atmosphere.DeltaPressureEntities.Count;
             if (!atmosphere.ProcessingPaused)
             {
                 atmosphere.DeltaPressureCursor = 0;
                 atmosphere.DeltaPressureDamageResults.Clear();
+                atmosphere.ApplyingDeltaPressureDamage = false;
             }
 
-            var remaining = count - atmosphere.DeltaPressureCursor;
+            // Pirate: all backends share the same cursor and damage queue. A backend failure
+            // retries only the current batch, and resuming damage never recalculates candidates.
             var batchSize = Math.Max(50, DeltaPressureParallelProcessPerIteration);
-            var toProcess = Math.Min(batchSize, remaining);
-
-            var timeCheck1 = 0;
-            while (atmosphere.DeltaPressureCursor < count)
+            if (mode == 0 || count == 0 || atmosphere.DeltaPressureCachedBatchSize != batchSize)
             {
-                var job = new DeltaPressureParallelJob(this,
-                    atmosphere,
-                    atmosphere.DeltaPressureCursor,
-                    DeltaPressureParallelBatchSize);
-                _parallel.ProcessNow(job, toProcess);
+                atmosphere.DeltaPressureCache = null;
+                atmosphere.DeltaPressureCachedBatchSize = batchSize;
+            }
+
+            while (!atmosphere.ApplyingDeltaPressureDamage && atmosphere.DeltaPressureCursor < count)
+            {
+                var start = atmosphere.DeltaPressureCursor;
+                var toProcess = Math.Min(batchSize, count - start);
+                if (mode == 1)
+                    ProcessDeltaPressureShadow(atmosphere, start, toProcess);
+
+                if (mode is not (2 or 3) || !ProcessDeltaPressureNative(atmosphere, start, toProcess, useBlood: mode == 2))
+                {
+                    var job = new DeltaPressureParallelJob(this, atmosphere, start, DeltaPressureParallelBatchSize);
+                    _parallel.ProcessNow(job, toProcess);
+                }
 
                 atmosphere.DeltaPressureCursor += toProcess;
-
-                if (timeCheck1++ < LagCheckIterations)
-                    continue;
-
-                timeCheck1 = 0;
+                atmosphere.ApplyingDeltaPressureDamage = atmosphere.DeltaPressureCursor >= count;
                 if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
                     return false;
             }
 
+            atmosphere.ApplyingDeltaPressureDamage = true;
             var timeCheck2 = 0;
             while (atmosphere.DeltaPressureDamageResults.TryDequeue(out var result))
             {
-                PerformDamage(result.Ent,
-                    result.Pressure,
-                    result.DeltaPressure);
+                // Pirate: a pause or an earlier damage handler can remove or move another window.
+                if (result.Ent.Comp.GridUid == ent.Owner && result.Ent.Comp.ProcessingVersion == result.ProcessingVersion)
+                    PerformDamage(result.Ent, result.Pressure, result.DeltaPressure);
 
                 if (timeCheck2++ < LagCheckIterations)
                     continue;

@@ -3,6 +3,15 @@
 name: Benchmarks
 on:
   workflow_dispatch:
+    inputs:
+      native:
+        description: Compare Pirate server backends on a GitHub Linux runner
+        type: boolean
+        default: false
+      engine_sha:
+        description: Optional full RobustToolbox commit for a paired engine PR
+        type: string
+        required: false
   schedule:
     - cron: '0 8 * * *'
 
@@ -11,7 +20,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Pirate: manual comparison on one runner, separate from scheduled benchmarks.
+  native:
+    if: inputs.native
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Select engine revision
+        env:
+          ENGINE_SHA: ${{ inputs.engine_sha }}
+        run: |
+          if [[ -n "$ENGINE_SHA" ]]; then
+            [[ "$ENGINE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            git -C RobustToolbox fetch --no-tags --depth 1 origin "$ENGINE_SHA"
+            git -C RobustToolbox checkout --detach "$ENGINE_SHA"
+            git -C RobustToolbox submodule update --init --recursive
+          fi
+          git rev-parse HEAD
+          git -C RobustToolbox rev-parse HEAD
+          lscpu
+      - uses: actions/setup-dotnet@v4.3.1
+        with:
+          dotnet-version: 10.0.x
+      - uses: ./.github/actions/setup-blood
+      - name: Build Release benchmarks and Blood libraries
+        run: |
+          Tools/native/build_native.sh --rid linux-x64
+          dotnet build Content.Benchmarks --configuration Release
+      - name: Compare C# and native execution
+        run: |
+          export POWER_COMPARE=1 PATH_COMPARE=1 ATMOS_COMPARE=1 PHYSICS_COMPARE=1
+          export PVS_BENCH_SERIALIZE=1 PVS_ITERS=20
+          for core in power path atmos physics pvs; do
+            export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
+          done
+          result=0
+          compare() {
+            echo "::group::$*"
+            dotnet run -c Release --no-build --project Content.Benchmarks -- "$@" || result=1
+            echo "::endgroup::"
+          }
+          compare --quick-power box
+          compare --quick-npc delta
+          compare --quick-atmos delta
+          compare --quick-physics delta
+          PVS_NATIVE=0 compare --quick-pvs 40
+          PVS_NATIVE=2 PVS_NATIVE_WIRE=1 compare --quick-pvs 40
+          exit "$result"
+
   benchmark:
+    if: ${{ !inputs.native }}
     name: Run Benchmarks
     runs-on: ubuntu-latest
     steps:

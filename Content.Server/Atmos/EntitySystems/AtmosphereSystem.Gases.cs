@@ -28,6 +28,7 @@ namespace Content.Server.Atmos.EntitySystems
 
             _gasReactions = _protoMan.EnumeratePrototypes<GasReactionPrototype>().ToArray();
             Array.Sort(_gasReactions, (a, b) => b.Priority.CompareTo(a.Priority));
+            RebuildReactionFilters();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -170,6 +171,12 @@ namespace Content.Server.Atmos.EntitySystems
             var transferMoles = pressureDelta * (output?.Volume ?? Atmospherics.CellVolume) / (mixture.Temperature * Atmospherics.R);
 
             // And now we transfer the gas.
+            if (FastAtmos)
+            {
+                TransferMoles(mixture, output, transferMoles);
+                return true;
+            }
+
             var removed = mixture.Remove(transferMoles);
 
             if(output != null)
@@ -201,6 +208,12 @@ namespace Content.Server.Atmos.EntitySystems
             var transferMoles = pressureDelta * output.Volume / (mixture.Temperature * Atmospherics.R);
 
             // And now we transfer the gas.
+            if (FastAtmos)
+            {
+                TransferMoles(mixture, output, transferMoles);
+                return true;
+            }
+
             var removed = mixture.Remove(transferMoles);
             Merge(output, removed);
             return true;

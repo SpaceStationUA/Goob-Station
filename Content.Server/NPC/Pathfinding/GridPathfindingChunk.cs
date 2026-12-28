@@ -19,6 +19,16 @@ public sealed class GridPathfindingChunk
     public readonly List<PathPoly>[] Polygons = new List<PathPoly>[SharedPathfindingSystem.ChunkSize * SharedPathfindingSystem.ChunkSize];
 
     /// <summary>
+    /// Bitmask of tiles in this chunk whose polygons changed during the latest <see cref="PathfindingSystem.UpdateGrid"/>.
+    /// </summary>
+    public ulong DirtyTileMask;
+
+    /// <summary>
+    /// Bitmask of tiles in this chunk whose existing polygons had an in-place <see cref="PathPoly.Data"/> damage update.
+    /// </summary>
+    internal ulong DamageDirtyMask;
+
+    /// <summary>
     /// Store the recalculated polygons to know what needs changing.
     /// </summary>
     internal readonly List<PathPoly>[] BufferPolygons = new List<PathPoly>[SharedPathfindingSystem.ChunkSize * SharedPathfindingSystem.ChunkSize];

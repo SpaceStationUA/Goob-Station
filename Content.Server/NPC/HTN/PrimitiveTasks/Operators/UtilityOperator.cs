@@ -31,8 +31,7 @@ public sealed partial class UtilityOperator : HTNOperator
     public override async Task<(bool Valid, Dictionary<string, object>? Effects)> Plan(NPCBlackboard blackboard,
         CancellationToken cancelToken)
     {
-        var result = _entManager.System<NPCUtilitySystem>().GetEntities(blackboard, Prototype);
-        var target = result.GetHighest();
+        var target = _entManager.System<NPCUtilitySystem>().GetHighestEntity(blackboard, Prototype);
 
         if (!target.IsValid())
         {

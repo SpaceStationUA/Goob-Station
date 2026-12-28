@@ -165,6 +165,13 @@ public sealed partial class TemperatureSystem : SharedTemperatureSystem
         if (transform.MapUid == null)
             return;
 
+        // Pirate: skip only the heat-transfer calculation. Zero-delta events still have listeners.
+        if (_atmosphere.FastAtmos && args.GasMixture.Temperature == temperature.CurrentTemperature)
+        {
+            ChangeHeat(uid, 0f, temperature: temperature);
+            return;
+        }
+
         var temperatureDelta = args.GasMixture.Temperature - temperature.CurrentTemperature;
         var airHeatCapacity = _atmosphere.GetHeatCapacity(args.GasMixture, false);
         var heatCapacity = GetHeatCapacity(uid, temperature);
