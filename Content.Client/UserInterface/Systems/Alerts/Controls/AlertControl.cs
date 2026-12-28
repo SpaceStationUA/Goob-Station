@@ -83,7 +83,12 @@ namespace Content.Client.UserInterface.Systems.Alerts.Controls
         private Control SupplyTooltip(Control? sender)
         {
             var msg = FormattedMessage.FromMarkupOrThrow(Loc.GetString(Alert.Name));
-            var desc = FormattedMessage.FromMarkupOrThrow(Loc.GetString(Alert.Description));
+            // Pirate start: tooltips with current values
+            var descEv = new Content.Client._Pirate.Bathroom.GetAlertDescriptionEvent(Alert, Loc.GetString(Alert.Description));
+            if (IoCManager.Resolve<Robust.Client.Player.IPlayerManager>().LocalEntity is { } player)
+                _entityManager.EventBus.RaiseLocalEvent(player, ref descEv);
+            var desc = FormattedMessage.FromMarkupOrThrow(descEv.Description);
+            // Pirate end
             return new ActionAlertTooltip(msg, desc) { Cooldown = Cooldown };
         }
 

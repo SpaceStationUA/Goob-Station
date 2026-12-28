@@ -30,6 +30,7 @@
   - category: Temperature
   - category: Hunger
   - category: Thirst
+  - alertType: PirateBathroomNeeds # Pirate: toilet needs
   - alertType: Magboots
   - alertType: Rooted
   - alertType: Pacified

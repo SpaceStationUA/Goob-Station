@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Sodium sulfate.
+- type: reaction
+  id: PirateLaxative
+  reactants:
+    SodiumHydroxide:
+      amount: 2
+    SulfuricAcid:
+      amount: 1
+  products:
+    PirateLaxative: 3

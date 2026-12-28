@@ -314,6 +314,7 @@
   components:
   # Pirate: Trauma genetics species defaults.
   - type: Mutatable # Pirate: Trauma genetics
+  - type: BathroomNeeds # Pirate: toilet needs
   - type: Absorbable # Goobstation - changelings
   - type: WraithAbsorbable # Goobstation - wraith
   - type: Barotrauma

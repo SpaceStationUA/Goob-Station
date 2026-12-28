@@ -12,6 +12,8 @@
     reductionRate: 3
   - type: Hunger
   - type: Thirst
+  - type: BathroomNeeds # Pirate: toilet needs
+    bladderMultiplier: 0.8
   - type: Icon
     sprite: Mobs/Species/Vox/parts.rsi
     state: vox_m

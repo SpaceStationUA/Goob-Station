@@ -11,6 +11,9 @@
     givesBenefits: false
   - type: Hunger
   - type: Thirst
+  - type: BathroomNeeds # Pirate: toilet needs
+    bladderMultiplier: 1.3
+    bowelMultiplier: 0.5
   - type: Icon
     sprite: Mobs/Species/Slime/parts.rsi
     state: full

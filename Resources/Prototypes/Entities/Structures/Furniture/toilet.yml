@@ -52,6 +52,7 @@
     soundFlush: /Audio/Effects/Fluids/flush.ogg
     soundInsert: /Audio/Effects/Fluids/splash.ogg
   - type: Toilet
+  - type: ToiletWaste # Pirate: toilet needs
   - type: ContainerContainer
     containers:
       stash: !type:ContainerSlot {}

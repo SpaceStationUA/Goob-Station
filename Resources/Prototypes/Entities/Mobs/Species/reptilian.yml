@@ -33,6 +33,8 @@
   - type: Puller
     needsHands: false
   - type: Thirst
+  - type: BathroomNeeds # Pirate: toilet needs
+    bowelMultiplier: 0.7
   - type: Icon
     sprite: Mobs/Species/Reptilian/parts.rsi
     state: full

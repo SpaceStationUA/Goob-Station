@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseItem
+  id: PirateDung
+  name: pile of dung
+  description: Somebody did not make it in time. Botanists will find a use for it.
+  components:
+  - type: Sprite
+    sprite: Objects/Consumable/Food/candy.rsi
+    state: cocoa
+    color: "#b08a66"
+  - type: Item
+    size: Small
+  - type: Tag
+    tags:
+    - Trash
+  # Hydroponics trays compost anything with this component.
+  - type: Produce
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 10
+        reagents:
+        - ReagentId: EZNutrient
+          Quantity: 10

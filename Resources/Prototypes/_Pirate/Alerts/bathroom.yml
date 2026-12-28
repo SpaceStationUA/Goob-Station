@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# One icon for both needs: the bars at its sides are drawn by the client's BathroomNeedsSystem.
+- type: alert
+  id: PirateBathroomNeeds
+  icons:
+  - sprite: /Textures/Structures/Furniture/toilet.rsi
+    state: disposal
+  alertViewEntity: AlertPirateBathroomNeedsSpriteView
+  name: alerts-pirate-bathroom-name
+  description: alerts-pirate-bathroom-desc
+
+- type: entity
+  id: AlertPirateBathroomNeedsSpriteView
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "enum.AlertVisualLayers.Base" ]
+    - map: [ "enum.BathroomAlertLayers.BladderBack" ]
+    - map: [ "enum.BathroomAlertLayers.BladderFill" ]
+    - map: [ "enum.BathroomAlertLayers.BowelBack" ]
+    - map: [ "enum.BathroomAlertLayers.BowelFill" ]

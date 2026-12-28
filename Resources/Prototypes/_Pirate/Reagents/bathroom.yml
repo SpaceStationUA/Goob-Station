@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: reagent
+  id: PirateUrine
+  name: reagent-name-pirate-urine
+  group: Biological
+  desc: reagent-desc-pirate-urine
+  physicalDesc: reagent-physical-desc-pungent
+  flavor: terrible
+  color: "#d9c53f"
+  evaporationSpeed: 0.05
+  slipData:
+    requiredSlipSpeed: 4.0
+  friction: 0.4
+  plantMetabolism:
+  - !type:PlantAdjustNutrition
+    amount: 0.2
+
+- type: reagent
+  id: PirateLaxative
+  name: reagent-name-pirate-laxative
+  group: Medicine
+  desc: reagent-desc-pirate-laxative
+  physicalDesc: reagent-physical-desc-translucent
+  flavor: salty
+  color: "#e8e4d0"
+  metabolisms:
+    Medicine:
+      effects:
+      - !type:AdjustBathroomNeed
+        need: Bowel
+        amount: 4
