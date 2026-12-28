@@ -16,16 +16,38 @@ namespace Content.Shared.Weapons.Ranged.Systems;
 
 public abstract partial class SharedGunSystem
 {
+    private readonly HashSet<EntityUid> _activeBatteryAmmo = new();
+    private readonly List<EntityUid> _batteryAmmoRemovals = new();
+    private EntityQuery<BatteryAmmoProviderComponent> _batteryAmmoQuery;
+    private EntityQuery<MetaDataComponent> _batteryAmmoMetaQuery;
+
     protected virtual void InitializeBattery()
     {
+        _batteryAmmoQuery = GetEntityQuery<BatteryAmmoProviderComponent>();
+        _batteryAmmoMetaQuery = GetEntityQuery<MetaDataComponent>();
+
         SubscribeLocalEvent<BatteryAmmoProviderComponent, ComponentStartup>(OnBatteryStartup);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, AfterAutoHandleStateEvent>(OnAfterAutoHandleState);
+        SubscribeLocalEvent<BatteryAmmoProviderComponent, ComponentRemove>(OnBatteryAmmoRemove);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, TakeAmmoEvent>(OnBatteryTakeAmmo);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, GetAmmoCountEvent>(OnBatteryAmmoCount);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, ExaminedEvent>(OnBatteryExamine);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, DamageExamineEvent>(OnBatteryDamageExamine);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, PowerCellChangedEvent>(OnPowerCellChanged);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, ChargeChangedEvent>(OnChargeChanged);
+    }
+
+    private void TrackBatteryAmmo(EntityUid uid, BatteryAmmoProviderComponent provider)
+    {
+        if (provider.NextUpdate != null)
+            _activeBatteryAmmo.Add(uid);
+        else
+            _activeBatteryAmmo.Remove(uid);
+    }
+
+    private void OnBatteryAmmoRemove(Entity<BatteryAmmoProviderComponent> ent, ref ComponentRemove args)
+    {
+        _activeBatteryAmmo.Remove(ent.Owner);
     }
 
     private void OnBatteryExamine(Entity<BatteryAmmoProviderComponent> ent, ref ExaminedEvent args)
@@ -150,6 +172,7 @@ public abstract partial class SharedGunSystem
     private void OnAfterAutoHandleState(Entity<BatteryAmmoProviderComponent> ent, ref AfterAutoHandleStateEvent args)
     {
         UpdateAmmoCount(ent); // Need to have prediction set to true because the state is applied repeatedly while prediction is running.
+        TrackBatteryAmmo(ent.Owner, ent.Comp);
     }
 
     // For when a power cell gets inserted or removed.
@@ -182,6 +205,7 @@ public abstract partial class SharedGunSystem
             ent.Comp.NextUpdate = Timing.CurTime + TimeSpan.FromSeconds(-(currentCharge % ent.Comp.FireCost) / currentChargeRate);
             ent.Comp.ChargeTime = TimeSpan.FromSeconds(-ent.Comp.FireCost / currentChargeRate);
         }
+        TrackBatteryAmmo(ent.Owner, ent.Comp);
         Dirty(ent);
     }
 
@@ -192,6 +216,7 @@ public abstract partial class SharedGunSystem
             return; // Don't overwrite the server state in cases where the battery is not predicted.
 
         UpdateShots(ent);
+        TrackBatteryAmmo(ent.Owner, ent.Comp);
     }
 
     /// <summary>
@@ -219,16 +244,35 @@ public abstract partial class SharedGunSystem
     /// </summary>
     private void UpdateBattery(float frameTime)
     {
+        if (_activeBatteryAmmo.Count == 0)
+            return;
+
         var curTime = Timing.CurTime;
-        var hitscanQuery = EntityQueryEnumerator<BatteryAmmoProviderComponent>();
-        while (hitscanQuery.MoveNext(out var uid, out var provider))
+        _batteryAmmoRemovals.Clear();
+
+        foreach (var uid in _activeBatteryAmmo)
         {
-            if (provider.NextUpdate == null || curTime < provider.NextUpdate)
+            if (!_batteryAmmoMetaQuery.TryComp(uid, out var meta) || meta.EntityPaused)
                 continue;
+
+            if (!_batteryAmmoQuery.TryComp(uid, out var provider) || provider.NextUpdate == null)
+            {
+                _batteryAmmoRemovals.Add(uid);
+                continue;
+            }
+
+            if (curTime < provider.NextUpdate)
+                continue;
+
             UpdateShots((uid, provider));
             provider.NextUpdate += provider.ChargeTime; // Queue another update for when we reach the next full charge.
             Dirty(uid, provider);
             // TODO: Stop updating when full or empty.
         }
+
+        foreach (var uid in _batteryAmmoRemovals)
+            _activeBatteryAmmo.Remove(uid);
+
+        _batteryAmmoRemovals.Clear();
     }
 }

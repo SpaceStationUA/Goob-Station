@@ -510,17 +510,18 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
         // TODO this should be event based but 2 systems modify the same component differently for some reason
         foreach (var container in _handsContainers)
         {
-            foreach (var hand in container.GetButtons())
+            foreach (var hand in container.OrderedButtons)
             {
-
                 if (!_entities.TryGetComponent(hand.Entity, out UseDelayComponent? useDelay))
                 {
-                    hand.CooldownDisplay.Visible = false;
+                    if (hand.CooldownDisplay.Visible)
+                        hand.CooldownDisplay.Visible = false;
                     continue;
                 }
                 var delay = _useDelay.GetLastEndingDelay((hand.Entity.Value, useDelay));
 
-                hand.CooldownDisplay.Visible = true;
+                if (!hand.CooldownDisplay.Visible)
+                    hand.CooldownDisplay.Visible = true;
                 hand.CooldownDisplay.FromTime(delay.StartTime, delay.EndTime);
             }
         }

@@ -15,6 +15,14 @@ public sealed partial class BlinkingVisualsComponent : Component
 
     public bool Async;
 
+    public bool HasEyelidLayers;
+
+    public bool HoldingClosed;
+
+    public bool ClosedAsync;
+
+    public Color ClosedColor;
+
     public Color EyelidColor = Color.Black;
 
     public float MasterDelay;

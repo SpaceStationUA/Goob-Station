@@ -6,10 +6,12 @@ using System.Numerics;
 using Content.Client.Atmos.Components;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
+using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.Light;
 
@@ -35,6 +37,7 @@ public sealed partial class HeatHazeOverlay
     private static readonly float[] _fireStateHeat = [0.5f, 0.75f, 1f];
 
     private const float BurningHeat = 0.8f;
+    private const float SubTickMargin = 1.5f;
 
     /// <summary>
     /// Most vertices sent in one heat draw. The engine copies each draw onto the stack, so it stays small.
@@ -43,6 +46,14 @@ public sealed partial class HeatHazeOverlay
 
     private ShaderInstance? _heatBlobShaderInst;
     private List<Entity<MapGridComponent>> _heatGrids = [];
+    private EntityQuery<GasTileOverlayComponent> _gasOverlayQuery;
+    private EntityQuery<SpriteComponent> _spriteQuery;
+    private EntityQuery<PointLightComponent> _pointLightQuery;
+    private EntityQuery<TransformComponent> _xformQuery;
+    private MapId _cachedHeatMapId;
+    private GameTick _cachedHeatTick;
+    private Box2 _cachedHeatArea;
+    private bool _heatCacheInitialized;
 
     // One list of spots per heat level, since a draw takes a single colour.
     private readonly List<Vector2>[] _heatSpots = [[], [], [], []];
@@ -91,25 +102,52 @@ public sealed partial class HeatHazeOverlay
         return res.Heat.Texture;
     }
 
-    /// <summary>
-    /// Gathers the world positions of burning tiles and entities in view. Returns false when there are none.
-    /// </summary>
-    private bool CollectHeatSpots(MapId mapId, Box2Rotated worldBounds, Box2 area)
+    private void InitializeHeatHazeQueries()
     {
-        var found = false;
+        _gasOverlayQuery = _entMan.GetEntityQuery<GasTileOverlayComponent>();
+        _spriteQuery = _entMan.GetEntityQuery<SpriteComponent>();
+        _pointLightQuery = _entMan.GetEntityQuery<PointLightComponent>();
+        _xformQuery = _entMan.GetEntityQuery<TransformComponent>();
+    }
+
+    /// <summary>
+    /// Runs the exact production heat-spot collection/cache path. Returns the number of collected spots.
+    /// </summary>
+    public int CollectHeatSpotsForBenchmark(MapId mapId, Box2Rotated worldBounds, Box2 area, bool forceRefresh = false)
+    {
+        return CollectHeatSpots(mapId, worldBounds, area, forceRefresh);
+    }
+
+    /// <summary>
+    /// Gathers the world positions of burning tiles and entities in view. Returns the number of collected spots.
+    /// </summary>
+    private int CollectHeatSpots(MapId mapId, Box2Rotated worldBounds, Box2 area, bool forceRefresh = false)
+    {
+        if (!forceRefresh &&
+            _heatCacheInitialized &&
+            _cachedHeatMapId == mapId &&
+            _cachedHeatTick == _timing.CurTick &&
+            _cachedHeatArea.Contains(area))
+        {
+            return CountHeatSpots();
+        }
+
+        var queryArea = area.Enlarged(SubTickMargin);
+        var count = 0;
         foreach (var spots in _heatSpots)
         {
             spots.Clear();
         }
 
+        _effectBounds = null;
         _heatGrids.Clear();
-        _map.FindGridsIntersecting(mapId, area, ref _heatGrids);
+        _map.FindGridsIntersecting(mapId, queryArea, ref _heatGrids);
         foreach (var grid in _heatGrids)
         {
-            if (!_entMan.TryGetComponent<GasTileOverlayComponent>(grid.Owner, out var overlay))
+            if (!_gasOverlayQuery.TryComp(grid.Owner, out var overlay))
                 continue;
 
-            var (_, _, worldMatrix, invMatrix) = _xform.GetWorldPositionRotationMatrixWithInv(grid.Owner);
+            var (_, _, worldMatrix, invMatrix) = _xform.GetWorldPositionRotationMatrixWithInv(grid.Owner, _xformQuery);
             var local = invMatrix.TransformBox(worldBounds).Enlarged(FireHeatRadius + grid.Comp.TileSize);
             var tileSize = grid.Comp.TileSize;
 
@@ -135,7 +173,7 @@ public sealed partial class HeatHazeOverlay
                     var position = Vector2.Transform(centre, worldMatrix);
                     _heatSpots[level].Add(position);
                     IncludeBounds(new Box2(position, position).Enlarged(FireHeatRadius));
-                    found = true;
+                    count++;
                 }
             }
         }
@@ -144,22 +182,34 @@ public sealed partial class HeatHazeOverlay
         while (burning.MoveNext(out var uid, out var fire, out var xform))
         {
             if (xform.MapID != mapId || fire.LightEntity is not { } light ||
-                !_entMan.TryGetComponent<Robust.Client.GameObjects.SpriteComponent>(uid, out var sprite) ||
+                !_spriteQuery.TryComp(uid, out var sprite) ||
                 !sprite.Visible || sprite.ContainerOccluded ||
-                !_entMan.TryGetComponent<Robust.Client.GameObjects.PointLightComponent>(light, out var pointLight) ||
+                !_pointLightQuery.TryComp(light, out var pointLight) ||
                 pointLight.ContainerOccluded)
                 continue;
 
-            var position = _xform.GetWorldPosition(xform);
-            if (!area.Contains(position))
+            var position = _xform.GetWorldPosition(xform, _xformQuery);
+            if (!queryArea.Contains(position))
                 continue;
 
             _heatSpots[_fireStateHeat.Length].Add(position);
             IncludeBounds(new Box2(position, position).Enlarged(BurningHeatRadius));
-            found = true;
+            count++;
         }
 
-        return found;
+        _cachedHeatMapId = mapId;
+        _cachedHeatTick = _timing.CurTick;
+        _cachedHeatArea = queryArea;
+        _heatCacheInitialized = true;
+        return count;
+    }
+
+    private int CountHeatSpots()
+    {
+        var count = 0;
+        foreach (var spots in _heatSpots)
+            count += spots.Count;
+        return count;
     }
 
     private void DrawHeatSpots(DrawingHandleWorld handle, List<Vector2> spots, float radius, Color heat)

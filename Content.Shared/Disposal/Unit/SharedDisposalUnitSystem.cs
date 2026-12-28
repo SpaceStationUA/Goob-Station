@@ -77,9 +77,19 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
     // Percentage
     public const float PressurePerSecond = 0.05f;
 
+    private readonly HashSet<EntityUid> _activeDisposals = new();
+    private readonly List<EntityUid> _disposalRemovals = new();
+    private readonly List<(EntityUid Uid, bool Active)> _pendingDisposalUpdates = new();
+    private EntityQuery<DisposalUnitComponent> _disposalQuery;
+    private EntityQuery<MetaDataComponent> _metaQuery;
+    private bool _updatingDisposals;
+
     public override void Initialize()
     {
         base.Initialize();
+
+        _disposalQuery = GetEntityQuery<DisposalUnitComponent>();
+        _metaQuery = GetEntityQuery<MetaDataComponent>();
 
         SubscribeLocalEvent<DisposalUnitComponent, PreventCollideEvent>(OnPreventCollide);
         SubscribeLocalEvent<DisposalUnitComponent, CanDropTargetEvent>(OnCanDragDropOn);
@@ -97,6 +107,7 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
         SubscribeLocalEvent<DisposalUnitComponent, AnchorStateChangedEvent>(OnAnchorChanged);
         SubscribeLocalEvent<DisposalUnitComponent, PowerChangedEvent>(OnPowerChange);
         SubscribeLocalEvent<DisposalUnitComponent, ComponentInit>(OnDisposalInit);
+        SubscribeLocalEvent<DisposalUnitComponent, ComponentRemove>(OnDisposalRemove);
 
         SubscribeLocalEvent<DisposalUnitComponent, ActivateInWorldEvent>(OnActivate);
         SubscribeLocalEvent<DisposalUnitComponent, AfterInteractUsingEvent>(OnAfterInteractUsing);
@@ -185,11 +196,91 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
     {
         base.Update(frameTime);
 
-        var query = EntityQueryEnumerator<DisposalUnitComponent, MetaDataComponent>();
-        while (query.MoveNext(out var uid, out var unit, out var metadata))
+        if (_activeDisposals.Count == 0)
+            return;
+
+        _updatingDisposals = true;
+
+        try
         {
-            Update(uid, unit, metadata);
+            _disposalRemovals.Clear();
+
+            foreach (var uid in _activeDisposals)
+            {
+                if (!_metaQuery.TryComp(uid, out var meta) || meta.EntityPaused)
+                    continue;
+
+                if (!_disposalQuery.TryComp(uid, out var unit))
+                {
+                    _disposalRemovals.Add(uid);
+                    continue;
+                }
+
+                Update(uid, unit, meta);
+
+                if (!ShouldTrackDisposal(unit))
+                    _disposalRemovals.Add(uid);
+            }
+
+            foreach (var uid in _disposalRemovals)
+                _activeDisposals.Remove(uid);
+
+            _disposalRemovals.Clear();
+
+            foreach (var (uid, active) in _pendingDisposalUpdates)
+            {
+                if (active)
+                    _activeDisposals.Add(uid);
+                else
+                    _activeDisposals.Remove(uid);
+            }
+
+            _pendingDisposalUpdates.Clear();
         }
+        finally
+        {
+            _updatingDisposals = false;
+        }
+    }
+
+    private bool ShouldTrackDisposal(DisposalUnitComponent component)
+    {
+        return component.NextPressurized > GameTiming.CurTime
+               || component.NextFlush != null
+               || component.Engaged
+               || component.State != DisposalsPressureState.Ready;
+    }
+
+    protected void RefreshDisposalTracking(EntityUid uid, DisposalUnitComponent component)
+    {
+        var active = ShouldTrackDisposal(component);
+        if (_updatingDisposals)
+        {
+            _pendingDisposalUpdates.Add((uid, active));
+            return;
+        }
+
+        if (active)
+            _activeDisposals.Add(uid);
+        else
+            _activeDisposals.Remove(uid);
+    }
+
+    private void OnDisposalRemove(Entity<DisposalUnitComponent> ent, ref ComponentRemove args)
+    {
+        if (_updatingDisposals)
+            _disposalRemovals.Add(ent.Owner);
+        else
+            _activeDisposals.Remove(ent.Owner);
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _activeDisposals.Clear();
+        _disposalRemovals.Clear();
+        _pendingDisposalUpdates.Clear();
+        _updatingDisposals = false;
     }
 
     // TODO: This should just use the same thing as entity storage?
@@ -243,6 +334,7 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
     protected virtual void OnDisposalInit(Entity<DisposalUnitComponent> ent, ref ComponentInit args)
     {
         ent.Comp.Container = Containers.EnsureContainer<Container>(ent, DisposalUnitComponent.ContainerId);
+        RefreshDisposalTracking(ent.Owner, ent.Comp);
     }
 
     private void OnPowerChange(EntityUid uid, DisposalUnitComponent component, ref PowerChangedEvent args)
@@ -257,6 +349,7 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
         {
             component.NextFlush = null;
             Dirty(uid, component);
+            RefreshDisposalTracking(uid, component);
             return;
         }
 
@@ -265,6 +358,8 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
             // Run ManualEngage to recalculate a new flush time
             QueueAutomaticEngage(uid, component); // Goobstation - queue it instead
         }
+
+        RefreshDisposalTracking(uid, component);
     }
 
     private void OnAnchorChanged(EntityUid uid, DisposalUnitComponent component, ref AnchorStateChangedEvent args)
@@ -327,6 +422,7 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
         _climb.Climb(toRemove, toRemove, uid, silent: true);
 
         UpdateVisualState(uid, component);
+        RefreshDisposalTracking(uid, component);
     }
 
     public void UpdateVisualState(EntityUid uid, DisposalUnitComponent component, bool flush = false)
@@ -635,7 +731,10 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
 
         var xform = Transform(uid);
         if (!TryComp(xform.GridUid, out MapGridComponent? grid))
+        {
+            RefreshDisposalTracking(uid, component);
             return false;
+        }
 
         var coords = xform.Coordinates;
         var entry = _map.GetLocal(xform.GridUid.Value, grid, coords)
@@ -646,6 +745,7 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
             component.Engaged = false;
             UpdateUI((uid, component));
             Dirty(uid, component);
+            RefreshDisposalTracking(uid, component);
             return false;
         }
 
@@ -665,6 +765,7 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
         Dirty(uid, component);
         UpdateUI((uid, component));
 
+        RefreshDisposalTracking(uid, component);
         return true;
     }
 
@@ -681,14 +782,21 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
         UpdateUI((uid, component));
 
         if (!CanFlush(uid, component))
+        {
+            RefreshDisposalTracking(uid, component);
             return;
+        }
 
         if (!Resolve(uid, ref metadata))
+        {
+            RefreshDisposalTracking(uid, component);
             return;
+        }
 
         var pauseTime = Metadata.GetPauseTime(uid, metadata);
         var nextEngage = GameTiming.CurTime - pauseTime + component.ManualFlushTime;
         component.NextFlush = TimeSpan.FromSeconds(Math.Min((component.NextFlush ?? TimeSpan.MaxValue).TotalSeconds, nextEngage.TotalSeconds));
+        RefreshDisposalTracking(uid, component);
     }
 
     public void Disengage(EntityUid uid, DisposalUnitComponent component)
@@ -703,6 +811,7 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
         UpdateVisualState(uid, component);
         Dirty(uid, component);
         UpdateUI((uid, component));
+        RefreshDisposalTracking(uid, component);
     }
 
     /// <summary>
@@ -721,6 +830,8 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
             Dirty(uid, component);
             UpdateUI((uid, component));
         }
+
+        RefreshDisposalTracking(uid, component);
     }
 
     /// <summary>
@@ -740,6 +851,7 @@ public abstract class SharedDisposalUnitSystem : EntitySystem
         component.NextFlush = flushTime;
         Dirty(uid, component);
         UpdateUI((uid, component));
+        RefreshDisposalTracking(uid, component);
     }
 
     private void OnUiButtonPressed(EntityUid uid, DisposalUnitComponent component, DisposalUnitComponent.UiButtonPressedMessage args)

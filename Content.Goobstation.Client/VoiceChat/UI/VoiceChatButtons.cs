@@ -104,10 +104,24 @@ public abstract partial class VoiceIconButton : Button
     {
         Visible = enabled;
     }
+
+    protected void SetTooltipKey(ref string? lastTooltipKey, string tooltipKey)
+    {
+        if (tooltipKey == lastTooltipKey)
+            return;
+
+        lastTooltipKey = tooltipKey;
+        var text = Loc.GetString(tooltipKey);
+        if (ToolTip != text)
+            ToolTip = text;
+    }
 }
 
 public sealed partial class VoiceMicButton : VoiceIconButton
 {
+    private VoiceChatSystem? _voiceSystem;
+    private string? _lastTooltipKey;
+
     public VoiceMicButton()
     {
         OnPressed += _ => OnClick();
@@ -134,7 +148,7 @@ public sealed partial class VoiceMicButton : VoiceIconButton
             Slashed = true;
             tooltip = "voice-mic-muted";
         }
-        else if (Systems.TryGetEntitySystem<VoiceChatSystem>(out var system) && system.Self.Activity > 0f)
+        else if (GetVoiceSystem() is { } system && system.Self.Activity > 0f)
         {
             var blocked = (system.Self.Flags & VoiceSelfFlags.Blocked) != 0;
             IconColor = blocked ? WarningColor : LiveColor;
@@ -148,9 +162,15 @@ public sealed partial class VoiceMicButton : VoiceIconButton
             tooltip = "voice-mic-ready";
         }
 
-        var text = Loc.GetString(tooltip);
-        if (ToolTip != text)
-            ToolTip = text;
+        SetTooltipKey(ref _lastTooltipKey, tooltip);
+    }
+
+    private VoiceChatSystem? GetVoiceSystem()
+    {
+        if (_voiceSystem == null && Systems.TryGetEntitySystem<VoiceChatSystem>(out var system))
+            _voiceSystem = system;
+
+        return _voiceSystem;
     }
 
     protected override void DrawIcon(DrawingHandleScreen handle, Vector2 center, float scale)
@@ -191,6 +211,8 @@ public sealed partial class VoiceMicButton : VoiceIconButton
 
 public sealed partial class VoiceDeafenButton : VoiceIconButton
 {
+    private string? _lastTooltipKey;
+
     public VoiceDeafenButton()
     {
         OnPressed += _ => Voice.SetDeafened(!Voice.Deafened);
@@ -201,9 +223,7 @@ public sealed partial class VoiceDeafenButton : VoiceIconButton
         IconColor = Voice.Deafened ? MutedColor : IdleColor;
         Slashed = Voice.Deafened;
 
-        var text = Loc.GetString(Voice.Deafened ? "voice-deafen-on" : "voice-deafen-off");
-        if (ToolTip != text)
-            ToolTip = text;
+        SetTooltipKey(ref _lastTooltipKey, Voice.Deafened ? "voice-deafen-on" : "voice-deafen-off");
     }
 
     protected override void DrawIcon(DrawingHandleScreen handle, Vector2 center, float scale)

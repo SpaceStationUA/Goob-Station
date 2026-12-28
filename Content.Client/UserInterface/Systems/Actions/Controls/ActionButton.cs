@@ -350,15 +350,15 @@ public sealed class ActionButton : Control, IEntityControl
     public void UpdateBackground()
     {
         _controller ??= UserInterfaceManager.GetUIController<ActionUIController>();
+        Texture? targetTexture = null;
         if (Action != null ||
             _controller.IsDragging && GetPositionInParent() == Parent?.ChildCount - 1)
         {
-            Button.Texture = _buttonBackgroundTexture;
+            targetTexture = _buttonBackgroundTexture;
         }
-        else
-        {
-            Button.Texture = null;
-        }
+
+        if (Button.Texture != targetTexture)
+            Button.Texture = targetTexture;
     }
 
     public bool TryReplaceWith(EntityUid actionId, ActionsSystem system)
@@ -393,7 +393,9 @@ public sealed class ActionButton : Control, IEntityControl
 
         UpdateBackground();
 
-        Cooldown.Visible = Action?.Comp.Cooldown != null;
+        var cooldownVisible = Action?.Comp.Cooldown != null;
+        if (Cooldown.Visible != cooldownVisible)
+            Cooldown.Visible = cooldownVisible;
         if (Action?.Comp is not {} action)
             return;
 

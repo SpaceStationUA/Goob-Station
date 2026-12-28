@@ -496,22 +496,29 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
                 ? instrument.Renderer!.SequencerTick - bufferTicks
                 : int.MaxValue;
 
-            // TODO: Remove LINQ brain-rot.
-            var events = instrument.MidiEventBuffer
-                .TakeWhile(x => x.Tick < bufferedTick)
-                .Take(max)
-                .ToArray();
-
-            var eventCount = events.Length;
+            // Avoid LINQ iterators on this per-tick path.
+            var buffer = instrument.MidiEventBuffer;
+            var limit = Math.Min(max, buffer.Count);
+            var eventCount = 0;
+            while (eventCount < limit && buffer[eventCount].Tick < bufferedTick)
+            {
+                eventCount++;
+            }
 
             if (eventCount == 0)
                 continue;
+
+            var events = new RobustMidiEvent[eventCount];
+            for (var i = 0; i < eventCount; i++)
+            {
+                events[i] = buffer[i];
+            }
 
             RaiseNetworkEvent(new InstrumentMidiEventEvent(GetNetEntity(uid), events));
 
             instrument.SentWithinASec += eventCount;
 
-            instrument.MidiEventBuffer.RemoveRange(0, eventCount);
+            buffer.RemoveRange(0, eventCount);
         }
     }
 }

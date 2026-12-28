@@ -238,6 +238,7 @@ public abstract partial class SharedBatterySystem
         var refreshEv = new RefreshChargeRateEvent(ent.Comp.MaxCharge);
         RaiseLocalEvent(ent, ref refreshEv);
         ent.Comp.ChargeRate = refreshEv.NewChargeRate;
+        TrackBattery(ent.Owner, ent.Comp);
         Dirty(ent);
 
         // Inform other systems about the new rate;
@@ -276,6 +277,7 @@ public abstract partial class SharedBatterySystem
             return;
 
         ent.Comp.NextAutoRecharge = _timing.CurTime + cooldown;
+        TrackRecharger(ent.Owner, ent.Comp);
         Dirty(ent);
         RefreshChargeRate(ent.Owner); // Apply the new charge rate.
     }

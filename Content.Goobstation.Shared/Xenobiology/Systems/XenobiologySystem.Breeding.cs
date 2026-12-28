@@ -64,6 +64,9 @@ public partial class XenobiologySystem
     /// </summary>
     private void UpdateMitosis()
     {
+        if (_net.IsClient)
+            return;
+
         _splitting.Clear();
         _slimes.Clear();
         var query = EntityQueryEnumerator<SlimeComponent, MobGrowthComponent, HungerComponent>();
