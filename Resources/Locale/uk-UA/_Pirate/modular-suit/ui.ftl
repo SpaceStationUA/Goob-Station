@@ -137,8 +137,6 @@ ent-ToggleModularSuitDeployAction = [color=#58c4e8]Розгорнути кост
 ent-ToggleModularSuitUiAction = [color=#58c4e8]Відкрити інтерфейс MOD-костюма[/color]
 ent-ToggleLightModuleAction = [color=#58c4e8]Перемкнути освітлення[/color]
     .desc = Вмикає або вимикає вбудовану систему освітлення костюма.
-ent-ActivateTeleporterModuleAction = [color=#58c4e8]Активувати телепортер[/color]
-    .desc = Телепортує вас у видиму точку на відстані до 16 клітинок.
 ent-ToggleHolsterModuleAction = [color=#58c4e8]Перемкнути кобуру[/color]
     .desc = Висуває або ховає кобуру для швидкого доступу до зброї.
 ent-ActivatePaperDispenserModuleAction = [color=#58c4e8]Активувати диспенсер паперу[/color]
