@@ -692,6 +692,131 @@ public sealed class PhysicsNativeParityTest
         await pair.CleanReturnAsync();
     }
 
+    [Test]
+    public async Task TestLargeMutatingStaticTreeDefersRebuildsAndRespectsCooldown()
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var scene = await CreatePhysicsScene(pair);
+        var server = pair.Server;
+        var wall = scene.Statics[0];
+        var lookup = server.System<EntityLookupSystem>();
+        var physics = server.System<SharedPhysicsSystem>();
+        var hits = new HashSet<EntityUid>();
+
+        bool HasWall()
+        {
+            hits.Clear();
+            lookup.GetLocalEntitiesIntersecting(scene.GridUid,
+                new Box2(new Vector2(-1f, -1f), new Vector2(14f, 2f)), hits,
+                LookupFlags.Static | LookupFlags.Approximate);
+            return hits.Contains(wall);
+        }
+
+        try
+        {
+            await ConfigureLibraryAndMode(pair, libPath, 2, 0);
+            await server.WaitAssertion(() =>
+            {
+                server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseRebuildLargeLeaves, 1);
+                server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseRebuildStableTicks, 6);
+                server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseRebuildCooldownTicks, 12);
+                ResetNativeCounters(pair);
+            });
+
+            // Cold build populates the flat BVH immediately and records LastBuildTick.
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(HasWall(), Is.True);
+                Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.EqualTo(1));
+                Assert.That(GetBroadphaseCounter(pair, "Rebuilds"), Is.EqualTo(1));
+                Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.Zero);
+            });
+
+            // Active mutation stream: mutate every 3 ticks (< stableTicks = 6).
+            await server.WaitAssertion(() =>
+            {
+                ResetNativeCounters(pair);
+                physics.SetCanCollide(wall, false);
+                Assert.That(HasWall(), Is.False);
+                physics.SetCanCollide(wall, true);
+                Assert.That(HasWall(), Is.True);
+            });
+
+            for (var i = 0; i < 3; i++)
+            {
+                await server.WaitRunTicks(1);
+                await server.WaitAssertion(() =>
+                {
+                    if (i == 2)
+                    {
+                        physics.SetCanCollide(wall, false);
+                        Assert.That(HasWall(), Is.False);
+                        physics.SetCanCollide(wall, true);
+                    }
+                    Assert.That(HasWall(), Is.True);
+                    Assert.That(GetBroadphaseCounter(pair, "Rebuilds"), Is.Zero);
+                    Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.Zero);
+                });
+            }
+
+            for (var i = 0; i < 3; i++)
+            {
+                await server.WaitRunTicks(1);
+                await server.WaitAssertion(() =>
+                {
+                    Assert.That(HasWall(), Is.True);
+                    Assert.That(GetBroadphaseCounter(pair, "DeferredRebuilds"), Is.GreaterThan(0));
+                    Assert.That(GetBroadphaseCounter(pair, "Rebuilds"), Is.Zero);
+                    Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.Zero);
+                });
+            }
+
+            // Stop mutating and wait past both stableTicks (6) and cooldownTicks (12).
+            await server.WaitRunTicks(13);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(HasWall(), Is.True);
+                Assert.That(GetBroadphaseCounter(pair, "Rebuilds"), Is.EqualTo(1));
+                Assert.That(GetBroadphaseCounter(pair, "NativeBuilds"), Is.EqualTo(1));
+                Assert.That(GetBroadphaseCounter(pair, "NativeSingleQueries"), Is.GreaterThan(0));
+                Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.Zero);
+            });
+
+            // StableTicks < 0 disables dirty rebuilds for large trees completely.
+            await server.WaitAssertion(() =>
+            {
+                ResetNativeCounters(pair);
+                server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseRebuildStableTicks, -1);
+                physics.SetCanCollide(wall, false);
+                Assert.That(HasWall(), Is.False);
+                physics.SetCanCollide(wall, true);
+                Assert.That(HasWall(), Is.True);
+            });
+
+            await server.WaitRunTicks(15);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(HasWall(), Is.True);
+                Assert.That(GetBroadphaseCounter(pair, "DeferredRebuilds"), Is.GreaterThan(0));
+                Assert.That(GetBroadphaseCounter(pair, "Rebuilds"), Is.Zero);
+                Assert.That(GetBroadphaseCounter(pair, "Fallbacks"), Is.Zero);
+            });
+        }
+        finally
+        {
+            await server.WaitAssertion(() =>
+            {
+                server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseRebuildLargeLeaves, 512);
+                server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseRebuildStableTicks, 150);
+                server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseRebuildCooldownTicks, 450);
+            });
+            await ConfigureLibraryAndMode(pair, null, 0, 0);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
     [TestCase(2)]
     [TestCase(3)]
     public async Task TestEnlargedStaticProxyInvalidatesCachedBounds(int mode)
