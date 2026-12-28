@@ -15,6 +15,7 @@ internal struct TickrateController
     private int _ticks;
     private int _overloaded;
     private int _recovering;
+    private double _missingTicks;
 
     public int Observe(TimeSpan now, TimeSpan work, int ticks, int rate, int min, int max)
     {
@@ -34,21 +35,33 @@ internal struct TickrateController
             return rate;
 
         // Wall throughput catches work outside the tick batch and time lost to scheduling.
-        var actualTps = _ticks / elapsed;
+        var expectedTicks = elapsed * rate;
+        var deficit = expectedTicks - _ticks;
         var meanSeconds = _busy.TotalSeconds / _ticks;
         _windowStart = now;
         _busy = TimeSpan.Zero;
         _ticks = 0;
 
-        var higher = Math.Min(rate + Step, max);
-        var overloaded = actualTps < rate * 0.95 || meanSeconds * rate >= 0.92;
+        var overloaded = deficit > expectedTicks * 0.05 || meanSeconds * rate >= 0.92;
         _overloaded = overloaded ? _overloaded + 1 : 0;
+
         // Require spare capacity at the proposed rate to prevent oscillation.
-        _recovering = !overloaded && meanSeconds * higher <= 0.80 ? _recovering + 1 : 0;
+        var higher = Math.Min(rate + Step, max);
+        if (overloaded || higher == rate || meanSeconds * higher > 0.80)
+        {
+            _recovering = 0;
+            _missingTicks = 0;
+            return _overloaded >= OverloadedWindows ? Math.Max(rate - Step, min) : rate;
+        }
 
-        if (_overloaded >= OverloadedWindows)
-            return Math.Max(rate - Step, min);
+        // Allow catch-up across window boundaries, but never raise TPS while steadily falling behind.
+        _missingTicks += deficit;
+        if (++_recovering < RecoveryWindows)
+            return rate;
 
-        return _recovering >= RecoveryWindows ? higher : rate;
+        var keepingUp = _missingTicks <= 1;
+        _recovering = 0;
+        _missingTicks = 0;
+        return keepingUp ? higher : rate;
     }
 }

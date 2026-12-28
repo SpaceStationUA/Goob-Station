@@ -51,6 +51,19 @@ public sealed class TickrateControllerTest
     }
 
     [Test]
+    public void RecoveryRequiresCatchingUpAcrossWindows()
+    {
+        // 28.67 TPS is inside the hold band for 30 TPS, but cannot sustain an increase.
+        for (var i = 0; i < 10; i++)
+            Assert.That(Window(12, 86), Is.EqualTo(30));
+
+        for (var i = 0; i < 9; i++)
+            Assert.That(Window(12, i % 2 == 0 ? 89 : 91), Is.EqualTo(30));
+
+        Assert.That(Window(12, 91), Is.EqualTo(35));
+    }
+
+    [Test]
     public void RecoveryStopsAtCustomCeiling()
     {
         Assert.That(Window(15, max: 32), Is.EqualTo(30));
