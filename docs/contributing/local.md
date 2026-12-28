@@ -10,7 +10,11 @@
 репозиторію. Команди нижче розраховані на PowerShell, Bash і zsh з кореня репозиторію. Для Python у Windows
 замість `python3` використовуйте `py -3`, якщо встановлено стандартний засіб запуску.
 
-Для коду й ресурсів рушія у свіжій копії виконайте `git submodule update --init --recursive`.
+Сервер Pirate використовує форк `SpaceStationUA/RobustToolbox`. Після переходу зі стандартного рушія
+виконайте `git submodule sync --recursive`, щоб Git оновив адресу форку. Потім у наявній або свіжій
+копії виконайте `git submodule update --init --recursive` для завантаження закріпленого коміту.
+Під час оновлення Goob зберігайте ревізію Pirate. Для цілеспрямованого оновлення рушія звірте
+[перевірку ревізії](../../.github/workflows/no-submodule-update.yml) та версію клієнта в `MSBuild/Robust.Engine.Version.props` рушія.
 Якщо маєте власні Git-хуки, врахуйте, що `RUN_THIS.py` і проєкт `BuildChecker` можуть їх
 [замінити](../../BuildChecker/git_helper.py). Не комітьте зміну версії підмодуля.
 

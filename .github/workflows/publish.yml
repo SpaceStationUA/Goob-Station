@@ -31,9 +31,6 @@ jobs:
           python-version: '3.12'
       - name: Install publish dependencies
         run: python -m pip install requests
-      - name: Get engine tags
-        # Pirate: checkout already fetched the pinned submodules; only engine tags are needed here.
-        run: git -C RobustToolbox fetch --tags --force --no-recurse-submodules
       - name: Restore
         run: dotnet restore
       - name: Build packaging
