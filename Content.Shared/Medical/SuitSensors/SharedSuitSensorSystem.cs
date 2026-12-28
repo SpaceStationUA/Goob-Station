@@ -190,6 +190,12 @@ public abstract class SharedSuitSensorSystem : EntitySystem
         if (ent.Comp.OnMob) // Pirate: NewMonitor
             return;
 
+        ClearSensorUser(ent);
+    }
+
+    // Pirate: let the server invalidate its last report when the wearer detaches.
+    protected virtual void ClearSensorUser(Entity<SuitSensorComponent> ent)
+    {
         ent.Comp.User = null;
         Dirty(ent);
     }
@@ -298,8 +304,7 @@ public abstract class SharedSuitSensorSystem : EntitySystem
         if (args.Container.ID != ent.Comp.ActivationContainer)
             return;
 
-        ent.Comp.User = null;
-        Dirty(ent);
+        ClearSensorUser(ent);
     }
 
     private Verb CreateVerb(Entity<SuitSensorComponent> ent, EntityUid userUid, SuitSensorMode mode)

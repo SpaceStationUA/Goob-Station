@@ -1,0 +1,80 @@
+namespace power_core
+
+fn approx_eq(a: f32, b: f32, eps: f32) -> bool {
+    f32_abs(a - b) <= eps
+}
+
+test "abi version is 1" {
+    assert abi_version() == 1u32
+}
+
+test "power_tick_impl rejects null args pointer" {
+    let rc = provide { std.Unsafe } { power_tick_impl(0u64) }
+    assert rc == -1i32
+}
+
+test "update_supply_ramp handles enabled disabled paused and scaling" {
+    let s = RawSupply {
+        max_supply: 1000.0f32,
+        ramp_rate: 100.0f32,
+        ramp_tolerance: 50.0f32,
+        ramp_scaling: 1.2f32,
+        current_supply: 0.0f32,
+        ramp_target: 500.0f32,
+        ramp_position: 100.0f32,
+        available_supply: 0.0f32,
+        flags: SUPPLY_ENABLED | SUPPLY_ALIVE,
+        _pad0: 0u8,
+        _pad1: 0u8,
+        _pad2: 0u8,
+    }
+    let dt = 0.05f32
+    let scale = std.f32.pow(1.2f32, dt)
+    let up = update_supply_ramp(mut s, dt, scale)
+    assert approx_eq(up.ramp_position, 100.0f32 * scale + 5.0f32, 0.001f32)
+
+    s.ramp_position = 100.0f32
+    s.ramp_target = 0.0f32
+    let down = update_supply_ramp(mut s, dt, scale)
+    assert approx_eq(down.ramp_position, 100.0f32 / scale - 5.0f32, 0.001f32)
+
+    s.flags = SUPPLY_ALIVE
+    let disabled = update_supply_ramp(mut s, dt, scale)
+    assert disabled.ramp_position == 0.0f32
+
+    s.flags = SUPPLY_ENABLED | SUPPLY_PAUSED | SUPPLY_ALIVE
+    s.ramp_position = 42.0f32
+    let paused = update_supply_ramp(mut s, dt, scale)
+    assert paused.ramp_position == 42.0f32
+}
+
+test "update_battery_ramp steps linearly and clamps" {
+    let b = RawBattery {
+        capacity: 10000.0f32,
+        max_charge_rate: 500.0f32,
+        max_supply: 300.0f32,
+        ramp_tolerance: 50.0f32,
+        ramp_rate: 100.0f32,
+        efficiency: 1.0f32,
+        ramp_position: 298.0f32,
+        current_supply: 0.0f32,
+        current_storage: 5000.0f32,
+        current_receiving: 0.0f32,
+        loading_network_demand: 0.0f32,
+        available_supply: 0.0f32,
+        desired_power: 0.0f32,
+        ramp_target: 400.0f32,
+        max_effective_supply: 0.0f32,
+        flags: BAT_ENABLED | BAT_ALIVE,
+        _pad0: 0u8,
+        _pad1: 0u8,
+        _pad2: 0u8,
+    }
+    let up = update_battery_ramp(mut b, 0.05f32)
+    assert up.ramp_position == 300.0f32
+
+    b.ramp_position = 1.0f32
+    b.ramp_target = 1.0005f32
+    let snap = update_battery_ramp(mut b, 0.05f32)
+    assert snap.ramp_position == 1.0005f32
+}

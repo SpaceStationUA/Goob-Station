@@ -29,19 +29,85 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
 
     private readonly HashSet<ICommonSession> _subscribers = new();
 
+    private readonly List<EntityUid> _activeNpcs = new();
+    private readonly Dictionary<EntityUid, int> _activeNpcIndices = new();
+    private int _activeCursor = -1;
+    private EntityQuery<HTNComponent> _htnQuery;
+    private EntityQuery<ActiveNPCComponent> _activeQuery;
+
     // Hierarchical Task Network
     public override void Initialize()
     {
         base.Initialize();
+        _htnQuery = GetEntityQuery<HTNComponent>();
+        _activeQuery = GetEntityQuery<ActiveNPCComponent>();
         SubscribeLocalEvent<HTNComponent, MobStateChangedEvent>(_npc.OnMobStateChange);
         SubscribeLocalEvent<HTNComponent, MapInitEvent>(_npc.OnNPCMapInit);
         SubscribeLocalEvent<HTNComponent, ComponentStartup>(_npc.OnNPCStartup);
         SubscribeLocalEvent<HTNComponent, PlayerAttachedEvent>(_npc.OnPlayerNPCAttach);
         SubscribeLocalEvent<HTNComponent, PlayerDetachedEvent>(_npc.OnPlayerNPCDetach);
         SubscribeLocalEvent<HTNComponent, ComponentShutdown>(OnHTNShutdown);
+        SubscribeLocalEvent<ActiveNPCComponent, ComponentStartup>(OnActiveNpcStartup);
+        SubscribeLocalEvent<ActiveNPCComponent, ComponentShutdown>(OnActiveNpcShutdown);
         SubscribeNetworkEvent<RequestHTNMessage>(OnHTNMessage);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypeLoad);
         OnLoad();
+
+        var activeQuery = AllEntityQuery<ActiveNPCComponent>();
+        while (activeQuery.MoveNext(out var uid, out _))
+        {
+            AddActiveNpc(uid);
+        }
+    }
+
+    private void OnActiveNpcStartup(EntityUid uid, ActiveNPCComponent component, ComponentStartup args)
+    {
+        AddActiveNpc(uid);
+    }
+
+    private void OnActiveNpcShutdown(EntityUid uid, ActiveNPCComponent component, ComponentShutdown args)
+    {
+        RemoveActiveNpc(uid);
+    }
+
+    private void AddActiveNpc(EntityUid uid)
+    {
+        if (!_activeNpcIndices.TryAdd(uid, _activeNpcs.Count))
+            return;
+
+        _activeNpcs.Add(uid);
+    }
+
+    private void RemoveActiveNpc(EntityUid uid)
+    {
+        if (!_activeNpcIndices.Remove(uid, out var index))
+            return;
+
+        var lastIndex = _activeNpcs.Count - 1;
+
+        // While updating, keep the order stable so the cursor does not skip NPCs.
+        if (_activeCursor >= 0)
+        {
+            _activeNpcs.RemoveAt(index);
+            if (index < _activeCursor)
+                _activeCursor--;
+
+            for (var i = index; i < _activeNpcs.Count; i++)
+            {
+                _activeNpcIndices[_activeNpcs[i]] = i;
+            }
+
+            return;
+        }
+
+        if (index != lastIndex)
+        {
+            var last = _activeNpcs[lastIndex];
+            _activeNpcs[index] = last;
+            _activeNpcIndices[last] = index;
+        }
+
+        _activeNpcs.RemoveAt(lastIndex);
     }
 
     private void OnHTNMessage(RequestHTNMessage msg, EntitySessionEventArgs args)
@@ -181,121 +247,126 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
     public void UpdateNPC(ref int count, int maxUpdates, float frameTime)
     {
         _planQueue.Process();
-        var query = EntityQueryEnumerator<ActiveNPCComponent, HTNComponent>();
-
-        // Move ahead "count" entries in the query.
-        // This is to ensure that if we didn't process all the npcs the first time,
-        // we get to the remaining ones instead of iterating over the beginning again.
-        for (var i = 0; i < count; i++)
-        {
-            query.MoveNext(out _, out _);
-        }
 
         // the amount of updates we've processed during this iteration.
         var updates = 0;
-        while (query.MoveNext(out var uid, out _, out var comp))
+        _activeCursor = count;
+
+        try
         {
-            // If we're over our max count or it's not MapInit then ignore the NPC.
-            if (updates >= maxUpdates)
+            while (_activeCursor < _activeNpcs.Count)
             {
-                // Intentional return. We don't want to go to the end logic and reset count.
-                return;
-            }
-
-            if (!comp.Enabled)
-                continue;
-
-            if (comp.PlanningJob != null)
-            {
-                if (comp.PlanningJob.Exception != null)
+                // If we're over our max count or it's not MapInit then ignore the NPC.
+                if (updates >= maxUpdates)
                 {
-                    Log.Fatal($"Received exception on planning job for {uid}!");
-                    _npc.SleepNPC(uid);
-                    var exc = comp.PlanningJob.Exception;
-                    RemComp<HTNComponent>(uid);
-                    throw exc;
+                    // Intentional return. We don't want to go to the end logic and reset count.
+                    return;
                 }
 
-                // If a new planning job has finished then handle it.
-                if (comp.PlanningJob.Status != JobStatus.Finished)
+                var uid = _activeNpcs[_activeCursor];
+                _activeCursor++;
+
+                // Safety check in case the component state changed without a matching event.
+                if (!_htnQuery.TryGetComponent(uid, out var comp) || !_activeQuery.HasComponent(uid))
                     continue;
 
-                var newPlanBetter = false;
+                // Pirate: the cached list also contains NPCs on paused maps.
+                if (!comp.Enabled || Paused(uid))
+                    continue;
 
-                // If old traversal is better than new traversal then ignore the new plan
-                if (comp.Plan != null && comp.PlanningJob.Result != null)
+                if (comp.PlanningJob != null)
                 {
-                    var oldMtr = comp.Plan.BranchTraversalRecord;
-                    var mtr = comp.PlanningJob.Result.BranchTraversalRecord;
-
-                    for (var i = 0; i < oldMtr.Count; i++)
+                    if (comp.PlanningJob.Exception != null)
                     {
-                        if (i < mtr.Count && oldMtr[i] > mtr[i])
+                        Log.Fatal($"Received exception on planning job for {uid}!");
+                        _npc.SleepNPC(uid);
+                        var exc = comp.PlanningJob.Exception;
+                        RemComp<HTNComponent>(uid);
+                        throw exc;
+                    }
+
+                    // If a new planning job has finished then handle it.
+                    if (comp.PlanningJob.Status != JobStatus.Finished)
+                        continue;
+
+                    var newPlanBetter = false;
+
+                    // If old traversal is better than new traversal then ignore the new plan
+                    if (comp.Plan != null && comp.PlanningJob.Result != null)
+                    {
+                        var oldMtr = comp.Plan.BranchTraversalRecord;
+                        var mtr = comp.PlanningJob.Result.BranchTraversalRecord;
+
+                        for (var i = 0; i < oldMtr.Count; i++)
                         {
-                            newPlanBetter = true;
-                            break;
+                            if (i < mtr.Count && oldMtr[i] > mtr[i])
+                            {
+                                newPlanBetter = true;
+                                break;
+                            }
                         }
                     }
-                }
 
-                if (comp.Plan == null || newPlanBetter)
-                {
-                    comp.CheckServices = false;
-
-                    if (comp.Plan != null)
+                    if (comp.Plan == null || newPlanBetter)
                     {
-                        ShutdownTask(comp.Plan.CurrentOperator, comp.Blackboard, HTNOperatorStatus.BetterPlan);
-                        ShutdownPlan(comp);
-                    }
-
-                    comp.Plan = comp.PlanningJob.Result;
-
-                    // Startup the first task and anything else we need to do.
-                    if (comp.Plan != null)
-                    {
-                        StartupTask(comp.Plan.Tasks[comp.Plan.Index], comp.Blackboard, comp.Plan.Effects[comp.Plan.Index]);
-                    }
-
-                    // Send debug info
-                    foreach (var session in _subscribers)
-                    {
-                        var text = new StringBuilder();
+                        comp.CheckServices = false;
 
                         if (comp.Plan != null)
                         {
-                            text.AppendLine($"BTR: {string.Join(", ", comp.Plan.BranchTraversalRecord)}");
-                            text.AppendLine($"tasks:");
-                            var root = comp.RootTask;
-                            var btr = new List<int>();
-                            var level = -1;
-                            AppendDebugText(root, text, comp.Plan.BranchTraversalRecord, btr, ref level);
+                            ShutdownTask(comp.Plan.CurrentOperator, comp.Blackboard, HTNOperatorStatus.BetterPlan);
+                            ShutdownPlan(comp);
                         }
 
-                        RaiseNetworkEvent(new HTNMessage()
+                        comp.Plan = comp.PlanningJob.Result;
+
+                        // Startup the first task and anything else we need to do.
+                        if (comp.Plan != null)
                         {
-                            Uid = GetNetEntity(uid),
-                            Text = text.ToString(),
-                        }, session.Channel);
+                            StartupTask(comp.Plan.Tasks[comp.Plan.Index], comp.Blackboard, comp.Plan.Effects[comp.Plan.Index]);
+                        }
+
+                        // Send debug info
+                        foreach (var session in _subscribers)
+                        {
+                            var text = new StringBuilder();
+
+                            if (comp.Plan != null)
+                            {
+                                text.AppendLine($"BTR: {string.Join(", ", comp.Plan.BranchTraversalRecord)}");
+                                text.AppendLine($"tasks:");
+                                var root = comp.RootTask;
+                                var btr = new List<int>();
+                                var level = -1;
+                                AppendDebugText(root, text, comp.Plan.BranchTraversalRecord, btr, ref level);
+                            }
+
+                            RaiseNetworkEvent(new HTNMessage()
+                            {
+                                Uid = GetNetEntity(uid),
+                                Text = text.ToString(),
+                            }, session.Channel);
+                        }
                     }
-                }
-                // Keeping old plan
-                else
-                {
-                    comp.CheckServices = true;
+                    // Keeping old plan
+                    else
+                    {
+                        comp.CheckServices = true;
+                    }
+
+                    comp.PlanningJob = null;
                 }
 
-                comp.PlanningJob = null;
-                comp.PlanningToken = null;
+                Update(comp, frameTime);
+                updates++;
             }
 
-            Update(comp, frameTime);
-            count++;
-            updates++;
+            _activeCursor = 0;
         }
-
-        // only reset our counter back to 0 if we finish iterating.
-        // otherwise it lets us know where we left off.
-        count = 0;
+        finally
+        {
+            count = _activeCursor;
+            _activeCursor = -1;
+        }
     }
 
     private void AppendDebugText(HTNTask task, StringBuilder text, List<int> planBtr, List<int> btr, ref int level)
@@ -374,8 +445,8 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
             {
                 foreach (var service in currentTask.Services)
                 {
-                    var serviceResult = _utility.GetEntities(blackboard, service.Prototype);
-                    blackboard.SetValue(service.Key, serviceResult.GetHighest());
+                    var serviceTarget = _utility.GetHighestEntity(blackboard, service.Prototype);
+                    blackboard.SetValue(service.Key, serviceTarget);
                 }
 
                 component.CheckServices = false;
@@ -484,7 +555,13 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
             return;
 
         component.PlanAccumulator = component.PlanCooldown;
-        var cancelToken = new CancellationTokenSource();
+        var cancelToken = component.PlanningToken;
+        if (cancelToken == null || cancelToken.IsCancellationRequested)
+        {
+            cancelToken = new CancellationTokenSource();
+            component.PlanningToken = cancelToken;
+        }
+
         var branchTraversal = component.Plan?.BranchTraversalRecord;
 
         var job = new HTNPlanJob(
@@ -495,7 +572,6 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
 
         _planQueue.EnqueueJob(job);
         component.PlanningJob = job;
-        component.PlanningToken = cancelToken;
     }
 
     public string GetDomain(HTNCompoundTask compound)

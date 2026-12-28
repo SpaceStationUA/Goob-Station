@@ -212,6 +212,25 @@ public static class ServerPackaging
             inputPassCore.InjectFileFromDisk("Content.Client.zip", Path.Combine("release", "SS14.Client.zip"));
         }
 
+        var nativeDistDir = Path.Combine(contentDir, "Tools", "native", "dist", platform.Rid);
+        if (Directory.Exists(nativeDistDir))
+        {
+            // Pirate: only ship the cores built for this platform, never stray files from dist.
+            var windows = platform.Rid.StartsWith("win-", StringComparison.Ordinal);
+            var prefix = windows ? "" : "lib";
+            var extension = windows ? ".dll" : platform.Rid.StartsWith("osx-", StringComparison.Ordinal) ? ".dylib" : ".so";
+            foreach (var core in new[] { "atmos", "path", "physics", "power", "pvs" })
+            {
+                var fileName = $"{prefix}{core}_core{extension}";
+                var nativeFile = Path.Combine(nativeDistDir, fileName);
+                if (!File.Exists(nativeFile))
+                    continue;
+
+                logger.Info($"Bundling native core native/{fileName} into {platform.Rid} server package...");
+                inputPassCore.InjectFileFromDisk($"native/{fileName}", nativeFile);
+            }
+        }
+
         inputPassCore.InjectFinished();
         inputPassResources.InjectFinished();
     }
