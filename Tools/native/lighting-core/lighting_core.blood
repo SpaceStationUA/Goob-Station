@@ -1,0 +1,496 @@
+namespace lighting_core
+
+/// ABI version for the freestanding SS14 2D lighting / occlusion kernel.
+pub const ABI_VERSION: u32 = 1
+
+/// Error codes (negative = failure).
+pub const ERR_INPUT: i32 = -1
+pub const ERR_COUNT: i32 = -2
+pub const ERR_SEGMENTS: i32 = -3
+pub const ERR_OUTPUT: i32 = -4
+pub const ERR_WIDTH: i32 = -5
+
+/// Number of f32 lanes per occluder segment: ax, ay, bx, by.
+pub const SEGMENT_STRIDE: u64 = 4
+
+/// Number of f32 lanes per light/eye: cx, cy, radius.
+pub const LIGHT_STRIDE: u64 = 3
+
+/// Matches SS14 `light_shared.swsl` / `shadow-depth.vert`.
+pub const PI: f32 = 3.1415926535897932384626433
+
+/// Full turn used to unwrap segment angular spans across the +-PI polar seam.
+pub const TWO_PI: f32 = 6.283185307179586476925286766559
+
+/// Sentinel min-distance written into the caller's RGBA8 row while rasterizing
+/// (raw f32 bits, 4 bytes per texel) — same initial value as the brute-force loop.
+const MAX_DIST: f32 = 1.0e30
+
+/// Cleared-angle threshold matching the brute-force rasterizer.
+const HIT_EPS: f32 = 1.0e29
+
+/// Empty-angle clear value in SS14 `PrepareDepthDraw`: glClearColor(1, 1, 1, 1)
+/// on an RGBA8 target, which `zClydeShadowDepthUnpack` decodes as (256, 256).
+/// We emit the raw normalized RGBA8 clear bytes directly.
+const CLEAR_BYTE: u8 = 255
+
+/// Write one `zClydeShadowDepthPack` RGBA8 texel for moments `(dist, dist*dist)`.
+///
+/// `z-library.glsl` (HAS_FLOAT_TEXTURES=0):
+///     vec2 valH = floor(val);
+///     return vec4(valH / 255.0, val - valH);
+/// followed by the RGBA8 unorm store clamp/rounding to bytes.
+priv fn write_pack_rgba8(mut out: [u8], base: u64, dist: f32) {
+    let val_y = dist * dist
+    let hx = std.f32.floor(dist)
+    let hy = std.f32.floor(val_y)
+    out[base + 0] = pack_component(hx / 255.0)
+    out[base + 1] = pack_component(hy / 255.0)
+    out[base + 2] = pack_component(dist - hx)
+    out[base + 3] = pack_component(val_y - hy)
+}
+
+/// RGBA8 unorm float -> byte conversion: clamp to [0, 1], multiply by 255,
+/// round to nearest (ties away from zero via +0.5 truncate).
+priv fn pack_component(c: f32) -> u8 {
+    let scaled = c * 255.0
+    if !(scaled > 0.0) {
+        return 0
+    }
+    if scaled >= 255.0 {
+        return 255
+    }
+    (scaled + 0.5).to_u32().to_u8()
+}
+
+/// Write a texel with no segment hit: raw clear bytes RGBA8 = (255, 255, 255, 255).
+priv fn write_clear_rgba8(mut out: [u8], base: u64) {
+    out[base + 0] = CLEAR_BYTE
+    out[base + 1] = CLEAR_BYTE
+    out[base + 2] = CLEAR_BYTE
+    out[base + 3] = CLEAR_BYTE
+}
+
+/// Analytic ray/segment closest positive intersection.
+/// Ray: O + t * D, t > 0. Segment: A + u * (B - A), u in [0, 1].
+/// Returns t or -1.0 when there is no hit.
+priv fn ray_segment_hit(
+    cx: f32,
+    cy: f32,
+    dir_x: f32,
+    dir_y: f32,
+    ax: f32,
+    ay: f32,
+    bx: f32,
+    by: f32,
+) -> f32 {
+    let ex = bx - ax
+    let ey = by - ay
+    let denom = dir_x * ey - dir_y * ex
+    // Skip parallel / degenerate segments (CSG polygons never rely on grazing rays).
+    if denom > -0.000000001 && denom < 0.000000001 {
+        return -1.0
+    }
+    let ox = ax - cx
+    let oy = ay - cy
+    let t = (ox * ey - oy * ex) / denom
+    if !(t > 0.0) {
+        return -1.0
+    }
+    let u = (ox * dir_y - oy * dir_x) / denom
+    if u < 0.0 || u > 1.0 {
+        return -1.0
+    }
+    t
+}
+
+/// Store an f32 as raw little-endian bits (4 bytes) in `out[base..base+4]`.
+priv fn store_f32(mut out: [u8], base: u64, val: f32) {
+    let bits = std.f32.to_bits(val)
+    out[base + 0] = (bits & 255).to_u8()
+    out[base + 1] = ((bits >> 8) & 255).to_u8()
+    out[base + 2] = ((bits >> 16) & 255).to_u8()
+    out[base + 3] = ((bits >> 24) & 255).to_u8()
+}
+
+/// Load raw little-endian f32 bits stored by `store_f32`.
+priv fn load_f32(out: [u8], base: u64) -> f32 {
+    let b0 = out[base + 0].to_u64()
+    let b1 = out[base + 1].to_u64()
+    let b2 = out[base + 2].to_u64()
+    let b3 = out[base + 3].to_u64()
+    let bits = (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)).to_u32()
+    std.f32.from_bits(bits)
+}
+
+/// Evaluate one segment against the texel-center rays `i in [i0, i1]`,
+/// keeping the exact ray/segment analytic intersection of the brute-force path.
+priv fn rasterize_segment_texels(
+    mut out: [u8],
+    row_base: u64,
+    i0: u64,
+    i1: u64,
+    inv_w: f32,
+    cx: f32,
+    cy: f32,
+    ax: f32,
+    ay: f32,
+    bx: f32,
+    by: f32,
+) {
+    let i = i0
+    while i <= i1 {
+        // Pixel-center angle exactly as the polar shadow-depth vertex shader maps it.
+        let map_offset_x = (i.to_f32() + 0.5) * inv_w
+        let deflect = map_offset_x * 2.0 - 1.0
+        let theta = deflect * PI
+        let (sin_t, cos_t) = std.f32.sin_cos(theta)
+        let t = ray_segment_hit(cx, cy, -cos_t, sin_t, ax, ay, bx, by)
+        if t > 0.0 {
+            let ob = row_base + i * 4
+            let current = load_f32(out, ob)
+            if t < current {
+                store_f32(mut out, ob, t)
+            }
+        }
+        i += 1
+    }
+}
+
+/// Rasterize a segment over a normalized polar-u interval `[u_a, u_b]` inside
+/// `[0, 1]` (inclusive). Texel `i` has its center at `(i + 0.5) / mw`, so the
+/// exact inclusive integer range is `[ceil(u_a*mw - 0.5), floor(u_b*mw - 0.5)]`;
+/// a tiny 0.01-texel guard absorbs atan2/sin_cos rounding without dropping a
+/// boundary intersection.
+priv fn rasterize_angular_range(
+    mut out: [u8],
+    row_base: u64,
+    mw: u64,
+    inv_w: f32,
+    cx: f32,
+    cy: f32,
+    ax: f32,
+    ay: f32,
+    bx: f32,
+    by: f32,
+    u_a: f32,
+    u_b: f32,
+) {
+    let mw_f = mw.to_f32()
+    let i0f = std.f32.ceil(u_a * mw_f - 0.51)
+    let i1f = std.f32.floor(u_b * mw_f - 0.49)
+    if i1f >= 0.0 && i0f <= mw_f - 1.0 {
+        let i0 = if i0f <= 0.0 { 0 } else { i0f.to_u64() }
+        let i1 = if i1f >= mw_f - 1.0 { mw - 1 } else { i1f.to_u64() }
+        if i0 <= i1 {
+            rasterize_segment_texels(mut out, row_base, i0, i1, inv_w, cx, cy, ax, ay, bx, by)
+        }
+    }
+}
+
+/// Extract the boundary occluder segments of a tile grid as flat world-space
+/// quads `(ax, ay, bx, by)`. Shared interior edges between two solid tiles are
+/// removed: an edge is emitted only when the neighbor across it is empty or
+/// out-of-bounds (Clyde occluder boundary rule).
+///
+/// `mask` is row-major `grid_w * grid_h`; `0` = open, non-zero = solid.
+/// `out_count[0]` receives the segment count on success.
+@export("lighting_extract_occluders")
+pub fn extract_occluders(
+    grid_w: u32,
+    grid_h: u32,
+    origin_x: f32,
+    origin_y: f32,
+    tile_size: f32,
+    mask: [u8],
+    mut out_segments: [f32],
+    mut out_count: [u32],
+) -> i32 {
+    if out_count.len() < 1 {
+        return ERR_COUNT
+    }
+    if !(tile_size > 0.0) {
+        return ERR_INPUT
+    }
+    let w = grid_w.to_u64()
+    let h = grid_h.to_u64()
+    let total = w * h
+    if mask.len() < total {
+        return ERR_INPUT
+    }
+
+    // First pass counts emitted edges so a short buffer fails cleanly without partial output.
+    let needed: u64 = 0
+    let gy = 0
+    while gy < h {
+        let gx = 0
+        while gx < w {
+            if mask[gy * w + gx] != 0 {
+                // Top neighbor (gy - 1).
+                if gy == 0 || mask[(gy - 1) * w + gx] == 0 {
+                    needed += 1
+                }
+                // Bottom neighbor (gy + 1).
+                if gy + 1 >= h || mask[(gy + 1) * w + gx] == 0 {
+                    needed += 1
+                }
+                // Left neighbor (gx - 1).
+                if gx == 0 || mask[gy * w + (gx - 1)] == 0 {
+                    needed += 1
+                }
+                // Right neighbor (gx + 1).
+                if gx + 1 >= w || mask[gy * w + (gx + 1)] == 0 {
+                    needed += 1
+                }
+            }
+            gx += 1
+        }
+        gy += 1
+    }
+    if out_segments.len() < needed * SEGMENT_STRIDE {
+        return ERR_SEGMENTS
+    }
+
+    let seg: u64 = 0
+    gy = 0
+    while gy < h {
+        let y0 = origin_y + gy.to_f32() * tile_size
+        let y1 = y0 + tile_size
+        let gx = 0
+        while gx < w {
+            if mask[gy * w + gx] != 0 {
+                let x0 = origin_x + gx.to_f32() * tile_size
+                let x1 = x0 + tile_size
+                // Deterministic emission order: top, bottom, left, right.
+                if gy == 0 || mask[(gy - 1) * w + gx] == 0 {
+                    let b = seg * SEGMENT_STRIDE
+                    out_segments[b + 0] = x0
+                    out_segments[b + 1] = y0
+                    out_segments[b + 2] = x1
+                    out_segments[b + 3] = y0
+                    seg += 1
+                }
+                if gy + 1 >= h || mask[(gy + 1) * w + gx] == 0 {
+                    let b = seg * SEGMENT_STRIDE
+                    out_segments[b + 0] = x0
+                    out_segments[b + 1] = y1
+                    out_segments[b + 2] = x1
+                    out_segments[b + 3] = y1
+                    seg += 1
+                }
+                if gx == 0 || mask[gy * w + (gx - 1)] == 0 {
+                    let b = seg * SEGMENT_STRIDE
+                    out_segments[b + 0] = x0
+                    out_segments[b + 1] = y0
+                    out_segments[b + 2] = x0
+                    out_segments[b + 3] = y1
+                    seg += 1
+                }
+                if gx + 1 >= w || mask[gy * w + (gx + 1)] == 0 {
+                    let b = seg * SEGMENT_STRIDE
+                    out_segments[b + 0] = x1
+                    out_segments[b + 1] = y0
+                    out_segments[b + 2] = x1
+                    out_segments[b + 3] = y1
+                    seg += 1
+                }
+            }
+            gx += 1
+        }
+        gy += 1
+    }
+
+    out_count[0] = seg.to_u32()
+    0
+}
+
+/// Rasterize polar VSM shadow-depth strips for `light_count` lights/eyes.
+///
+/// `segments`: `seg_count * 4` f32 world-space occluder segments.
+/// `lights`: `light_count * 3` f32 `(cx, cy, radius)` (radius is validation metadata;
+///           distance is stored in world units, matching `shadow-depth.frag`).
+/// `out_rgba8`: `light_count * map_width * 4` bytes; row r is light r's strip.
+///
+/// Angle mapping matches `shadow-depth.vert` / `shadow_cast_shared.swsl`:
+///     mapOffsetX = ((i + 0.5) / map_width)      (pixel center)
+///     deflect = mapOffsetX * 2 - 1
+///     theta = deflect * PI                       (atan2(dy, -dx) space)
+///     dir = (-cos(theta), sin(theta))
+///
+/// Packed with `zClydeShadowDepthPack` (HAS_FLOAT_TEXTURES=0 RGBA8 path).
+@export("lighting_rasterize_polar_vsm_rgba8")
+pub fn rasterize_polar_vsm_rgba8(
+    seg_count: u32,
+    segments: [f32],
+    light_count: u32,
+    lights: [f32],
+    map_width: u32,
+    mut out_rgba8: [u8],
+) -> i32 {
+    rasterize_polar_vsm_rgba8_culled(seg_count, segments, light_count, lights, map_width, 0, mut out_rgba8)
+}
+
+/// Culled polar VSM rasterization. `cull_mode`:
+///   0 = two-sided (all segments, identical to lighting_rasterize_polar_vsm_rgba8)
+///   1 = keep near/front-facing segments (cross > 0; matches GL.CullFace(Back) for lights / FOV row 0)
+///   2 = keep far/back-facing segments (cross < 0; matches GL.CullFace(Front) for FOV row 1)
+/// The winding test runs before atan2 so culled edges skip trig work.
+@export("lighting_rasterize_polar_vsm_rgba8_culled")
+pub fn rasterize_polar_vsm_rgba8_culled(
+    seg_count: u32,
+    segments: [f32],
+    light_count: u32,
+    lights: [f32],
+    map_width: u32,
+    cull_mode: u32,
+    mut out_rgba8: [u8],
+) -> i32 {
+    if cull_mode > 2 {
+        return ERR_INPUT
+    }
+    if map_width == 0 {
+        return ERR_WIDTH
+    }
+    let sc = seg_count.to_u64()
+    let lc = light_count.to_u64()
+    let mw = map_width.to_u64()
+    if segments.len() < sc * SEGMENT_STRIDE {
+        return ERR_INPUT
+    }
+    if lights.len() < lc * LIGHT_STRIDE {
+        return ERR_INPUT
+    }
+    if out_rgba8.len() < lc * mw * 4 {
+        return ERR_OUTPUT
+    }
+    if lc == 0 || sc == 0 {
+        // With no segments every angle gets the RGBA8 clear value.
+        let li0 = 0
+        while li0 < lc {
+            let ti0 = 0
+            while ti0 < mw {
+                write_clear_rgba8(mut out_rgba8, (li0 * mw + ti0) * 4)
+                ti0 += 1
+            }
+            li0 += 1
+        }
+        return 0
+    }
+
+    let inv_w = 1.0 / mw.to_f32()
+    let light = 0
+    while light < lc {
+        let lb = light * LIGHT_STRIDE
+        let cx = lights[lb + 0]
+        let cy = lights[lb + 1]
+        let radius = lights[lb + 2]
+        if !(radius > 0.0) {
+            return ERR_INPUT
+        }
+        let row_base = light * mw * 4
+
+        // Seed the row with the brute-force MAX_DIST sentinel (raw f32 bits in
+        // the caller's RGBA8 row = 4 bytes per texel; 0 heap allocations).
+        let init_i = 0
+        while init_i < mw {
+            store_f32(mut out_rgba8, row_base + init_i * 4, MAX_DIST)
+            init_i += 1
+        }
+
+        // Segment-first angular-span rasterization: each occluder only visits
+        // texels whose ray angle lies inside its angular interval, wrapping
+        // cleanly across the +-PI seam the same way shadow-depth.vert does.
+        let s = 0
+        while s < sc {
+            let sb = s * SEGMENT_STRIDE
+            let ax = segments[sb + 0]
+            let ay = segments[sb + 1]
+            let bx = segments[sb + 2]
+            let by = segments[sb + 3]
+            // Winding test before any trig: clockwise occluders in Y-up world
+            // space keep near faces (cross > 0) for mode 1 and far faces
+            // (cross < 0) for mode 2.
+            let keep = if cull_mode == 0 {
+                true
+            } else {
+                let cross = (ax - cx) * (by - cy) - (ay - cy) * (bx - cx)
+                if cull_mode == 1 {
+                    cross > 0.0
+                } else {
+                    cross < 0.0
+                }
+            }
+            if keep {
+                let theta_a = std.f32.atan2(ay - cy, -(ax - cx))
+                let theta_b = std.f32.atan2(by - cy, -(bx - cx))
+                let raw_span = theta_b - theta_a
+                let tb = theta_b
+                if raw_span > PI {
+                    tb = theta_b - TWO_PI
+                }
+                if raw_span < -PI {
+                    tb = theta_b + TWO_PI
+                }
+                let span = tb - theta_a
+                let abs_span = if span >= 0.0 { span } else { -span }
+                if abs_span >= PI - 0.0001 {
+                    // Segment passes through / degenerate at the light: no angular
+                    // culling, match the brute-force behaviour on every texel.
+                    rasterize_segment_texels(
+                        mut out_rgba8, row_base, 0, mw - 1, inv_w,
+                        cx, cy, ax, ay, bx, by,
+                    )
+                } else {
+                    let lo = if span >= 0.0 { theta_a } else { tb }
+                    let hi = if span >= 0.0 { tb } else { theta_a }
+                    let u_lo = lo / TWO_PI + 0.5
+                    let u_hi = hi / TWO_PI + 0.5
+                    let width = u_hi - u_lo
+                    let u_start = u_lo - std.f32.floor(u_lo)
+                    let u_end = u_start + width
+                    if u_end <= 1.0 {
+                        rasterize_angular_range(
+                            mut out_rgba8, row_base, mw, inv_w,
+                            cx, cy, ax, ay, bx, by,
+                            u_start, u_end,
+                        )
+                    } else {
+                        rasterize_angular_range(
+                            mut out_rgba8, row_base, mw, inv_w,
+                            cx, cy, ax, ay, bx, by,
+                            u_start, 1.0,
+                        )
+                        rasterize_angular_range(
+                            mut out_rgba8, row_base, mw, inv_w,
+                            cx, cy, ax, ay, bx, by,
+                            0.0, u_end - 1.0,
+                        )
+                    }
+                }
+            }
+            s += 1
+        }
+
+        // Finalize: pack each texel's minimum distance with the exact same
+        // zClydeShadowDepthPack rounding / clear bytes as the brute-force path.
+        let i = 0
+        while i < mw {
+            let ob = row_base + i * 4
+            let best = load_f32(out_rgba8, ob)
+            if best >= HIT_EPS {
+                write_clear_rgba8(mut out_rgba8, ob)
+            } else {
+                write_pack_rgba8(mut out_rgba8, ob, best)
+            }
+            i += 1
+        }
+        light += 1
+    }
+    0
+}
+
+/// Lighting kernel ABI version.
+@export("lighting_core_abi_version")
+pub fn abi_version() -> u32 {
+    ABI_VERSION
+}

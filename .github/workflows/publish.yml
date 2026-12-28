@@ -47,12 +47,23 @@ jobs:
         run: python3 Tools/native/verify_package.py release/SS14.Server_linux-x64.zip
       - name: Package client
         run: dotnet run --project Content.Packaging --configuration Release --no-build -- client --no-wipe-release
+      - name: Build Blood lighting core (linux-x64, experiment branch)
+        if: github.ref != 'refs/heads/master'
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cd Tools/native/lighting-core
+          blood check .
+          blood build . --release --opt 3 --emit cdylib -o "$GITHUB_WORKSPACE/release/liblighting_core.so"
+          ls -lh "$GITHUB_WORKSPACE/release/liblighting_core.so"
       - uses: actions/upload-artifact@v4
         with:
           name: pirate-release
-          path: release/*.zip
+          path: |
+            release/*.zip
+            release/liblighting_core.so
           retention-days: 7
-        if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || vars.PUBLISH_ENABLED == 'true')
+        if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/master' && vars.PUBLISH_ENABLED == 'true')
 
       - name: Publish release
         if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || vars.PUBLISH_ENABLED == 'true')

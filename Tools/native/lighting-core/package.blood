@@ -1,0 +1,5 @@
+Package {
+    name: "lighting-core"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["lighting_*"] }
+}
