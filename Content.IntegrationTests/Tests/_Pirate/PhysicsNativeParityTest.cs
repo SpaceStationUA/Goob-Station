@@ -760,7 +760,8 @@ public sealed class PhysicsNativeParityTest
                 });
             }
 
-            for (var i = 0; i < 3; i++)
+            // Pirate: at ticks 9 and 10 the tree is stable, but the 12-tick cooldown still applies.
+            for (var i = 0; i < 7; i++)
             {
                 await server.WaitRunTicks(1);
                 await server.WaitAssertion(() =>
@@ -773,7 +774,7 @@ public sealed class PhysicsNativeParityTest
             }
 
             // Stop mutating and wait past both stableTicks (6) and cooldownTicks (12).
-            await server.WaitRunTicks(13);
+            await server.WaitRunTicks(9);
             await server.WaitAssertion(() =>
             {
                 Assert.That(HasWall(), Is.True);
