@@ -1,0 +1,79 @@
+namespace path_core
+
+/// Version of the C ABI contract. Bump whenever the layout of any exported struct or function changes.
+pub const ABI_VERSION: u32 = 1u32
+
+// Solver return status codes (i32).
+pub const STATUS_PATH: i32 = 0i32
+pub const STATUS_NO_PATH: i32 = 1i32
+pub const STATUS_FALLBACK: i32 = 2i32
+pub const STATUS_INVALID_ARGS: i32 = -1i32
+
+// PathfindingBreadcrumbFlag bits (u16).
+pub const FLAG_INVALID: u16 = 1u16
+pub const FLAG_SPACE: u16 = 2u16
+pub const FLAG_DOOR: u16 = 4u16
+pub const FLAG_ACCESS: u16 = 8u16
+pub const FLAG_CLIMB: u16 = 16u16
+
+// Native sentinel bits stored in node_flags[].
+pub const NATIVE_FLAG_OVERFLOW: u16 = 16384u16
+pub const NATIVE_FLAG_CROSS_GRID: u16 = 32768u16
+pub const NATIVE_FLAG_SENTINELS: u16 = NATIVE_FLAG_OVERFLOW | NATIVE_FLAG_CROSS_GRID
+
+// PathFlags bits (u32).
+pub const REQ_ACCESS: u32 = 1u32
+pub const REQ_PRYING: u32 = 2u32
+pub const REQ_SMASHING: u32 = 4u32
+pub const REQ_CLIMBING: u32 = 8u32
+pub const REQ_INTERACT: u32 = 16u32
+pub const REQ_BLOB: u32 = 32u32
+
+// Solve flags (u32).
+pub const SOLVE_FLAG_VALIDATE_INDICES: u32 = 1u32
+
+/// Direct pointer argument block for path_core_solve_astar / path_core_solve_bfs (200 bytes).
+@repr(C) @derive(Copy)
+pub struct RawPathArgs {
+    pub center_x_ptr: u64
+    pub center_y_ptr: u64
+    pub node_flags_ptr: u64
+    pub node_layer_ptr: u64
+    pub node_mask_ptr: u64
+    pub node_damage_ptr: u64
+    pub neighbor_count_ptr: u64
+    pub neighbors_ptr: u64
+    pub stamp_ptr: u64
+    pub g_score_ptr: u64
+    pub came_from_ptr: u64
+    pub heap_f_ptr: u64
+    pub heap_node_ptr: u64
+    pub visited_ptr: u64
+    pub out_route_ptr: u64
+    pub out_counts_ptr: u64
+
+    pub node_count: u32
+    pub neighbor_stride: u32
+    pub heap_cap: u32
+    pub visited_cap: u32
+    pub out_route_cap: u32
+    pub start_node: i32
+    pub end_node: i32
+    pub current_stamp: i32
+    pub node_limit: u32
+    pub req_layer: i32
+    pub req_mask: i32
+    pub req_flags: u32
+    pub end_x: f32
+    pub end_y: f32
+    pub distance_sq: f32
+    pub bfs_pick_seed: u32
+    pub solve_flags: u32
+    pub _pad0: u32
+}
+
+/// Returns the version of the C ABI implemented by this library.
+@export("path_core_abi_version")
+pub fn abi_version() -> u32 {
+    ABI_VERSION
+}

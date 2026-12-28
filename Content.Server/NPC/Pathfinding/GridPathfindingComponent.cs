@@ -29,4 +29,9 @@ public sealed partial class GridPathfindingComponent : Component
 
     [ViewVariables]
     public readonly List<PathPortal> DirtyPortals = new();
+
+    /// <summary>
+    /// Flat native graph mirroring the live polygons of this grid. Null when native pathfinding is disabled.
+    /// </summary>
+    internal GridNativeGraph? NativeGraph;
 }

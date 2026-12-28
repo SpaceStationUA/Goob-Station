@@ -1,0 +1,539 @@
+namespace physics_core
+
+fn bvh_f32_min(a: f32, b: f32) -> f32 {
+    if a < b { a } else { b }
+}
+
+fn bvh_f32_max(a: f32, b: f32) -> f32 {
+    if a > b { a } else { b }
+}
+
+fn centroid_bin(c: f32, cmin: f32, extent: f32) -> u32 {
+    let rel = c - cmin
+    let scaled = (rel / extent) * 8.0f32
+    let b = std.f32.floor(scaled).to_u32_sat()
+    if b > 7u32 { 7u32 } else { b }
+}
+
+/// Chooses a split for scratch_indices[start .. start + count) and reorders it in place.
+/// Returns left_count in [1, count - 1].
+fn bvh_split_range(
+    indices: std.ffi.MutPtr<u32>,
+    centroids_x: std.ffi.Ptr<f32>,
+    centroids_y: std.ffi.Ptr<f32>,
+    leaf_min_x: std.ffi.Ptr<f32>,
+    leaf_min_y: std.ffi.Ptr<f32>,
+    leaf_max_x: std.ffi.Ptr<f32>,
+    leaf_max_y: std.ffi.Ptr<f32>,
+    start: u64,
+    count: u64,
+    depth: u64,
+) -> u64 needs { std.Unsafe } {
+    let first_id = indices.read_at(start).to_u64()
+    let cmin_x = centroids_x.read_at(first_id)
+    let cmax_x = cmin_x
+    let cmin_y = centroids_y.read_at(first_id)
+    let cmax_y = cmin_y
+
+    let p = 1u64
+    while p < count {
+        let id = indices.read_at(start + p).to_u64()
+        let cx = centroids_x.read_at(id)
+        let cy = centroids_y.read_at(id)
+        cmin_x = bvh_f32_min(cmin_x, cx)
+        cmax_x = bvh_f32_max(cmax_x, cx)
+        cmin_y = bvh_f32_min(cmin_y, cy)
+        cmax_y = bvh_f32_max(cmax_y, cy)
+        p = p + 1u64
+    }
+
+    let ext_x = cmax_x - cmin_x
+    let ext_y = cmax_y - cmin_y
+    let use_x = ext_x >= ext_y
+    let extent = if use_x { ext_x } else { ext_y }
+
+    // Depth limit or degenerate centroid extent: balanced median split.
+    if depth >= BUILD_MAX_DEPTH.to_u64() || !(extent > 0.0f32) {
+        return count / 2u64
+    }
+
+    let cmin_axis = if use_x { cmin_x } else { cmin_y }
+    let neg_max = 0.0f32 - std.f32.MAX
+    let bin_count = [0u32; 8]
+    let bin_min_x = [std.f32.MAX; 8]
+    let bin_max_x = [neg_max; 8]
+    let bin_min_y = [std.f32.MAX; 8]
+    let bin_max_y = [neg_max; 8]
+
+    let i = 0u64
+    while i < count {
+        let id = indices.read_at(start + i).to_u64()
+        let c = if use_x { centroids_x.read_at(id) } else { centroids_y.read_at(id) }
+        let b = centroid_bin(c, cmin_axis, extent).to_u64()
+        bin_count[b] = bin_count[b] + 1u32
+
+        let lx0 = leaf_min_x.read_at(id)
+        let ly0 = leaf_min_y.read_at(id)
+        let lx1 = leaf_max_x.read_at(id)
+        let ly1 = leaf_max_y.read_at(id)
+        bin_min_x[b] = bvh_f32_min(bin_min_x[b], lx0)
+        bin_min_y[b] = bvh_f32_min(bin_min_y[b], ly0)
+        bin_max_x[b] = bvh_f32_max(bin_max_x[b], lx1)
+        bin_max_y[b] = bvh_f32_max(bin_max_y[b], ly1)
+        i = i + 1u64
+    }
+
+    let best_k = 0u64
+    let best_cost = std.f32.MAX
+    let k = 1u64
+    while k < 8u64 {
+        let lc = 0u32
+        let rc = 0u32
+        let lmin_x = std.f32.MAX
+        let lmin_y = std.f32.MAX
+        let lmax_x = neg_max
+        let lmax_y = neg_max
+        let rmin_x = std.f32.MAX
+        let rmin_y = std.f32.MAX
+        let rmax_x = neg_max
+        let rmax_y = neg_max
+        let b = 0u64
+        while b < 8u64 {
+            let cnt = bin_count[b]
+            if b < k {
+                lc = lc + cnt
+                if cnt > 0u32 {
+                    lmin_x = bvh_f32_min(lmin_x, bin_min_x[b])
+                    lmin_y = bvh_f32_min(lmin_y, bin_min_y[b])
+                    lmax_x = bvh_f32_max(lmax_x, bin_max_x[b])
+                    lmax_y = bvh_f32_max(lmax_y, bin_max_y[b])
+                }
+            } else {
+                rc = rc + cnt
+                if cnt > 0u32 {
+                    rmin_x = bvh_f32_min(rmin_x, bin_min_x[b])
+                    rmin_y = bvh_f32_min(rmin_y, bin_min_y[b])
+                    rmax_x = bvh_f32_max(rmax_x, bin_max_x[b])
+                    rmax_y = bvh_f32_max(rmax_y, bin_max_y[b])
+                }
+            }
+            b = b + 1u64
+        }
+        if lc > 0u32 && rc > 0u32 {
+            let lper = (lmax_x - lmin_x) + (lmax_y - lmin_y)
+            let rper = (rmax_x - rmin_x) + (rmax_y - rmin_y)
+            let cost = lper * lc.to_f32() + rper * rc.to_f32()
+            if cost < best_cost {
+                best_cost = cost
+                best_k = k
+            }
+        }
+        k = k + 1u64
+    }
+
+    if best_k == 0u64 {
+        return count / 2u64
+    }
+
+    let lo = 0u64
+    let hi = count
+    let left_count = 0u64
+    while lo < hi {
+        let id = indices.read_at(start + lo)
+        let id64 = id.to_u64()
+        let c = if use_x { centroids_x.read_at(id64) } else { centroids_y.read_at(id64) }
+        let b = centroid_bin(c, cmin_axis, extent).to_u64()
+        if b < best_k {
+            left_count = left_count + 1u64
+            lo = lo + 1u64
+        } else {
+            hi = hi - 1u64
+            let other = indices.read_at(start + hi)
+            indices.write_at(start + hi, id)
+            indices.write_at(start + lo, other)
+        }
+    }
+
+    if left_count == 0u64 || left_count >= count {
+        return count / 2u64
+    }
+    left_count
+}
+
+/// Builds a 32-byte-node DFS pre-order flat BVH in L1-dense layout.
+pub fn bvh_build_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return STATUS_INVALID_ARGS
+    }
+    let a = std.ffi.Ptr.from_raw<RawBvhBuildArgs>(args_ptr).read()
+
+    if a.out_nodes_ptr == 0u64 || a.out_node_count_ptr == 0u64 {
+        return STATUS_INVALID_ARGS
+    }
+
+    let leaf_count64 = a.leaf_count.to_u64()
+    let required_nodes = if a.leaf_count == 0u32 {
+        1u64
+    } else {
+        2u64 * leaf_count64 - 1u64
+    }
+    if required_nodes > 0xFFFFFFFFu64 || a.node_cap.to_u64() < required_nodes {
+        return STATUS_INVALID_ARGS
+    }
+
+    let out_node_count = std.ffi.MutPtr.from_raw<u32>(a.out_node_count_ptr)
+
+    if a.leaf_count == 0u32 {
+        out_node_count.write_at(0u64, 0u32)
+        return STATUS_OK
+    }
+
+    if a.leaf_min_x_ptr == 0u64
+        || a.leaf_min_y_ptr == 0u64
+        || a.leaf_max_x_ptr == 0u64
+        || a.leaf_max_y_ptr == 0u64
+        || a.leaf_payload_ids_ptr == 0u64
+        || a.leaf_layers_ptr == 0u64
+        || a.leaf_masks_ptr == 0u64
+        || a.leaf_flags_ptr == 0u64
+        || a.scratch_indices_ptr == 0u64
+        || a.scratch_centroids_x_ptr == 0u64
+        || a.scratch_centroids_y_ptr == 0u64 {
+        return STATUS_INVALID_ARGS
+    }
+
+    let leaf_min_x = std.ffi.Ptr.from_raw<f32>(a.leaf_min_x_ptr)
+    let leaf_min_y = std.ffi.Ptr.from_raw<f32>(a.leaf_min_y_ptr)
+    let leaf_max_x = std.ffi.Ptr.from_raw<f32>(a.leaf_max_x_ptr)
+    let leaf_max_y = std.ffi.Ptr.from_raw<f32>(a.leaf_max_y_ptr)
+    let leaf_payload_ids = std.ffi.Ptr.from_raw<u32>(a.leaf_payload_ids_ptr)
+    let leaf_layers = std.ffi.Ptr.from_raw<u32>(a.leaf_layers_ptr)
+    let leaf_masks = std.ffi.Ptr.from_raw<u32>(a.leaf_masks_ptr)
+    let leaf_flags = std.ffi.Ptr.from_raw<u8>(a.leaf_flags_ptr)
+
+    let indices = std.ffi.MutPtr.from_raw<u32>(a.scratch_indices_ptr)
+    let centroids_x = std.ffi.MutPtr.from_raw<f32>(a.scratch_centroids_x_ptr)
+    let centroids_y = std.ffi.MutPtr.from_raw<f32>(a.scratch_centroids_y_ptr)
+    let nodes = std.ffi.MutPtr.from_raw<BvhNode>(a.out_nodes_ptr)
+
+    let i = 0u64
+    while i < leaf_count64 {
+        indices.write_at(i, i.to_u32())
+        let cx = (leaf_min_x.read_at(i) + leaf_max_x.read_at(i)) * 0.5f32
+        let cy = (leaf_min_y.read_at(i) + leaf_max_y.read_at(i)) * 0.5f32
+        centroids_x.write_at(i, cx)
+        centroids_y.write_at(i, cy)
+        i = i + 1u64
+    }
+
+    let node_count = required_nodes
+
+    let stack_start = [0u64; 64]
+    let stack_count = [0u64; 64]
+    let stack_node = [0u64; 64]
+    let stack_depth = [0u64; 64]
+    let sp = 1u64
+    stack_start[0] = 0u64
+    stack_count[0] = leaf_count64
+    stack_node[0] = 0u64
+    stack_depth[0] = 0u64
+
+    while sp > 0u64 {
+        sp = sp - 1u64
+        let start = stack_start[sp]
+        let count = stack_count[sp]
+        let node_idx = stack_node[sp]
+        let depth = stack_depth[sp]
+
+        if count == 1u64 {
+            let leaf_id = indices.read_at(start).to_u64()
+            let hard = (leaf_flags.read_at(leaf_id) & LEAF_FLAG_HARD) != 0u8
+            let leaf_tag = if hard { TAG_LEAF | TAG_HAS_HARD } else { TAG_LEAF }
+            let leaf = BvhNode {
+                min_x: leaf_min_x.read_at(leaf_id),
+                min_y: leaf_min_y.read_at(leaf_id),
+                max_x: leaf_max_x.read_at(leaf_id),
+                max_y: leaf_max_y.read_at(leaf_id),
+                right_or_leaf: leaf_payload_ids.read_at(leaf_id),
+                tag: leaf_tag,
+                layer: leaf_layers.read_at(leaf_id),
+                mask: leaf_masks.read_at(leaf_id),
+            }
+            nodes.write_at(node_idx, leaf)
+        } else {
+            let left_count = bvh_split_range(
+                indices,
+                std.ffi.Ptr.as_const<f32>(centroids_x),
+                std.ffi.Ptr.as_const<f32>(centroids_y),
+                leaf_min_x,
+                leaf_min_y,
+                leaf_max_x,
+                leaf_max_y,
+                start,
+                count,
+                depth,
+            )
+            let right_idx = node_idx + 2u64 * left_count
+            let internal = BvhNode {
+                min_x: 0.0f32,
+                min_y: 0.0f32,
+                max_x: 0.0f32,
+                max_y: 0.0f32,
+                right_or_leaf: right_idx.to_u32(),
+                tag: 0u32,
+                layer: 0u32,
+                mask: 0u32,
+            }
+            nodes.write_at(node_idx, internal)
+
+            // Push right first, then left, so the left subtree is processed first.
+            if sp + 2u64 <= 64u64 {
+                stack_start[sp] = start + left_count
+                stack_count[sp] = count - left_count
+                stack_node[sp] = right_idx
+                stack_depth[sp] = depth + 1u64
+                sp = sp + 1u64
+
+                stack_start[sp] = start
+                stack_count[sp] = left_count
+                stack_node[sp] = node_idx + 1u64
+                stack_depth[sp] = depth + 1u64
+                sp = sp + 1u64
+            }
+        }
+    }
+
+    // Bottom-up propagation: children always have larger pre-order indices.
+    let j = node_count
+    while j > 0u64 {
+        j = j - 1u64
+        let node = nodes.read_at(j)
+        if (node.tag & TAG_LEAF) == 0u32 {
+            let left = nodes.read_at(j + 1u64)
+            let right = nodes.read_at(node.right_or_leaf.to_u64())
+            let merged = BvhNode {
+                min_x: bvh_f32_min(left.min_x, right.min_x),
+                min_y: bvh_f32_min(left.min_y, right.min_y),
+                max_x: bvh_f32_max(left.max_x, right.max_x),
+                max_y: bvh_f32_max(left.max_y, right.max_y),
+                right_or_leaf: node.right_or_leaf,
+                tag: if ((left.tag | right.tag) & TAG_HAS_HARD) != 0u32 { TAG_HAS_HARD } else { 0u32 },
+                layer: left.layer | right.layer,
+                mask: left.mask | right.mask,
+            }
+            nodes.write_at(j, merged)
+        }
+    }
+
+    out_node_count.write_at(0u64, node_count.to_u32())
+    STATUS_OK
+}
+
+/// Traverses one query and appends up to write_limit pairs starting at out_offset.
+/// Returns the total number of matches for this query (including matches beyond write_limit).
+fn query_one(
+    nodes: std.ffi.Ptr<BvhNode>,
+    leaf_entity_ids_ptr: u64,
+    out_query: std.ffi.MutPtr<u32>,
+    out_payload: std.ffi.MutPtr<u32>,
+    write_query: bool,
+    out_offset: u64,
+    write_limit: u64,
+    qi: u32,
+    q_min_x: f32,
+    q_min_y: f32,
+    q_max_x: f32,
+    q_max_y: f32,
+    q_layer: u32,
+    q_mask: u32,
+    q_entity_id: u32,
+    filter_mode: u32,
+    node_count: u64,
+) -> u64 needs { std.Unsafe } {
+    if node_count == 0u64 {
+        return 0u64
+    }
+    let stack = [0u32; 64]
+    let sp = 1u32
+    stack[0] = 0u32
+    let matches = 0u64
+    let written = 0u64
+
+    while sp > 0u32 {
+        sp = sp - 1u32
+        let idx = stack[sp.to_u64()]
+        let idx64 = idx.to_u64()
+        let node = nodes.read_at(idx64)
+
+        let overlap = node.min_x <= q_max_x
+            && node.max_x >= q_min_x
+            && node.min_y <= q_max_y
+            && node.max_y >= q_min_y
+        if overlap {
+            let tag = node.tag
+            let filter_ok = if filter_mode == BVH_FILTER_HARD_ONLY {
+                (tag & TAG_HAS_HARD) != 0u32
+            } else if filter_mode == BVH_FILTER_SHOULD_COLLIDE {
+                ((q_mask & node.layer) != 0u32) || ((q_layer & node.mask) != 0u32)
+            } else {
+                true
+            }
+
+            if filter_ok {
+                if (tag & TAG_LEAF) != 0u32 {
+                    let payload = node.right_or_leaf
+                    let skip = filter_mode == BVH_FILTER_SHOULD_COLLIDE
+                        && leaf_entity_ids_ptr != 0u64
+                        && q_entity_id != 0u32
+                        && std.ffi.Ptr.from_raw<u32>(leaf_entity_ids_ptr).read_at(payload.to_u64()) == q_entity_id
+                    if !skip {
+                        if written < write_limit {
+                            let target = out_offset + written
+                            out_payload.write_at(target, payload)
+                            if write_query {
+                                out_query.write_at(target, qi)
+                            }
+                            written = written + 1u64
+                        }
+                        matches = matches + 1u64
+                    }
+                } else {
+                    let left = idx + 1u32
+                    let right = node.right_or_leaf
+                    if sp + 2u32 <= QUERY_STACK_CAP {
+                        stack[sp.to_u64()] = right
+                        sp = sp + 1u32
+                        stack[sp.to_u64()] = left
+                        sp = sp + 1u32
+                    }
+                }
+            }
+        }
+    }
+
+    matches
+}
+
+/// Single AABB query against nodes[node_count]. Writes total match count into *out_count.
+pub fn bvh_query_aabb_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return STATUS_INVALID_ARGS
+    }
+    let a = std.ffi.Ptr.from_raw<RawBvhQueryArgs>(args_ptr).read()
+    if a.nodes_ptr == 0u64
+        || a.out_payload_ids_ptr == 0u64
+        || a.out_count_ptr == 0u64
+        || a.filter_mode > BVH_FILTER_HARD_ONLY {
+        return STATUS_INVALID_ARGS
+    }
+
+    let nodes = std.ffi.Ptr.from_raw<BvhNode>(a.nodes_ptr)
+    let out_payload = std.ffi.MutPtr.from_raw<u32>(a.out_payload_ids_ptr)
+    let out_count = std.ffi.MutPtr.from_raw<u32>(a.out_count_ptr)
+    let no_query_out = std.ffi.MutPtr.from_raw<u32>(0u64)
+
+    let matches = query_one(
+        nodes,
+        a.leaf_entity_ids_ptr,
+        no_query_out,
+        out_payload,
+        false,
+        0u64,
+        a.out_cap.to_u64(),
+        0u32,
+        a.q_min_x,
+        a.q_min_y,
+        a.q_max_x,
+        a.q_max_y,
+        a.q_layer,
+        a.q_mask,
+        a.q_entity_id,
+        a.filter_mode,
+        a.node_count.to_u64(),
+    )
+
+    out_count.write_at(0u64, matches.to_u32())
+    if matches > a.out_cap.to_u64() {
+        STATUS_OVERFLOW
+    } else {
+        STATUS_OK
+    }
+}
+
+/// Read-only batch query over queries [query_start, query_end).
+pub fn bvh_query_batch_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return STATUS_INVALID_ARGS
+    }
+    let a = std.ffi.Ptr.from_raw<RawBvhBatchQueryArgs>(args_ptr).read()
+    if a.nodes_ptr == 0u64
+        || a.q_min_x_ptr == 0u64
+        || a.q_min_y_ptr == 0u64
+        || a.q_max_x_ptr == 0u64
+        || a.q_max_y_ptr == 0u64
+        || a.q_layers_ptr == 0u64
+        || a.q_masks_ptr == 0u64
+        || a.q_entity_ids_ptr == 0u64
+        || a.out_query_indices_ptr == 0u64
+        || a.out_payload_ids_ptr == 0u64
+        || a.out_pair_count_ptr == 0u64
+        || a.filter_mode > BVH_FILTER_HARD_ONLY {
+        return STATUS_INVALID_ARGS
+    }
+    if a.query_start > a.query_end || a.query_end > a.query_count {
+        return STATUS_INVALID_ARGS
+    }
+
+    let nodes = std.ffi.Ptr.from_raw<BvhNode>(a.nodes_ptr)
+    let q_min_x = std.ffi.Ptr.from_raw<f32>(a.q_min_x_ptr)
+    let q_min_y = std.ffi.Ptr.from_raw<f32>(a.q_min_y_ptr)
+    let q_max_x = std.ffi.Ptr.from_raw<f32>(a.q_max_x_ptr)
+    let q_max_y = std.ffi.Ptr.from_raw<f32>(a.q_max_y_ptr)
+    let q_layers = std.ffi.Ptr.from_raw<u32>(a.q_layers_ptr)
+    let q_masks = std.ffi.Ptr.from_raw<u32>(a.q_masks_ptr)
+    let q_entity_ids = std.ffi.Ptr.from_raw<u32>(a.q_entity_ids_ptr)
+    let out_query = std.ffi.MutPtr.from_raw<u32>(a.out_query_indices_ptr)
+    let out_payload = std.ffi.MutPtr.from_raw<u32>(a.out_payload_ids_ptr)
+    let out_pair_count = std.ffi.MutPtr.from_raw<u32>(a.out_pair_count_ptr)
+
+    let out_cap = a.out_cap.to_u64()
+    let written = 0u64
+    let total_pairs = 0u64
+    let qi = a.query_start.to_u64()
+    let end = a.query_end.to_u64()
+    while qi < end {
+        let remaining = if written < out_cap { out_cap - written } else { 0u64 }
+        let matches = query_one(
+            nodes,
+            a.leaf_entity_ids_ptr,
+            out_query,
+            out_payload,
+            true,
+            written,
+            remaining,
+            qi.to_u32(),
+            q_min_x.read_at(qi),
+            q_min_y.read_at(qi),
+            q_max_x.read_at(qi),
+            q_max_y.read_at(qi),
+            q_layers.read_at(qi),
+            q_masks.read_at(qi),
+            q_entity_ids.read_at(qi),
+            a.filter_mode,
+            a.node_count.to_u64(),
+        )
+        total_pairs = total_pairs + matches
+        if remaining > 0u64 {
+            let add = if matches < remaining { matches } else { remaining }
+            written = written + add
+        }
+        qi = qi + 1u64
+    }
+
+    out_pair_count.write_at(0u64, total_pairs.to_u32())
+    if total_pairs > out_cap {
+        STATUS_OVERFLOW
+    } else {
+        STATUS_OK
+    }
+}
