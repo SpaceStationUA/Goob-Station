@@ -522,7 +522,7 @@ public sealed partial class ContaminationSystem : EntitySystem
         var surfaceA = Surface(uid);
         var surfaceB = Surface(other);
 
-        if (IsWrapped(surfaceA) || IsWrapped(surfaceB))
+        if (IsWrapped(surfaceA, other) || IsWrapped(surfaceB, uid))
             return;
 
         if (EffectiveGerms(uid) > SterileLossThreshold)
@@ -584,10 +584,12 @@ public sealed partial class ContaminationSystem : EntitySystem
             AddStrain(uid, genotype, load);
     }
 
-    private bool IsWrapped(EntityUid uid)
+    private bool IsWrapped(EntityUid uid, EntityUid other)
     {
+        // Pirate: equipping protects only the contact with the wearer, not other held items.
         return TryComp<DisposableComponent>(uid, out var disposable)
-            && (disposable.EquippedTick == _timing.CurTick || !_inventory.TryGetContainingSlot(uid, out _));
+            && (!_inventory.TryGetContainingSlot(uid, out _)
+                || disposable.EquippedTick == _timing.CurTick && Transform(uid).ParentUid == other);
     }
 
     private EntityUid Surface(EntityUid uid)

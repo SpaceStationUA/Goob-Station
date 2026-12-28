@@ -4434,6 +4434,12 @@ entities:
       - 5922
       - 5923
       - 5814
+      # Pirate: dorm firelocks on both sides of the corridor.
+      - 130
+      - 436
+      - 454
+      - 3797
+      - 15165
     - type: Fixtures
       fixtures: {}
   - uid: 9
@@ -41687,6 +41693,12 @@ entities:
       - 5969
       - 5970
       - 5814
+      # Pirate: match the dorm firelocks on air alarm 8.
+      - 130
+      - 436
+      - 454
+      - 3797
+      - 15165
     - type: Fixtures
       fixtures: {}
   - uid: 5789
