@@ -4,6 +4,7 @@ patron-tier-captain = Captain
 patron-tier-station-ai = Station AI
 patron-tier-janitor = Janitor
 patron-tier-assistant = Assistant
+patron-tier-gay = Gay
 
 goob-ui-ooc-icon = OOC Icon
 goob-ui-ooc-icon-description = Choose the icon shown next to your name in OOC chat.

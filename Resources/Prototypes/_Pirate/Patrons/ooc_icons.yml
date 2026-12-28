@@ -87,3 +87,59 @@
     sprite: /Textures/_Pirate/Interface/Misc/ooc_icons.rsi
     state: b
   tier: PatronTierAssistant
+
+- type: oocIcon
+  id: OocIconPirateGayAsexual
+  name: ooc-icon-pirate-gay-asexual
+  icon:
+    sprite: /Textures/_Pirate/Interface/Misc/ooc_icons.rsi
+    state: gay_asexual
+  tier: PatronTierGay
+
+- type: oocIcon
+  id: OocIconPirateGayBi
+  name: ooc-icon-pirate-gay-bi
+  icon:
+    sprite: /Textures/_Pirate/Interface/Misc/ooc_icons.rsi
+    state: gay_bi
+  tier: PatronTierGay
+
+- type: oocIcon
+  id: OocIconPirateGayILoveMan
+  name: ooc-icon-pirate-gay-i-love-man
+  icon:
+    sprite: /Textures/_Pirate/Interface/Misc/ooc_icons.rsi
+    state: gay_i_love_man
+  tier: PatronTierGay
+
+- type: oocIcon
+  id: OocIconPirateGayLesbian
+  name: ooc-icon-pirate-gay-lesbian
+  icon:
+    sprite: /Textures/_Pirate/Interface/Misc/ooc_icons.rsi
+    state: gay_lesbian
+  tier: PatronTierGay
+
+- type: oocIcon
+  id: OocIconPirateGayLgbt
+  name: ooc-icon-pirate-gay-lgbt
+  icon:
+    sprite: /Textures/_Pirate/Interface/Misc/ooc_icons.rsi
+    state: gay_lgbt
+  tier: PatronTierGay
+
+- type: oocIcon
+  id: OocIconPirateGayPansexual
+  name: ooc-icon-pirate-gay-pansexual
+  icon:
+    sprite: /Textures/_Pirate/Interface/Misc/ooc_icons.rsi
+    state: gay_pansexual
+  tier: PatronTierGay
+
+- type: oocIcon
+  id: OocIconPirateGayTransgender
+  name: ooc-icon-pirate-gay-transgender
+  icon:
+    sprite: /Textures/_Pirate/Interface/Misc/ooc_icons.rsi
+    state: gay_transgender
+  tier: PatronTierGay

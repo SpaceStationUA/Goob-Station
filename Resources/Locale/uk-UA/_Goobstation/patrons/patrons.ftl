@@ -4,6 +4,7 @@ patron-tier-captain = Капітан
 patron-tier-station-ai = ШІ станції
 patron-tier-janitor = Прибиральник
 patron-tier-assistant = Асистент
+patron-tier-gay = Гей
 goob-ui-ooc-icon = Іконка в позаігровому чаті
 goob-ui-ooc-icon-description = Оберіть іконку, яка відображатиметься біля вашого імені в позаігровому чаті.
 goob-ui-ooc-icon-selected = Обрано:
