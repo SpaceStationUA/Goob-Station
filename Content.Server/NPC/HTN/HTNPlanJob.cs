@@ -104,6 +104,7 @@ public sealed class HTNPlanJob : Job<HTNPlan>
                     break;
                 case HTNPrimitiveTask primitive:
                 {
+                    await SuspendIfOutOfTime();
                     var primitiveMet = false;
 
                     if (PreconditionsMet(primitive, _blackboard))

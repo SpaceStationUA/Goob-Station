@@ -25,7 +25,7 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
     [Dependency] private readonly NPCSystem _npc = default!;
     [Dependency] private readonly NPCUtilitySystem _utility = default!;
 
-    private readonly JobQueue _planQueue = new(0.004);
+    private readonly JobQueue _planQueue = new(0.002);
 
     private readonly HashSet<ICommonSession> _subscribers = new();
 
@@ -565,7 +565,7 @@ public sealed partial class HTNSystem : EntitySystem // Goob - Partials
         var branchTraversal = component.Plan?.BranchTraversalRecord;
 
         var job = new HTNPlanJob(
-            0.02,
+            0.002,
             _prototypeManager,
             component.RootTask,
             component.Blackboard.ShallowClone(), branchTraversal, cancelToken.Token);
