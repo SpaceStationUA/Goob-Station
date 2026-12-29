@@ -96,6 +96,19 @@ public sealed class ProjectileStepSystem : EntitySystem
 
         var end = pose.Position;
         var steps = Math.Min(16, (int) MathF.Ceiling(distance / SampleSpacing));
+        // At 20 TPS a pellet travels two tiles per step. For open space one bounds
+        // query replaces three exact shape queries, without evaluating the shooter.
+        if (steps > 2)
+        {
+            var bounds = fixture.Shape.ComputeAABB(pose, 0);
+            var swept = bounds.Union(bounds.Translated(start.Position - end));
+            _overlaps.Clear();
+            _lookup.GetFixturesIntersecting(start.MapId, swept, _overlaps,
+                new FixtureQueryArgs(query.Filter, Approximate: true));
+            if (!HasCandidate(uid, projectile))
+                return null;
+        }
+
         var checkedEndpoints = false;
         for (var i = 1; i < steps; i++)
         {
@@ -103,7 +116,7 @@ public sealed class ProjectileStepSystem : EntitySystem
             pose.Position = point;
             _overlaps.Clear();
             _lookup.GetFixturesIntersecting(start.MapId, fixture.Shape, pose, _overlaps, query);
-            if (_overlaps.Count == 0)
+            if (!HasCandidate(uid, projectile))
                 continue;
 
             // Never hold a projectile on a contact that was already processed or vetoed.
@@ -118,13 +131,21 @@ public sealed class ProjectileStepSystem : EntitySystem
             }
 
             _overlaps.ExceptWith(_endpoints);
-            foreach (var proxy in _overlaps)
-            {
-                if (proxy.Entity != uid && !projectile.IgnoredEntities.Contains(GetNetEntity(proxy.Entity)))
-                    return point;
-            }
+            if (HasCandidate(uid, projectile))
+                return point;
         }
 
         return null;
+    }
+
+    private bool HasCandidate(EntityUid uid, ProjectileComponent projectile)
+    {
+        foreach (var proxy in _overlaps)
+        {
+            if (proxy.Entity != uid && !projectile.IgnoredEntities.Contains(GetNetEntity(proxy.Entity)))
+                return true;
+        }
+
+        return false;
     }
 }
