@@ -43,11 +43,19 @@ fn opposite_dir_idx(i: u64) -> u64 {
 
 fn total_moles_at(moles: std.ffi.Ptr<f32>, tile_slot: u64) -> f32 needs { std.Unsafe } {
     let base = tile_slot * GAS_STRIDE.to_u64()
-    let sum = 0.0f32
-    for g in 0..GAS_STRIDE.to_u64() {
-        sum = sum + moles.read_at(base + g)
+    // Match the four lanes in Robust NumericsHelpers.HorizontalAdd128.
+    let a = 0.0f32
+    let b = 0.0f32
+    let c = 0.0f32
+    let d = 0.0f32
+    for i in 0..4u64 {
+        let g = base + i * 4u64
+        a = a + moles.read_at(g)
+        b = b + moles.read_at(g + 1u64)
+        c = c + moles.read_at(g + 2u64)
+        d = d + moles.read_at(g + 3u64)
     }
-    sum
+    (d + c) + (b + a)
 }
 
 /// Exact match to AtmosphereSystem.GetHeatCapacityCalculation.
@@ -64,11 +72,21 @@ fn get_heat_capacity(
             return SPACE_HEAT_CAPACITY
         }
     }
-    let hc = 0.0f32
-    for g in 0..GAS_COUNT.to_u64() {
-        hc = hc + moles.read_at(base + g) * specific_heats.read_at(g)
+    // Use the same reduction as C# without reading past the 14 specific heats.
+    let a = 0.0f32
+    let b = 0.0f32
+    let c = 0.0f32
+    let d = 0.0f32
+    for i in 0..3u64 {
+        let g = i * 4u64
+        a = a + moles.read_at(base + g) * specific_heats.read_at(g)
+        b = b + moles.read_at(base + g + 1u64) * specific_heats.read_at(g + 1u64)
+        c = c + moles.read_at(base + g + 2u64) * specific_heats.read_at(g + 2u64)
+        d = d + moles.read_at(base + g + 3u64) * specific_heats.read_at(g + 3u64)
     }
-    f32_max(hc, MIN_HEAT_CAPACITY)
+    a = a + moles.read_at(base + 12u64) * specific_heats.read_at(12u64)
+    b = b + moles.read_at(base + 13u64) * specific_heats.read_at(13u64)
+    f32_max((d + c) + (b + a), MIN_HEAT_CAPACITY)
 }
 
 fn archive_tile(
