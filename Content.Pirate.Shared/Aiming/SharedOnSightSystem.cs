@@ -20,6 +20,7 @@ public sealed partial class SharedOnSightSystem : EntitySystem
         SubscribeLocalEvent<OnSightComponent, MoveEvent>(OnMove);
         SubscribeLocalEvent<OnSightComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<OnSightComponent, OnAimerShootingEvent>(OnAimerShooting);
+        SubscribeLocalEvent<OnSightComponent, OnAimerStopAimEvent>(OnAimerStopAim);
     }
 
     private void OnStartup(EntityUid uid, OnSightComponent component, ComponentStartup args)
@@ -93,23 +94,18 @@ public sealed partial class SharedOnSightSystem : EntitySystem
 
     public void OnAimerShooting(EntityUid uid, OnSightComponent component, OnAimerShootingEvent args)
     {
-        foreach (var entity in component.AimedAtWith.ToArray())
-        {
-            if (entity == args.Gun)
-            {
-                component.AimedAtWith.Remove(entity);
-                break;
-            }
-        }
+        RemoveAimer(uid, component, args.Gun, args.User);
+    }
 
-        foreach (var entity in component.AimedAtBy.ToArray())
-        {
-            if (entity == args.User)
-            {
-                component.AimedAtBy.Remove(entity);
-                break;
-            }
-        }
+    public void OnAimerStopAim(EntityUid uid, OnSightComponent component, OnAimerStopAimEvent args)
+    {
+        RemoveAimer(uid, component, args.Gun, args.User);
+    }
+
+    private void RemoveAimer(EntityUid uid, OnSightComponent component, EntityUid gun, EntityUid user)
+    {
+        component.AimedAtWith.Remove(gun);
+        component.AimedAtBy.Remove(user);
 
         if (component.AimedAtWith.Count == 0 || component.AimedAtBy.Count == 0)
         {

@@ -20,6 +20,7 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly EntityManager _entMan = default!;
     [Dependency] private readonly SharedGunSystem _gun = default!;
+    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
 
@@ -29,13 +30,14 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         SubscribeLocalEvent<CanTakeAimComponent, AfterInteractEvent>(OnWeaponTakeAim);
         SubscribeLocalEvent<CanTakeAimComponent, OnAimingTargetMoveEvent>(OnAimingTargetMove);
         SubscribeLocalEvent<CanTakeAimComponent, AmmoShotEvent>(OnAmmoShot);
+        SubscribeLocalEvent<AimerComponent, MoveEvent>(OnAimerMove);
     }
 
     private void OnAmmoShot(EntityUid uid, CanTakeAimComponent component, AmmoShotEvent args)
     {
-        if (component.User != null)
+        if (component.User is { } user)
         {
-            var ev = new OnAimerShootingEvent(uid, component.User.Value);
+            var ev = new OnAimerShootingEvent(uid, user);
             foreach (var entity in component.AimingAt.ToArray())
             {
                 if (HasComp<OnSightComponent>(entity))
@@ -46,6 +48,7 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
 
             component.IsAiming = false;
             component.AimingAt.Clear();
+            RemoveAimingGun(user, uid);
             // Dirty(uid, component);
         }
         // TODO: Add damage multiplying
@@ -66,13 +69,88 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
     {
         component.IsAiming = false;
         // Dirty(uid, component);
-        if (!TryComp<GunComponent>(uid, out var gunComp))
-            return;
         if (component.User is not { } user)
+            return;
+        RemoveAimingGun(user, uid);
+        if (!TryComp<GunComponent>(uid, out var gunComp))
             return;
 
         var targetCoords = _transform.ToCoordinates(_transform.GetMapCoordinates(args.Target));
-        _gun.AttemptShoot(user, (uid, gunComp), targetCoords, args.Target, forcedTarget: args.Target);
+        if (_gun.AttemptShoot(user, (uid, gunComp), targetCoords, args.Target, forcedTarget: args.Target))
+            component.NextAimTime = _timing.CurTime + TimeSpan.FromSeconds(component.AimCooldown);
+    }
+
+    private void OnAimerMove(EntityUid uid, AimerComponent component, ref MoveEvent args)
+    {
+        if (args.OnlyRotation)
+            return;
+
+        var gunsToRemove = new List<EntityUid>();
+        foreach (var gun in component.AimingWith.ToArray())
+        {
+            if (!TryComp<CanTakeAimComponent>(gun, out var aimComp) ||
+                aimComp.User != uid ||
+                !aimComp.IsAiming)
+            {
+                gunsToRemove.Add(gun);
+                continue;
+            }
+
+            foreach (var target in aimComp.AimingAt.ToArray())
+            {
+                if (TerminatingOrDeleted(target) || !HasComp<OnSightComponent>(target))
+                {
+                    aimComp.AimingAt.Remove(target);
+                    continue;
+                }
+
+                if (_interaction.InRangeUnobstructed(uid, target, aimComp.AimRange))
+                    continue;
+
+                aimComp.AimingAt.Remove(target);
+                ShowStoppedAimingPopup(uid, target);
+                RaiseLocalEvent(target, new OnAimerStopAimEvent(gun, uid));
+            }
+
+            if (aimComp.AimingAt.Count == 0)
+            {
+                aimComp.IsAiming = false;
+                gunsToRemove.Add(gun);
+            }
+        }
+
+        foreach (var gun in gunsToRemove)
+        {
+            RemoveAimingGun(uid, gun);
+        }
+    }
+
+    private void ShowStoppedAimingPopup(EntityUid user, EntityUid target)
+    {
+        if (!TryComp<MetaDataComponent>(user, out var userMetaComp) ||
+            !TryComp<MetaDataComponent>(target, out var targetMetaComp))
+            return;
+
+        _popup.PopupPredicted($"{userMetaComp.EntityName} stopped aiming at {targetMetaComp.EntityName}.",
+            target,
+            target,
+            PopupType.Large);
+    }
+
+    private void AddAimingGun(EntityUid user, EntityUid gun)
+    {
+        var aimer = EnsureComp<AimerComponent>(user);
+        if (!aimer.AimingWith.Contains(gun))
+            aimer.AimingWith.Add(gun);
+    }
+
+    private void RemoveAimingGun(EntityUid user, EntityUid gun)
+    {
+        if (!TryComp<AimerComponent>(user, out var aimer))
+            return;
+        aimer.AimingWith.Remove(gun);
+        if (aimer.AimingWith.Count == 0)
+            RemComp<AimerComponent>(user);
     }
 
     public void OnWeaponTakeAim(EntityUid uid, CanTakeAimComponent component, ref AfterInteractEvent args)
@@ -98,13 +176,12 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             if (HasComp<OnSightComponent>(args.Target))
             {
                 RemComp<OnSightComponent>(args.Target.Value);
-                _popup.PopupPredicted($"{userMetaComp.EntityName} stopped aiming at {targetMetaComp.EntityName}.",
-                    args.Target.Value,
-                    args.Target.Value,
-                    PopupType.Large);
-                component.IsAiming = false;
+                ShowStoppedAimingPopup(args.User, args.Target.Value);
             }
 
+            component.IsAiming = false;
+            component.AimingAt.Clear();
+            RemoveAimingGun(args.User, uid);
             return;
         }
 
@@ -113,6 +190,14 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         if (TryComp<MobStateComponent>(args.Target, out var targetMobState) &&
             targetMobState.CurrentState != MobState.Alive)
             return;
+        if (_timing.CurTime < component.NextAimTime)
+        {
+            var seconds = (int) Math.Ceiling((component.NextAimTime - _timing.CurTime).TotalSeconds);
+            _popup.PopupClient(Loc.GetString("cannot-aim-cooldown", ("seconds", seconds)),
+                args.User,
+                PopupType.Medium);
+            return;
+        }
 
         component.AimStartFrame = _timing.CurFrame;
         component.AimTargetCoordinates = _transform.GetMapCoordinates(args.Target.Value);
@@ -120,6 +205,7 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             component.AimingAt.Add(args.Target.Value);
         EnsureComponentOnTarget(args.Target.Value, uid, args.User);
         component.IsAiming = true;
+        AddAimingGun(args.User, uid);
         _popup.PopupPredicted($"{userMetaComp.EntityName} is aiming at {targetMetaComp.EntityName}!",
             args.Target.Value,
             args.Target.Value,

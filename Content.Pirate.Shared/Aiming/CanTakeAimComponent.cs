@@ -17,6 +17,7 @@ public sealed partial class CanTakeAimComponent : Component
     public double AimStartFrame = 0;
     public List<EntityUid> AimingAt = new();
     public MapCoordinates? AimTargetCoordinates;
+    public TimeSpan NextAimTime;
 
     /// <summary>
     /// How long does it take for your shot to fully "charge" in seconds
@@ -31,5 +32,15 @@ public sealed partial class CanTakeAimComponent : Component
     /// <summary>
     /// How far the target must move from the position where aiming started to trigger the aimed shot.
     /// </summary>
-    [DataField] public float MoveDistanceThreshold = 0.3f;
+    [DataField] public float MoveDistanceThreshold = 1f;
+
+    /// <summary>
+    /// Maximum distance at which the aimer can keep aiming at a target.
+    /// </summary>
+    [DataField] public float AimRange = 3f;
+
+    /// <summary>
+    /// Delay in seconds before the weapon can start aiming again after firing an aimed shot.
+    /// </summary>
+    [DataField] public float AimCooldown = 3f;
 }
