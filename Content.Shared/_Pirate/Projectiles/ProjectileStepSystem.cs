@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Numerics;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Projectiles;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Dynamics;
-using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 
 namespace Content.Shared._Pirate.Projectiles;
@@ -20,6 +21,7 @@ public sealed class ProjectileStepSystem : EntitySystem
 {
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
     [Dependency] private readonly SharedPhysicsSystem _physics = default!;
+    [Dependency] private readonly RequireProjectileTargetSystem _targeting = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     // A standard bullet and a standing mob span at least 0.8 tiles together.
@@ -78,7 +80,7 @@ public sealed class ProjectileStepSystem : EntitySystem
             if (distance <= MinimumTravel || distance > travel + SampleSpacing)
                 continue;
 
-            if (FindMissedContact(uid, projectile, body, fixture, from, pose, distance) is { } point)
+            if (FindMissedContact(uid, projectile, fixture, from, pose, distance) is { } point)
                 _transform.SetMapCoordinates((uid, xform), new MapCoordinates(point, from.MapId));
         }
 
@@ -86,7 +88,7 @@ public sealed class ProjectileStepSystem : EntitySystem
         _checkedFixtures.Clear();
     }
 
-    private Vector2? FindMissedContact(EntityUid uid, ProjectileComponent projectile, PhysicsComponent body, Fixture fixture,
+    private Vector2? FindMissedContact(EntityUid uid, ProjectileComponent projectile, Fixture fixture,
         MapCoordinates start, Robust.Shared.Physics.Transform pose, float distance)
     {
         var query = new FixtureQueryArgs(new QueryFilter
@@ -131,22 +133,18 @@ public sealed class ProjectileStepSystem : EntitySystem
                 checkedEndpoints = true;
             }
 
-            // Query both normal contact vetoes once per intermediate fixture. In
-            // particular, an untargeted table must not shorten a standing shot.
+            // An untargeted table or prone mob must not shorten the flight.
             foreach (var proxy in _overlaps)
             {
-                if (!_checkedFixtures.Add(proxy) || proxy.Entity == uid)
+                if (!_checkedFixtures.Add(proxy) || proxy.Entity == uid ||
+                    projectile.IgnoredEntities.Contains(GetNetEntity(proxy.Entity)))
                     continue;
 
-                var outgoing = new PreventCollideEvent(uid, proxy.Entity, body, proxy.Body, fixture, proxy.Fixture);
-                RaiseLocalEvent(uid, ref outgoing);
-                if (outgoing.Cancelled)
+                if (TryComp<RequireProjectileTargetComponent>(proxy.Entity, out var required) &&
+                    _targeting.ShouldPassThrough((proxy.Entity, required), uid))
                     continue;
 
-                var incoming = new PreventCollideEvent(proxy.Entity, uid, proxy.Body, body, proxy.Fixture, fixture);
-                RaiseLocalEvent(proxy.Entity, ref incoming);
-                if (!incoming.Cancelled)
-                    return point;
+                return point;
             }
         }
 

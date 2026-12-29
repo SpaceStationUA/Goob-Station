@@ -34,23 +34,27 @@ public sealed class RequireProjectileTargetSystem : EntitySystem
 
     private void PreventCollide(Entity<RequireProjectileTargetComponent> ent, ref PreventCollideEvent args)
     {
-        if (args.Cancelled)
-            return;
+        if (!args.Cancelled && ShouldPassThrough(ent, args.OtherEntity))
+            args.Cancelled = true;
+    }
 
+    // Pirate: check only targeting rules before moving a fast projectile. Other collision
+    // handlers, including random misses, must run once in the normal physics pass.
+    internal bool ShouldPassThrough(Entity<RequireProjectileTargetComponent> ent, EntityUid other)
+    {
         if (!ent.Comp.Active)
-            return;
+            return false;
 
-        var other = args.OtherEntity;
         // Goob edit start
         if (TryComp(other, out TargetedProjectileComponent? targeted))
         {
             if (targeted.Target == null || targeted.Target == ent)
-                return;
+                return false;
 
             var ev = new ShouldTargetedProjectileCollideEvent(targeted.Target.Value);
             RaiseLocalEvent(ent, ev);
             if (ev.Handled)
-                return;
+                return false;
         }
 
         if (TryComp(other, out ProjectileComponent? projectile))
@@ -60,26 +64,27 @@ public sealed class RequireProjectileTargetSystem : EntitySystem
             // Prevents shooting out of while inside of crates
             var shooter = projectile.Shooter;
             if (!shooter.HasValue)
-                return;
+                return false;
 
             // Goobstation - Crawling
             if (TryComp<CrawlUnderObjectsComponent>(shooter, out var crawl) && crawl.Enabled)
-                return;
+                return false;
 
             if (TryComp(ent, out PhysicsComponent? physics) && physics.LinearVelocity.Length() > 2.5f) // Goobstation
-                return;
+                return false;
 
             // ProjectileGrenades delete the entity that's shooting the projectile,
             // so it's impossible to check if the entity is in a container
             if (TerminatingOrDeleted(shooter.Value))
-                return;
+                return false;
 
             if ((_transform.GetMapCoordinates(ent).Position - projectile.TargetCoordinates).Length() <= _crawlHitzoneSize) //Goobstation
-                return;
+                return false;
 
-            if (!_container.IsEntityOrParentInContainer(shooter.Value))
-                args.Cancelled = true;
+            return !_container.IsEntityOrParentInContainer(shooter.Value);
         }
+
+        return false;
     }
 
     private void SetActive(Entity<RequireProjectileTargetComponent> ent, bool value)
