@@ -327,7 +327,7 @@ public sealed partial class ADTArenaSystem
 
     private void OnPadVerbs(Entity<ADTArenaGamepadComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || ent.Comp.Console == null)
+        if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract || ent.Comp.Console == null)
             return;
 
         var user = args.User;
@@ -590,7 +590,7 @@ public sealed partial class ADTArenaSystem
 
     private void OnTvVerbs(Entity<ADTArenaTvComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract)
+        if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract)
             return;
 
         var user = args.User;
