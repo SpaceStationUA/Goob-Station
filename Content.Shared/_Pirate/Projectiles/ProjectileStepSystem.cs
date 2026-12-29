@@ -6,6 +6,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Dynamics;
+using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 
 namespace Content.Shared._Pirate.Projectiles;
@@ -26,7 +27,7 @@ public sealed class ProjectileStepSystem : EntitySystem
     private const float SampleSpacing = 0.5f;
     private readonly List<(EntityUid Uid, EntityCoordinates Start, float Travel)> _moving = new();
     private readonly HashSet<FixtureProxy> _overlaps = new();
-    private readonly HashSet<FixtureProxy> _endpoints = new();
+    private readonly HashSet<FixtureProxy> _checkedFixtures = new();
 
     public override void Initialize()
     {
@@ -77,15 +78,15 @@ public sealed class ProjectileStepSystem : EntitySystem
             if (distance <= MinimumTravel || distance > travel + SampleSpacing)
                 continue;
 
-            if (FindMissedContact(uid, projectile, fixture, from, pose, distance) is { } point)
+            if (FindMissedContact(uid, projectile, body, fixture, from, pose, distance) is { } point)
                 _transform.SetMapCoordinates((uid, xform), new MapCoordinates(point, from.MapId));
         }
 
         _overlaps.Clear();
-        _endpoints.Clear();
+        _checkedFixtures.Clear();
     }
 
-    private Vector2? FindMissedContact(EntityUid uid, ProjectileComponent projectile, Fixture fixture,
+    private Vector2? FindMissedContact(EntityUid uid, ProjectileComponent projectile, PhysicsComponent body, Fixture fixture,
         MapCoordinates start, Robust.Shared.Physics.Transform pose, float distance)
     {
         var query = new FixtureQueryArgs(new QueryFilter
@@ -122,17 +123,31 @@ public sealed class ProjectileStepSystem : EntitySystem
             // Never hold a projectile on a contact that was already processed or vetoed.
             if (!checkedEndpoints)
             {
-                _endpoints.Clear();
+                _checkedFixtures.Clear();
                 pose.Position = start.Position;
-                _lookup.GetFixturesIntersecting(start.MapId, fixture.Shape, pose, _endpoints, query);
+                _lookup.GetFixturesIntersecting(start.MapId, fixture.Shape, pose, _checkedFixtures, query);
                 pose.Position = end;
-                _lookup.GetFixturesIntersecting(start.MapId, fixture.Shape, pose, _endpoints, query);
+                _lookup.GetFixturesIntersecting(start.MapId, fixture.Shape, pose, _checkedFixtures, query);
                 checkedEndpoints = true;
             }
 
-            _overlaps.ExceptWith(_endpoints);
-            if (HasCandidate(uid, projectile))
-                return point;
+            // Query both normal contact vetoes once per intermediate fixture. In
+            // particular, an untargeted table must not shorten a standing shot.
+            foreach (var proxy in _overlaps)
+            {
+                if (!_checkedFixtures.Add(proxy) || proxy.Entity == uid)
+                    continue;
+
+                var outgoing = new PreventCollideEvent(uid, proxy.Entity, body, proxy.Body, fixture, proxy.Fixture);
+                RaiseLocalEvent(uid, ref outgoing);
+                if (outgoing.Cancelled)
+                    continue;
+
+                var incoming = new PreventCollideEvent(proxy.Entity, uid, proxy.Body, body, proxy.Fixture, fixture);
+                RaiseLocalEvent(proxy.Entity, ref incoming);
+                if (!incoming.Cancelled)
+                    return point;
+            }
         }
 
         return null;
