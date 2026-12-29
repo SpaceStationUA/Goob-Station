@@ -3,6 +3,7 @@
 using System.Numerics;
 using Content.Server.Storage.EntitySystems;
 using Robust.Client.GameObjects;
+using Robust.Server.GameStates; // Pirate
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -55,6 +56,7 @@ namespace Content.IntegrationTests.Tests
                 dummy = serverEntManager.SpawnEntity("ContainerOcclusionDummy", pos);
 
                 entStorage.Insert(dummy, container);
+                server.System<PvsOverrideSystem>().AddSessionOverride(dummy, pair.Player!); // Pirate: include the container hierarchy.
             });
 
             await pair.RunTicksSync(5);
@@ -98,6 +100,7 @@ namespace Content.IntegrationTests.Tests
                 dummy = serverEntManager.SpawnEntity("ContainerOcclusionDummy", pos);
 
                 entStorage.Insert(dummy, container);
+                server.System<PvsOverrideSystem>().AddSessionOverride(dummy, pair.Player!); // Pirate: include the container hierarchy.
             });
 
             await pair.RunTicksSync(5);
@@ -143,6 +146,7 @@ namespace Content.IntegrationTests.Tests
 
                 entStorage.Insert(containerB, containerA);
                 entStorage.Insert(dummy, containerB);
+                server.System<PvsOverrideSystem>().AddSessionOverride(dummy, pair.Player!); // Pirate: include the container hierarchy.
             });
 
             await pair.RunTicksSync(5);

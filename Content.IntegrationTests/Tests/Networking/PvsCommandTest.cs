@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Robust.Server.GameStates; // Pirate
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
@@ -20,7 +21,11 @@ public sealed class PvsCommandTest
 
         // Spawn a complex entity.
         EntityUid entity = default;
-        await server.WaitPost(() => entity = server.EntMan.Spawn(TestEnt));
+        await server.WaitPost(() =>
+        {
+            entity = server.EntMan.Spawn(TestEnt);
+            server.System<PvsOverrideSystem>().AddSessionOverride(entity, pair.Player!); // Pirate: the mob is in nullspace.
+        });
         await pair.RunTicksSync(5);
 
         // Check that the client has a variety pf entities.
