@@ -5,6 +5,7 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Server.Mind;
 using Content.Shared._Pirate.ArenaConsole.Components;
 using Content.Shared.Actions;
+using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
@@ -35,6 +36,7 @@ public sealed partial class ADTArenaSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private AtmosphereSystem _atmosphere = default!;
+    [Dependency] private ExamineSystemShared _examine = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPointLightSystem _light = default!;
     [Dependency] private MapLoaderSystem _mapLoader = default!;

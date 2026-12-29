@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Content.Shared._Pirate.ArenaConsole.Components;
 using Content.Shared.Verbs;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 
@@ -12,6 +13,36 @@ namespace Content.IntegrationTests.Tests._Pirate;
 [TestFixture]
 public sealed class PirateArenaHardwareTest
 {
+    [Test]
+    public async Task DeletingTvDoesNotUnplugTerminatingCable()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var console = em.SpawnAttachedTo("ADTArenaConsole", map.GridCoords);
+            var tv = em.SpawnAttachedTo("ADTArenaTv", map.GridCoords);
+            var cable = em.SpawnAttachedTo("ADTArenaHdmiCable", map.GridCoords);
+            var screen = em.GetComponent<ADTArenaTvComponent>(tv);
+            var device = em.GetComponent<ADTArenaConsoleComponent>(console);
+            var containers = server.System<SharedContainerSystem>();
+            var slot = containers.EnsureContainer<ContainerSlot>(tv, screen.CableSlot);
+            Assert.That(containers.Insert(cable, slot), Is.True);
+            screen.Console = console;
+            device.Tv = tv;
+            var hdmi = em.GetComponent<ADTArenaHdmiCableComponent>(cable);
+            hdmi.Console = console;
+            hdmi.Tv = tv;
+
+            em.DeleteEntity(tv);
+            Assert.That(em.EntityExists(cable), Is.False);
+            Assert.That(device.Tv, Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task MouseCannotDisconnectArenaHardware()
     {

@@ -173,10 +173,33 @@ public sealed partial class ADTArenaHordeSystem
         return fallback;
     }
 
-    private void UpdateEnemies(ADTArenaHordeRuleComponent rule, TimeSpan now)
+    private SeparationPoint[] _separation = [];
+
+    internal struct SeparationPoint(Vector2 position, float radius, int id)
     {
-        foreach (var enemy in _enemies)
+        public readonly Vector2 Position = position;
+        public readonly float Radius = radius;
+        public readonly float OverlapPush = id % 2 == 0 ? 1f : -1f;
+        public Vector2 Push;
+    }
+
+    private void UpdateEnemies(TimeSpan now)
+    {
+        if (_separation.Length < _enemies.Count)
+            _separation = new SeparationPoint[Math.Max(_enemies.Count, _separation.Length * 2)];
+
+        // Stunned and stationary enemies still push their neighbours.
+        var points = _separation.AsSpan(0, _enemies.Count);
+        for (var i = 0; i < points.Length; i++)
         {
+            var enemy = _enemies[i];
+            points[i] = new SeparationPoint(enemy.Position, enemy.Comp.Radius, enemy.Uid.Id);
+        }
+
+        CalculateSeparation(points);
+        for (var i = 0; i < points.Length; i++)
+        {
+            var enemy = _enemies[i];
             var comp = enemy.Comp;
 
             if (comp.Flashing && now >= comp.FlashUntil)
@@ -203,7 +226,7 @@ public sealed partial class ADTArenaHordeSystem
             }
 
             direction = direction.Normalized();
-            SetVelocity(enemy, (direction + Separation(enemy) * SeparationWeight) * comp.Speed);
+            SetVelocity(enemy, (direction + points[i].Push * SeparationWeight) * comp.Speed);
 
             var facing = direction.ToWorldAngle();
 
@@ -215,33 +238,35 @@ public sealed partial class ADTArenaHordeSystem
         }
     }
 
-    private Vector2 Separation(Enemy enemy)
+    internal static void CalculateSeparation(Span<SeparationPoint> points)
     {
-        var push = Vector2.Zero;
-
-        foreach (var other in _enemies)
+        // Earlier pairs have already contributed to i in order. Append higher indices in that same order.
+        for (var i = 0; i < points.Length; i++)
         {
-            if (other.Uid == enemy.Uid)
-                continue;
-
-            var offset = enemy.Position - other.Position;
-            var spacing = (enemy.Comp.Radius + other.Comp.Radius) * 0.9f;
-            var distanceSquared = offset.LengthSquared();
-
-            if (distanceSquared >= spacing * spacing)
-                continue;
-
-            if (distanceSquared < 0.0001f)
+            ref var first = ref points[i];
+            for (var j = i + 1; j < points.Length; j++)
             {
-                push += new Vector2(enemy.Uid.Id % 2 == 0 ? 1f : -1f, 0f);
-                continue;
+                ref var second = ref points[j];
+                var offset = first.Position - second.Position;
+                var spacing = (first.Radius + second.Radius) * 0.9f;
+                var distanceSquared = offset.LengthSquared();
+
+                if (distanceSquared >= spacing * spacing)
+                    continue;
+
+                if (distanceSquared < 0.0001f)
+                {
+                    first.Push.X += first.OverlapPush;
+                    second.Push.X += second.OverlapPush;
+                    continue;
+                }
+
+                var distance = MathF.Sqrt(distanceSquared);
+                var push = offset / distance * (1f - distance / spacing);
+                first.Push += push;
+                second.Push -= push;
             }
-
-            var distance = MathF.Sqrt(distanceSquared);
-            push += offset / distance * (1f - distance / spacing);
         }
-
-        return push;
     }
 
     private void UpdateContact(ADTArenaHordeRuleComponent rule, TimeSpan now)

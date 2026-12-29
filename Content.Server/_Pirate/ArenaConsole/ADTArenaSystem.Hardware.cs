@@ -497,7 +497,7 @@ public sealed partial class ADTArenaSystem
             _audio.PlayPvs(tv.Comp.UnplugSound, tv);
         }
 
-        if (_container.TryGetContainer(tv, tv.Comp.CableSlot, out var slot))
+        if (!TerminatingOrDeleted(tv) && _container.TryGetContainer(tv, tv.Comp.CableSlot, out var slot))
         {
             foreach (var cableUid in _container.EmptyContainer(slot))
             {
@@ -622,7 +622,8 @@ public sealed partial class ADTArenaSystem
 
     private void OnTvMove(Entity<ADTArenaTvComponent> ent, ref MoveEvent args)
     {
-        if (ent.Comp.Console is not { } console)
+        // Recursive deletion detaches the TV while its HDMI cable is already terminating.
+        if (TerminatingOrDeleted(ent.Owner) || ent.Comp.Console is not { } console)
             return;
 
         if (!_transform.InRange(ent.Owner, console, ent.Comp.CableLength))

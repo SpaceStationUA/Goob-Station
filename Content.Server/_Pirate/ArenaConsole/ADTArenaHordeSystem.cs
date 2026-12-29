@@ -56,8 +56,6 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
     private readonly List<Enemy> _enemies = new();
 
     private int _sounds;
-    private int _gems;
-    private EntityUid? _mergeGem;
 
     private readonly record struct Survivor(EntityUid Uid, ADTArenaHordeSurvivorComponent Comp, ADTArenaTeam Team, Vector2 Position);
 
@@ -89,6 +87,8 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         rule.Blocked.Clear();
         rule.NextWave.Clear();
         rule.NextSwarm = 0;
+        rule.GemCount = 0;
+        rule.MergeGem = null;
         rule.Bombs.Clear();
         rule.BannerUntil = TimeSpan.Zero;
 
@@ -190,26 +190,29 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         ent.Comp.Bombs.Clear();
     }
 
-    private void CheckDefeat(Entity<ADTArenaHordeRuleComponent> ent)
+    private bool CheckDefeat(Entity<ADTArenaHordeRuleComponent> ent)
     {
         if (!ent.Comp.WavesRunning || ent.Comp.Finished || !TryComp<ADTArenaSessionComponent>(ent, out var session))
-            return;
+            return false;
 
         var any = false;
 
         foreach (var avatar in session.Avatars.Values)
         {
-            if (!HasComp<ADTArenaHordeSurvivorComponent>(avatar) || TerminatingOrDeleted(avatar))
+            if (TerminatingOrDeleted(avatar) || !TryComp<ADTArenaHordeSurvivorComponent>(avatar, out var survivor))
                 continue;
 
             any = true;
 
-            if (_mobState.IsAlive(avatar))
-                return;
+            if (_mobState.IsAlive(avatar) ||
+                survivor.Downed && survivor.RevivalsUsed < survivor.Revivals && _mobState.IsCritical(avatar))
+                return false;
         }
 
         if (any)
             Finish(ent, session, false);
+
+        return any;
     }
 
     private void Finish(Entity<ADTArenaHordeRuleComponent> ent, ADTArenaSessionComponent session, bool victory)
@@ -332,7 +335,16 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         _sounds = 0;
 
         CollectSurvivors(session);
-        CollectEnemies(ent.Owner);
+        // A deleted avatar can skip the mob state change that normally ends a match.
+        if (_survivors.Count == 0)
+        {
+            rule.WavesRunning = false;
+            session.EndAt ??= now;
+            return;
+        }
+
+        if (_alive.Count == 0 && CheckDefeat(ent))
+            return;
 
         if (elapsed >= rule.Duration)
         {
@@ -340,10 +352,11 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
             return;
         }
 
+        CollectEnemies(ent.Owner);
         if (_alive.Count > 0)
         {
             UpdateSpawns(ent, session, elapsed, now);
-            UpdateEnemies(rule, now);
+            UpdateEnemies(now);
             UpdateContact(rule, now);
 
             if (rule.Finished)

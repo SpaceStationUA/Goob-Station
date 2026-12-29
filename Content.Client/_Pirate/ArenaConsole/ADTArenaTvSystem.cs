@@ -7,6 +7,7 @@ using Content.Shared._Pirate.ArenaConsole.Components;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Shared.Graphics;
+using Robust.Shared.Map;
 using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.ArenaConsole;
@@ -76,7 +77,8 @@ public sealed class ADTArenaTvSystem : EntitySystem
         var query = EntityQueryEnumerator<ADTArenaTvComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var tv, out var xform))
         {
-            if (tv.Screen != ADTArenaTvScreen.Live || tv.Camera is not { } camera || !Exists(camera))
+            if (tv.Screen != ADTArenaTvScreen.Live || tv.Camera is not { } camera ||
+                !TryComp<TransformComponent>(camera, out var cameraXform) || cameraXform.MapID == MapId.Nullspace)
                 continue;
 
             if (local == null || xform.MapID != localPos.MapId)
@@ -100,16 +102,18 @@ public sealed class ADTArenaTvSystem : EntitySystem
                 _views[uid] = view;
             }
 
-            if (now < view.NextRender)
+            // Only refresh the small preview when a viewport actually drew this TV.
+            if (!view.Requested || now < view.NextRender)
                 continue;
 
+            view.Requested = false;
             view.NextRender = now + TimeSpan.FromSeconds(1f / Math.Max(1f, tv.RenderRate));
 
             var zoomX = tv.CameraView.X * PixelsPerTile / tv.RenderSize.X;
             var zoomY = tv.CameraView.Y * PixelsPerTile / tv.RenderSize.Y;
             var zoom = Math.Max(zoomX, zoomY);
 
-            view.Eye.Position = _transform.GetMapCoordinates(camera);
+            view.Eye.Position = _transform.GetMapCoordinates(cameraXform);
             view.Eye.Zoom = new Vector2(zoom, zoom);
             view.Viewport.Eye = view.Eye;
             view.Viewport.Render();
@@ -135,6 +139,7 @@ public sealed class ADTArenaTvSystem : EntitySystem
             DrawLight = false,
         };
 
+        public bool Requested;
         public TimeSpan NextRender;
         public bool Ready;
 

@@ -198,6 +198,12 @@ public sealed partial class ADTArenaHordeRuleComponent : Component
     public int NextSwarm;
 
     [ViewVariables]
+    public int GemCount;
+
+    [ViewVariables]
+    public EntityUid? MergeGem;
+
+    [ViewVariables]
     public List<ADTArenaHordeBomb> Bombs = new();
 
     [ViewVariables]
