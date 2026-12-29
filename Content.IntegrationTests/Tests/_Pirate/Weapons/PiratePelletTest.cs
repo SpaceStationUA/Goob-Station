@@ -8,6 +8,7 @@ using Content.Shared._Pirate.CCVars;
 using Content.Shared.Damage.Components;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Components;
+using Robust.Server.Physics;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Physics.Components;
@@ -18,23 +19,34 @@ public sealed class PiratePelletTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobHuman";
 
-    [TestCase(20, 20)]
-    [TestCase(20, 30)]
-    [TestCase(40, 20)]
-    public async Task EnforcerBuckshotAtThreeTiles(int tickrate, int physicsMinimum)
+    [TestCase(20, 20, false, false)]
+    [TestCase(20, 30, false, false)]
+    [TestCase(40, 20, false, false)]
+    [TestCase(20, 20, false, true)]
+    [TestCase(20, 20, true, false)]
+    [TestCase(20, 20, true, true)]
+    public async Task EnforcerBuckshotAtThreeTiles(int tickrate, int physicsMinimum, bool native, bool wall)
     {
+        if (native && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_CORE_LIB")))
+            Assert.Ignore("Requires the native physics library.");
+
         // InteractionTest uses a dirty pair per case. Keep the shooter connected for lag compensation.
         await Server.WaitPost(() =>
         {
             Server.CfgMan.SetCVar(PirateVars.DynamicTickrateEnabled, false);
+            Server.CfgMan.SetCVar(PhysicsNativeCVars.BroadphaseNative, native ? 2 : 0);
+            Server.CfgMan.SetCVar(PhysicsNativeCVars.SolverNative, native ? 2 : 0);
             Server.CfgMan.SetCVar(CVars.NetTickrate, tickrate);
             Server.CfgMan.SetCVar(CVars.TargetMinimumTickrate, physicsMinimum);
         });
         await AddAtmosphere();
         var origin = ToServer(PlayerCoords);
-        var aim = origin.Offset(3 * Vector2.UnitX);
-        await SetTile(Plating, FromServer(origin.Offset(2 * Vector2.UnitX)), MapData.Grid);
-        await SetTile(Plating, FromServer(aim), MapData.Grid);
+        // A missed wall at three tiles would let the pellets hit the mob at four.
+        var distance = wall ? 4 : 3;
+        var aim = origin.Offset(distance * Vector2.UnitX);
+        for (var i = 2; i <= distance; i++)
+            await SetTile(Plating, FromServer(origin.Offset(i * Vector2.UnitX)), MapData.Grid);
+        var barrier = wall ? ToServer(await Spawn("WallClown", FromServer(origin.Offset(3 * Vector2.UnitX)))) : default;
         var target = ToServer(await Spawn("MobExperiment", FromServer(aim)));
         var gun = ToServer(await PlaceInHands("WeaponShotgunEnforcer"));
         await RunSeconds(2f);
@@ -51,7 +63,7 @@ public sealed class PiratePelletTest : InteractionTest
             Assert.That(STiming.TickRate, Is.EqualTo(tickrate));
             Assert.That(Server.CfgMan.GetCVar(CVars.TargetMinimumTickrate), Is.EqualTo(physicsMinimum));
             center = Transform.GetWorldPosition(target);
-            Assert.That(Vector2.Distance(Transform.GetWorldPosition(SPlayer), center), Is.EqualTo(3f).Within(0.001f));
+            Assert.That(Vector2.Distance(Transform.GetWorldPosition(SPlayer), center), Is.EqualTo(distance).Within(0.001f));
             Assert.That(SEntMan.GetComponent<PhysicsComponent>(target).LinearVelocity.Length(), Is.Zero);
             Assert.That(Piercing(), Is.Zero);
             Assert.That(SGun.AttemptShoot(SPlayer, (gun, SEntMan.GetComponent<GunComponent>(gun)), aim, target), Is.True);
@@ -66,9 +78,14 @@ public sealed class PiratePelletTest : InteractionTest
         {
             var past = pellets.Count(p => SEntMan.EntityExists(p) && Transform.GetWorldPosition(p).X > center.X);
             var damage = Piercing();
-            var report = $"Enforcer {tickrate}/{physicsMinimum}, 3 tiles, 40 m/s, {past}/6 pellets past target, piercing {damage}";
-            TestContext.Progress.WriteLine(report);
-            Assert.That(damage, Is.Positive, report);
+            var report = $"Enforcer {tickrate}/{physicsMinimum}, {distance} tiles, 40 m/s, {past}/6 pellets past target, piercing {damage}";
+            if (wall)
+            {
+                Assert.That(SEntMan.GetComponent<DamageableComponent>(barrier).TotalDamage.Float(), Is.Positive, report);
+                Assert.That(damage, Is.Zero, report);
+            }
+            else
+                Assert.That(damage, Is.Positive, report);
         });
     }
 }
