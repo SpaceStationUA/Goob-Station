@@ -3,19 +3,26 @@ using Content.Pirate.Shared.Aiming.Events;
 using Content.Shared.Alert;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Events;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Pirate.Shared.Aiming;
 
 public sealed partial class SharedOnSightSystem : EntitySystem
 {
+    private const float VisibilityCheckInterval = 0.5f;
+
     [Dependency] private readonly AlertsSystem _alerts = default!;
     [Dependency] private readonly IPrototypeManager _proto = default!;
     [Dependency] private readonly SharedCanTakeAimSystem _canTakeAim = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+
+    private TimeSpan _nextVisibilityCheck;
 
     public override void Initialize()
     {
@@ -24,6 +31,8 @@ public sealed partial class SharedOnSightSystem : EntitySystem
         SubscribeLocalEvent<OnSightComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<OnSightComponent, OnAimerShootingEvent>(OnAimerShooting);
         SubscribeLocalEvent<OnSightComponent, OnAimerStopAimEvent>(OnAimerStopAim);
+        SubscribeLocalEvent<OnSightComponent, PullStartedMessage>(OnPullStarted);
+        SubscribeLocalEvent<OnSightComponent, PullStoppedMessage>(OnPullStopped);
     }
 
     private void OnStartup(EntityUid uid, OnSightComponent component, ComponentStartup args)
@@ -32,17 +41,62 @@ public sealed partial class SharedOnSightSystem : EntitySystem
             _alerts.ShowAlert(uid, alertProto);
     }
 
+    private void OnPullStarted(EntityUid uid, OnSightComponent component, PullStartedMessage args)
+    {
+        component.AimingPuller = component.AimedAtBy.Contains(args.PullerUid) ? args.PullerUid : null;
+    }
+
+    private void OnPullStopped(EntityUid uid, OnSightComponent component, PullStoppedMessage args)
+    {
+        if (component.AimingPuller == args.PullerUid)
+            component.AimingPuller = null;
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        if (_timing.CurTime < _nextVisibilityCheck)
+            return;
+
+        _nextVisibilityCheck = _timing.CurTime + TimeSpan.FromSeconds(VisibilityCheckInterval);
+
+        var drops = new List<(EntityUid Target, EntityUid Gun, EntityUid User)>();
+        var query = EntityQueryEnumerator<OnSightComponent>();
+        while (query.MoveNext(out var target, out var component))
+        {
+            foreach (var gun in component.AimedAtWith.ToArray())
+            {
+                if (!TryComp<CanTakeAimComponent>(gun, out var aimComp) ||
+                    aimComp.User is not { } user)
+                    continue;
+
+                if (TerminatingOrDeleted(user) ||
+                    !_interaction.InRangeUnobstructed(user, target, aimComp.AimRange))
+                {
+                    drops.Add((target, gun, user));
+                }
+            }
+        }
+
+        foreach (var (target, gun, user) in drops)
+        {
+            if (HasComp<OnSightComponent>(target))
+                _canTakeAim.DropAim(gun, user, target);
+        }
+    }
+
     private void OnMove(EntityUid uid, OnSightComponent component, ref MoveEvent args)
     {
         if (args.OnlyRotation)
             return;
 
-        if (TryComp<PullableComponent>(uid, out var pullComp) && pullComp.BeingPulled && pullComp.Puller != null)
+        if (TryComp<PullableComponent>(uid, out var pullComp) && pullComp.BeingPulled && pullComp.Puller is { } puller)
         {
-            foreach (var entity in component.AimedAtBy)
+            if (component.AimingPuller == puller || component.AimedAtBy.Contains(puller))
             {
-                if (entity == pullComp.Puller.Value)
-                    return;
+                component.AimingPuller = puller;
+                return;
             }
         }
 

@@ -137,11 +137,6 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
                     continue;
                 }
 
-                // Dragging the target must keep the puller's aim active so the puller exception
-                // in SharedOnSightSystem.OnMove continues to suppress every aimer.
-                if (TryComp<PullableComponent>(target, out var pullable) && pullable.Puller == uid)
-                    continue;
-
                 if (_interaction.InRangeUnobstructed(uid, target, aimComp.AimRange))
                     continue;
 
@@ -283,6 +278,9 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
 
         if (!onSigthComp.AimedAtBy.Contains(userUid))
             onSigthComp.AimedAtBy.Add(userUid);
+
+        if (TryComp<PullableComponent>(target, out var pullable) && pullable.Puller == userUid)
+            onSigthComp.AimingPuller = userUid;
         // Dirty(target, onSigthComp);
     }
 }
