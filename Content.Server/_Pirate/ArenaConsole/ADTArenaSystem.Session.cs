@@ -837,7 +837,7 @@ public sealed partial class ADTArenaSystem
                 var watching = playerSession.AttachedEntity is { } attached &&
                     _transform.GetMapCoordinates(attached).InRange(tvPos, tv.ViewerRange) &&
                     (_ui.IsUiOpen(uid, ADTArenaTvUiKey.Key, attached) ||
-                     _examine.InRangeUnOccluded(attached, uid, tv.ViewerRange));
+                     _examine.InRangeUnOccluded(attached, tvPos, tv.ViewerRange));
 
                 if (watching && session.Viewers.Add(playerSession))
                     _viewSubscriber.AddViewSubscriber(camera, playerSession);

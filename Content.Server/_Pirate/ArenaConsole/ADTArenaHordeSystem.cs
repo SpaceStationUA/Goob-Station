@@ -190,26 +190,29 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         ent.Comp.Bombs.Clear();
     }
 
-    private void CheckDefeat(Entity<ADTArenaHordeRuleComponent> ent)
+    private bool CheckDefeat(Entity<ADTArenaHordeRuleComponent> ent)
     {
         if (!ent.Comp.WavesRunning || ent.Comp.Finished || !TryComp<ADTArenaSessionComponent>(ent, out var session))
-            return;
+            return false;
 
         var any = false;
 
         foreach (var avatar in session.Avatars.Values)
         {
-            if (!HasComp<ADTArenaHordeSurvivorComponent>(avatar) || TerminatingOrDeleted(avatar))
+            if (TerminatingOrDeleted(avatar) || !TryComp<ADTArenaHordeSurvivorComponent>(avatar, out var survivor))
                 continue;
 
             any = true;
 
-            if (_mobState.IsAlive(avatar))
-                return;
+            if (_mobState.IsAlive(avatar) ||
+                survivor.Downed && survivor.RevivalsUsed < survivor.Revivals && _mobState.IsCritical(avatar))
+                return false;
         }
 
         if (any)
             Finish(ent, session, false);
+
+        return any;
     }
 
     private void Finish(Entity<ADTArenaHordeRuleComponent> ent, ADTArenaSessionComponent session, bool victory)
@@ -333,13 +336,15 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
 
         CollectSurvivors(session);
         // A deleted avatar can skip the mob state change that normally ends a match.
-        // Downed survivors still count and can be revived.
         if (_survivors.Count == 0)
         {
             rule.WavesRunning = false;
             session.EndAt ??= now;
             return;
         }
+
+        if (_alive.Count == 0 && CheckDefeat(ent))
+            return;
 
         if (elapsed >= rule.Duration)
         {

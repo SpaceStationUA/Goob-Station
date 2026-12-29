@@ -2,12 +2,69 @@
 
 using System.Numerics;
 using Content.Server._Pirate.ArenaConsole;
+using Content.Shared._Pirate.ArenaConsole;
+using Content.Shared._Pirate.ArenaConsole.Components;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._Pirate;
 
 [TestFixture]
 public sealed class ArenaHordeSeparationTest
 {
+    [TestCase(MobState.Dead, 1, true)]
+    [TestCase(MobState.Critical, 0, true)]
+    [TestCase(MobState.Critical, 1, false)]
+    public async Task DeletingLastLivingAvatarChecksForSelfRevivalBeforeVictory(MobState state, int revivals, bool defeated)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var em = server.EntMan;
+        await server.WaitAssertion(() =>
+        {
+            var console = em.SpawnEntity(null, map.GridCoords);
+            var session = em.EnsureComponent<ADTArenaSessionComponent>(console);
+            session.Game = "ADTArenaGameHorde";
+            var rule = em.EnsureComponent<ADTArenaHordeRuleComponent>(console);
+            rule.StartedAt = server.Timing.CurTime;
+            rule.WavesRunning = true;
+
+            EntityUid AddAvatar(ADTArenaTeam team)
+            {
+                var uid = em.SpawnEntity("ADTArenaHordeSurvivor", map.GridCoords);
+                var avatar = em.EnsureComponent<ADTArenaAvatarComponent>(uid);
+                avatar.Console = console;
+                avatar.Team = team;
+                em.EnsureComponent<ADTArenaHordeSurvivorComponent>(uid).Console = console;
+                session.Avatars.Add(team, uid);
+                return uid;
+            }
+
+            var teammate = AddAvatar(ADTArenaTeam.Blue);
+            var lastAlive = AddAvatar(ADTArenaTeam.Red);
+            var survivor = em.GetComponent<ADTArenaHordeSurvivorComponent>(teammate);
+            survivor.Revivals = revivals;
+            server.System<MobStateSystem>().ChangeMobState(teammate, state);
+            Assert.That(rule.Finished, Is.False);
+
+            em.DeleteEntity(lastAlive);
+            Assert.That(session.Avatars.Count, Is.EqualTo(1));
+            if (defeated)
+                rule.Duration = 0f; // Timer expires on the same tick.
+            server.System<ADTArenaHordeSystem>().Update(0.05f);
+
+            Assert.That(rule.Finished, Is.EqualTo(defeated));
+            if (defeated)
+                Assert.That(session.Banner, Is.EqualTo(Loc.GetString("adt-arena-banner-horde-defeat", ("time", "0:00"))));
+            else
+                Assert.That(survivor.ReviveProgress, Is.GreaterThan(0f));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public void PairwisePushMatchesOrderedNeighbours()
     {
