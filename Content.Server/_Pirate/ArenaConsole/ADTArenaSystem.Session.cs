@@ -2,6 +2,7 @@
 // Pirate port of AdventureTimeSS14/space_station_ADT, Inconnu Arena (8393b608).
 
 using System.Linq;
+using Content.Goobstation.Common.Body;
 using Content.Server.Ghost;
 using Content.Shared._Pirate.ArenaConsole;
 using Content.Shared._Pirate.ArenaConsole.Components;
@@ -41,6 +42,7 @@ public sealed partial class ADTArenaSystem
 
         SubscribeLocalEvent<ADTArenaAvatarComponent, ADTArenaExitActionEvent>(OnExitAction);
         SubscribeLocalEvent<ADTArenaAvatarComponent, PlayerDetachedEvent>(OnAvatarDetached);
+        SubscribeLocalEvent<ADTArenaAvatarComponent, BeforeBrainRemovedEvent>(OnAvatarBrainRemoved);
         SubscribeLocalEvent<ADTArenaAvatarComponent, BeingGibbedEvent>(OnAvatarGibbed, before: [typeof(BodySystem)]);
         SubscribeLocalEvent<ADTArenaAvatarComponent, ComponentShutdown>(OnAvatarShutdown);
 
@@ -543,7 +545,14 @@ public sealed partial class ADTArenaSystem
             Detach(ent.Owner);
     }
 
+    // A severed head can take the visiting mind before BeingGibbedEvent or without a full gib.
+    private void OnAvatarBrainRemoved(Entity<ADTArenaAvatarComponent> ent, ref BeforeBrainRemovedEvent args)
+        => ReturnFromAvatar(ent);
+
     private void OnAvatarGibbed(Entity<ADTArenaAvatarComponent> ent, ref BeingGibbedEvent args)
+        => ReturnFromAvatar(ent);
+
+    private void ReturnFromAvatar(Entity<ADTArenaAvatarComponent> ent)
     {
         if (ent.Comp.Player is { } player && _mind.TryGetMind(player, out var mindId, out var mind) && mind.VisitingEntity == ent.Owner)
             _mind.UnVisit(mindId, mind);
