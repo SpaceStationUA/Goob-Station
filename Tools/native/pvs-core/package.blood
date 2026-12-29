@@ -1,0 +1,5 @@
+Package {
+    name: "pvs_core"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["pvs_core_*", "memcpy"] }
+}

@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/20/2026 10:44:39
-  entityCount: 32622
+  entityCount: 32626
 maps:
 - 1
 grids:
@@ -11046,6 +11046,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 33625
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 33741
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,-5.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 33740
+    components:
+    - type: Transform
+      parent: 2
+      pos: -32.5,-6.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 18
@@ -21802,6 +21819,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -58.443115,-49.403034
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 33743
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.5,-0.5
 - proto: BoxShotgunIncendiary
   entities:
   - uid: 1231
@@ -154125,6 +154149,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -20.788925,74.31397
+- proto: PokerTable
+  entities:
+  - uid: 9737
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,-3.5
 - proto: PollBooth
   entities:
   - uid: 19515
@@ -162114,7 +162145,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 30.5,-3.5
+      pos: 31.74,-0.72
   - uid: 20568
     components:
     - type: Transform
@@ -181160,14 +181191,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -57.5,-31.5
-- proto: TableFancyBlack
-  entities:
-  - uid: 9737
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: 30.5,-3.5
 - proto: TableGlass
   entities:
   - uid: 2051
@@ -183276,6 +183299,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5,-66.5
+  - uid: 33742
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.5,-0.5
 - proto: TapeDeck
   entities:
   - uid: 30932

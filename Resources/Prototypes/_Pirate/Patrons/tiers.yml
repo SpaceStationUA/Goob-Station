@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: patronTier
+  id: PatronTierGay
+  # На всякий випадок 10, щоб не прийшлось фіксити конфлікти якщо губ додасть від себе нові тири
+  databaseId: 10
+  name: patron-tier-gay
+  discordRole: 0
+  priority: 6
+  oocIconTiers:
+  - PatronTierGay

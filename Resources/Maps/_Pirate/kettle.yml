@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/21/2026 23:10:52
-  entityCount: 28447
+  entityCount: 28450
 maps:
 - 1
 grids:
@@ -12115,6 +12115,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 80
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 28449
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-13.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 28448
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-15.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 82
@@ -22232,6 +22249,13 @@ entities:
     - type: Physics
       linearDamping: 0
       angularDamping: 0
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 28450
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,-9.5
 - proto: BoxShellTranquilizer
   entities:
   - uid: 1564
@@ -130833,6 +130857,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 79.54016,12.36062
+- proto: PokerTable
+  entities:
+  - uid: 23604
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-6.5
 - proto: PollBooth
   entities:
   - uid: 19417
@@ -137637,7 +137668,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -26.5,-6.5
+      pos: -31.18,-6.23
   - uid: 20381
     components:
     - type: Transform
@@ -157953,12 +157984,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 2.5,-17.5
-  - uid: 23604
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: -26.5,-6.5
   - uid: 23605
     components:
     - type: Transform

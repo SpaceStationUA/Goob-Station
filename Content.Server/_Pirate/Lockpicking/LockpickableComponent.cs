@@ -3,7 +3,7 @@
 namespace Content.Server._Pirate.Lockpicking;
 
 /// <summary>
-/// A lock that can be picked. Locks without this component cannot be.
+/// Opt-in for storage locks. Airlocks use the permissions of their door electronics.
 /// </summary>
 [RegisterComponent]
 public sealed partial class LockpickableComponent : Component
@@ -15,11 +15,17 @@ public sealed partial class LockpickableComponent : Component
     public LockpickTier Tier;
 
     /// <summary>
-    /// Replaces the delay of the lockpick.
+    /// Overrides for particularly difficult locks.
     /// </summary>
     [DataField]
-    public TimeSpan? Delay;
+    public TimeSpan? TimeLimit;
 
-    [ViewVariables]
-    public bool HasTraces;
+    [DataField]
+    public int? Rounds;
 }
+
+/// <summary>
+/// Visible during close examination of a picked door or storage lock.
+/// </summary>
+[RegisterComponent]
+public sealed partial class LockpickTracesComponent : Component;

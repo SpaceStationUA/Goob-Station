@@ -170,7 +170,7 @@ public sealed partial class TraitCategory : BoxContainer
 
             var meetsConditions = entry.MeetsConditions;
 
-            entry.Visible = matchesSearch && (meetsConditions || showUnavailable);
+            entry.Visible = matchesSearch && (entry.IsSelected || meetsConditions || showUnavailable);
 
             if (entry.Visible)
                 hasVisibleTraits = true;

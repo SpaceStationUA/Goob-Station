@@ -207,6 +207,9 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.ResistGrab);
             AddButton(ContentKeyFunctions.SwapHandsReverse);
             AddButton(CrewKeyFunctions.InteractWithOtherHand); // Pirate
+            AddButton(CrewKeyFunctions.RMCPushup); // Pirate
+            AddButton(CrewKeyFunctions.RMCWeakPushup); // Pirate
+            AddButton(CrewKeyFunctions.RMCPushupRoutine); // Pirate
             AddButton(ContentKeyFunctions.MoveStoredItem);
             AddButton(ContentKeyFunctions.RotateStoredItem);
             AddButton(ContentKeyFunctions.SaveItemLocation);

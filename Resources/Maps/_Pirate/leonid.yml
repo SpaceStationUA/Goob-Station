@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/19/2026 13:58:32
-  entityCount: 36077
+  entityCount: 36080
 maps:
 - 1
 grids:
@@ -14725,6 +14725,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 14
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 36113
+    components:
+    - type: Transform
+      parent: 2
+      pos: 0.5,-3.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 36112
+    components:
+    - type: Transform
+      parent: 2
+      pos: 0.5,-1.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 16
@@ -42699,6 +42716,13 @@ entities:
         components:
         - Armor
         - ClothingSpeedModifier
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 36114
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,0.5
 - proto: BoxShotgunIncendiary
   entities:
   - uid: 4979
@@ -163703,6 +163727,13 @@ entities:
     - type: Physics
       linearDamping: 0
       angularDamping: 0
+- proto: PokerTable
+  entities:
+  - uid: 30907
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,-5.5
 - proto: PollBooth
   entities:
   - uid: 25144
@@ -197432,11 +197463,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 6.5,-3.5
-  - uid: 30907
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-5.5
   - uid: 30908
     components:
     - type: Transform

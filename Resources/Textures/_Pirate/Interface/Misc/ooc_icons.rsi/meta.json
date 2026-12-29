@@ -1,7 +1,7 @@
 {
     "version": 1,
     "license": "CC-BY-SA-3.0",
-    "copyright": "Made for Pirate station by CyberLanos (GitHub). State names are the ckeys of the players who chose them. The 'b' state made by stanislav4ix (discord).",
+    "copyright": "Made for Pirate station by CyberLanos (GitHub). State names are the ckeys of the players who chose them. The 'b' state made by stanislav4ix (discord). The gay_* flag states are original work by CarryUa (GitHub).",
     "size": {
         "x": 8,
         "y": 8
@@ -83,6 +83,27 @@
         },
         {
             "name": "b"
+        },
+        {
+            "name": "gay_asexual"
+        },
+        {
+            "name": "gay_bi"
+        },
+        {
+            "name": "gay_i_love_man"
+        },
+        {
+            "name": "gay_lesbian"
+        },
+        {
+            "name": "gay_lgbt"
+        },
+        {
+            "name": "gay_pansexual"
+        },
+        {
+            "name": "gay_transgender"
         }
     ]
 }

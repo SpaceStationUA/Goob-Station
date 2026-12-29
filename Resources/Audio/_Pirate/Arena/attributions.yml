@@ -1,0 +1,9 @@
+- files: ["score.ogg", "victory.ogg", "goal.ogg", "menu_move.ogg", "menu_select.ogg", "round_start.ogg", "pair.ogg", "tank_shot.ogg", "tank_explode.ogg", "brick_hit.ogg", "kick.ogg", "checkpoint.ogg", "lap.ogg", "kart_engine.ogg"]
+  license: "CC0-1.0"
+  copyright: "Juhani Junkala (SubspaceAudio), The Essential Retro Video Game Sound Effects Collection, converted to mono ogg"
+  source: "https://opengameart.org/content/512-sound-effects-8-bit-style"
+
+- files: ["disk_pickup.ogg", "disk_drop.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paradise SS13 via ADT"
+  source: "https://github.com/ss220-space/Paradise/tree/master220/sound/items/handling"

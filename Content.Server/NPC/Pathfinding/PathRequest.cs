@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 using Robust.Shared.Map;
@@ -13,6 +14,11 @@ namespace Content.Server.NPC.Pathfinding;
 /// </summary>
 public abstract class PathRequest
 {
+    private static readonly ConcurrentBag<Stopwatch> StopwatchPool = new();
+    private static readonly ConcurrentBag<PriorityQueue<ValueTuple<float, PathPoly>>> FrontierPool = new();
+    private static readonly ConcurrentBag<Dictionary<PathPoly, float>> CostSoFarPool = new();
+    private static readonly ConcurrentBag<Dictionary<PathPoly, PathPoly>> CameFromPool = new();
+
     public EntityCoordinates Start;
 
     public Task<PathResult> Task => Tcs.Task;
@@ -24,10 +30,72 @@ public abstract class PathRequest
 
     #region Pathfinding state
 
-    public readonly Stopwatch Stopwatch = new();
-    public PriorityQueue<ValueTuple<float, PathPoly>> Frontier = default!;
-    public readonly Dictionary<PathPoly, float> CostSoFar = new();
-    public readonly Dictionary<PathPoly, PathPoly> CameFrom = new();
+    private Stopwatch? _stopwatch;
+    private PriorityQueue<ValueTuple<float, PathPoly>>? _frontier;
+    private Dictionary<PathPoly, float>? _costSoFar;
+    private Dictionary<PathPoly, PathPoly>? _cameFrom;
+
+    public Stopwatch Stopwatch => _stopwatch!;
+    public PriorityQueue<ValueTuple<float, PathPoly>> Frontier => _frontier!;
+    public Dictionary<PathPoly, float> CostSoFar => _costSoFar!;
+    public Dictionary<PathPoly, PathPoly> CameFrom => _cameFrom!;
+
+    /// <summary>
+    /// Lazily rents the per-search state from the thread-safe pools.
+    /// </summary>
+    internal void StartSearch()
+    {
+        if (!FrontierPool.TryTake(out var frontier))
+            frontier = new PriorityQueue<ValueTuple<float, PathPoly>>(PathfindingSystem.PathPolyComparer);
+        _frontier = frontier;
+
+        if (!CostSoFarPool.TryTake(out var costSoFar))
+            costSoFar = new Dictionary<PathPoly, float>(ReferenceEqualityComparer.Instance);
+        _costSoFar = costSoFar;
+
+        if (!CameFromPool.TryTake(out var cameFrom))
+            cameFrom = new Dictionary<PathPoly, PathPoly>(ReferenceEqualityComparer.Instance);
+        _cameFrom = cameFrom;
+
+        if (!StopwatchPool.TryTake(out var stopwatch))
+            stopwatch = new Stopwatch();
+        _stopwatch = stopwatch;
+
+        Started = true;
+    }
+
+    /// <summary>
+    /// Clears and returns the per-search state to the thread-safe pools.
+    /// </summary>
+    public void ReleaseSearchState()
+    {
+        if (_frontier != null)
+        {
+            _frontier.Clear();
+            FrontierPool.Add(_frontier);
+            _frontier = null;
+        }
+
+        if (_costSoFar != null)
+        {
+            _costSoFar.Clear();
+            CostSoFarPool.Add(_costSoFar);
+            _costSoFar = null;
+        }
+
+        if (_cameFrom != null)
+        {
+            _cameFrom.Clear();
+            CameFromPool.Add(_cameFrom);
+            _cameFrom = null;
+        }
+
+        if (_stopwatch != null)
+        {
+            StopwatchPool.Add(_stopwatch);
+            _stopwatch = null;
+        }
+    }
 
     #endregion
 

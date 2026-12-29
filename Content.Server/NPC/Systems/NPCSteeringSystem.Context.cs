@@ -7,9 +7,11 @@ using Content.Server.NPC.Pathfinding;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.NPC;
+using Content.Shared.NPC.Components;
 using Content.Shared.Physics;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
+using Robust.Shared.Log;
 using Robust.Shared.Physics.Components;
 using ClimbingComponent = Content.Shared.Climbing.Components.ClimbingComponent;
 
@@ -22,12 +24,15 @@ public sealed partial class NPCSteeringSystem
         if (weight == 0f || direction == Vector2.Zero)
             return;
 
-        var directionAngle = (float)direction.ToAngle().Theta;
+        var length = direction.Length();
+        if (length <= 0f)
+            return;
+
+        var normDir = direction / length;
 
         for (var i = 0; i < InterestDirections; i++)
         {
-            var angle = i * InterestRadians;
-            var dot = MathF.Cos(directionAngle - angle);
+            var dot = Vector2.Dot(normDir, Directions[i]);
             dot = (dot + 1f) * 0.5f;
             interest[i] = Math.Clamp(interest[i] + dot * weight, 0f, 1f);
         }
@@ -91,6 +96,7 @@ public sealed partial class NPCSteeringSystem
         NPCSteeringComponent steering,
         PhysicsComponent body,
         TransformComponent xform,
+        Vector2 worldPos,
         Angle offsetRot,
         float moveSpeed,
         float acceleration, // Goobstation
@@ -102,6 +108,7 @@ public sealed partial class NPCSteeringSystem
     {
         var ourCoordinates = xform.Coordinates;
         var destinationCoordinates = steering.Coordinates;
+        var ourMap = new MapCoordinates(worldPos, xform.MapID);
         var inLos = true;
 
         // Goobstation - makes us ignore all pathing logic and go straight to the target coordinates
@@ -140,7 +147,8 @@ public sealed partial class NPCSteeringSystem
         var velLen = body.LinearVelocity.Length();
 
         var careAboutSpeed = steering.InRangeMaxSpeed != null;
-        var finalInRange = ourCoordinates.TryDistance(EntityManager, destinationCoordinates, out var targetDistance) && inLos && targetDistance <= steering.Range;
+        var targetDistanceValid = TryGetCoordinatesDistance(ourCoordinates, destinationCoordinates, out var targetDistance);
+        var finalInRange = targetDistanceValid && inLos && targetDistance <= steering.Range;
         var velocityHigh = careAboutSpeed && velLen > steering.InRangeMaxSpeed!.Value;
         // if we're in range and we care about velocity, stop trying to move if we early return
         if (finalInRange && careAboutSpeed)
@@ -174,8 +182,7 @@ public sealed partial class NPCSteeringSystem
             if (!directMove && steering.CurrentPath.TryPeek(out var poly) &&
                 (poly.Data.Flags & PathfindingBreadcrumbFlag.Invalid) != 0x0)
             {
-                steering.CurrentPath.Dequeue();
-                // Try to get the next node temporarily.
+                DequeuePath(steering);
                 targetCoordinates = GetTargetCoordinates(steering);
                 needsPath = true;
                 ResetStuck(steering, ourCoordinates);
@@ -184,7 +191,6 @@ public sealed partial class NPCSteeringSystem
 
         // Check if mapids match.
         var targetMap = _transform.ToMapCoordinates(targetCoordinates);
-        var ourMap = _transform.ToMapCoordinates(ourCoordinates);
 
         if (targetMap.MapId != ourMap.MapId)
         {
@@ -264,7 +270,7 @@ public sealed partial class NPCSteeringSystem
             if (!directMove && steering.CurrentPath.Count > 0)
             {
                 forceSteer = true;
-                steering.CurrentPath.Dequeue();
+                DequeuePath(steering);
 
                 // Alright just adjust slightly and grab the next node so we don't stop moving for a tick.
                 // TODO: If it's the last node just grab the target instead.
@@ -299,7 +305,7 @@ public sealed partial class NPCSteeringSystem
         // Stuck detection
         // Check if we have moved further than the movespeed * stuck time.
         else if (AntiStuck &&
-                 ourCoordinates.TryDistance(EntityManager, steering.LastStuckCoordinates, out var stuckDistance) &&
+                 TryGetCoordinatesDistance(ourCoordinates, steering.LastStuckCoordinates, out var stuckDistance) &&
                  stuckDistance < NPCSteeringComponent.StuckDistance)
         {
             var stuckTime = Timing.CurTime - steering.LastStuckTime;
@@ -313,7 +319,8 @@ public sealed partial class NPCSteeringSystem
                 // A) NPCs get stuck on non-anchored static bodies still (e.g. closets)
                 // B) NPCs still try to move in locked containers (e.g. cow, hamster)
                 // and I don't want to spam grafana even harder than it gets spammed rn.
-                Log.Debug($"NPC {ToPrettyString(uid)} found stuck at {ourCoordinates}");
+                if (Log.IsLogLevelEnabled(LogLevel.Debug))
+                    Log.Debug($"NPC {ToPrettyString(uid)} found stuck at {ourCoordinates}");
                 needsPath = true;
 
                 if (stuckTime.TotalSeconds > maxStuckTime * 3)
@@ -434,6 +441,26 @@ public sealed partial class NPCSteeringSystem
         Coasting
     }
 
+    private bool TryGetCoordinatesDistance(EntityCoordinates from, EntityCoordinates to, out float distance)
+    {
+        if (from.EntityId == to.EntityId &&
+            from.IsValid(EntityManager) &&
+            to.IsValid(EntityManager))
+        {
+            distance = (from.Position - to.Position).Length();
+            return true;
+        }
+
+        return from.TryDistance(EntityManager, to, out distance);
+    }
+
+    private static void DequeuePath(NPCSteeringComponent steering)
+    {
+        steering.CurrentPath.Dequeue();
+        if (steering.CurrentPath.Count == 0)
+            steering.LastPathPoly = null;
+    }
+
     private void ResetStuck(NPCSteeringComponent component, EntityCoordinates ourCoordinates)
     {
         component.LastStuckCoordinates = ourCoordinates;
@@ -445,6 +472,7 @@ public sealed partial class NPCSteeringSystem
         if (!_pathfinding)
         {
             steering.CurrentPath.Clear();
+            steering.LastPathPoly = null;
             steering.PathfindToken?.Cancel();
             steering.PathfindToken = null;
             return;
@@ -455,7 +483,14 @@ public sealed partial class NPCSteeringSystem
             needsPath = steering.CurrentPath.Count > 0 && (steering.CurrentPath.Peek().Data.Flags & PathfindingBreadcrumbFlag.Invalid) != 0x0;
 
             // If the target has sufficiently moved.
-            var lastNode = GetCoordinates(steering.CurrentPath.Last());
+            var lastPoly = steering.LastPathPoly;
+            if (lastPoly == null)
+            {
+                lastPoly = steering.CurrentPath.Last();
+                steering.LastPathPoly = lastPoly;
+            }
+
+            var lastNode = GetCoordinates(lastPoly);
 
             if (lastNode.TryDistance(EntityManager, steering.Coordinates, out var lastDistance) &&
                 lastDistance > steering.RepathRange)
@@ -482,14 +517,22 @@ public sealed partial class NPCSteeringSystem
         // Work out if we're inside any nodes, then use the next one as the starting point.
         var index = 0;
         var found = false;
+        var cachedGraph = default(EntityUid);
+        var cachedMatrix = Matrix3x2.Identity;
+        var hasCachedMatrix = false;
 
         for (var i = 0; i < nodes.Count; i++)
         {
             var node = nodes[i];
-            var matrix = _transform.GetWorldMatrix(node.GraphUid);
+            if (!hasCachedMatrix || cachedGraph != node.GraphUid)
+            {
+                cachedGraph = node.GraphUid;
+                cachedMatrix = _transform.GetWorldMatrix(node.GraphUid);
+                hasCachedMatrix = true;
+            }
 
             // Always want to prune the poly itself so we point to the next poly and don't backtrack.
-            if (matrix.TransformBox(node.Box).Contains(mapCoordinates.Position))
+            if (cachedMatrix.TransformBox(node.Box).Contains(mapCoordinates.Position))
             {
                 index = i + 1;
                 found = true;
@@ -500,7 +543,6 @@ public sealed partial class NPCSteeringSystem
         if (found)
         {
             nodes.RemoveRange(0, index);
-            _pathfindingSystem.Simplify(nodes);
             return;
         }
 
@@ -534,8 +576,6 @@ public sealed partial class NPCSteeringSystem
 
             break;
         }
-
-        _pathfindingSystem.Simplify(nodes);
     }
 
     /// <summary>
@@ -571,10 +611,10 @@ public sealed partial class NPCSteeringSystem
 
     #endregion
 
-    #region Static Avoidance
+    #region Avoidance
 
     /// <summary>
-    /// Tries to avoid static blockers such as walls.
+    /// Tries to avoid static blockers such as walls and moving friendlies in a single neighbour pass.
     /// </summary>
     private void CollisionAvoidance(
         EntityUid uid,
@@ -583,22 +623,40 @@ public sealed partial class NPCSteeringSystem
         float detectionRadius,
         int layer,
         int mask,
+        PhysicsComponent body,
         TransformComponent xform,
         HashSet<EntityUid> neighbours,
         Span<float> danger)
     {
+        var ourVelocity = body.LinearVelocity;
+        var hasSeparation = ourVelocity != Vector2.Zero;
+        NpcFactionMemberComponent? ourFaction = null;
+
+        if (hasSeparation)
+            _factionQuery.TryGetComponent(uid, out ourFaction);
+
         foreach (var ent in neighbours)
         {
             // TODO: If we can access the door or smth.
             if (!_physicsQuery.TryGetComponent(ent, out var otherBody) ||
                 !otherBody.Hard ||
                 !otherBody.CanCollide ||
-                otherBody.BodyType == BodyType.KinematicController ||
                 (mask & otherBody.CollisionLayer) == 0x0 &&
                 (layer & otherBody.CollisionMask) == 0x0)
             {
                 continue;
             }
+
+            var avoidStatic = otherBody.BodyType != BodyType.KinematicController;
+            var separate = hasSeparation &&
+                           otherBody.BodyType != BodyType.Static &&
+                           _factionQuery.TryGetComponent(ent, out var otherFaction) &&
+                           _npcFaction.IsEntityFriendly((uid, ourFaction), (ent, otherFaction)) &&
+                           // Use <= 0 so we ignore stationary friends in case.
+                           Vector2.Dot(otherBody.LinearVelocity, ourVelocity) > 0f;
+
+            if (!avoidStatic && !separate)
+                continue;
 
             var xformB = _xformQuery.GetComponent(ent);
 
@@ -612,7 +670,6 @@ public sealed partial class NPCSteeringSystem
             if (distance > detectionRadius)
                 continue;
 
-            var weight = 1f;
             var obstacleDirection = pointB - pointA;
 
             // Inside each other so just use worldPos
@@ -620,101 +677,43 @@ public sealed partial class NPCSteeringSystem
             {
                 obstacleDirection = _transform.GetWorldPosition(xformB) - worldPos;
             }
-            else
+
+            if (avoidStatic && obstacleDirection != Vector2.Zero)
             {
-                weight = (detectionRadius - distance) / detectionRadius;
-            }
+                var weight = distance == 0f
+                    ? 1f
+                    : (detectionRadius - distance) / detectionRadius;
 
-            if (obstacleDirection == Vector2.Zero)
-                continue;
+                var staticDirection = offsetRot.RotateVec(obstacleDirection);
+                var norm = staticDirection.Normalized();
 
-            obstacleDirection = offsetRot.RotateVec(obstacleDirection);
-            var norm = obstacleDirection.Normalized();
-
-            for (var i = 0; i < InterestDirections; i++)
-            {
-                var dot = Vector2.Dot(norm, Directions[i]);
-                danger[i] = MathF.Max(dot * weight, danger[i]);
-            }
-        }
-    }
-
-    #endregion
-
-    #region Dynamic Avoidance
-
-    /// <summary>
-    /// Tries to avoid mobs of the same faction.
-    /// </summary>
-    private void Separation(
-        EntityUid uid,
-        Angle offsetRot,
-        Vector2 worldPos,
-        float detectionRadius,
-        int layer,
-        int mask,
-        PhysicsComponent body,
-        TransformComponent xform,
-        HashSet<EntityUid> neighbours,
-        Span<float> danger)
-    {
-        var ourVelocity = body.LinearVelocity;
-        _factionQuery.TryGetComponent(uid, out var ourFaction);
-
-        foreach (var ent in neighbours)
-        {
-            // TODO: If we can access the door or smth.
-            if (!_physicsQuery.TryGetComponent(ent, out var otherBody) ||
-                otherBody.BodyType == BodyType.Static || // Pirate: separation only considers dynamic-tree neighbours.
-                !otherBody.Hard ||
-                !otherBody.CanCollide ||
-                (mask & otherBody.CollisionLayer) == 0x0 &&
-                (layer & otherBody.CollisionMask) == 0x0 ||
-                !_factionQuery.TryGetComponent(ent, out var otherFaction) ||
-                !_npcFaction.IsEntityFriendly((uid, ourFaction), (ent, otherFaction)) ||
-                // Use <= 0 so we ignore stationary friends in case.
-                Vector2.Dot(otherBody.LinearVelocity, ourVelocity) <= 0f)
-            {
-                continue;
-            }
-
-            var xformB = _xformQuery.GetComponent(ent);
-
-            if (!PhysicsSystem.TryGetNearest(uid, ent, out var pointA, out var pointB, out var distance, xform, xformB))
-            {
-                continue;
-            }
-
-            if (distance > detectionRadius)
-                continue;
-
-            var weight = 1f;
-            var obstacleDirection = pointB - pointA;
-
-            // Inside each other so just use worldPos
-            if (distance == 0f)
-            {
-                obstacleDirection = _transform.GetWorldPosition(xformB) - worldPos;
-
-                // Welp
-                if (obstacleDirection == Vector2.Zero)
+                for (var i = 0; i < InterestDirections; i++)
                 {
-                    obstacleDirection = _random.NextAngle().ToVec();
+                    var dot = Vector2.Dot(norm, Directions[i]);
+                    danger[i] = MathF.Max(dot * weight, danger[i]);
                 }
             }
-            else
-            {
-                weight = distance / detectionRadius;
-            }
 
-            obstacleDirection = offsetRot.RotateVec(obstacleDirection);
-            var norm = obstacleDirection.Normalized();
-            weight *= 0.25f;
-
-            for (var i = 0; i < InterestDirections; i++)
+            if (separate)
             {
-                var dot = Vector2.Dot(norm, Directions[i]);
-                danger[i] = MathF.Max(dot * weight, danger[i]);
+                var separationDirection = obstacleDirection;
+
+                if (distance == 0f && separationDirection == Vector2.Zero)
+                {
+                    // Welp
+                    separationDirection = _random.NextAngle().ToVec();
+                }
+
+                var weight = distance == 0f ? 1f : distance / detectionRadius;
+                separationDirection = offsetRot.RotateVec(separationDirection);
+                var norm = separationDirection.Normalized();
+                weight *= 0.25f;
+
+                for (var i = 0; i < InterestDirections; i++)
+                {
+                    var dot = Vector2.Dot(norm, Directions[i]);
+                    danger[i] = MathF.Max(dot * weight, danger[i]);
+                }
             }
         }
     }

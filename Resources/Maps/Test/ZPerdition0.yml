@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/27/2026 22:28:48
-  entityCount: 7269
+  entityCount: 7272
 maps:
 - 3
 grids:
@@ -3620,6 +3620,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 2721
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 7273
+    components:
+    - type: Transform
+      parent: 2
+      pos: 23.5,-22.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 7272
+    components:
+    - type: Transform
+      parent: 2
+      pos: 23.5,-20.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 1574
@@ -6438,6 +6455,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -14.3,14.28
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 7274
+    components:
+    - type: Transform
+      parent: 2
+      pos: 19.5,-23.5
 - proto: BrigTimer
   entities:
   - uid: 1454
@@ -32197,6 +32221,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 28.541878,-21.5377
+- proto: PokerTable
+  entities:
+  - uid: 544
+    components:
+    - type: Transform
+      parent: 2
+      pos: 15.5,-22.5
 - proto: PortableGeneratorJrPacman
   entities:
   - uid: 5350
@@ -38878,12 +38909,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 23.5,-22.5
-  - uid: 544
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 15.5,-22.5
 - proto: TablePlasmaGlass
   entities:
   - uid: 5143

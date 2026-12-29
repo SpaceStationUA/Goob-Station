@@ -6,6 +6,7 @@
   name: shot glass
   description: Perfect for slamming down onto the table angrily.
   components:
+  - type: ADTFlamingDrink # Pirate
   - type: SolutionContainerManager
     solutions:
       drink:

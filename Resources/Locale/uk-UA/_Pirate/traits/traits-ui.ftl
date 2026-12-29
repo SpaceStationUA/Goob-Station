@@ -5,6 +5,13 @@ trait-editor-search-placeholder = Пошук рис...
 trait-editor-footer-hint = Наведіть курсор для деталей
 trait-editor-footer-info = Негативна вартість дає бонусні очки
 
+trait-editor-unavailable-selection = Риса «{$trait}» недоступна. Зніміть її або виконайте вимоги, щоб зберегти персонажа.
+trait-editor-missing-points = Для збереження бракує очок: {$count}. Змініть набір рис.
+trait-editor-selection-limit = Перевищено ліміт рис або очок у категорії. Змініть набір рис перед збереженням.
+
+profile-save-pending = Зберігаємо персонажа…
+profile-save-failed = Не вдалося зберегти персонажа. Зміни залишилися в редакторі. Спробуйте ще раз.
+
 ## Disabled Traits Popup
 disabled-traits-popup-title = Риси вимкнуто
 disabled-traits-popup-label = Риси вимкнуто

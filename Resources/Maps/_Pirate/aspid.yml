@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/21/2026 22:31:55
-  entityCount: 18796
+  entityCount: 18800
 maps:
 - 1
 grids:
@@ -8553,6 +8553,23 @@ entities:
     - type: Transform
       parent: 2
       pos: 6.043212,-25.311201
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 18799
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,7.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 18798
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.5,8.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 4
@@ -14963,6 +14980,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.3813915,33.67951
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 18800
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,7.5
 - proto: BoxSterileMask
   entities:
   - uid: 847
@@ -95015,6 +95039,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 39.577625,52.527256
+- proto: PokerTable
+  entities:
+  - uid: 18801
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,4.5
 - proto: PortableGeneratorJrPacman
   entities:
   - uid: 13274

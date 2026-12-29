@@ -1,0 +1,55 @@
+namespace pvs_core
+
+test "planner matches golden PVS toSend list" {
+    provide { std.sys.Host } {
+        let pack = std.sys.Fs.read("fixtures/box-2p/planner-0.pack")?
+        let parsed = match parse_and_plan(pack.view_of()) {
+            .Some(v) => v,
+            .None => {
+                assert false
+                (Vec.new<Vec<PlanEntry>>(), Vec.new<Vec<u32>>())
+            },
+        }
+        let actual = parsed.0
+        let expected = parsed.1
+        assert actual.len() == 2
+        assert expected.len() == 2
+        for s in 0..expected.len() {
+            let a = actual[s]
+            let e = expected[s]
+            assert a.len() == 150
+            assert a.len() == e.len()
+            for i in 0..e.len() {
+                assert a[i].index == e[i]
+            }
+        }
+    }
+}
+
+test "compact direct plan encoding separates toSend indices and non-zero state entries" {
+    let list = Vec.with_capacity<PlanEntry>(4)
+    list.push(PlanEntry { index: 10u32, action: 0u32, base_tick: 0u32 })
+    list.push(PlanEntry { index: 20u32, action: 3u32, base_tick: 55u32 })
+    list.push(PlanEntry { index: 30u32, action: 1u32, base_tick: 0u32 })
+    list.push(PlanEntry { index: 40u32, action: 2u32, base_tick: 44u32 })
+    let lists = Vec.with_capacity<Vec<PlanEntry>>(1)
+    lists.push(list)
+    let encoded = encode_plan_direct(lists)
+    let r = std.bytes.Reader.new(encoded.view_of())
+    assert (r.u32_le() ?? 0u32) == 1u32
+    assert (r.u32_le() ?? 0u32) == 4u32
+    assert (r.u32_le() ?? 0u32) == 10u32
+    assert (r.u32_le() ?? 0u32) == 20u32
+    assert (r.u32_le() ?? 0u32) == 30u32
+    assert (r.u32_le() ?? 0u32) == 40u32
+    assert (r.u32_le() ?? 0u32) == 3u32
+    assert (r.u32_le() ?? 0u32) == 20u32
+    assert (r.u32_le() ?? 0u32) == 3u32
+    assert (r.u32_le() ?? 0u32) == 55u32
+    assert (r.u32_le() ?? 0u32) == 30u32
+    assert (r.u32_le() ?? 0u32) == 1u32
+    assert (r.u32_le() ?? 0u32) == 0u32
+    assert (r.u32_le() ?? 0u32) == 40u32
+    assert (r.u32_le() ?? 0u32) == 2u32
+    assert (r.u32_le() ?? 0u32) == 44u32
+}

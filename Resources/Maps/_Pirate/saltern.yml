@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 09/05/2026 11:50:02
-  entityCount: 12992
+  entityCount: 12996
 maps:
 - 1
 grids:
@@ -5165,6 +5165,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 8009
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 13149
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-2.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 13147
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,-1.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 6
@@ -9408,6 +9425,13 @@ entities:
     - type: Transform
       pos: 19.50091,-22.413813
       parent: 2
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 13150
+    components:
+    - type: Transform
+      parent: 2
+      pos: -0.5,-5.5
 - proto: BoxShotgunFlare
   entities:
   - uid: 533
@@ -58636,6 +58660,13 @@ entities:
     - type: Transform
       pos: -30.5,13.5
       parent: 2
+- proto: PokerTable
+  entities:
+  - uid: 4437
+    components:
+    - type: Transform
+      pos: -3.5,-0.5
+      parent: 2
 - proto: PonderingOrb
   entities:
   - uid: 8296
@@ -62595,7 +62626,7 @@ entities:
   - uid: 12272
     components:
     - type: Transform
-      pos: -3.5,-0.5
+      pos: -2.83,-0.72
       parent: 2
 - proto: RandomFoodMeal
   entities:
@@ -70904,12 +70935,6 @@ entities:
       rot: 3.141592653589793 rad
       pos: -5.5,-3.5
       parent: 2
-  - uid: 4437
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: -3.5,-0.5
-      parent: 2
   - uid: 4597
     components:
     - type: Transform
@@ -71177,6 +71202,11 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -23.5,-36.5
       parent: 2
+  - uid: 13148
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-2.5
 - proto: TegCenter
   entities:
   - uid: 10041
