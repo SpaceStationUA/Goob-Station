@@ -268,6 +268,24 @@ public abstract partial class SharedMoverController : VirtualController
 
         UsedMobMovement[uid] = true;
 
+        // Fast path for grounded, non-weightless idle movers with no active tile-movement slide.
+        // This is deterministic and identical to the regular path: with zero velocity, zero angular
+        // velocity, and zero input, friction/acceleration are no-ops, no tile lookup is needed and
+        // the velocity setters would not dirty or wake the body. Tile-movement entities and movers
+        // with accumulated sub-tick input keep using the regular path.
+        if (!weightless
+            && physicsComponent.BodyStatus == BodyStatus.OnGround
+            && physicsComponent.LinearVelocity == Vector2.Zero
+            && physicsComponent.AngularVelocity == 0f
+            && mover.WishDir == Vector2.Zero
+            && (mover.HeldMoveButtons & MoveButtons.AnyDirection) == MoveButtons.None
+            && mover.CurTickWalkMovement == Vector2.Zero
+            && mover.CurTickSprintMovement == Vector2.Zero
+            && !TileMovementQuery.HasComponent(uid))
+        {
+            return;
+        }
+
         var moveSpeedComponent = ModifierQuery.CompOrNull(uid);
 
         float friction;
