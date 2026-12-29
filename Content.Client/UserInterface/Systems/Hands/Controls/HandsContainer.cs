@@ -53,12 +53,15 @@ public sealed class HandsContainer : ItemSlotUIContainer<HandButton>
 
     public override void RemoveButton(string handName)
     {
-        var button = GetButton(handName);
-        if (button == null)
-            return;
+        base.RemoveButton(handName);
+    }
+
+    public override void RemoveButton(HandButton button)
+    {
         _orderedButtons.Remove(button);
+        if (button.Parent == _grid)
+            _grid.RemoveChild(button);
         base.RemoveButton(button);
-        _grid.RemoveChild(button);
     }
 
     public bool TryGetLastButton(out HandButton? control)

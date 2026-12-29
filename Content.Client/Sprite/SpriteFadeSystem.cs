@@ -47,6 +47,7 @@ public sealed class SpriteFadeSystem : EntitySystem
     private GameTick _cachedTick;
     private EntityUid? _cachedPlayer;
     private ScreenCoordinates _cachedMousePos;
+    private MapCoordinates _cachedHoveredMapPos;
     private MapCoordinates _cachedPlayerMapPos;
     private State? _cachedState;
     private IViewportControl? _lastHoverViewport;
@@ -108,12 +109,15 @@ public sealed class SpriteFadeSystem : EntitySystem
 
         var state = _stateManager.CurrentState as GameplayState;
         var playerSprite = player is { } spriteOwner && _spriteQuery.TryGetComponent(spriteOwner, out var localSprite) ? localSprite : null;
+        var hasHoveredPoint = hovered != null && mouseScreen.IsValid;
+        var hoveredMapPos = hasHoveredPoint ? hovered!.PixelToMap(mouseScreen.Position) : MapCoordinates.Nullspace;
 
         if (!_fadeCacheInitialized ||
             _cachedTick != _timing.CurTick ||
             _cachedPlayer != player ||
             !ReferenceEquals(_lastHoverViewport, hovered) ||
             !_cachedMousePos.Equals(mouseScreen) ||
+            !_cachedHoveredMapPos.Equals(hoveredMapPos) ||
             !_cachedPlayerMapPos.Equals(playerMapPos) ||
             !ReferenceEquals(_cachedState, state))
         {
@@ -122,9 +126,10 @@ public sealed class SpriteFadeSystem : EntitySystem
             _cachedPlayer = player;
             _lastHoverViewport = hovered;
             _cachedMousePos = mouseScreen;
+            _cachedHoveredMapPos = hoveredMapPos;
             _cachedPlayerMapPos = playerMapPos;
             _cachedState = state;
-            RebuildFadeTargets(player, hovered, mouseScreen, playerMapPos, playerXform, state, playerSprite);
+            RebuildFadeTargets(player, hasHoveredPoint, hoveredMapPos, playerMapPos, playerXform, state, playerSprite);
         }
 
         if (player is not { } local || !_spriteQuery.TryGetComponent(local, out var currentPlayerSprite))
@@ -158,8 +163,8 @@ public sealed class SpriteFadeSystem : EntitySystem
 
     private void RebuildFadeTargets(
         EntityUid? player,
-        IViewportControl? hovered,
-        ScreenCoordinates mouseScreen,
+        bool hasHoveredPoint,
+        MapCoordinates hoveredMapPos,
         MapCoordinates playerMapPos,
         TransformComponent? playerXform,
         GameplayState? state,
@@ -170,8 +175,8 @@ public sealed class SpriteFadeSystem : EntitySystem
         _points.Clear();
 
         // ExcludeBoundingBox is set if we don't want to fade this sprite within the collision bounding boxes for the given POI
-        if (hovered != null && mouseScreen.IsValid)
-            _points.Add((hovered.PixelToMap(mouseScreen.Position), true));
+        if (hasHoveredPoint)
+            _points.Add((hoveredMapPos, true));
 
         if (player is { } playerUid && playerXform != null)
             _points.Add((playerMapPos, false));

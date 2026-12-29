@@ -243,7 +243,20 @@ namespace Content.Shared.Body.Systems
             }
 
             if (wasEmpty && stomach.ReagentDeltas.Count > 0)
-                stomach.NextUpdate = _gameTiming.CurTime + stomach.AdjustedUpdateInterval;
+            {
+                var curTime = _gameTiming.CurTime;
+                var interval = stomach.AdjustedUpdateInterval;
+                if (interval <= TimeSpan.Zero || stomach.NextUpdate <= TimeSpan.Zero || stomach.NextUpdate > curTime + interval)
+                {
+                    stomach.NextUpdate = curTime + interval;
+                }
+                else if (stomach.NextUpdate <= curTime)
+                {
+                    var elapsedTicks = (curTime - stomach.NextUpdate).Ticks;
+                    var steps = elapsedTicks / interval.Ticks + 1;
+                    stomach.NextUpdate += TimeSpan.FromTicks(steps * interval.Ticks);
+                }
+            }
 
             TrackStomach(uid, stomach);
 

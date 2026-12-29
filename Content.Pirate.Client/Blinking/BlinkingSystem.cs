@@ -225,6 +225,12 @@ public sealed partial class BlinkingSystem : EntitySystem
             return;
         }
 
+        if (!_sprite.LayerMapTryGet((uid, sprite), layerKey, out _, false))
+        {
+            EnsureEyelidLayer(uid, sprite, blink, async, layerKey);
+            RefreshHasEyelidLayers(uid, sprite, visuals);
+        }
+
         // Wipe closed at the midpoint, then immediately wipe open.
         var coverage = EyelidCoverage(visuals.Progress[eye], duration);
         ShowEyelid(uid, sprite, layerKey, visuals.EyelidColor, coverage, blink.WipeDirection);

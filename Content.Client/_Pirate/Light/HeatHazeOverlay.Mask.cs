@@ -148,7 +148,7 @@ public sealed partial class HeatHazeOverlay
                 continue;
 
             var (_, _, worldMatrix, invMatrix) = _xform.GetWorldPositionRotationMatrixWithInv(grid.Owner, _xformQuery);
-            var local = invMatrix.TransformBox(worldBounds).Enlarged(FireHeatRadius + grid.Comp.TileSize);
+            var local = invMatrix.TransformBox(queryArea).Enlarged(FireHeatRadius + grid.Comp.TileSize);
             var tileSize = grid.Comp.TileSize;
 
             foreach (var chunk in overlay.Chunks.Values)

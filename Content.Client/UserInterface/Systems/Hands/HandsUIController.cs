@@ -423,9 +423,20 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
     {
         if (!_handLookup.TryGetValue(handName, out handButton))
             return false;
-        if (handButton.Parent is HandsContainer handContainer)
+        HandsContainer? owningContainer = null;
+        foreach (var container in _handsContainers)
         {
-            handContainer.RemoveButton(handButton);
+            if (container.GetButton(handName) == handButton)
+            {
+                owningContainer = container;
+                break;
+            }
+        }
+        owningContainer ??= handButton.Parent as HandsContainer ?? handButton.Parent?.Parent as HandsContainer;
+        var removedFromContainer = owningContainer != null;
+        if (owningContainer != null)
+        {
+            owningContainer.RemoveButton(handName);
         }
 
         if (_statusHandLeft == handButton)
@@ -434,7 +445,8 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
             _statusHandRight = null;
 
         _handLookup.Remove(handName);
-        handButton.Orphan();
+        if (!removedFromContainer)
+            handButton.Orphan();
         UpdateVisibleStatusPanels();
         return true;
     }
