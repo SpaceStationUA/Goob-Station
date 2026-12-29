@@ -131,7 +131,10 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             !TryComp<MetaDataComponent>(target, out var targetMetaComp))
             return;
 
-        _popup.PopupPredicted($"{userMetaComp.EntityName} stopped aiming at {targetMetaComp.EntityName}.",
+        _popup.PopupPredicted(
+            Loc.GetString("aiming-stopped",
+                ("user", userMetaComp.EntityName),
+                ("target", targetMetaComp.EntityName)),
             target,
             target,
             PopupType.Large);
@@ -162,7 +165,7 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         component.User = args.User;
         if (!args.CanReach)
         {
-            _popup.PopupClient("Я не зможу попасти в ціль звідси...", args.User, PopupType.Medium);
+            _popup.PopupClient(Loc.GetString("aiming-out-of-reach"), args.User, PopupType.Medium);
             return;
         }
 
@@ -206,7 +209,10 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         EnsureComponentOnTarget(args.Target.Value, uid, args.User);
         component.IsAiming = true;
         AddAimingGun(args.User, uid);
-        _popup.PopupPredicted($"{userMetaComp.EntityName} is aiming at {targetMetaComp.EntityName}!",
+        _popup.PopupPredicted(
+            Loc.GetString("aiming-start",
+                ("user", userMetaComp.EntityName),
+                ("target", targetMetaComp.EntityName)),
             args.Target.Value,
             args.Target.Value,
             PopupType.LargeCaution);

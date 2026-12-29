@@ -275,8 +275,8 @@ public abstract partial class SharedGunSystem : EntitySystem
     /// <summary>
     /// Attempts to shoot at the target coordinates. Resets the shot counter after every shot.
     /// </summary>
-    public bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, EntityCoordinates toCoordinates, EntityUid? target = null,
-        EntityUid? forcedTarget = null) // Pirate: aimed direct shots
+    public bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, EntityCoordinates toCoordinates,
+        EntityUid? target = null, EntityUid? forcedTarget = null) // Pirate: aimed direct shots
     {
         gun.Comp.ShootCoordinates = toCoordinates;
         gun.Comp.Target = target;
@@ -307,7 +307,8 @@ public abstract partial class SharedGunSystem : EntitySystem
         return result;
     }
 
-    private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun, EntityUid? forcedTarget = null) // Pirate: aimed direct shots
+    private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun,
+        EntityUid? forcedTarget = null) // Pirate: aimed direct shots
     {
         if (gun.Comp.FireRateModified <= 0f ||
             !_actionBlockerSystem.CanAttack(user))
@@ -512,7 +513,8 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
 
         // Shoot confirmed - sounds also played here in case it's invalid (e.g. cartridge already spent).
-        Shoot(gun, ev.Ammo, fromCoordinates, toCoordinates.Value, out var userImpulse, user, throwItems: attemptEv.ThrowItems, forcedTarget: forcedTarget); // Pirate: aimed direct shots
+        Shoot(gun, ev.Ammo, fromCoordinates, toCoordinates.Value, out var userImpulse, user,
+            throwItems: attemptEv.ThrowItems, forcedTarget: forcedTarget); // Pirate: aimed direct shots
         _zLevelShooting.EndShotOffset(); // Pirate: multiz
         var shotEv = new GunShotEvent(user, ev.Ammo);
         RaiseLocalEvent(gun, ref shotEv);

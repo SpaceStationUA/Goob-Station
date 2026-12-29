@@ -46,7 +46,7 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem // Goob
         var shooter = args.Shooter ?? args.Gun;
         var mapCords = _transform.ToMapCoordinates(args.FromCoordinates);
 
-        // Pirate: aimed shots at moving targets hit the target directly, ignoring anything in between.
+        #region Pirate: aimed direct shots
         if (args.ForcedTarget is { } forcedTarget && !TerminatingOrDeleted(forcedTarget))
         {
             var targetCoords = _transform.GetMapCoordinates(forcedTarget);
@@ -83,6 +83,7 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem // Goob
                 return;
             }
         }
+        #endregion
 
         var ray = new CollisionRay(mapCords.Position, args.ShotDirection, (int) ent.Comp.CollisionMask);
         var rayCastResults = _physics.IntersectRay(mapCords.MapId, ray, ent.Comp.MaxDistance, shooter, false);
