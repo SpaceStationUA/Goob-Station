@@ -58,7 +58,7 @@ public sealed class ArenaHordeSeparationTest
 
             Assert.That(rule.Finished, Is.EqualTo(defeated));
             if (defeated)
-                Assert.That(session.Banner, Is.EqualTo(Loc.GetString("adt-arena-banner-horde-defeat", ("time", "0:00"))));
+                Assert.That(session.Banner, Is.EqualTo(Loc.GetString("adt-arena-banner-horde-defeat", ("time", "00:00"))));
             else
                 Assert.That(survivor.ReviveProgress, Is.GreaterThan(0f));
         });
