@@ -30,9 +30,12 @@ ent-RubberStampCentcomIntern = печатка стажера Центральн�
     .desc = Гумова печатка для засвідчення важливих документів.
 ent-RubberStampBlueshieldOfficer = печатка офіцера «Синього щита»
     .desc = Гумова печатка для засвідчення важливих документів.
+ent-RubberStampStellarCorporateConglomerate = печатка Зоряного Корпоративного Конгломерату
+    .desc = Гумова печатка для засвідчення важливих документів.
 stamp-component-stamped-name-NTAgent = Відділ внутрішніх справ
 stamp-component-stamped-name-centcom-intern = Стажер Центрального командування
 stamp-component-stamped-name-blueshield-officer = Офіцер «Синього щита»
+stamp-component-stamped-name-stellar-corporate-conglomerate = Зоряний Корпоративний Конгломерат
 
 ent-SpiderWebConstruct = павутина
     .desc = Волокниста й липка, але податлива...
