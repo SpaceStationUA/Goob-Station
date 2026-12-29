@@ -284,12 +284,16 @@ public static class ServerTickQuickBench
 
                     var samplesUs = new double[targets.Length][];
                     var allocBytes = new long[targets.Length];
+                    var cpuMs = new double[targets.Length];
                     for (var i = 0; i < targets.Length; i++)
                         samplesUs[i] = new double[measureTicks];
 
                     var combinedUs = new double[measureTicks];
                     var herdUs = new double[measureTicks];
                     long combinedAlloc = 0;
+                    double combinedCpuMs = 0;
+                    double herdCpuMs = 0;
+                    var proc = Process.GetCurrentProcess();
 
                     var origTick = timing.CurTick;
 
@@ -302,19 +306,27 @@ public static class ServerTickQuickBench
                         for (var i = 0; i < targets.Length; i++)
                         {
                             var b0 = GC.GetAllocatedBytesForCurrentThread();
+                            var cpu0 = proc.TotalProcessorTime;
                             var t0 = Stopwatch.GetTimestamp();
                             targets[i].Step(dt);
                             var us = TicksToUs(Stopwatch.GetTimestamp() - t0);
+                            var cpu1 = proc.TotalProcessorTime;
                             var b1 = GC.GetAllocatedBytesForCurrentThread();
 
                             if (sampleIdx >= 0)
                             {
                                 samplesUs[i][sampleIdx] = us;
                                 allocBytes[i] += Math.Max(0, b1 - b0);
+                                var cpu = (cpu1 - cpu0).TotalMilliseconds;
+                                cpuMs[i] += cpu;
+                                combinedCpuMs += cpu;
                                 combinedAlloc += Math.Max(0, b1 - b0);
                                 tickSum += us;
                                 if (targets[i].IsHerd)
+                                {
                                     tickHerd += us;
+                                    herdCpuMs += cpu;
+                                }
                             }
                         }
 
@@ -330,8 +342,12 @@ public static class ServerTickQuickBench
                         StepTick(-1);
 
                     // Measured window (120 ticks = 6.0s @ 20 Hz).
+                    var measuredWallStart = Stopwatch.GetTimestamp();
+                    var measuredCpuStart = proc.TotalProcessorTime;
                     for (var t = 0; t < measureTicks; t++)
                         StepTick(t);
+                    var measuredCpuMs = (proc.TotalProcessorTime - measuredCpuStart).TotalMilliseconds;
+                    var measuredWallMs = TicksToUs(Stopwatch.GetTimestamp() - measuredWallStart) / 1000.0;
 
                     // Sub-run: RadiationSystem with 0 enabled sources (force gridcast each iteration).
                     var srcQuery = entMan.EntityQueryEnumerator<RadiationSourceComponent>();
@@ -364,24 +380,25 @@ public static class ServerTickQuickBench
                     Console.WriteLine($"=== ServerTickQuickBench ({mapArg}, players={playerCount}, warmup={warmupTicks}, iters={measureTicks}, dt={dt:F2}s) ===");
                     Console.WriteLine($"Counts: respirators={humanCount}, metabolizers={metabCount}, bloodstreams={bloodCount}, guns={gunCount}, turrets={turretCount}, suits={suitCount}, apcs={apcCount}, radReceivers={recvCount}");
                     Console.WriteLine();
-                    Console.WriteLine($"{"System",-28} | {"mean us",9} | {"p50 us",9} | {"p95 us",9} | {"p99 us",9} | {"max us",9} | {"alloc B/t",10}");
-                    Console.WriteLine(new string('-', 98));
+                    Console.WriteLine($"{"System",-28} | {"mean us",9} | {"p50 us",9} | {"p95 us",9} | {"p99 us",9} | {"max us",9} | {"alloc B/t",10} | {"cpu ms/t",8}");
+                    Console.WriteLine(new string('-', 109));
 
-                    void PrintRow(string name, double[] arr, long totalAlloc, int count)
+                    void PrintRow(string name, double[] arr, long totalAlloc, int count, double totalCpuMs = 0)
                     {
                         var sorted = (double[]) arr.Clone();
                         Array.Sort(sorted);
                         var mean = sorted.Average();
-                        Console.WriteLine($"{name,-28} | {mean,9:F1} | {Percentile(sorted, 0.50),9:F1} | {Percentile(sorted, 0.95),9:F1} | {Percentile(sorted, 0.99),9:F1} | {sorted[^1],9:F1} | {(double) totalAlloc / count,10:F0}");
+                        Console.WriteLine($"{name,-28} | {mean,9:F1} | {Percentile(sorted, 0.50),9:F1} | {Percentile(sorted, 0.95),9:F1} | {Percentile(sorted, 0.99),9:F1} | {sorted[^1],9:F1} | {(double) totalAlloc / count,10:F0} | {totalCpuMs / count,8:F3}");
                     }
 
                     for (var i = 0; i < targets.Length; i++)
-                        PrintRow(targets[i].Name, samplesUs[i], allocBytes[i], measureTicks);
+                        PrintRow(targets[i].Name, samplesUs[i], allocBytes[i], measureTicks, cpuMs[i]);
 
-                    Console.WriteLine(new string('-', 98));
+                    Console.WriteLine(new string('-', 109));
                     PrintRow("RadiationSystem (0-src gc)", radZeroUs, radZeroAlloc, radZeroUs.Length);
-                    PrintRow("1Hz-HERD (6 systems)", herdUs, 0, measureTicks);
-                    PrintRow("COMBINED (all 12)", combinedUs, combinedAlloc, measureTicks);
+                    PrintRow("1Hz-HERD (6 systems)", herdUs, 0, measureTicks, herdCpuMs);
+                    PrintRow("COMBINED (all 12)", combinedUs, combinedAlloc, measureTicks, combinedCpuMs);
+                    Console.WriteLine($"Measured loop: wall {measuredWallMs / measureTicks:F3} ms/tick, process CPU {measuredCpuMs / measureTicks:F3} ms/tick, GC {combinedAlloc / measureTicks:F0} B/tick");
 
                     _ = origTick;
                 });

@@ -31,12 +31,25 @@ internal struct TickrateController
         _busy += work;
         _ticks += ticks;
         var elapsed = (now - _windowStart).TotalSeconds;
-        if (elapsed < WindowSeconds)
+        if (elapsed <= 0 || elapsed < WindowSeconds)
             return rate;
 
-        // Wall throughput catches work outside the tick batch and time lost to scheduling.
         var expectedTicks = elapsed * rate;
         var deficit = expectedTicks - _ticks;
+
+        if (_ticks <= 0)
+        {
+            // No tick work was observed in the window (CPU steal / scheduler stall).
+            _overloaded++;
+            _recovering = 0;
+            _missingTicks = 0;
+            _windowStart = now;
+            _busy = TimeSpan.Zero;
+            _ticks = 0;
+            return _overloaded >= OverloadedWindows ? Math.Max(rate - Step, min) : rate;
+        }
+
+        // Wall throughput catches work outside the tick batch and time lost to scheduling.
         var meanSeconds = _busy.TotalSeconds / _ticks;
         _windowStart = now;
         _busy = TimeSpan.Zero;

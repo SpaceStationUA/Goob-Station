@@ -62,7 +62,8 @@ public sealed partial class NPCSteeringSystem
         }
 
         // TODO: Ideally for "FreeSpace" we check all entities on the tile and build flags dynamically (pathfinder refactor in future).
-        var ents = _entSetPool.Get();
+        var ents = _freeSpaceEntities;
+        ents.Clear();
         _lookup.GetLocalEntitiesIntersecting(node.GraphUid, node.Box.Enlarged(-0.04f), ents, flags: LookupFlags.Static);
         var result = true;
 
@@ -83,7 +84,7 @@ public sealed partial class NPCSteeringSystem
             }
         }
 
-        _entSetPool.Return(ents);
+        ents.Clear();
         return result;
     }
 
@@ -200,6 +201,16 @@ public sealed partial class NPCSteeringSystem
 
         var direction = targetMap.Position - ourMap.Position;
 
+        // Cache the current path node's free-space state for this tick instead of re-running the
+        // local entity lookup for both arrival and obstacle handling.
+        PathPoly? peekNode = null;
+        bool? peekFree = null;
+        if (!directMove && steering.CurrentPath.TryPeek(out var currentPeek))
+        {
+            peekNode = currentPeek;
+            peekFree = IsFreeSpace(uid, steering, currentPeek);
+        }
+
         // Need to be pretty close if it's just a node to make sure LOS for door bashes or the likes.
         bool arrived;
 
@@ -211,9 +222,9 @@ public sealed partial class NPCSteeringSystem
         }
         // If next node is a free tile then get within its bounds.
         // This is to avoid popping it too early
-        else if (steering.CurrentPath.TryPeek(out var node) && IsFreeSpace(uid, steering, node))
+        else if (peekNode != null && peekFree == true)
         {
-            arrived = node.Box.Contains(ourCoordinates.Position);
+            arrived = peekNode.Box.Contains(ourCoordinates.Position);
         }
         // Try getting into blocked range I guess?
         // TODO: Consider melee range or the likes.
@@ -227,7 +238,7 @@ public sealed partial class NPCSteeringSystem
         {
             // Node needs some kind of special handling like access or smashing.
             // Goobstation - add DirectMove
-            if (!directMove && steering.CurrentPath.TryPeek(out var node) && !IsFreeSpace(uid, steering, node))
+            if (!directMove && peekNode != null && peekFree == false)
             {
                 // Ignore stuck while handling obstacles.
                 ResetStuck(steering, ourCoordinates);
@@ -242,7 +253,7 @@ public sealed partial class NPCSteeringSystem
                         return true;
                     }
 
-                    status = TryHandleFlags(uid, steering, node);
+                    status = TryHandleFlags(uid, steering, peekNode);
                 }
 
                 // TODO: Need to handle re-pathing in case the target moves around.

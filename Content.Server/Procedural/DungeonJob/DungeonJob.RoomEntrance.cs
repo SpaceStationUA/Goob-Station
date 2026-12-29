@@ -22,6 +22,10 @@ public sealed partial class DungeonJob
 
         foreach (var room in dungeon.Rooms)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             foreach (var entrance in room.Entrances)
             {
                 if (reservedTiles.Contains(entrance))
@@ -35,6 +39,10 @@ public sealed partial class DungeonJob
 
         foreach (var room in dungeon.Rooms)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             foreach (var entrance in room.Entrances)
             {
                 if (reservedTiles.Contains(entrance))

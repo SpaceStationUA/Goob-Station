@@ -190,6 +190,10 @@ public sealed partial class DungeonJob
 
                             for (var x = roomSize.Left; x < roomSize.Right; x++)
                             {
+                                await SuspendDungeon();
+                                if (!ValidateResume())
+                                    return Dungeon.Empty;
+
                                 for (var y = roomSize.Bottom; y < roomSize.Top; y++)
                                 {
                                     var index = Vector2.Transform(new Vector2(x, y) + _grid.TileSizeHalfVector - packCenter, matty).Floored();
@@ -289,6 +293,10 @@ public sealed partial class DungeonJob
 
         foreach (var room in dungeon.Rooms)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return Dungeon.Empty;
+
             dungeonCenter += room.Center;
             SetDungeonEntrance(dungeon, room, reservedTiles, random);
         }
