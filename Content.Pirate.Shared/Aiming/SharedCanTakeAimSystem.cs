@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Content.Pirate.Shared.Aiming.Events;
 using Content.Shared.Interaction;
-using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Components;
@@ -69,97 +68,11 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         // Dirty(uid, component);
         if (!TryComp<GunComponent>(uid, out var gunComp))
             return;
+        if (component.User is not { } user)
+            return;
+
         var targetCoords = _transform.ToCoordinates(_transform.GetMapCoordinates(args.Target));
-        var gunCoords = _transform.ToCoordinates(_transform.GetMapCoordinates(uid));
-        ;
-        // if (_gun.CanShoot(gunComp))
-        // {
-        EntityUid? ammo = null;
-        if (TryComp<ChamberMagazineAmmoProviderComponent>(uid, out var chamberComp))
-        {
-            if (chamberComp.BoltClosed != null && chamberComp.BoltClosed.Value == false)
-            {
-                _popup.PopupClient(Loc.GetString("gun-chamber-bolt-ammo"), component.User, PopupType.Medium);
-                return;
-            }
-
-            ammo = _gun.GetChamberEntity(uid);
-        }
-
-        if (TryComp<RevolverAmmoProviderComponent>(uid, out var revolverComp))
-        {
-            if (revolverComp.Chambers[revolverComp.CurrentIndex] == false)
-            {
-                _popup.PopupClient(Loc.GetString("gun-chamber-bolt-ammo"), component.User, PopupType.Medium);
-                return;
-            }
-
-            var fromCoords = _transform.ToCoordinates(_transform.GetMapCoordinates(uid));
-            var takeAmmoEvent = new TakeAmmoEvent(1,
-                new List<(EntityUid? Entity, IShootable Shootable)>(),
-                fromCoords,
-                component.User);
-            RaiseLocalEvent(uid, takeAmmoEvent);
-
-            if (takeAmmoEvent.Ammo.Count > 0)
-            {
-                ammo = takeAmmoEvent.Ammo[0].Entity;
-            }
-        }
-
-        if (TryComp<BallisticAmmoProviderComponent>(uid, out var ballisticComp))
-        {
-            // Use TakeAmmo to safely get ammo
-            var fromCoords = _transform.ToCoordinates(_transform.GetMapCoordinates(uid));
-            var takeAmmoEvent = new TakeAmmoEvent(1,
-                new List<(EntityUid? Entity, IShootable Shootable)>(),
-                fromCoords,
-                component.User);
-            RaiseLocalEvent(uid, takeAmmoEvent);
-            if (takeAmmoEvent.Ammo.Count > 0)
-            {
-                ammo = takeAmmoEvent.Ammo[0].Entity;
-            }
-        }
-
-        if (TryComp<MagazineAmmoProviderComponent>(uid, out var magazineComp))
-        {
-            var magEntity = _gun.GetMagazineEntity(uid);
-            if (magEntity == null)
-                return;
-            var fromCoords = _transform.ToCoordinates(_transform.GetMapCoordinates(uid));
-            var takeAmmoEvent = new TakeAmmoEvent(1,
-                new List<(EntityUid? Entity, IShootable Shootable)>(),
-                fromCoords,
-                component.User);
-            RaiseLocalEvent(uid, takeAmmoEvent);
-            ammo = takeAmmoEvent.Ammo[0].Entity;
-        }
-
-        if (ammo == null)
-            return;
-        _gun.Shoot((uid, gunComp), ammo.Value, gunCoords, targetCoords, out _, component.User);
-        if (component.User == null)
-            return;
-        if (ballisticComp != null)
-        {
-            // For ballistic guns, use the ActivateInWorldEvent to trigger cycling
-            if (ballisticComp.AutoCycle)
-            {
-                var activateEvent = new ActivateInWorldEvent(component.User.Value, uid, true);
-                RaiseLocalEvent(uid, activateEvent);
-            }
-        }
-        else if (chamberComp != null)
-        {
-            if (chamberComp.AutoCycle)
-            {
-                var useEvent = new UseInHandEvent(component.User.Value);
-                RaiseLocalEvent(uid, useEvent);
-            }
-        }
-        // }
-        // _gun.ShootProjectile(ammo.Value, direction, _physics.GetMapLinearVelocity(uid, physComp), uid);
+        _gun.AttemptShoot(user, (uid, gunComp), targetCoords, args.Target, forcedTarget: args.Target);
     }
 
     public void OnWeaponTakeAim(EntityUid uid, CanTakeAimComponent component, ref AfterInteractEvent args)
@@ -202,6 +115,7 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             return;
 
         component.AimStartFrame = _timing.CurFrame;
+        component.AimTargetCoordinates = _transform.GetMapCoordinates(args.Target.Value);
         if (!component.AimingAt.Contains(args.Target.Value))
             component.AimingAt.Add(args.Target.Value);
         EnsureComponentOnTarget(args.Target.Value, uid, args.User);

@@ -1,6 +1,7 @@
 using System.Linq; // Goobstation
 using System.Numerics;
 using Content.Shared._Pirate.Knowledge.Quality; // Pirate
+using Content.Shared._Pirate.Weapons.Ranged.Systems; // Pirate: aimed direct shots
 using Content.Goobstation.Common.Projectiles;
 using Content.Goobstation.Common.Weapons.Ranged;
 using Content.Shared._Lavaland.Weapons.Ranged.Events;
@@ -30,6 +31,7 @@ namespace Content.Shared.Weapons.Ranged.Systems;
 public abstract partial class SharedGunSystem
 {
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
+    [Dependency] private readonly PirateAimingSystem _pirateAiming = default!; // Pirate: aimed direct shots
 
     /// <summary>
     /// Get a predicted random instance for an entity, specific to this tick.
@@ -65,7 +67,8 @@ public abstract partial class SharedGunSystem
         EntityCoordinates toCoordinates,
         out bool userImpulse,
         EntityUid? user = null,
-        bool throwItems = false)
+        bool throwItems = false,
+        EntityUid? forcedTarget = null) // Pirate: aimed direct shots
     {
         userImpulse = false;
 
@@ -162,7 +165,7 @@ public abstract partial class SharedGunSystem
                         // Pirate: cartridge quality follows its projectile.
                         var qualityTransfer = new QualityTransferEvent(uid);
                         RaiseLocalEvent(ent!.Value, ref qualityTransfer);
-                        CreateAndFireProjectiles(uid, cartridge);
+                        CreateAndFireProjectiles(uid, cartridge, forcedTarget); // Pirate: aimed direct shots
                         Recoil(user, recoilDirection, gun.Comp.CameraRecoilScalarModified);
 
                         RaiseLocalEvent(ent!.Value, new AmmoShotEvent()
@@ -191,7 +194,7 @@ public abstract partial class SharedGunSystem
                 case AmmoComponent newAmmo:
                     if (ent == null)
                         break;
-                    CreateAndFireProjectiles(ent.Value, newAmmo);
+                    CreateAndFireProjectiles(ent.Value, newAmmo, forcedTarget); // Pirate: aimed direct shots
                     Recoil(user, recoilDirection, gun.Comp.CameraRecoilScalarModified);
 
                     break;
@@ -210,6 +213,7 @@ public abstract partial class SharedGunSystem
                         Gun = gun,
                         Shooter = user,
                         Target = gun.Comp.Target,
+                        ForcedTarget = forcedTarget, // Pirate: aimed direct shots
                     };
                     RaiseLocalEvent(ent.Value, ref hitscanEv);
 
@@ -237,7 +241,8 @@ public abstract partial class SharedGunSystem
             });
         // Goobstation end
 
-        void CreateAndFireProjectiles(EntityUid ammoEnt, AmmoComponent ammoComp)
+        // Pirate: aimed direct shots
+        void CreateAndFireProjectiles(EntityUid ammoEnt, AmmoComponent ammoComp, EntityUid? forcedTarget)
         {
             if (TryComp<ProjectileSpreadComponent>(ammoEnt, out var ammoSpreadComp))
             {
@@ -248,7 +253,8 @@ public abstract partial class SharedGunSystem
                     mapAngle + spreadEvent.Spread / 2, ammoSpreadComp.Count);
 
                 ShootOrThrow(ammoEnt, angles[0].ToVec(), gunVelocity, gun, user,
-                    targetCoordinates: toMapBeforeRecoil); // Goobstation
+                    targetCoordinates: toMapBeforeRecoil,
+                    forcedTarget: forcedTarget); // Goobstation / Pirate: aimed direct shots
                 shotProjectiles.Add(ammoEnt);
 
                 for (var i = 1; i < ammoSpreadComp.Count; i++)
@@ -265,14 +271,16 @@ public abstract partial class SharedGunSystem
                     SetProjectilePerfectHitEntities(newuid, user, new MapCoordinates(toMap, fromMap.MapId), shotRandom);
                     // Lavaland end
                     ShootOrThrow(newuid, angles[i].ToVec(), gunVelocity, gun, user,
-                        targetCoordinates: toMapBeforeRecoil); // Goob
+                        targetCoordinates: toMapBeforeRecoil,
+                        forcedTarget: forcedTarget); // Goob / Pirate: aimed direct shots
                     shotProjectiles.Add(newuid);
                 }
             }
             else
             {
                 ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, user,
-                    targetCoordinates: toMapBeforeRecoil); // Goobstation
+                    targetCoordinates: toMapBeforeRecoil,
+                    forcedTarget: forcedTarget); // Goobstation / Pirate: aimed direct shots
                 shotProjectiles.Add(ammoEnt);
             }
 
@@ -331,7 +339,7 @@ public abstract partial class SharedGunSystem
     // Goobstation end
 
     private void ShootOrThrow(EntityUid uid, Vector2 mapDirection, Vector2 gunVelocity, Entity<GunComponent> gun, EntityUid? user,
-        Vector2? targetCoordinates = null) // Goobstation
+        Vector2? targetCoordinates = null, EntityUid? forcedTarget = null) // Goobstation / Pirate: aimed direct shots
     {
         if (gun.Comp.Target is { } target && !TerminatingOrDeleted(target))
         {
@@ -354,6 +362,15 @@ public abstract partial class SharedGunSystem
             SetPredictedShooter(uid, user.Value);
 
         projectile.Damage *= gun.Comp.DamageModifier; // Pirate: Omu .45 Chester
+        // Pirate: aimed shots at moving targets are resolved directly on the target.
+        if (forcedTarget is { } aimedTarget && !TerminatingOrDeleted(aimedTarget))
+        {
+            ShootProjectile(uid, mapDirection, gunVelocity, gun, user, gun.Comp.ProjectileSpeedModified,
+                targetCoordinates);
+            _pirateAiming.DirectHitProjectile(uid, aimedTarget, projectile);
+            return;
+        }
+
         ShootProjectile(uid, mapDirection, gunVelocity, gun, user, gun.Comp.ProjectileSpeedModified,
             targetCoordinates); // Goobstation
     }
