@@ -303,18 +303,14 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
             Array.Clear(steering.Danger);
         }
 
-        var wasMoving = !component.CurTickSprintMovement.Equals(Vector2.Zero);
         var isMoving = !value.Equals(Vector2.Zero);
 
         component.CurTickSprintMovement = value;
         component.LastInputTick = Timing.CurTick;
         component.LastInputSubTick = ushort.MaxValue;
 
-        if (wasMoving != isMoving)
-        {
-            var ev = new SpriteMoveEvent(isMoving);
-            RaiseLocalEvent(uid, ref ev);
-        }
+        var ev = new SpriteMoveEvent(isMoving);
+        RaiseLocalEvent(uid, ref ev);
     }
 
     /// <summary>

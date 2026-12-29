@@ -383,12 +383,13 @@ public static class ServerTickQuickBench
                     Console.WriteLine($"{"System",-28} | {"mean us",9} | {"p50 us",9} | {"p95 us",9} | {"p99 us",9} | {"max us",9} | {"alloc B/t",10} | {"cpu ms/t",8}");
                     Console.WriteLine(new string('-', 109));
 
-                    void PrintRow(string name, double[] arr, long totalAlloc, int count, double totalCpuMs = 0)
+                    void PrintRow(string name, double[] arr, long totalAlloc, int count, double? totalCpuMs = null)
                     {
                         var sorted = (double[]) arr.Clone();
                         Array.Sort(sorted);
                         var mean = sorted.Average();
-                        Console.WriteLine($"{name,-28} | {mean,9:F1} | {Percentile(sorted, 0.50),9:F1} | {Percentile(sorted, 0.95),9:F1} | {Percentile(sorted, 0.99),9:F1} | {sorted[^1],9:F1} | {(double) totalAlloc / count,10:F0} | {totalCpuMs / count,8:F3}");
+                        var cpuCol = totalCpuMs.HasValue ? $"{totalCpuMs.Value / count,8:F3}" : $"{"n/a",8}";
+                        Console.WriteLine($"{name,-28} | {mean,9:F1} | {Percentile(sorted, 0.50),9:F1} | {Percentile(sorted, 0.95),9:F1} | {Percentile(sorted, 0.99),9:F1} | {sorted[^1],9:F1} | {(double) totalAlloc / count,10:F0} | {cpuCol}");
                     }
 
                     for (var i = 0; i < targets.Length; i++)

@@ -158,4 +158,40 @@ public sealed class DynamicTickrateIdleTest
         Assert.That(controller.Observe(now, TimeSpan.Zero, 0, 30, 20, 45), Is.EqualTo(25),
             "Two consecutive stolen windows should step the rate down once.");
     }
+
+    [Test]
+    public async Task PausedEmptyServerWithoutTicksDropsToIdleRate()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var manager = server.ResolveDependency<DynamicTickrateManager>();
+        var timing = server.ResolveDependency<IGameTiming>();
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(PirateVars.DynamicTickrateEnabled, true);
+            server.CfgMan.SetCVar(PirateVars.DynamicTickrateMin, 20);
+            server.CfgMan.SetCVar(PirateVars.DynamicTickrateMax, 45);
+            server.CfgMan.SetCVar(PirateVars.DynamicTickrateIdleRate, 15);
+            server.CfgMan.SetCVar(PirateVars.DynamicTickrateLobbyRate, 20);
+            server.CfgMan.SetCVar(PirateVars.DynamicTickrateIdleDelaySeconds, 0);
+            server.CfgMan.SetCVar(CVars.NetTickrate, 30);
+
+            timing.Paused = true;
+            timing.InSimulation = false;
+            try
+            {
+                // Auto-paused empty servers invoke EndTickBatch without BeginTick.
+                manager.EndTickBatch();
+                Assert.That(server.CfgMan.GetCVar(CVars.NetTickrate), Is.EqualTo(15),
+                    "A paused empty server with zero simulation ticks should still drop to the idle rate.");
+            }
+            finally
+            {
+                timing.Paused = false;
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
 }

@@ -48,12 +48,15 @@ namespace Content.Server.Decals
         private EntityQuery<DecalGridComponent> _decalGridQuery;
         private EntityQuery<TransformComponent> _xformQuery;
         private readonly Dictionary<ICommonSession, ViewerChunkSignature> _viewerSignatures = new();
+        private readonly Dictionary<MapId, uint> _mapGridMoveVersions = new();
+        private readonly Dictionary<EntityUid, MapId> _decalGridMaps = new();
 
         private readonly record struct ViewerChunkSignature(
             EntityUid Viewer,
             EntityUid? Grid,
             MapId Map,
             GameTick GridTransformTick,
+            uint MapGridVersion,
             int MinLocalX,
             int MinLocalY,
             int MaxLocalX,
@@ -92,8 +95,39 @@ namespace Content.Server.Decals
             SubscribeNetworkEvent<RequestDecalPlacementEvent>(OnDecalPlacementRequest);
             SubscribeNetworkEvent<RequestDecalRemovalEvent>(OnDecalRemovalRequest);
             SubscribeLocalEvent<PostGridSplitEvent>(OnGridSplit);
+            SubscribeLocalEvent<DecalGridComponent, ComponentInit>(OnDecalGridInit);
+            SubscribeLocalEvent<DecalGridComponent, ComponentShutdown>(OnDecalGridShutdown);
+            SubscribeLocalEvent<DecalGridComponent, MoveEvent>(OnDecalGridMoved);
 
             Subs.CVar(_conf, CVars.NetPVS, OnPvsToggle, true);
+        }
+
+        private void BumpMapGridVersion(MapId mapId)
+        {
+            if (mapId != MapId.Nullspace)
+                _mapGridMoveVersions[mapId] = _mapGridMoveVersions.GetValueOrDefault(mapId) + 1;
+        }
+
+        private void OnDecalGridInit(EntityUid uid, DecalGridComponent comp, ComponentInit args)
+        {
+            var map = Transform(uid).MapID;
+            _decalGridMaps[uid] = map;
+            BumpMapGridVersion(map);
+        }
+
+        private void OnDecalGridShutdown(EntityUid uid, DecalGridComponent comp, ComponentShutdown args)
+        {
+            if (_decalGridMaps.Remove(uid, out var oldMap))
+                BumpMapGridVersion(oldMap);
+        }
+
+        private void OnDecalGridMoved(EntityUid uid, DecalGridComponent comp, ref MoveEvent args)
+        {
+            var newMap = args.Component.MapID;
+            if (_decalGridMaps.TryGetValue(uid, out var oldMap) && oldMap != newMap)
+                BumpMapGridVersion(oldMap);
+            _decalGridMaps[uid] = newMap;
+            BumpMapGridVersion(newMap);
         }
 
         private void OnPvsToggle(bool value)
@@ -500,7 +534,7 @@ namespace Content.Server.Decals
             if (session.AttachedEntity is not { } viewer)
             {
                 var empty = new ViewerChunkSignature(
-                    EntityUid.Invalid, null, MapId.Nullspace, default, 0, 0, 0, 0, 0, 0, 0, 0);
+                    EntityUid.Invalid, null, MapId.Nullspace, default, 0u, 0, 0, 0, 0, 0, 0, 0, 0);
                 if (_viewerSignatures.TryGetValue(session, out var previousEmpty) && previousEmpty.Equals(empty))
                     return false;
 
@@ -549,6 +583,7 @@ namespace Content.Server.Decals
                 grid,
                 xform.MapID,
                 gridTick,
+                _mapGridMoveVersions.GetValueOrDefault(xform.MapID),
                 minLocalX,
                 minLocalY,
                 maxLocalX,

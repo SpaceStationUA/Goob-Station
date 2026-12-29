@@ -42,9 +42,6 @@ internal sealed class DynamicTickrateManager
             return;
         }
 
-        if (_batchTicks == 0)
-            return;
-
         var now = _timing.RealTime;
         var ticks = _batchTicks;
         _batchTicks = 0;
@@ -80,8 +77,8 @@ internal sealed class DynamicTickrateManager
                 return;
             }
 
-            // While paused there are no simulation batches to measure; keep the current rate.
-            if (_timing.Paused)
+            // While paused or on zero-tick frames there are no simulation batches to measure; keep the current rate.
+            if (_timing.Paused || ticks == 0)
                 return;
 
             var target = _controller.Observe(now, now - _batchStart, ticks, rate, min, max);
