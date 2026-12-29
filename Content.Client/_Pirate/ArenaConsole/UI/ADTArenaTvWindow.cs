@@ -9,6 +9,7 @@ using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Graphics;
+using Robust.Shared.Map;
 using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.ArenaConsole.UI;
@@ -59,15 +60,21 @@ public sealed class ADTArenaTvWindow : DefaultWindow
     {
         base.FrameUpdate(args);
 
-        if (!_entities.TryGetComponent<ADTArenaTvComponent>(_tv, out var tv) || tv.Screen != ADTArenaTvScreen.Live || tv.Camera is not { } camera)
+        if (!_entities.TryGetComponent<ADTArenaTvComponent>(_tv, out var tv) || tv.Screen != ADTArenaTvScreen.Live || tv.Camera is not { } camera ||
+            !_entities.TryGetComponent<TransformComponent>(camera, out var cameraXform) || cameraXform.MapID == MapId.Nullspace)
         {
             _viewport.Visible = false;
             return;
         }
 
         _viewport.Visible = true;
-        _viewport.ViewportSize = tv.CameraView * PixelsPerTile;
-        _eye.Position = _entities.System<SharedTransformSystem>().GetMapCoordinates(camera);
+        _viewport.CEZLevelViewEntity = camera;
+        var size = tv.CameraView * PixelsPerTile;
+        // Setting ViewportSize invalidates the render target even if the size didn't change.
+        if (_viewport.ViewportSize != size)
+            _viewport.ViewportSize = size;
+
+        _eye.Position = _entities.System<SharedTransformSystem>().GetMapCoordinates(cameraXform);
     }
 
     protected override void Draw(DrawingHandleScreen handle)

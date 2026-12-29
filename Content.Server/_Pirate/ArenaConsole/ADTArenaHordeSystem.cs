@@ -56,8 +56,6 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
     private readonly List<Enemy> _enemies = new();
 
     private int _sounds;
-    private int _gems;
-    private EntityUid? _mergeGem;
 
     private readonly record struct Survivor(EntityUid Uid, ADTArenaHordeSurvivorComponent Comp, ADTArenaTeam Team, Vector2 Position);
 
@@ -89,6 +87,8 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         rule.Blocked.Clear();
         rule.NextWave.Clear();
         rule.NextSwarm = 0;
+        rule.GemCount = 0;
+        rule.MergeGem = null;
         rule.Bombs.Clear();
         rule.BannerUntil = TimeSpan.Zero;
 
@@ -332,7 +332,14 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
         _sounds = 0;
 
         CollectSurvivors(session);
-        CollectEnemies(ent.Owner);
+        // A deleted avatar can skip the mob state change that normally ends a match.
+        // Downed survivors still count and can be revived.
+        if (_survivors.Count == 0)
+        {
+            rule.WavesRunning = false;
+            session.EndAt ??= now;
+            return;
+        }
 
         if (elapsed >= rule.Duration)
         {
@@ -340,10 +347,11 @@ public sealed partial class ADTArenaHordeSystem : EntitySystem
             return;
         }
 
+        CollectEnemies(ent.Owner);
         if (_alive.Count > 0)
         {
             UpdateSpawns(ent, session, elapsed, now);
-            UpdateEnemies(rule, now);
+            UpdateEnemies(now);
             UpdateContact(rule, now);
 
             if (rule.Finished)

@@ -833,12 +833,15 @@ public sealed partial class ADTArenaSystem
             session.Viewers.RemoveWhere(viewer => viewer.Status == SessionStatus.Disconnected);
             foreach (var playerSession in _players.Sessions)
             {
-                var near = playerSession.AttachedEntity is { } attached &&
-                    _transform.GetMapCoordinates(attached).InRange(tvPos, tv.ViewerRange);
+                // Don't stream a second map to bystanders behind opaque walls.
+                var watching = playerSession.AttachedEntity is { } attached &&
+                    _transform.GetMapCoordinates(attached).InRange(tvPos, tv.ViewerRange) &&
+                    (_ui.IsUiOpen(uid, ADTArenaTvUiKey.Key, attached) ||
+                     _examine.InRangeUnOccluded(attached, uid, tv.ViewerRange));
 
-                if (near && session.Viewers.Add(playerSession))
+                if (watching && session.Viewers.Add(playerSession))
                     _viewSubscriber.AddViewSubscriber(camera, playerSession);
-                else if (!near && session.Viewers.Remove(playerSession))
+                else if (!watching && session.Viewers.Remove(playerSession))
                     _viewSubscriber.RemoveViewSubscriber(camera, playerSession);
             }
         }
