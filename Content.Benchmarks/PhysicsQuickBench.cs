@@ -204,6 +204,9 @@ public static class PhysicsQuickBench
         public double ContactAvg;
         public double ContactMax;
         public double MoveBufferPerSubstep;
+        public double WallMsPerTick;
+        public double ProcessCpuMsPerTick;
+        public double TotalGcBytesPerTick;
     }
 
     private sealed class QueryStatsResult
@@ -3370,6 +3373,10 @@ public static class PhysicsQuickBench
                         var awakeSamples = new int[measureTicks];
                         var contactSamples = new int[measureTicks];
                         var moveBufferSum = 0.0;
+                        var process = Process.GetCurrentProcess();
+                        var wallStart = Stopwatch.GetTimestamp();
+                        var procCpuStart = process.TotalProcessorTime;
+                        var gcAllocStart = GC.GetTotalAllocatedBytes(precise: false);
 
                         for (var t = 0; t < measureTicks; t++)
                         {
@@ -3381,6 +3388,19 @@ public static class PhysicsQuickBench
                             awakeSamples[t] = harness.PhysicsSys.AwakeBodies.Count;
                             contactSamples[t] = harness.GetContactCount();
                         }
+
+                        var wallEnd = Stopwatch.GetTimestamp();
+                        var procCpuEnd = process.TotalProcessorTime;
+                        var gcAllocEnd = GC.GetTotalAllocatedBytes(precise: false);
+                        var wallMsPerTick = measureTicks > 0
+                            ? (wallEnd - wallStart) * 1000.0 / Stopwatch.Frequency / measureTicks
+                            : 0.0;
+                        var processCpuMsPerTick = measureTicks > 0
+                            ? (procCpuEnd - procCpuStart).TotalMilliseconds / measureTicks
+                            : 0.0;
+                        var totalGcBytesPerTick = measureTicks > 0
+                            ? (double) (gcAllocEnd - gcAllocStart) / measureTicks
+                            : 0.0;
 
                         var snapshotAfter = CaptureSnapshot(
                             entMan, harness.PhysicsSys, harness.GetContactCount, harness.MoveBuffer, mainGrid);
@@ -3421,6 +3441,9 @@ public static class PhysicsQuickBench
                             ContactAvg = contactAvg,
                             ContactMax = contactMax,
                             MoveBufferPerSubstep = moveBufferSum / Math.Max(1, measureTicks * spec.ExpectedSubsteps),
+                            WallMsPerTick = wallMsPerTick,
+                            ProcessCpuMsPerTick = processCpuMsPerTick,
+                            TotalGcBytesPerTick = totalGcBytesPerTick,
                         };
                         results.Add(result);
 
@@ -3429,6 +3452,7 @@ public static class PhysicsQuickBench
                         Console.WriteLine($"Phase samples are per tick (summed over {actualSubsteps} substep(s)/tick), us; alloc B/t is current-thread allocated bytes per tick.");
                         PrintSnapshot("Scene before measure (after warmup)", snapshotBefore);
                         Console.WriteLine($"Scene during measure ({measureTicks} ticks): AwakeBodies min/avg/max={awakeMin}/{awakeAvg:F1}/{awakeMax}, ActiveContacts min/avg/max={contactMin}/{contactAvg:F1}/{contactMax}, MoveBuffer avg/substep={result.MoveBufferPerSubstep:F1}");
+                        Console.WriteLine($"Process perf during measure ({measureTicks} ticks): wall={wallMsPerTick:F3} ms/tick, total CPU={processCpuMsPerTick:F3} CPU-ms/tick, GC allocated={totalGcBytesPerTick:F0} B/tick");
                         PrintSnapshot("Scene after measure", snapshotAfter);
                         Console.WriteLine();
                         PrintStatsHeader();
@@ -3603,6 +3627,15 @@ public static class PhysicsQuickBench
                         FindBySpec(1), FindBySpec(2));
                     PrintSpeedupTable("Summary: tickrate scaling (threads=6, 20 Hz / 2 substeps -> 30 Hz / 1 substep)",
                         FindBySpec(2), FindBySpec(3));
+
+                    Console.WriteLine("=== Summary: process-level cost per tick ===");
+                    Console.WriteLine($"{"Config",-48} | {"wall ms/tick",13} | {"CPU ms/tick",11} | {"GC B/tick",10}");
+                    Console.WriteLine(new string('-', 92));
+                    foreach (var result in results)
+                    {
+                        Console.WriteLine($"{result.Spec.Label,-48} | {result.WallMsPerTick,13:F3} | {result.ProcessCpuMsPerTick,11:F3} | {result.TotalGcBytesPerTick,10:F0}");
+                    }
+                    Console.WriteLine();
                 });
             }
             finally
