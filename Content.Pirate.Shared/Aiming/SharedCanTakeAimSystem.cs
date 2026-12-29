@@ -4,6 +4,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
 using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged.Components;
@@ -37,6 +38,9 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
     {
         if (component.User is { } user)
         {
+            if (component.PendingAimedShot)
+                component.NextAimTime = _timing.CurTime + TimeSpan.FromSeconds(component.AimCooldown);
+
             var ev = new OnAimerShootingEvent(uid, user);
             foreach (var entity in component.AimingAt.ToArray())
             {
@@ -51,6 +55,8 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             RemoveAimingGun(user, uid);
             // Dirty(uid, component);
         }
+
+        component.PendingAimedShot = false;
         // TODO: Add damage multiplying
         // foreach (var entity in args.FiredProjectiles)
         // {
@@ -70,14 +76,41 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         component.IsAiming = false;
         // Dirty(uid, component);
         if (component.User is not { } user)
+        {
+            component.AimingAt.Clear();
             return;
+        }
+
         RemoveAimingGun(user, uid);
         if (!TryComp<GunComponent>(uid, out var gunComp))
+        {
+            component.AimingAt.Clear();
             return;
+        }
+
+        if (TerminatingOrDeleted(args.Target) ||
+            !_interaction.InRangeUnobstructed(user, args.Target, component.AimRange))
+        {
+            DropAim(uid, user, args.Target);
+            component.AimingAt.Clear();
+            return;
+        }
 
         var targetCoords = _transform.ToCoordinates(_transform.GetMapCoordinates(args.Target));
-        if (_gun.AttemptShoot(user, (uid, gunComp), targetCoords, args.Target, forcedTarget: args.Target))
-            component.NextAimTime = _timing.CurTime + TimeSpan.FromSeconds(component.AimCooldown);
+        component.PendingAimedShot = true;
+        _gun.AttemptShoot(user, (uid, gunComp), targetCoords, args.Target, forcedTarget: args.Target);
+        component.PendingAimedShot = false;
+        component.AimingAt.Clear();
+        component.IsAiming = false;
+
+        // An aimed shot is always a single shot; stop any burst continuation from AutoFire.
+        if (gunComp.BurstActivated || gunComp.SelectedMode == SelectiveFire.Burst)
+        {
+            gunComp.BurstActivated = false;
+            gunComp.BurstShotsCount = 0;
+            DirtyField(uid, gunComp, nameof(GunComponent.BurstActivated));
+            DirtyField(uid, gunComp, nameof(GunComponent.BurstShotsCount));
+        }
     }
 
     private void OnAimerMove(EntityUid uid, AimerComponent component, ref MoveEvent args)
@@ -104,12 +137,15 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
                     continue;
                 }
 
+                // Dragging the target must keep the puller's aim active so the puller exception
+                // in SharedOnSightSystem.OnMove continues to suppress every aimer.
+                if (TryComp<PullableComponent>(target, out var pullable) && pullable.Puller == uid)
+                    continue;
+
                 if (_interaction.InRangeUnobstructed(uid, target, aimComp.AimRange))
                     continue;
 
-                aimComp.AimingAt.Remove(target);
-                ShowStoppedAimingPopup(uid, target);
-                RaiseLocalEvent(target, new OnAimerStopAimEvent(gun, uid));
+                DropAim(gun, uid, target);
             }
 
             if (aimComp.AimingAt.Count == 0)
@@ -123,6 +159,25 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         {
             RemoveAimingGun(uid, gun);
         }
+    }
+
+    public void DropAim(EntityUid gun, EntityUid user, EntityUid target)
+    {
+        if (TryComp<CanTakeAimComponent>(gun, out var aimComp))
+        {
+            aimComp.AimingAt.Remove(target);
+            if (aimComp.AimingAt.Count == 0)
+            {
+                aimComp.IsAiming = false;
+                RemoveAimingGun(user, gun);
+            }
+        }
+
+        if (TerminatingOrDeleted(target))
+            return;
+
+        ShowStoppedAimingPopup(user, target);
+        RaiseLocalEvent(target, new OnAimerStopAimEvent(gun, user));
     }
 
     private void ShowStoppedAimingPopup(EntityUid user, EntityUid target)
@@ -162,7 +217,6 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             return;
         if (args.Target == args.User)
             return;
-        component.User = args.User;
         if (!args.CanReach)
         {
             _popup.PopupClient(Loc.GetString("aiming-out-of-reach"), args.User, PopupType.Medium);
@@ -176,15 +230,16 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             return;
         if (component.IsAiming)
         {
-            if (HasComp<OnSightComponent>(args.Target))
+            var cancelUser = component.User ?? args.User;
+            foreach (var target in component.AimingAt.ToArray())
             {
-                RemComp<OnSightComponent>(args.Target.Value);
-                ShowStoppedAimingPopup(args.User, args.Target.Value);
+                if (HasComp<OnSightComponent>(target))
+                    DropAim(uid, cancelUser, target);
             }
 
             component.IsAiming = false;
             component.AimingAt.Clear();
-            RemoveAimingGun(args.User, uid);
+            RemoveAimingGun(cancelUser, uid);
             return;
         }
 
@@ -202,6 +257,7 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             return;
         }
 
+        component.User = args.User;
         component.AimStartFrame = _timing.CurFrame;
         component.AimTargetCoordinates = _transform.GetMapCoordinates(args.Target.Value);
         if (!component.AimingAt.Contains(args.Target.Value))

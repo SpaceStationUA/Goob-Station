@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Content.Pirate.Shared.Aiming.Events;
 using Content.Shared.Alert;
+using Content.Shared.Interaction;
 using Content.Shared.Movement.Pulling.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
@@ -12,6 +13,8 @@ public sealed partial class SharedOnSightSystem : EntitySystem
 {
     [Dependency] private readonly AlertsSystem _alerts = default!;
     [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private readonly SharedCanTakeAimSystem _canTakeAim = default!;
+    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     public override void Initialize()
@@ -44,51 +47,51 @@ public sealed partial class SharedOnSightSystem : EntitySystem
         }
 
         var targetPosition = _transform.GetMapCoordinates(uid);
-        var triggered = new List<EntityUid>();
+        var dropped = new List<(EntityUid Gun, EntityUid User)>();
+        var triggered = new List<(EntityUid Gun, EntityUid User)>();
         foreach (var entity in component.AimedAtWith.ToArray())
         {
             if (!TryComp<CanTakeAimComponent>(entity, out var aimComp) ||
-                aimComp.AimTargetCoordinates is not { } startPosition)
+                aimComp.AimTargetCoordinates is not { } startPosition ||
+                aimComp.User is not { } user)
                 continue;
 
-            if (targetPosition.MapId != startPosition.MapId)
+            if (TerminatingOrDeleted(user) ||
+                !_interaction.InRangeUnobstructed(user, uid, aimComp.AimRange))
             {
-                triggered.Add(entity);
+                dropped.Add((entity, user));
                 continue;
             }
 
-            var threshold = aimComp.MoveDistanceThreshold > 0f ? aimComp.MoveDistanceThreshold : 0f;
-            var distance = (targetPosition.Position - startPosition.Position).Length();
-            if (distance <= 0f || distance < threshold)
-                continue;
+            if (targetPosition.MapId == startPosition.MapId)
+            {
+                var threshold = aimComp.MoveDistanceThreshold > 0f ? aimComp.MoveDistanceThreshold : 0f;
+                var distance = (targetPosition.Position - startPosition.Position).Length();
+                if (distance <= 0f || distance < threshold)
+                    continue;
+            }
 
-            triggered.Add(entity);
+            triggered.Add((entity, user));
         }
 
-        if (triggered.Count == 0)
-            return;
-
-        foreach (var entity in triggered)
+        foreach (var (gun, user) in dropped)
         {
+            if (!HasComp<OnSightComponent>(uid))
+                break;
+            _canTakeAim.DropAim(gun, user, uid);
+        }
+
+        foreach (var (entity, _) in triggered)
+        {
+            if (!HasComp<OnSightComponent>(uid))
+                break;
             var ev = new OnAimingTargetMoveEvent(uid);
             RaiseLocalEvent(entity, ev);
         }
 
-        if (!TryComp<OnSightComponent>(uid, out var sight))
-            return;
-
-        foreach (var gun in triggered)
+        foreach (var (gun, user) in triggered)
         {
-            sight.AimedAtWith.Remove(gun);
-            if (TryComp<CanTakeAimComponent>(gun, out var aimComp) && aimComp.User is { } user)
-                sight.AimedAtBy.Remove(user);
-        }
-
-        if (sight.AimedAtWith.Count == 0 || sight.AimedAtBy.Count == 0)
-        {
-            if (_proto.TryIndex<AlertPrototype>("OnSightAlert", out var alertProto))
-                _alerts.ClearAlert(uid, alertProto);
-            RemComp<OnSightComponent>(uid);
+            RemoveAimer(uid, gun, user);
         }
     }
 
@@ -102,10 +105,30 @@ public sealed partial class SharedOnSightSystem : EntitySystem
         RemoveAimer(uid, component, args.Gun, args.User);
     }
 
+    private void RemoveAimer(EntityUid uid, EntityUid gun, EntityUid user)
+    {
+        if (!TryComp<OnSightComponent>(uid, out var component))
+            return;
+
+        RemoveAimer(uid, component, gun, user);
+    }
+
     private void RemoveAimer(EntityUid uid, OnSightComponent component, EntityUid gun, EntityUid user)
     {
         component.AimedAtWith.Remove(gun);
-        component.AimedAtBy.Remove(user);
+
+        var userStillAiming = false;
+        foreach (var remainingGun in component.AimedAtWith)
+        {
+            if (TryComp<CanTakeAimComponent>(remainingGun, out var aimComp) && aimComp.User == user)
+            {
+                userStillAiming = true;
+                break;
+            }
+        }
+
+        if (!userStillAiming)
+            component.AimedAtBy.Remove(user);
 
         if (component.AimedAtWith.Count == 0 || component.AimedAtBy.Count == 0)
         {

@@ -20,6 +20,12 @@ public sealed partial class CanTakeAimComponent : Component
     public TimeSpan NextAimTime;
 
     /// <summary>
+    /// Set while an aimed shot is being attempted, so the cooldown is applied only when
+    /// <see cref="Content.Shared.Weapons.Ranged.Events.AmmoShotEvent"/> confirms a shot was fired.
+    /// </summary>
+    public bool PendingAimedShot;
+
+    /// <summary>
     /// How long does it take for your shot to fully "charge" in seconds
     /// </summary>
     [DataField] public float MaxAimTime = 5f;
