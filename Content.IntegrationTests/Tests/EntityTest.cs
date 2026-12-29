@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using Content.Goobstation.Common.CCVar;
+using Content.IntegrationTests.Pair;
 using Robust.Shared;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Configuration;
@@ -25,13 +26,25 @@ namespace Content.IntegrationTests.Tests
     {
         private static readonly HashSet<ProtoId<EntityCategoryPrototype>> IgnoredCategories = ["Spawner", "Debug"]; // goob fuck it maybe its like the debug spiral or something causing the mem.
 
+        // Pirate: the prototype sweep needs every entity replicated and spawns too many NPCs for pathfinding.
+        private static async Task<TestPair> GetPrototypeSweepPair(PoolSettings settings)
+        {
+            var pair = await PoolManager.GetServerClient(settings);
+            await pair.Server.WaitPost(() =>
+            {
+                pair.Server.CfgMan.SetCVar(CVars.NetPVS, false);
+                pair.Server.CfgMan.SetCVar(GoobCVars.DisablePathfinding, true);
+            });
+            return pair;
+        }
+
         [Test, NonParallelizable] // Goobstation edit - NonParallelizable
         public async Task SpawnAndDeleteAllEntitiesOnDifferentMaps()
         {
             // This test dirties the pair as it simply deletes ALL entities when done. Overhead of restarting the round
             // is minimal relative to the rest of the test.
             var settings = new PoolSettings { Dirty = true };
-            await using var pair = await PoolManager.GetServerClient(settings);
+            await using var pair = await GetPrototypeSweepPair(settings);
             var server = pair.Server;
 
             var entityMan = server.ResolveDependency<IEntityManager>();
@@ -155,7 +168,7 @@ namespace Content.IntegrationTests.Tests
             // This test dirties the pair as it simply deletes ALL entities when done. Overhead of restarting the round
             // is minimal relative to the rest of the test.
             var settings = new PoolSettings { Dirty = true };
-            await using var pair = await PoolManager.GetServerClient(settings);
+            await using var pair = await GetPrototypeSweepPair(settings);
             var server = pair.Server;
             var map = await pair.CreateTestMap();
 
@@ -224,7 +237,7 @@ namespace Content.IntegrationTests.Tests
             // This test dirties the pair as it simply deletes ALL entities when done. Overhead of restarting the round
             // is minimal relative to the rest of the test.
             var settings = new PoolSettings { Connected = true, Dirty = true };
-            await using var pair = await PoolManager.GetServerClient(settings);
+            await using var pair = await GetPrototypeSweepPair(settings);
             var server = pair.Server;
             var client = pair.Client;
 
@@ -234,7 +247,6 @@ namespace Content.IntegrationTests.Tests
             var sEntMan = server.ResolveDependency<IEntityManager>();
             var mapSys = server.System<SharedMapSystem>();
 
-            cfg.SetCVar(GoobCVars.DisablePathfinding, true); // i cba porting omu shit
             Assert.That(cfg.GetCVar(GoobCVars.DisablePathfinding), Is.True); // goob
             Assert.That(cfg.GetCVar(CVars.NetPVS), Is.False);
 
@@ -365,7 +377,7 @@ namespace Content.IntegrationTests.Tests
         public async Task SpawnAndDeleteEntityCountTest()
         {
             var settings = new PoolSettings { Connected = true, Dirty = true };
-            await using var pair = await PoolManager.GetServerClient(settings);
+            await using var pair = await GetPrototypeSweepPair(settings);
             var mapSys = pair.Server.System<SharedMapSystem>();
             var server = pair.Server;
             var client = pair.Client;
@@ -670,7 +682,7 @@ namespace Content.IntegrationTests.Tests
             IReadOnlyList<(int Index, string Id)> allPrototypes;
 
             {
-                await using var pair = await PoolManager.GetServerClient(settings);
+                await using var pair = await GetPrototypeSweepPair(settings);
 
                 var server = pair.Server;
                 var cfg = server.ResolveDependency<IConfigurationManager>();
@@ -707,7 +719,7 @@ namespace Content.IntegrationTests.Tests
 
             async Task<bool> RunSubset(IReadOnlyList<(int Index, string Id)> subset)
             {
-                var subsetPair = await PoolManager.GetServerClient(settings);
+                var subsetPair = await GetPrototypeSweepPair(settings);
                 var clean = false;
 
                 try
