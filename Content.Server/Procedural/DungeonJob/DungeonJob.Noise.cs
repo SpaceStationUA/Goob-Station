@@ -79,6 +79,10 @@ public sealed partial class DungeonJob
             // Time to floodfill again
             while (frontier.TryDequeue(out var node) && tileCount < tileCap)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return Dungeon.Empty;
+
                 var foundNoise = false;
 
                 foreach (var layer in dungen.Layers)
@@ -128,22 +132,24 @@ public sealed partial class DungeonJob
                         frontier.Enqueue(neighbor);
                     }
                 }
-
-                await SuspendIfOutOfTime();
-                ValidateResume();
             }
 
             var center = Vector2.Zero;
 
             foreach (var tile in roomTiles)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return Dungeon.Empty;
+
                 center += tile + _grid.TileSizeHalfVector;
             }
 
             center /= roomTiles.Count;
             rooms.Add(new DungeonRoom(roomTiles, center, roomArea, new HashSet<Vector2i>()));
             await SuspendIfOutOfTime();
-            ValidateResume();
+            if (!ValidateResume())
+                return Dungeon.Empty;
         }
 
         _maps.SetTiles(_gridUid, _grid, tiles);

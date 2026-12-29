@@ -29,7 +29,7 @@ public sealed partial class DungeonJob
         return false;
     }
 
-    private void BuildCorridorExterior(Dungeon dungeon)
+    private async System.Threading.Tasks.Task<bool> BuildCorridorExterior(Dungeon dungeon)
     {
         var exterior = dungeon.CorridorExteriorTiles;
 
@@ -53,10 +53,16 @@ public sealed partial class DungeonJob
                     exterior.Add(neighbor);
                 }
             }
+
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return false;
         }
+
+        return true;
     }
 
-    private void WidenCorridor(Dungeon dungeon, float width, ICollection<Vector2i> corridorTiles)
+    private async System.Threading.Tasks.Task<bool> WidenCorridor(Dungeon dungeon, float width, ICollection<Vector2i> corridorTiles)
     {
         var expansion = width - 2;
 
@@ -88,6 +94,10 @@ public sealed partial class DungeonJob
                         toAdd.Add(neighbor);
                     }
                 }
+
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return false;
             }
 
             foreach (var node in toAdd)
@@ -95,6 +105,8 @@ public sealed partial class DungeonJob
                 corridorTiles.Add(node);
             }
         }
+
+        return true;
     }
 
     /// <summary>

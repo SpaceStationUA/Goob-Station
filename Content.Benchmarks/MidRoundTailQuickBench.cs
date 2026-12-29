@@ -83,18 +83,21 @@ public static class MidRoundTailQuickBench
         public readonly string Name;
         public readonly double[] Samples;
         public readonly long TotalAlloc;
+        public readonly double TotalCpuMs;
         public readonly int Count;
 
-        public RowResult(string name, double[] samples, long totalAlloc)
+        public RowResult(string name, double[] samples, long totalAlloc, double totalCpuMs = 0)
         {
             Name = name;
             Samples = samples;
             TotalAlloc = totalAlloc;
+            TotalCpuMs = totalCpuMs;
             Count = samples.Length;
         }
 
         public double MeanUs => Count > 0 ? Samples.Average() : 0.0;
         public double AllocPerTick => Count > 0 ? (double) TotalAlloc / Count : 0.0;
+        public double CpuMsPerTick => Count > 0 ? TotalCpuMs / Count : 0.0;
     }
 
     private static string ResolveMapPath(string mapArg) => mapArg switch
@@ -128,26 +131,26 @@ public static class MidRoundTailQuickBench
 
     private static void PrintStatsHeader()
     {
-        Console.WriteLine($"{"System",-44} | {"mean us",9} | {"p50 us",9} | {"p95 us",9} | {"p99 us",9} | {"max us",9} | {"alloc B/t",10}");
-        Console.WriteLine(new string('-', 122));
+        Console.WriteLine($"{"System",-44} | {"mean us",9} | {"p50 us",9} | {"p95 us",9} | {"p99 us",9} | {"max us",9} | {"alloc B/t",10} | {"cpu ms/t",8}");
+        Console.WriteLine(new string('-', 133));
     }
 
-    private static void PrintRow(string name, double[] samples, long totalAlloc, int count)
+    private static void PrintRow(string name, double[] samples, long totalAlloc, int count, double totalCpuMs = 0)
     {
         if (count <= 0)
         {
-            Console.WriteLine($"{name,-44} | {"n/a",9} | {"n/a",9} | {"n/a",9} | {"n/a",9} | {"n/a",9} | {"n/a",10}");
+            Console.WriteLine($"{name,-44} | {"n/a",9} | {"n/a",9} | {"n/a",9} | {"n/a",9} | {"n/a",9} | {"n/a",10} | {"n/a",8}");
             return;
         }
 
         var sorted = (double[]) samples.Clone();
         Array.Sort(sorted);
         var mean = sorted.Average();
-        Console.WriteLine($"{name,-44} | {mean,9:F1} | {Percentile(sorted, 0.50),9:F1} | {Percentile(sorted, 0.95),9:F1} | {Percentile(sorted, 0.99),9:F1} | {sorted[^1],9:F1} | {(double) totalAlloc / count,10:F0}");
+        Console.WriteLine($"{name,-44} | {mean,9:F1} | {Percentile(sorted, 0.50),9:F1} | {Percentile(sorted, 0.95),9:F1} | {Percentile(sorted, 0.99),9:F1} | {sorted[^1],9:F1} | {(double) totalAlloc / count,10:F0} | {totalCpuMs / count,8:F3}");
     }
 
     private static void PrintRow(string name, RowResult result) =>
-        PrintRow(name, result.Samples, result.TotalAlloc, result.Count);
+        PrintRow(name, result.Samples, result.TotalAlloc, result.Count, result.TotalCpuMs);
 
     private static RowResult MeasureSystem(
         string name,
@@ -165,22 +168,27 @@ public static class MidRoundTailQuickBench
             afterTick?.Invoke();
         }
 
+        var proc = Process.GetCurrentProcess();
         var samples = new double[measureTicks];
         long totalAlloc = 0;
+        double totalCpuMs = 0;
         for (var t = 0; t < measureTicks; t++)
         {
             timing.CurTick = new GameTick(timing.CurTick.Value + 1);
             var b0 = GC.GetAllocatedBytesForCurrentThread();
+            var cpu0 = proc.TotalProcessorTime;
             var t0 = Stopwatch.GetTimestamp();
             step(dt);
             var us = TicksToUs(Stopwatch.GetTimestamp() - t0);
+            var cpu1 = proc.TotalProcessorTime;
             var b1 = GC.GetAllocatedBytesForCurrentThread();
             afterTick?.Invoke();
             samples[t] = us;
             totalAlloc += Math.Max(0, b1 - b0);
+            totalCpuMs += (cpu1 - cpu0).TotalMilliseconds;
         }
 
-        return new RowResult(name, samples, totalAlloc);
+        return new RowResult(name, samples, totalAlloc, totalCpuMs);
     }
 
     private static EntityCoordinates Offset(EntityCoordinates coords, float x, float y) =>
@@ -422,6 +430,8 @@ public static class MidRoundTailQuickBench
                     var npcSamples = new double[measureTicks];
                     var npcBatch = new UtilityResult[NpcQueriesPerTick];
                     long npcAlloc = 0;
+                    double npcCpuMs = 0;
+                    var proc = Process.GetCurrentProcess();
 
                     for (var w = 0; w < warmupTicks; w++)
                     {
@@ -440,14 +450,17 @@ public static class MidRoundTailQuickBench
                     {
                         timing.CurTick = new GameTick(timing.CurTick.Value + 1);
                         var b0 = GC.GetAllocatedBytesForCurrentThread();
+                        var cpu0 = proc.TotalProcessorTime;
                         var t0 = Stopwatch.GetTimestamp();
                         for (var q = 0; q < NpcQueriesPerTick; q++)
                             npcBatch[q] = npcUtility.GetEntities(npcBoards[q], npcProtos[q], bestOnly: true);
                         var us = TicksToUs(Stopwatch.GetTimestamp() - t0);
+                        var cpu1 = proc.TotalProcessorTime;
                         var b1 = GC.GetAllocatedBytesForCurrentThread();
 
                         npcSamples[t] = us;
                         npcAlloc += Math.Max(0, b1 - b0);
+                        npcCpuMs += (cpu1 - cpu0).TotalMilliseconds;
                         npcQueryCalls += NpcQueriesPerTick;
 
                         var tickXor = 0;
@@ -472,7 +485,7 @@ public static class MidRoundTailQuickBench
                             npcWinnerXorFirstTick = tickXor;
                     }
 
-                    var npcRow = new RowResult("NPCUtilitySystem (60q/t)", npcSamples, npcAlloc);
+                    var npcRow = new RowResult("NPCUtilitySystem (60q/t)", npcSamples, npcAlloc, npcCpuMs);
                     rows.Add(npcRow);
 
                     // ------------------------------------------------------------
@@ -638,6 +651,7 @@ public static class MidRoundTailQuickBench
 
                     var pollenSamples = new double[measureTicks];
                     long pollenAlloc = 0;
+                    double pollenCpuMs = 0;
                     long pollenEmitted = 0;
                     long pollenExpired = 0;
                     var pollenPrevious = CollectPollenMarkers(entMan);
@@ -647,9 +661,11 @@ public static class MidRoundTailQuickBench
                     {
                         timing.CurTick = new GameTick(timing.CurTick.Value + 1);
                         var b0 = GC.GetAllocatedBytesForCurrentThread();
+                        var cpu0 = proc.TotalProcessorTime;
                         var t0 = Stopwatch.GetTimestamp();
                         pollenSys.Update(dt);
                         var us = TicksToUs(Stopwatch.GetTimestamp() - t0);
+                        var cpu1 = proc.TotalProcessorTime;
                         var b1 = GC.GetAllocatedBytesForCurrentThread();
                         ProcessQueuedDeletions();
 
@@ -668,10 +684,11 @@ public static class MidRoundTailQuickBench
 
                         pollenSamples[t] = us;
                         pollenAlloc += Math.Max(0, b1 - b0);
+                        pollenCpuMs += (cpu1 - cpu0).TotalMilliseconds;
                     }
 
                     var pollenEndCount = pollenPrevious.Count;
-                    var pollenRow = new RowResult("PollenEmitterSystem", pollenSamples, pollenAlloc);
+                    var pollenRow = new RowResult("PollenEmitterSystem", pollenSamples, pollenAlloc, pollenCpuMs);
                     rows.Add(pollenRow);
 
                     // ------------------------------------------------------------
@@ -898,13 +915,15 @@ public static class MidRoundTailQuickBench
                     {
                         var combined = new double[measureTicks];
                         long alloc = 0;
+                        double cpu = 0;
                         foreach (var row in selected)
                         {
                             for (var t = 0; t < measureTicks; t++)
                                 combined[t] += row.Samples[t];
                             alloc += row.TotalAlloc;
+                            cpu += row.TotalCpuMs;
                         }
-                        return new RowResult(name, combined, alloc);
+                        return new RowResult(name, combined, alloc, cpu);
                     }
 
                     var combinedIdle32 = Combine("Combined (Spreader=Idle, OreSilo=32p)", npcRow, idleSpreaderRow, pollenRow, oreSilo32Row, ignitionRow, injectRow);

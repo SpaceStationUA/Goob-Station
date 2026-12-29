@@ -26,6 +26,10 @@ public sealed partial class DungeonJob
         // - Tiles first
         foreach (var neighbor in dungeon.RoomExteriorTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             DebugTools.Assert(!dungeon.RoomTiles.Contains(neighbor));
 
             if (dungeon.Entrances.Contains(neighbor))
@@ -39,6 +43,10 @@ public sealed partial class DungeonJob
 
         foreach (var index in dungeon.CorridorExteriorTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             if (dungeon.RoomTiles.Contains(index))
                 continue;
 
@@ -53,6 +61,10 @@ public sealed partial class DungeonJob
         // Double iteration coz we bulk set tiles for speed.
         for (var i = 0; i < tiles.Count; i++)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             var index = tiles[i];
 
             if (!_anchorable.TileFree(_grid, index.Index, DungeonSystem.CollisionLayer, DungeonSystem.CollisionMask))
@@ -88,14 +100,6 @@ public sealed partial class DungeonJob
 
             if (!isCorner)
                 _entManager.SpawnEntity(wall, _maps.GridTileToLocal(_gridUid, _grid, index.Index));
-
-            if (i % 20 == 0)
-            {
-                await SuspendDungeon();
-
-                if (!ValidateResume())
-                    return;
-            }
         }
     }
 }
