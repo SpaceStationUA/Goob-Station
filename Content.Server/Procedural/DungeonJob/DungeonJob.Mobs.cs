@@ -33,6 +33,10 @@ public sealed partial class DungeonJob
         {
             while (availableTiles.Count > 0)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+
                 var tile = availableTiles.RemoveSwap(random.Next(availableTiles.Count));
 
                 if (!_anchorable.TileFree(_grid, tile, (int) CollisionGroup.MachineLayer,

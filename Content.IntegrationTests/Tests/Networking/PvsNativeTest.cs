@@ -30,6 +30,7 @@ using Robust.UnitTesting;
 namespace Content.IntegrationTests.Tests.Networking;
 
 [TestFixture]
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public sealed class PvsNativeTest
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -47,11 +48,13 @@ public sealed class PvsNativeTest
     private const int StubEnteringWithDelta = 12;
     private const int StubAssembleFailure = 1;
 
-    private static int _stubIndex;
-    private static int _stubFromTick;
-    private static int _stubMode;
-    private static int _stubCalls;
-    private static int _stubAssembleMode;
+    private int _stubIndex;
+    private int _stubFromTick;
+    private int _stubMode;
+    private int _stubCalls;
+    private int _stubAssembleMode;
+    private PlanDirectDelegate? _planDirectDelegate;
+    private AssembleDirectDelegate? _assembleDirectDelegate;
 
     [Test]
     public async Task TestUiEntityStateIsNeverShared()
@@ -508,7 +511,7 @@ public sealed class PvsNativeTest
         await pair.CleanReturnAsync();
     }
 
-    private static int _uiTargetNet;
+    private int _uiTargetNet = -1;
 
     private static void SetupUiTarget(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid target, EntityUid actor)
     {
@@ -947,15 +950,14 @@ public sealed class PvsNativeTest
         IntPtr outPtr,
         nuint outLen);
 
-    private static readonly PlanDirectDelegate StubPlanDirectDelegate = StubPlanDirect;
-
-    private static void InstallPlanDirectStub(object pvs, Type pvsType, int mode)
+    private void InstallPlanDirectStub(object pvs, Type pvsType, int mode)
     {
         var availableField = pvsType.GetField("_nativeAvailable", Flags)!;
         availableField.SetValue(pvs, true);
 
         var setter = pvsType.GetMethod("SetNativePlanDirectForTests", Flags)!;
-        var fn = Marshal.GetFunctionPointerForDelegate(StubPlanDirectDelegate);
+        _planDirectDelegate ??= StubPlanDirect;
+        var fn = Marshal.GetFunctionPointerForDelegate(_planDirectDelegate);
         setter.Invoke(pvs, new object[] { fn });
         Volatile.Write(ref _stubMode, mode);
         Volatile.Write(ref _stubCalls, 0);
@@ -978,17 +980,16 @@ public sealed class PvsNativeTest
         IntPtr outPtr,
         nuint outLen);
 
-    private static readonly AssembleDirectDelegate StubAssembleDirectDelegate = StubAssembleDirect;
-
-    private static void InstallAssembleDirectStub(object pvs, Type pvsType, int mode)
+    private void InstallAssembleDirectStub(object pvs, Type pvsType, int mode)
     {
         var setter = pvsType.GetMethod("SetNativeAssembleDirectForTests", Flags)!;
-        var fn = Marshal.GetFunctionPointerForDelegate(StubAssembleDirectDelegate);
+        _assembleDirectDelegate ??= StubAssembleDirect;
+        var fn = Marshal.GetFunctionPointerForDelegate(_assembleDirectDelegate);
         setter.Invoke(pvs, new object[] { fn });
         Volatile.Write(ref _stubAssembleMode, mode);
     }
 
-    private static long StubAssembleDirect(
+    private long StubAssembleDirect(
         uint fromTick,
         uint toTick,
         uint lastInput,
@@ -1009,7 +1010,7 @@ public sealed class PvsNativeTest
         return -1;
     }
 
-    private static long StubPlanDirect(
+    private long StubPlanDirect(
         ulong metaPtr,
         uint metaLen,
         ulong dataPtrsPtr,

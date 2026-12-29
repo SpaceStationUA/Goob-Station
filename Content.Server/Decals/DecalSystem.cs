@@ -46,6 +46,25 @@ namespace Content.Server.Decals
         private List<ICommonSession> _sessions = new();
         private EntityQuery<MapGridComponent> _gridQuery;
         private EntityQuery<DecalGridComponent> _decalGridQuery;
+        private EntityQuery<TransformComponent> _xformQuery;
+        private readonly Dictionary<ICommonSession, ViewerChunkSignature> _viewerSignatures = new();
+        private readonly Dictionary<MapId, uint> _mapGridMoveVersions = new();
+        private readonly Dictionary<EntityUid, MapId> _decalGridMaps = new();
+
+        private readonly record struct ViewerChunkSignature(
+            EntityUid Viewer,
+            EntityUid? Grid,
+            MapId Map,
+            GameTick GridTransformTick,
+            uint MapGridVersion,
+            int MinLocalX,
+            int MinLocalY,
+            int MaxLocalX,
+            int MaxLocalY,
+            int MinWorldX,
+            int MinWorldY,
+            int MaxWorldX,
+            int MaxWorldY);
 
         // If this ever gets parallelised then you'll want to increase the pooled count.
         private ObjectPool<HashSet<Vector2i>> _chunkIndexPool =
@@ -62,6 +81,7 @@ namespace Content.Server.Decals
 
             _gridQuery = GetEntityQuery<MapGridComponent>();
             _decalGridQuery = GetEntityQuery<DecalGridComponent>();
+            _xformQuery = GetEntityQuery<TransformComponent>();
 
             _updateJob = new UpdatePlayerJob()
             {
@@ -75,8 +95,39 @@ namespace Content.Server.Decals
             SubscribeNetworkEvent<RequestDecalPlacementEvent>(OnDecalPlacementRequest);
             SubscribeNetworkEvent<RequestDecalRemovalEvent>(OnDecalRemovalRequest);
             SubscribeLocalEvent<PostGridSplitEvent>(OnGridSplit);
+            SubscribeLocalEvent<DecalGridComponent, ComponentInit>(OnDecalGridInit);
+            SubscribeLocalEvent<DecalGridComponent, ComponentShutdown>(OnDecalGridShutdown);
+            SubscribeLocalEvent<DecalGridComponent, MoveEvent>(OnDecalGridMoved);
 
             Subs.CVar(_conf, CVars.NetPVS, OnPvsToggle, true);
+        }
+
+        private void BumpMapGridVersion(MapId mapId)
+        {
+            if (mapId != MapId.Nullspace)
+                _mapGridMoveVersions[mapId] = _mapGridMoveVersions.GetValueOrDefault(mapId) + 1;
+        }
+
+        private void OnDecalGridInit(EntityUid uid, DecalGridComponent comp, ComponentInit args)
+        {
+            var map = Transform(uid).MapID;
+            _decalGridMaps[uid] = map;
+            BumpMapGridVersion(map);
+        }
+
+        private void OnDecalGridShutdown(EntityUid uid, DecalGridComponent comp, ComponentShutdown args)
+        {
+            if (_decalGridMaps.Remove(uid, out var oldMap))
+                BumpMapGridVersion(oldMap);
+        }
+
+        private void OnDecalGridMoved(EntityUid uid, DecalGridComponent comp, ref MoveEvent args)
+        {
+            var newMap = args.Component.MapID;
+            if (_decalGridMaps.TryGetValue(uid, out var oldMap) && oldMap != newMap)
+                BumpMapGridVersion(oldMap);
+            _decalGridMaps[uid] = newMap;
+            BumpMapGridVersion(newMap);
         }
 
         private void OnPvsToggle(bool value)
@@ -85,6 +136,7 @@ namespace Content.Server.Decals
                 return;
 
             PvsEnabled = value;
+            _viewerSignatures.Clear();
 
             if (value)
                 return;
@@ -211,9 +263,11 @@ namespace Content.Server.Decals
             {
                 case SessionStatus.InGame:
                     _previousSentChunks[e.Session] = new();
+                    _viewerSignatures.Remove(e.Session);
                     break;
                 case SessionStatus.Disconnected:
                     _previousSentChunks.Remove(e.Session);
+                    _viewerSignatures.Remove(e.Session);
                     break;
             }
         }
@@ -445,26 +499,109 @@ namespace Content.Server.Decals
             if (!PvsEnabled)
             {
                 _dirtyChunks.Clear();
+                _viewerSignatures.Clear();
                 return;
             }
 
-            if (PvsEnabled)
+            var hasDirtyChunks = _dirtyChunks.Count > 0;
+            var viewHalfExtent = _conf.GetCVar(CVars.NetMaxUpdateRange) * 0.5f + ChunkSize;
+            _sessions.Clear();
+
+            foreach (var session in _playerManager.Sessions)
             {
-                _sessions.Clear();
+                if (session.Status != SessionStatus.InGame || !_previousSentChunks.ContainsKey(session))
+                    continue;
 
-                foreach (var session in _playerManager.Sessions)
-                {
-                    if (session.Status != SessionStatus.InGame)
-                        continue;
-
+                var viewerChanged = UpdateViewerSignature(session, viewHalfExtent);
+                if (hasDirtyChunks || viewerChanged || session.ViewSubscriptions.Count > 0)
                     _sessions.Add(session);
-                }
-
-                if (_sessions.Count > 0)
-                    _parMan.ProcessNow(_updateJob, _sessions.Count);
             }
 
+            if (_sessions.Count > 0)
+                _parMan.ProcessNow(_updateJob, _sessions.Count);
+
             _dirtyChunks.Clear();
+        }
+
+        private bool UpdateViewerSignature(ICommonSession session, float viewHalfExtent)
+        {
+            if (session.ViewSubscriptions.Count > 0)
+            {
+                _viewerSignatures.Remove(session);
+                return true;
+            }
+
+            if (session.AttachedEntity is not { } viewer)
+            {
+                var empty = new ViewerChunkSignature(
+                    EntityUid.Invalid, null, MapId.Nullspace, default, 0u, 0, 0, 0, 0, 0, 0, 0, 0);
+                if (_viewerSignatures.TryGetValue(session, out var previousEmpty) && previousEmpty.Equals(empty))
+                    return false;
+
+                _viewerSignatures[session] = empty;
+                return true;
+            }
+
+            if (!_xformQuery.TryGetComponent(viewer, out var xform))
+            {
+                _viewerSignatures.Remove(session);
+                return true;
+            }
+
+            var worldPos = _transform.GetWorldPosition(xform);
+            var minWorldX = ChunkCoord(worldPos.X - viewHalfExtent);
+            var minWorldY = ChunkCoord(worldPos.Y - viewHalfExtent);
+            var maxWorldX = ChunkCoord(worldPos.X + viewHalfExtent);
+            var maxWorldY = ChunkCoord(worldPos.Y + viewHalfExtent);
+
+            var grid = xform.GridUid;
+            var gridTick = default(GameTick);
+            var minLocalX = 0;
+            var minLocalY = 0;
+            var maxLocalX = 0;
+            var maxLocalY = 0;
+
+            if (grid is { } gridUid && _gridQuery.HasComp(gridUid) && _xformQuery.TryGetComponent(gridUid, out var gridXform))
+            {
+                gridTick = gridXform.LastModifiedTick;
+                var invMatrix = _transform.GetInvWorldMatrix(gridXform);
+                var minWorld = worldPos - new Vector2(viewHalfExtent);
+                var maxWorld = worldPos + new Vector2(viewHalfExtent);
+                var localMin = Vector2.Transform(minWorld, invMatrix);
+                var localMax = Vector2.Transform(maxWorld, invMatrix);
+                var localA = Vector2.Transform(new Vector2(minWorld.X, maxWorld.Y), invMatrix);
+                var localB = Vector2.Transform(new Vector2(maxWorld.X, minWorld.Y), invMatrix);
+
+                minLocalX = ChunkCoord(MathF.Min(MathF.Min(localMin.X, localMax.X), MathF.Min(localA.X, localB.X)));
+                minLocalY = ChunkCoord(MathF.Min(MathF.Min(localMin.Y, localMax.Y), MathF.Min(localA.Y, localB.Y)));
+                maxLocalX = ChunkCoord(MathF.Max(MathF.Max(localMin.X, localMax.X), MathF.Max(localA.X, localB.X)));
+                maxLocalY = ChunkCoord(MathF.Max(MathF.Max(localMin.Y, localMax.Y), MathF.Max(localA.Y, localB.Y)));
+            }
+
+            var signature = new ViewerChunkSignature(
+                viewer,
+                grid,
+                xform.MapID,
+                gridTick,
+                _mapGridMoveVersions.GetValueOrDefault(xform.MapID),
+                minLocalX,
+                minLocalY,
+                maxLocalX,
+                maxLocalY,
+                minWorldX,
+                minWorldY,
+                maxWorldX,
+                maxWorldY);
+            if (_viewerSignatures.TryGetValue(session, out var previous) && previous.Equals(signature))
+                return false;
+
+            _viewerSignatures[session] = signature;
+            return true;
+        }
+
+        private static int ChunkCoord(float coordinate)
+        {
+            return (int) MathF.Floor(coordinate / ChunkSize);
         }
 
         public void UpdatePlayer(ICommonSession player)

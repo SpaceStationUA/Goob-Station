@@ -23,4 +23,22 @@ public sealed partial class PirateVars
     /// </summary>
     public static readonly CVarDef<int> DynamicTickrateMax =
         CVarDef.Create("pirate.tickrate.max", 45, CVar.SERVERONLY);
+
+    /// <summary>
+    /// Tick rate to use when the server has no connected players. Restricted to 10–120.
+    /// </summary>
+    public static readonly CVarDef<int> DynamicTickrateIdleRate =
+        CVarDef.Create("pirate.tickrate.idle_rate", 15, CVar.SERVERONLY);
+
+    /// <summary>
+    /// Tick rate to use while players are connected outside of an active round. Restricted to 10–120.
+    /// </summary>
+    public static readonly CVarDef<int> DynamicTickrateLobbyRate =
+        CVarDef.Create("pirate.tickrate.lobby_rate", 20, CVar.SERVERONLY);
+
+    /// <summary>
+    /// How long the server must stay empty or in the lobby before dropping to the idle/lobby tick rate.
+    /// </summary>
+    public static readonly CVarDef<int> DynamicTickrateIdleDelaySeconds =
+        CVarDef.Create("pirate.tickrate.idle_delay_seconds", 30, CVar.SERVERONLY);
 }

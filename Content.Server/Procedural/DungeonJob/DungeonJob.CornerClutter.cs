@@ -19,6 +19,10 @@ public sealed partial class DungeonJob
 
         foreach (var tile in dungeon.CorridorTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             if (reservedTiles.Contains(tile))
                 continue;
 

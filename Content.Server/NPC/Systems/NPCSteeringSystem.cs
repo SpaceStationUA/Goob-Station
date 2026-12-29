@@ -30,7 +30,6 @@ using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using Content.Shared.Prying.Systems;
-using Microsoft.Extensions.ObjectPool;
 using Prometheus;
 
 // Tile Movement Change
@@ -82,8 +81,8 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
     private EntityQuery<PhysicsComponent> _physicsQuery;
     private EntityQuery<TransformComponent> _xformQuery;
     private EntityQuery<TileMovementComponent> _tileMovementQuery; // Tile Movement Change
-    private ObjectPool<HashSet<EntityUid>> _entSetPool =
-        new DefaultObjectPool<HashSet<EntityUid>>(new SetPolicy<EntityUid>());
+    private readonly HashSet<EntityUid> _neighbours = new();
+    private readonly HashSet<EntityUid> _freeSpaceEntities = new();
 
     /// <summary>
     /// Enabled antistuck detection so if an NPC is in the same spot for a while it will re-path.
@@ -114,6 +113,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         _physicsQuery = GetEntityQuery<PhysicsComponent>();
         _xformQuery = GetEntityQuery<TransformComponent>();
         _tileMovementQuery = GetEntityQuery<TileMovementComponent>(); // Tile Movement Change
+        InitializeObstacleQueries();
         for (var i = 0; i < InterestDirections; i++)
         {
             Directions[i] = new Angle(InterestRadians * i).ToVec();
@@ -253,7 +253,6 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
                 npcs.Add((uid, steering, mover, xform));
             }
 
-            var curTime = Timing.CurTime;
             _activeSteeringCount = 0;
 
             for (var i = 0; i < npcs.Count; i++)
@@ -262,7 +261,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
                 if (steering.Deleted || mover.Deleted || xform.Deleted)
                     continue;
 
-                Steer(uid, steering, mover, xform, frameTime, curTime);
+                Steer(uid, steering, mover, xform, frameTime);
             }
 
             ActiveSteeringGauge.Set(_activeSteeringCount);
@@ -304,11 +303,13 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
             Array.Clear(steering.Danger);
         }
 
+        var isMoving = !value.Equals(Vector2.Zero);
+
         component.CurTickSprintMovement = value;
         component.LastInputTick = Timing.CurTick;
         component.LastInputSubTick = ushort.MaxValue;
 
-        var ev = new SpriteMoveEvent(true);
+        var ev = new SpriteMoveEvent(isMoving);
         RaiseLocalEvent(uid, ref ev);
     }
 
@@ -320,8 +321,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         NPCSteeringComponent steering,
         InputMoverComponent mover,
         TransformComponent xform,
-        float frameTime,
-        TimeSpan curTime)
+        float frameTime)
     {
         if (Deleted(steering.Coordinates.EntityId))
         {
@@ -358,9 +358,13 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         var body = _physicsQuery.GetComponent(uid);
 
         var weightless = _gravity.IsWeightless(uid);
-        var moveSpeed = GetSprintSpeed(uid, modifier);
-        var acceleration = GetAcceleration((uid, modifier), weightless);
-        var friction = GetFriction((uid, modifier), weightless);
+        var moveSpeed = modifier?.CurrentSprintSpeed ?? MovementSpeedModifierComponent.DefaultBaseSprintSpeed;
+        var acceleration = weightless
+            ? modifier?.WeightlessAcceleration ?? MovementSpeedModifierComponent.DefaultWeightlessAcceleration
+            : modifier?.Acceleration ?? MovementSpeedModifierComponent.DefaultAcceleration;
+        var friction = weightless
+            ? modifier?.WeightlessFriction ?? MovementSpeedModifierComponent.DefaultWeightlessFriction
+            : modifier?.Friction ?? MovementSpeedModifierComponent.DefaultFriction;
 
         var dangerPoints = steering.DangerPoints;
         dangerPoints.Clear();
@@ -397,17 +401,12 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
 
         // Pirate: both avoidance passes use the same broadphase radius.
         var detectionRadius = MathF.Max(0.35f, agentRadius + 0.25f);
-        var neighbours = _entSetPool.Get();
-        try
-        {
-            _lookup.GetEntitiesInRange(uid, detectionRadius, neighbours, LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate);
-            CollisionAvoidance(uid, offsetRot, worldPos, detectionRadius, layer, mask, body, xform, neighbours, danger);
-            DebugTools.Assert(!float.IsNaN(danger[0]));
-        }
-        finally
-        {
-            _entSetPool.Return(neighbours);
-        }
+        var neighbours = _neighbours;
+        neighbours.Clear();
+        _lookup.GetEntitiesInRange(uid, detectionRadius, neighbours, LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate);
+        CollisionAvoidance(uid, offsetRot, worldPos, detectionRadius, layer, mask, body, xform, neighbours, danger);
+        DebugTools.Assert(!float.IsNaN(danger[0]));
+        neighbours.Clear();
 
         // Blend last and current tick
         Blend(steering, frameTime, interest, danger);
@@ -522,36 +521,6 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         }
         steering.LastPathPoly = result.Path.Count > 0 ? result.Path[^1] : null;
     }
-
-    // TODO: Move these to movercontroller
-
-    private float GetSprintSpeed(EntityUid uid, MovementSpeedModifierComponent? modifier = null)
-    {
-        if (!Resolve(uid, ref modifier, false))
-        {
-            return MovementSpeedModifierComponent.DefaultBaseSprintSpeed;
-        }
-
-        return modifier.CurrentSprintSpeed;
-    }
-
-    // <Goobstation>
-    private float GetAcceleration(Entity<MovementSpeedModifierComponent?> ent, bool weightless)
-    {
-        if (!Resolve(ent, ref ent.Comp, false))
-            return weightless ? MovementSpeedModifierComponent.DefaultWeightlessAcceleration : MovementSpeedModifierComponent.DefaultAcceleration;
-
-        return weightless ? ent.Comp.WeightlessAcceleration : ent.Comp.Acceleration;
-    }
-
-    private float GetFriction(Entity<MovementSpeedModifierComponent?> ent, bool weightless)
-    {
-        if (!Resolve(ent, ref ent.Comp, false))
-            return weightless ? MovementSpeedModifierComponent.DefaultWeightlessFriction : MovementSpeedModifierComponent.DefaultFriction;
-
-        return weightless ? ent.Comp.WeightlessFriction : ent.Comp.Friction;
-    }
-    // </Goobstation>
 
     // Tile Movement Functions
     /// <summary>

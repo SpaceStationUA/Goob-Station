@@ -256,8 +256,8 @@ public static class PvsQuickBench
             Console.WriteLine($"Backend: requested={nativeMode}, nativeLoaded={nativeLoaded}, csharpShared={csharpShared}, benchSerialize={benchSerialize}, nativeWire={nativeWire}");
             PrintBackend("static", staticResult.Backend, staticIterations, nativeMode, benchSerialize, nativeWire);
             PrintBackend("dirty", dirtyResult.Backend, dirtyIterations, nativeMode, benchSerialize, nativeWire);
-            Console.WriteLine($"StaticTick: {staticResult.MsPerTick:F3} ms/tick, alloc {staticResult.BytesPerTick / 1024.0 / 1024.0:F2} MB/tick, gen0 {staticResult.Gen0PerTick:F2}");
-            Console.WriteLine($"DirtyTick : {dirtyResult.MsPerTick:F3} ms/tick, alloc {dirtyResult.BytesPerTick / 1024.0 / 1024.0:F2} MB/tick, gen0 {dirtyResult.Gen0PerTick:F2}");
+            Console.WriteLine($"StaticTick: {staticResult.MsPerTick:F3} ms/tick, cpu {staticResult.CpuMsPerTick:F3} cpu-ms/tick, alloc {staticResult.BytesPerTick / 1024.0 / 1024.0:F2} MB/tick ({staticResult.BytesPerTick:F0} B/tick), gen0 {staticResult.Gen0PerTick:F2}");
+            Console.WriteLine($"DirtyTick : {dirtyResult.MsPerTick:F3} ms/tick, cpu {dirtyResult.CpuMsPerTick:F3} cpu-ms/tick, alloc {dirtyResult.BytesPerTick / 1024.0 / 1024.0:F2} MB/tick ({dirtyResult.BytesPerTick:F0} B/tick), gen0 {dirtyResult.Gen0PerTick:F2}");
         }
         finally
         {
@@ -503,7 +503,7 @@ public static class PvsQuickBench
         return sysMan.GetEntitySystem(pvsType);
     }
 
-    private static (double MsPerTick, double BytesPerTick, double Gen0PerTick, BackendCounters Backend) Measure(
+    private static (double MsPerTick, double CpuMsPerTick, double BytesPerTick, double Gen0PerTick, BackendCounters Backend) Measure(
         TestPair pair,
         ICommonSession[] players,
         (EntityUid Uid, TransformComponent Comp)[] targets,
@@ -515,7 +515,9 @@ public static class PvsQuickBench
         var sw = new Stopwatch();
         long allocTotal = 0;
         var gen0Total = 0;
+        var cpuTotal = TimeSpan.Zero;
         var backendBefore = ReadBackendCounters(pvs);
+        var process = Process.GetCurrentProcess();
 
         for (var i = 0; i < iterations; i++)
         {
@@ -524,15 +526,18 @@ public static class PvsQuickBench
 
             var allocStart = GC.GetTotalAllocatedBytes(true);
             var gen0Start = GC.CollectionCount(0);
+            var cpuStart = process.TotalProcessorTime;
             sw.Start();
             pair.Server.PvsTick(players);
             sw.Stop();
+            cpuTotal += process.TotalProcessorTime - cpuStart;
             allocTotal += GC.GetTotalAllocatedBytes(true) - allocStart;
             gen0Total += GC.CollectionCount(0) - gen0Start;
         }
 
         var backendAfter = ReadBackendCounters(pvs);
         return (sw.Elapsed.TotalMilliseconds / iterations,
+            cpuTotal.TotalMilliseconds / iterations,
             allocTotal / (double)iterations,
             gen0Total / (double)iterations,
             Delta(backendBefore, backendAfter));

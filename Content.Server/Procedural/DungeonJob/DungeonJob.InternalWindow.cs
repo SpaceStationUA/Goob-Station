@@ -24,6 +24,10 @@ public sealed partial class DungeonJob
 
         foreach (var room in dungeon.Rooms)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             var validTiles = new List<Vector2i>();
 
             for (var i = 0; i < 4; i++)
@@ -33,6 +37,10 @@ public sealed partial class DungeonJob
 
                 foreach (var tile in room.Tiles)
                 {
+                    await SuspendDungeon();
+                    if (!ValidateResume())
+                        return;
+
                     var tileAngle = (tile + _grid.TileSizeHalfVector - room.Center).ToAngle();
                     var roundedAngle = Math.Round(tileAngle.Theta / (Math.PI / 2)) * (Math.PI / 2);
 
