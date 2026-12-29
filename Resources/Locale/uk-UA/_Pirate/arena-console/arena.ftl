@@ -92,10 +92,10 @@ adt-arena-game-race-desc = Кожен сам за себе.
 adt-arena-game-football = Футбол
 adt-arena-game-football-desc = До двох гравців у кожній команді.
 
-adt-arena-boot-brand = INCONNU
-adt-arena-boot-model = One
+adt-arena-boot-brand = ІНКОННЮ
+adt-arena-boot-model = Ван
 
-adt-arena-dashboard-brand = Inconnu Arena™
+adt-arena-dashboard-brand = Інконню Арена™
 adt-arena-dashboard-empty = Бібліотека порожня
 adt-arena-dashboard-empty-desc = Вставте диск, щоб установити гру.
 adt-arena-dashboard-installing = Встановлення { $percent }%
