@@ -86,15 +86,14 @@ public sealed partial class ADTArenaHordeSystem
 
             foreach (var enemy in _enemies)
             {
-                if (enemy.Comp.Dead || projectile.Hit.Contains(enemy.Uid))
+                if (enemy.Comp.Dead)
                     continue;
 
                 var reach = enemy.Comp.Radius + projectile.Radius;
 
-                if ((enemy.Position - position).LengthSquared() > reach * reach)
+                if ((enemy.Position - position).LengthSquared() > reach * reach || !projectile.Hit.Add(enemy.Uid))
                     continue;
 
-                projectile.Hit.Add(enemy.Uid);
                 DamageEnemy(rule, session, enemy, projectile.Damage, push, projectile.Knockback, projectile.Team, now);
                 projectile.Pierce--;
 
@@ -148,7 +147,8 @@ public sealed partial class ADTArenaHordeSystem
         if (xp <= 0)
             return;
 
-        if (_gems >= rule.MaxGems && _mergeGem is { } merge && TryComp<ADTArenaHordePickupComponent>(merge, out var existing))
+        if (rule.GemCount >= rule.MaxGems && rule.MergeGem is { } merge &&
+            TryComp<ADTArenaHordePickupComponent>(merge, out var existing) && existing.Console == console)
         {
             existing.Xp += xp;
             return;
@@ -174,16 +174,16 @@ public sealed partial class ADTArenaHordeSystem
             return;
 
         pickup.Xp = xp;
-        _gems++;
-        _mergeGem ??= uid;
+        rule.GemCount++;
+        rule.MergeGem ??= uid;
     }
 
     private void UpdatePickups(Entity<ADTArenaHordeRuleComponent> ent, TimeSpan now)
     {
         var rule = ent.Comp;
 
-        _gems = 0;
-        _mergeGem = null;
+        rule.GemCount = 0;
+        rule.MergeGem = null;
 
         var query = EntityQueryEnumerator<ADTArenaHordePickupComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var pickup, out var xform))
@@ -193,8 +193,8 @@ public sealed partial class ADTArenaHordeSystem
 
             if (pickup.Kind == ADTArenaHordePickup.Xp)
             {
-                _gems++;
-                _mergeGem ??= uid;
+                rule.GemCount++;
+                rule.MergeGem ??= uid;
             }
 
             var position = _transform.GetWorldPosition(xform);
@@ -244,10 +244,10 @@ public sealed partial class ADTArenaHordeSystem
             Collect(ent, pickup, collector, now);
 
             if (pickup.Kind == ADTArenaHordePickup.Xp)
-                _gems--;
+                rule.GemCount--;
 
-            if (_mergeGem == uid)
-                _mergeGem = null;
+            if (rule.MergeGem == uid)
+                rule.MergeGem = null;
 
             QueueDel(uid);
         }

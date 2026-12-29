@@ -53,6 +53,7 @@ public sealed class ADTArenaTvOverlay : Overlay
 
             if (_system.Views.TryGetValue(uid, out var view))
             {
+                view.Requested = true;
                 if (view.Ready)
                     handle.DrawTextureRect(view.Viewport.RenderTarget.Texture, box);
 
