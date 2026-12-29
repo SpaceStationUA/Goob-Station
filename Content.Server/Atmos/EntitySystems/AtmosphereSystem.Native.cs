@@ -744,7 +744,7 @@ public sealed partial class AtmosphereSystem
             }
 
             buf.TileFlags[s] = flags;
-            buf.AdjBits[s] = (byte)t.AdjacentBits;
+            buf.AdjBits[s] = (byte)((int)t.AdjacentBits & 0x0F); // Clear the activation result bits.
             buf.CurrentCycle[s] = t.CurrentCycle;
             buf.ArchivedCycle[s] = t.ArchivedCycle;
             buf.LastShare[s] = t.LastShare;
@@ -872,6 +872,17 @@ public sealed partial class AtmosphereSystem
             if (i < activeCount && (buf.ActiveSlots[i] != i ||
                 ((flags & AtmosSoAFlags.TileHasAir) != 0 && (flags & AtmosSoAFlags.TileModified) == 0)))
                 return false;
+            var activations = buf.AdjBits[i] >> 4;
+            if (activations != 0 && (i >= activeCount || (activations & buf.AdjBits[i]) != activations))
+                return false;
+            while (activations != 0)
+            {
+                var d = System.Numerics.BitOperations.TrailingZeroCount((uint) activations);
+                activations &= activations - 1;
+                var neighbour = buf.AdjSlots[i * 4 + d];
+                if (neighbour >= tileCount || (buf.TileFlags[neighbour] & AtmosSoAFlags.TileActivated) == 0)
+                    return false;
+            }
             if ((flags & AtmosSoAFlags.TileNeedsReact) != 0 &&
                 (i >= activeCount || reactions >= buf.OutCounts[1] || buf.OutReactTiles[reactions++] != i))
                 return false;
@@ -991,6 +1002,7 @@ public sealed partial class AtmosphereSystem
                 Superconduction,
                 validateIndices: true);
             Array.Fill(buf.OutCounts, uint.MaxValue);
+            args.Flags |= AtmosSoAFlags.TickLindaActivations;
             var rc = _nativeLindaStep!(ref args);
             if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidLindaOutput(buf, tileCount, activeCount, initialGroupCount, maxGroups)))
                 rc = -1;
@@ -1022,7 +1034,7 @@ public sealed partial class AtmosphereSystem
             _csharpSoALindaRuns++;
         }
 
-        var reactCount = (int)buf.OutCounts[1];
+        var pendingActivations = 0;
         var newGroups = (int)buf.OutCounts[2];
         var totalGroups = initialGroupCount + newGroups;
 
@@ -1030,6 +1042,8 @@ public sealed partial class AtmosphereSystem
         for (var s = 0; s < tileCount; s++)
         {
             var tf = buf.TileFlags[s];
+            if ((tf & AtmosSoAFlags.TileActivated) != 0)
+                pendingActivations++;
             var tile = _lindaSlotTiles[s];
             if ((tf & AtmosSoAFlags.TileModified) != 0)
             {
@@ -1121,10 +1135,6 @@ public sealed partial class AtmosphereSystem
             for (var s = 0; s < tileCount; s++)
             {
                 var tile = _lindaSlotTiles[s];
-                var tf = buf.TileFlags[s];
-                if ((tf & AtmosSoAFlags.TileActivated) != 0)
-                    AddActiveTile(atmosphere, tile);
-
                 var gid = buf.GroupId[s];
                 if (gid >= 0 && tile.ExcitedGroup == null)
                 {
@@ -1149,34 +1159,30 @@ public sealed partial class AtmosphereSystem
                     grp.DismantleCooldown = 0;
             }
         }
-        else
-        {
-            for (var s = 0; s < tileCount; s++)
-            {
-                if ((buf.TileFlags[s] & AtmosSoAFlags.TileActivated) != 0)
-                    AddActiveTile(atmosphere, _lindaSlotTiles[s]);
-            }
-        }
 
-        // 3. Run C# reactions only for candidate tiles emitted by the native dynamic pre-filter.
-        for (var i = 0; i < reactCount; i++)
+        // Replay ProcessCell in queue order. Adding all neighbours up front lets them
+        // occupy different free slots in ActiveTiles, changing next cycle's gas exchange.
+        for (var s = 0; s < activeCount; s++)
         {
-            var slot = (int)buf.OutReactTiles[i];
-            var tile = _lindaSlotTiles[slot];
-            if (tile.Air != null)
-                React(tile.Air, tile);
-        }
-
-        // 4. Visual invalidation, superconductivity check, and deactivation for active tiles.
-        for (var i = 0; i < activeCount; i++)
-        {
-            var s = (int)buf.ActiveSlots[i];
             var tile = _lindaSlotTiles[s];
+            var directions = buf.AdjBits[s] >> 4;
+            while (directions != 0)
+            {
+                var d = System.Numerics.BitOperations.TrailingZeroCount((uint) directions);
+                directions &= directions - 1;
+                var neighbour = buf.AdjSlots[s * 4 + d];
+                AddActiveTile(atmosphere, _lindaSlotTiles[neighbour]);
+                pendingActivations--;
+            }
+
             if (tile.Air == null)
             {
                 RemoveActiveTile(atmosphere, tile);
                 continue;
             }
+
+            if ((buf.TileFlags[s] & AtmosSoAFlags.TileNeedsReact) != 0)
+                React(tile.Air, tile);
 
             InvalidateVisuals(ent, tile);
 
@@ -1189,6 +1195,16 @@ public sealed partial class AtmosphereSystem
 
             if (ExcitedGroups && tile.ExcitedGroup == null && remove)
                 RemoveActiveTile(atmosphere, tile);
+        }
+
+        // Older ABI 1 libraries only report which tiles were activated.
+        if (pendingActivations != 0)
+        {
+            for (var s = 0; s < tileCount; s++)
+            {
+                if ((buf.TileFlags[s] & AtmosSoAFlags.TileActivated) != 0)
+                    AddActiveTile(atmosphere, _lindaSlotTiles[s]);
+            }
         }
 
         return true;

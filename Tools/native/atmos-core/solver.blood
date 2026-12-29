@@ -557,6 +557,7 @@ pub fn linda_step_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
     let vol_ro = std.ffi.Ptr.from_raw<f32>(a.vol_ptr)
     let tile_flags = std.ffi.MutPtr.from_raw<u8>(a.tile_flags_ptr)
     let adj_bits = std.ffi.Ptr.from_raw<u8>(a.adj_bits_ptr)
+    let activation_bits = std.ffi.MutPtr.from_raw<u8>(a.adj_bits_ptr)
     let adj_slots = std.ffi.Ptr.from_raw<u32>(a.adj_slots_ptr)
     let cur_cycle = std.ffi.MutPtr.from_raw<i32>(a.current_cycle_ptr)
     let arch_cycle = std.ffi.MutPtr.from_raw<i32>(a.archived_cycle_ptr)
@@ -664,6 +665,9 @@ pub fn linda_step_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                 if (ef & TILE_EXCITED) == 0u8 {
                     ef = ef | TILE_EXCITED | TILE_ACTIVATED | TILE_MODIFIED
                     tile_flags.write_at(enemy, ef)
+                    if (a.flags & TICK_FLAG_LINDA_ACTIVATIONS) != 0u32 {
+                        activation_bits.write_at(slot, adj_bits.read_at(slot) | (bit << 4u8))
+                    }
                 }
                 if use_excited {
                     let grp = if t_root >= 0i32 {

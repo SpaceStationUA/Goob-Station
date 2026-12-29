@@ -362,6 +362,7 @@ internal static class AtmosSoASolver
                 {
                     if ((ef & AtmosSoAFlags.TileExcited) == 0)
                     {
+                        b.AdjBits[slot] |= (byte)(bit << 4);
                         ef |= AtmosSoAFlags.TileExcited | AtmosSoAFlags.TileActivated | AtmosSoAFlags.TileModified;
                         b.TileFlags[enemy] = ef;
                     }

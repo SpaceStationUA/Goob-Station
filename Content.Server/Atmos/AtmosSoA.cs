@@ -10,6 +10,8 @@ internal static class AtmosSoAFlags
     public const int GasCount = 14;
     public const int GasStride = 16;
     public const uint TickValidateIndices = 1;
+    // LINDA returns the directions it activated in the upper four bits of each adjacency byte.
+    public const uint TickLindaActivations = 2;
     public const uint InvalidSlot = 0xFFFFFFFFu;
 
     // Tile flags (u8)
