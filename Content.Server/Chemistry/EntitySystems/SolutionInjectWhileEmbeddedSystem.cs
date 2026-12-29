@@ -25,9 +25,12 @@ public sealed class SolutionInjectWhileEmbeddedSystem : EntitySystem
     [Dependency] private readonly SharedSolutionContainerSystem _solutionContainer = default!;
     [Dependency] private readonly TagSystem _tag = default!;
 
+    private EntityQuery<PhysicsComponent> _physicsQuery;
+
     public override void Initialize()
     {
         base.Initialize();
+        _physicsQuery = GetEntityQuery<PhysicsComponent>();
         SubscribeLocalEvent<SolutionInjectWhileEmbeddedComponent, MapInitEvent>(OnMapInit);
     }
 
@@ -51,7 +54,10 @@ public sealed class SolutionInjectWhileEmbeddedSystem : EntitySystem
             // <Goobstation> Goobstation - Shot syringes injecting over time
             if(projectileComponent.EmbeddedIntoUid == null) // check if we should reset state,
             {
-                if (TryComp<PhysicsComponent>(uid, out var physics) && physics.BodyStatus != BodyStatus.InAir) // don't reset in-flight things
+                // Idle syringes already have no injections to reset; preserve the null (uncapped) reset path too.
+                if (injectComponent.Injections is not 0 &&
+                    _physicsQuery.TryGetComponent(uid, out var physics) &&
+                    physics.BodyStatus != BodyStatus.InAir) // don't reset in-flight things
                     injectComponent.Injections = 0;
                 continue;
             }

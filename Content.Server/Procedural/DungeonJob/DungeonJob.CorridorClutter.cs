@@ -22,6 +22,10 @@ public sealed partial class DungeonJob
 
         while (count > 0)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             var tile = random.Pick(dungeon.CorridorTiles);
 
             var enumerator = _maps.GetAnchoredEntities(_gridUid, _grid, tile);

@@ -15,6 +15,10 @@ public sealed partial class DungeonJob
         {
             foreach (var tile in dungeon.AllTiles)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+
                 if (reservedTiles.Contains(tile))
                     continue;
 
@@ -29,10 +33,6 @@ public sealed partial class DungeonJob
 
                 var gridPos = _maps.GridTileToLocal(_gridUid, _grid, tile);
                 _entManager.SpawnEntity(fill.Entity, gridPos);
-
-                await SuspendDungeon();
-                if (!ValidateResume())
-                    break;
             }
         }
     }

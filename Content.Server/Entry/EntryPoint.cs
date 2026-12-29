@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server._Pirate.Administration.GameSnapshot; // Pirate
+using Content.Server._Pirate.GameTicking; // Pirate
 using Content.Server._Goobstation.Antag;
 using Content.Server.Acz;
 using Content.Server.Administration;
@@ -51,6 +52,7 @@ namespace Content.Server.Entry
         [Dependency] private readonly DiscordLink _discordLink = default!;
         [Dependency] private readonly EuiManager _euiManager = default!;
         [Dependency] private readonly GameSnapshotManager _gameSnapshotManager = default!; // Pirate
+        [Dependency] private readonly DynamicTickrateManager _tickrate = default!; // Pirate
         [Dependency] private readonly GhostKickManager _ghostKick = default!;
         [Dependency] private readonly IAdminManager _admin = default!;
         [Dependency] private readonly IAdminLogManager _adminLog = default!;
@@ -180,6 +182,14 @@ namespace Content.Server.Entry
 
             switch (level)
             {
+                // Pirate: measure the entire tick batch, including game state delivery.
+                case ModUpdateLevel.PreEngine:
+                    _tickrate.BeginTick();
+                    break;
+                case ModUpdateLevel.FramePreEngine:
+                    _tickrate.EndTickBatch();
+                    break;
+
                 case ModUpdateLevel.PostEngine:
                 {
                     _euiManager.SendUpdates();

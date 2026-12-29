@@ -4,6 +4,8 @@ using Content.Shared._Pirate.ZLevels.Core.EntitySystems; // Pirate: multiz
 using Content.Shared.IdentityManagement;
 using Content.Shared.Materials.OreSilo;
 using Robust.Server.GameStates;
+using Robust.Server.Player;
+using Robust.Shared.Enums;
 using Robust.Shared.Player;
 
 namespace Content.Server.Materials;
@@ -17,6 +19,7 @@ public sealed class OreSiloSystem : SharedOreSiloSystem
     [Dependency] private readonly SharedUserInterfaceSystem _userInterface = default!;
     [Dependency] private readonly SharedTransformSystem _xform = default!; // Pirate: multiz
     [Dependency] private readonly CESharedZLevelsSystem _zLevelsServer = default!; // Pirate: multiz
+    [Dependency] private readonly IPlayerManager _playerManager = default!;
 
     private const float OreSiloPreloadRangeSquared = 225f; // ~1 screen
 
@@ -24,6 +27,11 @@ public sealed class OreSiloSystem : SharedOreSiloSystem
     private readonly HashSet<(NetEntity, string, string)> _clientInformation = new();
     private readonly HashSet<EntityUid> _silosToAdd = new();
     private readonly HashSet<EntityUid> _silosToRemove = new();
+    private readonly List<(EntityUid GridUid, Vector2 LocalPos, EntityUid Silo)> _linkedClients = new();
+    private readonly Dictionary<ICommonSession, HashSet<EntityUid>> _sessionOverrides = new();
+    private readonly Stack<HashSet<EntityUid>> _setPool = new();
+    private readonly HashSet<ICommonSession> _activeSessions = new();
+    private readonly List<ICommonSession> _staleSessions = new();
 
     #region Pirate: multiz - resolve map-time silo networks (same deck immediately, cross-deck once the Z-network forms)
     // Clients whose keyed silo isn't reachable yet (their deck hasn't been linked into the Z-network).
@@ -37,6 +45,71 @@ public sealed class OreSiloSystem : SharedOreSiloSystem
     {
         base.Initialize();
         SubscribeLocalEvent<OreSiloClientComponent, MapInitEvent>(OnClientMapInit);
+        SubscribeLocalEvent<OreSiloComponent, ComponentRemove>(OnSiloComponentRemove);
+        _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _playerManager.PlayerStatusChanged -= OnPlayerStatusChanged;
+    }
+
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)
+    {
+        if (args.NewStatus != SessionStatus.Disconnected)
+            return;
+
+        ReleaseSession(args.Session);
+    }
+
+    private void OnSiloComponentRemove(Entity<OreSiloComponent> ent, ref ComponentRemove args)
+    {
+        var silo = ent.Owner;
+        _staleSessions.Clear();
+        foreach (var (session, overrides) in _sessionOverrides)
+        {
+            if (overrides.Remove(silo))
+                _pvsOverride.RemoveSessionOverride(silo, session);
+
+            if (overrides.Count == 0)
+                _staleSessions.Add(session);
+        }
+
+        foreach (var session in _staleSessions)
+        {
+            if (_sessionOverrides.Remove(session, out var overrides))
+                ReturnSet(overrides);
+        }
+    }
+
+    private HashSet<EntityUid> RentSet()
+    {
+        if (_setPool.Count > 0)
+        {
+            var set = _setPool.Pop();
+            set.Clear();
+            return set;
+        }
+
+        return new HashSet<EntityUid>();
+    }
+
+    private void ReturnSet(HashSet<EntityUid> set)
+    {
+        set.Clear();
+        _setPool.Push(set);
+    }
+
+    private void ReleaseSession(ICommonSession session)
+    {
+        if (!_sessionOverrides.Remove(session, out var overrides))
+            return;
+
+        foreach (var silo in overrides)
+            _pvsOverride.RemoveSessionOverride(silo, session);
+
+        ReturnSet(overrides);
     }
 
     private void OnClientMapInit(Entity<OreSiloClientComponent> ent, ref MapInitEvent args)
@@ -163,40 +236,84 @@ public sealed class OreSiloSystem : SharedOreSiloSystem
         // Things don't start wildly mispredicting. We do this as cheaply as possible via grid-based local-pos checks.
         // Sloth okay-ed this in the interim until a better solution comes around.
 
+        _linkedClients.Clear();
+        var clientQuery = EntityQueryEnumerator<OreSiloClientComponent, TransformComponent>();
+        while (clientQuery.MoveNext(out _, out var clientComp, out var clientXform))
+        {
+            if (clientComp.Silo is not { } silo)
+                continue;
+
+            _linkedClients.Add((clientXform.GridUid ?? EntityUid.Invalid, clientXform.LocalPosition, silo));
+        }
+
+        if (_linkedClients.Count == 0 && _sessionOverrides.Count == 0)
+            return;
+
+        _activeSessions.Clear();
+
         var actorQuery = EntityQueryEnumerator<ActorComponent, TransformComponent>();
         while (actorQuery.MoveNext(out _, out var actorComp, out var actorXform))
         {
+            var session = actorComp.PlayerSession;
+            _activeSessions.Add(session);
             _silosToAdd.Clear();
-            _silosToRemove.Clear();
 
-            var clientQuery = EntityQueryEnumerator<OreSiloClientComponent, TransformComponent>();
-            while (clientQuery.MoveNext(out _, out var clientComp, out var clientXform))
+            var actorGrid = actorXform.GridUid ?? EntityUid.Invalid;
+            var actorPos = actorXform.LocalPosition;
+            foreach (var client in _linkedClients)
             {
-                if (clientComp.Silo == null)
-                    continue;
-
                 // We limit it to same-grid checks only for peak perf
-                if (actorXform.GridUid != clientXform.GridUid)
+                if (actorGrid != client.GridUid)
                     continue;
 
-                if ((actorXform.LocalPosition - clientXform.LocalPosition).LengthSquared() <= OreSiloPreloadRangeSquared)
+                if ((actorPos - client.LocalPos).LengthSquared() <= OreSiloPreloadRangeSquared)
+                    _silosToAdd.Add(client.Silo);
+            }
+
+            if (!_sessionOverrides.TryGetValue(session, out var current))
+            {
+                if (_silosToAdd.Count == 0)
+                    continue;
+
+                current = RentSet();
+                _sessionOverrides[session] = current;
+                foreach (var toAdd in _silosToAdd)
                 {
-                    _silosToAdd.Add(clientComp.Silo.Value);
+                    current.Add(toAdd);
+                    _pvsOverride.AddSessionOverride(toAdd, session);
                 }
-                else
-                {
-                    _silosToRemove.Add(clientComp.Silo.Value);
-                }
+
+                continue;
+            }
+
+            _silosToRemove.Clear();
+            foreach (var active in current)
+            {
+                if (!_silosToAdd.Contains(active))
+                    _silosToRemove.Add(active);
             }
 
             foreach (var toRemove in _silosToRemove)
             {
-                _pvsOverride.RemoveSessionOverride(toRemove, actorComp.PlayerSession);
+                _pvsOverride.RemoveSessionOverride(toRemove, session);
+                current.Remove(toRemove);
             }
+
             foreach (var toAdd in _silosToAdd)
             {
-                _pvsOverride.AddSessionOverride(toAdd, actorComp.PlayerSession);
+                if (current.Add(toAdd))
+                    _pvsOverride.AddSessionOverride(toAdd, session);
             }
         }
+
+        _staleSessions.Clear();
+        foreach (var session in _sessionOverrides.Keys)
+        {
+            if (!_activeSessions.Contains(session))
+                _staleSessions.Add(session);
+        }
+
+        foreach (var session in _staleSessions)
+            ReleaseSession(session);
     }
 }

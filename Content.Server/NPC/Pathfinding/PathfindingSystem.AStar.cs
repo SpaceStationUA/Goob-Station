@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Numerics;
 using Robust.Shared.Map;
 using Robust.Shared.Utility;
 
@@ -25,8 +26,7 @@ public sealed partial class PathfindingSystem
         // First run
         if (!request.Started)
         {
-            request.Frontier = new PriorityQueue<(float, PathPoly)>(PathPolyComparer);
-            request.Started = true;
+            request.StartSearch();
         }
         // Re-validate nodes
         else
@@ -52,7 +52,8 @@ public sealed partial class PathfindingSystem
         }
 
         DebugTools.Assert(!request.Task.IsCompleted);
-        request.Stopwatch.Restart();
+        var stopwatch = request.Stopwatch;
+        stopwatch.Restart();
 
         var startNode = GetPoly(request.Start);
         var endNode = GetPoly(request.End);
@@ -62,36 +63,48 @@ public sealed partial class PathfindingSystem
             return PathResult.NoPath;
         }
 
+        var frontier = request.Frontier;
+        var costSoFar = request.CostSoFar;
+        var cameFrom = request.CameFrom;
+
         currentNode = startNode;
-        request.Frontier.Add((0.0f, startNode));
-        request.CostSoFar[startNode] = 0.0f;
+        frontier.Add((0.0f, startNode));
+        costSoFar[startNode] = 0.0f;
         var count = 0;
         var arrived = false;
 
-        while (request.Frontier.Count > 0 && count < NodeLimit)
+        var checkDistance = request.Distance > 0f;
+        var distSq = request.Distance * request.Distance;
+        var endGridUid = request.End.EntityId;
+        var endPos = request.End.Position;
+
+        while (frontier.Count > 0 && count < NodeLimit)
         {
             // Handle whether we need to pause if we've taken too long
-            if (count % 20 == 0 && count > 0 && request.Stopwatch.Elapsed > PathTime)
+            if (count % 20 == 0 && count > 0 && stopwatch.Elapsed > PathTime)
             {
                 // I had this happen once in testing but I don't think it should be possible?
-                DebugTools.Assert(request.Frontier.Count > 0);
+                DebugTools.Assert(frontier.Count > 0);
                 return PathResult.Continuing;
             }
 
             count++;
 
             // Actual pathfinding here
-            (_, currentNode) = request.Frontier.Take();
+            (_, currentNode) = frontier.Take();
 
             // If we're inside the required distance OR we're at the end node.
-            if ((request.Distance > 0f &&
-                currentNode.Coordinates.TryDistance(EntityManager, request.End, out var distance) &&
-                distance <= request.Distance) ||
-                currentNode.Equals(endNode))
+            if ((checkDistance &&
+                (currentNode.GraphUid == endGridUid
+                    ? Vector2.DistanceSquared(currentNode.Box.Center, endPos) <= distSq
+                    : currentNode.Coordinates.TryDistance(EntityManager, request.End, out var distance) && distance <= request.Distance)) ||
+                ReferenceEquals(currentNode, endNode))
             {
                 arrived = true;
                 break;
             }
+
+            var currentCost = costSoFar[currentNode];
 
             foreach (var neighbor in currentNode.Neighbors)
             {
@@ -105,14 +118,14 @@ public sealed partial class PathfindingSystem
                 // f = g + h
                 // gScore is distance to the start node
                 // hScore is distance to the end node
-                var gScore = request.CostSoFar[currentNode] + tileCost;
-                if (request.CostSoFar.TryGetValue(neighbor, out var nextValue) && gScore >= nextValue)
+                var gScore = currentCost + tileCost;
+                if (costSoFar.TryGetValue(neighbor, out var nextValue) && gScore >= nextValue)
                 {
                     continue;
                 }
 
-                request.CameFrom[neighbor] = currentNode;
-                request.CostSoFar[neighbor] = gScore;
+                cameFrom[neighbor] = currentNode;
+                costSoFar[neighbor] = gScore;
                 // pFactor is tie-breaker where the fscore is otherwise equal.
                 // See http://theory.stanford.edu/~amitp/GameProgramming/Heuristics.html#breaking-ties
                 // There's other ways to do it but future consideration
@@ -121,7 +134,7 @@ public sealed partial class PathfindingSystem
                 // Can use hierarchical pathfinder or whatever to improve the heuristic but this is fine for now.
                 var hScore = OctileDistance(endNode, neighbor) * (1.0f + 1.0f / 1000.0f);
                 var fScore = gScore + hScore;
-                request.Frontier.Add((fScore, neighbor));
+                frontier.Add((fScore, neighbor));
             }
         }
 
@@ -130,8 +143,7 @@ public sealed partial class PathfindingSystem
             return PathResult.NoPath;
         }
 
-        var route = ReconstructPath(request.CameFrom, currentNode);
-        var path = new Queue<EntityCoordinates>(route.Count);
+        var route = ReconstructPath(cameFrom, currentNode);
 
         foreach (var node in route)
         {
@@ -140,8 +152,6 @@ public sealed partial class PathfindingSystem
             {
                 return PathResult.NoPath;
             }
-
-            path.Enqueue(node.Coordinates);
         }
 
         DebugTools.Assert(route.Count > 0);

@@ -37,6 +37,17 @@ public sealed partial class NPCSteeringSystem
      */
 
 
+    private EntityQuery<DoorComponent> _doorQuery;
+    private EntityQuery<ClimbableComponent> _climbableQuery;
+    private EntityQuery<DestructibleComponent> _destructibleQuery;
+
+    private void InitializeObstacleQueries()
+    {
+        _doorQuery = GetEntityQuery<DoorComponent>();
+        _climbableQuery = GetEntityQuery<ClimbableComponent>();
+        _destructibleQuery = GetEntityQuery<DestructibleComponent>();
+    }
+
     private SteeringObstacleStatus TryHandleFlags(EntityUid uid, NPCSteeringComponent component, PathPoly poly)
     {
         DebugTools.Assert(!poly.Data.IsFreeSpace);
@@ -83,12 +94,10 @@ public sealed partial class NPCSteeringSystem
             // Just walk into it stupid
             if (isDoor && !isAccessRequired)
             {
-                var doorQuery = GetEntityQuery<DoorComponent>();
-
                 // ... At least if it's not a bump open.
                 foreach (var ent in obstacleEnts)
                 {
-                    if (!doorQuery.TryGetComponent(ent, out var door))
+                    if (!_doorQuery.TryGetComponent(ent, out var door))
                         continue;
 
                     if (!door.BumpOpen && (component.Flags & PathFlags.Interact) != 0x0)
@@ -106,12 +115,10 @@ public sealed partial class NPCSteeringSystem
 
             if ((component.Flags & PathFlags.Prying) != 0x0 && isDoor)
             {
-                var doorQuery = GetEntityQuery<DoorComponent>();
-
                 // Get the relevant obstacle
                 foreach (var ent in obstacleEnts)
                 {
-                    if (doorQuery.TryGetComponent(ent, out var door) && door.State != DoorState.Open)
+                    if (_doorQuery.TryGetComponent(ent, out var door) && door.State != DoorState.Open)
                     {
                         // TODO: Use the verb.
 
@@ -140,12 +147,10 @@ public sealed partial class NPCSteeringSystem
                         return SteeringObstacleStatus.Continuing;
                     }
 
-                    var climbableQuery = GetEntityQuery<ClimbableComponent>();
-
                     // Get the relevant obstacle
                     foreach (var ent in obstacleEnts)
                     {
-                        if (climbableQuery.TryGetComponent(ent, out var table) &&
+                        if (_climbableQuery.TryGetComponent(ent, out var table) &&
                             _climb.CanVault(table, uid, uid, out _) &&
                             _climb.TryClimb(uid, uid, ent, out id, table, climbing))
                         {
@@ -164,7 +169,6 @@ public sealed partial class NPCSteeringSystem
                 if (_melee.TryGetWeapon(uid, out _, out var meleeWeapon) && meleeWeapon.NextAttack <= Timing.CurTime && TryComp<CombatModeComponent>(uid, out var combatMode))
                 {
                     _combat.SetInCombatMode(uid, true, combatMode);
-                    var destructibleQuery = GetEntityQuery<DestructibleComponent>();
 
                     // TODO: This is a hack around grilles and windows.
                     _random.Shuffle(obstacleEnts);
@@ -173,7 +177,7 @@ public sealed partial class NPCSteeringSystem
                     foreach (var ent in obstacleEnts)
                     {
                         // TODO: Validate we can damage it
-                        if (destructibleQuery.HasComponent(ent))
+                        if (_destructibleQuery.HasComponent(ent))
                         {
                             attackResult = _melee.AttemptLightAttack(uid, uid, meleeWeapon, ent);
                             break;

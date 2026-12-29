@@ -146,6 +146,9 @@ public sealed partial class DungeonJob : Job<List<Dungeon>>
                     {
                         var dungeon = dungeons[d];
                         reservedTiles.UnionWith(dungeon.AllTiles);
+                        await SuspendDungeon();
+                        if (!ValidateResume())
+                            return new List<Dungeon>();
                     }
                 }
 

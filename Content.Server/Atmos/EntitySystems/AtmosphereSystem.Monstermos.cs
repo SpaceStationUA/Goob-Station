@@ -92,12 +92,14 @@ namespace Content.Server.Atmos.EntitySystems
                     {
                         // Looks like someone opened an airlock to space!
 
+                        Array.Clear(_equalizeTiles, 0, tileCount); // Pirate: release the abandoned flood fill.
                         ExplosivelyDepressurize(ent, tile, cycleNum);
                         return;
                     }
                 }
             }
 
+            var visitedCount = tileCount;
             if (tileCount > Atmospherics.MonstermosTileLimit)
             {
                 for (var i = Atmospherics.MonstermosTileLimit; i < tileCount; i++)
@@ -133,6 +135,8 @@ namespace Content.Server.Atmos.EntitySystems
                 }
             }
 
+            // Pirate: the fast pass can repartition the giver and taker buffers.
+            var initialGivers = giverTilesLength;
             var logN = MathF.Log2(tileCount);
 
             // Optimization - try to spread gases using an O(n log n) algorithm that has a chance of not working first to avoid O(n^2)
@@ -343,10 +347,20 @@ namespace Content.Server.Atmos.EntitySystems
             }
 
             // We do cleanup.
-            Array.Clear(_equalizeTiles, 0, Atmospherics.MonstermosHardTileLimit);
-            Array.Clear(_equalizeGiverTiles, 0, Atmospherics.MonstermosTileLimit);
-            Array.Clear(_equalizeTakerTiles, 0, Atmospherics.MonstermosTileLimit);
-            Array.Clear(_equalizeQueue, 0, Atmospherics.MonstermosTileLimit);
+            if (FastAtmos)
+            {
+                Array.Clear(_equalizeTiles, 0, visitedCount);
+                Array.Clear(_equalizeGiverTiles, 0, Math.Max(initialGivers, giverTilesLength));
+                Array.Clear(_equalizeTakerTiles, 0, Math.Max(tileCount - initialGivers, takerTilesLength));
+                Array.Clear(_equalizeQueue, 0, tileCount);
+            }
+            else
+            {
+                Array.Clear(_equalizeTiles, 0, Atmospherics.MonstermosHardTileLimit);
+                Array.Clear(_equalizeGiverTiles, 0, Atmospherics.MonstermosTileLimit);
+                Array.Clear(_equalizeTakerTiles, 0, Atmospherics.MonstermosTileLimit);
+                Array.Clear(_equalizeQueue, 0, Atmospherics.MonstermosTileLimit);
+            }
         }
 
         private void ExplosivelyDepressurize(
@@ -547,9 +561,18 @@ namespace Content.Server.Atmos.EntitySystems
                 _adminLog.Add(LogType.ExplosiveDepressurization, LogImpact.High,
                     $"Explosive depressurization removed {totalMolesRemoved} moles from {tileCount} tiles starting from position {tile.GridIndices:position} on grid ID {tile.GridIndex:grid}");
 
-            Array.Clear(_depressurizeTiles, 0, Atmospherics.MonstermosHardTileLimit);
-            Array.Clear(_depressurizeSpaceTiles, 0, Atmospherics.MonstermosHardTileLimit);
-            Array.Clear(_depressurizeProgressionOrder, 0, Atmospherics.MonstermosHardTileLimit * 2);
+            if (FastAtmos)
+            {
+                Array.Clear(_depressurizeTiles, 0, tileCount);
+                Array.Clear(_depressurizeSpaceTiles, 0, spaceTileCount);
+                Array.Clear(_depressurizeProgressionOrder, 0, progressionCount);
+            }
+            else
+            {
+                Array.Clear(_depressurizeTiles, 0, Atmospherics.MonstermosHardTileLimit);
+                Array.Clear(_depressurizeSpaceTiles, 0, Atmospherics.MonstermosHardTileLimit);
+                Array.Clear(_depressurizeProgressionOrder, 0, Atmospherics.MonstermosHardTileLimit * 2);
+            }
         }
 
         private void ConsiderFirelocks(
@@ -622,7 +645,10 @@ namespace Content.Server.Atmos.EntitySystems
                     FinalizeEqNeighbors(ent, tile, transferDirections);
 
                 otherTile.MonstermosInfo[i.ToOppositeDir()] = 0;
-                Merge(otherTile.Air, air.Remove(amount));
+                if (FastAtmos)
+                    TransferMoles(air, otherTile.Air, amount);
+                else
+                    Merge(otherTile.Air, air.Remove(amount));
                 InvalidateVisuals(ent, tile);
                 InvalidateVisuals(ent, otherTile);
                 ConsiderPressureDifference(ent, tile, direction, amount);
