@@ -27,7 +27,8 @@ public sealed class ProjectileStepSystem : EntitySystem
     // A standard bullet and a standing mob span at least 0.8 tiles together.
     private const float MinimumTravel = 0.8f;
     private const float SampleSpacing = 0.5f;
-    private readonly List<(EntityUid Uid, EntityCoordinates Start, float Travel)> _moving = new();
+    private bool _collecting;
+    private readonly Dictionary<EntityUid, EntityCoordinates> _moving = new();
     private readonly HashSet<FixtureProxy> _overlaps = new();
     private readonly HashSet<FixtureProxy> _checkedFixtures = new();
 
@@ -35,33 +36,42 @@ public sealed class ProjectileStepSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PhysicsUpdateBeforeSolveEvent>(BeforeSolve);
+        SubscribeLocalEvent<ProjectileComponent, MoveEvent>(OnProjectileMove);
         SubscribeLocalEvent<PhysicsUpdateAfterSolveEvent>(AfterSolve);
     }
 
     private void BeforeSolve(ref PhysicsUpdateBeforeSolveEvent args)
     {
         _moving.Clear();
-        var query = EntityQueryEnumerator<ProjectileComponent, PhysicsComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var projectile, out var body, out var xform))
-        {
-            // Only fired projectiles. Debris and thrown items use their existing contacts.
-            if (projectile.Weapon == null || projectile.ProjectileSpent || !body.CanCollide ||
-                !body.Awake || args.Prediction && !body.Predict)
-                continue;
+        _collecting = true;
+    }
 
-            var travel = body.LinearVelocity.Length() * args.DeltaTime;
-            if (travel > MinimumTravel)
-                _moving.Add((uid, xform.Coordinates, travel));
-        }
+    private void OnProjectileMove(Entity<ProjectileComponent> ent, ref MoveEvent args)
+    {
+        // Use the movement physics already reports. No scan of stationary projectiles or ammo.
+        if (!_collecting || ent.Comp.Weapon == null || ent.Comp.ProjectileSpent)
+            return;
+
+        if (!args.ParentChanged &&
+            Vector2.DistanceSquared(args.OldPosition.Position, args.NewPosition.Position) <= MinimumTravel * MinimumTravel)
+            return;
+
+        // Traversing a grid can raise another move event in the same substep.
+        _moving.TryAdd(ent.Owner, args.OldPosition);
     }
 
     private void AfterSolve(ref PhysicsUpdateAfterSolveEvent args)
     {
-        foreach (var (uid, start, travel) in _moving)
+        _collecting = false;
+        if (_moving.Count == 0)
+            return;
+
+        foreach (var (uid, start) in _moving)
         {
             if (TerminatingOrDeleted(uid) || !start.IsValid(EntityManager) ||
                 !TryComp<ProjectileComponent>(uid, out var projectile) || projectile.ProjectileSpent ||
-                !TryComp<PhysicsComponent>(uid, out var body) || !body.CanCollide ||
+                !TryComp<PhysicsComponent>(uid, out var body) || !body.CanCollide || !body.Awake ||
+                args.Prediction && !body.Predict ||
                 !TryComp<FixturesComponent>(uid, out var fixtures) ||
                 !fixtures.Fixtures.TryGetValue(SharedProjectileSystem.ProjectileFixture, out var fixture) ||
                 fixture.Hard)
@@ -77,7 +87,7 @@ public sealed class ProjectileStepSystem : EntitySystem
             var end = pose.Position;
             var distance = Vector2.Distance(from.Position, end);
             // Don't sweep across teleports or spend unbounded work on extreme velocities.
-            if (distance <= MinimumTravel || distance > travel + SampleSpacing)
+            if (distance <= MinimumTravel || distance > body.LinearVelocity.Length() * args.DeltaTime + SampleSpacing)
                 continue;
 
             if (FindMissedContact(uid, projectile, fixture, from, pose, distance) is { } point)
