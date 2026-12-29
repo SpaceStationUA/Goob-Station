@@ -94,7 +94,7 @@
       whitelist:
         components:
         - ChangelingIdentity # if they swap identities its a guarantee fail
-        - Silicon # Don't pick IPCs / Synths.
+        - Silicon # Don't pick IPCs.
     # Can't have multiple objectives to kill the same person.
     - !type:TargetObjectiveMindFilter
       blacklist:
