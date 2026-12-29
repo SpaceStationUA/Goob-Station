@@ -1,4 +1,4 @@
-ent-ADTArenaConsole = ігрова консоль Inconnu Arena™ One
+ent-ADTArenaConsole = ігрова консоль Інконню Арена™ Ван
     .desc =
         Консоль від Schrodinger Entertainment™. Корпус нагрівається рівно настільки, щоб між раундами було приємно гріти об нього руки.
         Закріпіть консоль гайковим ключем біля телевізора й натисніть на неї порожньою рукою. У меню телевізора виберіть «Увімкнути телевізор».
@@ -9,7 +9,7 @@ ent-ADTArenaGamepadBlue = синій ґеймпад Arena Pad
 ent-ADTArenaGamepadRed = червоний ґеймпад Arena Pad
     .desc = За статистикою сервісного центру, найчастіше об стіну жбурляють саме червоні ґеймпади.
 ent-ADTArenaGamepadGreen = зелений ґеймпад Arena Pad
-    .desc = Продається окремо, бо у власників Arena™ One немає друзів.
+    .desc = Продається окремо, бо у власників Арени™ Ван немає друзів.
 ent-ADTArenaGamepadYellow = жовтий ґеймпад Arena Pad
     .desc = Цей ґеймпад ніхто не хоче брати.
 ent-ADTArenaHdmiCable = кабель HDMI Inconnu Link™
@@ -24,13 +24,13 @@ ent-ADTArenaDiscFootball = диск «Футбол»
     .desc = Нова версія з командною грою. Тепер є на кого звалити провину за пропущений гол.
 ent-ADTArenaDiscHorde = диск «Орда»
     .desc = А до чого тут вампіри?
-ent-ADTArenaConsoleBox = коробка Inconnu Arena™ One
+ent-ADTArenaConsoleBox = коробка Інконню Арена™ Ван
     .desc = Усередині консоль, чотири ґеймпади, кабель HDMI й п’ять дисків. Щоб дізнатися, як усе під’єднати, огляньте консоль.
 ent-ADTArenaTv = телевізор Inconnu Home™ Vista
     .desc = Пульт до комплекту не входить.
 ent-ADTArenaTvFlatpack = запакований телевізор Inconnu Home™ Vista
     .desc = Для збирання потрібна викрутка.
-ent-ADTCrateArenaConsole = ящик Inconnu Arena™
+ent-ADTCrateArenaConsole = ящик Інконню Арена™
     .desc = Консоль і телевізор. Служба доставки присягається, що екран цілий, але радить перевірити його в присутності кур’єра.
 ent-ADTActionArenaExit = Вийти з гри
     .desc = Відкласти ґеймпад і повернутися до реального життя.
