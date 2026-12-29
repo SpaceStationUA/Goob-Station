@@ -959,7 +959,8 @@ public sealed partial class AtmosphereSystem
 
             for (var i = 0; i < activeCount; i++)
                 queue.Dequeue();
-            if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
+            // Pirate: never defer a completed LINDA stage just to resume an empty queue.
+            if (queue.Count > 0 && _simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
                 return false;
         }
         return true;

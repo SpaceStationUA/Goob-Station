@@ -64,6 +64,7 @@ public sealed class ForumFixesTest
         {
             var em = server.EntMan;
             wearer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, wearer);
             shoes = em.SpawnAttachedTo("ClothingShoesClown", map.GridCoords);
             Assert.That(server.System<InventorySystem>().TryEquip(wearer, shoes, "shoes"), Is.True);
             var sound = em.GetComponent<FootstepModifierComponent>(shoes).FootstepSoundCollection!;
@@ -176,7 +177,11 @@ public sealed class ForumFixesTest
         var (server, client) = pair;
         var map = await pair.CreateTestMap();
         EntityUid patient = default;
-        await server.WaitPost(() => patient = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords));
+        await server.WaitPost(() =>
+        {
+            patient = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.System<Robust.Server.GameStates.PvsOverrideSystem>().AddSessionOverride(patient, pair.Player!);
+        });
         await pair.RunTicksSync(5);
         var uid = pair.ToClientUid(patient);
         await client.WaitAssertion(() =>
@@ -256,6 +261,7 @@ public sealed class ForumFixesTest
             pill = em.SpawnAttachedTo("Pill", map.GridCoords);
             Assert.That(server.System<SharedStorageSystem>().InsertAt(kit, pill, location, out _), Is.True);
             var wearer = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, wearer);
             mask = em.SpawnAttachedTo("ClothingMaskGas", map.GridCoords);
             Assert.That(server.System<InventorySystem>().TryEquip(wearer, mask, "mask"), Is.True);
         });

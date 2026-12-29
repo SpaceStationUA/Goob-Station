@@ -4,6 +4,7 @@ using Content.Goobstation.Common.CCVar;
 using Content.Server.Atmos;
 using Content.Server.NPC.Pathfinding;
 using Content.Server.Power;
+using Content.Server.Power.EntitySystems;
 using Robust.Server.GameStates;
 using Robust.Server.Physics;
 using Robust.Shared;
@@ -30,6 +31,17 @@ public sealed class BloodDefaultsTest
             Assert.That(cfg.GetCVar(GoobCVars.DisablePathfinding), Is.False);
             Assert.That(cfg.GetCVar(PathfindingNativeCVars.PathNative), Is.EqualTo(2));
         });
+
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("POWER_CORE_LIB")))
+        {
+            var power = pair.Server.System<PowerNetSystem>();
+            var ticks = power.NativeCutoverTicks;
+            var fallbacks = power.NativeFallbacks;
+            await pair.Server.WaitRunTicks(1);
+            Assert.That(power.NativeCutoverTicks, Is.EqualTo(ticks + 1));
+            Assert.That(power.NativeFallbacks, Is.EqualTo(fallbacks));
+        }
+
         await pair.CleanReturnAsync();
     }
 }

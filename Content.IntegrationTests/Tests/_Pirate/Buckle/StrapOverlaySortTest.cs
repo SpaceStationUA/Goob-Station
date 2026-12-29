@@ -40,6 +40,7 @@ public sealed class StrapOverlaySortTest
             back = ents.SpawnAtPosition("MobHuman", seatCoords.Offset(new Vector2(0f, 0.3f)));
 
             Assert.That(ents.System<SharedBuckleSystem>().TryBuckle(sitter, sitter, seat), Is.True);
+            server.System<SharedViewSubscriberSystem>().AddViewSubscriber(sitter, pair.Player!);
         });
 
         await pair.RunTicksSync(10);
@@ -117,6 +118,8 @@ public sealed class StrapOverlaySortTest
 
             var sitter = ents.SpawnAtPosition("MobHuman", ents.System<SharedTransformSystem>().GetMoverCoordinates(seat));
             Assert.That(ents.System<SharedBuckleSystem>().TryBuckle(sitter, sitter, seat), Is.True);
+            // Subscribe without attaching so the sitter's eye lerping cannot reset the test rotation.
+            server.System<SharedViewSubscriberSystem>().AddViewSubscriber(sitter, pair.Player!);
         });
 
         await pair.RunTicksSync(10);
