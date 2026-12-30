@@ -102,6 +102,8 @@ public sealed class RemoteConsoleTest
 
             Activate();
             Assert.That(ui.IsUiOpen(remote, key, pilot), Is.True);
+            Assert.That(consoles.GetRemoteRadarSource(remote, pilot), Is.EqualTo(helm));
+            Assert.That(consoles.GetRemoteRadarSource(remote, onboard), Is.Null);
             Assert.That(em.GetComponent<PilotComponent>(pilot).Console, Is.EqualTo(remote));
             Assert.That(drone.Entity, Is.EqualTo(helm));
             Assert.That(ui.TryGetUiState<ShuttleBoundUserInterfaceState>(remote, key, out _), Is.True);
@@ -114,6 +116,7 @@ public sealed class RemoteConsoleTest
             var attempt = new BoundUserInterfaceMessageAttempt(pilot, remote, key, new UndockRequestMessage());
             em.EventBus.RaiseLocalEvent(remote, ref attempt);
             Assert.That(attempt.Cancelled, Is.True);
+            Assert.That(consoles.GetRemoteRadarSource(remote, pilot), Is.Null);
             consoles.Update(0);
             AssertClosed();
 

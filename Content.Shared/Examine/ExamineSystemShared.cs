@@ -211,6 +211,14 @@ namespace Content.Shared.Examine
                     var (pos, rotation) = _transform.GetWorldPositionRotation(result.HitEntity);
                     if (!TintedWindowVisibility.BlocksView(pane, pos, rotation, origin.Position))
                         continue;
+
+                    // The generic bounds below are axis-aligned. Check the rotated pane in local space.
+                    if (ignoreInsideBlocker && TryComp<OccluderComponent>(result.HitEntity, out var occluder) &&
+                        (occluder.LocalBounds.Contains((-rotation).RotateVec(origin.Position - pos)) ||
+                         occluder.LocalBounds.Contains((-rotation).RotateVec(other.Position - pos))))
+                        continue;
+
+                    return false;
                 }
 
                 if (!ignoreInsideBlocker)

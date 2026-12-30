@@ -4,6 +4,8 @@
   name: radiation body bag
   description: Plastic bag designed for storing and transporting radioactive corpses, preventing decomposition.
   components:
+  - type: Item # Use the standard in-hand layers missing from this bag.
+    sprite: Objects/Specific/Medical/Morgue/bodybags.rsi
   - type: Sprite
     sprite: _Pirate/Objects/Specific/Medical/BodyBags/radiation.rsi
     layers:

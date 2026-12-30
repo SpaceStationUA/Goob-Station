@@ -55,7 +55,7 @@ public sealed partial class RadarBlipsSystem : EntitySystem
         _lastUpdatedTime = _timing.CurTime;
     }
 
-    public void RequestBlips(EntityUid console)
+    public void RequestBlips(EntityUid console, Vector2? radarPosition = null) // Pirate
     {
         // Only request if we have a valid console
         if (!Exists(console))
@@ -68,10 +68,7 @@ public sealed partial class RadarBlipsSystem : EntitySystem
         _lastRequestTime = _timing.CurTime;
 
         // Cache the radar position for distance culling
-        if (TryComp<TransformComponent>(console, out var xform))
-        {
-            _radarWorldPosition = _xform.GetWorldPosition(console);
-        }
+        _radarWorldPosition = radarPosition ?? _xform.GetWorldPosition(console); // Pirate: use the linked helm for remotes.
 
         var netConsole = GetNetEntity(console);
         var ev = new RequestBlipsEvent(netConsole);

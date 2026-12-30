@@ -163,8 +163,8 @@ public sealed partial class ShuttleNavControl : BaseShuttleControl
         {
             _updateAccumulator = 0; // I'm not subtracting because frame updates can majorly lag in a way normal ones cannot.
 
-            if (_consoleEntity != null)
-                _blips.RequestBlips((EntityUid)_consoleEntity);
+            if (_consoleEntity is { } console && _coordinates is { } radar)
+                _blips.RequestBlips(console, _transform.ToMapCoordinates(radar, logError: false).Position); // Pirate: remote radar
         }
 
         if (_isMouseDown && _isMouseInside)
@@ -543,7 +543,7 @@ public sealed partial class ShuttleNavControl : BaseShuttleControl
         // player determine where they are relative to the shuttle.
         if (_consoleEntity != null && xformQuery.TryGetComponent(_consoleEntity, out var consoleXform))
         {
-            if (consoleXform.ParentUid != _coordinates.Value.EntityId)
+            if (consoleXform.MapID == xform.MapID && consoleXform.ParentUid != _coordinates.Value.EntityId) // Pirate
             {
                 var consolePositionWorld = _transform.GetWorldPosition((EntityUid)_consoleEntity);
                 var p = Vector2.Transform(consolePositionWorld, worldToShuttle * shuttleToView);

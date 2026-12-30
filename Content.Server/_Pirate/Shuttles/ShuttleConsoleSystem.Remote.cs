@@ -127,6 +127,19 @@ public sealed partial class ShuttleConsoleSystem
                Transform(helm).GridUid is { } grid && !HasOtherPilot(_shuttle.ResolveFTLShuttle(grid), user);
     }
 
+    /// <summary>Use the helm's radar only while this viewer is actually piloting through the remote.</summary>
+    public EntityUid? GetRemoteRadarSource(EntityUid console, EntityUid? viewer)
+    {
+        if (!IsLinkedRemote(console))
+            return console;
+
+        if (viewer is not { } user || !TryComp<PilotComponent>(user, out var pilot) ||
+            pilot.Console != console || !CanContinueRemoteFlight(console, user))
+            return null;
+
+        return Comp<DroneConsoleComponent>(console).Entity;
+    }
+
     private void OnRemoteCommand(Entity<DroneConsoleComponent> ent, ref BoundUserInterfaceMessageAttempt args)
     {
         if (args.UiKey is not ShuttleConsoleUiKey.Key || !IsLinkedRemote(ent))
