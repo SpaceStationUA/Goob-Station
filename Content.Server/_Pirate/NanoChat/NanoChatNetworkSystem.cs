@@ -3,7 +3,7 @@
 using Content.Goobstation.Shared.Communications;
 using Content.Server.Power.Components;
 using Content.Server._Pirate.NanoChatMonitor;
-using Content.Server._Pirate.StationAi;
+using Content.Shared._Pirate.StationAi;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared._DV.NanoChat;
 using Content.Shared._Pirate.NanoChat;

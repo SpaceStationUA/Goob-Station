@@ -46,6 +46,7 @@ public sealed class StationAiPdaTest
             Move(brain, firstCore);
             var slot = containers.GetContainer(brain, StationAiPdaOwnerComponent.Container);
             var device = slot.ContainedEntities.Single();
+            Assert.That(em.HasComponent<StationAiPdaComponent>(device), Is.True);
             var pda = em.GetComponent<PdaComponent>(device);
             var id = pda.ContainedId!.Value;
             var nano = em.GetComponent<NanoChatCardComponent>(id);
@@ -72,6 +73,7 @@ public sealed class StationAiPdaTest
 
             var network = server.System<NanoChatNetworkSystem>();
             var peer = em.SpawnEntity("PassengerPDA", map.GridCoords);
+            Assert.That(em.HasComponent<StationAiPdaComponent>(peer), Is.False);
             Assert.That(network.CanOrdinaryReach(network.BuildTopology(), peer, device), Is.False);
             em.AddComponent<TelecomServerComponent>(em.SpawnEntity(null, map.GridCoords));
             var topology = network.BuildTopology();

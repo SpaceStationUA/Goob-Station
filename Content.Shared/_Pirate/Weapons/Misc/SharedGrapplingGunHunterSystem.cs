@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Content.Shared._Pirate.Weapons.Ranged.Components;
+using Content.Shared.ActionBlocker;
 using Content.Shared.CombatMode;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Hands;
@@ -14,7 +15,6 @@ using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Misc;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable;
-using Content.Goobstation.Common.BlockTeleport;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.GameStates;
 using Robust.Shared.Network;
@@ -39,6 +39,7 @@ public abstract class SharedGrapplingGunHunterSystem : EntitySystem
     [Dependency] private readonly SharedPhysicsSystem _physics = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
+    [Dependency] private readonly ActionBlockerSystem _blocker = default!;
 
     public const string GrapplingJoint = "pirate-hunter-grappling";
 
@@ -61,15 +62,44 @@ public abstract class SharedGrapplingGunHunterSystem : EntitySystem
 
         SubscribeAllEvent<RequestGrapplingHunterReelMessage>(OnGrapplingReel);
 
-        SubscribeLocalEvent<HandsComponent, TeleportAttemptEvent>(OnHandsTeleport);
-        SubscribeLocalEvent<GrapplingHookHunterComponent, TeleportAttemptEvent>(OnHookTeleport);
-        SubscribeLocalEvent<GrapplingHookedHunterComponent, TeleportAttemptEvent>(OnHookedTeleport);
+        // Attempts include linking a teleporter and failed activations. Watch actual movement
+        // instead, including the other endpoint of a swap that receives no attempt event.
+        if (_netManager.IsServer)
+        {
+            SubscribeLocalEvent<HandsComponent, MoveEvent>(OnHolderMove);
+            SubscribeLocalEvent<GrapplingHookHunterComponent, MoveEvent>(OnHookMove);
+            SubscribeLocalEvent<GrapplingHookedHunterComponent, MoveEvent>(OnTargetMove);
+        }
 
         SubscribeLocalEvent<GrapplingGunHunterComponent, AfterAutoHandleStateEvent>(OnGunHandleState);
     }
 
-    private void OnHandsTeleport(Entity<HandsComponent> ent, ref TeleportAttemptEvent args)
+    private bool Displaced(in MoveEvent args)
     {
+        if (args.OnlyRotation || !args.OldPosition.EntityId.IsValid() || !args.NewPosition.EntityId.IsValid())
+            return false;
+
+        // Compare in the same frame on moving grids. Allow normal travel and contact
+        // corrections during a physics step, including fast projectiles crossing a tile.
+        if (_physics.EffectiveCurTime == null)
+            return !_transform.InRange(args.OldPosition, args.NewPosition, 0.05f);
+
+        const float margin = 0.5f;
+        if (_transform.InRange(args.OldPosition, args.NewPosition, margin))
+            return false;
+
+        var travel = TryComp<PhysicsComponent>(args.Sender, out var body)
+            ? body.LinearVelocity.Length() * (float) Timing.TickPeriod.TotalSeconds
+            : 0f;
+
+        return !_transform.InRange(args.OldPosition, args.NewPosition, travel + margin);
+    }
+
+    private void OnHolderMove(Entity<HandsComponent> ent, ref MoveEvent args)
+    {
+        if (!Displaced(args))
+            return;
+
         foreach (var held in _hands.EnumerateHeld((ent.Owner, ent.Comp)))
         {
             if (TryComp<GrapplingGunHunterComponent>(held, out var gun))
@@ -77,12 +107,17 @@ public abstract class SharedGrapplingGunHunterSystem : EntitySystem
         }
     }
 
-    private void OnHookTeleport(Entity<GrapplingHookHunterComponent> ent, ref TeleportAttemptEvent args)
-        => ReleaseProjectile(ent);
-
-    private void OnHookedTeleport(Entity<GrapplingHookedHunterComponent> ent, ref TeleportAttemptEvent args)
+    private void OnHookMove(Entity<GrapplingHookHunterComponent> ent, ref MoveEvent args)
     {
-        if (ent.Comp.Gun is { } gun && TryComp<GrapplingGunHunterComponent>(gun, out var comp) &&
+        // Embedding attaches the projectile to a body before ProjectileEmbedEvent.
+        if (ent.Comp.Gun != null && ent.Comp.Target == null &&
+            !HasComp<MobStateComponent>(args.NewPosition.EntityId) && Displaced(args))
+            ReleaseProjectile(ent);
+    }
+
+    private void OnTargetMove(Entity<GrapplingHookedHunterComponent> ent, ref MoveEvent args)
+    {
+        if (Displaced(args) && ent.Comp.Gun is { } gun && TryComp<GrapplingGunHunterComponent>(gun, out var comp) &&
             comp.HookedTarget == ent.Owner)
             ReturnHook((gun, comp), null);
     }
@@ -255,6 +290,7 @@ public abstract class SharedGrapplingGunHunterSystem : EntitySystem
         var from = Transform(gun);
         return joint.MaxLength > limit && from.MapID == targetXform.MapID &&
             Vector2.DistanceSquared(_transform.GetWorldPosition(from), _transform.GetWorldPosition(targetXform)) > limit * limit &&
+            _blocker.CanInteract(shooter, gun) && _blocker.CanUseHeldEntity(shooter, gun) &&
             _interaction.InRangeUnobstructed(shooter, target, grappling.MaxRange + grappling.JointSlack);
     }
 
@@ -327,14 +363,18 @@ public abstract class SharedGrapplingGunHunterSystem : EntitySystem
                 continue;
             }
 
-            if (component.HookedTarget == null)
+            // Keep checking the span while latched even when the reel is idle.
+            var range = component.MaxRange + (component.HookedTarget == null ? 0f : component.JointSlack);
+            if (Vector2.DistanceSquared(_transform.GetWorldPosition(uid), _transform.GetWorldPosition(targetXform)) >
+                range * range)
             {
-                if (Vector2.DistanceSquared(_transform.GetWorldPosition(uid), _transform.GetWorldPosition(targetXform)) >
-                    component.MaxRange * component.MaxRange)
+                if (_netManager.IsServer)
                     ReturnHook((uid, component), null);
-
                 continue;
             }
+
+            if (component.HookedTarget == null)
+                continue;
 
             if (!TryComp<JointComponent>(uid, out var jointComp) ||
                 !jointComp.GetJoints.TryGetValue(GrapplingJoint, out var joint) ||

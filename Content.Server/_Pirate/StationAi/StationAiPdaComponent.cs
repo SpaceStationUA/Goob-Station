@@ -12,9 +12,3 @@ public sealed partial class StationAiPdaOwnerComponent : Component
     [DataField]
     public EntProtoId Device = "StationAiPDA";
 }
-
-/// <summary>
-/// A personal device that cannot be removed from the AI or operated by another user.
-/// </summary>
-[RegisterComponent]
-public sealed partial class StationAiPdaComponent : Component;
