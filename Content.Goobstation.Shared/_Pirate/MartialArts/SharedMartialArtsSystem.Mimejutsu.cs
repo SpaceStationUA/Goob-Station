@@ -75,7 +75,7 @@ public partial class SharedMartialArtsSystem
             _trauma.ApplyDamageToBone(bone, boneComp.BoneIntegrity, boneComp);
 
         _audio.PlayPvs(new SoundPathSpecifier("/Audio/Weapons/genhit2.ogg"), target);
-        ComboPopup(ent, target, proto.ID);
+        ComboPopup(ent, target, Loc.GetString(proto.Name));
         ent.Comp.LastAttacks.Clear();
     }
 
@@ -86,7 +86,7 @@ public partial class SharedMartialArtsSystem
             return;
 
         _stamina.TakeStaminaDamage(target, proto.StaminaDamage, source: ent);
-        ComboPopup(ent, target, proto.ID);
+        ComboPopup(ent, target, Loc.GetString(proto.Name));
         ent.Comp.LastAttacks.Clear();
     }
 
@@ -104,7 +104,7 @@ public partial class SharedMartialArtsSystem
         _stamina.TakeStaminaDamage(target, proto.StaminaDamage);
 
         _audio.PlayPvs(new SoundPathSpecifier("/Audio/Weapons/genhit3.ogg"), target);
-        ComboPopup(ent, target, proto.ID);
+        ComboPopup(ent, target, Loc.GetString(proto.Name));
         ent.Comp.LastAttacks.Clear();
     }
 
@@ -131,7 +131,7 @@ public partial class SharedMartialArtsSystem
         _movementMod.TryUpdateMovementSpeedModDuration(target, MartsGenericSlow, TimeSpan.FromSeconds(1), 0.5f, 0.5f);
 
         _audio.PlayPvs(new SoundPathSpecifier("/Audio/Weapons/genhit2.ogg"), target);
-        ComboPopup(ent, target, proto.ID);
+        ComboPopup(ent, target, Loc.GetString(proto.Name));
         ent.Comp.LastAttacks.Clear();
     }
 

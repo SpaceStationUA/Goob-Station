@@ -27,6 +27,7 @@ public sealed class ComboHelperWidget : UIWidget
             [MartialArtsForms.Capoeira] = "Capoeira",
             [MartialArtsForms.KungFuDragon] = "KungFuDragon",
             [MartialArtsForms.Ninjutsu] = "Ninjutsu",
+            [MartialArtsForms.Mimejutsu] = "Mimejutsu",
             [MartialArtsForms.HellRip] = "HellRip",
             [MartialArtsForms.LegendaryCloseQuartersCombat] = "LegendaryCloseQuartersCombat",
         };

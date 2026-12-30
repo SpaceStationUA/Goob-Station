@@ -15,7 +15,7 @@
 
 - type: combo
   id: MimejutsuSilentPunch
-  name: Silent punch
+  name: martial-arts-combo-MimejutsuSilentPunch
   martialArtsForm: Mimejutsu
   attacks:
   - Harm
@@ -23,7 +23,7 @@
 
 - type: combo
   id: MimejutsuSilentExecution
-  name: Silent execution
+  name: martial-arts-combo-MimejutsuSilentExecution
   martialArtsForm: Mimejutsu
   attacks:
   - Harm
@@ -35,7 +35,7 @@
 
 - type: combo
   id: MimejutsuMimechucks
-  name: Mimechucks
+  name: martial-arts-combo-MimejutsuMimechucks
   martialArtsForm: Mimejutsu
   attacks:
   - Disarm
@@ -45,7 +45,7 @@
 
 - type: combo
   id: MimejutsuSilencer
-  name: Silencer
+  name: martial-arts-combo-MimejutsuSilencer
   martialArtsForm: Mimejutsu
   attacks:
   - Grab
@@ -55,7 +55,7 @@
 
 - type: combo
   id: MimejutsuSilentPalm
-  name: Silent palm
+  name: martial-arts-combo-MimejutsuSilentPalm
   martialArtsForm: Mimejutsu
   attacks:
   - Harm

@@ -9,3 +9,4 @@ martial-arts-combo-MimejutsuMimechucks = мімчаки
 martial-arts-combo-MimejutsuSilencer = глушник
 martial-arts-combo-MimejutsuSilentPalm = беззвучна долоня
 guide-entry-mimejutsu = Мімдзюцу
+martial-art-Mimejutsu = Мімдзюцу
