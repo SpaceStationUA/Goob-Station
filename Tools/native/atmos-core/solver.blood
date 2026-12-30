@@ -501,29 +501,22 @@ fn tile_can_react(
     reactions: std.ffi.Ptr<RawReactionHeader>,
     min_reqs: std.ffi.Ptr<f32>,
     reaction_count: u64,
+    needs_energy: bool,
     slot: u64,
 ) -> bool needs { std.Unsafe } {
     let t = temp_ro.read_at(slot)
     let energy = 0.0f32
-    let computed_energy = false
+    // Pirate: with positive heat capacity, non-negative temperatures satisfy all non-positive thresholds.
+    if needs_energy || t < 0.0f32 {
+        let is_imm = (tile_flags_ro.read_at(slot) & TILE_IMMUTABLE) != 0u8
+        energy = t * get_heat_capacity(moles_ro, specific_heats, slot, is_imm)
+    }
     let base = slot * GAS_STRIDE.to_u64()
 
     for r in 0..reaction_count {
         let hdr = reactions.read_at(r)
-        if t < hdr.min_temp || t > hdr.max_temp {
+        if energy < hdr.min_energy || t < hdr.min_temp || t > hdr.max_temp {
             continue
-        }
-        // Pirate: heat capacity is clamped positive, so non-negative temperatures
-        // satisfy a zero energy threshold. Calculate it once if a reaction needs it.
-        if hdr.min_energy > 0.0f32 || t < 0.0f32 {
-            if !computed_energy {
-                let is_imm = (tile_flags_ro.read_at(slot) & TILE_IMMUTABLE) != 0u8
-                energy = t * get_heat_capacity(moles_ro, specific_heats, slot, is_imm)
-                computed_energy = true
-            }
-            if energy < hdr.min_energy {
-                continue
-            }
         }
         let rb = r * GAS_STRIDE.to_u64()
         let ok = true
@@ -602,6 +595,14 @@ pub fn linda_step_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
     let use_excited = a.excited_groups != 0u8
     let use_supercond = a.superconduction != 0u8
     let reaction_count = a.reaction_count.to_u64()
+    // Pirate: reaction headers are shared by the whole batch.
+    let needs_energy = false
+    for r in 0..reaction_count {
+        if reactions.read_at(r).min_energy > 0.0f32 {
+            needs_energy = true
+            break
+        }
+    }
     let next_group = a.group_count
     let max_groups = a.max_groups
     let react_count = 0u64
@@ -761,7 +762,7 @@ pub fn linda_step_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
 
         // Reaction pre-filter
         if reaction_count > 0u64 {
-            if tile_can_react(moles_ro, temp_ro, tile_flags_ro, specific_heats, reactions, min_reqs, reaction_count, slot) {
+            if tile_can_react(moles_ro, temp_ro, tile_flags_ro, specific_heats, reactions, min_reqs, reaction_count, needs_energy, slot) {
                 tf = tile_flags_ro.read_at(slot) | TILE_NEEDS_REACT | TILE_MODIFIED
                 tile_flags.write_at(slot, tf)
                 out_react.write_at(react_count, slot_u32)
