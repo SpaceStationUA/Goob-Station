@@ -1182,8 +1182,9 @@ public sealed class PhysicsNativeParityTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task TestSolverModesParity()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task TestSolverModesParity(bool reverseSeedOrder)
     {
         var libPath = RequirePhysicsCoreLib();
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
@@ -1195,7 +1196,18 @@ public sealed class PhysicsNativeParityTest
         {
             await ConfigureLibraryAndMode(pair, libPath, 0, mode);
             var scene = await CreatePhysicsScene(pair);
-            await pair.Server.WaitAssertion(() => ResetNativeCounters(pair));
+            await pair.Server.WaitAssertion(() =>
+            {
+                // Pirate: BuildIslands follows AwakeBodies. Deleting a scene leaves reusable
+                // HashSet slots, so each solver must start from the same traversal order.
+                var awake = pair.Server.System<SharedPhysicsSystem>().AwakeBodies;
+                var seeds = awake.OrderBy(body => body.Owner).ToArray();
+                if (reverseSeedOrder)
+                    Array.Reverse(seeds);
+                awake.Clear();
+                awake.UnionWith(seeds);
+                ResetNativeCounters(pair);
+            });
             await pair.Server.WaitRunTicks(20);
 
             var capture = await CaptureMotionStates(pair, scene.Dynamics);
