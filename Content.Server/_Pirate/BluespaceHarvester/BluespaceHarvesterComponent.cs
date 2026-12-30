@@ -7,9 +7,6 @@ namespace Content.Server._Pirate.BluespaceHarvester;
 [RegisterComponent, Access(typeof(BluespaceHarvesterSystem))]
 public sealed partial class BluespaceHarvesterComponent : Component
 {
-    [ViewVariables(VVAccess.ReadWrite)]
-    public TimeSpan ResetTime;
-
     /// <summary>
     /// Responsible for forcibly turning off the harvester and blocking input level.
     /// </summary>
@@ -155,9 +152,6 @@ public sealed partial class BluespaceHarvesterComponent : Component
 
     [ViewVariables]
     public float ReceivedPower;
-
-    [ViewVariables]
-    public float DrawRate;
 }
 
 [Serializable, DataDefinition]

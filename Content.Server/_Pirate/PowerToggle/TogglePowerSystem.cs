@@ -1,5 +1,7 @@
 using Content.Server.Power.Components;
+using Content.Server.Wires;
 using Content.Shared.Examine;
+using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Sound;
 using Content.Shared.Sound.Components;
@@ -12,6 +14,7 @@ namespace Content.Server._Pirate.PowerToggle;
 // Pirate: use server verbs so the engine authenticates the actor and rechecks interaction.
 public sealed class TogglePowerSystem : EntitySystem
 {
+    [Dependency] private readonly WiresSystem _wires = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
     [Dependency] private readonly SharedEmitSoundSystem _emitSound = default!;
@@ -36,7 +39,7 @@ public sealed class TogglePowerSystem : EntitySystem
     private void OnVerb(Entity<TogglePowerComponent> ent, ref GetVerbsEvent<Verb> args)
     {
         if (ent.Comp.AltModeEnabled || !args.CanAccess || !args.CanInteract || args.Hands == null ||
-            !HasComp<ApcPowerReceiverComponent>(ent))
+            HasComp<PowerSwitchComponent>(ent) || !TryComp<ApcPowerReceiverComponent>(ent, out var power) || !power.NeedsPower)
             return;
 
         args.Verbs.Add(new Verb
@@ -49,7 +52,7 @@ public sealed class TogglePowerSystem : EntitySystem
     private void OnAlternativeVerb(Entity<TogglePowerComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
         if (!ent.Comp.AltModeEnabled || !args.CanAccess || !args.CanInteract || args.Hands == null ||
-            !HasComp<ApcPowerReceiverComponent>(ent))
+            HasComp<PowerSwitchComponent>(ent) || !TryComp<ApcPowerReceiverComponent>(ent, out var power) || !power.NeedsPower)
             return;
 
         args.Verbs.Add(new AlternativeVerb
@@ -64,6 +67,15 @@ public sealed class TogglePowerSystem : EntitySystem
     {
         if (_timing.CurTime < ent.Comp.NextToggle || !TryComp<ApcPowerReceiverComponent>(ent, out var receiver))
             return;
+
+        if (receiver.PowerDisabled && TryComp<WiresComponent>(ent, out var wires))
+        {
+            // A manual switch cannot restore a cut or pulsed power line.
+            if (_wires.TryGetData<bool>(ent, PowerWireActionKey.Pulsed, out var pulsed, wires) && pulsed ||
+                _wires.TryGetData<int>(ent, PowerWireActionKey.CutWires, out var cut, wires) &&
+                _wires.TryGetData<int>(ent, PowerWireActionKey.WireCount, out var total, wires) && cut > 0 && cut == total)
+                return;
+        }
 
         var ev = new AttemptTogglePowerEvent(receiver.PowerDisabled);
         RaiseLocalEvent(ent.Owner, ref ev);

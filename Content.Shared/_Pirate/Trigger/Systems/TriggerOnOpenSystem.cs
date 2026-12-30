@@ -15,9 +15,10 @@ public sealed class TriggerOnOpenSystem : TriggerOnXSystem
 
     private void OnStorageOpen(Entity<TriggerOnOpenComponent> ent, ref StorageAfterOpenEvent args)
     {
-        Trigger.Trigger(ent.Owner, null, ent.Comp.KeyOut);
-
+        var key = ent.Comp.KeyOut;
         if (ent.Comp.RemoveOnTrigger)
-          RemCompDeferred<TriggerOnOpenComponent>(ent.Owner);
+            RemComp<TriggerOnOpenComponent>(ent.Owner);
+
+        Trigger.Trigger(ent.Owner, null, key);
     }
 }

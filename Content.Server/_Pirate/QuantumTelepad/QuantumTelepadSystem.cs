@@ -2,6 +2,7 @@ using Content.Goobstation.Common.Effects;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.QuantumTelepad;
 using Content.Shared.DeviceLinking;
+using Content.Shared.DeviceLinking.Events;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
@@ -33,6 +34,7 @@ public sealed partial class QuantumTelepadSystem : EntitySystem
         SubscribeLocalEvent<QuantumTelepadComponent, ActivateInWorldEvent>(OnActivateInWorld);
         SubscribeLocalEvent<QuantumTelepadComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<QuantumTelepadComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<QuantumTelepadComponent, PortDisconnectedEvent>(OnDisconnected);
     }
 
     private void OnActivateInWorld(Entity<QuantumTelepadComponent> entity, ref ActivateInWorldEvent args)
@@ -135,11 +137,8 @@ public sealed partial class QuantumTelepadSystem : EntitySystem
 
         _sparks.DoSparks(Transform(teleportTo).Coordinates, playSound: false);
 
-        if (entity.Comp.TeleportSound is not null)
-        {
-            _audio.PlayPvs(entity.Comp.TeleportSound, entity);
-            _audio.PlayPvs(entity.Comp.TeleportSound, teleportTo);
-        }
+        _audio.PlayPvs(entity.Comp.TeleportSound, entity);
+        _audio.PlayPvs(entity.Comp.TeleportSound, teleportTo);
     }
 
     private bool CheckSenderTelepad(Entity<QuantumTelepadComponent> entity, Entity<QuantumTelepadComponent> connectedTelepad)
@@ -153,7 +152,7 @@ public sealed partial class QuantumTelepadSystem : EntitySystem
             return false;
         }
 
-        if (TryComp<ApcPowerReceiverComponent>(entity, out var apcPower) && !apcPower.Powered)
+        if (TryComp<ApcPowerReceiverComponent>(entity, out var apcPower) && (!apcPower.Powered || apcPower.PowerDisabled))
         {
             _popup.PopupEntity(Loc.GetString("quantum-telepad-not-powered"), entity);
             return false;
@@ -173,10 +172,19 @@ public sealed partial class QuantumTelepadSystem : EntitySystem
         if (entity.Comp.MustBeAnchored && !Transform(entity).Anchored)
             return false;
 
-        if (TryComp<ApcPowerReceiverComponent>(entity, out var apcPower) && !apcPower.Powered)
+        if (TryComp<ApcPowerReceiverComponent>(entity, out var apcPower) && (!apcPower.Powered || apcPower.PowerDisabled))
             return false;
 
         return true;
+    }
+
+    private void OnDisconnected(Entity<QuantumTelepadComponent> entity, ref PortDisconnectedEvent args)
+    {
+        if (entity.Comp.State != QuantumTelepadState.Teleporting || entity.Comp.Partner != args.RemovedPortUid || args.Port != "QuantumTelepad")
+            return;
+
+        ReleasePartner(entity);
+        SetState(entity, QuantumTelepadState.Idle);
     }
 
     private void OnPowerChanged(Entity<QuantumTelepadComponent> entity, ref PowerChangedEvent args)

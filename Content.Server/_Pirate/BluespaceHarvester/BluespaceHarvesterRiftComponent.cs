@@ -45,8 +45,8 @@ public sealed partial class BluespaceHarvesterRiftComponent : Component
 [Serializable, DataDefinition]
 public partial struct EntitySpawn
 {
-    [DataField]
-    public EntProtoId? Id = null;
+    [DataField(required: true)]
+    public EntProtoId Id;
 
     [DataField]
     public int Cost;
