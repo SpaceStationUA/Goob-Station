@@ -57,14 +57,8 @@ public sealed partial class ShuttleConsoleSystem
 
     private EntityUid? GetLinkedHelm(EntityUid uid)
     {
-        if (!TryComp<DeviceLinkSourceComponent>(uid, out var source) ||
-            !source.Outputs.TryGetValue(Transmitter, out var targets) || targets.Count != 1)
-            return null;
-
-        var helm = targets.First();
-        if (uid == helm || !source.LinkedPorts.TryGetValue(helm, out var ports) || !ports.Contains((Transmitter, Receiver)) ||
+        if (_deviceLink.GetSingleLinkedSink(uid, Transmitter, Receiver) is not { } helm || uid == helm ||
             !HasComp<ShuttleConsoleComponent>(helm) || HasComp<DroneConsoleComponent>(helm) ||
-            !TryComp<DeviceLinkSinkComponent>(helm, out var sink) || !sink.LinkedSources.Contains(uid) ||
             !Transform(uid).Anchored || !this.IsPowered(uid, EntityManager) ||
             !Transform(helm).Anchored || !this.IsPowered(helm, EntityManager) || Transform(helm).GridUid is not { } grid)
             return null;

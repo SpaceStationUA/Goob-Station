@@ -64,9 +64,8 @@ public sealed partial class ShuttleSystem
 
     public InertiaDampeningMode NfGetInertiaDampeningMode(EntityUid entity)
     {
-        var xform = Transform(entity);
-
-        if (!TryComp(xform.GridUid, out ShuttleComponent? shuttle))
+        // Pirate: the leading deck owns the requested mode and physics.
+        if (Transform(entity).GridUid is not { } grid || !TryComp(ResolveFTLShuttle(grid), out ShuttleComponent? shuttle))
             return InertiaDampeningMode.Dampen;
 
         if (shuttle.BodyModifier >= shuttle.DampingModifiers[InertiaDampeningMode.Anchor])
@@ -80,19 +79,22 @@ public sealed partial class ShuttleSystem
 
     public void NfSetPowered(EntityUid uid, ShuttleConsoleComponent component, bool powered)
     {
-        var targetShuttle = Transform(uid).GridUid;
+        if (Transform(uid).GridUid is not { } grid)
+            return;
+
+        var targetShuttle = ResolveFTLShuttle(grid); // Pirate
         if (!TryComp(targetShuttle, out ShuttleComponent? shuttleComponent))
             return;
 
         // Update dampening physics without adjusting requested mode.
         if (!powered)
-            SetInertiaDampening((targetShuttle.Value, shuttleComponent), InertiaDampeningMode.Anchor);
+            SetInertiaDampening((targetShuttle, shuttleComponent), InertiaDampeningMode.Anchor);
         else
         {
             // Update our dampening mode if we need to.
             var currentDampening = NfGetInertiaDampeningMode(uid);
             if (currentDampening != component.DampeningMode)
-                SetInertiaDampening((targetShuttle.Value, shuttleComponent), component.DampeningMode);
+                SetInertiaDampening((targetShuttle, shuttleComponent), component.DampeningMode);
         }
     }
 }

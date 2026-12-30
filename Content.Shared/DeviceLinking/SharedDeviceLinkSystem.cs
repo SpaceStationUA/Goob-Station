@@ -242,6 +242,21 @@ public abstract class SharedDeviceLinkSystem : EntitySystem
         return links;
     }
 
+    // Pirate: resolve a single two-way-confirmed port link without cloning the output set every tick.
+    public EntityUid? GetSingleLinkedSink(EntityUid uid, ProtoId<SourcePortPrototype> output, ProtoId<SinkPortPrototype> input)
+    {
+        if (!TryComp<DeviceLinkSourceComponent>(uid, out var source) ||
+            !source.Outputs.TryGetValue(output, out var targets) || targets.Count != 1)
+            return null;
+
+        var target = targets.First();
+        if (!source.LinkedPorts.TryGetValue(target, out var ports) || !ports.Contains((output, input)) ||
+            !TryComp<DeviceLinkSinkComponent>(target, out var sink) || !sink.LinkedSources.Contains(uid))
+            return null;
+
+        return target;
+    }
+
     /// <summary>
     /// Gets the entities linked to a specific source port.
     /// </summary>
