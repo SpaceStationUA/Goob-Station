@@ -444,7 +444,9 @@ public sealed class AtmosNativeTest
             var em = server.EntMan;
             var maps = server.System<SharedMapSystem>();
             var atmos = server.System<AtmosphereSystem>();
-            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+            // RunProcessingStage uses the stopwatch started by the last real server tick.
+            // Map setup time must not consume the budget for this direct stage call.
+            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, float.MaxValue);
             server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNativeLib, libPath);
             server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 2);
             atmos.ResetNativeForTests();
