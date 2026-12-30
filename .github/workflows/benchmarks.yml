@@ -15,7 +15,7 @@ on:
       compare_engine:
         description: Compare the engine or a Blood library on one runner (requires native)
         type: choice
-        options: [none, pvs, physics]
+        options: [none, pvs, physics, atmos]
         default: none
       blood_sha:
         description: Optional game commit with a candidate Blood core, instead of engine_sha
@@ -49,11 +49,11 @@ jobs:
         run: |
           if [[ -n "$BLOOD_SHA" ]]; then
             [[ -z "$ENGINE_SHA" && "$BLOOD_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-            [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]] || exit 1
+            [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics || "$COMPARE_ENGINE" == atmos ]] || exit 1
             git fetch --no-tags --depth 1 origin "$BLOOD_SHA"
             git archive "$BLOOD_SHA" "Tools/native/$COMPARE_ENGINE-core" | tar -x -C "$RUNNER_TEMP"
             git rev-parse "HEAD:Tools/native/$COMPARE_ENGINE-core" "$BLOOD_SHA:Tools/native/$COMPARE_ENGINE-core"
-          elif [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]]; then
+          elif [[ "$COMPARE_ENGINE" != none ]]; then
             [[ -n "$ENGINE_SHA" && "$ENGINE_SHA" != "$(git rev-parse HEAD:RobustToolbox)" ]] || exit 1
           fi
           if [[ -n "$ENGINE_SHA" ]]; then
@@ -80,11 +80,13 @@ jobs:
           set -euo pipefail
           lib="lib${SCENE}_core.so"
           extra=()
-          if [[ "$SCENE" == physics ]]; then extra=(--rt-prefix physics_core); fi
+          if [[ "$SCENE" != pvs ]]; then extra=(--rt-prefix "${SCENE}_core"); fi
           candidate="$RUNNER_TEMP/Tools/native/$SCENE-core"
           (cd "$candidate" && blood build . --release --opt 3 --emit cdylib "${extra[@]}" --emit-header "${SCENE}_core.h" -o "$lib")
           if [[ "$SCENE" == pvs ]]; then
             python3 Tools/native/pvs-core/tests/compare_direct.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
+          elif [[ "$SCENE" == atmos ]]; then
+            python3 Tools/native/atmos-core/tests/compare_linda.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
           else
             python3 Tools/native/physics-core/tests/compare_bvh.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
             python3 Tools/native/physics-core/tests/compare_solver.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
@@ -93,7 +95,7 @@ jobs:
         run: dotnet build Content.Benchmarks --configuration Release
       # Pirate: alternate revisions, changing either the engine or a single library.
       - name: Compare engine revisions
-        if: inputs.compare_engine == 'pvs' || inputs.compare_engine == 'physics'
+        if: inputs.compare_engine != 'none'
         env:
           SCENE: ${{ inputs.compare_engine }}
           BLOOD_SHA: ${{ inputs.blood_sha }}
@@ -111,8 +113,10 @@ jobs:
           export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=60
           export PHYSICS_COMPARE=1 PHYSICS_ITERS=180
+          export ATMOS_NATIVE=2 ATMOS_ITERS=200 ATMOS_STRESS_ITERS=120
           args=(--quick-pvs 40)
           if [[ "$SCENE" == physics ]]; then args=(--quick-physics delta); fi
+          if [[ "$SCENE" == atmos ]]; then args=(--quick-atmos delta); fi
           cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
           for mode in full limited; do
             prefix=()
@@ -134,7 +138,7 @@ jobs:
             done
           done
       - name: Compare C# and native execution
-        if: inputs.compare_engine != 'pvs' && inputs.compare_engine != 'physics'
+        if: inputs.compare_engine == 'none'
         run: |
           export POWER_COMPARE=1 PATH_COMPARE=1 ATMOS_COMPARE=1 PHYSICS_COMPARE=1
           export PVS_BENCH_SERIALIZE=1 PVS_ITERS=20
