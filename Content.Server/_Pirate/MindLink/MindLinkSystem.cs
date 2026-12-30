@@ -298,7 +298,7 @@ public sealed class MindLinkSystem : EntitySystem
         if (args.Actor != ent.Owner || ent.Comp.TemporaryUiHost || ent.Comp.SelectingReplyTarget)
             return;
 
-        var target = GetEntity(selected);
+        var target = GetEntity(args.Target);
         if (!ent.Comp.Targets.Contains(target))
             return;
 

@@ -243,7 +243,8 @@ namespace Content.Shared.Examine
             return true;
         }
 
-        public bool InRangeUnOccluded(EntityUid origin, EntityUid other, float range = ExamineRange, Ignored? predicate = null, bool ignoreInsideBlocker = true)
+        public bool InRangeUnOccluded(EntityUid origin, EntityUid other, float range = ExamineRange, Ignored? predicate = null,
+            bool ignoreInsideBlocker = true, bool viewFromTarget = false) // Pirate
         {
             var ev = new InRangeOverrideEvent(origin, other);
             RaiseLocalEvent(origin, ref ev);
@@ -255,6 +256,10 @@ namespace Content.Shared.Examine
 
             var originPos = _transform.GetMapCoordinates(origin);
             var otherPos = _transform.GetMapCoordinates(other);
+
+            // Pirate: keep the sender's range overrides but trace sight from the listener.
+            if (viewFromTarget)
+                (originPos, otherPos) = (otherPos, originPos);
 
             return InRangeUnOccluded(originPos, otherPos, range, predicate, ignoreInsideBlocker);
         }

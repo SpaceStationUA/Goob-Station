@@ -16,6 +16,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Pirate;
 
@@ -96,6 +97,17 @@ public sealed class StationExpansionTest
             var subject = new MapCoordinates(center - Vector2.UnitY * 2, map.MapId);
             Assert.That(examine.InRangeUnOccluded(observer, subject, 5f, null), Is.True);
             Assert.That(examine.InRangeUnOccluded(subject, observer, 5f, null), Is.False);
+
+            if (prototype != "WindowOneWayDirectional")
+                return;
+
+            // On Kettle the pane faces west. A target near the south edge is still behind it.
+            server.System<SharedTransformSystem>().SetLocalRotation(pane, Angle.FromDegrees(-90));
+            var origin = new EntityCoordinates(map.Grid, server.EntMan.GetComponent<TransformComponent>(pane).LocalPosition);
+            var left = server.EntMan.SpawnAttachedTo(null, origin.Offset(new Vector2(-1f, -0.4f)));
+            var right = server.EntMan.SpawnAttachedTo(null, origin.Offset(new Vector2(0f, -0.4f)));
+            Assert.That(examine.InRangeUnOccluded(left, right, 5f), Is.False);
+            Assert.That(examine.InRangeUnOccluded(left, right, 5f, viewFromTarget: true), Is.True);
         });
         await pair.CleanReturnAsync();
     }
