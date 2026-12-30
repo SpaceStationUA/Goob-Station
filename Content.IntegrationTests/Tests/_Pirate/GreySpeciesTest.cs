@@ -46,6 +46,10 @@ public sealed class GreySpeciesTest
             var spawning = server.System<StationSpawningSystem>();
             crew = spawning.SpawnPlayerMob(map.GridCoords, "Passenger", profile, station: null);
             antag = em.SpawnAttachedTo("MobAbductorScientist", map.GridCoords);
+            Assert.That(em.GetComponent<CollectiveMindComponent>(crew).Minds.Keys,
+                Is.EquivalentTo(new[] { "Abductormind" }));
+            Assert.That(em.GetComponent<CollectiveMindComponent>(antag).Minds.Keys,
+                Is.EquivalentTo(new[] { "AbductormindAntag" }));
             var minds = server.System<SharedMindSystem>();
             minds.TransferTo(minds.CreateMind(pair.Player!.UserId), crew);
             minds.TransferTo(minds.CreateMind(scientist.UserId), antag);

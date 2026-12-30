@@ -6,6 +6,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Goobstation.Shared.Possession;
 using Content.Shared._Pirate.MindLink;
+using Content.Shared._Starlight.CollectiveMind;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
 using Content.Shared.Body.Organ;
@@ -31,6 +32,7 @@ public sealed class MindLinkSystem : EntitySystem
     [Dependency] private readonly ActionsSystem _actions = default!;
     [Dependency] private readonly IAdminLogManager _adminLogger = default!;
     [Dependency] private readonly SharedBodySystem _body = default!;
+    [Dependency] private readonly CollectiveMindUpdateSystem _collective = default!;
     [Dependency] private readonly IChatManager _chat = default!;
     [Dependency] private readonly PirateChatFilterSystem _filter = default!;
     [Dependency] private readonly IPlayerManager _players = default!;
@@ -40,6 +42,7 @@ public sealed class MindLinkSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<MindLinkComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<MindLinkComponent, ComponentShutdown>(OnMindLinkShutdown);
         SubscribeLocalEvent<MindLinkComponent, OpenMindLinkEvent>(OnOpenAction);
         SubscribeLocalEvent<MindLinkComponent, BoundUserInterfaceMessageAttempt>(OnUiAttempt);
@@ -60,6 +63,13 @@ public sealed class MindLinkSystem : EntitySystem
             subs.Event<DisconnectMindLinkTargetMessage>(OnTargetDisconnected);
             subs.Event<SendMindLinkMessage>(OnMessageSent);
         });
+    }
+
+    private void OnMapInit(Entity<MindLinkComponent> ent, ref MapInitEvent args)
+    {
+        // Incoming collective chat looks up membership even before the grey has spoken.
+        if (!ent.Comp.TemporaryUiHost && TryComp<CollectiveMindComponent>(ent, out var collective))
+            _collective.UpdateCollectiveMind(ent, collective);
     }
 
     private void OnUiAttempt(Entity<MindLinkComponent> ent, ref BoundUserInterfaceMessageAttempt args)
