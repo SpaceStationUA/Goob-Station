@@ -21,7 +21,6 @@
   - type: ItemToggle
     onUse: false
   - type: SecApartment
-  - type: CrewMonitoringConsole
   - type: DeviceNetwork
     deviceNetId: Wireless
     receiveFrequencyId: CrewMonitor

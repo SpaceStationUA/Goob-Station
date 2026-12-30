@@ -27,7 +27,7 @@ public sealed class SecApartmentUpdateState(
 public sealed class SensorStatusUpdateState(
     Dictionary<string, SuitSensorStatus?> memberStatuses,
     Dictionary<string, (string Location, bool HasLocation)> squadLocations)
-    : BoundUserInterfaceState
+    : BoundUserInterfaceMessage
 {
     public Dictionary<string, SuitSensorStatus?> MemberStatuses { get; } = memberStatuses;
     public Dictionary<string, (string Location, bool HasLocation)> SquadLocations { get; } = squadLocations;
@@ -95,7 +95,7 @@ public sealed class ChangeSquadStatusMessage(string squadId, SquadStatus status)
 }
 
 [Serializable, NetSerializable]
-public sealed class TimerUpdateState(List<TimerEntry> timers) : BoundUserInterfaceState
+public sealed class TimerUpdateState(List<TimerEntry> timers) : BoundUserInterfaceMessage
 {
     public List<TimerEntry> Timers { get; } = timers;
 

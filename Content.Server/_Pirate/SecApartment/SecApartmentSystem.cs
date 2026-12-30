@@ -13,7 +13,9 @@ using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Random;
+using Content.Shared.GameTicking;
+using Content.Shared.CCVar;
+using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using System.Linq;
@@ -26,7 +28,8 @@ public sealed partial class SecApartmentSystem : EntitySystem
     [Dependency] private readonly SharedStationSystem _station = default!;
     [Dependency] private readonly CrewManifestSystem _crewManifest = default!;
     [Dependency] private readonly UserInterfaceSystem _ui = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly CrewMonitoringConsoleSystem _monitor = default!;
+    [Dependency] private readonly IConfigurationManager _config = default!;
     [Dependency] private readonly IPrototypeManager _prototype = default!;
     [Dependency] private readonly IGameTiming _gameTiming = default!;
     [Dependency] private readonly NavMapSystem _navMap = default!;
@@ -39,14 +42,16 @@ public sealed partial class SecApartmentSystem : EntitySystem
     private TimeSpan _lastSensorUpdate = TimeSpan.Zero;
     private TimeSpan _lastTimerUpdate = TimeSpan.Zero;
 
-    private const int MaxSquadNameLength = 16;
+    private int MaxSquadNameLength => Math.Clamp(_config.GetCVar(CCVars.MaxSquadNameLength), 1, 64);
     private const int MaxSquadDescriptionLength = 256;
 
     public override void Initialize()
     {
         base.Initialize();
 
-        InitializeSecurityJobs();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRestart);
+        SubscribeLocalEvent<SecApartmentComponent, BoundUIClosedEvent>(OnUIClosed);
+        SubscribeLocalEvent<SecApartmentComponent, ComponentShutdown>(OnShutdown);
 
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypeReload);
 
@@ -101,6 +106,25 @@ public sealed partial class SecApartmentSystem : EntitySystem
         }
     }
 
+    private void OnRestart(RoundRestartCleanupEvent args)
+    {
+        _stationData.Clear();
+        _finishedTimers.Clear();
+        _lastSensorUpdate = TimeSpan.Zero;
+        _lastTimerUpdate = TimeSpan.Zero;
+    }
+
+    private void OnUIClosed(Entity<SecApartmentComponent> ent, ref BoundUIClosedEvent args)
+    {
+        if (!_ui.IsUiOpen(ent.Owner, SecApartmentUiKey.Key))
+            _monitor.UnsubscribePatrolTablet(ent);
+    }
+
+    private void OnShutdown(Entity<SecApartmentComponent> ent, ref ComponentShutdown args)
+    {
+        _monitor.UnsubscribePatrolTablet(ent);
+    }
+
     private void OnPrototypeReload(PrototypesReloadedEventArgs obj)
     {
         if (obj.WasModified<JobPrototype>())
@@ -112,8 +136,11 @@ public sealed partial class SecApartmentSystem : EntitySystem
 
     private void UpdateSensorStatuses(EntityUid uid, SecApartmentComponent comp)
     {
-        if (comp.Station == null)
+        if (comp.Station == null || !_ui.IsUiOpen(uid, SecApartmentUiKey.Key))
+        {
+            _monitor.UnsubscribePatrolTablet((uid, comp));
             return;
+        }
 
         var securityCrew = GetSecurityCrew(uid, comp.Station.Value);
         var statusDict = new Dictionary<string, SuitSensorStatus?>();
@@ -130,11 +157,8 @@ public sealed partial class SecApartmentSystem : EntitySystem
             squadLocations[squad.SquadId] = location;
         }
 
-        if (!_ui.IsUiOpen(uid, SecApartmentUiKey.Key))
-            return;
-
         var statusUpdate = new SensorStatusUpdateState(statusDict, squadLocations);
-        _ui.SetUiState(uid, SecApartmentUiKey.Key, statusUpdate);
+        _ui.ServerSendUiMessage(uid, SecApartmentUiKey.Key, statusUpdate);
     }
 
     private void UpdateAndCollectSquadData(Squad squad, List<CrewMemberInfo> securityCrew,
@@ -147,7 +171,7 @@ public sealed partial class SecApartmentSystem : EntitySystem
                 continue;
 
             statusDict[squadMember.MemberId] = currentMember.SensorStatus;
-            if (currentMember.OwnerUid != squadMember.OwnerUid)
+            if (currentMember.OwnerUid != null && currentMember.OwnerUid != squadMember.OwnerUid)
             {
                 if (squadMember.OwnerUid != null)
                 {
@@ -174,13 +198,21 @@ public sealed partial class SecApartmentSystem : EntitySystem
 
     private void OnMapInit(Entity<SecApartmentComponent> ent, ref MapInitEvent args)
     {
-        var station = _station.GetStationInMap(Transform(ent).MapID);
+        if (_securityJobs.Count == 0)
+            InitializeSecurityJobs(ent.Comp);
+
+        var station = _station.GetOwningStation(ent.Owner) ?? _station.GetStationInMap(Transform(ent).MapID);
         ent.Comp.Station = station;
         Dirty(ent.Owner, ent.Comp);
     }
 
     private void OnUIOpenAttempt(Entity<SecApartmentComponent> ent, ref ActivatableUIOpenAttemptEvent args)
     {
+        if (ent.Comp.Station is not { } station || TerminatingOrDeleted(station))
+        {
+            ent.Comp.Station = _station.GetOwningStation(ent.Owner) ?? _station.GetStationInMap(Transform(ent).MapID);
+            Dirty(ent.Owner, ent.Comp);
+        }
         if (ent.Comp.Station == null)
             args.Cancel();
     }
@@ -188,6 +220,8 @@ public sealed partial class SecApartmentSystem : EntitySystem
     private void OnUIOpened(Entity<SecApartmentComponent> ent, ref BoundUIOpenedEvent args)
     {
         UpdateUi(ent.Owner, ent.Comp);
+        if (ent.Comp.Station is { } station)
+            UpdateTimerStateForStation(station);
     }
 
     #region UI Message Handlers
@@ -203,8 +237,13 @@ public sealed partial class SecApartmentSystem : EntitySystem
             _stationData[component.Station.Value] = stationData;
         }
 
-        var squadId = $"squad_{_random.Next(1000, 9999)}";
+        if (stationData.Squads.Count >= Enum.GetValues<SquadIconNum>().Length)
+            return;
+
+        var squadId = $"squad_{++stationData.NextSquadId}";
         var squadName = SanitizeString(msg.SquadName, MaxSquadNameLength);
+        if (string.IsNullOrWhiteSpace(squadName))
+            return;
         var squad = new Squad(squadId, squadName);
         stationData.Squads.Add(squad);
 
@@ -239,7 +278,10 @@ public sealed partial class SecApartmentSystem : EntitySystem
         if (squad == null)
             return;
 
-        squad.Name = SanitizeString(msg.NewName, MaxSquadNameLength);
+        var name = SanitizeString(msg.NewName, MaxSquadNameLength);
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+        squad.Name = name;
         UpdateAllTabletsOnStation(component.Station.Value);
     }
 
@@ -252,6 +294,8 @@ public sealed partial class SecApartmentSystem : EntitySystem
         if (squad == null)
             return;
 
+        if (!Enum.IsDefined(msg.IconId))
+            return;
         squad.IconId = msg.IconId;
         UpdateAllTabletsOnStation(component.Station.Value);
 
@@ -287,8 +331,13 @@ public sealed partial class SecApartmentSystem : EntitySystem
 
         foreach (var otherSquad in stationData.Squads)
         {
-            if (otherSquad.Members.RemoveAll(m => m.MemberId == msg.MemberId) > 0)
-                RemoveSquadMemberComponent(member);
+            var previous = otherSquad.Members.FirstOrDefault(m => m.MemberId == msg.MemberId);
+            if (previous == null)
+                continue;
+
+            RemoveSquadMemberComponent(previous);
+            otherSquad.Members.Remove(previous);
+            member.OwnerUid ??= previous.OwnerUid;
         }
 
         if (!squad.Members.Any(m => m.MemberId == msg.MemberId))
@@ -329,12 +378,18 @@ public sealed partial class SecApartmentSystem : EntitySystem
         if (squad == null)
             return;
 
+        if (!Enum.IsDefined(msg.Status))
+            return;
         squad.Status = msg.Status;
         UpdateAllTabletsOnStation(component.Station.Value);
     }
 
     private void OnRemoveTimer(EntityUid uid, SecApartmentComponent component, RemoveTimerMessage msg)
     {
+        if (component.Station is not { } station || !_stationData.TryGetValue(station, out var data)
+            || !data.TrackedTimers.Contains(msg.TimerUid))
+            return;
+
         var timerUid = GetEntity(msg.TimerUid);
         if (Exists(timerUid) && HasComp<SignalTimerComponent>(timerUid))
             RemoveTimerFromTrack(timerUid);
@@ -349,8 +404,10 @@ public sealed partial class SecApartmentSystem : EntitySystem
         foreach (var squadMember in squad.Members)
         {
             var currentMember = securityCrew.FirstOrDefault(c => c.MemberId == squadMember.MemberId);
-            if (currentMember != null)
+            if (currentMember?.OwnerUid != null)
             {
+                if (squadMember.OwnerUid != currentMember.OwnerUid)
+                    RemoveSquadMemberComponent(squadMember);
                 squadMember.OwnerUid = currentMember.OwnerUid;
                 AddSquadMemberComponent(squadMember, GetIconPrototypeId(squad.IconId));
             }
@@ -385,7 +442,7 @@ public sealed partial class SecApartmentSystem : EntitySystem
 
     private void UpdateUi(EntityUid uid, SecApartmentComponent comp)
     {
-        if (!_ui.HasUi(uid, SecApartmentUiKey.Key) || comp.Station == null)
+        if (!_ui.IsUiOpen(uid, SecApartmentUiKey.Key) || comp.Station == null || TerminatingOrDeleted(comp.Station.Value))
             return;
 
         var stationName = MetaData(comp.Station.Value).EntityName;
@@ -435,21 +492,18 @@ public sealed partial class SecApartmentSystem : EntitySystem
         if (manifest == null)
             return result;
 
+        if (!TryComp<SecApartmentComponent>(tablet, out var comp))
+            return result;
+
+        var sensors = _monitor.GetPatrolSensors((tablet, comp))
+            .Where(s => s.IsActive && s.Mode != SuitSensorMode.SensorOff)
+            .ToLookup(s => (s.Name, s.Job));
         foreach (var entry in manifest.Entries)
         {
             if (_securityJobs.Contains(entry.JobPrototype))
             {
-                NetEntity? ownerUid = null;
-                SuitSensorStatus? status = null;
-                if (TryComp<CrewMonitoringConsoleComponent>(tablet, out var monitoring))
-                {
-                    var sensor = monitoring.ConnectedSensors.Values
-                        .FirstOrDefault(s => s.Name == entry.Name && s.Job == entry.JobTitle);
-
-                    status = sensor;
-                    ownerUid = sensor?.OwnerUid;
-                }
-
+                var status = sensors[(entry.Name, entry.JobTitle)].FirstOrDefault();
+                var ownerUid = status?.OwnerUid;
                 var memberId = GenerateMemberId(entry);
                 result.Add(new CrewMemberInfo(
                     memberId,
@@ -484,13 +538,17 @@ public sealed partial class SecApartmentSystem : EntitySystem
             if (!memberInfo.SensorStatus.IsAlive)
                 continue;
 
-            var ownerUid = GetEntity(memberInfo.SensorStatus.OwnerUid);
-            var memberTransform = Transform(ownerUid);
-            if (memberTransform.GridUid == null)
+            if (memberInfo.SensorStatus.Mode != SuitSensorMode.SensorCords ||
+                memberInfo.SensorStatus.Coordinates is not { } coordinates)
                 continue;
 
-            var mapPos = _transform.GetMapCoordinates(ownerUid);
+            var reported = GetCoordinates(coordinates);
+            if (!reported.IsValid(EntityManager))
+                continue;
 
+            var mapPos = reported.ToMap(EntityManager, _transform);
+            if (mapPos.MapId == MapId.Nullspace || trackedPositions.Count != 0 && mapId != mapPos.MapId)
+                continue;
             trackedPositions.Add(mapPos.Position);
             mapId = mapPos.MapId;
         }
@@ -529,7 +587,7 @@ public sealed partial class SecApartmentSystem : EntitySystem
 
     private static string SanitizeString(string input, int maxLength)
     {
-        var sanitized = FormattedMessage.RemoveMarkupPermissive(input);
+        var sanitized = FormattedMessage.RemoveMarkupPermissive(input).Trim();
         if (sanitized.Length > maxLength)
             sanitized = sanitized[..maxLength];
         return sanitized;
@@ -547,7 +605,7 @@ public sealed partial class SecApartmentSystem : EntitySystem
 
     private void AddTimerToTrack(EntityUid timerUid)
     {
-        var station = _station.GetStationInMap(Transform(timerUid).MapID);
+        var station = _station.GetOwningStation(timerUid) ?? _station.GetStationInMap(Transform(timerUid).MapID);
         if (station == null)
             return;
 
@@ -641,7 +699,7 @@ public sealed partial class SecApartmentSystem : EntitySystem
             if (comp.Station == station && _ui.IsUiOpen(uid, SecApartmentUiKey.Key))
             {
                 var state = new TimerUpdateState(timers);
-                _ui.SetUiState(uid, SecApartmentUiKey.Key, state);
+                _ui.ServerSendUiMessage(uid, SecApartmentUiKey.Key, state);
             }
         }
     }
@@ -650,6 +708,7 @@ public sealed partial class SecApartmentSystem : EntitySystem
 
 public sealed class StationData
 {
+    public int NextSquadId;
     public List<Squad> Squads { get; } = new();
     public readonly HashSet<NetEntity> TrackedTimers = new();
 }

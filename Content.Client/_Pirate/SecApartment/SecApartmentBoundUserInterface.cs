@@ -52,15 +52,19 @@ public sealed class SecApartmentBoundUserInterface : BoundUserInterface
     {
         base.UpdateState(state);
 
+        if (state is SecApartmentUpdateState updateState)
+            _window?.UpdateState(updateState);
+    }
+
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+
         if (_window == null)
             return;
 
-        switch (state)
+        switch (message)
         {
-            case SecApartmentUpdateState updateState:
-                _window.UpdateState(updateState);
-                break;
-
             case SensorStatusUpdateState sensorState:
                 _window.UpdateSensorStatuses(sensorState);
                 break;
