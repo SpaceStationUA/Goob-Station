@@ -9,6 +9,7 @@ using Robust.Shared.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using Color = Robust.Shared.Maths.Color;
@@ -48,22 +49,26 @@ public sealed class LampGlowOverlay : Overlay
     // Sqrt energy keeps bright lamps within a usable range; weak lamps glow less.
     private const float MinEnergyFactor = 0.2f;
     private const float MaxEnergyFactor = 1.2f;
+    private const float SubTickMargin = 1.5f;
+    private const int MaxViewportCaches = 4;
 
     private const int TexturePixelsPerTile = 32;
 
     [Dependency] private readonly IClyde _clyde = default!;
     [Dependency] private readonly IEntityManager _entMan = default!;
     [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
 
     private readonly EntityLookupSystem _lookup;
     private readonly SharedTransformSystem _xforms;
     private readonly OccluderSystem _occluders;
     private readonly EntityQuery<PointLightComponent> _lightQuery;
+    private readonly EntityQuery<TransformComponent> _xformQuery;
     private readonly ShaderInstance _shader;
     private readonly OwnedTexture _point;
     private readonly OwnedTexture _cone;
     private readonly HashSet<Entity<LampGlowComponent>> _lamps = new();
-    private readonly List<(Matrix3x2 Matrix, LampGlowComponent Glow, Color Color, float Strength)> _visible = new();
+    private readonly List<ViewportCache> _viewportCaches = new();
 
     public float Intensity = 1f;
     public bool DrawCones = true;
@@ -77,6 +82,7 @@ public sealed class LampGlowOverlay : Overlay
         _xforms = _entMan.System<SharedTransformSystem>();
         _occluders = _entMan.System<OccluderSystem>();
         _lightQuery = _entMan.GetEntityQuery<PointLightComponent>();
+        _xformQuery = _entMan.GetEntityQuery<TransformComponent>();
         _shader = _proto.Index(GlowShader).InstanceUnique();
         _shader.SetParameter("DARK_OPACITY", DarkOpacity);
         _shader.SetParameter("DARK_LUMINANCE", DarkLuminance);
@@ -94,20 +100,80 @@ public sealed class LampGlowOverlay : Overlay
 
     protected override void Draw(in OverlayDrawArgs args)
     {
-        _lamps.Clear();
-        // Use a spatial query because the client retains all seen entities; expand bounds for off-screen cones.
-        var margin = MathF.Max(-ConeBox.Bottom, ConeBox.Right) * 2f;
-        _lookup.GetEntitiesIntersecting(args.MapId, args.WorldAABB.Enlarged(margin), _lamps,
-            LookupFlags.Static | LookupFlags.Approximate);
-        if (_lamps.Count == 0)
+        var cache = GetVisibleLamps(args.Viewport, args.MapId, args.WorldAABB, args.Viewport.Eye, false);
+        if (cache.Visible.Count == 0)
             return;
 
+        var handle = args.WorldHandle;
+        handle.UseShader(_shader);
+        if (DrawCones)
+        {
+            foreach (var lamp in cache.Visible)
+            {
+                if (!lamp.Glow.Cone)
+                    continue;
+
+                handle.SetTransform(lamp.Matrix);
+                handle.DrawTextureRect(_cone, Place(ConeBox, lamp.Glow),
+                    lamp.Color.WithAlpha(Math.Clamp(ConeAlpha * lamp.Strength, 0f, 1f)));
+            }
+        }
+
+        foreach (var lamp in cache.Visible)
+        {
+            handle.SetTransform(lamp.Matrix);
+            handle.DrawTextureRect(_point, Place(PointBox, lamp.Glow),
+                lamp.Color.WithAlpha(Math.Clamp(PointAlpha * lamp.Strength, 0f, 1f)));
+        }
+
+        handle.SetTransform(Matrix3x2.Identity);
+        handle.UseShader(null);
+    }
+
+    /// <summary>
+    /// Runs the exact production lamp query/filter/transform path. Returns the number of visible lamps.
+    /// </summary>
+    public int PrepareVisibleLampsForBenchmark(MapId mapId, Box2 worldAabb, IEye? eye, bool forceRefresh = false)
+    {
+        return GetVisibleLamps(null, mapId, worldAabb, eye, forceRefresh).Visible.Count;
+    }
+
+    private ViewportCache GetVisibleLamps(IClydeViewport? viewport, MapId mapId, Box2 worldAabb, IEye? eye, bool forceRefresh)
+    {
+        var cache = GetViewportCache(viewport);
         // Observers without FOV, and views of another map, see every lamp.
-        var eye = args.Viewport.Eye;
-        var checkSight = eye is { DrawFov: true } && eye.Position.MapId == args.MapId;
+        var checkSight = eye is { DrawFov: true } && eye.Position.MapId == mapId;
         var eyePosition = eye?.Position.Position ?? Vector2.Zero;
 
-        _visible.Clear();
+        if (!forceRefresh &&
+            cache.Initialized &&
+            cache.MapId == mapId &&
+            cache.Tick == _timing.CurTick &&
+            cache.CheckSight == checkSight &&
+            cache.Intensity == Intensity &&
+            cache.DrawCones == DrawCones &&
+            cache.CoveredAabb.Contains(worldAabb) &&
+            (eyePosition - cache.EyePos).LengthSquared() <= 0.0025f)
+        {
+            return cache;
+        }
+
+        cache.Initialized = true;
+        cache.MapId = mapId;
+        cache.Tick = _timing.CurTick;
+        cache.CheckSight = checkSight;
+        cache.EyePos = eyePosition;
+        cache.Intensity = Intensity;
+        cache.DrawCones = DrawCones;
+        cache.CoveredAabb = worldAabb.Enlarged(SubTickMargin);
+        cache.Visible.Clear();
+
+        // Use a spatial query because the client retains all seen entities; expand bounds for off-screen cones.
+        var margin = MathF.Max(-ConeBox.Bottom, ConeBox.Right) * 2f;
+        _lamps.Clear();
+        _lookup.GetEntitiesIntersecting(mapId, worldAabb.Enlarged(margin + SubTickMargin), _lamps,
+            LookupFlags.Static | LookupFlags.Approximate);
+
         foreach (var (uid, glow) in _lamps)
         {
             if (!glow.Enabled || !_lightQuery.TryComp(uid, out var light) || !light.Enabled)
@@ -118,40 +184,62 @@ public sealed class LampGlowOverlay : Overlay
             if (strength <= 0f)
                 continue;
 
-            var matrix = _xforms.GetWorldMatrix(uid);
+            var matrix = _xforms.GetWorldMatrix(uid, _xformQuery);
             // FOV leaves walls visible and lit from both sides. Test the floor tile before each lamp.
-            if (checkSight && !InSight(args.MapId, eyePosition, matrix.Translation))
+            if (checkSight && !InSight(mapId, eyePosition, matrix.Translation))
                 continue;
 
             // Copy the color here; the render sandbox allows reading engine data but not invoking methods on it.
-            _visible.Add((matrix, glow, light.Color, strength));
+            cache.Visible.Add(new VisibleLamp(matrix, glow, light.Color, strength));
         }
 
-        var handle = args.WorldHandle;
-        handle.UseShader(_shader);
-        if (DrawCones)
+        return cache;
+    }
+
+    private ViewportCache GetViewportCache(IClydeViewport? viewport)
+    {
+        for (var i = 0; i < _viewportCaches.Count; i++)
         {
-            foreach (var (matrix, glow, color, strength) in _visible)
-            {
-                if (!glow.Cone)
-                    continue;
-
-                handle.SetTransform(matrix);
-                handle.DrawTextureRect(_cone, Place(ConeBox, glow),
-                    color.WithAlpha(Math.Clamp(ConeAlpha * strength, 0f, 1f)));
-            }
+            if (ReferenceEquals(_viewportCaches[i].Viewport, viewport))
+                return _viewportCaches[i];
         }
 
-        foreach (var (matrix, glow, color, strength) in _visible)
+        if (_viewportCaches.Count >= MaxViewportCaches)
+            _viewportCaches.RemoveAt(0);
+
+        var cache = new ViewportCache { Viewport = viewport };
+        _viewportCaches.Add(cache);
+        return cache;
+    }
+
+    private sealed class ViewportCache
+    {
+        public IClydeViewport? Viewport;
+        public bool Initialized;
+        public MapId MapId;
+        public GameTick Tick;
+        public Vector2 EyePos;
+        public bool CheckSight;
+        public Box2 CoveredAabb;
+        public float Intensity;
+        public bool DrawCones;
+        public readonly List<VisibleLamp> Visible = new();
+    }
+
+    private readonly struct VisibleLamp
+    {
+        public readonly Matrix3x2 Matrix;
+        public readonly LampGlowComponent Glow;
+        public readonly Color Color;
+        public readonly float Strength;
+
+        public VisibleLamp(Matrix3x2 matrix, LampGlowComponent glow, Color color, float strength)
         {
-            handle.SetTransform(matrix);
-            handle.DrawTextureRect(_point, Place(PointBox, glow),
-                color.WithAlpha(Math.Clamp(PointAlpha * strength, 0f, 1f)));
+            Matrix = matrix;
+            Glow = glow;
+            Color = color;
+            Strength = strength;
         }
-
-        _visible.Clear();
-        handle.SetTransform(Matrix3x2.Identity);
-        handle.UseShader(null);
     }
 
     private bool InSight(MapId map, Vector2 from, Vector2 to)

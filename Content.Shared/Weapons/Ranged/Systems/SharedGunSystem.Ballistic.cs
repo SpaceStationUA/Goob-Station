@@ -382,6 +382,9 @@ public abstract partial class SharedGunSystem
 
     private void UpdateBallistic(float frameTime)
     {
+        if (Count<BallisticAmmoSelfRefillerComponent>() == 0)
+            return;
+
         var query = EntityQueryEnumerator<BallisticAmmoSelfRefillerComponent, BallisticAmmoProviderComponent>();
         while (query.MoveNext(out var uid, out var refiller, out var ammo))
         {

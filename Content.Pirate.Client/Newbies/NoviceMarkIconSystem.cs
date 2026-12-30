@@ -6,7 +6,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Pirate.Client.Newbies;
 
-public sealed class NoviceMarkIconSystem : EntitySystem
+public sealed partial class NoviceMarkIconSystem : EntitySystem
 {
     private const string NeckSlot = "neck";
 
@@ -21,20 +21,25 @@ public sealed class NoviceMarkIconSystem : EntitySystem
 
     [Dependency] private readonly InventorySystem _inventory = default!;
 
+    private EntityQuery<InventoryComponent> _inventoryQuery;
+    private EntityQuery<MetaDataComponent> _metaQuery;
+
     public override void Initialize()
     {
         base.Initialize();
 
+        _inventoryQuery = GetEntityQuery<InventoryComponent>();
+        _metaQuery = GetEntityQuery<MetaDataComponent>();
         SubscribeLocalEvent<StatusIconComponent, GetStatusIconsEvent>(OnGetStatusIcons);
     }
 
     private void OnGetStatusIcons(EntityUid uid, StatusIconComponent component, ref GetStatusIconsEvent args)
     {
-        if (!TryComp<InventoryComponent>(uid, out var inventory) ||
+        if (!_inventoryQuery.TryComp(uid, out var inventory) ||
             !_inventory.TryGetSlotEntity(uid, NeckSlot, out var neckItem, inventory))
             return;
 
-        if (!TryComp<MetaDataComponent>(neckItem, out var meta) ||
+        if (!_metaQuery.TryComp(neckItem, out var meta) ||
             meta.EntityPrototype?.ID != NoviceMarkPrototype.Id)
             return;
 

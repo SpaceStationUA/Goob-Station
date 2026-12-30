@@ -423,9 +423,20 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
     {
         if (!_handLookup.TryGetValue(handName, out handButton))
             return false;
-        if (handButton.Parent is HandsContainer handContainer)
+        HandsContainer? owningContainer = null;
+        foreach (var container in _handsContainers)
         {
-            handContainer.RemoveButton(handButton);
+            if (container.GetButton(handName) == handButton)
+            {
+                owningContainer = container;
+                break;
+            }
+        }
+        owningContainer ??= handButton.Parent as HandsContainer ?? handButton.Parent?.Parent as HandsContainer;
+        var removedFromContainer = owningContainer != null;
+        if (owningContainer != null)
+        {
+            owningContainer.RemoveButton(handName);
         }
 
         if (_statusHandLeft == handButton)
@@ -434,7 +445,8 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
             _statusHandRight = null;
 
         _handLookup.Remove(handName);
-        handButton.Orphan();
+        if (!removedFromContainer)
+            handButton.Orphan();
         UpdateVisibleStatusPanels();
         return true;
     }
@@ -510,17 +522,18 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
         // TODO this should be event based but 2 systems modify the same component differently for some reason
         foreach (var container in _handsContainers)
         {
-            foreach (var hand in container.GetButtons())
+            foreach (var hand in container.OrderedButtons)
             {
-
                 if (!_entities.TryGetComponent(hand.Entity, out UseDelayComponent? useDelay))
                 {
-                    hand.CooldownDisplay.Visible = false;
+                    if (hand.CooldownDisplay.Visible)
+                        hand.CooldownDisplay.Visible = false;
                     continue;
                 }
                 var delay = _useDelay.GetLastEndingDelay((hand.Entity.Value, useDelay));
 
-                hand.CooldownDisplay.Visible = true;
+                if (!hand.CooldownDisplay.Visible)
+                    hand.CooldownDisplay.Visible = true;
                 hand.CooldownDisplay.FromTime(delay.StartTime, delay.EndTime);
             }
         }

@@ -5,6 +5,8 @@ using Content.Shared.Examine;
 using Content.Shared.Power.Components;
 using Content.Shared.Rejuvenate;
 using Robust.Shared.Containers;
+using Robust.Shared.GameObjects;
+using Robust.Shared.GameStates;
 using Robust.Shared.Timing;
 
 namespace Content.Shared.Power.EntitySystems;
@@ -21,11 +23,25 @@ public abstract partial class SharedBatterySystem : EntitySystem
 
     private EntityQuery<EmpDisabledComponent> _disabledQuery; // Goobstation
 
+    private readonly HashSet<EntityUid> _activeRechargers = new();
+    private readonly HashSet<EntityUid> _activeBatteries = new();
+    private readonly List<EntityUid> _rechargerRemovals = new();
+    private readonly List<EntityUid> _batteryRemovals = new();
+    private readonly List<(EntityUid Uid, bool Active)> _pendingRechargerUpdates = new();
+    private readonly List<(EntityUid Uid, bool Active)> _pendingBatteryUpdates = new();
+    private EntityQuery<BatteryComponent> _batteryQuery;
+    private EntityQuery<BatterySelfRechargerComponent> _rechargerQuery;
+    private EntityQuery<MetaDataComponent> _metaQuery;
+    private bool _updating;
+
     public override void Initialize()
     {
         base.Initialize();
 
         _disabledQuery = GetEntityQuery<EmpDisabledComponent>();
+        _batteryQuery = GetEntityQuery<BatteryComponent>();
+        _rechargerQuery = GetEntityQuery<BatterySelfRechargerComponent>();
+        _metaQuery = GetEntityQuery<MetaDataComponent>();
 
         SubscribeLocalEvent<BatteryComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<BatteryComponent, MapInitEvent>(OnMapInit);
@@ -35,11 +51,74 @@ public abstract partial class SharedBatterySystem : EntitySystem
         SubscribeLocalEvent<BatteryComponent, PriceCalculationEvent>(CalculateBatteryPrice);
         SubscribeLocalEvent<BatteryComponent, ChangeChargeEvent>(OnChangeCharge);
         SubscribeLocalEvent<BatteryComponent, GetChargeEvent>(OnGetCharge);
+        SubscribeLocalEvent<BatteryComponent, AfterAutoHandleStateEvent>(OnBatteryAfterAutoHandleState);
+        SubscribeLocalEvent<BatteryComponent, ComponentRemove>(OnBatteryRemove);
         SubscribeLocalEvent<BatterySelfRechargerComponent, RefreshChargeRateEvent>(OnRefreshChargeRate);
         SubscribeLocalEvent<BatterySelfRechargerComponent, ComponentStartup>(OnRechargerStartup);
         SubscribeLocalEvent<BatterySelfRechargerComponent, ComponentRemove>(OnRechargerRemove);
+        SubscribeLocalEvent<BatterySelfRechargerComponent, AfterAutoHandleStateEvent>(OnRechargerAfterAutoHandleState);
         SubscribeLocalEvent<BatteryVisualsComponent, ChargeChangedEvent>(OnVisualsChargeChanged);
         SubscribeLocalEvent<BatteryVisualsComponent, BatteryStateChangedEvent>(OnVisualsStateChanged);
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _activeRechargers.Clear();
+        _activeBatteries.Clear();
+        _rechargerRemovals.Clear();
+        _batteryRemovals.Clear();
+        _pendingRechargerUpdates.Clear();
+        _pendingBatteryUpdates.Clear();
+        _updating = false;
+    }
+
+    private void TrackBattery(EntityUid uid, BatteryComponent battery)
+    {
+        var active = battery.ChargeRate != 0f;
+        if (_updating)
+        {
+            _pendingBatteryUpdates.Add((uid, active));
+            return;
+        }
+
+        if (active)
+            _activeBatteries.Add(uid);
+        else
+            _activeBatteries.Remove(uid);
+    }
+
+    private void TrackRecharger(EntityUid uid, BatterySelfRechargerComponent recharger)
+    {
+        var active = recharger.NextAutoRecharge != null;
+        if (_updating)
+        {
+            _pendingRechargerUpdates.Add((uid, active));
+            return;
+        }
+
+        if (active)
+            _activeRechargers.Add(uid);
+        else
+            _activeRechargers.Remove(uid);
+    }
+
+    private void OnBatteryAfterAutoHandleState(Entity<BatteryComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        TrackBattery(ent.Owner, ent.Comp);
+    }
+
+    private void OnBatteryRemove(Entity<BatteryComponent> ent, ref ComponentRemove args)
+    {
+        if (_updating)
+            _pendingBatteryUpdates.Add((ent.Owner, false));
+        else
+            _activeBatteries.Remove(ent.Owner);
+    }
+
+    private void OnRechargerAfterAutoHandleState(Entity<BatterySelfRechargerComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        TrackRecharger(ent.Owner, ent.Comp);
     }
 
     protected virtual void OnStartup(Entity<BatteryComponent> ent, ref ComponentStartup args)
@@ -50,6 +129,8 @@ public abstract partial class SharedBatterySystem : EntitySystem
         // Don't do this in case the battery is not net synced, because then the client would raise events overwriting the networked server state on spawn.
         if (ent.Comp.NetSyncEnabled)
             RefreshChargeRate(ent.AsNullable());
+
+        TrackBattery(ent.Owner, ent.Comp);
     }
 
     private void OnMapInit(Entity<BatteryComponent> ent, ref MapInitEvent args)
@@ -114,6 +195,8 @@ public abstract partial class SharedBatterySystem : EntitySystem
 
     private void OnRefreshChargeRate(Entity<BatterySelfRechargerComponent> ent, ref RefreshChargeRateEvent args)
     {
+        TrackRecharger(ent.Owner, ent.Comp);
+
         if (_timing.CurTime < ent.Comp.NextAutoRecharge)
             return; // Still on cooldown
 
@@ -123,33 +206,99 @@ public abstract partial class SharedBatterySystem : EntitySystem
     public override void Update(float frameTime)
     {
         var curTime = _timing.CurTime;
+        _updating = true;
 
-        // Update self-recharging cooldowns.
-        var rechargerQuery = EntityQueryEnumerator<BatterySelfRechargerComponent, BatteryComponent>();
-        while (rechargerQuery.MoveNext(out var uid, out var recharger, out var battery))
+        try
         {
-            if (recharger.NextAutoRecharge == null || curTime < recharger.NextAutoRecharge)
-                continue;
+            _rechargerRemovals.Clear();
+            _batteryRemovals.Clear();
 
-            // Goobstation
-            if (recharger.CanEmp && _disabledQuery.HasComponent(uid))
-                continue;
+            // Update self-recharging cooldowns.
+            foreach (var uid in _activeRechargers)
+            {
+                if (!_metaQuery.TryComp(uid, out var meta) || meta.EntityPaused)
+                    continue;
 
-            recharger.NextAutoRecharge = null; // Don't refresh every tick.
-            Dirty(uid, recharger);
-            RefreshChargeRate((uid, battery)); // Cooldown is over, apply the new recharge rate.
+                if (!_rechargerQuery.TryComp(uid, out var recharger) || !_batteryQuery.TryComp(uid, out var battery))
+                {
+                    _rechargerRemovals.Add(uid);
+                    continue;
+                }
+
+                if (recharger.NextAutoRecharge == null)
+                {
+                    _rechargerRemovals.Add(uid);
+                    continue;
+                }
+
+                if (curTime < recharger.NextAutoRecharge)
+                    continue;
+
+                // Goobstation
+                if (recharger.CanEmp && _disabledQuery.HasComponent(uid))
+                    continue;
+
+                recharger.NextAutoRecharge = null; // Don't refresh every tick.
+                Dirty(uid, recharger);
+                RefreshChargeRate((uid, battery)); // Cooldown is over, apply the new recharge rate.
+            }
+
+            // Raise events when the battery is full or empty so that other systems can react and visuals can get updated.
+            // This is not doing that many calculations, it only has to get the current charge and only raises events if something did change.
+            // If this turns out to be too expensive and shows up on grafana consider updating it less often.
+            foreach (var uid in _activeBatteries)
+            {
+                if (!_metaQuery.TryComp(uid, out var meta) || meta.EntityPaused)
+                    continue;
+
+                if (!_batteryQuery.TryComp(uid, out var battery))
+                {
+                    _batteryRemovals.Add(uid);
+                    continue;
+                }
+
+                if (battery.ChargeRate == 0f)
+                {
+                    _batteryRemovals.Add(uid);
+                    continue; // No need to check if it's constant.
+                }
+
+                UpdateState((uid, battery));
+            }
+
+            foreach (var uid in _rechargerRemovals)
+                _activeRechargers.Remove(uid);
+
+            _rechargerRemovals.Clear();
+
+            foreach (var uid in _batteryRemovals)
+                _activeBatteries.Remove(uid);
+
+            _batteryRemovals.Clear();
+
+            foreach (var (uid, active) in _pendingRechargerUpdates)
+            {
+                if (active)
+                    _activeRechargers.Add(uid);
+                else
+                    _activeRechargers.Remove(uid);
+            }
+
+            _pendingRechargerUpdates.Clear();
+
+            foreach (var (uid, active) in _pendingBatteryUpdates)
+            {
+                if (active)
+                    _activeBatteries.Add(uid);
+                else
+                    _activeBatteries.Remove(uid);
+            }
+
+            _pendingBatteryUpdates.Clear();
         }
-
-        // Raise events when the battery is full or empty so that other systems can react and visuals can get updated.
-        // This is not doing that many calculations, it only has to get the current charge and only raises events if something did change.
-        // If this turns out to be too expensive and shows up on grafana consider updating it less often.
-        var batteryQuery = EntityQueryEnumerator<BatteryComponent>();
-        while (batteryQuery.MoveNext(out var uid, out var battery))
+        finally
         {
-            if (battery.ChargeRate == 0f)
-                continue; // No need to check if it's constant.
-
-            UpdateState((uid, battery));
+            _updating = false;
         }
     }
 
@@ -159,12 +308,18 @@ public abstract partial class SharedBatterySystem : EntitySystem
         // Don't do this in case the battery is not net synced, because then the client would raise events overwriting the networked server state on spawn.
         if (ent.Comp.NetSyncEnabled)
             RefreshChargeRate(ent.Owner);
+
+        TrackRecharger(ent.Owner, ent.Comp);
     }
 
     private void OnRechargerRemove(Entity<BatterySelfRechargerComponent> ent, ref ComponentRemove args)
     {
         // We use ComponentRemove to make sure this component no longer subscribes to the refresh event.
         RefreshChargeRate(ent.Owner);
+        if (_updating)
+            _pendingRechargerUpdates.Add((ent.Owner, false));
+        else
+            _activeRechargers.Remove(ent.Owner);
     }
 
     private void OnVisualsChargeChanged(Entity<BatteryVisualsComponent> ent, ref ChargeChangedEvent args)

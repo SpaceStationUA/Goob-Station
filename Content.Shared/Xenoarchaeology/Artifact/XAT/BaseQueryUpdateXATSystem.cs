@@ -1,4 +1,5 @@
 using Content.Shared.Xenoarchaeology.Artifact.Components;
+using Robust.Shared.Network;
 
 namespace Content.Shared.Xenoarchaeology.Artifact.XAT;
 
@@ -8,6 +9,8 @@ namespace Content.Shared.Xenoarchaeology.Artifact.XAT;
 /// <typeparam name="T">Type of XAT component that system will work with.</typeparam>
 public abstract class BaseQueryUpdateXATSystem<T> : BaseXATSystem<T> where T : Component
 {
+    [Dependency] private readonly INetManager _net = default!;
+
     protected EntityQuery<XenoArtifactComponent> _xenoArtifactQuery;
 
     /// <inheritdoc />
@@ -22,6 +25,9 @@ public abstract class BaseQueryUpdateXATSystem<T> : BaseXATSystem<T> where T : C
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        if (_net.IsClient)
+            return;
 
         // TODO: add a way to defer triggering artifacts to the end of the Update loop
 

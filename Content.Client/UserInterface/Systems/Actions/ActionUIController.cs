@@ -76,6 +76,10 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
 
     private readonly Dictionary<EntityUid, List<EntityUid?>> _savedActions = new(); // Goobstation
     private ISawmill _sawmill = default!; // Goobstation
+    private readonly HashSet<Entity<MobStateComponent>> _lockOnTargets = new();
+    private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<DamageableComponent> _damageableQuery;
+    private bool _hasLockOnMark;
 
     private ActionsBar? ActionsBar => UIManager.GetActiveUIWidgetOrNull<ActionsBar>();
     private MenuButton? ActionButton => UIManager.GetActiveUIWidgetOrNull<MenuBar.Widgets.GameTopMenuBar>()?.ActionButton;
@@ -108,6 +112,8 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
         gameplayStateLoad.OnScreenLoad += OnScreenLoad;
         gameplayStateLoad.OnScreenUnload += OnScreenUnload;
 
+        _xformQuery = EntityManager.GetEntityQuery<TransformComponent>();
+        _damageableQuery = EntityManager.GetEntityQuery<DamageableComponent>();
         _sawmill = Logger.GetSawmill("action_ui_controller"); // Goobstation
     }
 
@@ -927,44 +933,69 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
         if (_mark == null)
             return;
 
-        if (EntityManager.HasComponent<SwapSpellComponent>(SelectingTargetFor))
+        if (SelectingTargetFor is not { } selectingTargetFor)
+        {
+            if (_hasLockOnMark)
+            {
+                _mark.SetMark(null);
+                _hasLockOnMark = false;
+            }
+
+            return;
+        }
+
+        if (EntityManager.HasComponent<SwapSpellComponent>(selectingTargetFor))
             return;
 
-        if (!EntityManager.TryGetComponent(SelectingTargetFor, out LockOnMarkActionComponent? lockOnMark))
+        if (!EntityManager.TryGetComponent(selectingTargetFor, out LockOnMarkActionComponent? lockOnMark))
         {
-            _mark.SetMark(null);
+            if (_hasLockOnMark)
+            {
+                _mark.SetMark(null);
+                _hasLockOnMark = false;
+            }
+
             return;
         }
 
         var coords = _eye.PixelToMap(_input.MouseScreenPosition);
 
-        var targets =
-            _lookup.GetEntitiesInRange<MobStateComponent>(coords, lockOnMark.LockOnRadius, LookupFlags.Dynamic);
-        var xformQuery = EntityManager.GetEntityQuery<TransformComponent>();
-        var damageableQuery = EntityManager.GetEntityQuery<DamageableComponent>();
-        List<(float range, EntityUid target)> selectedTargets = new();
-        foreach (var (target, _) in targets)
+        _lockOnTargets.Clear();
+        _lookup.GetEntitiesInRange(coords, lockOnMark.LockOnRadius, _lockOnTargets, LookupFlags.Dynamic);
+
+        EntityUid? nearestTarget = null;
+        var nearestRangeSq = float.MaxValue;
+        var localPlayer = _playerManager.LocalEntity;
+        foreach (var (target, _) in _lockOnTargets)
         {
-            if (target == _playerManager.LocalEntity)
+            if (target == localPlayer || !_damageableQuery.HasComp(target) ||
+                !_xformQuery.TryComp(target, out var targetXform))
+            {
                 continue;
+            }
 
-            if (!damageableQuery.HasComp(target))
-                continue;
-
-            if (!xformQuery.TryGetComponent(target, out var targetXform))
-                continue;
-
-            var range = (_transform.GetMapCoordinates(target, targetXform).Position - coords.Position).Length();
-            selectedTargets.Add((range, target));
+            var offset = _transform.GetMapCoordinates(target, targetXform).Position - coords.Position;
+            var rangeSq = offset.LengthSquared();
+            if (rangeSq < nearestRangeSq)
+            {
+                nearestRangeSq = rangeSq;
+                nearestTarget = target;
+            }
         }
 
-        if (selectedTargets.Count == 0)
+        if (nearestTarget == null)
         {
-            _mark.SetMark(null);
+            if (_hasLockOnMark)
+            {
+                _mark.SetMark(null);
+                _hasLockOnMark = false;
+            }
+
             return;
         }
 
-        _mark.SetMark(selectedTargets.MinBy(x => x.range).target);
+        _mark.SetMark(nearestTarget);
+        _hasLockOnMark = true;
         // </Goob>
     }
 
@@ -1089,6 +1120,7 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
     private void StopTargeting()
     {
         _mark?.SetMark(null); // Goobstation
+        _hasLockOnMark = false;
 
         if (SelectingTargetFor == null)
             return;

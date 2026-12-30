@@ -13,6 +13,7 @@ using Robust.Shared.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Client._Pirate.Light;
 
@@ -23,6 +24,7 @@ public sealed partial class HeatHazeOverlay : Overlay
     [Dependency] private readonly IConfigurationManager _cfg = default!;
     [Dependency] private readonly IClyde _clyde = default!;
     [Dependency] private readonly ILightManager _lightManager = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
 
     private readonly SharedTransformSystem _xform;
     private readonly SharedMapSystem _map;
@@ -40,6 +42,7 @@ public sealed partial class HeatHazeOverlay : Overlay
         _xform = _entMan.System<SharedTransformSystem>();
         _map = _entMan.System<SharedMapSystem>();
         _heatShader = _proto.Index<ShaderPrototype>("PirateHeatHaze").InstanceUnique();
+        InitializeHeatHazeQueries();
     }
 
     private Box2? _effectBounds;
@@ -56,8 +59,7 @@ public sealed partial class HeatHazeOverlay : Overlay
         if (!HeatEnabled || args.MapId == MapId.Nullspace || args.Viewport.Eye == null)
             return false;
 
-        _effectBounds = null;
-        return CollectHeatSpots(args.MapId, args.WorldBounds, args.WorldAABB.Enlarged(FireHeatRadius));
+        return CollectHeatSpots(args.MapId, args.WorldBounds, args.WorldAABB.Enlarged(FireHeatRadius)) > 0;
     }
 
     protected override void Draw(in OverlayDrawArgs args)

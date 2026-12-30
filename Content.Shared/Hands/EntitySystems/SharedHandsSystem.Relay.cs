@@ -45,24 +45,77 @@ public abstract partial class SharedHandsSystem
 
     private void RelayEvent<T>(Entity<HandsComponent> entity, ref T args) where T : EntityEventArgs
     {
-        CoreRelayEvent(entity, ref args);
+        CoreRelayEvent(entity, ref args, false);
     }
 
     private void RefRelayEvent<T>(Entity<HandsComponent> entity, ref T args)
     {
-        var ev = CoreRelayEvent(entity, ref args);
-        args = ev.Args;
+        CoreRelayEvent(entity, ref args, true);
     }
 
-    private HeldRelayedEvent<T> CoreRelayEvent<T>(Entity<HandsComponent> entity, ref T args)
+    private bool TryGetHeldItemFast(EntityUid owner, HandsComponent hands, string? handId, out EntityUid held)
     {
+        held = default;
+        if (handId == null || !hands.Hands.ContainsKey(handId))
+            return false;
+
+        if (!ContainerSystem.TryGetContainer(owner, handId, out var container))
+            return false;
+
+        var contained = container.ContainedEntities;
+        if (contained.Count == 0)
+            return false;
+
+        held = contained[0];
+        return true;
+    }
+
+    private void CoreRelayEvent<T>(Entity<HandsComponent> entity, ref T args, bool copyBack)
+    {
+        var hands = entity.Comp;
+        var activeHand = hands.ActiveHandId;
+        var hasActiveHeld = TryGetHeldItemFast(entity.Owner, hands, activeHand, out var activeHeld);
+        var hasHeld = hasActiveHeld;
+
+        if (!hasHeld)
+        {
+            var sorted = hands.SortedHands;
+            for (var i = 0; i < sorted.Count; i++)
+            {
+                var hand = sorted[i];
+                if (hand == activeHand)
+                    continue;
+
+                if (!TryGetHeldItemFast(entity.Owner, hands, hand, out _))
+                    continue;
+
+                hasHeld = true;
+                break;
+            }
+        }
+
+        if (!hasHeld)
+            return;
+
         var ev = new HeldRelayedEvent<T>(entity.Owner, args);
 
-        foreach (var held in EnumerateHeld(entity.AsNullable()))
+        if (hasActiveHeld)
+            RaiseLocalEvent(activeHeld, ref ev);
+
+        var sortedHands = hands.SortedHands;
+        for (var i = 0; i < sortedHands.Count; i++)
         {
+            var hand = sortedHands[i];
+            if (hand == activeHand)
+                continue;
+
+            if (!TryGetHeldItemFast(entity.Owner, hands, hand, out var held))
+                continue;
+
             RaiseLocalEvent(held, ref ev);
         }
 
-        return ev;
+        if (copyBack)
+            args = ev.Args;
     }
 }

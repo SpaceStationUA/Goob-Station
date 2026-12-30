@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Linq;
 using System.Numerics;
 using Content.Client.Animations;
 using Content.Client.Clickable;
@@ -61,6 +60,7 @@ public sealed partial class GunSystem : SharedGunSystem
 
     public static readonly EntProtoId HitscanProto = "HitscanEffect";
     private GunTargetEntityComparer _comparer = default!;
+    private readonly List<(EntityUid clicked, bool alive, bool occluded, int depth, uint renderOrder, float bottom, float distance)> _foundTargets = new();
 
     public bool SpreadOverlay
     {
@@ -377,7 +377,8 @@ public sealed partial class GunSystem : SharedGunSystem
         var entities = _spriteTree.QueryAabb(coordinates.MapId, Box2.CenteredAround(coordinates.Position, new Vector2(1, 1)));
 
         // Check the entities against whether or not we can click them
-        var foundEntities = new List<(EntityUid, bool, bool, int, uint, float, float)>(entities.Count);
+        var foundEntities = _foundTargets;
+        foundEntities.Clear();
 
         foreach (var entity in entities)
         {
@@ -394,7 +395,7 @@ public sealed partial class GunSystem : SharedGunSystem
 
         // Do drawdepth & y-sorting. First index is the top-most sprite (opposite of normal render order).
         foundEntities.Sort(_comparer);
-        var (target, alive, occluded, _, _, _, _) = foundEntities.FirstOrDefault();
+        var (target, alive, occluded, _, _, _, _) = foundEntities[0];
 
         // Prevents us from just selecting a random target nearby our cursor. It must either be alive, or our cursor must be on top of it!
         if (!occluded && !alive)

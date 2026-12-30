@@ -12,6 +12,18 @@ namespace Content.Benchmarks
 
         public static void Main(string[] args)
         {
+            for (var i = 0; i < args.Length; i++)
+            {
+                if (args[i] != "--quick-client")
+                    continue;
+
+                var map = i + 1 < args.Length && !args[i + 1].StartsWith("-")
+                    ? args[i + 1]
+                    : "delta";
+                ClientQuickBench.RunAsync(map).GetAwaiter().GetResult();
+                return;
+            }
+
             if (args.Length > 0 && args[0] == "--quick-pvs")
             {
                 var count = args.Length > 1 ? int.Parse(args[1]) : 40;

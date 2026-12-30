@@ -14,6 +14,10 @@ public sealed class HandsContainer : ItemSlotUIContainer<HandButton>
 
     public int MaxButtonsPerRow { get; set;  }= 6;
 
+    private readonly List<HandButton> _orderedButtons = new();
+
+    internal List<HandButton> OrderedButtons => _orderedButtons;
+
     /// <summary>
     ///     Indexer. This is used to reference a HandsContainer from the
     ///     controller.
@@ -41,16 +45,23 @@ public sealed class HandsContainer : ItemSlotUIContainer<HandButton>
         }
 
         _grid.Columns = Math.Min(_grid.ChildCount, MaxButtonsPerRow);
-        return base.AddButton(newButton);
+        var added = base.AddButton(newButton);
+        if (added != null && !_orderedButtons.Contains(added))
+            _orderedButtons.Add(added);
+        return added;
     }
 
     public override void RemoveButton(string handName)
     {
-        var button = GetButton(handName);
-        if (button == null)
-            return;
+        base.RemoveButton(handName);
+    }
+
+    public override void RemoveButton(HandButton button)
+    {
+        _orderedButtons.Remove(button);
+        if (button.Parent == _grid)
+            _grid.RemoveChild(button);
         base.RemoveButton(button);
-        _grid.RemoveChild(button);
     }
 
     public bool TryGetLastButton(out HandButton? control)
@@ -77,6 +88,7 @@ public sealed class HandsContainer : ItemSlotUIContainer<HandButton>
     {
         ClearButtons();
         _grid.RemoveAllChildren();
+        _orderedButtons.Clear();
     }
 
     public IEnumerable<HandButton> GetButtons()
