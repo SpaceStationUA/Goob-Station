@@ -66,7 +66,7 @@ public sealed class SecApartmentBoundUserInterface : BoundUserInterface
         switch (message)
         {
             case SensorStatusUpdateState sensorState:
-                _window.UpdateSensorStatuses(sensorState);
+                _window.UpdateSensorStatuses(sensorState.Sensors);
                 break;
 
             case TimerUpdateState timerState:

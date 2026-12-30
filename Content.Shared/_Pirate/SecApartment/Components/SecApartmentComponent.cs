@@ -1,4 +1,3 @@
-using Content.Shared.Medical.SuitSensor;
 using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
 
@@ -33,15 +32,15 @@ public sealed class CrewMemberInfo(
     NetEntity? ownerUid,
     string name,
     string jobTitle,
-    string jobIcon,
-    SuitSensorStatus? suitSensor)
+    string jobIcon)
 {
     public string MemberId { get; } = memberId;
-    public NetEntity? OwnerUid { get; set; } = ownerUid;
+    // The server remembers the last wearer for removing squad icons, even after sensors go offline.
+    [NonSerialized] public NetEntity? OwnerUid = ownerUid;
+
     public string Name { get; } = name;
     public string JobTitle { get; } = jobTitle;
     public string JobIcon { get; } = jobIcon;
-    public SuitSensorStatus? SensorStatus { get; } = suitSensor;
 }
 
 [Serializable, NetSerializable]

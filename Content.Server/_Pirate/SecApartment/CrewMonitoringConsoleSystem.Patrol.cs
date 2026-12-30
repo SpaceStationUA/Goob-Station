@@ -12,6 +12,13 @@ public sealed partial class CrewMonitoringConsoleSystem
     // tablet needs their live snapshots, but has no console UI for selecting a server.
     internal IEnumerable<SuitSensorStatus> GetPatrolSensors(Entity<SecApartmentComponent> tablet)
     {
+        // A tablet moved to another station still manages its original station's roster.
+        if (_station.GetOwningStation(tablet.Owner) != tablet.Comp.Station)
+        {
+            UnsubscribePatrolTablet(tablet);
+            return Array.Empty<SuitSensorStatus>();
+        }
+
         if (tablet.Comp.SensorServer is { } selected
             && TryComp<CrewMonitoringServerComponent>(selected, out var current)
             && IsServerInRange(tablet.Owner, selected)
