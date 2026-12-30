@@ -13,6 +13,10 @@
     inverted: true
     species:
     - Abductor
+  - !type:CharacterEmployerRequirement
+    employers:
+    - NanoTrasen
+    - Idris
   startingGear: MagistrateGear
   icon: "JobIconMagistrate"
   supervisors: job-supervisors-centcom

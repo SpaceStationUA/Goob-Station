@@ -92,3 +92,14 @@
   - WardenBackpackAlt
   - WardenSatchelAlt
   - WardenDuffelAlt
+
+# Supply exactly one mask so a sterile mask never replaces a Vox breathing mask.
+- type: loadoutGroup
+  id: SurgeonMask
+  name: loadout-group-medical-mask
+  minLimit: 1
+  maxLimit: 1
+  hidden: true
+  loadouts:
+  - LoadoutSpeciesBreathToolMedical
+  - SurgeonSterileMask

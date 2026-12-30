@@ -135,3 +135,13 @@
       !type:RoleTimeRequirement
       role: JobWarden
       time: 187200 # 52 hours
+
+- type: loadout
+  id: SurgeonSterileMask
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Vox
+    inverted: true
+  equipment:
+    mask: ClothingMaskSterile

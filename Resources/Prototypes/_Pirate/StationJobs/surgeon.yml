@@ -7,6 +7,11 @@
     - !type:DepartmentTimeRequirement
       department: Medical
       time: 15h
+    - !type:CharacterEmployerRequirement
+      employers:
+      - NanoTrasen
+      - ZengHu
+      - PMCG
   startingGear: SurgeonGear
   icon: "JobIconSurgeon"
   supervisors: job-supervisors-cmo
@@ -35,9 +40,7 @@
   equipment:
     ears: ClothingHeadsetMedical
     belt: ClothingBeltSurgicalBoardFilled
-    shoes: ClothingShoesColorWhite
     id: SurgeonPDA
-    mask: ClothingMaskSterile
 
 - type: chameleonOutfit
   id: SurgeonChameleonOutfit

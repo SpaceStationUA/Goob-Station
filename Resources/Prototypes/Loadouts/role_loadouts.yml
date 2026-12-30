@@ -606,7 +606,7 @@
   groups:
   - WardenHead
   - WardenJumpsuit
-  - SecurityBackpack
+  - WardenBackpack # Pirate
   - SecurityMelee # Goobstation
   - SecurityArmbands # Pirate: armbands
   - SecurityWeapon # Pirate
