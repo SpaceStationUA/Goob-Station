@@ -77,11 +77,6 @@ fn direct_add_entity_with_meta(
     let entered_since_last_sent = run.from_tick == 0
         || d.last_seen == 0
         || d.last_seen != run.cur_tick - 1
-    let entering = entered_since_last_sent
-        || d.entity_last_acked == 0
-        || d.entity_last_acked < run.from_tick
-        || d.last_left_view >= run.from_tick
-
     if entered_since_last_sent {
         if run.budget.new_count >= run.budget.new_limit
             || run.budget.enter_count >= run.budget.enter_limit {
@@ -93,28 +88,23 @@ fn direct_add_entity_with_meta(
         }
     }
 
-    let action = if run.requested_full {
-        1u32
-    } else if entering {
-        2u32
-    } else if meta.last_modified <= run.from_tick {
-        0u32
-    } else {
-        3u32
-    }
-    let base_tick = if action == 2u32 {
-        d.entity_last_acked
-    } else if action == 3u32 {
-        run.from_tick
-    } else {
-        0u32
-    }
-
     run.seen_bits[w] = run.seen_bits[w] | bit
     run.indices.push(idx)
-    if action != 0u32 {
-        run.states.push(PlanEntry { index: idx, action, base_tick })
+
+    // Pirate: most visible entities only need an index. Select the action and base
+    // together and skip the state list entirely for an unchanged entity.
+    let state = if run.requested_full {
+        PlanEntry { index: idx, action: 1u32, base_tick: 0u32 }
+    } else if entered_since_last_sent
+        || d.entity_last_acked < run.from_tick
+        || d.last_left_view >= run.from_tick {
+        PlanEntry { index: idx, action: 2u32, base_tick: d.entity_last_acked }
+    } else if meta.last_modified > run.from_tick {
+        PlanEntry { index: idx, action: 3u32, base_tick: run.from_tick }
+    } else {
+        return true
     }
+    run.states.push(state)
     true
 }
 
