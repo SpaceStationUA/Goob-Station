@@ -504,14 +504,13 @@ fn tile_can_react(
     slot: u64,
 ) -> bool needs { std.Unsafe } {
     let t = temp_ro.read_at(slot)
-    let is_imm = (tile_flags_ro.read_at(slot) & TILE_IMMUTABLE) != 0u8
-    let hc = get_heat_capacity(moles_ro, specific_heats, slot, is_imm)
-    let energy = t * hc
+    let energy = 0.0f32
+    let computed_energy = false
     let base = slot * GAS_STRIDE.to_u64()
 
     for r in 0..reaction_count {
         let hdr = reactions.read_at(r)
-        if energy < hdr.min_energy || t < hdr.min_temp || t > hdr.max_temp {
+        if t < hdr.min_temp || t > hdr.max_temp {
             continue
         }
         let rb = r * GAS_STRIDE.to_u64()
@@ -522,7 +521,20 @@ fn tile_can_react(
                 break
             }
         }
-        if ok {
+        if !ok {
+            continue
+        }
+        // Pirate: heat capacity is clamped positive. A non-negative temperature
+        // already satisfies the usual zero energy threshold, even in space.
+        if hdr.min_energy <= 0.0f32 && t >= 0.0f32 {
+            return true
+        }
+        if !computed_energy {
+            let is_imm = (tile_flags_ro.read_at(slot) & TILE_IMMUTABLE) != 0u8
+            energy = t * get_heat_capacity(moles_ro, specific_heats, slot, is_imm)
+            computed_energy = true
+        }
+        if !(energy < hdr.min_energy) {
             return true
         }
     }
