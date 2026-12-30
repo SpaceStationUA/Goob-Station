@@ -31,7 +31,7 @@ using Content.Shared.Roles;
 
 namespace Content.Server.Medical.CrewMonitoring;
 
-public sealed class CrewMonitoringConsoleSystem : EntitySystem
+public sealed partial class CrewMonitoringConsoleSystem : EntitySystem // Pirate: patrol sensors
 {
     [Dependency] private readonly PowerCellSystem _cell = default!;
     [Dependency] private readonly UserInterfaceSystem _uiSystem = default!;
@@ -580,6 +580,14 @@ public sealed class CrewMonitoringConsoleSystem : EntitySystem
         List<EntityUid>? staleSubscribers = null;
         foreach (var consoleUid in server.Comp.SubscriberConsoles)
         {
+            // Pirate: patrol tablets read live sensor data directly every five seconds.
+            if (TryComp<Content.Shared._Pirate.SecApartment.SecApartmentComponent>(consoleUid, out var tablet)
+                && tablet.SensorServer == server.Owner)
+            {
+                args.Delivered = true;
+                continue;
+            }
+
             if (Deleted(consoleUid) ||
                 !HasComp<CrewMonitoringConsoleComponent>(consoleUid))
             {

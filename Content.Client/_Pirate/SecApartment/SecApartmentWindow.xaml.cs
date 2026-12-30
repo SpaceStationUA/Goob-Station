@@ -70,8 +70,8 @@ public sealed partial class SecApartmentWindow : BaseWindow
         {
             if (!string.IsNullOrWhiteSpace(NewSquadName.Text))
             {
-                var squadName = FormattedMessage.RemoveMarkupOrThrow(NewSquadName.Text);
-                var maxsquadName = _cfm.GetCVar(CCVars.MaxSquadNameLength);
+                var squadName = FormattedMessage.RemoveMarkupPermissive(NewSquadName.Text);
+                var maxsquadName = Math.Clamp(_cfm.GetCVar(CCVars.MaxSquadNameLength), 1, 64);
 
                 if (squadName.Length > maxsquadName)
                     squadName = squadName[..maxsquadName];
@@ -243,8 +243,8 @@ public sealed partial class SecApartmentWindow : BaseWindow
                 OnChangeSquadIcon?.Invoke(squad.SquadId, iconId);
             entry.OnRenamePressed += newName =>
             {
-                var cleanName = FormattedMessage.RemoveMarkupOrThrow(newName);
-                var maxsquadName = _cfm.GetCVar(CCVars.MaxSquadNameLength);
+                var cleanName = FormattedMessage.RemoveMarkupPermissive(newName);
+                var maxsquadName = Math.Clamp(_cfm.GetCVar(CCVars.MaxSquadNameLength), 1, 64);
 
                 if (cleanName.Length > maxsquadName)
                     cleanName = cleanName[..maxsquadName];

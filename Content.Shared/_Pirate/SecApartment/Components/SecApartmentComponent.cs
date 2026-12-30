@@ -10,6 +10,8 @@ public sealed partial class SecApartmentComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid? Station;
 
+    public EntityUid? SensorServer;
+
     [DataField]
     public string SecurityDepartment = "Security";
 }
