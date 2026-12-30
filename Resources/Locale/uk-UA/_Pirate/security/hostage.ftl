@@ -1,0 +1,14 @@
+alert-execute-hostage-name = Стратити
+alert-execute-hostage-desc = Натисніть, щоб завдати заручнику смертельного поранення. Для цього треба тримати зброю в руках.
+alert-free-hostage-name = Відпустити заручника
+alert-free-hostage-desc = Відпустити заручника. Якщо жертва здалася добровільно, вона й далі триматиме руки вгорі.
+alert-hostage-auto-kill-name = Перемкнути автоматичну страту
+alert-hostage-auto-kill-desc = Якщо ввімкнено, ви автоматично стратите заручника, щойно він відійде задалеко.
+hostage-popup-initial-hostage = Ви в заручниках! Спроба втечі може коштувати вам життя!
+hostage-popup-initial-hostage-taker = Ви взяли заручника! Якщо він відійде задалеко, ви автоматично стратите його!
+hostage-popup-initial-external = { CAPITALIZE($attacker) } хапає { $victim } і приставляє до голови { $weapon }.
+hostage-popup-taking-external = { CAPITALIZE($attacker) } намагається знерухомити { $victim }.
+hostage-take-verb-name = Взяти в заручники
+hostage-take-verb-message = Утримувати під загрозою зброї. Заручника можна відпустити або стратити.
+ent-SurrendEffect = позначка заручника
+ent-HostageTakerEffect = позначка захоплення заручника

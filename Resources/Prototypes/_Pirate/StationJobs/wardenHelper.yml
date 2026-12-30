@@ -1,0 +1,93 @@
+- type: job
+  id: WardenHelper
+  name: job-name-wardenhelper
+  description: job-description-wardenhelper
+  playTimeTracker: JobWardenHelper
+  requirements:
+    - !type:DepartmentTimeRequirement
+      department: Security
+      time: 20h
+    - !type:SpeciesRequirement
+      inverted: true
+      species:
+      - Abductor
+    - !type:CharacterEmployerRequirement
+      employers:
+      - NanoTrasen
+      - Idris
+      - Zavod
+      - PMCG
+    - !type:TraitsRequirement
+      inverted: true
+      traits:
+      - Foreigner
+      - ForeignerLight
+      - DeafTrait
+      - MovementImpaired
+      - Blindness
+      - Narcolepsy
+      - Muted
+      - WheelchairBound
+  startingGear: WardenHelperGear
+  icon: "JobIconWardenHelper"
+  supervisors: job-supervisors-hos
+  weight: 5
+  canBeAntag: false
+  ransomModifier: 2
+  access:
+  - Security
+  - Brig
+  - Armory
+  - GenpopEnter
+  - GenpopLeave
+  - Maintenance
+  - Service
+  - External
+  - Detective
+  - Cryogenics
+  guides:
+  - Security
+  - LegalSOP
+  - EvidenceStorageSOP
+  special:
+  - !type:OrganChipsSpecial
+    chips:
+    - SkillChipSecurityEducation
+    - SkillChipWarden
+  - !type:AddComponentSpecial
+    components:
+    - type: SecurityStaff
+  - !type:AddImplantSpecial
+    implants: [ MindShieldImplant ]
+
+- type: startingGear
+  id: WardenHelperGear
+  equipment:
+    eyes: ClothingEyesGlassesSecurity
+    id: WardenHelperPDA
+    ears: ClothingHeadsetSecurity
+    pocket1: WeaponPistolMk58Empty
+    pocket2: BookSpaceLaw
+  storage:
+    back:
+    - Flash
+    - BaseSeclinkRadio
+    - MagazinePistol
+    - MagazinePistol
+    - MagazinePistolRubber
+
+- type: chameleonOutfit
+  id: WardenHelperChameleonOutfit
+  job: WardenHelper
+  hasMindShield: true
+  equipment:
+    head: ClothingHeadHatWardenHelper
+    eyes: ClothingEyesGlassesSecurity
+    mask: ClothingMaskGasSecurity
+    ears: ClothingHeadsetSecurity
+    outerClothing: ClothingOuterCoatWarden
+    gloves: ClothingHandsGlovesCombat
+    jumpsuit: ClothingUniformJumpsuitWarden
+    id: WardenHelperPDA
+    back: ClothingBackpackSecurity
+    shoes: ClothingShoesBootsJack

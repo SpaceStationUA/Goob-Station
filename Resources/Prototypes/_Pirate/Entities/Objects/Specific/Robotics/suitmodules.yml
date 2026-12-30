@@ -340,7 +340,7 @@
   - type: ModularSuitModuleEffect
     activeComponents:
     - type: ShowJobIcons
-    # Pirate: the Wega SecApartment squad HUD is not present in this codebase.
+    - type: ShowSquadIcons
     - type: ShowMindShieldIcons
     - type: ShowCriminalRecordIcons
     - type: ShowContrabandDetails

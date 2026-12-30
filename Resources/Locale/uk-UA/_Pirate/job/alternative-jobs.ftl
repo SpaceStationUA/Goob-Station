@@ -117,7 +117,6 @@ job-alternative-name-CE-Director = Технічний директор
 job-alternative-name-CE-Mil = Старший інженерний офіцер
 
 # Medical
-job-alternative-name-surgeon = Хірург
 job-alternative-name-necrologist = Некролог
 job-alternative-name-cryo-specialist = Спеціаліст з кріогеніки
 job-alternative-name-pharmacist = Фармацевт

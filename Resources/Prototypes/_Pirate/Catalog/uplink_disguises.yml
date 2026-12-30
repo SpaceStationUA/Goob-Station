@@ -1,0 +1,50 @@
+- type: listing
+  id: UplinkClothingHandsAppearanceConverter
+  name: uplink-appearance-converter-name
+  description: uplink-appearance-converter-desc
+  productEntity: ClothingHandsAppearanceConverter
+  cost:
+    Telecrystal: 40
+  categories:
+  - UplinkWearables
+
+- type: listing
+  id: UplinkRubberStampChameleon
+  name: uplink-stamp-chameleon-name
+  description: uplink-stamp-chameleon-desc
+  productEntity: RubberStampChameleon
+  cost:
+    Telecrystal: 20
+  categories:
+  - UplinkDeception
+
+- type: listing
+  id: UplinkDiceOfFate
+  name: uplink-dice-of-fate-name
+  description: uplink-dice-of-fate-desc
+  icon: { sprite: Objects/Fun/dice.rsi, state: d20_20 }
+  productEntity: DiceOfFate
+  cost:
+    Telecrystal: 60
+  categories:
+  - UplinkJob
+  conditions:
+  - !type:BuyerJobCondition
+    whitelist:
+    - Librarian
+
+- type: listing
+  id: UplinkMimejutsuManualMime
+  name: uplink-mimejutsu-name
+  description: uplink-mimejutsu-desc
+  productEntity: MimejutsuManual
+  cost:
+    Telecrystal: 50
+  categories:
+  - UplinkJob
+  conditions:
+  - !type:ListingLimitedStockCondition
+    stock: 1
+  - !type:BuyerJobCondition
+    whitelist:
+    - Mime

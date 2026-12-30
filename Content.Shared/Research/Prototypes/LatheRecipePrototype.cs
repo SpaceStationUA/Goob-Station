@@ -59,6 +59,9 @@ namespace Content.Shared.Research.Prototypes
         [DataField]
         public SpriteSpecifier? Icon;
 
+        [DataField] // Pirate - oversized decoration previews
+        public System.Numerics.Vector2? Scale;
+
         [DataField("completetime")]
         public TimeSpan CompleteTime = TimeSpan.FromSeconds(5);
 

@@ -230,8 +230,19 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
             return;
         }
 
+        // Synchronize returned-item stock before the availability check.
+        var cleanedReturnedInventory = CleanupReturnedInventoryBeforeVend(uid, vendComponent, itemId); // Pirate - Vending Return
+
         if (entry.Amount <= 0)
         {
+            // Pirate Edit Start - Vending Return
+            if (cleanedReturnedInventory)
+            {
+                Dirty(uid, vendComponent);
+                UpdateUI((uid, vendComponent));
+            }
+            // Pirate End
+
             Popup.PopupClient(Loc.GetString("vending-machine-component-try-eject-out-of-stock"), uid);
             Deny((uid, vendComponent));
             return;
@@ -243,6 +254,7 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
         // Start Ejecting, and prevent users from ordering while anim playing
         vendComponent.EjectEnd = Timing.CurTime + vendComponent.EjectDelay;
         vendComponent.NextItemToEject = entry.ID;
+        vendComponent.NextItemInventory = entry.Type; // Pirate
         vendComponent.ThrowNextItem = throwItem;
 
         if (TryComp(uid, out SpeakOnUIClosedComponent? speakComponent))
@@ -434,7 +446,9 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
                     // restocking a machine who doesn't want to force vend out
                     // all the items just to restock one empty slot without
                     // losing the rest of the restock.
-                    entry.Amount = Math.Min(entry.Amount + amount, 3 * restock);
+                    // Pirate: physically stored returns have their own stock outside the restock limit.
+                    var stored = (uint) GetStoredReturnedItemCount(component, id, type);
+                    entry.Amount = Math.Min(entry.Amount + amount, 3 * restock + stored);
                 }
                 else
     // Pirate banking start

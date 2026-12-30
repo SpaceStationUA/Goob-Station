@@ -56,6 +56,7 @@ public enum MartialArtsForms
     KungFuDragon,
     Ninjutsu,
     HellRip,
+    Mimejutsu, // Pirate
     // Pirate martial arts start
     LegendaryCloseQuartersCombat,
     UnathiTailArts,

@@ -29,6 +29,7 @@
         blacklist:
           components:
           - Sharp
+  - type: CantBeWrapped # Pirate edit
 
 - type: entity
   parent: ClothingShoesClownBase

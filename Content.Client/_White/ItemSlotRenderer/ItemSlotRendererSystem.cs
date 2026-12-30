@@ -29,7 +29,6 @@ public sealed class ItemSlotRendererSystem : EntitySystem
     [Dependency] private readonly IReflectionManager _reflection = default!;
     [Dependency] private readonly ItemSlotsSystem _slot = default!;
     [Dependency] private readonly IClyde _clyde = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
 
     public override void Initialize()
     {
@@ -41,7 +40,7 @@ public sealed class ItemSlotRendererSystem : EntitySystem
     }
     private void OnInsertIntoContainer(EntityUid uid, ItemSlotRendererComponent comp, EntInsertedIntoContainerMessage args)
     {
-        if (args.Container is not ContainerSlot || !_timing.IsFirstTimePredicted)
+        if (args.Container is not ContainerSlot) // Pirate: also update remote bags during state application.
             return;
 
         comp.CachedEntities[args.Container.ID] = args.Entity;
@@ -49,7 +48,7 @@ public sealed class ItemSlotRendererSystem : EntitySystem
 
     private void OnRemoveFromContainer(EntityUid uid, ItemSlotRendererComponent comp, EntRemovedFromContainerMessage args)
     {
-        if (args.Container is not ContainerSlot || !_timing.IsFirstTimePredicted)
+        if (args.Container is not ContainerSlot) // Pirate: also update remote bags during state application.
             return;
 
         comp.CachedEntities[args.Container.ID] = null;
@@ -138,7 +137,7 @@ public sealed class SpriteToLayerBullshitOverlay : Overlay
 
                 handle.RenderInRenderTarget(renderTarget, () =>
                 {
-                    handle.DrawEntity(item, renderTarget.Size / 2, Vector2.One, 0); // If this throws due to a missing spritecomp, it's your fault.
+                    handle.DrawEntity(item, renderTarget.Size / 2, comp.RenderSlotScale, 0); // Pirate: scale the evidence preview.
                 }, Color.Transparent);
                 sprite.LayerSetTexture(layerIndex, renderTarget.Texture);
             }

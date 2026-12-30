@@ -1,0 +1,80 @@
+using Robust.Shared.Random;
+
+namespace Content.Server._Pirate.BluespaceHarvester;
+
+public sealed class BluespaceHarvesterRiftSystem : EntitySystem
+{
+    [Dependency] private readonly IRobustRandom _random = default!;
+
+    private float _updateTimer;
+    private const float UpdateTime = 1.0f;
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        _updateTimer += frameTime;
+        if (_updateTimer < UpdateTime)
+            return;
+
+        var delta = _updateTimer;
+        _updateTimer = 0f;
+
+        var query = EntityQueryEnumerator<BluespaceHarvesterRiftComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var comp, out var xform))
+        {
+            comp.PassiveSpawnAccumulator += delta;
+            if (comp.PassiveSpawn.Count != 0 && comp.PassiveSpawnAccumulator >= comp.PassiveSpawnCooldown)
+            {
+                comp.PassiveSpawnAccumulator -= comp.PassiveSpawnCooldown;
+                comp.PassiveSpawnAccumulator += _random.NextFloat(comp.PassiveSpawnCooldown / 2f);
+
+                // Random, not particularly dangerous mob.
+                Spawn(_random.Pick(comp.PassiveSpawn), xform.Coordinates);
+            }
+
+            comp.SpawnAccumulator += delta;
+
+            if (comp.SpawnAccumulator < comp.SpawnCooldown)
+                continue;
+
+            comp.SpawnAccumulator -= comp.SpawnCooldown;
+            comp.SpawnAccumulator += _random.NextFloat(comp.SpawnCooldown);
+
+            UpdateSpawn((uid, comp, xform));
+        }
+    }
+
+    private void UpdateSpawn(Entity<BluespaceHarvesterRiftComponent, TransformComponent> ent)
+    {
+        var rift = ent.Comp1;
+        var xform = ent.Comp2;
+
+        var count = 0;
+        while (rift.Danger != 0 && count < 3)
+        {
+            count++;
+
+            var pickable = new List<EntitySpawn>();
+            foreach (var spawn in rift.Spawn)
+            {
+                if (spawn.Cost > 0 && spawn.Cost <= rift.Danger)
+                    pickable.Add(spawn);
+            }
+
+            // If we cannot choose anything, this means that we have used up all the danger sufficient before spawn.
+            if (pickable.Count == 0)
+            {
+                rift.Danger = 0; // This will disable pointless spawn attempts.
+                break;
+            }
+
+            // In order for there to be a dangerous mob,
+            // it should still be a good story,
+            // because they still have a whole cart of ordinary ones.
+            var pick = _random.Pick(pickable);
+            rift.Danger -= pick.Cost; // Deduct the risk spent on the purchase.
+            Spawn(pick.Id, xform.Coordinates);
+        }
+    }
+}
