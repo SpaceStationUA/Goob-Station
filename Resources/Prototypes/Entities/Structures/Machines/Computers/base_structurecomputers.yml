@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: entity
-  parent: BaseStructureComputer
+  parent: [BaseOverTemperatureDamageOnly, BaseStructureComputer] # Pirate
   id: BaseComputer
   name: computer
   placement:
     mode: SnapgridCenter
   components:
+  - type: TogglePower # Pirate
   - type: Animateable
   - type: MeleeSound
     soundGroups:

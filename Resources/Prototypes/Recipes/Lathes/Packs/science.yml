@@ -91,6 +91,7 @@
   - APECircuitboard
   - ArtifactAnalyzerMachineCircuitboard
   - ArtifactCrusherMachineCircuitboard
+  - QuantumTelepadMachineCircuitboard # Pirate
   - AdvancedNodeScannerMachineCircuitboard # Pirate
 
 - type: latheRecipePack

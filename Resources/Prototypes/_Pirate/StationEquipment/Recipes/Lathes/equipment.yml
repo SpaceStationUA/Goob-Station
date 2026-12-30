@@ -1,0 +1,35 @@
+- type: latheRecipe
+  parent: BaseGoldCircuitboardRecipe
+  id: MachineBluespaceHarvesterCircuitboard
+  result: MachineBluespaceHarvesterCircuitboard
+
+- type: latheRecipe
+  parent: BaseGoldCircuitboardRecipe
+  id: MachineBluespaceTransitorCircuitboard
+  result: MachineBluespaceTransitorCircuitboard
+
+- type: latheRecipe
+  parent: [ BaseCircuitboardRecipe, BaseGeneralMachineRecipeCategory ]
+  id: LatheDecorativesFlatpackerCircuitboard
+  icon: { sprite:  _Pirate/Structures/Machines/flatpacker_old.rsi, state: base }
+  result: LatheDecorativesFlatpackerCircuitboard
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseSupplyMachineRecipeCategory ]
+  id: QuantumTelepadMachineCircuitboard
+  result: QuantumTelepadMachineCircuitboard
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: MachineMedipenRefillerCircuitboard
+  result: MachineMedipenRefillerCircuitboard
+  icon: { sprite:  _Pirate/Structures/Machines/medipen_refiller.rsi, state: icon }
+
+- type: latheRecipe
+  id: FillableMedipen
+  result: FillableMedipen
+  completetime: 3
+  materials:
+    Steel: 100
+    Glass: 100
+    Plastic: 300
