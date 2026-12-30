@@ -1865,7 +1865,7 @@ public sealed partial class AtmosphereSystem
         public int EntityCount;
         public Entity<DeltaPressureComponent>[] Entities = [];
         public AirtightComponent[] Airtights = [];
-        public TileAtmosphere?[] UniqueTiles = [];
+        public readonly List<TileAtmosphere> UniqueTiles = new();
         public readonly DeltaPressureSoABuffers Buffers = new();
     }
 
@@ -1885,7 +1885,7 @@ public sealed partial class AtmosphereSystem
             {
                 Array.Clear(old.Entities, 0, old.EntityCount);
                 Array.Clear(old.Airtights, 0, old.EntityCount);
-                old.UniqueTiles = [];
+                old.UniqueTiles.Clear();
                 old.EntityCount = 0;
             }
             atmosphere.DeltaPressureCacheDirty = false;
@@ -1912,7 +1912,10 @@ public sealed partial class AtmosphereSystem
 
         cache.Buffers.EnsureEntryCapacity(Math.Max(1, count));
         var stamp = NextTilePackStamp();
-        var uniqueList = new List<TileAtmosphere>(Math.Max(count, 16));
+        // Pirate: keep per-batch storage across topology changes and shifted cursors.
+        var uniqueList = cache.UniqueTiles;
+        uniqueList.Clear();
+        uniqueList.EnsureCapacity(count);
 
         uint SlotOf(TileAtmosphere? t)
         {
@@ -1962,8 +1965,7 @@ public sealed partial class AtmosphereSystem
             };
         }
 
-        cache.UniqueTiles = uniqueList.ToArray();
-        cache.Buffers.EnsureTileCapacity(Math.Max(1, cache.UniqueTiles.Length));
+        cache.Buffers.EnsureTileCapacity(Math.Max(1, cache.UniqueTiles.Count));
         cache.Buffers.IndicesValidated = false;
         cache.Start = start;
         cache.EntityCount = count;
@@ -1972,11 +1974,11 @@ public sealed partial class AtmosphereSystem
 
     private static void FillDeltaPressureTiles(AtmosDeltaPressureCache cache)
     {
-        var tiles = cache.UniqueTiles;
+        var tiles = CollectionsMarshal.AsSpan(cache.UniqueTiles);
         var pressures = cache.Buffers.TilePressures;
         for (var i = 0; i < tiles.Length; i++)
         {
-            var air = tiles[i]?.Air;
+            var air = tiles[i].Air;
             if (air == null || air.Volume <= 0f)
                 pressures[i] = 0f;
             else
@@ -2005,7 +2007,7 @@ public sealed partial class AtmosphereSystem
 
         if (useBlood)
         {
-            var args = buf.BuildArgs(cache.UniqueTiles.Length, count, forceValidate: false);
+            var args = buf.BuildArgs(cache.UniqueTiles.Count, count, forceValidate: false);
             buf.OutCount[0] = uint.MaxValue;
             var rc = _nativeDeltaPressure!(ref args);
             if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidPressureOutput(buf, count)))
@@ -2058,7 +2060,7 @@ public sealed partial class AtmosphereSystem
         var cache = EnsureDeltaPressureCache(atmosphere, start, count);
         FillDeltaPressureTiles(cache);
         var buf = cache.Buffers;
-        var args = buf.BuildArgs(cache.UniqueTiles.Length, count, forceValidate: true);
+        var args = buf.BuildArgs(cache.UniqueTiles.Count, count, forceValidate: true);
         buf.OutCount[0] = uint.MaxValue;
         var rc = _nativeDeltaPressure!(ref args);
         if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidPressureOutput(buf, count)))

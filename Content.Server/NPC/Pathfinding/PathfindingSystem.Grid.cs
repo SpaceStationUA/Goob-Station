@@ -3,7 +3,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Content.Shared.NPC;
 using Content.Shared.Physics;
@@ -112,9 +111,6 @@ public sealed partial class PathfindingSystem
             return;
 
         var curTime = _timing.CurTime;
-#if DEBUG
-        var updateCount = 0;
-#endif
         _stopwatch.Restart();
 
         // We defer chunk updates because rebuilding a navmesh is hella costly
@@ -123,7 +119,6 @@ public sealed partial class PathfindingSystem
 
         while (query.MoveNext(out var uid, out var comp))
         {
-            var pathfinding = new Entity<GridPathfindingComponent>(uid, comp);
             // TODO: Dump all this shit and just do it live it's probably fast enough.
             if (comp.DirtyChunks.Count == 0 ||
                 curTime < comp.NextUpdate ||
@@ -132,6 +127,7 @@ public sealed partial class PathfindingSystem
                 continue;
             }
 
+            var pathfinding = new Entity<GridPathfindingComponent>(uid, comp);
             var dirtyPortals = comp.DirtyPortals;
             dirtyPortals.Clear();
 
@@ -172,10 +168,7 @@ public sealed partial class PathfindingSystem
 
             if (useParallel)
             {
-                Parallel.For(0, dirt.Count, options, i =>
-                {
-                    BuildBreadcrumbs(dirt[i], grid);
-                });
+                BuildBreadcrumbsParallel(dirt, grid, options);
             }
             else
             {
@@ -223,10 +216,7 @@ public sealed partial class PathfindingSystem
 
                 if (useParallel && chunks.Count > 1)
                 {
-                    Parallel.For(0, chunks.Count, options, j =>
-                    {
-                        ClearOldPolys(chunks[j]);
-                    });
+                    ClearOldPolysParallel(chunks, options);
                 }
                 else
                 {
@@ -247,22 +237,13 @@ public sealed partial class PathfindingSystem
 
                 if (useParallel && chunks.Count > 1)
                 {
-                    Parallel.For(0, chunks.Count, options, j =>
-                    {
-                        BuildNavmesh(chunks[j], pathfinding);
-#if DEBUG
-                        Interlocked.Increment(ref updateCount);
-#endif
-                    });
+                    BuildNavmeshParallel(chunks, pathfinding, options);
                 }
                 else
                 {
                     for (var j = 0; j < chunks.Count; j++)
                     {
                         BuildNavmesh(chunks[j], pathfinding);
-#if DEBUG
-                        Interlocked.Increment(ref updateCount);
-#endif
                     }
                 }
             }
@@ -303,6 +284,23 @@ public sealed partial class PathfindingSystem
             foreach (var quadrant in _quadrantScratch)
                 quadrant.Clear();
         }
+    }
+
+    // Pirate: keep captures out of the grid and quadrant loops. Clean grids and serial
+    // updates should never allocate the closures used by Parallel.For.
+    private void BuildBreadcrumbsParallel(List<GridPathfindingChunk> chunks, Entity<MapGridComponent> grid, ParallelOptions options)
+    {
+        Parallel.For(0, chunks.Count, options, i => BuildBreadcrumbs(chunks[i], grid));
+    }
+
+    private void ClearOldPolysParallel(List<GridPathfindingChunk> chunks, ParallelOptions options)
+    {
+        Parallel.For(0, chunks.Count, options, i => ClearOldPolys(chunks[i]));
+    }
+
+    private void BuildNavmeshParallel(List<GridPathfindingChunk> chunks, Entity<GridPathfindingComponent> grid, ParallelOptions options)
+    {
+        Parallel.For(0, chunks.Count, options, i => BuildNavmesh(chunks[i], grid));
     }
 
     private bool IsBodyRelevant(FixturesComponent fixtures)
