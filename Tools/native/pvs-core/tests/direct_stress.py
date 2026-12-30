@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused ABI 2 tests for pvs_core_plan_direct.
+"""Focused ABI 3 tests for pvs_core_plan_direct.
 
 Covers force/expand/session-override paths, budget/visibility handling, -2 rollback,
 batch vs per-session packs, and concurrent calls with shared read-only metadata/chunks.
@@ -138,7 +138,9 @@ def build_pack(sessions):
 def call(lib, meta, chunks, contents, data_arrays, pack, out_len):
     data_ptrs = (ctypes.c_uint64 * len(data_arrays))(*[ctypes.addressof(d) for d in data_arrays])
     pack_buf = (ctypes.c_ubyte * len(pack)).from_buffer_copy(pack)
-    out = (ctypes.c_ubyte * max(out_len, 1))()
+    # Offset the buffer by one to exercise the unaligned ABI and guard both ends.
+    out = (ctypes.c_ubyte * (out_len + 2))()
+    out[0] = out[-1] = 0xA5
     written = lib.pvs_core_plan_direct(
         ctypes.addressof(meta),
         N,
@@ -149,12 +151,15 @@ def call(lib, meta, chunks, contents, data_arrays, pack, out_len):
         N,
         ctypes.addressof(pack_buf),
         len(pack),
-        ctypes.addressof(out),
+        ctypes.addressof(out) + 1,
         out_len,
     )
+    assert out[0] == out[-1] == 0xA5, "planner wrote outside the destination"
+    assert written <= out_len
     if written <= 0:
+        assert not any(out[1:-1]), "planner wrote a partial result before returning an error"
         return written, b""
-    return written, bytes(out[:written])
+    return written, bytes(out[1:written + 1])
 
 
 def split_sessions(out, count):
@@ -292,10 +297,11 @@ def main():
 
     # -2 leaves all sessions untouched (nothing to roll back), then retry commits correctly.
     rollback_data = [(ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(initial) for _ in range(session_count)]
-    written, _ = call(lib, meta, chunks, contents, rollback_data, build_pack(sessions), 8)
-    assert written == -2, written
-    assert [bytes(d) for d in rollback_data] == [initial] * session_count
-    written, retry_out = call(lib, meta, chunks, contents, rollback_data, build_pack(sessions), OUT_LEN)
+    for limit in (0, 8, len(batch_out) - 1):
+        written, _ = call(lib, meta, chunks, contents, rollback_data, build_pack(sessions), limit)
+        assert written == -2, written
+        assert [bytes(d) for d in rollback_data] == [initial] * session_count
+    written, retry_out = call(lib, meta, chunks, contents, rollback_data, build_pack(sessions), len(batch_out))
     assert written > 0 and retry_out == batch_out
     assert [bytes(d) for d in rollback_data] == [initial] * session_count
     commit_plan(retry_out, rollback_data, 100)
