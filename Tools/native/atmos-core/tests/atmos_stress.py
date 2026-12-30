@@ -248,6 +248,45 @@ def test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES):
     return list(moles), list(temp), list(out_cnt)
 
 
+def test_linda_reaction_energy(lib):
+    # Isolated tiles below, at and above the energy threshold.
+    n = 4
+    moles = (ctypes.c_float * (n * GAS_STRIDE))()
+    for i in range(n):
+        moles[i * GAS_STRIDE] = i
+    arch_moles = (ctypes.c_float * len(moles))()
+    temp = (ctypes.c_float * n)(*[300.0] * n)
+    arch_temp = (ctypes.c_float * n)()
+    vol = (ctypes.c_float * n)(*[2500.0] * n)
+    tflags = (ctypes.c_uint8 * n)(*[TILE_HAS_AIR] * n)
+    adj_bits = (ctypes.c_uint8 * n)()
+    adj_slots = (ctypes.c_uint32 * (n * 4))(*[INVALID_SLOT] * (n * 4))
+    cur, archived = (ctypes.c_int32 * n)(), (ctypes.c_int32 * n)()
+    last, pressure = (ctypes.c_float * n)(), (ctypes.c_float * n)()
+    direction = (ctypes.c_uint8 * n)()
+    heats = (ctypes.c_float * GAS_STRIDE)(20.0)
+    reactions = (RawReactionHeader * 3)(
+        RawReactionHeader(300, 300, 0, 0),       # missing gas
+        RawReactionHeader(300, 300, 20000, 0),   # insufficient energy
+        RawReactionHeader(300, 300, 12000, 0),   # inclusive threshold
+    )
+    reqs = (ctypes.c_float * (3 * GAS_STRIDE))()
+    reqs[3] = 1
+    output, counts = (ctypes.c_uint32 * n)(), (ctypes.c_uint32 * 4)()
+    active = (ctypes.c_uint32 * n)(*range(n))
+    args = RawLindaArgs(
+        addr(moles), addr(arch_moles), addr(temp), addr(arch_temp), addr(vol),
+        addr(tflags), addr(adj_bits), addr(adj_slots), addr(cur), addr(archived),
+        addr(last), 0, 0, 0, 0, addr(pressure), addr(direction), addr(heats),
+        addr(reactions), addr(reqs), addr(output), addr(counts), addr(active),
+        n, n, 0, 0, 3, 5, 1, 0, 0, 0, TICK_FLAG_VALIDATE_INDICES,
+    )
+    assert lib.atmos_core_linda_step(ctypes.byref(args)) == 0
+    assert output[:counts[1]] == [2, 3]
+    assert [i for i in range(n) if tflags[i] & TILE_NEEDS_REACT] == [2, 3]
+    print("LINDA gas and energy thresholds OK")
+
+
 def test_equalize_zone(lib, n=12, flags=TICK_FLAG_VALIDATE_INDICES):
     moles = (ctypes.c_float * (n * GAS_STRIDE))()
     temp = (ctypes.c_float * n)()
@@ -360,6 +399,7 @@ def main():
     assert ctypes.sizeof(RawMonstermosArgs) == 168, ctypes.sizeof(RawMonstermosArgs)
 
     test_delta_pressure(lib)
+    test_linda_reaction_energy(lib)
     l1 = test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES)
     l0 = test_linda_share_group_and_reaction(lib, flags=0)
     assert l1 == l0, "LINDA flags=0 vs flags=1 mismatch"
