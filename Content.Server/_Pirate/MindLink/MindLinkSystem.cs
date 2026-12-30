@@ -6,9 +6,9 @@ using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Goobstation.Shared.Possession;
 using Content.Shared._Pirate.MindLink;
+using Content.Shared._Shitmed.Body.Organ;
 using Content.Shared._Starlight.CollectiveMind;
 using Content.Shared.Body.Components;
-using Content.Shared.Body.Events;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chat;
@@ -49,7 +49,7 @@ public sealed class MindLinkSystem : EntitySystem
         SubscribeLocalEvent<MindLinkComponent, BoundUserInterfaceMessageAttempt>(OnUiAttempt);
         SubscribeLocalEvent<MindLinkRecipientComponent, ReplyMindLinkEvent>(OnReplyAction);
         SubscribeLocalEvent<MindLinkRecipientComponent, ComponentShutdown>(OnRecipientShutdown);
-        SubscribeLocalEvent<OrganComponent, OrganRemovedFromBodyEvent>(OnOrganRemoved);
+        SubscribeLocalEvent<DebrainedComponent, ComponentStartup>(OnDebrained);
         SubscribeLocalEvent<BrainComponent, ComponentShutdown>(OnBrainShutdown);
         SubscribeLocalEvent<PossessionImmuneComponent, ComponentInit>(OnPossessionImmuneInit);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobStateChanged);
@@ -140,13 +140,10 @@ public sealed class MindLinkSystem : EntitySystem
         ClearAllConnections(args.Entity);
     }
 
-    private void OnOrganRemoved(Entity<OrganComponent> ent, ref OrganRemovedFromBodyEvent args)
+    // BrainSystem adds this only after the last active brain is actually removed.
+    private void OnDebrained(Entity<DebrainedComponent> ent, ref ComponentStartup args)
     {
-        if (!HasComp<BrainComponent>(ent.Owner))
-            return;
-
-        if (!HasActiveBrain(args.OldBody, ent.Owner))
-            ClearAllConnections(args.OldBody);
+        ClearAllConnections(ent.Owner);
     }
 
     private void OnBrainShutdown(Entity<BrainComponent> ent, ref ComponentShutdown args)
