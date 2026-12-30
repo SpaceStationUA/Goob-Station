@@ -228,8 +228,9 @@ public sealed class MindLinkSystem : EntitySystem
 
     private void OnTargetSelected(Entity<MindLinkComponent> ent, ref SelectMindLinkTargetMessage args)
     {
+        var selected = args.Target;
         if (args.Actor != ent.Owner || ent.Comp.Window is not { RecipientName: null } menu
-            || menu.Targets.All(candidate => candidate.Entity != args.Target))
+            || menu.Targets.All(candidate => candidate.Entity != selected))
             return;
 
         if (HasComp<PossessionImmuneComponent>(ent.Owner))
@@ -238,7 +239,7 @@ public sealed class MindLinkSystem : EntitySystem
             return;
         }
 
-        var target = GetEntity(args.Target);
+        var target = GetEntity(selected);
         if (target == ent.Owner || !IsValidTarget(ent.Owner))
             return;
 
@@ -297,7 +298,7 @@ public sealed class MindLinkSystem : EntitySystem
         if (args.Actor != ent.Owner || ent.Comp.TemporaryUiHost || ent.Comp.SelectingReplyTarget)
             return;
 
-        var target = GetEntity(args.Target);
+        var target = GetEntity(selected);
         if (!ent.Comp.Targets.Contains(target))
             return;
 
