@@ -42,7 +42,7 @@
   equipment:
     shoes: ClothingShoesBootsLaceup
     id: LawyerPDA
-    ears: ClothingHeadsetSecurity
+    ears: ClothingHeadsetLawyer # Pirate
   inhand:
     - BriefcaseBrownFilled
   storage:

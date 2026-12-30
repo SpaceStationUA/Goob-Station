@@ -49,6 +49,7 @@
             Paramedic: [ 1, 2 ]
             Psychologist: [ 1, 1 ]
             MedicalDoctor: [ 3, 3 ]
+            Surgeon: [ 1, 1 ]
             MedicalIntern: [ 2, 2 ]
             Virologist: [ 1, 1 ]
           #science
@@ -58,10 +59,13 @@
             ResearchAssistant: [ 3, 3 ]
           #security
             Warden: [ 1, 1 ]
+            WardenHelper: [ 1, 1 ]
             Detective: [ 1, 1 ]
             SecurityOfficer: [ 4, 4 ]
+            Pilot: [ 1, 1 ]
             SecurityCadet: [ 3, 3 ]
             Lawyer: [ 2, 2 ]
+            Magistrate: [ 1, 1 ]
             Brigmedic: [ 1, 1 ]
           #logistics
             SalvageSpecialist: [ 4, 4 ]

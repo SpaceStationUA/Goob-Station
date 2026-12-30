@@ -44,6 +44,10 @@
   parent: Scalpel
   description: A scalpel which uses an energy blade, also serves as a drill in its powered state.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - EnergyScalpel
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/e-scalpel.rsi
     state: e-scalpel-on
@@ -109,6 +113,10 @@
   parent: Retractor
   description: A retractor with mechanical pinches, also serves as a hemostat in its powered state.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - AdvancedRetractor
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/adv-retractor.rsi
     state: adv-retractor-on
@@ -173,6 +181,10 @@
   parent: Cautery
   description: A cautery with an energy tip, also serves as stitches in its powered state.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - EnergyCautery
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/e-cautery.rsi
     state: e-cautery-on

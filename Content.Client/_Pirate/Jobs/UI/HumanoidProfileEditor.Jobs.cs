@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._Pirate.Jobs.UI;
+using Content.Client._Pirate.CharacterEditor.UI;
 using Content.Client.Lobby.UI.Roles;
 using Content.Pirate.Common.AlternativeJobs;
 using Content.Shared.Preferences;
@@ -212,6 +213,23 @@ public sealed partial class HumanoidProfileEditor
             VerticalAlignment = VAlignment.Center,
             Children = { selector },
         };
+        var highlights = new Button
+        {
+            ToolTip = Loc.GetString("ui-highlight-editor-title"),
+            MinWidth = 32,
+            VerticalAlignment = VAlignment.Center,
+            Children =
+            {
+                new TextureRect
+                {
+                    TexturePath = "/Textures/Interface/Nano/filter.svg.96dpi.png",
+                    HorizontalAlignment = HAlignment.Center,
+                    VerticalAlignment = VAlignment.Center,
+                    TextureScale = new Vector2(0.75f, 0.75f),
+                },
+            },
+        };
+        highlights.OnPressed += _ => new HighlightProfileEditorMenu(job).OpenCentered();
         var row = new BoxContainer
         {
             Orientation = LayoutOrientation.Horizontal,
@@ -219,7 +237,7 @@ public sealed partial class HumanoidProfileEditor
             VerticalAlignment = VAlignment.Center,
             SeparationOverride = 0,
             Margin = new Thickness(6, 0),
-            Children = { nameContainer, priority },
+            Children = { nameContainer, highlights, priority },
         };
         var card = new PanelContainer
         {

@@ -110,6 +110,7 @@ public abstract partial class SharedMartialArtsSystem : EntitySystem
         InitializeDragon();
         InitializeNinjutsu();
         InitializeHellRip();
+        InitializeMimejutsu(); // Pirate
         InitializeCanPerformCombo();
 
         SubscribeLocalEvent<MartialArtsKnowledgeComponent, ComponentShutdown>(OnShutdown);
@@ -285,6 +286,9 @@ public abstract partial class SharedMartialArtsSystem : EntitySystem
                 break;
             case MartialArtsForms.Capoeira:
                 OnCapoeiraAttackPerformed(ent, ref args);
+                break;
+            case MartialArtsForms.Mimejutsu: // Pirate
+                OnMimejutsuAttackPerformed(ent, ref args);
                 break;
             // Pirate Changes Start Here Власне Бойове Мистецтво
             case MartialArtsForms.LegendaryCloseQuartersCombat:

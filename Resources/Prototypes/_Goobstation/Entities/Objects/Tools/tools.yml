@@ -124,6 +124,38 @@
     needsPower: false
     powerLoad: 250
   - type: FaxMachine
+    storePrintouts: true
+    outputSlots:
+    - name: fax-machine-output-slot-1
+      insertOnInteract: false
+      insertSound: null
+      ejectSound: /Audio/Machines/tray_eject.ogg
+      whitelist:
+        components: [Paper, FaxableObject] # Pirate: also accept photos
+    - name: fax-machine-output-slot-2
+      insertOnInteract: false
+      insertSound: null
+      ejectSound: /Audio/Machines/tray_eject.ogg
+      whitelist:
+        components: [Paper, FaxableObject] # Pirate: also accept photos
+    - name: fax-machine-output-slot-3
+      insertOnInteract: false
+      insertSound: null
+      ejectSound: /Audio/Machines/tray_eject.ogg
+      whitelist:
+        components: [Paper, FaxableObject] # Pirate: also accept photos
+    - name: fax-machine-output-slot-4
+      insertOnInteract: false
+      insertSound: null
+      ejectSound: /Audio/Machines/tray_eject.ogg
+      whitelist:
+        components: [Paper, FaxableObject] # Pirate: also accept photos
+    - name: fax-machine-output-slot-5
+      insertOnInteract: false
+      insertSound: null
+      ejectSound: /Audio/Machines/tray_eject.ogg
+      whitelist:
+        components: [Paper, FaxableObject] # Pirate: also accept photos
     paperSlot:
       insertSound: /Audio/Machines/scanning.ogg
       ejectSound: /Audio/Machines/tray_eject.ogg
@@ -148,6 +180,12 @@
   - type: ContainerContainer
     containers:
       Paper: !type:ContainerSlot
+      # Pirate: five retained printouts
+      FaxOutput0: !type:ContainerSlot
+      FaxOutput1: !type:ContainerSlot
+      FaxOutput2: !type:ContainerSlot
+      FaxOutput3: !type:ContainerSlot
+      FaxOutput4: !type:ContainerSlot
 
 - type: entity
   name: nanotrasen representative handheld fax

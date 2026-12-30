@@ -59,6 +59,8 @@
   id: JobStationAi
   nameDataset: NamesAI
   canCustomizeName: true
+  groups: # Pirate
+  - StationAiLaws
 
 # Civilian
 - type: roleLoadout
@@ -604,7 +606,7 @@
   groups:
   - WardenHead
   - WardenJumpsuit
-  - SecurityBackpack
+  - WardenBackpack # Pirate
   - SecurityMelee # Goobstation
   - SecurityArmbands # Pirate: armbands
   - SecurityWeapon # Pirate

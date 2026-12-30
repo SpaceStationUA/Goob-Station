@@ -74,6 +74,10 @@ public sealed partial class RoleLoadout : IEquatable<RoleLoadout>
             return;
         }
 
+        // Pirate: preserve saved Warden backpacks after splitting their loadout group.
+        if (Role.Id == "JobWarden" && SelectedLoadouts.Remove("SecurityBackpack", out var backpacks))
+            SelectedLoadouts.TryAdd("WardenBackpack", backpacks);
+
         // Remove name not allowed.
         if (!roleProto.CanCustomizeName)
         {

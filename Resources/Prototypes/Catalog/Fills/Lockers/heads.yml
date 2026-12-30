@@ -11,6 +11,7 @@
     - id: BoxEncryptionKeyCargo
     - id: BoxFolderQmClipboard
     - id: BoxQMCircuitboards
+    - id: SalvageExpeditionsComputerCircuitboard # Pirate
     - id: BoxQMStamps
     - id: CigPackGreen
       prob: 0.75
@@ -422,6 +423,7 @@
     - id: WantedListCartridge
     - id: DrinkHosFlask
     - id: HeadOfSecurityMeleeCase # Pirate: Omu melee choice
+    - id: SecApartmentTablet # Pirate
     # - id: HeadOfSecurityGunCase # Pirate: remove HoS ranged selector
     - id: HoSPetKennel # Pirate
     - id: ClothingHandsGlovesGorilla # Pirate

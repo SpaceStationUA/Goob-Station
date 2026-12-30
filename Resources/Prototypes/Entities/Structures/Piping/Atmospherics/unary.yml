@@ -276,7 +276,7 @@
         VentCrawlerTube: !type:Container
 
 - type: entity
-  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  parent: [BaseOverTemperatureDisabled, BaseMachinePowered, ConstructibleMachine] # Pirate
   id: BaseGasThermoMachine
   name: thermomachine
   abstract: true

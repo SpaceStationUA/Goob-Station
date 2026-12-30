@@ -3,7 +3,7 @@
 # base
 - type: entity
   id: VendingMachine
-  parent: BaseMachinePowered
+  parent: [BaseOverTemperatureDamageOnly, BaseMachinePowered] # Pirate
   name: vending machine
   description: Just add capitalism!
   abstract: true
@@ -371,6 +371,7 @@
     brokenState: broken
     normalState: normal-unshaded
     ejectState: eject-unshaded
+  - type: AntiRottingContainer # Pirate - Vending Return
   - type: DatasetVocalizer
     dataset: ChefvendAds
   - type: SpeakOnUIClosed

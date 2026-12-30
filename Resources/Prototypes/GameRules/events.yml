@@ -362,6 +362,7 @@
     - TerrorObjective
     - MassArrestObjective
     - NinjaSurviveObjective
+    - NinjaProtectObjective # Pirate
   - type: AntagSelection
     agentName: ninja-round-end-agent-name
     definitions:

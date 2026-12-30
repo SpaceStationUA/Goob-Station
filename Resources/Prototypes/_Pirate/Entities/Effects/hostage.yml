@@ -1,0 +1,28 @@
+- type: entity
+  id: SurrendEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Pirate/Effects/hostage.rsi
+    drawdepth: Effects
+    offset: 0, 0.9
+    noRot: true
+    layers:
+    - state: hostaged
+      shader: unshaded
+  - type: CopySpriteAppearance
+  - type: Transform
+    noRot: true
+  - type: Appearance
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  id: HostageTakerEffect
+  parent: SurrendEffect
+  components:
+  - type: Sprite
+    layers:
+    - state: hostage_taker
+      shader: unshaded

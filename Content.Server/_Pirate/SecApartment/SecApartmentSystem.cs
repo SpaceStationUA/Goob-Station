@@ -1,0 +1,698 @@
+using Content.Server.CrewManifest;
+using Content.Server.DeviceLinking.Components;
+using Content.Server.Medical.CrewMonitoring;
+using Content.Server.Pinpointer;
+using Content.Shared._Pirate.SecApartment;
+using Content.Shared.CrewManifest;
+using Content.Shared.Medical.SuitSensor;
+using Content.Shared.Roles;
+using Content.Shared.SecApartment;
+using Content.Shared.Station;
+using Content.Shared.StatusIcon;
+using Content.Shared.UserInterface;
+using Robust.Server.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
+using Content.Shared.GameTicking;
+using Content.Shared.CCVar;
+using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
+using Robust.Shared.Utility;
+using System.Linq;
+using System.Numerics;
+
+namespace Content.Server._Pirate.SecApartment;
+
+public sealed partial class SecApartmentSystem : EntitySystem
+{
+    [Dependency] private readonly SharedStationSystem _station = default!;
+    [Dependency] private readonly CrewManifestSystem _crewManifest = default!;
+    [Dependency] private readonly UserInterfaceSystem _ui = default!;
+    [Dependency] private readonly CrewMonitoringConsoleSystem _monitor = default!;
+    [Dependency] private readonly IConfigurationManager _config = default!;
+    [Dependency] private readonly IPrototypeManager _prototype = default!;
+    [Dependency] private readonly IGameTiming _gameTiming = default!;
+    [Dependency] private readonly NavMapSystem _navMap = default!;
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
+
+    private readonly Dictionary<EntityUid, StationData> _stationData = new();
+    private readonly Dictionary<NetEntity, TimeSpan> _finishedTimers = new();
+
+    private readonly HashSet<string> _securityJobs = new();
+    private TimeSpan _lastSensorUpdate = TimeSpan.Zero;
+    private TimeSpan _lastTimerUpdate = TimeSpan.Zero;
+
+    private int MaxSquadNameLength => Math.Clamp(_config.GetCVar(CCVars.MaxSquadNameLength), 1, 64);
+    private const int MaxSquadDescriptionLength = 256;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRestart);
+        SubscribeLocalEvent<SecApartmentComponent, BoundUIClosedEvent>(OnUIClosed);
+        SubscribeLocalEvent<SecApartmentComponent, ComponentShutdown>(OnShutdown);
+
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypeReload);
+
+        SubscribeLocalEvent<SecApartmentComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<SecApartmentComponent, ActivatableUIOpenAttemptEvent>(OnUIOpenAttempt);
+        SubscribeLocalEvent<SecApartmentComponent, BoundUIOpenedEvent>(OnUIOpened);
+
+        SubscribeLocalEvent<SecApartmentComponent, CreateSquadMessage>(OnCreateSquad);
+        SubscribeLocalEvent<SecApartmentComponent, DeleteSquadMessage>(OnDeleteSquad);
+        SubscribeLocalEvent<SecApartmentComponent, RenameSquadMessage>(OnRenameSquad);
+        SubscribeLocalEvent<SecApartmentComponent, ChangeSquadIconMessage>(OnChangeSquadIcon);
+        SubscribeLocalEvent<SecApartmentComponent, UpdateSquadDescriptionMessage>(OnUpdateSquadDescription);
+        SubscribeLocalEvent<SecApartmentComponent, AddMemberToSquadMessage>(OnAddMemberToSquad);
+        SubscribeLocalEvent<SecApartmentComponent, RemoveMemberFromSquadMessage>(OnRemoveMemberFromSquad);
+        SubscribeLocalEvent<SecApartmentComponent, ChangeSquadStatusMessage>(OnChangeSquadStatus);
+        SubscribeLocalEvent<SecApartmentComponent, RemoveTimerMessage>(OnRemoveTimer);
+
+        // TODO: I'm too lazy to change this.
+        SubscribeLocalEvent<ActiveSignalTimerComponent, ComponentStartup>(OnTimerStartup);
+        SubscribeLocalEvent<SignalTimerComponent, ComponentShutdown>(OnTimerComponentShutdown);
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        var currentTime = _gameTiming.CurTime;
+        if (currentTime - _lastSensorUpdate >= TimeSpan.FromSeconds(5))
+        {
+            _lastSensorUpdate = currentTime;
+
+            var query = EntityQueryEnumerator<SecApartmentComponent>();
+            while (query.MoveNext(out var uid, out var comp))
+                UpdateSensorStatuses(uid, comp);
+        }
+
+        if (currentTime - _lastTimerUpdate >= TimeSpan.FromSeconds(1))
+        {
+            _lastTimerUpdate = currentTime;
+            UpdateAllTimerStates();
+        }
+    }
+
+    private void InitializeSecurityJobs(SecApartmentComponent? comp = null)
+    {
+        _securityJobs.Clear();
+        var departmentId = comp?.SecurityDepartment ?? "Security";
+        if (_prototype.TryIndex<DepartmentPrototype>(departmentId, out var department))
+        {
+            foreach (var role in department.Roles)
+                _securityJobs.Add(role);
+        }
+    }
+
+    private void OnRestart(RoundRestartCleanupEvent args)
+    {
+        _stationData.Clear();
+        _finishedTimers.Clear();
+        _lastSensorUpdate = TimeSpan.Zero;
+        _lastTimerUpdate = TimeSpan.Zero;
+    }
+
+    private void OnUIClosed(Entity<SecApartmentComponent> ent, ref BoundUIClosedEvent args)
+    {
+        if (!_ui.IsUiOpen(ent.Owner, SecApartmentUiKey.Key))
+            _monitor.UnsubscribePatrolTablet(ent);
+    }
+
+    private void OnShutdown(Entity<SecApartmentComponent> ent, ref ComponentShutdown args)
+    {
+        _monitor.UnsubscribePatrolTablet(ent);
+    }
+
+    private void OnPrototypeReload(PrototypesReloadedEventArgs obj)
+    {
+        if (obj.WasModified<JobPrototype>())
+            InitializeSecurityJobs();
+
+        if (obj.WasModified<DepartmentPrototype>())
+            InitializeSecurityJobs();
+    }
+
+    private void UpdateSensorStatuses(EntityUid uid, SecApartmentComponent comp)
+    {
+        if (comp.Station == null || !_ui.IsUiOpen(uid, SecApartmentUiKey.Key))
+        {
+            _monitor.UnsubscribePatrolTablet((uid, comp));
+            return;
+        }
+
+        if (!_stationData.TryGetValue(comp.Station.Value, out var stationData))
+            return;
+
+        var readings = new Dictionary<string, SuitSensorStatus>();
+        GetSecurityCrew(uid, comp.Station.Value, readings);
+        var sensors = BuildSensorData(stationData.Squads, readings);
+        _ui.ServerSendUiMessage(uid, SecApartmentUiKey.Key, new SensorStatusUpdateState(sensors));
+    }
+
+    // Build the same fresh view on open, squad edits and periodic updates.
+    private PatrolSensorData BuildSensorData(List<Squad> squads, Dictionary<string, SuitSensorStatus> readings)
+    {
+        var data = new PatrolSensorData();
+        foreach (var squad in squads)
+        {
+            foreach (var member in squad.Members)
+            {
+                if (!readings.TryGetValue(member.MemberId, out var status))
+                    continue;
+
+                // Pirate monitoring servers preserve last-known medical data even in binary mode.
+                var vitals = status.Mode is SuitSensorMode.SensorVitals or SuitSensorMode.SensorCords;
+                data.MemberStatuses[member.MemberId] = new PatrolVitals(
+                    status.IsAlive,
+                    vitals && status.IsCritical,
+                    vitals ? status.DamagePercentage : null);
+
+                if (status.OwnerUid == member.OwnerUid)
+                    continue;
+
+                RemoveSquadMemberComponent(member);
+                member.OwnerUid = status.OwnerUid;
+                AddSquadMemberComponent(member, GetIconPrototypeId(squad.IconId));
+            }
+
+            data.SquadLocations[squad.SquadId] = GetSquadApproximateLocation(squad, readings);
+        }
+        return data;
+    }
+
+    private void OnMapInit(Entity<SecApartmentComponent> ent, ref MapInitEvent args)
+    {
+        if (_securityJobs.Count == 0)
+            InitializeSecurityJobs(ent.Comp);
+
+        var station = _station.GetOwningStation(ent.Owner) ?? _station.GetStationInMap(Transform(ent).MapID);
+        ent.Comp.Station = station;
+        Dirty(ent.Owner, ent.Comp);
+    }
+
+    private void OnUIOpenAttempt(Entity<SecApartmentComponent> ent, ref ActivatableUIOpenAttemptEvent args)
+    {
+        if (ent.Comp.Station is not { } station || TerminatingOrDeleted(station))
+        {
+            ent.Comp.Station = _station.GetOwningStation(ent.Owner) ?? _station.GetStationInMap(Transform(ent).MapID);
+            Dirty(ent.Owner, ent.Comp);
+        }
+        if (ent.Comp.Station == null)
+            args.Cancel();
+    }
+
+    private void OnUIOpened(Entity<SecApartmentComponent> ent, ref BoundUIOpenedEvent args)
+    {
+        UpdateUi(ent.Owner, ent.Comp);
+        if (ent.Comp.Station is { } station)
+            UpdateTimerStateForStation(station);
+    }
+
+    #region UI Message Handlers
+
+    private void OnCreateSquad(EntityUid uid, SecApartmentComponent component, CreateSquadMessage msg)
+    {
+        if (string.IsNullOrWhiteSpace(msg.SquadName) || component.Station == null)
+            return;
+
+        if (!_stationData.TryGetValue(component.Station.Value, out var stationData))
+        {
+            stationData = new StationData();
+            _stationData[component.Station.Value] = stationData;
+        }
+
+        if (stationData.Squads.Count >= Enum.GetValues<SquadIconNum>().Length)
+            return;
+
+        var squadId = $"squad_{++stationData.NextSquadId}";
+        var squadName = SanitizeString(msg.SquadName, MaxSquadNameLength);
+        if (string.IsNullOrWhiteSpace(squadName))
+            return;
+        var squad = new Squad(squadId, squadName);
+        stationData.Squads.Add(squad);
+
+        UpdateAllTabletsOnStation(component.Station.Value);
+    }
+
+    private void OnDeleteSquad(EntityUid uid, SecApartmentComponent component, DeleteSquadMessage msg)
+    {
+        if (component.Station == null || !_stationData.TryGetValue(component.Station.Value, out var stationData))
+            return;
+
+        var squad = stationData.Squads.FirstOrDefault(s => s.SquadId == msg.SquadId);
+        if (squad == null)
+            return;
+
+        foreach (var member in squad.Members)
+        {
+            RemoveSquadMemberComponent(member);
+        }
+
+        stationData.Squads.Remove(squad);
+        UpdateAllTabletsOnStation(component.Station.Value);
+    }
+
+    private void OnRenameSquad(EntityUid uid, SecApartmentComponent component, RenameSquadMessage msg)
+    {
+        if (component.Station == null || !_stationData.TryGetValue(component.Station.Value, out var stationData)
+            || string.IsNullOrWhiteSpace(msg.NewName))
+            return;
+
+        var squad = stationData.Squads.FirstOrDefault(s => s.SquadId == msg.SquadId);
+        if (squad == null)
+            return;
+
+        var name = SanitizeString(msg.NewName, MaxSquadNameLength);
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+        squad.Name = name;
+        UpdateAllTabletsOnStation(component.Station.Value);
+    }
+
+    private void OnChangeSquadIcon(EntityUid uid, SecApartmentComponent component, ChangeSquadIconMessage msg)
+    {
+        if (component.Station == null || !_stationData.TryGetValue(component.Station.Value, out var stationData))
+            return;
+
+        var squad = stationData.Squads.FirstOrDefault(s => s.SquadId == msg.SquadId);
+        if (squad == null)
+            return;
+
+        if (!Enum.IsDefined(msg.IconId))
+            return;
+        squad.IconId = msg.IconId;
+        UpdateAllTabletsOnStation(component.Station.Value);
+
+        UpdateSquadMemberIcons(squad, uid, component.Station.Value);
+    }
+
+    private void OnUpdateSquadDescription(EntityUid uid, SecApartmentComponent component, UpdateSquadDescriptionMessage msg)
+    {
+        if (component.Station == null || !_stationData.TryGetValue(component.Station.Value, out var stationData))
+            return;
+
+        var squad = stationData.Squads.FirstOrDefault(s => s.SquadId == msg.SquadId);
+        if (squad == null)
+            return;
+
+        squad.Description = SanitizeString(msg.Description, MaxSquadDescriptionLength);
+        UpdateAllTabletsOnStation(component.Station.Value);
+    }
+
+    private void OnAddMemberToSquad(EntityUid uid, SecApartmentComponent component, AddMemberToSquadMessage msg)
+    {
+        if (component.Station == null || !_stationData.TryGetValue(component.Station.Value, out var stationData))
+            return;
+
+        var squad = stationData.Squads.FirstOrDefault(s => s.SquadId == msg.SquadId);
+        if (squad == null)
+            return;
+
+        var securityCrew = GetSecurityCrew(uid, component.Station.Value);
+        var member = securityCrew.FirstOrDefault(c => c.MemberId == msg.MemberId);
+        if (member == null)
+            return;
+
+        foreach (var otherSquad in stationData.Squads)
+        {
+            var previous = otherSquad.Members.FirstOrDefault(m => m.MemberId == msg.MemberId);
+            if (previous == null)
+                continue;
+
+            RemoveSquadMemberComponent(previous);
+            otherSquad.Members.Remove(previous);
+            member.OwnerUid ??= previous.OwnerUid;
+        }
+
+        if (!squad.Members.Any(m => m.MemberId == msg.MemberId))
+        {
+            squad.Members.Add(member);
+            AddSquadMemberComponent(member, GetIconPrototypeId(squad.IconId));
+        }
+
+        UpdateAllTabletsOnStation(component.Station.Value);
+    }
+
+    private void OnRemoveMemberFromSquad(EntityUid uid, SecApartmentComponent component, RemoveMemberFromSquadMessage msg)
+    {
+        if (component.Station == null || !_stationData.TryGetValue(component.Station.Value, out var stationData))
+            return;
+
+        var squad = stationData.Squads.FirstOrDefault(s => s.SquadId == msg.SquadId);
+        if (squad == null)
+            return;
+
+        var member = squad.Members.FirstOrDefault(m => m.MemberId == msg.MemberId);
+        squad.Members.RemoveAll(m => m.MemberId == msg.MemberId);
+
+        if (member != null)
+        {
+            RemoveSquadMemberComponent(member);
+        }
+
+        UpdateAllTabletsOnStation(component.Station.Value);
+    }
+
+    private void OnChangeSquadStatus(EntityUid uid, SecApartmentComponent component, ChangeSquadStatusMessage msg)
+    {
+        if (component.Station == null || !_stationData.TryGetValue(component.Station.Value, out var stationData))
+            return;
+
+        var squad = stationData.Squads.FirstOrDefault(s => s.SquadId == msg.SquadId);
+        if (squad == null)
+            return;
+
+        if (!Enum.IsDefined(msg.Status))
+            return;
+        squad.Status = msg.Status;
+        UpdateAllTabletsOnStation(component.Station.Value);
+    }
+
+    private void OnRemoveTimer(EntityUid uid, SecApartmentComponent component, RemoveTimerMessage msg)
+    {
+        if (component.Station is not { } station || !_stationData.TryGetValue(station, out var data)
+            || !data.TrackedTimers.Contains(msg.TimerUid))
+            return;
+
+        var timerUid = GetEntity(msg.TimerUid);
+        if (Exists(timerUid) && HasComp<SignalTimerComponent>(timerUid))
+            RemoveTimerFromTrack(timerUid);
+    }
+
+    #endregion
+
+    private void UpdateSquadMemberIcons(Squad squad, EntityUid tabletUid, EntityUid station)
+    {
+        var securityCrew = GetSecurityCrew(tabletUid, station);
+
+        foreach (var squadMember in squad.Members)
+        {
+            var currentMember = securityCrew.FirstOrDefault(c => c.MemberId == squadMember.MemberId);
+            if (currentMember?.OwnerUid != null)
+            {
+                if (squadMember.OwnerUid != currentMember.OwnerUid)
+                    RemoveSquadMemberComponent(squadMember);
+                squadMember.OwnerUid = currentMember.OwnerUid;
+                AddSquadMemberComponent(squadMember, GetIconPrototypeId(squad.IconId));
+            }
+        }
+    }
+
+    private void AddSquadMemberComponent(CrewMemberInfo member, string iconId)
+    {
+        if (member.OwnerUid == null)
+            return;
+
+        var entityUid = GetEntity(member.OwnerUid.Value);
+        if (!Exists(entityUid) || Terminating(entityUid))
+            return;
+
+        EnsureComp<SquadMemberComponent>(entityUid, out var comp);
+        comp.StatusIcon = iconId;
+        Dirty(entityUid, comp);
+    }
+
+    private void RemoveSquadMemberComponent(CrewMemberInfo member)
+    {
+        if (member.OwnerUid == null)
+            return;
+
+        var entityUid = GetEntity(member.OwnerUid.Value);
+        if (!Exists(entityUid) || Terminating(entityUid))
+            return;
+
+        RemComp<SquadMemberComponent>(entityUid);
+    }
+
+    private void UpdateUi(EntityUid uid, SecApartmentComponent comp)
+    {
+        if (!_ui.IsUiOpen(uid, SecApartmentUiKey.Key) || comp.Station == null || TerminatingOrDeleted(comp.Station.Value))
+            return;
+
+        var stationName = MetaData(comp.Station.Value).EntityName;
+        var readings = new Dictionary<string, SuitSensorStatus>();
+        var securityCrew = GetSecurityCrew(uid, comp.Station.Value, readings);
+
+        var squads = _stationData.TryGetValue(comp.Station.Value, out var stationData)
+            ? stationData.Squads : new List<Squad>();
+
+        var assignedMemberIds = new HashSet<string>();
+        foreach (var squad in squads)
+        {
+            foreach (var member in squad.Members)
+            {
+                assignedMemberIds.Add(member.MemberId);
+            }
+        }
+
+        var unassignedSecurity = securityCrew
+            .Where(member => !assignedMemberIds.Contains(member.MemberId))
+            .ToList();
+
+        var state = new SecApartmentUpdateState(
+            stationName,
+            unassignedSecurity,
+            squads,
+            BuildSensorData(squads, readings)
+        );
+
+        _ui.SetUiState(uid, SecApartmentUiKey.Key, state);
+    }
+
+    private void UpdateAllTabletsOnStation(EntityUid station)
+    {
+        var query = EntityQueryEnumerator<SecApartmentComponent>();
+        while (query.MoveNext(out var uid, out var comp))
+        {
+            if (comp.Station == station)
+                UpdateUi(uid, comp);
+        }
+    }
+
+    private List<CrewMemberInfo> GetSecurityCrew(EntityUid tablet, EntityUid station,
+        Dictionary<string, SuitSensorStatus>? readings = null)
+    {
+        var result = new List<CrewMemberInfo>();
+
+        var (_, manifest) = _crewManifest.GetCrewManifest(station);
+        if (manifest == null)
+            return result;
+
+        if (!TryComp<SecApartmentComponent>(tablet, out var comp))
+            return result;
+
+        var sensors = _monitor.GetPatrolSensors((tablet, comp))
+            .Where(s => s.IsActive && s.Mode != SuitSensorMode.SensorOff)
+            .ToLookup(s => (s.Name, s.Job));
+        foreach (var entry in manifest.Entries)
+        {
+            if (_securityJobs.Contains(entry.JobPrototype))
+            {
+                var status = sensors[(entry.Name, entry.JobTitle)].FirstOrDefault();
+                var ownerUid = status?.OwnerUid;
+                var memberId = GenerateMemberId(entry);
+                if (readings != null && status != null)
+                    readings[memberId] = status;
+
+                result.Add(new CrewMemberInfo(
+                    memberId,
+                    ownerUid,
+                    entry.Name,
+                    entry.JobTitle,
+                    entry.JobIcon
+                ));
+            }
+        }
+
+        return result;
+    }
+
+    private string GenerateMemberId(CrewManifestEntry entry)
+    {
+        return $"{entry.Name.GetHashCode():X8}_{entry.JobPrototype}_{entry.JobTitle.GetHashCode():X8}";
+    }
+
+    private (string Location, bool HasLocation) GetSquadApproximateLocation(Squad squad, Dictionary<string, SuitSensorStatus> readings)
+    {
+        var trackedPositions = new List<Vector2>();
+        var mapId = MapId.Nullspace;
+
+        foreach (var member in squad.Members)
+        {
+            if (!readings.TryGetValue(member.MemberId, out var status) ||
+                !status.IsAlive || status.Mode != SuitSensorMode.SensorCords ||
+                status.Coordinates is not { } coordinates)
+                continue;
+
+            var reported = GetCoordinates(coordinates);
+            if (!reported.IsValid(EntityManager))
+                continue;
+
+            var mapPos = reported.ToMap(EntityManager, _transform);
+            if (mapPos.MapId == MapId.Nullspace || trackedPositions.Count != 0 && mapId != mapPos.MapId)
+                continue;
+            trackedPositions.Add(mapPos.Position);
+            mapId = mapPos.MapId;
+        }
+
+        if (trackedPositions.Count == 0)
+            return (Loc.GetString("sec-apartment-unknown"), false);
+
+        var averagePos = Vector2.Zero;
+        foreach (var pos in trackedPositions)
+        {
+            averagePos += pos;
+        }
+        averagePos /= trackedPositions.Count;
+
+        try
+        {
+            var mapCoords = new MapCoordinates(averagePos, mapId);
+            var locationText = _navMap.GetNearestBeaconString(mapCoords, onlyName: true);
+            return (locationText, true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to get squad location: {ex}");
+            return (Loc.GetString("sec-apartment-unknown"), false);
+        }
+    }
+
+    private string GetIconPrototypeId(SquadIconNum icon)
+    {
+        var protoId = $"SecuritySquadIcon{icon}";
+        if (_prototype.HasIndex<SecurityIconPrototype>(protoId))
+            return protoId;
+        else
+            return "SecuritySquadIconAlpha";
+    }
+
+    private static string SanitizeString(string input, int maxLength)
+    {
+        var sanitized = FormattedMessage.RemoveMarkupPermissive(input).Trim();
+        if (sanitized.Length > maxLength)
+            sanitized = sanitized[..maxLength];
+        return sanitized;
+    }
+    #region Timers
+    private void OnTimerStartup(EntityUid uid, ActiveSignalTimerComponent component, ComponentStartup args)
+    {
+        AddTimerToTrack(uid);
+    }
+
+    private void OnTimerComponentShutdown(EntityUid uid, SignalTimerComponent component, ComponentShutdown args)
+    {
+        RemoveTimerFromTrack(uid);
+    }
+
+    private void AddTimerToTrack(EntityUid timerUid)
+    {
+        var station = _station.GetOwningStation(timerUid) ?? _station.GetStationInMap(Transform(timerUid).MapID);
+        if (station == null)
+            return;
+
+        if (!_stationData.TryGetValue(station.Value, out var stationData))
+        {
+            stationData = new StationData();
+            _stationData[station.Value] = stationData;
+        }
+
+        var netUid = GetNetEntity(timerUid);
+
+        _finishedTimers.Remove(netUid);
+        stationData.TrackedTimers.Add(netUid);
+        UpdateTimerStateForStation(station.Value);
+    }
+
+    private void RemoveTimerFromTrack(EntityUid timerUid)
+    {
+        var netEntity = GetNetEntity(timerUid);
+        foreach (var stationData in _stationData.Values)
+        {
+            if (stationData.TrackedTimers.Remove(netEntity))
+            {
+                _finishedTimers.Remove(netEntity);
+
+                var station = _stationData.FirstOrDefault(x => x.Value == stationData).Key;
+                UpdateTimerStateForStation(station);
+                break;
+            }
+        }
+    }
+
+    private void UpdateAllTimerStates()
+    {
+        var stationsToUpdate = new HashSet<EntityUid>();
+        foreach (var (station, stationData) in _stationData)
+        {
+            if (stationData.TrackedTimers.Count > 0)
+                stationsToUpdate.Add(station);
+        }
+
+        foreach (var station in stationsToUpdate)
+            UpdateTimerStateForStation(station);
+    }
+
+    private void UpdateTimerStateForStation(EntityUid station)
+    {
+        var timers = new List<TimerEntry>();
+
+        if (_stationData.TryGetValue(station, out var stationData))
+        {
+            foreach (var netEntity in stationData.TrackedTimers.ToList())
+            {
+                var timerUid = GetEntity(netEntity);
+                if (!Exists(timerUid))
+                {
+                    stationData.TrackedTimers.Remove(netEntity);
+                    continue;
+                }
+
+                if (TryComp<SignalTimerComponent>(timerUid, out var timerComp))
+                {
+                    TimeSpan remaining;
+                    var total = TimeSpan.FromSeconds(timerComp.Delay);
+                    if (TryComp<ActiveSignalTimerComponent>(timerUid, out var activeComp))
+                    {
+                        remaining = activeComp.TriggerTime - _gameTiming.CurTime;
+                    }
+                    else
+                    {
+                        if (!_finishedTimers.TryGetValue(netEntity, out var finishedTime))
+                        {
+                            finishedTime = _gameTiming.CurTime;
+                            _finishedTimers[netEntity] = finishedTime;
+                        }
+                        remaining = finishedTime - _gameTiming.CurTime;
+                    }
+
+                    timers.Add(new TimerEntry(netEntity, timerComp.Label, remaining, total));
+                }
+                else
+                {
+                    stationData.TrackedTimers.Remove(netEntity);
+                }
+            }
+        }
+
+        var query = EntityQueryEnumerator<SecApartmentComponent>();
+        while (query.MoveNext(out var uid, out var comp))
+        {
+            if (comp.Station == station && _ui.IsUiOpen(uid, SecApartmentUiKey.Key))
+            {
+                var state = new TimerUpdateState(timers);
+                _ui.ServerSendUiMessage(uid, SecApartmentUiKey.Key, state);
+            }
+        }
+    }
+    #endregion
+}
+
+public sealed class StationData
+{
+    public int NextSquadId;
+    public List<Squad> Squads { get; } = new();
+    public readonly HashSet<NetEntity> TrackedTimers = new();
+}

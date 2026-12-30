@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 19:14:53
-  entityCount: 14350
+  entityCount: 14357
 maps:
 - 1
 grids:
@@ -7473,6 +7473,9 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: 47.5,1.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 211
     components:
     - type: Transform
@@ -78010,6 +78013,56 @@ entities:
     - type: Transform
       parent: 2
       pos: -11.5,-14.5
+- proto: EncryptionKeyLegal
+  entities:
+  - uid: 14353
+    components:
+    - type: Transform
+      parent: 6066
+    - type: Physics
+      canCollide: False
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 14358
+    components:
+    - type: Transform
+      parent: 2
+      pos: -30.5,13.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 14359
+    components:
+    - type: Transform
+      parent: 2
+      pos: 47.5,1.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 14357
+    components:
+    - type: Transform
+      parent: 2
+      pos: -34.5,12.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 14356
+    components:
+    - type: Transform
+      parent: 2
+      pos: -17.5,15.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 14355
+    components:
+    - type: Transform
+      parent: 2
+      pos: -35.5,15.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 14354
+    components:
+    - type: Transform
+      parent: 2
+      pos: -20.5,-22.5
 - proto: SpawnPointAtmos
   entities:
   - uid: 11404
@@ -82026,6 +82079,7 @@ entities:
         key_slots: !type:Container
           ents:
           - 6067
+          - 14353
           showEnts: False
           occludes: True
         machine_board: !type:Container

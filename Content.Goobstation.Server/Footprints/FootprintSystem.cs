@@ -68,7 +68,7 @@ public sealed partial class FootprintSystem : EntitySystem
 
     private void OnMove(Entity<FootprintOwnerComponent> entity, ref MoveEvent e)
     {
-        if (_noFootprintsQuery.HasComp(entity))
+        if (_noFootprintsQuery.HasComp(entity) || HasComp<Content.Shared._Pirate.ShoeCovers.ShoeCoversWearerComponent>(entity)) // Pirate
             return;
 
         if (_gravity.IsWeightless(entity.Owner) || !e.OldPosition.IsValid(EntityManager) || !e.NewPosition.IsValid(EntityManager))

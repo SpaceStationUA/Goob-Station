@@ -4,4 +4,7 @@
 namespace Content.Shared.Dice;
 
 [ByRefEvent]
-public sealed class DiceRolledEvent : EntityEventArgs;
+public sealed class DiceRolledEvent : EntityEventArgs
+{
+    public EntityUid? User;
+}

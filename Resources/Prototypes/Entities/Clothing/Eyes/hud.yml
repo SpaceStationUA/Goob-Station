@@ -8,6 +8,7 @@
   - type: ShowJobIcons
   - type: ShowMindShieldIcons
   - type: ShowCriminalRecordIcons
+  - type: ShowSquadIcons # Pirate
   - type: ShowContrabandDetails
 
 - type: entity
