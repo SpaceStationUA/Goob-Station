@@ -12,6 +12,11 @@ on:
         description: Optional full RobustToolbox commit for a paired engine PR
         type: string
         required: false
+      compare_engine:
+        description: Compare the pinned engine and engine_sha on one runner (requires native)
+        type: choice
+        options: [none, pvs, physics]
+        default: none
   schedule:
     - cron: '0 8 * * *'
 
@@ -35,7 +40,11 @@ jobs:
       - name: Select engine revision
         env:
           ENGINE_SHA: ${{ inputs.engine_sha }}
+          COMPARE_ENGINE: ${{ inputs.compare_engine }}
         run: |
+          if [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]]; then
+            [[ -n "$ENGINE_SHA" && "$ENGINE_SHA" != "$(git rev-parse HEAD:RobustToolbox)" ]] || exit 1
+          fi
           if [[ -n "$ENGINE_SHA" ]]; then
             [[ "$ENGINE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
             git -C RobustToolbox fetch --no-tags --depth 1 origin "$ENGINE_SHA"
@@ -53,7 +62,40 @@ jobs:
         run: |
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release
+      # Pirate: alternate both builds on the same CPU and the same Blood libraries.
+      - name: Compare engine revisions
+        if: inputs.compare_engine == 'pvs' || inputs.compare_engine == 'physics'
+        env:
+          SCENE: ${{ inputs.compare_engine }}
+        run: |
+          set -euo pipefail
+          mv bin/Content.Benchmarks bin/bench-candidate
+          git -C RobustToolbox checkout --detach "$(git rev-parse HEAD:RobustToolbox)"
+          git -C RobustToolbox submodule update --init --recursive
+          git -C RobustToolbox rev-parse HEAD
+          dotnet build Content.Benchmarks --configuration Release
+          mv bin/Content.Benchmarks bin/bench-baseline
+          export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
+          export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
+          export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=60
+          export PHYSICS_COMPARE=1 PHYSICS_ITERS=180
+          args=(--quick-pvs 40)
+          if [[ "$SCENE" == physics ]]; then args=(--quick-physics delta); fi
+          cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
+          for mode in full limited; do
+            prefix=()
+            if [[ "$mode" == limited ]]; then prefix=(taskset -c "$cpus"); fi
+            for revision in baseline candidate candidate baseline; do
+              echo "::group::$SCENE $mode $revision"
+              mv "bin/bench-$revision" bin/Content.Benchmarks
+              sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+              "${prefix[@]}" dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
+              mv bin/Content.Benchmarks "bin/bench-$revision"
+              echo "::endgroup::"
+            done
+          done
       - name: Compare C# and native execution
+        if: inputs.compare_engine != 'pvs' && inputs.compare_engine != 'physics'
         run: |
           export POWER_COMPARE=1 PATH_COMPARE=1 ATMOS_COMPARE=1 PHYSICS_COMPARE=1
           export PVS_BENCH_SERIALIZE=1 PVS_ITERS=20
