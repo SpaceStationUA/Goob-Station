@@ -35,7 +35,7 @@ public abstract class SharedDiceSystem : EntitySystem
 
     private void OnLand(Entity<DiceComponent> entity, ref LandEvent args)
     {
-        Roll(entity);
+        Roll(entity, thrower: args.User); // Pirate: retain thrower for dice of fate.
     }
 
     private void OnExamined(Entity<DiceComponent> entity, ref ExaminedEvent args)
@@ -72,7 +72,7 @@ public abstract class SharedDiceSystem : EntitySystem
         SetCurrentSide(entity, value / entity.Comp.Multiplier + entity.Comp.Offset);
     }
 
-    private void Roll(Entity<DiceComponent> entity, EntityUid? user = null)
+    private void Roll(Entity<DiceComponent> entity, EntityUid? user = null, EntityUid? thrower = null)
     {
         var rand = new System.Random((int)_timing.CurTick.Value);
 
@@ -80,7 +80,7 @@ public abstract class SharedDiceSystem : EntitySystem
         SetCurrentSide(entity, roll);
 
         // Pirate: notify artifact triggers only on a real roll, not on initialization or value edits.
-        var rolled = new DiceRolledEvent();
+        var rolled = new DiceRolledEvent { User = user ?? thrower };
         RaiseLocalEvent(entity, ref rolled);
 
         var popupString = Loc.GetString("dice-component-on-roll-land",

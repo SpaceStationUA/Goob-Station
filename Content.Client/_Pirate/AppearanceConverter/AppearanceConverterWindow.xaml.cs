@@ -35,8 +35,7 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
     private readonly ProtoId<LocalizedDatasetPrototype> _tipsLoc = "InterfacesDatasetAppearanceConverter";
 
     private EntityUid? _previewDummy;
-    private AppearanceConverterComponent? _converter;
-    private EntityUid _owner;
+    private AppearanceConverterBoundUserInterfaceState? _converter;
 
     public Action<string>? OnProfileSelected;
 
@@ -82,40 +81,13 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         OnProfileSelected?.Invoke((string) meta);
     }
 
-    public void SetOwner(EntityUid owner)
-    {
-        _owner = owner;
-
-        if (_entityManager.TryGetComponent<AppearanceConverterComponent>(_owner, out var stealerComponent))
-            _converter = stealerComponent;
-
-        UpdateList();
-        UpdateProfile();
-    }
-
     public void UpdateState(AppearanceConverterBoundUserInterfaceState state)
     {
-        if (_converter is not null
-            && state is not null)
-        {
-            if (state.SelectedProfile is not null)
-                _converter.SelectedProfile = state.SelectedProfile;
-
-            if (state.Profiles is not null)
-                _converter.ProfilesVisualData = state.Profiles;
-
-            _converter.Transformed = state.Transformed;
-
-            _converter.NextTransformTime = state.NextTransformTime;
-        }
-
+        _converter = state;
         UpdateList();
         UpdateProfile();
     }
 
-    /// <summary>
-    /// Выбирает и обновляет случайную подсказку.
-    /// </summary>
     private void UpdateTooltips()
     {
         if (!_prototype.TryIndex<LocalizedDatasetPrototype>(_tipsLoc, out var tips))
@@ -131,9 +103,6 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         HelpButton.ToolTip = Loc.GetString("interfaces-tip", ("tip", Loc.GetString(_random.Pick(tips.Values))));
     }
 
-    /// <summary>
-    /// Обновляет визуал интерфейса на основе выбранного профиля в компоненте.
-    /// </summary>
     private void UpdateProfile()
     {
         if (_converter is null)
@@ -142,7 +111,7 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         DeTransformButton.Disabled = !_converter.Transformed;
         TransformButton.Disabled = _converter.Transformed;
 
-        if (_converter.SelectedProfile is null || !_converter.ProfilesVisualData.TryGetValue(_converter.SelectedProfile, out var transformData))
+        if (_converter.SelectedProfile is null || !_converter.Profiles.TryGetValue(_converter.SelectedProfile, out var transformData))
         {
             ProfileNotSelected.Visible = true;
             ProfileNotSelectedTextBox.Visible = true;
@@ -204,8 +173,7 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         if (transformData.DNA is not null)
             DNATextInfo.Text = transformData.DNA;
 
-        if (transformData.Fingerprint is not null)
-            FingerprintTextInfo.Text = transformData.Fingerprint;
+        FingerprintTextInfo.Text = transformData.Fingerprint ?? string.Empty;
 
         SpeciesTextInfo.Text = Loc.GetString(speciesPrototype.Name);
 
@@ -227,9 +195,6 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         TransformButton.Disabled = _converter.Transformed;
     }
 
-    /// <summary>
-    /// Обновляет список из доступных профилей.
-    /// </summary>
     private void UpdateList()
     {
         if (_converter is null)
@@ -237,7 +202,7 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
 
         ProfilesOptionButton.Clear();
 
-        if (_converter.ProfilesVisualData is null || _converter.ProfilesVisualData.Count == 0)
+        if (_converter.Profiles is null || _converter.Profiles.Count == 0)
         {
             ProfilesOptionButton.Disabled = true;
             ProfilesOptionButton.AddItem(Loc.GetString("appearance-converter-ui-option-button-empty"));
@@ -247,7 +212,7 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         ProfilesOptionButton.Disabled = false;
 
         int i = 0;
-        foreach (var savedDNA in _converter.ProfilesVisualData)
+        foreach (var savedDNA in _converter.Profiles)
         {
             ProfilesOptionButton.AddItem(savedDNA.Value.Name, i);
             ProfilesOptionButton.SetItemMetadata(i, savedDNA.Key);
@@ -293,6 +258,6 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         _nextPreviewRotate = _gameTiming.CurTime + _previewRotateDelay;
 
         _previewDirection = _previewDirection.TurnCcw();
-        ProfilePreview.OverrideDirection = (Direction) ((int) _previewDirection % 4 * 2); // Выравнивание в любое из 4 направлений, заместо ненужного юго-запад и т.п
+        ProfilePreview.OverrideDirection = (Direction) ((int) _previewDirection % 4 * 2);
     }
 }

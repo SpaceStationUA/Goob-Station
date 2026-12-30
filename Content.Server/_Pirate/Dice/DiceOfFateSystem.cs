@@ -22,7 +22,6 @@ using Content.Shared._Pirate.Dice;
 using Content.Shared.Dice;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
-using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -30,7 +29,7 @@ using Content.Shared.PDA;
 using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Stunnable;
-using Content.Shared.Throwing;
+using Content.Server.Spawners.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -60,6 +59,8 @@ public sealed class DiceOfFateSystem : EntitySystem
     [Dependency] private readonly SharedStunSystem _stun = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
+    [Dependency] private readonly IComponentFactory _components = default!;
+
     private static readonly ProtoId<DamageModifierSetPrototype> DamageMod = "DiceOfFateMod";
     private static readonly ProtoId<PolymorphPrototype> Monkey = "Monkey";
     private static readonly ProtoId<DamageTypePrototype> Asphyxiation = "Asphyxiation";
@@ -87,28 +88,22 @@ public sealed class DiceOfFateSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<DiceOfFateComponent, UseInHandEvent>(OnUseInHand, after: [typeof(SharedDiceSystem)]);
-        SubscribeLocalEvent<DiceOfFateComponent, LandEvent>(OnLand, after: [typeof(SharedDiceSystem)]);
+        SubscribeLocalEvent<DiceOfFateComponent, DiceRolledEvent>(OnRoll);
     }
 
-    private void OnUseInHand(Entity<DiceOfFateComponent> entity, ref UseInHandEvent args)
+    private void OnRoll(Entity<DiceOfFateComponent> entity, ref DiceRolledEvent args)
     {
-        if (!TryComp<DiceComponent>(entity, out var dice) || entity.Comp.Used)
+        if (args.User is not { } user || TerminatingOrDeleted(user) || entity.Comp.Used
+            || !TryComp<DiceComponent>(entity, out var dice))
             return;
 
         entity.Comp.Used = true;
-        RollFate(args.User, dice.CurrentValue);
-        Timer.Spawn(TimeSpan.FromSeconds(0.5), () => { if (!TerminatingOrDeleted(entity)) QueueDel(entity); });
-    }
-
-    private void OnLand(Entity<DiceOfFateComponent> entity, ref LandEvent args)
-    {
-        if (args.User == null || !TryComp<DiceComponent>(entity, out var dice) || entity.Comp.Used)
-            return;
-
-        entity.Comp.Used = true;
-        RollFate(args.User.Value, dice.CurrentValue);
-        Timer.Spawn(TimeSpan.FromSeconds(0.5), () => { if (!TerminatingOrDeleted(entity)) QueueDel(entity); });
+        RollFate(user, dice.CurrentValue);
+        Timer.Spawn(TimeSpan.FromSeconds(0.5), () =>
+        {
+            if (!TerminatingOrDeleted(entity.Owner))
+                QueueDel(entity.Owner);
+        });
     }
 
     public void RollFate(EntityUid user, int value)
@@ -220,11 +215,14 @@ public sealed class DiceOfFateSystem : EntitySystem
         return true;
     }
 
-    private bool SpawnInHand(EntityUid user, EntProtoId proto, MapCoordinates pos, bool pickUp = true)
+    private bool SpawnInHand(EntityUid user, EntProtoId proto, MapCoordinates pos)
     {
+        // Pick a real reward before spawning, not the self-deleting map marker.
+        if (_prototype.Index(proto).TryGetComponent<RandomSpawnerComponent>(out var spawner, _components))
+            proto = _random.Pick(spawner.Prototypes);
+
         var ent = Spawn(proto, pos);
-        if (pickUp)
-            _hands.TryForcePickupAnyHand(user, ent);
+        _hands.TryForcePickupAnyHand(user, ent);
         return true;
     }
 

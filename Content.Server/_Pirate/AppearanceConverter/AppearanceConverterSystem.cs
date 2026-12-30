@@ -5,7 +5,6 @@ using Content.Server.Popups;
 using Content.Shared._Pirate.AppearanceConverter;
 using Content.Goobstation.Common.Barks;
 using Content.Shared.Humanoid.Markings;
-using Content.Shared._EinsteinEngines.HeightAdjust;
 using Content.Shared.Chat.TypingIndicator;
 using Content.Shared.DoAfter;
 using Content.Shared.Forensics.Components;
@@ -43,7 +42,7 @@ public sealed class AppearanceConverterSystem : EntitySystem
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SparksSystem _sparks = default!;
     [Dependency] private readonly TypingIndicatorSystem _typingIndicator = default!;
-    [Dependency] private readonly HeightAdjustSystem _heightAdjust = default!;
+    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
 
     public override void Initialize()
     {
@@ -83,18 +82,20 @@ public sealed class AppearanceConverterSystem : EntitySystem
             AttemptFrequency = AttemptFrequency.EveryTick
         };
 
-        _doAfter.TryStartDoAfter(doAfterArgs);
+        args.Handled = _doAfter.TryStartDoAfter(doAfterArgs);
     }
 
     private void OnDoAfterComplete(Entity<AppearanceConverterComponent> ent, ref AppearanceConverterDoAfterEvent args)
     {
-        if (args.Cancelled || args.Target is null)
+        if (args.Cancelled || args.Handled || args.Target is not { } target
+            || TerminatingOrDeleted(target) || !_interaction.InRangeUnobstructed(args.User, target))
             return;
 
         if (!TryComp<DnaComponent>(args.Target, out var dnaComp) || dnaComp.DNA is null)
             return;
 
-        UpdateDNAProfile(ent, dnaComp.DNA);
+        args.Handled = true;
+        UpdateDNAProfile((target, dnaComp), ent);
         _popupSystem.PopupEntity(Loc.GetString("appearance-converter-scan-complete"), ent, args.User);
     }
     private void OnComponentShutdown(Entity<AppearanceConverterComponent> ent, ref ComponentShutdown args)
@@ -131,9 +132,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
 
     private void OnUiOpen(Entity<AppearanceConverterComponent> ent, ref BoundUIOpenedEvent args) => UpdateUiState(ent);
 
-    /// <summary>
-    /// Вызывается при выборе профиля в интерфейсе.
-    /// </summary>
     private void OnSelectProfile(Entity<AppearanceConverterComponent> ent, ref AppearanceConverterSelectProfileMessage args)
     {
         if (args.DNA is null || !ent.Comp.ProfilesVisualData.ContainsKey(args.DNA))
@@ -143,9 +141,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
         UpdateUiState(ent);
     }
 
-    /// <summary>
-    /// Вызывается при вводе и сканирования ДНК в интерфейсе.
-    /// </summary>
     private void OnDNAScanData(Entity<AppearanceConverterComponent> ent, ref AppearanceConverterDNAScanDataMessage args)
     {
         if (string.IsNullOrWhiteSpace(args.DNA) || args.DNA.Length > 128)
@@ -159,7 +154,8 @@ public sealed class AppearanceConverterSystem : EntitySystem
         foreach (var savedDnaKey in ent.Comp.ProfilesVisualData.Keys)
             if (string.Equals(savedDnaKey, rawDna, StringComparison.OrdinalIgnoreCase))
             {
-                UpdateDNAProfile(ent, savedDnaKey);
+                ent.Comp.SelectedProfile = savedDnaKey;
+                UpdateUiState(ent);
                 _popupSystem.PopupEntity(Loc.GetString("appearance-converter-scan-complete"), ent, args.Actor);
 
                 return;
@@ -170,7 +166,9 @@ public sealed class AppearanceConverterSystem : EntitySystem
         while (query.MoveNext(out var uid, out var dna, out var humanoidAppearance))
         {
             if (dna.DNA is not null
-                && string.Equals(dna.DNA, rawDna, StringComparison.OrdinalIgnoreCase))
+                && (string.Equals(dna.DNA, rawDna, StringComparison.OrdinalIgnoreCase)
+                    || TryComp<FingerprintComponent>(uid, out var fingerprint)
+                    && string.Equals(fingerprint.Fingerprint, rawDna, StringComparison.OrdinalIgnoreCase)))
             {
                 UpdateDNAProfile(uid, humanoidAppearance, ent);
                 _popupSystem.PopupEntity(Loc.GetString("appearance-converter-scan-complete"), ent, args.Actor);
@@ -182,9 +180,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
         _popupSystem.PopupEntity(Loc.GetString("appearance-converter-scan-incorrect-dna"), ent, args.Actor);
     }
 
-    /// <summary>
-    /// Вызывается при нажатии превращения в интерфейсе.
-    /// </summary>
     private void OnTransformMessage(Entity<AppearanceConverterComponent> ent, ref AppearanceConverterTransformMessage args)
     {
         if (ent.Comp.NextTransformTime > _timing.CurTime)
@@ -202,7 +197,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
 
         bool isWeared = false;
 
-        // Проверяем на наличия устройства в слотах
         while (inventorySlotEnumerator.NextItem(out var item))
         {
             if (item == ent.Owner)
@@ -245,21 +239,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
         UpdateUiState(ent);
     }
 
-    /// <summary>
-    /// Добавляет или обновляет профиль сущности на основе его ДНК.
-    /// </summary>
-    private void UpdateDNAProfile(Entity<AppearanceConverterComponent> ent, string DNA)
-    {
-        var query = EntityQueryEnumerator<DnaComponent>();
-
-        while (query.MoveNext(out var uid, out var dnaComp))
-            if (DNA == dnaComp.DNA)
-                UpdateDNAProfile((uid, dnaComp), ent);
-    }
-
-    /// <summary>
-    /// Добавляет или обновляет профиль сущности на основе его ДНК.
-    /// </summary>
     private void UpdateDNAProfile(Entity<DnaComponent> dnaEnt, Entity<AppearanceConverterComponent> converterEnt)
     {
         if (!TryComp<HumanoidAppearanceComponent>(dnaEnt, out var humanoidAppearance) || dnaEnt.Comp.DNA is null)
@@ -268,9 +247,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
         UpdateDNAProfile(dnaEnt.Owner, humanoidAppearance, converterEnt);
     }
 
-    /// <summary>
-    /// Добавляет или обновляет профиль сущности на основе его ДНК.
-    /// </summary>
     private void UpdateDNAProfile(EntityUid uid, HumanoidAppearanceComponent humanoidAppearance, Entity<AppearanceConverterComponent> converterEnt)
     {
         var transferProfile = GenerateTransformProfile(uid, humanoidAppearance);
@@ -295,18 +271,14 @@ public sealed class AppearanceConverterSystem : EntitySystem
         var bound = new AppearanceConverterBoundUserInterfaceState();
 
         bound.SelectedProfile = entity.Comp.SelectedProfile;
-        bound.Profiles = entity.Comp.ProfilesVisualData;
+        bound.Profiles = new(entity.Comp.ProfilesVisualData);
         bound.Transformed = entity.Comp.Transformed;
         bound.NextTransformTime = entity.Comp.NextTransformTime;
 
-        Dirty(entity);
+
         _userInterface.SetUiState(entity.Owner, AppearanceConverterUiKey.Key, bound);
     }
 
-    /// <summary>
-    /// Комбинирует <see cref="AppearanceConverterDetailTransformProfile"/> и <see cref="AppearanceConverterVisualTransformProfile"/> для создания
-    /// общего профиля <see cref="TransformProfile"/>.
-    /// </summary>
     public static TransformProfile MergeDetailAndVisualProfile(AppearanceConverterDetailTransformProfile detail, AppearanceConverterVisualTransformProfile visual)
     {
         var profile = new TransformProfile();
@@ -339,10 +311,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
         return profile;
     }
 
-    /// <summary>
-    /// Разделяет общий создаваемый профиль <see cref="TransformProfile"/> на два отдельных <see cref="AppearanceConverterDetailTransformProfile"/>
-    /// и <see cref="AppearanceConverterVisualTransformProfile"/> для последующего распределения для сервера и клиента.
-    /// </summary>
     public static (AppearanceConverterDetailTransformProfile Detail, AppearanceConverterVisualTransformProfile Visual) SplitDetailAndVisualProfile(TransformProfile profile)
     {
         var detail = new AppearanceConverterDetailTransformProfile();
@@ -376,13 +344,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
         return (detail, visual);
     }
 
-    /// <summary>
-    /// Полность визуально преобразовывает сущность на основе профиля.
-    /// </summary>
-    /// <param name="target">Цель для превращения</param>
-    /// <param name="profile">Профиль в который будет преобразована сущность</param>
-    /// <param name="transformSound">Звук превращения</param>
-    /// <param name="doEffects">Создавать ли искры</param>
     public void TransformEntity(EntityUid target, TransformProfile profile, SoundSpecifier? transformSound = null, bool doEffects = true)
     {
         if (profile.SpeciesPrototype is null)
@@ -407,7 +368,8 @@ public sealed class AppearanceConverterSystem : EntitySystem
         if (profile.Voice is not null)
             _humanoidAppearance.SetBarkVoice(target, profile.Voice, humanoidAppearance);
 
-        _heightAdjust.SetScale(target, profile.Scale);
+        // A disguise must not multiply the wearer's eye zoom and collision radii on every swap.
+        _humanoidAppearance.SetScale(target, profile.Scale, humanoid: humanoidAppearance);
 
         if (profile.SkinColor is not null)
             humanoidAppearance.SkinColor = profile.SkinColor.Value;
@@ -467,9 +429,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
         Dirty(target, humanoidAppearance);
     }
 
-    /// <summary>
-    /// Создаёт экземпляр профиля типа <see cref="TransformProfile"/>, содержащий в себе всю внешнию и внутреннию информацию о указанной сущности для далнейшего преобразования.
-    /// </summary>
     public TransformProfile? GenerateTransformProfile(EntityUid entityUid)
     {
         if (!TryComp<HumanoidAppearanceComponent>(entityUid, out var humanoidAppearance))
@@ -478,9 +437,6 @@ public sealed class AppearanceConverterSystem : EntitySystem
         return GenerateTransformProfile(entityUid, humanoidAppearance);
     }
 
-    /// <summary>
-    /// Создаёт экземпляр профиля типа <see cref="TransformProfile"/>, содержащий в себе всю внешнию и внутреннию информацию о указанной сущности для далнейшего преобразования.
-    /// </summary>
     public TransformProfile? GenerateTransformProfile(EntityUid entityUid, HumanoidAppearanceComponent humanoidAppearance)
     {
         TryComp<DnaComponent>(entityUid, out var dna);
@@ -527,8 +483,9 @@ public sealed class AppearanceConverterSystem : EntitySystem
             profile.SpeechSounds = speech.SpeechSounds;
         }
 
-        if (TryComp<SpeechSynthesisComponent>(entityUid, out var voice))
-            profile.Voice = voice.VoicePrototypeId?.Id;
+        profile.Voice = TryComp<SpeechSynthesisComponent>(entityUid, out var voice)
+            ? voice.VoicePrototypeId?.Id ?? humanoidAppearance.BarkVoice.Id
+            : humanoidAppearance.BarkVoice.Id;
 
         profile.Markings = new MarkingSet(humanoidAppearance.MarkingSet);
 
