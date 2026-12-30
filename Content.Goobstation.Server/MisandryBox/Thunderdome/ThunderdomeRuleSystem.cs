@@ -320,6 +320,11 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
         ClearOriginalBodyMarker(ent);
         _tempMind.TryRestoreAsGhost(ent);
         QueueDel(ent);
+
+        // Pirate: return observers before this tick's decal update sees the disappearing practice grid.
+        if (ent.Comp.PracticeMap != null)
+            RemComp<ThunderdomePlayerComponent>(ent.Owner);
+
         BroadcastPlayerCount(rule);
     }
 
@@ -400,12 +405,7 @@ public sealed partial class ThunderdomeRuleSystem : EntitySystem
             || !TryComp<ThunderdomeRuleComponent>(ent.Comp.RuleEntity.Value, out var rule))
             return;
 
-        rule.Players.Remove(GetNetEntity(ent));
-        ClearOriginalBodyMarker(ent);
-        _tempMind.TryRestoreAsGhost(ent);
-        QueueDel(ent);
-
-        BroadcastPlayerCount(rule);
+        GhostDomePlayer(ent, rule, playSound: false); // Pirate: use the same practice cleanup on manual exit.
     }
 
     private void OnOriginalBodyStateChanged(Entity<ThunderdomeOriginalBodyComponent> ent, ref MobStateChangedEvent args)

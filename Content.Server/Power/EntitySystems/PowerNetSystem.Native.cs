@@ -36,6 +36,9 @@ public sealed partial class PowerNetSystem
     private float _nativeShadowMaxDiff;
     private long _nativeFallbacks;
 
+    internal long NativeCutoverTicks => _nativeCutoverTicks;
+    internal long NativeFallbacks => _nativeFallbacks;
+
     // Owner lookup arrays indexed by PowerState slot index.
     private EntityUid[] _loadOwnerUid = new EntityUid[16];
     private ApcPowerReceiverComponent?[] _loadApcComp = new ApcPowerReceiverComponent?[16];

@@ -8,6 +8,7 @@ import threading
 GAS_COUNT = 14
 GAS_STRIDE = 16
 TICK_FLAG_VALIDATE_INDICES = 1
+TICK_FLAG_LINDA_ACTIVATIONS = 2
 INVALID_SLOT = 0xFFFFFFFF
 
 TILE_HAS_AIR = 1
@@ -238,6 +239,7 @@ def test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES):
     close(moles[3] + moles[GAS_STRIDE + 3], 50.0)
     assert moles[0] < 100.0 and moles[GAS_STRIDE + 0] > 20.0
     assert (tflags[1] & TILE_ACTIVATED) != 0
+    assert list(adj_bits) == ([0x44, 8] if flags & TICK_FLAG_LINDA_ACTIVATIONS else [4, 8])
     assert out_cnt[1] == 1 and out_react[0] == 0
     assert out_cnt[2] == 1  # one new excited group
     assert gid[0] == 0 and gid[1] == 0
@@ -361,6 +363,7 @@ def main():
     l1 = test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES)
     l0 = test_linda_share_group_and_reaction(lib, flags=0)
     assert l1 == l0, "LINDA flags=0 vs flags=1 mismatch"
+    assert test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES | TICK_FLAG_LINDA_ACTIVATIONS) == l1
 
     e1 = test_equalize_zone(lib, n=12, flags=TICK_FLAG_VALIDATE_INDICES)
     e0 = test_equalize_zone(lib, n=12, flags=0)

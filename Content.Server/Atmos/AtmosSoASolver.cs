@@ -18,11 +18,7 @@ internal static class AtmosSoASolver
 
     private static float TotalMolesAt(float[] moles, int slot)
     {
-        var baseIdx = slot * GasStride;
-        var sum = 0f;
-        for (var g = 0; g < GasStride; g++)
-            sum += moles[baseIdx + g];
-        return sum;
+        return NumericsHelpers.HorizontalAdd(moles.AsSpan(slot * GasStride, GasStride));
     }
 
     private static float GetHeatCapacity(float[] moles, float[] specificHeats, int slot, bool isSpace)
@@ -30,11 +26,10 @@ internal static class AtmosSoASolver
         if (isSpace && MathF.Abs(TotalMolesAt(moles, slot)) <= 0.00001f)
             return Atmospherics.SpaceHeatCapacity;
 
-        var baseIdx = slot * GasStride;
-        var hc = 0f;
-        for (var g = 0; g < GasCount; g++)
-            hc += moles[baseIdx + g] * specificHeats[g];
-        return MathF.Max(hc, Atmospherics.MinimumHeatCapacity);
+        // Match the baseline reduction order before comparing fire thresholds.
+        Span<float> capacity = stackalloc float[GasStride];
+        NumericsHelpers.Multiply(moles.AsSpan(slot * GasStride, GasStride), specificHeats, capacity);
+        return MathF.Max(NumericsHelpers.HorizontalAdd(capacity), Atmospherics.MinimumHeatCapacity);
     }
 
     private static void ArchiveTile(LindaSoABuffers b, int slot, int fireCount)
@@ -367,6 +362,7 @@ internal static class AtmosSoASolver
                 {
                     if ((ef & AtmosSoAFlags.TileExcited) == 0)
                     {
+                        b.AdjBits[slot] |= (byte)(bit << 4);
                         ef |= AtmosSoAFlags.TileExcited | AtmosSoAFlags.TileActivated | AtmosSoAFlags.TileModified;
                         b.TileFlags[enemy] = ef;
                     }

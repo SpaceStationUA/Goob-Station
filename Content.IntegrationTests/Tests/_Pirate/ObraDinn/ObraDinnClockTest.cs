@@ -56,6 +56,7 @@ public sealed class ObraDinnClockTest
             transforms.SetLocalRotation(doll, Angle.Zero);
 
             var user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, user);
             var watch = em.SpawnAttachedTo("ObraDinnClock", map.GridCoords);
             var clock = em.GetComponent<ObraDinnClockComponent>(watch);
             em.EventBus.RaiseLocalEvent(watch, new AfterInteractEvent(user, watch, victim, map.GridCoords, false));

@@ -197,6 +197,8 @@ public sealed class ThunderdomeLoadoutTest
             var exit = new SuicideGhostEvent(fighter);
             em.EventBus.RaiseLocalEvent(fighter, exit);
             Assert.That(exit.Handled, Is.True);
+            Assert.That(em.GetComponent<TransformComponent>(session.AttachedEntity!.Value).MapID,
+                Is.EqualTo(rule.ArenaMap), "The observer must leave the lane before the next decal update.");
             Assert.That(rule.Deaths, Is.Empty);
             Assert.That(rule.Kills, Is.Empty);
         });

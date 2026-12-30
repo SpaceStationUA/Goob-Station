@@ -10,6 +10,7 @@ using Content.IntegrationTests.Pair;
 using Content.Shared._Pirate.CCVars;
 using Content.Shared._Pirate.Knowledge;
 using Content.Shared.Humanoid.Prototypes;
+using Robust.Server.GameStates; // Pirate
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -433,6 +434,7 @@ public sealed class KnowledgeUiIntegrationTest
         await server.WaitPost(() =>
         {
             serverSkill = server.EntMan.SpawnEntity("FabricationKnowledge", map.GridCoords);
+            server.System<PvsOverrideSystem>().AddSessionOverride(serverSkill, pair.Player!);
             var component = server.EntMan.GetComponent<KnowledgeComponent>(serverSkill);
             component.LearnedLevel = 1;
             server.EntMan.Dirty(serverSkill, component);

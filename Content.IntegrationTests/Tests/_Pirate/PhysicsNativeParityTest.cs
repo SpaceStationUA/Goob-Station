@@ -1161,8 +1161,8 @@ public sealed class PhysicsNativeParityTest
                         for (var i = 0; i < size; i++)
                         {
                             Spawn(x);
-                            // Keep the overlap below LinearSlop so contact order cannot change the reference pose.
-                            x += 0.797f;
+                            // Include both polygon skins so the actual overlap stays below LinearSlop.
+                            x += 0.8f + 2f * PhysicsConstants.PolygonRadius - 0.003f;
                         }
                         x += 1.5f;
                     }

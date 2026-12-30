@@ -6,6 +6,8 @@ pub const ABI_VERSION: u32 = 1u32
 pub const GAS_COUNT: u32 = 14u32
 pub const GAS_STRIDE: u32 = 16u32
 pub const TICK_FLAG_VALIDATE_INDICES: u32 = 1u32
+/// LINDA only. Low four adj_bits are inputs, upper four record newly activated neighbours.
+pub const TICK_FLAG_LINDA_ACTIVATIONS: u32 = 2u32
 pub const INVALID_SLOT: u32 = 0xFFFFFFFFu32
 
 // Tile flags (u8)
