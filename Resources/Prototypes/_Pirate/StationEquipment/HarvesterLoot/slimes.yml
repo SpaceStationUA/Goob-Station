@@ -196,8 +196,7 @@
       - FullAuto
     soundGunshot:
       collection: desecration
-  - type: CustomShader
-    shader: Aura
+  - type: Aura # Pirate: apply the same shader through the native post-shader stack.
   - type: PassiveDamage
     allowedStates:
     - Alive
