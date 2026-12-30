@@ -7,6 +7,8 @@ using Content.Goobstation.Shared.Possession;
 using Content.Server._EinsteinEngines.Language;
 using Content.Server.Atmos.Components;
 using Content.Server.Station.Systems;
+using Content.Shared._DV.Carrying;
+using Content.Shared._Pirate.Grappling.Components;
 using Content.Shared._Pirate.Knowledge;
 using Content.Shared._Pirate.MindLink;
 using Content.Shared._Shitmed.Antags.Abductor;
@@ -62,6 +64,8 @@ public sealed class GreySpeciesTest
 
             Assert.That(Prototype(crew), Is.EqualTo("MobAbductor"));
             Assert.That(em.HasComponent<AbductorComponent>(crew), Is.False);
+            Assert.That(em.HasComponent<CarriableComponent>(crew), Is.True);
+            Assert.That(em.HasComponent<GrappleTargetComponent>(crew), Is.True);
             Assert.That(em.HasComponent<PressureImmunityComponent>(crew), Is.False);
             Assert.That(Actions(crew), Does.Contain("ActionMindLink"));
             Assert.That(Actions(crew), Does.Not.Contain("ActionReturnToShip"));

@@ -92,6 +92,8 @@
         Heat: 1
   - type: Hunger
   - type: Thirst
+  - type: Carriable # Pirate
+  - type: GrappleTarget # Pirate
   - type: FootprintOwner
   - type: WraithAbsorbable # Goobstation - wraith
 

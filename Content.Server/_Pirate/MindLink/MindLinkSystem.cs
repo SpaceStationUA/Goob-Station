@@ -13,6 +13,7 @@ using Content.Shared.Body.Organ;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chat;
 using Content.Shared.Database;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Players.RateLimiting;
@@ -363,7 +364,7 @@ public sealed class MindLinkSystem : EntitySystem
         if (!isReply)
             link.PendingTargets = recipients;
 
-        var recipientName = recipients.Count == 1 ? Name(recipients[0]) : Loc.GetString("mind-link-all-targets");
+        var recipientName = recipients.Count == 1 ? Name(Identity.Entity(recipients[0], EntityManager, uiOwner)) : Loc.GetString("mind-link-all-targets");
         ShowWindow((uiOwner, link), new MindLinkUiMessage([], recipientName, isReply, false));
     }
 
@@ -377,7 +378,7 @@ public sealed class MindLinkSystem : EntitySystem
         foreach (var current in source.Comp.Targets)
         {
             if (IsActiveConnection(source.Owner, current))
-                result.Add(new MindLinkTarget(GetNetEntity(current), Name(current), true));
+                result.Add(new MindLinkTarget(GetNetEntity(current), Name(Identity.Entity(current, EntityManager, source.Owner)), true));
         }
 
         var available = new List<MindLinkTarget>();
@@ -388,7 +389,7 @@ public sealed class MindLinkSystem : EntitySystem
                 && !source.Comp.Targets.Contains(uid)
                 && IsWithinRange(source.Owner, uid, source.Comp.Range)
                 && IsValidTarget(uid))
-                available.Add(new MindLinkTarget(GetNetEntity(uid), Name(uid), false));
+                available.Add(new MindLinkTarget(GetNetEntity(uid), Name(Identity.Entity(uid, EntityManager, source.Owner)), false));
         }
 
         available.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
@@ -405,7 +406,7 @@ public sealed class MindLinkSystem : EntitySystem
         foreach (var initiator in recipientComp.ReplyInitiators)
         {
             if (IsActiveConnection(initiator, recipient))
-                result.Add(new MindLinkTarget(GetNetEntity(initiator), Name(initiator), false));
+                result.Add(new MindLinkTarget(GetNetEntity(initiator), Name(Identity.Entity(initiator, EntityManager, recipient)), false));
         }
 
         result.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
@@ -575,18 +576,18 @@ public sealed class MindLinkSystem : EntitySystem
 
         var escapedText = FormattedMessage.EscapeText(text);
         var recipientName = recipients.Count == 1
-            ? FormattedMessage.EscapeText(Name(recipients[0]))
+            ? Identity.Name(recipients[0], EntityManager, sender)
             : Loc.GetString("mind-link-all-targets");
-        var senderName = FormattedMessage.EscapeText(Name(sender));
         var senderMessage = Loc.GetString("mind-link-chat-sent", ("target", recipientName), ("message", escapedText));
         _chat.ChatMessageToOne(ChatChannel.Telepathic, text, senderMessage, sender, false,
-            senderSession.Channel, Color.PaleVioletRed, recordReplay: true, author: senderSession.UserId);
+            senderSession.Channel, Color.PaleVioletRed, author: senderSession.UserId);
 
         foreach (var recipient in recipients)
         {
             if (!_players.TryGetSessionByEntity(recipient, out var recipientSession))
                 continue;
 
+            var senderName = Identity.Name(sender, EntityManager, recipient);
             var recipientMessage = Loc.GetString("mind-link-chat-received", ("source", senderName), ("message", escapedText));
             _chat.ChatMessageToOne(ChatChannel.Telepathic, text, recipientMessage, sender, false,
                 recipientSession.Channel, Color.PaleVioletRed, author: senderSession.UserId);
