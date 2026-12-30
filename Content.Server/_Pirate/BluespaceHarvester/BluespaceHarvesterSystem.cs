@@ -10,14 +10,11 @@ using System.Linq;
 using Content.Server.Power.EntitySystems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
-using Robust.Shared.Timing;
-using Robust.Shared.Utility;
 
 namespace Content.Server._Pirate.BluespaceHarvester;
 
 public sealed class BluespaceHarvesterSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
     [Dependency] private readonly TransformSystem _transform = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
@@ -39,57 +36,15 @@ public sealed class BluespaceHarvesterSystem : EntitySystem
     private float _updateTimer;
     private const float UpdateTime = 1.0f;
 
-    private EntityQuery<BluespaceHarvesterComponent> _harvesterQuery;
+    private readonly Dictionary<MapId, int> _harvesters = new();
 
     public override void Initialize()
     {
         base.Initialize();
 
-        _harvesterQuery = GetEntityQuery<BluespaceHarvesterComponent>();
-
-        SubscribeLocalEvent<BluespaceHarvesterComponent, ComponentStartup>(OnStartup);
-        SubscribeLocalEvent<BluespaceHarvesterComponent, ComponentRemove>(OnRemove);
-
-        SubscribeLocalEvent<BluespaceHarvesterComponent, PowerConsumerReceivedChanged>(ReceivedChanged);
         SubscribeLocalEvent<BluespaceHarvesterComponent, BluespaceHarvesterTargetLevelMessage>(OnTargetLevel);
         SubscribeLocalEvent<BluespaceHarvesterComponent, BluespaceHarvesterBuyMessage>(OnBuy);
         SubscribeLocalEvent<BluespaceHarvesterComponent, DestructionEventArgs>(OnDestruction);
-    }
-
-    private void OnStartup(Entity<BluespaceHarvesterComponent> ent, ref ComponentStartup args)
-    {
-        UpdateCount();
-    }
-
-    private void OnRemove(Entity<BluespaceHarvesterComponent> ent, ref ComponentRemove args)
-    {
-        UpdateCount();
-    }
-
-    private void UpdateCount()
-    {
-        var dictionary = new Dictionary<MapId, List<EntityUid>>();
-
-        var query = EntityQueryEnumerator<BluespaceHarvesterComponent>();
-        while (query.MoveNext(out var entityUid, out _))
-        {
-            var mapId = Transform(entityUid).MapID;
-            var list = dictionary.GetOrNew(mapId);
-            list.Add(entityUid);
-        }
-
-        query = EntityQueryEnumerator<BluespaceHarvesterComponent>();
-        while (query.MoveNext(out var entityUid, out var harvester))
-        {
-            var mapId = Transform(entityUid).MapID;
-            harvester.Harvesters = dictionary[mapId].Count;
-        }
-    }
-
-    private void ReceivedChanged(Entity<BluespaceHarvesterComponent> ent, ref PowerConsumerReceivedChanged args)
-    {
-        ent.Comp.ReceivedPower = args.ReceivedPower;
-        ent.Comp.DrawRate = args.DrawRate;
     }
 
     public override void Update(float frameTime)
@@ -103,17 +58,25 @@ public sealed class BluespaceHarvesterSystem : EntitySystem
 
         _updateTimer -= UpdateTime;
 
+        // A shuttle can move a running machine to another map without adding a component.
+        _harvesters.Clear();
+        var locations = EntityQueryEnumerator<BluespaceHarvesterComponent, TransformComponent>();
+        while (locations.MoveNext(out _, out _, out var xform))
+            _harvesters[xform.MapID] = _harvesters.GetValueOrDefault(xform.MapID) + 1;
+
         var query = EntityQueryEnumerator<BluespaceHarvesterComponent, PowerConsumerComponent>();
         while (query.MoveNext(out var uid, out var harvester, out var consumer))
         {
-            // We start only after manual switching on.
+            harvester.Harvesters = _harvesters[Transform(uid).MapID];
+            harvester.ReceivedPower = consumer.ReceivedPower;
+
             if (harvester is { Reset: false, CurrentLevel: 0 })
                 harvester.Reset = true;
 
             // The HV wires cannot transmit a lot of electricity so quickly,
             // which is why it will not start.
             // So this is simply using the amount of free electricity in the network.
-            if (harvester.ReceivedPower < GetUsagePower(harvester.CurrentLevel) && harvester.CurrentLevel != 0)
+            if (harvester.Reset && harvester.CurrentLevel != 0 && harvester.ReceivedPower < GetUsagePower(harvester.CurrentLevel))
             {
                 // If there is insufficient production,
                 // it will reset itself (turn off) and you will need to start it again,
@@ -150,7 +113,7 @@ public sealed class BluespaceHarvesterSystem : EntitySystem
             }
 
             if (TryComp<AmbientSoundComponent>(uid, out var ambient))
-                _ambientSound.SetAmbience(uid, harvester.Reset, ambient); // Bzhzh, bzhzh
+                _ambientSound.SetAmbience(uid, harvester.Reset && harvester.ReceivedPower >= GetUsagePower(0), ambient);
 
             UpdateAppearance(uid, harvester);
             UpdateUI(uid, harvester);
@@ -182,11 +145,14 @@ public sealed class BluespaceHarvesterSystem : EntitySystem
 
         var category = (BluespaceHarvesterCategoryInfo) info;
 
-        if (harvester.Comp.Points < category.Cost)
+        if (harvester.Comp.Points < category.Cost || harvester.Comp.ReceivedPower < GetUsagePower(0))
             return;
 
-        harvester.Comp.Points -= category.Cost; // Damn capitalism.
-        SpawnLoot(harvester.Owner, category.PrototypeId, harvester.Comp);
+        if (SpawnLoot(harvester.Owner, category.PrototypeId, harvester.Comp) != null)
+        {
+            harvester.Comp.Points -= category.Cost;
+            UpdateUI(harvester.Owner, harvester.Comp);
+        }
     }
 
     private void UpdateAppearance(EntityUid uid, BluespaceHarvesterComponent? harvester = null)
@@ -283,21 +249,20 @@ public sealed class BluespaceHarvesterSystem : EntitySystem
 
         var xform = Transform(uid);
         var coords = xform.Coordinates;
-        var newCoords = coords.Offset(_random.NextVector2(harvester.SpawnRadius));
-
         for (var i = 0; i < 20; i++)
         {
             var randVector = _random.NextVector2(harvester.SpawnRadius);
-            newCoords = coords.Offset(randVector);
+            var newCoords = coords.Offset(randVector);
 
-            if (!_lookup.GetEntitiesIntersecting(newCoords.ToMap(EntityManager, _transform), LookupFlags.Static).Any())
-                break;
+            if (_lookup.GetEntitiesIntersecting(newCoords.ToMap(EntityManager, _transform), LookupFlags.Static).Any())
+                continue;
+
+            _audio.PlayPvs(harvester.SpawnSound, uid);
+            Spawn(harvester.SpawnEffect, newCoords);
+            return Spawn(prototype, newCoords);
         }
 
-        _audio.PlayPvs(harvester.SpawnSound, uid);
-        Spawn(harvester.SpawnEffect, newCoords);
-
-        return Spawn(prototype, newCoords);
+        return null;
     }
 
     private int GetPointGeneration(EntityUid uid, BluespaceHarvesterComponent? harvester = null)

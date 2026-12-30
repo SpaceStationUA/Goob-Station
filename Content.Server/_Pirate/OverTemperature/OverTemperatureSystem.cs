@@ -4,6 +4,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Destructible;
 using Content.Server.VendingMachines;
 using Content.Shared.Examine;
+using Content.Shared.Power;
 using Content.Shared.Temperature;
 using Content.Shared.Temperature.Components;
 using Content.Shared.VendingMachines;
@@ -25,12 +26,12 @@ public sealed partial class OverTemperatureSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<OverTemperatureComponent, OnTemperatureChangeEvent>(OnTemperatureChange);
+        SubscribeLocalEvent<OverTemperatureComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<OverTemperatureComponent, AttemptTogglePowerEvent>(OnTryTogglePower);
         SubscribeLocalEvent<OverTemperatureComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<OverTemperatureComponent, BreakageEventArgs>(OnVendingBroken);
         SubscribeLocalEvent<OverTemperatureComponent, DamageChangedEvent>(OnVendingRepaired,
             after: [typeof(VendingMachineSystem)]);
-
     }
 
     private void OnExamined(Entity<OverTemperatureComponent> entity, ref ExaminedEvent ev)
@@ -51,8 +52,6 @@ public sealed partial class OverTemperatureSystem : EntitySystem
                     ev.PushMarkup(Loc.GetString("overtemperature-examine-status-crit"));
                 break;
         }
-
-
     }
 
     private void OnVendingBroken(Entity<OverTemperatureComponent> ent, ref BreakageEventArgs args)
@@ -90,6 +89,13 @@ public sealed partial class OverTemperatureSystem : EntitySystem
             _appearance.SetData(entity, OverTemperatureStatusInfo.Status, status);
 
         if (TryComp<TogglePowerComponent>(entity, out var toggler) && status == OverTemperatureStatus.Crit)
+            _togglePower.SetPower((entity.Owner, toggler), false);
+    }
+
+    private void OnPowerChanged(Entity<OverTemperatureComponent> entity, ref PowerChangedEvent args)
+    {
+        // Repaired power wires can request power independently of the manual switch.
+        if (args.Powered && entity.Comp.Status == OverTemperatureStatus.Crit && TryComp<TogglePowerComponent>(entity, out var toggler))
             _togglePower.SetPower((entity.Owner, toggler), false);
     }
 

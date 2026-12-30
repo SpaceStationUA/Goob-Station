@@ -24,7 +24,7 @@ public sealed class BluespaceHarvesterRiftSystem : EntitySystem
         while (query.MoveNext(out var uid, out var comp, out var xform))
         {
             comp.PassiveSpawnAccumulator += delta;
-            if (comp.PassiveSpawnAccumulator >= comp.PassiveSpawnCooldown)
+            if (comp.PassiveSpawn.Count != 0 && comp.PassiveSpawnAccumulator >= comp.PassiveSpawnCooldown)
             {
                 comp.PassiveSpawnAccumulator -= comp.PassiveSpawnCooldown;
                 comp.PassiveSpawnAccumulator += _random.NextFloat(comp.PassiveSpawnCooldown / 2f);
@@ -39,7 +39,7 @@ public sealed class BluespaceHarvesterRiftSystem : EntitySystem
                 continue;
 
             comp.SpawnAccumulator -= comp.SpawnCooldown;
-            comp.PassiveSpawnAccumulator += _random.NextFloat(comp.SpawnCooldown);
+            comp.SpawnAccumulator += _random.NextFloat(comp.SpawnCooldown);
 
             UpdateSpawn((uid, comp, xform));
         }
@@ -48,7 +48,7 @@ public sealed class BluespaceHarvesterRiftSystem : EntitySystem
     private void UpdateSpawn(Entity<BluespaceHarvesterRiftComponent, TransformComponent> ent)
     {
         var rift = ent.Comp1;
-        var xfrom = ent.Comp2;
+        var xform = ent.Comp2;
 
         var count = 0;
         while (rift.Danger != 0 && count < 3)
@@ -58,7 +58,7 @@ public sealed class BluespaceHarvesterRiftSystem : EntitySystem
             var pickable = new List<EntitySpawn>();
             foreach (var spawn in rift.Spawn)
             {
-                if (spawn.Cost <= rift.Danger)
+                if (spawn.Cost > 0 && spawn.Cost <= rift.Danger)
                     pickable.Add(spawn);
             }
 
@@ -74,7 +74,7 @@ public sealed class BluespaceHarvesterRiftSystem : EntitySystem
             // because they still have a whole cart of ordinary ones.
             var pick = _random.Pick(pickable);
             rift.Danger -= pick.Cost; // Deduct the risk spent on the purchase.
-            Spawn(pick.Id, xfrom.Coordinates);
+            Spawn(pick.Id, xform.Coordinates);
         }
     }
 }
