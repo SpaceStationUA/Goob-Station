@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 09/05/2026 11:50:02
-  entityCount: 13028
+  entityCount: 13042
 maps:
 - 1
 grids:
@@ -9557,6 +9557,66 @@ entities:
       parent: 2
 - proto: CableApcExtension
   entities:
+  - uid: 13183
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,-32.5
+  - uid: 13184
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.5,-32.5
+  - uid: 13185
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-32.5
+  - uid: 13186
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-33.5
+  - uid: 13187
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-34.5
+  - uid: 13188
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-35.5
+  - uid: 13189
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-36.5
+  - uid: 13190
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-37.5
+  - uid: 13191
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-38.5
+  - uid: 13192
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-39.5
+  - uid: 13193
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-40.5
+  - uid: 13194
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-41.5
   - uid: 8
     components:
     - type: Transform
@@ -61081,6 +61141,16 @@ entities:
       parent: 2
 - proto: PoweredSmallLight
   entities:
+  - uid: 13195
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-35.5
+  - uid: 13196
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,-39.5
   - uid: 147
     components:
     - type: Transform
