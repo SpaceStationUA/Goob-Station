@@ -42,18 +42,12 @@ public sealed partial class ShuttleSystem
         if (!TryComp(uid, out TransformComponent? xform) || xform.GridUid == null ||
             !CanAdjustIFF(uid, args.Actor, xform)) // Pirate
         {
+            RefreshIFFConsole(uid, component); // Pirate: restore the actual state if the toggle was denied.
             return;
         }
 
-        if (!args.Show)
-        {
-            AddAllSupportedIFFFlags(xform, component);
-        }
-        else
-        {
-            RemoveIFFFlag(xform.GridUid.Value, IFFFlags.HideLabel);
-            RemoveIFFFlag(xform.GridUid.Value, IFFFlags.Hide);
-        }
+        // Pirate: the label is shared by all decks, so the visibility setting must be shared too.
+        SetRadarVisibility(xform.GridUid.Value, component, args.Show);
     }
 
     private void OnInitIFFConsole(EntityUid uid, IFFConsoleComponent component, MapInitEvent args)
@@ -65,7 +59,7 @@ public sealed partial class ShuttleSystem
 
         if (component.HideOnInit && !IsStationIFF(xform.GridUid.Value)) // Pirate
         {
-            AddAllSupportedIFFFlags(xform, component);
+            SetRadarVisibility(xform.GridUid.Value, component, false); // Pirate
         }
     }
 
@@ -85,27 +79,6 @@ public sealed partial class ShuttleSystem
                 continue;
 
             RefreshIFFConsole(uid, comp); // Pirate
-        }
-    }
-
-    // Made this method to avoid copy and pasting.
-    /// <summary>
-    /// Adds all IFF flags that are allowed by AllowedFlags to the grid.
-    /// </summary>
-    private void AddAllSupportedIFFFlags(TransformComponent xform, IFFConsoleComponent component)
-    {
-        if (xform.GridUid == null)
-        {
-            return;
-        }
-
-        if ((component.AllowedFlags & IFFFlags.HideLabel) != 0x0)
-        {
-            AddIFFFlag(xform.GridUid.Value, IFFFlags.HideLabel);
-        }
-        if ((component.AllowedFlags & IFFFlags.Hide) != 0x0)
-        {
-            AddIFFFlag(xform.GridUid.Value, IFFFlags.Hide);
         }
     }
 }

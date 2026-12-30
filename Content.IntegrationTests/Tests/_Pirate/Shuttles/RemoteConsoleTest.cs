@@ -75,6 +75,9 @@ public sealed class RemoteConsoleTest
             Assert.That(links.ToggleLink(pilot, remote, helm, Transmitter, Receiver), Is.False);
             Assert.That(consoles.GetDroneConsole(remote), Is.Null);
             Assert.That(access.TrySetTags(pilot, ["Security", "Command"]), Is.True);
+            // Reject the unsupported endpoints even when a mapper adds a receiver to them.
+            links.EnsureSinkPorts(cargo, Receiver);
+            links.EnsureSinkPorts(remote, Receiver);
             Assert.That(links.ToggleLink(pilot, remote, cargo, Transmitter, Receiver), Is.False);
             Assert.That(links.ToggleLink(pilot, remote, remote, Transmitter, Receiver), Is.False);
             links.LinkDefaults(pilot, remote, helm);
@@ -183,7 +186,9 @@ public sealed class RemoteConsoleTest
             Toggle(false);
             Assert.That(ui.TryGetUiState<IFFConsoleBoundUserInterfaceState>(console, key, out state), Is.True);
             Assert.That(state!.Flags.HasFlag(IFFFlags.Hide), Is.True);
+            Assert.That(shuttles.GetIFFLabel(lower.Grid), Is.Null);
             Toggle(true);
+            Assert.That(shuttles.GetIFFLabel(lower.Grid), Is.EqualTo("Патруль"));
 
             em.EnsureComponent<BecomesStationComponent>(lower.Grid);
             Apply("Інша назва", Color.Red);

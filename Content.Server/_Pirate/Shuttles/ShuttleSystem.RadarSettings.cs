@@ -63,21 +63,34 @@ public sealed partial class ShuttleSystem
         args.Handled = true;
     }
 
+    private IEnumerable<EntityUid> RadarDecks(EntityUid grid)
+    {
+        yield return grid;
+        if (!TryComp<CEZLinkedGridComponent>(grid, out var linked))
+            yield break;
+
+        foreach (var (_, peer) in linked.PeerGrids)
+        {
+            if (peer != grid && Exists(peer))
+                yield return peer;
+        }
+    }
+
+    private void SetRadarVisibility(EntityUid grid, IFFConsoleComponent component, bool show)
+    {
+        const IFFFlags visibility = IFFFlags.HideLabel | IFFFlags.Hide;
+        foreach (var deck in RadarDecks(grid))
+        {
+            if (show)
+                RemoveIFFFlag(deck, visibility);
+            else
+                AddIFFFlag(deck, component.AllowedFlags & visibility);
+        }
+    }
+
     private bool IsStationIFF(EntityUid grid)
     {
-        if (IsMainGrid(grid))
-            return true;
-
-        if (TryComp<CEZLinkedGridComponent>(grid, out var linked))
-        {
-            foreach (var (_, peer) in linked.PeerGrids)
-            {
-                if (IsMainGrid(peer))
-                    return true;
-            }
-        }
-
-        return false;
+        return RadarDecks(grid).Any(IsMainGrid);
 
         bool IsMainGrid(EntityUid id) => HasComp<BecomesStationComponent>(id) ||
             TryComp<StationMemberComponent>(id, out var member) &&
@@ -124,18 +137,7 @@ public sealed partial class ShuttleSystem
 
         // All decks use the lowest deck's callsign but have their own radar colour.
         _metadata.SetEntityName(labelGrid, name);
-        ApplyToDeck(grid);
-        if (TryComp<CEZLinkedGridComponent>(grid, out var linked))
-        {
-            foreach (var (_, peer) in linked.PeerGrids)
-            {
-                if (peer != grid && Exists(peer))
-                    ApplyToDeck(peer);
-            }
-        }
-        _audio.PlayPvs(new SoundPathSpecifier("/Audio/Effects/Shuttle/radar_ping.ogg"), uid);
-
-        void ApplyToDeck(EntityUid deck)
+        foreach (var deck in RadarDecks(grid))
         {
             var iff = EnsureComp<IFFComponent>(deck);
             if (iff.Color == color)
@@ -143,5 +145,6 @@ public sealed partial class ShuttleSystem
             else
                 SetIFFColor(deck, color, iff);
         }
+        _audio.PlayPvs(new SoundPathSpecifier("/Audio/Effects/Shuttle/radar_ping.ogg"), uid);
     }
 }
