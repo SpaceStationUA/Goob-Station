@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Goobstation.Shared.Mind.Components;
 using Content.Pirate.Server.GameTicking.Rules.Components;
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
+using Content.Server.Bed.Cryostorage;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Rules;
 using Content.Server.Preferences.Managers;
@@ -33,6 +35,7 @@ namespace Content.Pirate.Server.GameTicking.Rules;
 public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeComponent>
 {
     [Dependency] private AntagSelectionSystem _antag = default!;
+    [Dependency] private CryostorageSystem _cryostorage = default!;
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IServerPreferencesManager _prefs = default!;
@@ -330,21 +333,27 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         return false;
     }
 
-    // An antagonist in cryosleep frees its cost and its place under the cap; a dead one does not.
     private int CountAssigned(EntityUid rule)
     {
-        return _antag.GetAntagMinds(rule).Count(mind =>
-            !TryGetEntity(mind.Comp.OriginalOwnedEntity, out var body)
-            || !HasComp<CryostorageContainedComponent>(body.Value));
+        return _antag.GetAntagMinds(rule).Count(mind => !LeftThroughCryo(mind));
+    }
+
+    // Frees the place only once the body is stored and its mind has left, so nobody can come back over the cap.
+    private bool LeftThroughCryo(Entity<MindComponent> mind)
+    {
+        return CompOrNull<MindLastMobComponent>(mind)?.LastMob is { } body
+               && mind.Comp.OwnedEntity != body
+               && HasComp<CryostorageContainedComponent>(body)
+               && _cryostorage.IsInPausedMap(body);
     }
 
     private int CountCryosleepers()
     {
         var count = 0;
         var query = AllEntityQuery<CryostorageContainedComponent>();
-        while (query.MoveNext(out _, out var contained))
+        while (query.MoveNext(out var uid, out var contained))
         {
-            if (contained.UserId != null)
+            if (contained.UserId != null && _cryostorage.IsInPausedMap(uid))
                 count++;
         }
 
