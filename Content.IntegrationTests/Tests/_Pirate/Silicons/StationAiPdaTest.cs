@@ -43,7 +43,7 @@ public sealed class StationAiPdaTest
                 => Assert.That(containers.Insert(ai, containers.GetContainer(holder, StationAiHolderComponent.Container)), Is.True);
 
             Move(brain, firstCore);
-            var slot = containers.GetContainer(brain, StationAiPdaComponent.Container);
+            var slot = containers.GetContainer(brain, StationAiPdaOwnerComponent.Container);
             var device = slot.ContainedEntities.Single();
             var pda = em.GetComponent<PdaComponent>(device);
             var id = pda.ContainedId!.Value;
@@ -81,7 +81,7 @@ public sealed class StationAiPdaTest
             Assert.That(ui.IsUiOpen(device, PdaUiKey.Key), Is.False);
             Assert.That(network.CanOrdinaryReach(topology, peer, device), Is.False);
             Move(other, firstCore);
-            var otherDevice = containers.GetContainer(other, StationAiPdaComponent.Container).ContainedEntities.Single();
+            var otherDevice = containers.GetContainer(other, StationAiPdaOwnerComponent.Container).ContainedEntities.Single();
             Assert.That(otherDevice, Is.Not.EqualTo(device));
             var otherId = em.GetComponent<PdaComponent>(otherDevice).ContainedId!.Value;
             Assert.That(em.GetComponent<NanoChatCardComponent>(otherId).Number, Is.Not.EqualTo(number));

@@ -452,6 +452,7 @@
     actions:
     - ActionViewLaws
   # Pirate: the personal PDA follows the brain when AIs switch cores.
+  - type: StationAiPdaOwner
   - type: ContainerContainer
     containers:
       station_ai_pda: !type:ContainerSlot {}

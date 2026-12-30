@@ -8,7 +8,6 @@ using Content.Shared.PDA.Ringer;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.UserInterface;
 using Robust.Shared.Containers;
-using Robust.Shared.Prototypes;
 
 namespace Content.Server._Pirate.StationAi;
 
@@ -20,13 +19,11 @@ public sealed class StationAiPdaSystem : EntitySystem
     [Dependency] private readonly IdCardSystem _cards = default!;
     [Dependency] private readonly PdaSystem _pdas = default!;
 
-    private static readonly EntProtoId PdaPrototype = "StationAiPDA";
-
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<StationAiCoreComponent, EntInsertedIntoContainerMessage>(OnInsert);
-        SubscribeLocalEvent<StationAiCoreComponent, EntRemovedFromContainerMessage>(OnRemove);
+        SubscribeLocalEvent<StationAiPdaOwnerComponent, EntGotInsertedIntoContainerMessage>(OnInsert);
+        SubscribeLocalEvent<StationAiPdaOwnerComponent, EntGotRemovedFromContainerMessage>(OnRemove);
         SubscribeLocalEvent<StationAiHeldComponent, OpenPDAUIEvent>(OnOpen);
         SubscribeLocalEvent<EntityRenamedEvent>(OnRename);
         SubscribeLocalEvent<StationAiPdaComponent, ActivatableUIOpenAttemptEvent>(OnOpenAttempt);
@@ -35,23 +32,24 @@ public sealed class StationAiPdaSystem : EntitySystem
         SubscribeLocalEvent<StationAiPdaComponent, ContainerIsRemovingAttemptEvent>(OnRemoveCard);
     }
 
-    private void OnInsert(Entity<StationAiCoreComponent> core, ref EntInsertedIntoContainerMessage args)
+    private void OnInsert(Entity<StationAiPdaOwnerComponent> brain, ref EntGotInsertedIntoContainerMessage args)
     {
         if (args.Container.ID != StationAiHolderComponent.Container ||
-            !_containers.TryGetContainer(args.Entity, StationAiPdaComponent.Container, out var slot))
+            !HasComp<StationAiCoreComponent>(args.Container.Owner) ||
+            !_containers.TryGetContainer(brain.Owner, StationAiPdaOwnerComponent.Container, out var slot))
             return;
 
         // Store the device on the brain so transfers retain the number and private messages.
         // This also lets normal PDA notifications go straight to the AI actor.
-        if (slot.Count == 0 && !TrySpawnInContainer(PdaPrototype, args.Entity, slot.ID, out _))
+        if (slot.Count == 0 && !TrySpawnInContainer(brain.Comp.Device, brain.Owner, slot.ID, out _))
             return;
 
-        SetIdentity(args.Entity, Name(args.Entity));
+        SetIdentity(brain.Owner, Name(brain.Owner));
     }
 
     private void OnRename(ref EntityRenamedEvent args)
     {
-        if (HasComp<StationAiHeldComponent>(args.Uid))
+        if (HasComp<StationAiPdaOwnerComponent>(args.Uid))
             SetIdentity(args.Uid, args.NewName);
     }
 
@@ -66,9 +64,9 @@ public sealed class StationAiPdaSystem : EntitySystem
         _pdas.SetOwner(device, pda, brain, name);
     }
 
-    private void OnRemove(Entity<StationAiCoreComponent> core, ref EntRemovedFromContainerMessage args)
+    private void OnRemove(Entity<StationAiPdaOwnerComponent> brain, ref EntGotRemovedFromContainerMessage args)
     {
-        if (args.Container.ID != StationAiHolderComponent.Container || !TryGetPda(args.Entity, out var device))
+        if (args.Container.ID != StationAiHolderComponent.Container || !TryGetPda(brain.Owner, out var device))
             return;
 
         _ui.CloseUi(device, PdaUiKey.Key);
@@ -88,7 +86,7 @@ public sealed class StationAiPdaSystem : EntitySystem
     private bool TryGetPda(EntityUid brain, out EntityUid device)
     {
         device = default;
-        if (!_containers.TryGetContainer(brain, StationAiPdaComponent.Container, out var slot) || slot.Count != 1)
+        if (!_containers.TryGetContainer(brain, StationAiPdaOwnerComponent.Container, out var slot) || slot.Count != 1)
             return false;
 
         device = slot.ContainedEntities[0];
@@ -113,7 +111,7 @@ public sealed class StationAiPdaSystem : EntitySystem
 
     private void OnRemovePda(Entity<StationAiPdaComponent> device, ref ContainerGettingRemovedAttemptEvent args)
     {
-        if (args.Container.ID == StationAiPdaComponent.Container)
+        if (args.Container.ID == StationAiPdaOwnerComponent.Container)
             args.Cancel();
     }
 
