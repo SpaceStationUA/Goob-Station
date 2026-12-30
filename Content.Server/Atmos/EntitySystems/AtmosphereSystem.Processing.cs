@@ -384,7 +384,8 @@ namespace Content.Server.Atmos.EntitySystems
 
             if (mode is 1 or 2 or 3 && atmosphere.CurrentRunTiles.Count > 0)
             {
-                if (HasZAtmosCandidates)
+                // Pirate: only grids sharing gas vertically need the cell-by-cell solver.
+                if (HasZAtmosCandidates && _zAtmosTransferTileCounts.ContainsKey(ent.Owner))
                     _lindaZAtmosSkips++;
                 else if (mode != 3 && (!EnsureNativeLoaded() || _nativeLindaStep == null))
                     _nativeFallbacks++;
