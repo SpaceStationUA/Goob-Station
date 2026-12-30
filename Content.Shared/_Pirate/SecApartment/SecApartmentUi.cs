@@ -1,5 +1,3 @@
-using Content.Shared.Medical.SuitSensor;
-using Content.Shared.SecApartment;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Pirate.SecApartment;
@@ -13,24 +11,31 @@ public enum SecApartmentUiKey : byte
 [Serializable, NetSerializable]
 public sealed class SecApartmentUpdateState(
     string stationName,
-    List<CrewMemberInfo> securityCrew,
     List<CrewMemberInfo> unassignedSecurity,
-    List<Squad> squads) : BoundUserInterfaceState
+    List<Squad> squads,
+    PatrolSensorData sensors) : BoundUserInterfaceState
 {
     public string StationName { get; } = stationName;
-    public List<CrewMemberInfo> SecurityCrew { get; } = securityCrew;
     public List<CrewMemberInfo> UnassignedSecurity { get; } = unassignedSecurity;
     public List<Squad> Squads { get; } = squads;
+    public PatrolSensorData Sensors { get; } = sensors;
 }
 
 [Serializable, NetSerializable]
-public sealed class SensorStatusUpdateState(
-    Dictionary<string, SuitSensorStatus?> memberStatuses,
-    Dictionary<string, (string Location, bool HasLocation)> squadLocations)
-    : BoundUserInterfaceMessage
+public readonly record struct PatrolVitals(bool IsAlive, bool IsCritical, float? DamagePercentage);
+
+// Exact coordinates and historical readings belong to the monitoring server.
+[Serializable, NetSerializable]
+public sealed class PatrolSensorData
 {
-    public Dictionary<string, SuitSensorStatus?> MemberStatuses { get; } = memberStatuses;
-    public Dictionary<string, (string Location, bool HasLocation)> SquadLocations { get; } = squadLocations;
+    public Dictionary<string, PatrolVitals> MemberStatuses { get; } = new();
+    public Dictionary<string, (string Location, bool HasLocation)> SquadLocations { get; } = new();
+}
+
+[Serializable, NetSerializable]
+public sealed class SensorStatusUpdateState(PatrolSensorData sensors) : BoundUserInterfaceMessage
+{
+    public PatrolSensorData Sensors { get; } = sensors;
 }
 
 [Serializable, NetSerializable]

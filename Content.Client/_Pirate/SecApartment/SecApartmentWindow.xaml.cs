@@ -195,13 +195,14 @@ public sealed partial class SecApartmentWindow : BaseWindow
 
         UpdateUnassignedList(state.UnassignedSecurity, state.Squads);
         UpdateSquadsList(state.Squads);
+        UpdateSensorStatuses(state.Sensors);
     }
 
-    public void UpdateSensorStatuses(SensorStatusUpdateState sensorState)
+    public void UpdateSensorStatuses(PatrolSensorData sensorState)
     {
         foreach (var squadEntry in _squadEntries.Values)
         {
-            squadEntry.UpdateSensorStatuses(sensorState.MemberStatuses, sensorState.SquadLocations);
+            squadEntry.UpdateSensorStatuses(sensorState);
         }
     }
 

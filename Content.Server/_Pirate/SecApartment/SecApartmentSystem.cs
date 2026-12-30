@@ -142,58 +142,44 @@ public sealed partial class SecApartmentSystem : EntitySystem
             return;
         }
 
-        var securityCrew = GetSecurityCrew(uid, comp.Station.Value);
-        var statusDict = new Dictionary<string, SuitSensorStatus?>();
-        var squadLocations = new Dictionary<string, (string Location, bool HasLocation)>();
+        if (!_stationData.TryGetValue(comp.Station.Value, out var stationData))
+            return;
 
-        var squads = _stationData.TryGetValue(comp.Station.Value, out var stationData)
-            ? stationData.Squads : new List<Squad>();
-
-        foreach (var squad in squads)
-        {
-            UpdateAndCollectSquadData(squad, securityCrew, statusDict);
-
-            var location = GetSquadApproximateLocation(squad, securityCrew);
-            squadLocations[squad.SquadId] = location;
-        }
-
-        var statusUpdate = new SensorStatusUpdateState(statusDict, squadLocations);
-        _ui.ServerSendUiMessage(uid, SecApartmentUiKey.Key, statusUpdate);
+        var readings = new Dictionary<string, SuitSensorStatus>();
+        GetSecurityCrew(uid, comp.Station.Value, readings);
+        var sensors = BuildSensorData(stationData.Squads, readings);
+        _ui.ServerSendUiMessage(uid, SecApartmentUiKey.Key, new SensorStatusUpdateState(sensors));
     }
 
-    private void UpdateAndCollectSquadData(Squad squad, List<CrewMemberInfo> securityCrew,
-        Dictionary<string, SuitSensorStatus?> statusDict)
+    // Build the same fresh view on open, squad edits and periodic updates.
+    private PatrolSensorData BuildSensorData(List<Squad> squads, Dictionary<string, SuitSensorStatus> readings)
     {
-        foreach (var squadMember in squad.Members)
+        var data = new PatrolSensorData();
+        foreach (var squad in squads)
         {
-            var currentMember = securityCrew.FirstOrDefault(c => c.MemberId == squadMember.MemberId);
-            if (currentMember == null)
-                continue;
-
-            statusDict[squadMember.MemberId] = currentMember.SensorStatus;
-            if (currentMember.OwnerUid != null && currentMember.OwnerUid != squadMember.OwnerUid)
+            foreach (var member in squad.Members)
             {
-                if (squadMember.OwnerUid != null)
-                {
-                    var oldEntityUid = GetEntity(squadMember.OwnerUid.Value);
-                    if (Exists(oldEntityUid) && !Terminating(oldEntityUid))
-                        RemComp<SquadMemberComponent>(oldEntityUid);
-                }
+                if (!readings.TryGetValue(member.MemberId, out var status))
+                    continue;
 
-                squadMember.OwnerUid = currentMember.OwnerUid;
+                // Pirate monitoring servers preserve last-known medical data even in binary mode.
+                var vitals = status.Mode is SuitSensorMode.SensorVitals or SuitSensorMode.SensorCords;
+                data.MemberStatuses[member.MemberId] = new PatrolVitals(
+                    status.IsAlive,
+                    vitals && status.IsCritical,
+                    vitals ? status.DamagePercentage : null);
 
-                if (squadMember.OwnerUid != null)
-                {
-                    var entityUid = GetEntity(squadMember.OwnerUid.Value);
-                    if (Exists(entityUid) && !Terminating(entityUid))
-                    {
-                        EnsureComp<SquadMemberComponent>(entityUid, out var comp);
-                        comp.StatusIcon = GetIconPrototypeId(squad.IconId);
-                        Dirty(entityUid, comp);
-                    }
-                }
+                if (status.OwnerUid == member.OwnerUid)
+                    continue;
+
+                RemoveSquadMemberComponent(member);
+                member.OwnerUid = status.OwnerUid;
+                AddSquadMemberComponent(member, GetIconPrototypeId(squad.IconId));
             }
+
+            data.SquadLocations[squad.SquadId] = GetSquadApproximateLocation(squad, readings);
         }
+        return data;
     }
 
     private void OnMapInit(Entity<SecApartmentComponent> ent, ref MapInitEvent args)
@@ -446,7 +432,8 @@ public sealed partial class SecApartmentSystem : EntitySystem
             return;
 
         var stationName = MetaData(comp.Station.Value).EntityName;
-        var securityCrew = GetSecurityCrew(uid, comp.Station.Value);
+        var readings = new Dictionary<string, SuitSensorStatus>();
+        var securityCrew = GetSecurityCrew(uid, comp.Station.Value, readings);
 
         var squads = _stationData.TryGetValue(comp.Station.Value, out var stationData)
             ? stationData.Squads : new List<Squad>();
@@ -466,9 +453,9 @@ public sealed partial class SecApartmentSystem : EntitySystem
 
         var state = new SecApartmentUpdateState(
             stationName,
-            securityCrew,
             unassignedSecurity,
-            squads
+            squads,
+            BuildSensorData(squads, readings)
         );
 
         _ui.SetUiState(uid, SecApartmentUiKey.Key, state);
@@ -484,7 +471,8 @@ public sealed partial class SecApartmentSystem : EntitySystem
         }
     }
 
-    private List<CrewMemberInfo> GetSecurityCrew(EntityUid tablet, EntityUid station)
+    private List<CrewMemberInfo> GetSecurityCrew(EntityUid tablet, EntityUid station,
+        Dictionary<string, SuitSensorStatus>? readings = null)
     {
         var result = new List<CrewMemberInfo>();
 
@@ -505,13 +493,15 @@ public sealed partial class SecApartmentSystem : EntitySystem
                 var status = sensors[(entry.Name, entry.JobTitle)].FirstOrDefault();
                 var ownerUid = status?.OwnerUid;
                 var memberId = GenerateMemberId(entry);
+                if (readings != null && status != null)
+                    readings[memberId] = status;
+
                 result.Add(new CrewMemberInfo(
                     memberId,
                     ownerUid,
                     entry.Name,
                     entry.JobTitle,
-                    entry.JobIcon,
-                    status
+                    entry.JobIcon
                 ));
             }
         }
@@ -524,22 +514,16 @@ public sealed partial class SecApartmentSystem : EntitySystem
         return $"{entry.Name.GetHashCode():X8}_{entry.JobPrototype}_{entry.JobTitle.GetHashCode():X8}";
     }
 
-    private (string Location, bool HasLocation) GetSquadApproximateLocation(Squad squad, List<CrewMemberInfo> securityCrew)
+    private (string Location, bool HasLocation) GetSquadApproximateLocation(Squad squad, Dictionary<string, SuitSensorStatus> readings)
     {
         var trackedPositions = new List<Vector2>();
         var mapId = MapId.Nullspace;
 
-        foreach (var memberId in squad.Members.Select(m => m.MemberId))
+        foreach (var member in squad.Members)
         {
-            var memberInfo = securityCrew.FirstOrDefault(c => c.MemberId == memberId);
-            if (memberInfo?.SensorStatus == null)
-                continue;
-
-            if (!memberInfo.SensorStatus.IsAlive)
-                continue;
-
-            if (memberInfo.SensorStatus.Mode != SuitSensorMode.SensorCords ||
-                memberInfo.SensorStatus.Coordinates is not { } coordinates)
+            if (!readings.TryGetValue(member.MemberId, out var status) ||
+                !status.IsAlive || status.Mode != SuitSensorMode.SensorCords ||
+                status.Coordinates is not { } coordinates)
                 continue;
 
             var reported = GetCoordinates(coordinates);
