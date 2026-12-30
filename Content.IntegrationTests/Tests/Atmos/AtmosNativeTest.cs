@@ -9,6 +9,7 @@ using Content.Server.Atmos;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Atmos.Piping.Unary.EntitySystems;
+using Content.Shared._Pirate.ZLevels.Core.Components;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.Piping.Unary.Components;
@@ -425,6 +426,71 @@ public sealed class AtmosNativeTest
             Assert.That(csharpSoa.DpTakingDamage, Is.EqualTo(baseline.DpTakingDamage));
             Assert.That(csharpSoa.DpDamageTotal, Is.EqualTo(baseline.DpDamageTotal).Within(1e-2f));
         });
+    }
+
+    // Pirate: a shaft must leave the native path available to unrelated grids.
+    [Test]
+    public async Task TestVerticalAirTransferOnlySkipsLinkedGrids()
+    {
+        var libPath = RequireAtmosCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var bottom = await pair.CreateTestMap();
+        var top = await pair.CreateTestMap();
+        var shuttle = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var maps = server.System<SharedMapSystem>();
+            var atmos = server.System<AtmosphereSystem>();
+            server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNativeLib, libPath);
+            server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, 2);
+            atmos.ResetNativeForTests();
+
+            var east = new Vector2i(1, 0);
+            var north = new Vector2i(0, 1);
+            maps.SetTile(bottom.Grid, east, bottom.Tile.Tile);
+            maps.SetTile(bottom.Grid, north, bottom.Tile.Tile);
+            var lower = em.EnsureComponent<CEZLinkedGridComponent>(bottom.Grid.Owner);
+            var upper = em.EnsureComponent<CEZLinkedGridComponent>(top.Grid.Owner);
+            upper.Depth = 1;
+            lower.PeerGrids[1] = top.Grid.Owner;
+            upper.PeerGrids[0] = bottom.Grid.Owner;
+
+            void CheckGrid(Entity<MapGridComponent> grid, bool vertical)
+            {
+                var air = em.EnsureComponent<GridAtmosphereComponent>(grid.Owner);
+                var overlay = em.EnsureComponent<GasTileOverlayComponent>(grid.Owner);
+                var ent = new Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent>(
+                    grid.Owner, air, overlay, grid.Comp, em.GetComponent<TransformComponent>(grid.Owner));
+                atmos.InvalidateTile(grid.Owner, Vector2i.Zero);
+                atmos.InvalidateTile(grid.Owner, east);
+                atmos.InvalidateTile(grid.Owner, north);
+                Assert.That(atmos.RunProcessingStage(ent, AtmosphereProcessingState.Revalidate), Is.True);
+                atmos.GetTileMixture(grid.Owner, null, Vector2i.Zero, excite: true);
+
+                var skips = atmos.LindaZAtmosSkips;
+                var runs = atmos.NativeLindaRuns;
+                Assert.That(atmos.RunProcessingStage(ent, AtmosphereProcessingState.ActiveTiles), Is.True);
+                Assert.That(atmos.LindaZAtmosSkips - skips, Is.EqualTo(vertical ? 1 : 0));
+                Assert.That(atmos.NativeLindaRuns - runs, Is.EqualTo(vertical ? 0 : 1));
+            }
+
+            CheckGrid(top.Grid, true);
+            CheckGrid(bottom.Grid, true);
+            CheckGrid(shuttle.Grid, false);
+
+            // Closing just one of two openings must keep both grids on the vertical solver.
+            maps.SetTile(top.Grid, east, top.Tile.Tile);
+            CheckGrid(top.Grid, true);
+            maps.SetTile(top.Grid, north, top.Tile.Tile);
+            CheckGrid(top.Grid, false);
+            CheckGrid(bottom.Grid, false);
+            Assert.That(atmos.NativeFallbacks, Is.Zero);
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]
