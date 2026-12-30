@@ -18,7 +18,7 @@
                     <PanelContainer.PanelOverride>
                         <gfx:StyleBoxFlat BackgroundColor="#1B1B1E" />
                     </PanelContainer.PanelOverride>
-                    <Label Name="MedipenNotInsertedText" Text="{Loc 'medipen-refiller-window-no-medipen-contaner-loaded-text'}" Align="Center"/>
+                    <Label Name="MedipenNotInsertedText" Text="{Loc 'medipen-refiller-window-no-medipen-loaded-text'}" Align="Center"/>
                 </PanelContainer>
             </BoxContainer>
             <BoxContainer Orientation="Vertical" Margin="3">
@@ -45,12 +45,12 @@
                     </PanelContainer.PanelOverride>
                     <ScrollContainer HorizontalExpand="True" MinSize="0 100">
                         <BoxContainer Name="MedipenContainerInfo" Orientation="Vertical" Margin="4" HorizontalExpand="True">
-                            <Label Text="{Loc 'medipen-refiller-window-no-medipen-contaner-loaded-text'}" />
+                            <Label Text="{Loc 'medipen-refiller-window-no-medipen-loaded-text'}" />
                         </BoxContainer>
                     </ScrollContainer>
                 </PanelContainer>
                 <BoxContainer Orientation="Horizontal" Margin="0 0 0 0">
-                    <Label Text="{Loc 'medipen-refiller-window-filling-text'}" />
+                    <Label Text="{Loc 'medipen-refiller-window-filling-label'}" />
                     <Control HorizontalExpand="True" MinSize="20 0" />
                     <Label Text="{Loc 'medipen-refiller-window-dose-label'}" Margin="5 0 0 0" StyleClasses="LabelSecondaryColor" />
                     <LineEdit MinSize="100 0" Name="MedipenDosage" Margin="5 0 0 0" Access="Public"/>

@@ -111,7 +111,7 @@ public sealed partial class MedipenRefillerWindow : FancyWindow
             state.MedipenContainerInfo == null || state.MedipenContainerInfo.CurrentVolume >= state.MedipenContainerInfo.MaxVolume;
 
         UpdateSolution(InputContainerInfo, state.InputContainerInfo);
-        UpdateSolution(MedipenContainerInfo, state.MedipenContainerInfo, "medipen-refiller-window-no-medipen-contaner-loaded-text");
+        UpdateSolution(MedipenContainerInfo, state.MedipenContainerInfo, "medipen-refiller-window-no-medipen-loaded-text");
 
         UpdateMedipen();
 
