@@ -10,9 +10,11 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
+using Content.Shared.Follower;
 using Content.Shared.Shuttles.Components;
 using NUnit.Framework;
 using Robust.Server.Physics;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -545,6 +547,51 @@ public sealed class PhysicsNativeParityTest
         });
 
         await ConfigureLibraryAndMode(pair, libPath, 0, 0);
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(0)]
+    [TestCase(2)]
+    public async Task ObserverDropsContactsWhenFollowingContainedTarget(int mode)
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        await ConfigureLibraryAndMode(pair, libPath, mode, mode);
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var follow = server.System<FollowerSystem>();
+        EntityUid observer = default;
+        EntityUid target = default;
+        await server.WaitAssertion(() =>
+        {
+            var containers = server.System<SharedContainerSystem>();
+            var box = em.SpawnEntity(null, map.GridCoords);
+            var storage = containers.EnsureContainer<Container>(box, "follow-test");
+            target = em.SpawnEntity("MobHuman", map.GridCoords);
+            Assert.That(containers.Insert(target, storage), Is.True);
+
+            // The camera light is a real GhostImpassable sensor.
+            em.SpawnEntity("SurveillanceCameraGeneral", map.GridCoords);
+            observer = em.SpawnEntity("MobObserver", map.GridCoords);
+        });
+
+        await server.WaitRunTicks(2);
+        await server.WaitAssertion(() =>
+        {
+            var body = em.GetComponent<PhysicsComponent>(observer);
+            Assert.That(body.ContactCount, Is.Positive, "The observer must start in contact with the sensor.");
+            follow.StartFollowingEntity(observer, target);
+            Assert.That(em.GetComponent<TransformComponent>(observer).ParentUid, Is.EqualTo(target));
+            Assert.That(body.ContactCount, Is.Zero, "A contained observer must not retain contacts with removed proxies.");
+        });
+
+        await server.WaitRunTicks(1);
+        await server.WaitAssertion(() => follow.StopFollowingEntity(observer, target));
+        await server.WaitRunTicks(2);
+        await server.WaitAssertion(() =>
+            Assert.That(em.GetComponent<PhysicsComponent>(observer).ContactCount, Is.Positive,
+                "Contacts must be rebuilt when the observer rejoins the grid."));
         await pair.CleanReturnAsync();
     }
 
