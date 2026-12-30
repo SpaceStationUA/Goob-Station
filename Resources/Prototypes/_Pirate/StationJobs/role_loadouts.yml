@@ -1,6 +1,7 @@
 - type: roleLoadout
   id: JobMagistrate
   groups:
+  - GroupTankHarness
   - MagistrateHead
   - MagistrateJumpsuit
   - MagistrateOuterClothing
@@ -10,10 +11,14 @@
   - Armbands
   - Trinkets
   - GroupSpeciesBreathTool
+  - LawyerEnvirohelm
+  - LawyerEnvirosuit
+  - LawyerEnvirogloves
 
 - type: roleLoadout
   id: JobSurgeon
   groups:
+  - GroupTankHarness
   - SurgeonHead
   - MedicalEyewear
   - SurgeonJumpsuit
@@ -26,7 +31,7 @@
   - Trinkets
   - Animals
   - SurvivalMedical
-  - GroupSpeciesBreathToolMedical
+  - SurgeonMask
   - MedicalDoctorEnvirohelm
   - MedicalDoctorEnvirosuit
   - MedicalDoctorEnvirogloves

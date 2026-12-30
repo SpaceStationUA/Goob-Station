@@ -7,14 +7,27 @@
   - !type:DepartmentTimeRequirement
     department: Security
     time: 20h
-  - !type:TraitsRequirement
-    inverted: true
-    traits:
-    - Muted
   - !type:SpeciesRequirement
     inverted: true
     species:
     - Abductor
+  - !type:CharacterEmployerRequirement
+    employers:
+    - NanoTrasen
+    - Idris
+    - Zavod
+    - PMCG
+  - !type:TraitsRequirement
+    inverted: true
+    traits:
+    - Foreigner
+    - ForeignerLight
+    - DeafTrait
+    - MovementImpaired
+    - Blindness
+    - Narcolepsy
+    - Muted
+    - WheelchairBound
   startingGear: PilotGear
   icon: "JobIconPilot"
   supervisors: job-supervisors-hos

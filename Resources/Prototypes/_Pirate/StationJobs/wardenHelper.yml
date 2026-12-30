@@ -11,6 +11,23 @@
       inverted: true
       species:
       - Abductor
+    - !type:CharacterEmployerRequirement
+      employers:
+      - NanoTrasen
+      - Idris
+      - Zavod
+      - PMCG
+    - !type:TraitsRequirement
+      inverted: true
+      traits:
+      - Foreigner
+      - ForeignerLight
+      - DeafTrait
+      - MovementImpaired
+      - Blindness
+      - Narcolepsy
+      - Muted
+      - WheelchairBound
   startingGear: WardenHelperGear
   icon: "JobIconWardenHelper"
   supervisors: job-supervisors-hos
