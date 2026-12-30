@@ -101,6 +101,7 @@ ent-ClothingHeadHatWardenHelper = кепка наглядача
 ent-ClothingHeadHatWardenHelperFlipped = кепка наглядача
     .suffix = Козирком назад
 ent-ClothingOuterHardsuitSecPilot = скафандр пілота СБ
+    .suffix = Порожній
     .desc = Захищає від низького тиску. Спеціальне волокно стійке до впливу довкілля, але вразливе до механічних пошкоджень. Вбудований реактивний ранець для польотів у невагомості має чотирилітровий бак.
 ent-ClothingOuterHardsuitSecPilotFilled = скафандр пілота СБ
     .suffix = Заправлений
