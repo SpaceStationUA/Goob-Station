@@ -632,6 +632,75 @@ public sealed class PvsNativeTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase(0)]
+    [TestCase(2)]
+    public async Task GridChunkReenteringViewUsesCurrentTransform(int mode)
+    {
+        var libPath = GetNativeLibPath();
+        if (mode == 2 && libPath == null)
+            Assert.Ignore("Set PVS_CORE_LIB to run the native moving grid test.");
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, 1);
+        var viewer = players[0].AttachedEntity!.Value;
+        var (pvs, type) = GetPvs(server);
+        var hook = type.GetField("GameStateTestHook", Flags)!;
+        var ticks = type.GetField("_nativeCutoverTicks", Flags)!;
+        var before = (int)ticks.GetValue(pvs)!;
+        var offset = new Vector2(96f, 0f);
+        NetEntity target = default;
+        var sent = new HashSet<NetEntity>();
+        await server.WaitPost(() =>
+        {
+            if (mode == 2)
+                server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath!);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, mode);
+            var maps = server.System<SharedMapSystem>();
+            for (var x = 1; x <= 96; x++)
+                maps.SetTile(map.Grid, new Robust.Shared.Maths.Vector2i(x, 0), map.Tile.Tile);
+
+            var item = server.EntMan.SpawnAttachedTo("Crowbar", map.GridCoords.Offset(offset));
+            target = server.EntMan.GetNetEntity(item);
+            server.System<SharedEyeSystem>().SetOffset(viewer, offset);
+        });
+
+        void Capture(ICommonSession _, GameState state)
+        {
+            sent.Clear();
+            foreach (var entity in state.EntityStates.Value!)
+                sent.Add(entity.NetEntity);
+        }
+
+        hook.SetValue(pvs, (Action<ICommonSession, GameState>)Capture);
+        try
+        {
+            server.PvsTick(players);
+            Assert.That(sent, Does.Contain(target));
+            await server.WaitPost(() => server.System<SharedEyeSystem>().SetOffset(viewer, Vector2.Zero));
+            server.PvsTick(players);
+            Assert.That(sent, Does.Not.Contain(target));
+
+            // Only the near chunk is visible when the grid moves. The far chunk stays clean.
+            await server.WaitPost(() => server.System<SharedTransformSystem>()
+                .SetWorldPosition(map.Grid.Owner, new Vector2(128f, 0f)));
+            server.PvsTick(players);
+            Assert.That(sent, Does.Not.Contain(target));
+            await server.WaitPost(() => server.System<SharedEyeSystem>().SetOffset(viewer, offset));
+            server.PvsTick(players);
+            Assert.That(sent, Does.Contain(target), "The far chunk still uses the grid's previous position.");
+            if (mode == 2)
+                Assert.That((int)ticks.GetValue(pvs)! - before, Is.EqualTo(4));
+        }
+        finally
+        {
+            hook.SetValue(pvs, null);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
     [TestCase(2)]
     [TestCase(4)]
     public async Task TestDirectPackKeepsPerSessionOverrideScopes(int count)
