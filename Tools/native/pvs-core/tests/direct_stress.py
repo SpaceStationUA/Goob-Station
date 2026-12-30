@@ -215,6 +215,32 @@ def decode_plan(out):
     return result
 
 
+def check_direct_packet(lib, meta, chunks, contents):
+    # Check exact bytes independently of the planner, including two failed chains,
+    # a failed DFS child, overrides, distant LOD, duplicates and unchanged entities.
+    session = dict(
+        vis_mask=1, from_tick=99, requested_full=0, new_limit=0, enter_limit=0,
+        forced_chains=[[10, N, 11], [13]], expand_mask=1, expand_flat=[[12, 13]],
+        expand_groups=[([N], [(14, 0)]), ([15], [(16, 0), (N, 1), (17, 2), (18, 1), (19, 0)])],
+        session_overrides=[([], [(20, 0), (21, 1)])], chunk_inputs=[(CHUNKS, 1.0), (0, 64.0)],
+    )
+    packet = build_pack([session])
+    initial = struct.pack("<IIII", 99, 0, 99, 0) * N
+    data = (ctypes.c_ubyte * len(initial)).from_buffer_copy(initial)
+    indices = [3, 4, 5, 10, 13, 12, 15, 16, 19, 6, 7, 8, 20, 21, 0, 1, 2]
+    states = [idx for idx in indices if idx % 13]
+    expected = struct.pack(f"<II{len(indices)}II", 1, len(indices), *indices, len(states))
+    expected += b"".join(struct.pack("<III", idx, 3, 99) for idx in states)
+    assert call(lib, meta, chunks, contents, [data], packet, len(expected)) == (len(expected), expected)
+    assert call(lib, meta, chunks, contents, [data], packet, len(expected) - 1)[0] == -2
+
+    # All partial packets must fail without producing partial output or committing history.
+    for end in range(len(packet)):
+        assert call(lib, meta, chunks, contents, [data], packet[:end], 16)[0] == -1, end
+    assert bytes(data) == initial
+    print("direct packet exact bytes and all truncations OK")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("lib", nargs="?", default=os.environ.get("PVS_CORE_LIB", "libpvs_core.dylib"))
@@ -266,6 +292,7 @@ def main():
     meta = (ctypes.c_ubyte * len(meta_buf)).from_buffer_copy(meta_buf)
     chunks = (ctypes.c_ubyte * len(chunks_buf)).from_buffer_copy(chunks_buf)
     contents = (ctypes.c_uint32 * len(contents_values))(*contents_values)
+    check_direct_packet(lib, meta, chunks, contents)
 
     initial = initial_data()
     initial_buf = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(initial)
