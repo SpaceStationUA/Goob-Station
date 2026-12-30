@@ -46,7 +46,7 @@ public sealed class ReturnedStockTest : InteractionTest
     [Test]
     public async Task MissingReturnCannotBeSold()
     {
-        await SpawnTarget("VendingMachineSeeds");
+        await SpawnTarget("VendingMachineSeedsUnlocked");
         await SpawnEntity("APCBasic", SEntMan.GetCoordinates(TargetCoords));
         await RunTicks(2);
         var machine = STarget!.Value;
