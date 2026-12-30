@@ -454,6 +454,9 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         BuildMarkerChunks(component, gridUid, grid, seed);
 
         var active = _activeChunks[component];
+        // Pirate: only compute visibility when a burst of new terrain needs to be split.
+        var admitted = 0;
+        HashSet<Vector2i>? visible = null;
 
         foreach (var chunk in active)
         {
@@ -469,6 +472,14 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 if (ev.Cancelled)
                     continue;
                 // Lavaland Change end
+
+                // Pirate: all visible chunks are immediate. A deferred chunk is reconsidered
+                // next tick only if it is still in range, without consuming its markers.
+                if (++admitted == PrefetchLimit + 1)
+                    visible = GetVisibleBiomeRegions(gridUid);
+
+                if (visible != null && !visible.Contains(SharedMapSystem.GetChunkIndices(chunk, PvsChunkSize)))
+                    continue;
             }
 
             if (component.PendingMarkers.ContainsKey(chunk))
