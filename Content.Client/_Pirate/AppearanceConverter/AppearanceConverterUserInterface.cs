@@ -16,7 +16,6 @@ public sealed class AppearanceConverterUserInterface : BoundUserInterface
         base.Open();
 
         _window = this.CreateWindow<AppearanceConverterWindow>();
-        _window.SetOwner(this.Owner);
 
         _window.ScanButton.OnPressed += _ => OnDNADataInput(_window.InputLineEdit.Text);
         _window.TransformButton.OnPressed += _ => OnTransformButtonPressed();
@@ -42,9 +41,6 @@ public sealed class AppearanceConverterUserInterface : BoundUserInterface
     {
         if (_window is null)
             return;
-
-        if (State is AppearanceConverterBoundUserInterfaceState)
-            ((AppearanceConverterBoundUserInterfaceState) State).SelectedProfile = input;
 
         SendMessage(new AppearanceConverterSelectProfileMessage(input));
     }

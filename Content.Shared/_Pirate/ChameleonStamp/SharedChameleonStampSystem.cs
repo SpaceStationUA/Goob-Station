@@ -19,7 +19,8 @@ public abstract class SharedChameleonStampSystem : EntitySystem
 
         foreach (var proto in prototypes)
         {
-            if (proto.Abstract || proto.HideSpawnMenu || !proto.HasComponent<StampComponent>())
+            if (proto.Abstract || proto.HideSpawnMenu || !proto.HasComponent<StampComponent>()
+                || proto.HasComponent<ChameleonStampComponent>())
                 continue;
 
             _stampsPresets.Add(proto);
@@ -33,7 +34,7 @@ public abstract class SharedChameleonStampSystem : EntitySystem
 
         if (!_stampsPresets.Contains(preset.Id)
             || !_proto.TryIndex<EntityPrototype>(preset, out presetPrototype)
-        || !presetPrototype.TryGetComponent<StampComponent>(out presetStampComponent))
+            || !presetPrototype.TryGetComponent<StampComponent>(out presetStampComponent))
             return false;
 
         return true;

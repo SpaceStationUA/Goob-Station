@@ -7,15 +7,68 @@ using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Speech;
 using Robust.Shared.Enums;
-using Robust.Shared.GameStates;
+using Robust.Shared.Audio;
+using Content.Shared.Inventory;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 using System.Numerics;
 
 namespace Content.Shared._Pirate.AppearanceConverter;
 
-[NetworkedComponent]
-public abstract partial class SharedAppearanceConverterComponent : Component;
+[RegisterComponent]
+public sealed partial class AppearanceConverterComponent : Component
+{
+    [DataField]
+    public SlotFlags Slots = SlotFlags.GLOVES;
+
+    [DataField]
+    public SoundSpecifier? TransformSound = new SoundCollectionSpecifier("RadiationPulse");
+
+    public TransformProfile? OriginalForm;
+
+    public EntityUid? Equipee;
+
+    [DataField]
+    public TimeSpan ScanningDoAfterTime = TimeSpan.FromSeconds(5);
+
+    [DataField]
+    public TimeSpan TransformDelay = TimeSpan.FromSeconds(30);
+
+    public Dictionary<string, AppearanceConverterDetailTransformProfile> ProfilesDetailData = new();
+
+    public Dictionary<string, AppearanceConverterVisualTransformProfile> ProfilesVisualData = new();
+
+    public string? SelectedProfile = null;
+
+    public bool Transformed = false;
+
+    public TimeSpan NextTransformTime = TimeSpan.Zero;
+}
+
+public struct AppearanceConverterDetailTransformProfile
+{
+    public string? InventorySpecies;
+
+    public Dictionary<string, DisplacementData>? Displacements;
+
+    public Dictionary<string, DisplacementData>? MaleDisplacements;
+
+    public Dictionary<string, DisplacementData>? FemaleDisplacements;
+
+    public string? Voice;
+
+    public Gender? Gender;
+
+    public Vector2 Scale;
+
+    public ProtoId<SpeechVerbPrototype>? SpeechVerbPrototype;
+
+    public ProtoId<TypingIndicatorPrototype>? TypingIndicator;
+
+    public ProtoId<SpeechSoundsPrototype>? SpeechSounds;
+
+    public ProtoId<EmoteSoundsPrototype>? EmoteSounds;
+}
 
 [Serializable, NetSerializable]
 public enum AppearanceConverterUiKey : byte
@@ -54,7 +107,7 @@ public sealed class AppearanceConverterDeTransformMessage : BoundUserInterfaceMe
 [Serializable, NetSerializable]
 public sealed class AppearanceConverterBoundUserInterfaceState : BoundUserInterfaceState
 {
-    public Dictionary<string, AppearanceConverterVisualTransformProfile>? Profiles;
+    public Dictionary<string, AppearanceConverterVisualTransformProfile> Profiles = new();
 
     public string? SelectedProfile;
 
@@ -66,10 +119,6 @@ public sealed class AppearanceConverterBoundUserInterfaceState : BoundUserInterf
 [Serializable, NetSerializable]
 public sealed partial class AppearanceConverterDoAfterEvent : SimpleDoAfterEvent;
 
-/// <summary>
-/// Набор данных, который позволяет полностью передать внешние черты и некоторые черты любого гуманоида.
-/// </summary>
-[Serializable, NetSerializable]
 public struct TransformProfile
 {
     public string Name;
@@ -113,9 +162,6 @@ public struct TransformProfile
     public MarkingSet? Markings;
 }
 
-/// <summary>
-/// Кусок от <see cref="TransformProfile"/>, содержащий в себе только ту часть, которая передаётся в интерфейс игрока.
-/// </summary>
 [Serializable, NetSerializable]
 public struct AppearanceConverterVisualTransformProfile
 {

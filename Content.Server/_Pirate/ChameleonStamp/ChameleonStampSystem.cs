@@ -1,3 +1,4 @@
+using Robust.Shared.Utility;
 using Content.Shared._Pirate.ChameleonStamp;
 using Content.Shared.Paper;
 
@@ -27,7 +28,11 @@ public sealed partial class ChameleonStampSystem : SharedChameleonStampSystem
             || !float.IsFinite(args.CustomStampColor.B) || !float.IsFinite(args.CustomStampColor.A))
             return;
 
-        if (!ValidatePreset(args.SelectedStampColorPrototype, out var stampColorPrototype, out var stampColorComponent))
+        if (args.CustomStampColor.R is < 0 or > 1 || args.CustomStampColor.G is < 0 or > 1
+            || args.CustomStampColor.B is < 0 or > 1 || args.CustomStampColor.A is < 0 or > 1)
+            return;
+
+        if (!ValidatePreset(args.SelectedStampColorPrototype, out _, out _))
             return;
 
         if (!ValidatePreset(args.SelectedStampStatePrototype, out var stampStatePrototype, out var stampStateComponent))
@@ -39,22 +44,22 @@ public sealed partial class ChameleonStampSystem : SharedChameleonStampSystem
         // Color
         entity.Comp.SelectedStampColorPrototype = args.SelectedStampColorPrototype;
         entity.Comp.CustomStampColor = args.CustomStampColor;
-        stamp.StampedColor = stampColorComponent.StampedColor == args.CustomStampColor ? stampColorComponent.StampedColor : args.CustomStampColor;
+        stamp.StampedColor = args.CustomStampColor;
 
         // StampedName
-        entity.Comp.StampedName = args.StampedName;
-        stamp.StampedName = args.StampedName ?? stampSpriteComponent.StampedName;
+        entity.Comp.StampedName = args.StampedName == null ? null : FormattedMessage.RemoveMarkupPermissive(args.StampedName);
+        stamp.StampedName = entity.Comp.StampedName ?? stampSpriteComponent.StampedName;
 
         // Metadata
         if (args.CustomName == null)
             ApplyName(entity, stampSpritePrototype.Name);
         else
-            ApplyName(entity, args.CustomName, true);
+            ApplyName(entity, FormattedMessage.RemoveMarkupPermissive(args.CustomName), true);
 
         if (args.CustomDescription == null)
             ApplyDescription(entity, stampSpritePrototype.Description);
         else
-            ApplyDescription(entity, args.CustomDescription, true);
+            ApplyDescription(entity, FormattedMessage.RemoveMarkupPermissive(args.CustomDescription), true);
 
         // StampState
         entity.Comp.SelectedStampStatePrototype = args.SelectedStampStatePrototype;

@@ -190,6 +190,17 @@ public abstract partial class SharedStorageSystem : EntitySystem // Pirate: stor
             return;
         }
 
+        // Pirate: sealed bags inherit the size and grid footprint of their contents.
+        if (HasComp<Content.Shared._Pirate.EvidenceBag.EvidenceBagComponent>(ev.Entity)
+            && _itemQuery.TryGetComponent(ev.Entity, out var bag))
+        {
+            if (ItemSystem.GetSizePrototype(bag.Size) > GetMaxItemSize((container.Owner, storage)))
+                ContainerSystem.Remove(ev.Entity, container, force: true);
+            else
+                RelocateToggledItem((ev.Entity, bag), (container.Owner, storage), loc);
+            return;
+        }
+
         // Pirate: keep toggled items inside the grid and respect the other items' footprints.
         if (HasComp<ItemToggleSizeComponent>(ev.Entity))
         {
