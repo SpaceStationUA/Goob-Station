@@ -116,6 +116,7 @@
       - id: Binoculars
       - id: WeaponLaserGun
       - id: HandHeldMassScanner
+      - id: NetworkConfigurator
 
 - type: entity
   id: LockerPilotFilledHardsuit
@@ -143,6 +144,7 @@
       - id: Binoculars
       - id: WeaponLaserGun
       - id: HandHeldMassScanner
+      - id: NetworkConfigurator
 
 - type: entity
   parent: DefaultStationBeaconSecurity

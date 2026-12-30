@@ -427,7 +427,8 @@ public partial class RadiationSystem
                 continue;
             }
 
-            if (_blockerQuery.TryComp(xform.ParentUid, out var blocker))
+            // Pirate — count each enclosing container once, including bags around equipped items.
+            if (_blockerQuery.TryComp(parent, out var blocker))
             {
                 // Goobstation Start - Radiation Overhaul
                 var ratio = blocker.RadDecay>2? 1 / (blocker.RadDecay/2):1;

@@ -120,6 +120,8 @@
   id: ShuttleBoards
   recipes:
   - ShuttleConsoleCircuitboard
+  - ShuttleRemoteControlSystemCircuitboard # Pirate
+  - ComputerIFFCircuitboard # Pirate
   - RadarConsoleCircuitboard
   - ThrusterMachineCircuitboard
   - GyroscopeMachineCircuitboard

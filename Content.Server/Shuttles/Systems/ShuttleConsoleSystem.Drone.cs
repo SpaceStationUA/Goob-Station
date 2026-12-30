@@ -3,6 +3,7 @@
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Events;
 using Content.Shared.Station.Components;
+using Content.Shared.Shuttles.Components; // Pirate
 using Content.Shared.UserInterface;
 
 namespace Content.Server.Shuttles.Systems;
@@ -32,13 +33,16 @@ public sealed partial class ShuttleConsoleSystem
 
         while (query.MoveNext(out var uid, out var comp))
         {
-            comp.Entity = GetShuttleConsole(uid, comp);
+            // Pirate: a linked remote only caches a helm while actively piloting.
+            if (!_tags.HasTag(uid, LinkableDroneTag))
+                comp.Entity = GetShuttleConsole(uid, comp);
         }
     }
 
     private void OnDronePilotConsoleOpen(EntityUid uid, DroneConsoleComponent component, AfterActivatableUIOpenEvent args)
     {
-        component.Entity = GetShuttleConsole(uid);
+        if (_ui.IsUiOpen(uid, ShuttleConsoleUiKey.Key, args.User)) // Pirate
+            component.Entity = GetShuttleConsole(uid);
     }
 
     private void OnDronePilotConsoleClose(EntityUid uid, DroneConsoleComponent component, BoundUIClosedEvent args)
@@ -61,6 +65,9 @@ public sealed partial class ShuttleConsoleSystem
         if (!Resolve(uid, ref component))
             return null;
 
+        if (_tags.HasTag(uid, LinkableDroneTag)) // Pirate
+            return GetLinkedHelm(uid);
+
         var stationUid = _station.GetOwningStation(uid);
 
         if (stationUid == null)
@@ -71,7 +78,7 @@ public sealed partial class ShuttleConsoleSystem
 
         while (query.MoveNext(out var cUid, out _, out var xform))
         {
-            if (xform.GridUid == null ||
+            if (xform.GridUid == null || HasComp<DroneConsoleComponent>(cUid) || // Pirate: never proxy another remote.
                 !TryComp<StationMemberComponent>(xform.GridUid, out var member) ||
                 member.Station != stationUid)
             {

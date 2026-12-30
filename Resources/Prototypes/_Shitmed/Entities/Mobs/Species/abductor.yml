@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+# Pirate: share anatomy and telepathy, keep abductor access and immunities separate.
 - type: entity
   save: false
-  name: Urist McAlien
+  abstract: true
+  id: BaseMobAbductor
   parent:
   - MobBloodstream
   - MobFlammable
   - BaseMobSpecies
+  - MobAtmosStandard
   - BaseMobDisgust # Goobstation
-  id: MobAbductor
   components:
   - type: VoiceChatEffect # Goobstation - Voice chat
     effect: Abductor
@@ -28,37 +30,14 @@
     alternateState: Standing
   - type: Damageable
     damageContainer: Biological
-  - type: Tag
-    tags:
-    - CanPilot
-    - FootstepSound
-    - DoorBumpOpener
-  - type: CollectiveMind
-    defaultChannel: Abductormind
-    channels:
-    - Abductormind
   - type: LanguageKnowledge # Einstein Engines - Language
     speaks:
     - Xeeplian
     understands:
     - TauCetiBasic # Can understand, but cannot speak it.
     - Xeeplian
-#  - type: DamageVisuals
-#    damageOverlayGroups:
-#      Brute:
-#        sprite: _Shitmed/Mobs/Effects/brute_damage.rsi
-#        color: "#878787"
-#      Burn:
-#        sprite: Mobs/Effects/burn_damage.rsi
-#  - type: PassiveDamage
-#    allowedStates:
-#    - Alive
-#    damageCap: 40
-#    damage:
-#      types:
-#        Heat: -0.14
-#      groups:
-#        Brute: -0.14
+  - type: GrabIntent
+  - type: Grabbable
   - type: Targeting
   - type: SurgeryTarget
   - type: Bloodstream
@@ -66,8 +45,57 @@
       reagents:
       - ReagentId: AlienBlood
         Quantity: 200
-  - type: GrabIntent #goob
-  - type: Grabbable #goob
+  - type: Temperature
+    currentTemperature: 310.15
+    specificHeat: 46
+  - type: TemperatureDamage
+    heatDamageThreshold: 320
+    heatDamage:
+      types:
+        Heat: 1.0
+  - type: Barotrauma
+    damage:
+      types:
+        Blunt: 0.07
+  - type: Tag
+    tags:
+    - CanPilot
+    - FootstepSound
+    - DoorBumpOpener
+  - type: Inventory
+    speciesId: abductor
+    displacements:
+      jumpsuit:
+        sizeMaps:
+          32:
+            sprite: _Shitmed/Mobs/Species/Abductor/displacement.rsi
+            state: jumpsuit
+  - type: MindLink
+  - type: ActionGrant
+    actions:
+    - ActionMindLink
+
+- type: entity
+  save: false
+  name: Urist McAlien
+  parent:
+  - BaseMobAbductor
+  id: MobAbductor
+  components:
+  - type: CollectiveMind
+    defaultChannel: Abductormind
+    channels:
+    - Abductormind
+  - type: Flammable
+    damage:
+      types:
+        Heat: 1
+  - type: Hunger
+  - type: Thirst
+  - type: Carriable # Pirate
+  - type: GrappleTarget # Pirate
+  - type: FootprintOwner
+  - type: WraithAbsorbable # Goobstation - wraith
 
 - type: entity
   parent: BaseSpeciesDummy
@@ -76,3 +104,12 @@
   components:
   - type: HumanoidAppearance
     species: Abductor
+  # Pirate: show the same uniform fit in character selection and in game.
+  - type: Inventory
+    speciesId: abductor
+    displacements:
+      jumpsuit:
+        sizeMaps:
+          32:
+            sprite: _Shitmed/Mobs/Species/Abductor/displacement.rsi
+            state: jumpsuit

@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/21/2026 23:10:52
-  entityCount: 28457
+  entityCount: 28460
 maps:
 - 1
 grids:
@@ -152458,6 +152458,27 @@ entities:
     - type: Transform
       parent: 2
       pos: 75.5,16.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 28458
+    components:
+    - type: Transform
+      parent: 2
+      pos: 42.5,-11.5
+- proto: BoxPlaysetEvacPod
+  entities:
+  - uid: 28459
+    components:
+    - type: Transform
+      parent: 2
+      pos: -28.5,7.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 28460
+    components:
+    - type: Transform
+      parent: 2
+      pos: -55.5,-26.5
 - proto: SpawnPointPilot
   entities:
   - uid: 28455
@@ -181654,12 +181675,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 42.5,-13.5
-  - uid: 27833
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 51.5,-9.5
   - uid: 27834
     components:
     - type: Transform
@@ -181688,18 +181703,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -13.5,-40.5
-  - uid: 27839
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 51.5,-7.5
-  - uid: 27840
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 51.5,-8.5
   - uid: 27841
     components:
     - type: Transform
@@ -181762,6 +181765,26 @@ entities:
     - type: Transform
       parent: 2
       pos: 59.5,-36.5
+- proto: WindowOneWayDirectional
+  entities:
+  - uid: 27833
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 51.5,-9.5
+  - uid: 27839
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 51.5,-7.5
+  - uid: 27840
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 51.5,-8.5
 - proto: WindowReinforcedDirectional
   entities:
   - uid: 27852

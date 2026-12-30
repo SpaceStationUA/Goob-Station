@@ -2,10 +2,23 @@
 # Entity Prototypes
 
 - type: entity
-  parent: MobAbductor
+  parent: BaseMobAbductor # Pirate
   id: MobAbductorAntag
   abstract: true
   components:
+  # Pirate: alien protection and channel are reserved for abductors.
+  - type: PressureImmunity
+  - type: SpecialHighTempImmunity
+  - type: SpecialLowTempImmunity
+  - type: Flammable
+    damage:
+      types:
+        Heat: 0.5
+  - type: CollectiveMind
+    defaultChannel: AbductormindAntag
+    canUseInCrit: true
+    channels:
+    - AbductormindAntag
   - type: Abductor
   - type: ActionGrant
     actions:

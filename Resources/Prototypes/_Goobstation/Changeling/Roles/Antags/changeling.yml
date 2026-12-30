@@ -12,6 +12,7 @@
   - !type:SpeciesRequirement
     inverted: true
     species:
+    - Abductor # Pirate
     - IPC
     - Plasmaman
     - Synth

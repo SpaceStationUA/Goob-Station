@@ -296,6 +296,7 @@
     # - ServiceWeapons
     - SpecOpsGoogles
     - MedicalMisc
+    - BodyBagsDynamic # Pirate
     - MedicalVehiclesAdvanced
     - UpgradeKits
     - ConstructionBagOfHolding
@@ -638,6 +639,7 @@
     - SecurityHardsuitsPirate # Pirate: K9 combat hardsuits.
     - SecurityAmmoPirate
     - SecurityUtilityPirate # Pirate: BR-40c energy dome generator.
+    - SecurityCaptureDevicePack # Pirate
     - ModesuitModuleSecReach # Pirate: Wega modular suit port.
     - ArmorPlates # Pirate: Monolith armor plates.
     - MantisCastersPirate # Pirate: mantis psionic caster frames (PsionicCountermeasures tech).
@@ -749,6 +751,7 @@
     - MedicalCybernetics
     - EnvirosuitExtinguisherRefill
     - MedicalMisc
+    - BodyBagsDynamic # Pirate
     - MedicalMiscRestricted
     - DefibrillatorBeltsPirate # Pirate - belt defibrillators
     - MedicalVehiclesAdvanced

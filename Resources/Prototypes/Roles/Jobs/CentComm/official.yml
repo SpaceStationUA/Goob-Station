@@ -17,6 +17,7 @@
   - !type:SpeciesRequirement # Goob - None Felinid
     inverted: true
     species:
+    - Abductor # Pirate
     - Felinid
   accessGroups:
   - AllAccess
