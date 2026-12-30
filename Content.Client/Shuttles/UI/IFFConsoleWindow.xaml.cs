@@ -16,10 +16,14 @@ public sealed partial class IFFConsoleWindow : FancyWindow,
 {
     private readonly ButtonGroup _showIFFButtonGroup = new();
     public event Action<bool>? ShowIFF;
+    // Pirate
+    public event Action<Color, string>? ApplyRadarSettings;
+    private IFFConsoleBoundUserInterfaceState? _previous;
 
     public IFFConsoleWindow()
     {
         RobustXamlLoader.Load(this);
+        ApplySettings.OnPressed += _ => ApplyRadarSettings?.Invoke(ColorPicker.Color, ShuttleName.Text); // Pirate
         ShowIFFOffButton.Group = _showIFFButtonGroup;
         ShowIFFOnButton.Group = _showIFFButtonGroup;
         ShowIFFOnButton.OnPressed += args => ShowIFFPressed(true);
@@ -33,6 +37,13 @@ public sealed partial class IFFConsoleWindow : FancyWindow,
 
     public void UpdateState(IFFConsoleBoundUserInterfaceState state)
     {
+        // Pirate: visibility changes should keep in-progress edits.
+        if (_previous?.Name != state.Name)
+            ShuttleName.Text = state.Name ?? string.Empty;
+        if (_previous?.Color != state.Color)
+            ColorPicker.Color = state.Color;
+        _previous = state;
+
         if ((state.AllowedFlags & IFFFlags.HideLabel) != 0x0 || (state.AllowedFlags & IFFFlags.Hide) != 0x0)
         {
             ShowIFFOffButton.Disabled = false;

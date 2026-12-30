@@ -52,7 +52,7 @@ public abstract partial class SharedShuttleSystem
     /// <summary>
     /// Returns the lowest linked deck for shared IFF labels.
     /// </summary>
-    private EntityUid ResolveLinkedGridForLabel(EntityUid gridUid)
+    protected EntityUid ResolveLinkedGridForLabel(EntityUid gridUid)
     {
         if (!TryComp<CEZLinkedGridComponent>(gridUid, out var linked))
             return gridUid;

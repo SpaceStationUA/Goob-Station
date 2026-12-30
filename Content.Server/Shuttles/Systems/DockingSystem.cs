@@ -8,6 +8,7 @@ using Content.Shared._Pirate.ZLevels.Core.Components; // Pirate: multiz
 using Content.Shared.Doors;
 using Content.Shared.Doors.Components;
 using Content.Shared.Popups;
+using Content.Shared.Shuttles.Components; // Pirate
 using Content.Shared.Shuttles.Events;
 using Content.Shared.Shuttles.Systems;
 using Robust.Shared.Map;
@@ -55,8 +56,12 @@ namespace Content.Server.Shuttles.Systems
 
             // Yes this isn't in shuttle console; it may be used by other systems technically.
             // in which case I would also add their subs here.
-            SubscribeLocalEvent<ShuttleConsoleComponent, DockRequestMessage>(OnRequestDock);
-            SubscribeLocalEvent<ShuttleConsoleComponent, UndockRequestMessage>(OnRequestUndock);
+            // Pirate: docking commands are only accepted from the piloting UI.
+            Subs.BuiEvents<ShuttleConsoleComponent>(ShuttleConsoleUiKey.Key, subs =>
+            {
+                subs.Event<DockRequestMessage>(OnRequestDock);
+                subs.Event<UndockRequestMessage>(OnRequestUndock);
+            });
         }
 
         public void UndockDocks(EntityUid gridUid)
@@ -372,7 +377,10 @@ namespace Content.Server.Shuttles.Systems
 
             var dock = (dockEnt.Value, dockComp);
 
-            if (!CanUndock(dock))
+            // Pirate: an undock request must target a port on the controlled shuttle.
+            if (_console.GetDroneConsole(uid) is not { } console ||
+                !IsDockOnConsoleNetwork(Transform(dockEnt.Value).GridUid, Transform(console).GridUid) ||
+                !CanUndock(dock))
             {
                 _popup.PopupCursor(Loc.GetString("shuttle-console-undock-fail"));
                 return;
