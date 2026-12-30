@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server.Access.Components;
 using Content.Server.Access.Systems;
 using Content.Server.PDA;
 using Content.Shared._Pirate.StationAi;
@@ -59,6 +60,8 @@ public sealed class StationAiPdaSystem : EntitySystem
             pda.ContainedId is not { } card)
             return;
 
+        // Extended-access setup reruns passenger presets after the AI gets its name.
+        RemComp<PresetIdCardComponent>(card);
         _cards.TryChangeFullName(card, name);
         _cards.TryChangeJobTitle(card, Loc.GetString("job-name-station-ai"));
         _pdas.SetOwner(device, pda, brain, name);

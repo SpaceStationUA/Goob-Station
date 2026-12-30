@@ -4,6 +4,7 @@ using System.Linq;
 using Content.Server._DV.CartridgeLoader.Cartridges;
 using Content.Server._Pirate.NanoChat;
 using Content.Server._Pirate.StationAi;
+using Content.Server.Access.Components;
 using Content.Server.CartridgeLoader;
 using Content.Shared._DV.NanoChat;
 using Content.Shared._Pirate.StationAi;
@@ -50,6 +51,7 @@ public sealed class StationAiPdaTest
             var nano = em.GetComponent<NanoChatCardComponent>(id);
             var number = nano.Number;
             Assert.That(number, Is.Not.Null);
+            Assert.That(em.HasComponent<PresetIdCardComponent>(id), Is.False);
             Assert.That(nano.PdaUid, Is.EqualTo(device));
             Assert.That(pda.PdaOwner, Is.EqualTo(brain));
             Assert.That(server.System<CartridgeLoaderSystem>().GetAvailablePrograms(device)
