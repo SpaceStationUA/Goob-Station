@@ -14,13 +14,17 @@ using Content.Shared.Follower;
 using Content.Shared.Shuttles.Components;
 using NUnit.Framework;
 using Robust.Server.Physics;
+using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.IoC;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Dynamics.Contacts;
+using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Threading;
 
@@ -548,6 +552,92 @@ public sealed class PhysicsNativeParityTest
 
         await ConfigureLibraryAndMode(pair, libPath, 0, 0);
         await pair.CleanReturnAsync();
+    }
+
+    [TestCase(0)]
+    [TestCase(2)]
+    public async Task SensorExitCanRemoveNextContactWithoutSkippingTheRest(int mode)
+    {
+        var libPath = RequirePhysicsCoreLib();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        await ConfigureLibraryAndMode(pair, libPath, mode, mode);
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var physics = server.System<SharedPhysicsSystem>();
+        var observers = new EntityUid[3];
+        await server.WaitAssertion(() =>
+        {
+            // A second physics substep would conceal a skipped contact.
+            server.CfgMan.SetCVar(CVars.TargetMinimumTickrate, server.CfgMan.GetCVar(CVars.NetTickrate));
+            var maps = server.System<SharedMapSystem>();
+            for (var x = 1; x <= 41; x++)
+                maps.SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
+        });
+
+        // Insert the three sensor pairs in a known order, regardless of broadphase traversal order.
+        for (var i = 0; i < observers.Length; i++)
+        {
+            await server.WaitAssertion(() =>
+            {
+                // A camera's light sensor has a five-tile radius. Keep the exit clear of its neighbour.
+                var pos = new EntityCoordinates(map.Grid.Owner, new Vector2(1.5f + 16 * i, 0.5f));
+                em.SpawnEntity("SurveillanceCameraGeneral", pos);
+                observers[i] = em.SpawnEntity("MobObserver", pos);
+            });
+            await server.WaitRunTicks(1);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Contact? previous = null;
+            foreach (var uid in observers)
+            {
+                var contacts = physics.GetContacts(uid);
+                Assert.That(contacts.MoveNext(out var contact), Is.True);
+                Assert.That(contact!.IsTouching, Is.True);
+                if (previous != null)
+                    Assert.That(previous.MapNode.Next?.Value, Is.SameAs(contact));
+                previous = contact;
+            }
+
+            em.AddComponent<TestDisableOnSensorExitComponent>(observers[0]).Target = observers[1];
+            var transform = server.System<SharedTransformSystem>();
+            foreach (var uid in new[] { observers[0], observers[2] })
+            {
+                var xform = em.GetComponent<TransformComponent>(uid);
+                transform.SetLocalPosition(uid, xform.LocalPosition + 7 * Vector2.UnitX, xform);
+                var body = em.GetComponent<PhysicsComponent>(uid);
+                physics.SetAwake((uid, body), true);
+                Assert.That(body.ContactCount, Is.EqualTo(1));
+            }
+        });
+
+        await server.WaitRunTicks(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<PhysicsComponent>(observers[0]).ContactCount, Is.Zero);
+            Assert.That(em.GetComponent<PhysicsComponent>(observers[1]).CanCollide, Is.False);
+            Assert.That(em.GetComponent<PhysicsComponent>(observers[2]).ContactCount, Is.Zero,
+                "The independent third contact was skipped after the second contact was removed.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    private sealed class SensorExitSystem : EntitySystem
+    {
+        [Dependency] private readonly SharedPhysicsSystem _physics = default!;
+
+        public override void Initialize()
+        {
+            base.Initialize();
+            SubscribeLocalEvent<TestDisableOnSensorExitComponent, EndCollideEvent>(OnExit);
+        }
+
+        private void OnExit(Entity<TestDisableOnSensorExitComponent> ent, ref EndCollideEvent args)
+        {
+            _physics.SetCanCollide(ent.Comp.Target, false);
+        }
     }
 
     [TestCase(0)]
@@ -1092,8 +1182,9 @@ public sealed class PhysicsNativeParityTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task TestSolverModesParity()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task TestSolverModesParity(bool reverseSeedOrder)
     {
         var libPath = RequirePhysicsCoreLib();
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
@@ -1105,7 +1196,18 @@ public sealed class PhysicsNativeParityTest
         {
             await ConfigureLibraryAndMode(pair, libPath, 0, mode);
             var scene = await CreatePhysicsScene(pair);
-            await pair.Server.WaitAssertion(() => ResetNativeCounters(pair));
+            await pair.Server.WaitAssertion(() =>
+            {
+                // Pirate: BuildIslands follows AwakeBodies. Deleting a scene leaves reusable
+                // HashSet slots, so each solver must start from the same traversal order.
+                var awake = pair.Server.System<SharedPhysicsSystem>().AwakeBodies;
+                var seeds = awake.OrderBy(body => body.Owner).ToArray();
+                if (reverseSeedOrder)
+                    Array.Reverse(seeds);
+                awake.Clear();
+                awake.UnionWith(seeds);
+                ResetNativeCounters(pair);
+            });
             await pair.Server.WaitRunTicks(20);
 
             var capture = await CaptureMotionStates(pair, scene.Dynamics);
@@ -1589,4 +1691,10 @@ public sealed class PhysicsNativeParityTest
         await ConfigureLibraryAndMode(pair, null, 0, 0);
         await pair.CleanReturnAsync();
     }
+}
+
+[RegisterComponent]
+public sealed partial class TestDisableOnSensorExitComponent : Component
+{
+    public EntityUid Target;
 }
