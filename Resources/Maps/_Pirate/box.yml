@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/30/2026 13:22:18
-  entityCount: 30849
+  entityCount: 30850
 maps:
 - 1
 grids:
@@ -167299,6 +167299,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5,49.5
+- proto: CarcBoxClassic
+  entities:
+  - uid: 43551
+    components:
+    - type: Transform
+      parent: 2
+      pos: 56.5,-35.5
 - proto: SpawnPointPilot
   entities:
   - uid: 43548
