@@ -1024,10 +1024,15 @@ public static class PhysicsQuickBench
             Console.WriteLine($"library env PHYSICS_CORE_LIB='{libPath ?? string.Empty}', configured physics.native_lib='{_cfg.GetCVar(PhysicsNativeCVars.NativeLib)}'");
             Console.WriteLine();
 
-            RunNativeFullTickCompare(counters);
-            RunNativeScenarioBCompare(untypedAnchors, factionCoords, counters);
-            RunNativeIsolatedCompare(counters);
-            RunWarm45Compare(counters, rng);
+            if (Environment.GetEnvironmentVariable("PHYSICS_PAIRED") == "1")
+                RunPairedCompare(counters, rng);
+            else
+            {
+                RunNativeFullTickCompare(counters);
+                RunNativeScenarioBCompare(untypedAnchors, factionCoords, counters);
+                RunNativeIsolatedCompare(counters);
+                RunWarm45Compare(counters, rng);
+            }
 
             Console.WriteLine(new string('=', 118));
             Console.WriteLine("PHYSICS_COMPARE=1 complete. Requested backends exercised, no fallbacks or shadow mismatches.");
@@ -1044,6 +1049,39 @@ public static class PhysicsQuickBench
         };
 
         private static readonly ConfigSpec Config45Hz = new(3, "45 Hz (1 substep), threads=6", 45, 6, 1f / 45f, 1);
+
+        // Pirate: manual paired run. Verify shadow mode, then measure the same native modes
+        // with alternating libraries in separate processes. Keep C# runs as a noise control.
+        private double _pairedCpuUs;
+
+        private void RunPairedCompare(NativeCompareCounters counters, IRobustRandom rng)
+        {
+            var specs = new[]
+            {
+                new ConfigSpec(1, "20 Hz (2 substeps), threads=6", 20, 6, 1f / 20f, 2),
+                new ConfigSpec(2, "30 Hz (1 substep), threads=6", 30, 6, 1f / 30f, 1),
+                Config45Hz,
+            };
+            var modes = new[] { 1, 2, 0, 2, 2, 0, 2, 2 };
+            foreach (var spec in specs)
+            {
+                ConfigureThreads(spec.Threads, spec.TickRate);
+                ValidateConfig(spec.Threads, spec.ExpectedSubsteps, spec.TickRate);
+                for (var i = 0; i < modes.Length; i++)
+                {
+                    rng.SetSeed(DefaultSeed);
+                    var mode = modes[i];
+                    var run = MeasureNativePhases(spec, (mode, mode), counters);
+                    var tag = $"Paired Hz={spec.TickRate} step={i} mode={mode}";
+                    counters.AssertBackend(tag, mode, mode);
+                    var total = run.PhaseStats[^1];
+                    Console.WriteLine($"{tag} cpuUs={_pairedCpuUs:F1} bpUs={run.PhaseStats[1].Mean:F1} solveUs={run.PhaseStats[3].Mean:F1} " +
+                        $"meanUs={total.Mean:F1} p50Us={total.P50:F1} p95Us={total.P95:F1} " +
+                        $"awake={run.AwakeAvg:F1} contacts={run.ContactAvg:F1} move={run.MoveBufferPerSubstep:F1} " +
+                        $"queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
+                }
+            }
+        }
 
         private ConfigResult MeasureNativePhases(
             ConfigSpec spec,
@@ -1071,6 +1109,8 @@ public static class PhysicsQuickBench
             var contactSamples = new int[_measureTicks];
             var moveBufferSum = 0.0;
 
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            var cpuStart = process.TotalProcessorTime;
             for (var t = 0; t < _measureTicks; t++)
             {
                 _timing.CurTick = new GameTick(_timing.CurTick.Value + 1);
@@ -1080,6 +1120,8 @@ public static class PhysicsQuickBench
                 contactSamples[t] = _harness.GetContactCount();
             }
 
+            process.Refresh();
+            _pairedCpuUs = (process.TotalProcessorTime - cpuStart).TotalMilliseconds * 1000 / _measureTicks;
             var phaseStats = new BenchStats[6];
             for (var p = 0; p < 6; p++)
                 phaseStats[p] = new BenchStats(PhaseNames[p], phaseSamples[p], allocTotals[p]);

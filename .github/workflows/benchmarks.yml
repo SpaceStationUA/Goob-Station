@@ -110,7 +110,7 @@ jobs:
           export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
           export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=60
-          export PHYSICS_COMPARE=1 PHYSICS_ITERS=180
+          export PHYSICS_COMPARE=1 PHYSICS_PAIRED=1 PHYSICS_WARMUP=80 PHYSICS_ITERS=300
           args=(--quick-pvs 40)
           if [[ "$SCENE" == physics ]]; then args=(--quick-physics delta); fi
           cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
