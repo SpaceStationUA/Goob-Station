@@ -1,12 +1,15 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Taken from BeeStation at https://github.com/BeeStation/BeeStation-Hornet/blob/master/icons/hud/radials/radial_aiming.dmi. Translated by KillanGenifer",
+  "copyright": "Taken from BeeStation at https://github.com/BeeStation/BeeStation-Hornet/blob/master/icons/hud/radials/radial_aiming.dmi. Translated by KillanGenifer. Ukrainian lettering and separate execution state by Pirate",
   "size": {
     "x": 32,
     "y": 32
   },
   "states": [
+    {
+      "name": "execute"
+    },
     {
       "name": "let_go"
     },

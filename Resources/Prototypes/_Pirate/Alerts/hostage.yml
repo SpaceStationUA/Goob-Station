@@ -2,7 +2,7 @@
   id: ExecuteHostage
   icons:
   - sprite: /Textures/_Pirate/Effects/hostage.rsi
-    state: let_go
+    state: execute
   name: alert-execute-hostage-name
   description: alert-execute-hostage-desc
   clickEvent: !type:ExecuteHostageAlertEvent
