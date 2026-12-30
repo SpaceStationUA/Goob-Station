@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 12:44:59
-  entityCount: 29462
+  entityCount: 29465
 maps:
 - 3
 grids:
@@ -170336,6 +170336,27 @@ entities:
     - type: Transform
       parent: 2
       pos: 28.5,-0.5
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 29482
+    components:
+    - type: Transform
+      parent: 2
+      pos: 24.5,-12.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 29481
+    components:
+    - type: Transform
+      parent: 2
+      pos: 23.5,-14.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 29480
+    components:
+    - type: Transform
+      parent: 2
+      pos: 20.5,-13.5
 - proto: SpawnPointAdminAssistant
   entities:
   - uid: 21659

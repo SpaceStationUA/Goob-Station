@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/25/2026 01:24:26
-  entityCount: 16017
+  entityCount: 16023
 maps:
 - 1
 grids:
@@ -41385,6 +41385,49 @@ entities:
       pos: 32.5,21.5
       parent: 2
 # Pirate: preserve station spawns and equipment
+- proto: EncryptionKeyLegal
+  entities:
+  - uid: 16018
+    components:
+    - type: Transform
+      parent: 7281
+    - type: Physics
+      canCollide: False
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 16023
+    components:
+    - type: Transform
+      parent: 2
+      pos: 31.5,18.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 16022
+    components:
+    - type: Transform
+      parent: 2
+      pos: 31.5,19.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 16021
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,-11.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 16020
+    components:
+    - type: Transform
+      parent: 2
+      pos: 40.5,34.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 16019
+    components:
+    - type: Transform
+      parent: 2
+      pos: 71.5,4.5
 - proto: SpawnPointGeneticist
   entities:
   - uid: 16012
@@ -88771,6 +88814,7 @@ entities:
         key_slots: !type:Container
           ents:
           - 7282
+          - 16018
           showEnts: False
           occludes: True
         machine_board: !type:Container
