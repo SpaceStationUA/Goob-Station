@@ -85,6 +85,8 @@ jobs:
           (cd "$candidate" && blood build . --release --opt 3 --emit cdylib "${extra[@]}" --emit-header "${SCENE}_core.h" -o "$lib")
           if [[ "$SCENE" == pvs ]]; then
             python3 Tools/native/pvs-core/tests/compare_direct.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
+          else
+            python3 Tools/native/physics-core/tests/compare_bvh.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
           fi
       - name: Build Release benchmarks
         run: dotnet build Content.Benchmarks --configuration Release
