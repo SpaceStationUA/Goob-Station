@@ -33,7 +33,9 @@ using Content.Shared.Parallax.Biomes;
 using Content.Shared.Projectiles;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
+using Robust.Server.GameObjects;
 using Robust.Server.GameStates;
+using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -493,6 +495,57 @@ public sealed class MidRoundTailOptimizationsTest
             projectile.EmbeddedIntoUid = null;
             system.Update(0.05f);
             Assert.That(inject.Injections, Is.Zero, "Detached grounded injectors must reset Injections to zero.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task BiomeArrivalLoadsVisibleChunksForAllViewsBeforeDistantTerrain()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(CVars.NetPVS, true);
+            server.CfgMan.SetCVar(CVars.NetMaxUpdateRange, 25f);
+            server.CfgMan.SetCVar(CVars.NetPvsPriorityRange, 32.5f);
+            var em = server.EntMan;
+            em.AddComponent<MapGridComponent>(map.MapUid);
+            em.DeleteEntity(map.Grid.Owner);
+            var biome = em.AddComponent<BiomeComponent>(map.MapUid);
+            var system = server.System<BiomeSystem>();
+            var views = server.System<ViewSubscriberSystem>();
+            var session = pair.Player!;
+            var body = em.SpawnAttachedTo(null, new EntityCoordinates(map.MapUid, -4f, 4f));
+            var camera = em.SpawnAttachedTo(null, new EntityCoordinates(map.MapUid, 92f, 4f));
+            server.PlayerMan.SetAttachedEntity(session, body);
+            views.AddViewSubscriber(camera, session);
+
+            // Each view requests 9x9 chunks, but only 6x6 intersect priority PVS chunks.
+            // The negative coordinates also exercise flooring at the map origin.
+            system.Update(0.05f);
+            foreach (var offset in new[] { 0, 96 })
+            for (var x = -32; x <= 8; x += 8)
+            for (var y = -16; y <= 24; y += 8)
+                Assert.That(biome.LoadedChunks, Does.Contain(new Vector2i(x + offset, y)));
+
+            Assert.That(biome.LoadedChunks.Count, Is.InRange(72, 81));
+            views.RemoveViewSubscriber(camera, session);
+            for (var i = 0; i < 5; i++)
+                system.Update(0.05f);
+
+            Assert.That(biome.LoadedChunks, Has.Count.EqualTo(81));
+            Assert.That(biome.LoadedChunks, Does.Contain(new Vector2i(-40, -32)));
+            Assert.That(biome.LoadedChunks, Does.Not.Contain(new Vector2i(88, 0)));
+
+            // With culling off, the entire newly requested area must load immediately.
+            server.CfgMan.SetCVar(CVars.NetPVS, false);
+            views.AddViewSubscriber(camera, session);
+            system.Update(0.05f);
+            Assert.That(biome.LoadedChunks, Has.Count.EqualTo(162));
+            views.RemoveViewSubscriber(camera, session);
         });
 
         await pair.CleanReturnAsync();
