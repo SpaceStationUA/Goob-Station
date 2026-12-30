@@ -19,8 +19,13 @@ public abstract partial class SharedGunSystem
 
     private void OnBatteryAmmoUnpaused(Entity<BatteryAmmoProviderComponent> ent, ref EntityUnpausedEvent args)
     {
-        // Paused providers were excluded from the scan. Their AutoPausedField may shift after this handler.
+        // Paused providers were excluded from the scan. Shift the timer before scheduling it again.
+        if (ent.Comp.NextUpdate == null)
+            return;
+
+        ent.Comp.NextUpdate += args.PausedTime;
         TrackBatteryUpdate(ent.Comp);
+        Dirty(ent);
     }
 
     private void OnBatteryAmmoLimit(Entity<BatteryAmmoProviderComponent> ent, ref BatteryStateChangedEvent args)

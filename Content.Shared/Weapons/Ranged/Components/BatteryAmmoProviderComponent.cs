@@ -11,7 +11,7 @@ namespace Content.Shared.Weapons.Ranged.Components;
 /// Works in combination with <see cref="BatteryComponent"/>.
 /// </summary>
 [RegisterComponent, NetworkedComponent]
-[AutoGenerateComponentState(raiseAfterAutoHandleState: true), AutoGenerateComponentPause]
+[AutoGenerateComponentState(raiseAfterAutoHandleState: true)] // Pirate: SharedGunSystem shifts and reschedules NextUpdate on unpause.
 public sealed partial class BatteryAmmoProviderComponent : AmmoProviderComponent
 {
     /// <summary>
@@ -35,7 +35,7 @@ public sealed partial class BatteryAmmoProviderComponent : AmmoProviderComponent
     /// <remarks>
     /// Not a datafield since this is refreshed along with the battery's charge rate anyways.
     /// </remarks>
-    [ViewVariables, AutoNetworkedField, AutoPausedField]
+    [ViewVariables, AutoNetworkedField] // Pirate: handled by OnBatteryAmmoUnpaused.
     public TimeSpan? NextUpdate;
 
     /// <summary>
