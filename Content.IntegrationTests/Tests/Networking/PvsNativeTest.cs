@@ -25,6 +25,7 @@ using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Serialization;
+using Robust.Shared.Threading;
 using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests.Networking;
@@ -657,8 +658,9 @@ public sealed class PvsNativeTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task TestNativeWireAssemblyMatchesSerializeDirectByteForByte()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task TestNativeWireAssemblyMatchesSerializeDirectByteForByte(bool asyncSend)
     {
         var libPath = GetNativeLibPath();
         if (libPath == null)
@@ -673,6 +675,7 @@ public sealed class PvsNativeTest
 
         await server.WaitPost(() =>
         {
+            server.CfgMan.SetCVar(CVars.NetPvsAsync, asyncSend);
             server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
             server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath!);
             server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeWire, true);
@@ -684,6 +687,11 @@ public sealed class PvsNativeTest
         var wireHookField = pvsType.GetField("WireBytesTestHook", Flags)!;
         var assembledField = pvsType.GetField("_nativeWireAssembledSessions", Flags)!;
         var wireFallbacksField = pvsType.GetField("_nativeWireFallbacks", Flags)!;
+
+        var parallel = server.ResolveDependency<IParallelManager>();
+        var workerCount = parallel.GetType().GetProperty(nameof(IParallelManager.ParallelProcessCount))!;
+        var previousCount = parallel.ParallelProcessCount;
+        var options = (ParallelOptions)pvsType.GetField("_nativeParallelOptions", Flags)!.GetValue(pvs)!;
 
         var expectedBytes = new ConcurrentDictionary<ICommonSession, byte[]>();
         var actualBytes = new ConcurrentDictionary<ICommonSession, byte[]>();
@@ -718,11 +726,22 @@ public sealed class PvsNativeTest
                 victim = server.EntMan.SpawnAtPosition("MobHuman", map.GridCoords);
             });
 
+            // Pirate: exercise automatic-sized worker counts without changing the process thread pool.
+            if (asyncSend)
+                workerCount.SetValue(parallel, Environment.ProcessorCount + 1000);
+
             // Tick 1: initial full/new entities, non-empty PlayerStates, recipient-specific UI entity.
             expectedBytes.Clear();
             actualBytes.Clear();
             server.PvsTick(players);
             AssertWireMatches(players, expectedBytes, actualBytes, serializer, "tick 1");
+            Assert.That(options.MaxDegreeOfParallelism, Is.EqualTo(Math.Min(parallel.ParallelProcessCount, Environment.ProcessorCount)));
+
+            // Pirate: force one native -2 retry. Other slots keep their larger previous payloads.
+            var packs = (Array)pvsType.GetField("_nativeSessionPacks", Flags)!.GetValue(pvs)!;
+            var slot = packs.GetValue(0)!;
+            var buffer = slot.GetType().GetField("WireOutBuf", Flags)!;
+            buffer.SetValue(slot, new byte[1]);
 
             // Delete an entity and dirty UI actors for tick 2 (exercises EntityDeletions + UI deltas).
             await server.WaitPost(() =>
@@ -734,14 +753,19 @@ public sealed class PvsNativeTest
 
             expectedBytes.Clear();
             actualBytes.Clear();
+            // Reuse the slots for different recipients. No bytes from the prior UI state may leak.
+            Array.Reverse(players);
             server.PvsTick(players);
             AssertWireMatches(players, expectedBytes, actualBytes, serializer, "tick 2");
+            Assert.That(((byte[])buffer.GetValue(slot)!).Length, Is.GreaterThan(1));
 
             Assert.That((int)assembledField.GetValue(pvs)! - assembledBefore, Is.EqualTo(players.Length * 2));
             Assert.That((int)wireFallbacksField.GetValue(pvs)! - fallbacksBefore, Is.Zero);
         }
         finally
         {
+            workerCount.SetValue(parallel, previousCount);
+            pvsType.GetMethod("WaitSendTask", Flags)!.Invoke(pvs, null);
             forceSerializeField.SetValue(pvs, false);
             gsHookField.SetValue(pvs, null);
             wireHookField.SetValue(pvs, null);

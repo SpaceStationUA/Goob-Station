@@ -22,12 +22,19 @@ pub struct RawPvsData {
     _pad: u32
 }
 
+// Keep unchanged entities as indices only. The two lists match the compact ABI layout.
+struct DirectPlan {
+    indices: Vec<u32>
+    states: Vec<PlanEntry>
+}
+
 struct DirectRun {
     meta_addr: u64
     meta_len: u64
     data_addr: u64
     budget: Budget
-    to_send: Vec<PlanEntry>
+    indices: Vec<u32>
+    states: Vec<PlanEntry>
     seen_bits: Vec<u64>
     cur_tick: u32
     from_tick: u32
@@ -118,7 +125,10 @@ fn direct_add_entity_with_meta(
     }
 
     run.seen_bits[w] = run.seen_bits[w] | bit
-    run.to_send.push(PlanEntry { index: idx, action, base_tick })
+    run.indices.push(idx)
+    if action != 0u32 {
+        run.states.push(PlanEntry { index: idx, action, base_tick })
+    }
     true
 }
 
@@ -207,14 +217,15 @@ fn direct_run_session(
     expand_groups: Vec<ExpandGroup>,
     session_override_groups: Vec<ExpandGroup>,
     chunk_inputs: Vec<(u32, f32)>,
-) -> Vec<PlanEntry> needs { std.Unsafe } {
+) -> DirectPlan needs { std.Unsafe } {
     let word_count = (meta_len.to_u64() + 63u64) >> 6u64
     let run = DirectRun {
         meta_addr,
         meta_len: meta_len.to_u64(),
         data_addr,
         budget: Budget { new_limit: 0xFFFF_FFFFu32, enter_limit: 0xFFFF_FFFFu32, new_count: 0, enter_count: 0 },
-        to_send: Vec.with_capacity<PlanEntry>(256),
+        indices: Vec.with_capacity<u32>(256),
+        states: Vec.new<PlanEntry>(),
         seen_bits: Vec.filled<u64>(word_count, 0u64),
         cur_tick,
         from_tick,
@@ -331,7 +342,7 @@ fn direct_run_session(
         chi += 1
     }
 
-    run.to_send
+    DirectPlan { indices: run.indices, states: run.states }
 }
 
 fn parse_and_plan_direct(
@@ -343,7 +354,7 @@ fn parse_and_plan_direct(
     chunk_count: u32,
     contents_addr: u64,
     contents_len: u32,
-) -> Option<(Vec<Vec<PlanEntry>>, u32)> needs { std.Unsafe } {
+) -> Option<Vec<DirectPlan>> needs { std.Unsafe } {
     let r = std.bytes.Reader.new(pack)
     let _magic = r.take(8)?
     let _version = r.u32_le()?
@@ -464,7 +475,7 @@ fn parse_and_plan_direct(
         })
     }
 
-    let result = Vec.with_capacity<Vec<PlanEntry>>(session_count)
+    let result = Vec.with_capacity<DirectPlan>(session_count)
     let data_ptrs = std.ffi.Ptr.from_raw<u64>(data_ptrs_addr)
 
     for s in 0..session_count {
@@ -497,7 +508,45 @@ fn parse_and_plan_direct(
         result.push(out)
     }
 
-    .Some((result, cur_tick))
+    .Some(result)
+}
+
+// The ABI accepts byte-aligned buffers. Write little-endian words without casting pointers.
+fn write_plan_u32(mut out: [u8], pos: u64, word: u32) -> u64 {
+    out[pos] = (word & 255u32).to_u8()
+    out[pos + 1u64] = ((word >> 8u32) & 255u32).to_u8()
+    out[pos + 2u64] = ((word >> 16u32) & 255u32).to_u8()
+    out[pos + 3u64] = (word >> 24u32).to_u8()
+    pos + 4u64
+}
+
+fn encode_plan_direct(plans: Vec<DirectPlan>, mut out: [u8]) -> i64 {
+    // Check the whole batch before writing. On -2 the caller can retry with a larger buffer.
+    let total = 4u64
+    for s in 0..plans.len() {
+        let plan = plans[s]
+        total += 8u64 + plan.indices.len() * 4u64 + plan.states.len() * 12u64
+    }
+    if total > out.len() {
+        return -2i64
+    }
+
+    let pos = write_plan_u32(mut out, 0u64, plans.len().to_u32())
+    for s in 0..plans.len() {
+        let plan = plans[s]
+        pos = write_plan_u32(mut out, pos, plan.indices.len().to_u32())
+        for i in 0..plan.indices.len() {
+            pos = write_plan_u32(mut out, pos, plan.indices[i])
+        }
+        pos = write_plan_u32(mut out, pos, plan.states.len().to_u32())
+        for i in 0..plan.states.len() {
+            let entry = plan.states[i]
+            pos = write_plan_u32(mut out, pos, entry.index)
+            pos = write_plan_u32(mut out, pos, entry.action)
+            pos = write_plan_u32(mut out, pos, entry.base_tick)
+        }
+    }
+    pos.to_i64()
 }
 
 @export("pvs_core_plan_direct")
@@ -526,14 +575,6 @@ pub fn plan_direct_abi(
             .Some(v) => v,
             .None => return -1i64,
         }
-        let lists = parsed.0
-        let encoded = encode_plan_direct(lists)
-        let bytes = encoded.view_of()
-        if bytes.len() > out.len() {
-            // Planning is read-only, so the caller can grow the buffer and retry safely.
-            return -2i64
-        }
-        let _ = std.slice.copy_bytes(mut out, bytes)
-        bytes.len().to_i64()
+        encode_plan_direct(parsed, mut out)
     }
 }

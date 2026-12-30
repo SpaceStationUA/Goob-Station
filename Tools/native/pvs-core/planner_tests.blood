@@ -27,14 +27,20 @@ test "planner matches golden PVS toSend list" {
 }
 
 test "compact direct plan encoding separates toSend indices and non-zero state entries" {
-    let list = Vec.with_capacity<PlanEntry>(4)
-    list.push(PlanEntry { index: 10u32, action: 0u32, base_tick: 0u32 })
-    list.push(PlanEntry { index: 20u32, action: 3u32, base_tick: 55u32 })
-    list.push(PlanEntry { index: 30u32, action: 1u32, base_tick: 0u32 })
-    list.push(PlanEntry { index: 40u32, action: 2u32, base_tick: 44u32 })
-    let lists = Vec.with_capacity<Vec<PlanEntry>>(1)
-    lists.push(list)
-    let encoded = encode_plan_direct(lists)
+    let indices = Vec.with_capacity<u32>(4)
+    indices.push(10u32)
+    indices.push(20u32)
+    indices.push(30u32)
+    indices.push(40u32)
+    let states = Vec.with_capacity<PlanEntry>(3)
+    states.push(PlanEntry { index: 20u32, action: 3u32, base_tick: 55u32 })
+    states.push(PlanEntry { index: 30u32, action: 1u32, base_tick: 0u32 })
+    states.push(PlanEntry { index: 40u32, action: 2u32, base_tick: 44u32 })
+    let plans = Vec.with_capacity<DirectPlan>(1)
+    plans.push(DirectPlan { indices, states })
+    let encoded = std.bytes.Bytes.zeroed(64u64)
+    let written = encode_plan_direct(plans, mut encoded.slice_mut(0u64, encoded.len()))
+    assert written == 64i64
     let r = std.bytes.Reader.new(encoded.view_of())
     assert (r.u32_le() ?? 0u32) == 1u32
     assert (r.u32_le() ?? 0u32) == 4u32
