@@ -1050,8 +1050,7 @@ public static class PhysicsQuickBench
 
         private static readonly ConfigSpec Config45Hz = new(3, "45 Hz (1 substep), threads=6", 45, 6, 1f / 45f, 1);
 
-        // Pirate: manual paired run. Verify shadow mode, then measure the same native modes
-        // with alternating libraries in separate processes. Keep C# runs as a noise control.
+        // Pirate: compare all four native images in balanced order within one warmed map.
         private double _pairedCpuUs;
 
         private void RunPairedCompare(NativeCompareCounters counters, IRobustRandom rng)
@@ -1062,17 +1061,31 @@ public static class PhysicsQuickBench
                 new ConfigSpec(2, "30 Hz (1 substep), threads=6", 30, 6, 1f / 30f, 1),
                 Config45Hz,
             };
-            var modes = new[] { 1, 2, 0, 2, 2, 0, 2, 2 };
+            var images = new[] { "PHYSICS_CORE_LIB", "PHYSICS_BVH_LIB", "PHYSICS_SOLVER_LIB", "PHYSICS_BOTH_LIB" }
+                .Select(name => Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException(name))
+                .ToArray();
+            if (images.Distinct().Count() != images.Length)
+                throw new InvalidOperationException("Expected four library paths.");
+            const string square = "ABDCBCADCDBADACB";
+            var order = square + new string(square.Reverse().ToArray());
             foreach (var spec in specs)
             {
                 ConfigureThreads(spec.Threads, spec.TickRate);
                 ValidateConfig(spec.Threads, spec.ExpectedSubsteps, spec.TickRate);
-                for (var i = 0; i < modes.Length; i++)
+                foreach (var image in images)
                 {
+                    _cfg.SetCVar(PhysicsNativeCVars.NativeLib, image);
                     rng.SetSeed(DefaultSeed);
-                    var mode = modes[i];
+                    MeasureNativePhases(spec, (1, 1), counters);
+                    counters.AssertBackend($"check {spec.TickRate} {image}", 1, 1);
+                }
+                for (var i = 0; i < order.Length; i++)
+                {
+                    _cfg.SetCVar(PhysicsNativeCVars.NativeLib, images[order[i] - 'A']);
+                    rng.SetSeed(DefaultSeed);
+                    const int mode = 2;
                     var run = MeasureNativePhases(spec, (mode, mode), counters);
-                    var tag = $"Paired Hz={spec.TickRate} step={i} mode={mode}";
+                    var tag = $"SamePhysics cpus={Environment.ProcessorCount} Hz={spec.TickRate} step={i} image={order[i]}";
                     counters.AssertBackend(tag, mode, mode);
                     var total = run.PhaseStats[^1];
                     Console.WriteLine($"{tag} cpuUs={_pairedCpuUs:F1} bpUs={run.PhaseStats[1].Mean:F1} solveUs={run.PhaseStats[3].Mean:F1} " +

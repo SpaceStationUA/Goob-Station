@@ -88,6 +88,13 @@ jobs:
           else
             python3 Tools/native/physics-core/tests/compare_bvh.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
             python3 Tools/native/physics-core/tests/compare_solver.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
+            for part in bvh solver; do
+              dir="$RUNNER_TEMP/only-$part"
+              mkdir "$dir"
+              git archive HEAD:Tools/native/physics-core | tar -x -C "$dir"
+              cp "$candidate/$part.blood" "$dir/"
+              (cd "$dir" && blood build . --release --opt 3 --emit cdylib --rt-prefix physics_core --emit-header physics_core.h -o "$lib")
+            done
           fi
       - name: Build Release benchmarks
         run: dotnet build Content.Benchmarks --configuration Release
@@ -117,6 +124,14 @@ jobs:
           for mode in full limited; do
             prefix=()
             if [[ "$mode" == limited ]]; then prefix=(taskset -c "$cpus"); fi
+            if [[ -n "$BLOOD_SHA" && "$SCENE" == physics ]]; then
+              export PHYSICS_BVH_LIB="$RUNNER_TEMP/only-bvh/libphysics_core.so"
+              export PHYSICS_SOLVER_LIB="$RUNNER_TEMP/only-solver/libphysics_core.so"
+              export PHYSICS_BOTH_LIB="$RUNNER_TEMP/Tools/native/physics-core/libphysics_core.so"
+              sha256sum "$PHYSICS_CORE_LIB" "$PHYSICS_BVH_LIB" "$PHYSICS_SOLVER_LIB" "$PHYSICS_BOTH_LIB" bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+              "${prefix[@]}" dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
+              continue
+            fi
             for revision in baseline candidate candidate baseline; do
               echo "::group::$SCENE $mode $revision"
               if [[ -z "$BLOOD_SHA" ]]; then
