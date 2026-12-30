@@ -210,7 +210,7 @@ public static class PvsQuickBench
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
             }
 
-            // Pirate: compare both native images without reloading the map or moving players.
+            // Pirate: compare three native images without reloading the map or moving players.
             var variant = Environment.GetEnvironmentVariable("PVS_CANDIDATE_LIB");
             if (!string.IsNullOrEmpty(variant))
             {
@@ -220,22 +220,26 @@ public static class PvsQuickBench
                     throw new InvalidOperationException("Two PVS images and native wire serialization are required.");
 
                 var mixedTargets = dirtyTargets.Where((_, index) => index % 100 == 0).ToArray();
-                const string order = "ABBABAABBAABABBA";
-                const int blockLength = 40;
+                var firstPass = Environment.GetEnvironmentVariable("PVS_FIRST_LIB") ?? throw new InvalidOperationException();
+                var images = new[] { original, firstPass, variant };
+                if (images.Distinct().Count() != 3)
+                    throw new InvalidOperationException("Expected three separate PVS images.");
+                const string order = "ABCBACBCACBACABACB";
                 foreach (var scenario in new[] { "static", "mixed", "dirty" })
                 {
+                    var blockLength = scenario == "dirty" ? 36 : 100;
                     var targets = scenario == "mixed" ? mixedTargets : dirtyTargets;
                     var dirtyScene = scenario != "static";
                     for (var block = 0; block < order.Length; block++)
                     {
-                        var path = order[block] == 'A' ? original : variant;
+                        var path = images[order[block] - 'A'];
                         if (pair.Server.CfgMan.GetCVar(PvsNativeCVars.NetPvsNativeLib) != path)
                         {
                             pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, path);
                             if (ReadBackendSignal(pvs, "_nativeAvailable") != 0)
                                 throw new InvalidOperationException("PVS did not invalidate the previous image.");
                         }
-                        var warm = block == 0 ? 80 : 5;
+                        var warm = block != 0 ? 6 : scenario == "static" ? 720 : scenario == "mixed" ? 180 : 48;
                         for (var i = 0; i < warm; i++)
                         {
                             if (dirtyScene)

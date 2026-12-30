@@ -84,6 +84,14 @@ jobs:
           candidate="$RUNNER_TEMP/Tools/native/$SCENE-core"
           (cd "$candidate" && blood build . --release --opt 3 --emit cdylib "${extra[@]}" --emit-header "${SCENE}_core.h" -o "$lib")
           if [[ "$SCENE" == pvs ]]; then
+            first=1078e720fc543550e2d0d5c5a43d07eddb4bcccb
+            git fetch --no-tags --depth 1 origin "$first"
+            mkdir "$RUNNER_TEMP/first-pvs"
+            git archive "$first:Tools/native/pvs-core" | tar -x -C "$RUNNER_TEMP/first-pvs"
+            (cd "$RUNNER_TEMP/first-pvs" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
+            echo "Original vs first"
+            python3 Tools/native/pvs-core/tests/compare_direct.py "$PWD/Tools/native/dist/linux-x64/$lib" "$RUNNER_TEMP/first-pvs/$lib"
+            echo "Original vs second"
             python3 Tools/native/pvs-core/tests/compare_direct.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
           fi
       - name: Build Release benchmarks
@@ -116,7 +124,8 @@ jobs:
             if [[ "$mode" == limited ]]; then prefix=(taskset -c "$cpus"); fi
             if [[ -n "$BLOOD_SHA" && "$SCENE" == pvs ]]; then
               export PVS_CANDIDATE_LIB="$RUNNER_TEMP/Tools/native/pvs-core/libpvs_core.so"
-              sha256sum "$PVS_CORE_LIB" "$PVS_CANDIDATE_LIB" bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+              export PVS_FIRST_LIB="$RUNNER_TEMP/first-pvs/libpvs_core.so"
+              sha256sum "$PVS_CORE_LIB" "$PVS_FIRST_LIB" "$PVS_CANDIDATE_LIB" bin/Content.Benchmarks/Robust.{Server,Shared}.dll
               "${prefix[@]}" dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
               continue
             fi
