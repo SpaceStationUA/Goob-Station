@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/26/2026 18:31:56
-  entityCount: 15203
+  entityCount: 15209
 maps:
 - 1
 grids:
@@ -80973,6 +80973,49 @@ entities:
     - type: Transform
       parent: 2
       pos: 0.5,-29.5
+- proto: EncryptionKeyLegal
+  entities:
+  - uid: 15210
+    components:
+    - type: Transform
+      parent: 10496
+    - type: Physics
+      canCollide: False
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 15215
+    components:
+    - type: Transform
+      parent: 2
+      pos: 29.5,-4.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 15214
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,-3.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 15213
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,8.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 15212
+    components:
+    - type: Transform
+      parent: 2
+      pos: 34.5,-4.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 15211
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,-33.5
 - proto: SpawnPointAtmos
   entities:
   - uid: 9584
@@ -85413,6 +85456,7 @@ entities:
         key_slots: !type:Container
           ents:
           - 10497
+          - 15210
           - 11727
           - 13680
           showEnts: False
