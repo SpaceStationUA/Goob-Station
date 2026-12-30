@@ -45,6 +45,7 @@ ent-QuantumTelepadMachineCircuitboard = плата квантового теле
 ## Фарбування пластикових стін
 
 ent-WallPlasticDiagonal = пластикова стіна
+    .desc = { ent-WallPlastic.desc }
     .suffix = діагональна
 spray-painter-on-examined-detail-painted-message = Зблизька можна помітити шар фарби.
 spray-painter-tab-category-walls = Пластикова стіна
