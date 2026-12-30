@@ -557,7 +557,9 @@ namespace Content.Server.Atmos.EntitySystems
             if (!atmosphere.ProcessingPaused)
             {
                 atmosphere.DeltaPressureCursor = 0;
-                atmosphere.DeltaPressureDamageResults.Clear();
+                // Pirate: ConcurrentQueue.Clear replaces its segment even when the previous pass drained it.
+                if (!atmosphere.DeltaPressureDamageResults.IsEmpty)
+                    atmosphere.DeltaPressureDamageResults.Clear();
                 atmosphere.ApplyingDeltaPressureDamage = false;
             }
 

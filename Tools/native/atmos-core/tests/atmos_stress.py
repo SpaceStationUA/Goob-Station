@@ -156,12 +156,12 @@ def default_heats():
 def test_delta_pressure(lib):
     pressures = (ctypes.c_float * 5)(100.0, 200.0, 100.0, 500.0, 300.0)
     entries = (RawDeltaPressureEntry * 3)(
-        # Normal: 0 vs 2 = 0, 1 vs 3 = 300, maxP = 500 -> emitted (maxP > 450)
+        # North/South differ by 100, East/West by 400. Absolute pressure also exceeds 450.
         RawDeltaPressureEntry(0, 1, 2, 3, INVALID_SLOT, 450.0, 999.0, 10, 15, 1, 0, 0),
-        # Directional window blocking only North (bit 0 = 1): p1,p2,p3 replaced by center (300) -> 0 vs 2 = 200, 1 vs 3 = 0
+        # Directional window blocking only North (bit 0 = 1): p1,p2,p3 replaced by center (300) -> N/S = 200, E/W = 0
         RawDeltaPressureEntry(0, 1, 2, 3, 4, 999.0, 150.0, 11, 1, 0, 0, 0),
-        # Safe and not taking damage -> skipped
-        RawDeltaPressureEntry(0, 1, 2, 3, INVALID_SLOT, 999.0, 999.0, 12, 15, 1, 0, 0),
+        # Balanced opposite sides (N=S=100, E=W=500) must not trigger damage.
+        RawDeltaPressureEntry(0, 2, 3, 3, INVALID_SLOT, 999.0, 150.0, 12, 15, 1, 0, 0),
     )
     out = (RawDeltaPressureOut * 3)()
     cnt = (ctypes.c_uint32 * 1)()
@@ -170,7 +170,7 @@ def test_delta_pressure(lib):
     assert cnt[0] == 2
     assert out[0].entity_index == 10
     close(out[0].max_pressure, 500.0)
-    close(out[0].max_delta, 300.0)
+    close(out[0].max_delta, 400.0)
     assert out[1].entity_index == 11
     close(out[1].max_pressure, 300.0)
     close(out[1].max_delta, 200.0)

@@ -389,9 +389,9 @@ pub fn delta_pressure_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
             if (blk & 8u8) == 0u8 { p3 = cp }
         }
 
-        // Exact match to AtmosphereSystem.DeltaPressure.cs lines 79-83: compares i vs i+2 (0 vs 2, 1 vs 3).
+        // AtmosDirection packs opposite sides as North/South and East/West.
         let max_p = f32_max(f32_max(p0, p2), f32_max(p1, p3))
-        let max_d = f32_max(f32_abs(p0 - p2), f32_abs(p1 - p3))
+        let max_d = f32_max(f32_abs(p0 - p1), f32_abs(p2 - p3))
 
         if max_p > e.min_pressure || max_d > e.min_pressure_delta || e.is_taking_damage != 0u8 {
             out_cands.write_at(

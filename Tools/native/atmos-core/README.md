@@ -133,7 +133,7 @@ BLOOD_CC=/tmp/blood-linux-clang.sh \
 
 ## Особливості паритету з baseline
 
-1. **`DeltaPressure` пари напрямків (`AtmosphereSystem.DeltaPressure.cs:79-83`)**: baseline порівнює пари `0 vs 2` і `1 vs 3` (замість протилежних `0 vs 1` / `2 vs 3`). Цю поведінку навмисно збережено bit-for-bit у `solver.blood` і `AtmosSoASolver.cs`.
+1. **Перепад тиску** в усіх режимах розраховується між протилежними боками. За порядком `AtmosDirection` це північ і південь (0 і 1), схід і захід (2 і 3). Для напрямленого вікна на відкритих боках використовується тиск у центрі клітинки.
 2. **Нічийні зони `Monstermos`**: `Array.Sort` (IntroSort) і `heapsort_by_delta` можуть по-різному розв'язувати рівні `MoleDelta`, утворюючи різні fast-pass DAG і точки розриву циклів у `FinalizeEq` (на 25-тайловому однаковому кластері `box` baseline обнуляв `slot[1]` при незмінній сумі зони `33263.8477`, тоді як Blood зводив його до середнього `166.319092`). У shadow-режимі для таких зон перевіряється строга консервація маси, по-газових молів і енергії зони та фізичні межі тайлів (`finite`, `>= 0`, `temp in [minPre, maxPre]`).
 3. **`AirArchived.Immutable == false`**: `Archive()` у baseline створює `new GasMixture(tile.Air)`, який не копіює прапорець `Immutable`, тому `temperature_share` передає `is_space = false` (узгоджено в `solver.blood` і `AtmosSoASolver.cs`).
 4. **Linux `libatmos_core.so`**: ще не зібрано на macOS-хості через відсутність Ubuntu 22.04 sysroot.
