@@ -254,6 +254,7 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
         // Start Ejecting, and prevent users from ordering while anim playing
         vendComponent.EjectEnd = Timing.CurTime + vendComponent.EjectDelay;
         vendComponent.NextItemToEject = entry.ID;
+        vendComponent.NextItemInventory = entry.Type; // Pirate
         vendComponent.ThrowNextItem = throwItem;
 
         if (TryComp(uid, out SpeakOnUIClosedComponent? speakComponent))
@@ -446,7 +447,7 @@ public abstract partial class SharedVendingMachineSystem : EntitySystem
                     // all the items just to restock one empty slot without
                     // losing the rest of the restock.
                     // Pirate: physically stored returns have their own stock outside the restock limit.
-                    var stored = (uint) GetStoredReturnedItemCount(component, id);
+                    var stored = (uint) GetStoredReturnedItemCount(component, id, type);
                     entry.Amount = Math.Min(entry.Amount + amount, 3 * restock + stored);
                 }
                 else

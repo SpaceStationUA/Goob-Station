@@ -18,6 +18,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Database;
 using Content.Shared.Execution;
+using Content.Shared._Pirate.Cleanup;
 using Content.Shared.Hands.Components;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
@@ -51,6 +52,7 @@ public sealed partial class HostageSystem : EntitySystem
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private HandsSystem _hands = default!;
     [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private readonly SharedGunSystem _guns = default!;
     [Dependency] private CombatModeSystem _combat = default!;
     [Dependency] private SharedSuicideSystem _suicide = default!;
     [Dependency] private PullingSystem _pulling = default!;
@@ -242,6 +244,9 @@ public sealed partial class HostageSystem : EntitySystem
 
             if (TryComp<GunComponent>(entity.Comp.Weapon, out var gunComp))
             {
+                if (!_guns.CanShoot(gunComp))
+                    return false;
+
                 var fromCoordinates = Transform(entity).Coordinates;
                 var ev = new TakeAmmoEvent(1, new List<(EntityUid? Entity, IShootable Shootable)>(), fromCoordinates, entity);
                 RaiseLocalEvent(entity.Comp.Weapon, ev);
@@ -281,6 +286,8 @@ public sealed partial class HostageSystem : EntitySystem
                             cartridge.Spent = true;
                             _appearance.SetData(ammoUid!.Value, AmmoVisuals.Spent, true);
                             Dirty(ammoUid.Value, cartridge);
+                            var spent = new CartridgeSpentChangedEvent();
+                            RaiseLocalEvent(ammoUid.Value, ref spent);
 
                             break;
                         }

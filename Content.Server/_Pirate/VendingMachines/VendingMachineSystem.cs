@@ -149,9 +149,10 @@ namespace Content.Server.VendingMachines
         /// <summary>
         /// Counts valid returned items of one prototype without mutating vending state.
         /// </summary>
-        protected override int GetStoredReturnedItemCount(VendingMachineComponent component, string itemId)
+        protected override int GetStoredReturnedItemCount(VendingMachineComponent component, string itemId, InventoryType type)
         {
             if (component.ReturnedInventory is null ||
+                !TryGetReturnableEntry(component, itemId, out var entry) || entry.Type != type ||
                 !component.ReturnedInventory.TryGetValue(itemId, out var returned))
                 return 0;
 
@@ -451,7 +452,10 @@ namespace Content.Server.VendingMachines
         /// <returns>True if vending should use the returned entity instead of spawning a new one.</returns>
         private bool TryTakeReturnedItemForVend(VendingMachineComponent component, string itemId, EntityCoordinates spawnCoordinates, out EntityUid item)
         {
-            return TryRemoveStoredReturnedItem(component, itemId, spawnCoordinates, false, out item, out _);
+            item = default;
+            return TryGetReturnableEntry(component, itemId, out var entry)
+                && entry.Type == component.NextItemInventory
+                && TryRemoveStoredReturnedItem(component, itemId, spawnCoordinates, false, out item, out _);
         }
     }
 }

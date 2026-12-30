@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Fax;
+using Content.Server._Pirate.Photo;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Fax;
 using Content.Shared.Fax.Components;
@@ -15,6 +16,26 @@ namespace Content.IntegrationTests.Tests.Fax;
 
 public sealed class FaxTrayInteractionTest : InteractionTest
 {
+    [Test]
+    public async Task PhotoUsesTheTray()
+    {
+        await SpawnTarget("HandheldFaxNTR");
+        var fax = STarget!.Value;
+        await Server.WaitPost(() =>
+            Server.System<FaxSystem>().Receive(fax, new FaxPrintout("", "Evidence", prototypeId: "PhotoCard",
+                photoImageData: new byte[] { 1, 2, 3 }, photoCaption: "Photo")));
+        await RunSeconds(6);
+        await Server.WaitAssertion(() =>
+        {
+            var component = SEntMan.GetComponent<FaxMachineComponent>(fax);
+            var item = component.OutputSlots[0].Item;
+            Assert.That(item, Is.Not.Null);
+            var card = SEntMan.GetComponent<PhotoCardComponent>(item!.Value);
+            Assert.That(card.Caption, Is.EqualTo("Photo"));
+            Assert.That(component.PaperSlot.HasItem, Is.False);
+        });
+    }
+
     [Test]
     public async Task FiveDocumentsAndReminder()
     {

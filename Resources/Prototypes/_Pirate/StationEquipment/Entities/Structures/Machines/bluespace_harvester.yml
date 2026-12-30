@@ -103,6 +103,9 @@
     boardName: wires-board-name-bluespace-harvester
     layoutId: BluespaceHarvester
   - type: WiresVisuals
+  - type: EmaggableUiAccess
+  - type: RestrictById
+    isEmaggable: true
   - type: AccessReader
     access: [["Engineering"], ["Research"]]
   - type: GuideHelp

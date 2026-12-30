@@ -6,7 +6,7 @@ namespace Content.Shared.VendingMachines;
 
 public abstract partial class SharedVendingMachineSystem
 {
-    protected virtual int GetStoredReturnedItemCount(VendingMachineComponent component, string itemId) => 0;
+    protected virtual int GetStoredReturnedItemCount(VendingMachineComponent component, string itemId, InventoryType type) => 0;
 
     /// <summary>
     /// Synchronizes stale returned-item stock before item availability checks.

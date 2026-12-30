@@ -86,7 +86,7 @@ namespace Content.Server.VendingMachines
                 }
 
                 // Pirate Edit Start - Vending Return
-                var amount = entry.Amount - GetStoredReturnedItemCount(component, entry.ID);
+                var amount = entry.Amount - GetStoredReturnedItemCount(component, entry.ID, entry.Type);
                 if (amount <= 0)
                     continue;
 
@@ -182,7 +182,10 @@ namespace Content.Server.VendingMachines
             if (!Resolve(uid, ref vendComponent))
                 return;
 
-            // Pirate Edit Start - Vending Return
+            // Pirate: a hit must not overwrite an already paid, pending vend.
+            if (vendComponent.Ejecting)
+                return;
+
             // Synchronize returned-item stock before random selection.
             if (CleanupStaleReturnedInventory(vendComponent, updateInventory: true))
             {
@@ -200,11 +203,14 @@ namespace Content.Server.VendingMachines
             if (forceEject)
             {
                 vendComponent.NextItemToEject = item.ID;
+                vendComponent.NextItemInventory = item.Type; // Pirate
                 vendComponent.ThrowNextItem = throwItem;
                 var entry = GetEntry(uid, item.ID, item.Type, vendComponent);
                 if (entry != null)
                     entry.Amount--;
                 EjectItem(uid, vendComponent, forceEject);
+                Dirty(uid, vendComponent);
+                UpdateUI((uid, vendComponent));
             }
             else
             {

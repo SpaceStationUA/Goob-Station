@@ -30,5 +30,8 @@ namespace Content.Shared.VendingMachines
         /// A null value means no items have been returned to this machine yet.
         /// </remarks>
         public Dictionary<string, List<EntityUid>>? ReturnedInventory;
+
+        // An ID can occur in both regular and hidden stock on the same machine.
+        public InventoryType NextItemInventory;
     }
 }

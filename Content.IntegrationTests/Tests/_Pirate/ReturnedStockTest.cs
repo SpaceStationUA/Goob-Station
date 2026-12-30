@@ -29,6 +29,9 @@ public sealed class ReturnedStockTest : InteractionTest
                 system.RestockInventoryFromPrototype(machine);
             Assert.That(stock.Amount, Is.EqualTo(3 * initial + 1));
             system.TryEjectVendorItem(machine, InventoryType.Regular, "Paper", false);
+            system.EjectRandom(machine, throwItem: true, forceEject: true);
+            Assert.That(vendor.NextItemToEject, Is.EqualTo("Paper"));
+            Assert.That(vendor.ReturnedInventoryContainer.Contains(original), Is.True);
         });
         await RunSeconds(2);
         await Server.WaitAssertion(() =>

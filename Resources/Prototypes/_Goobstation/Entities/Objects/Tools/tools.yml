@@ -131,31 +131,31 @@
       insertSound: null
       ejectSound: /Audio/Machines/tray_eject.ogg
       whitelist:
-        components: [Paper]
+        components: [Paper, FaxableObject] # Pirate: also accept photos
     - name: fax-machine-output-slot-2
       insertOnInteract: false
       insertSound: null
       ejectSound: /Audio/Machines/tray_eject.ogg
       whitelist:
-        components: [Paper]
+        components: [Paper, FaxableObject] # Pirate: also accept photos
     - name: fax-machine-output-slot-3
       insertOnInteract: false
       insertSound: null
       ejectSound: /Audio/Machines/tray_eject.ogg
       whitelist:
-        components: [Paper]
+        components: [Paper, FaxableObject] # Pirate: also accept photos
     - name: fax-machine-output-slot-4
       insertOnInteract: false
       insertSound: null
       ejectSound: /Audio/Machines/tray_eject.ogg
       whitelist:
-        components: [Paper]
+        components: [Paper, FaxableObject] # Pirate: also accept photos
     - name: fax-machine-output-slot-5
       insertOnInteract: false
       insertSound: null
       ejectSound: /Audio/Machines/tray_eject.ogg
       whitelist:
-        components: [Paper]
+        components: [Paper, FaxableObject] # Pirate: also accept photos
     paperSlot:
       insertSound: /Audio/Machines/scanning.ogg
       ejectSound: /Audio/Machines/tray_eject.ogg
