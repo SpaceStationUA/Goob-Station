@@ -117,6 +117,15 @@ jobs:
           args=(--quick-pvs 40)
           if [[ "$SCENE" == physics ]]; then args=(--quick-physics delta); fi
           if [[ "$SCENE" == atmos ]]; then args=(--quick-atmos delta); fi
+          if [[ -n "$BLOOD_SHA" && "$SCENE" == atmos ]]; then
+            export ATMOS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libatmos_core.so"
+            export LINDA_CAPTURE="$RUNNER_TEMP/linda-batches.dat"
+            candidate="$RUNNER_TEMP/Tools/native/atmos-core/libatmos_core.so"
+            sha256sum "$ATMOS_CORE_LIB" "$candidate" bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+            dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
+            python3 Tools/native/atmos-core/tests/replay_linda.py "$LINDA_CAPTURE" "$ATMOS_CORE_LIB" "$candidate"
+            exit 0
+          fi
           cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
           for mode in full limited; do
             prefix=()
