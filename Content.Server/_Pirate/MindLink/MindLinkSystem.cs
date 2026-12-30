@@ -42,6 +42,7 @@ public sealed class MindLinkSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<MindLinkComponent, ComponentShutdown>(OnMindLinkShutdown);
         SubscribeLocalEvent<MindLinkComponent, OpenMindLinkEvent>(OnOpenAction);
+        SubscribeLocalEvent<MindLinkComponent, BoundUserInterfaceMessageAttempt>(OnUiAttempt);
         SubscribeLocalEvent<MindLinkRecipientComponent, ReplyMindLinkEvent>(OnReplyAction);
         SubscribeLocalEvent<MindLinkRecipientComponent, ComponentShutdown>(OnRecipientShutdown);
         SubscribeLocalEvent<OrganComponent, OrganRemovedFromBodyEvent>(OnOrganRemoved);
@@ -52,6 +53,8 @@ public sealed class MindLinkSystem : EntitySystem
 
         Subs.BuiEvents<MindLinkComponent>(MindLinkUiKey.Key, subs =>
         {
+            subs.Event<RequestMindLinkUiMessage>(OnUiRequested);
+            subs.Event<BoundUIClosedEvent>(OnUiClosed);
             subs.Event<SelectMindLinkTargetMessage>(OnTargetSelected);
             subs.Event<SelectAllMindLinkTargetsMessage>(OnAllTargetsSelected);
             subs.Event<DisconnectMindLinkTargetMessage>(OnTargetDisconnected);
@@ -59,10 +62,40 @@ public sealed class MindLinkSystem : EntitySystem
         });
     }
 
-    private void EnsureUi(EntityUid owner)
+    private void OnUiAttempt(Entity<MindLinkComponent> ent, ref BoundUserInterfaceMessageAttempt args)
     {
-        if (!_ui.HasUi(owner, MindLinkUiKey.Key))
-            _ui.SetUi(owner, MindLinkUiKey.Key, new InterfaceData("MindLinkBoundUserInterface"));
+        if (args.UiKey is MindLinkUiKey && (args.Actor != ent.Owner || ent.Comp.Window == null))
+            args.Cancel();
+    }
+
+    private void OnUiClosed(Entity<MindLinkComponent> ent, ref BoundUIClosedEvent args)
+    {
+        if (args.Actor != ent.Owner)
+            return;
+
+        ent.Comp.Window = null;
+        ent.Comp.PendingTargets.Clear();
+        ent.Comp.PendingReplyTarget = null;
+        ent.Comp.SelectingReplyTarget = false;
+    }
+
+    private void OnUiRequested(Entity<MindLinkComponent> ent, ref RequestMindLinkUiMessage args)
+    {
+        if (args.Actor == ent.Owner && ent.Comp.Window is { } window)
+            _ui.ServerSendUiMessage(ent.Owner, MindLinkUiKey.Key, window, ent.Owner);
+    }
+
+    // BUI states on a mob are replicated to bystanders. Send names only to the owner.
+    private void ShowWindow(Entity<MindLinkComponent> ent, MindLinkUiMessage window)
+    {
+        ent.Comp.Window = window;
+        if (!_ui.HasUi(ent.Owner, MindLinkUiKey.Key))
+            _ui.SetUi(ent.Owner, MindLinkUiKey.Key, new InterfaceData("MindLinkBoundUserInterface"));
+
+        if (_ui.IsUiOpen(ent.Owner, MindLinkUiKey.Key, ent.Owner))
+            _ui.ServerSendUiMessage(ent.Owner, MindLinkUiKey.Key, window, ent.Owner);
+        else
+            _ui.OpenUi(ent.Owner, MindLinkUiKey.Key, ent.Owner);
     }
 
     private void CloseUi(EntityUid owner)
@@ -71,7 +104,6 @@ public sealed class MindLinkSystem : EntitySystem
             return;
 
         _ui.CloseUi(owner, MindLinkUiKey.Key);
-        _ui.SetUiState(owner, MindLinkUiKey.Key, null);
     }
 
     private void OnMindLinkShutdown(Entity<MindLinkComponent> ent, ref ComponentShutdown args)
@@ -138,7 +170,6 @@ public sealed class MindLinkSystem : EntitySystem
         if (!IsValidTarget(ent.Owner))
             return;
 
-        EnsureUi(ent.Owner);
         ent.Comp.TwoWayCommunication = args.TwoWayCommunication;
         ent.Comp.MultiLink = args.MultiLink;
         ent.Comp.Range = args.Range;
@@ -169,7 +200,6 @@ public sealed class MindLinkSystem : EntitySystem
         if (initiators.Count == 0)
             return;
 
-        EnsureUi(ent.Owner);
         link.PendingTargets.Clear();
         link.PendingReplyTarget = null;
         if (initiators.Count == 1)
@@ -182,12 +212,13 @@ public sealed class MindLinkSystem : EntitySystem
         }
 
         link.SelectingReplyTarget = true;
-        OpenReplyTargetSelection(ent.Owner, initiators);
+        OpenReplyTargetSelection((ent.Owner, link), initiators);
     }
 
     private void OnTargetSelected(Entity<MindLinkComponent> ent, ref SelectMindLinkTargetMessage args)
     {
-        if (args.Actor != ent.Owner)
+        if (args.Actor != ent.Owner || ent.Comp.Window is not { RecipientName: null } menu
+            || menu.Targets.All(candidate => candidate.Entity != args.Target))
             return;
 
         if (HasComp<PossessionImmuneComponent>(ent.Owner))
@@ -206,7 +237,7 @@ public sealed class MindLinkSystem : EntitySystem
                 || !recipient.ReplyInitiators.Contains(target)
                 || !IsActiveConnection(target, ent.Owner))
             {
-                OpenReplyTargetSelection(ent.Owner, GetReplyTargets(ent.Owner));
+                OpenReplyTargetSelection(ent, GetReplyTargets(ent.Owner));
                 return;
             }
 
@@ -265,7 +296,8 @@ public sealed class MindLinkSystem : EntitySystem
 
     private void OnMessageSent(Entity<MindLinkComponent> ent, ref SendMindLinkMessage args)
     {
-        if (args.Actor != ent.Owner || ent.Comp.SelectingReplyTarget || string.IsNullOrWhiteSpace(args.Message)
+        if (args.Actor != ent.Owner || ent.Comp.Window?.RecipientName == null
+            || ent.Comp.SelectingReplyTarget || string.IsNullOrWhiteSpace(args.Message)
             || args.Message.Length > SendMindLinkMessage.MaxLength || args.Message.Any(char.IsControl))
             return;
 
@@ -305,15 +337,12 @@ public sealed class MindLinkSystem : EntitySystem
     private void OpenTargetSelection(Entity<MindLinkComponent> ent)
     {
         var targets = GetTargets(ent);
-        _ui.OpenUi(ent.Owner, MindLinkUiKey.Key, ent.Owner);
-        _ui.SetUiState(ent.Owner, MindLinkUiKey.Key,
-            new MindLinkBuiState(targets, null, false, ent.Comp.MultiLink && ent.Comp.Targets.Count > 0));
+        ShowWindow(ent, new MindLinkUiMessage(targets, null, false, ent.Comp.MultiLink && ent.Comp.Targets.Count > 0));
     }
 
-    private void OpenReplyTargetSelection(EntityUid recipient, List<MindLinkTarget> targets)
+    private void OpenReplyTargetSelection(Entity<MindLinkComponent> recipient, List<MindLinkTarget> targets)
     {
-        _ui.OpenUi(recipient, MindLinkUiKey.Key, recipient);
-        _ui.SetUiState(recipient, MindLinkUiKey.Key, new MindLinkBuiState(targets, null, true, false));
+        ShowWindow(recipient, new MindLinkUiMessage(targets, null, true, false));
     }
 
     private void OpenMessageWindow(EntityUid uiOwner, List<EntityUid> recipients, bool isReply)
@@ -325,9 +354,7 @@ public sealed class MindLinkSystem : EntitySystem
             link.PendingTargets = recipients;
 
         var recipientName = recipients.Count == 1 ? Name(recipients[0]) : Loc.GetString("mind-link-all-targets");
-        _ui.OpenUi(uiOwner, MindLinkUiKey.Key, uiOwner);
-        _ui.SetUiState(uiOwner, MindLinkUiKey.Key,
-            new MindLinkBuiState([], recipientName, isReply, false));
+        ShowWindow((uiOwner, link), new MindLinkUiMessage([], recipientName, isReply, false));
     }
 
     private List<MindLinkTarget> GetTargets(Entity<MindLinkComponent> source)
@@ -475,7 +502,8 @@ public sealed class MindLinkSystem : EntitySystem
             {
                 RemComp<MindLinkRecipientComponent>(target);
 
-                if (targetLink is { TemporaryUiHost: true } && targetLink.LifeStage == ComponentLifeStage.Running && !TerminatingOrDeleted(target))
+                if (targetLink is { TemporaryUiHost: true, LifeStage: ComponentLifeStage.Running }
+                    && !TerminatingOrDeleted(target))
                     RemComp<MindLinkComponent>(target);
             }
         }
@@ -541,7 +569,7 @@ public sealed class MindLinkSystem : EntitySystem
             : Loc.GetString("mind-link-all-targets");
         var senderName = FormattedMessage.EscapeText(Name(sender));
         var senderMessage = Loc.GetString("mind-link-chat-sent", ("target", recipientName), ("message", escapedText));
-        _chat.ChatMessageToOne(ChatChannel.Telepathic, escapedText, senderMessage, sender, false,
+        _chat.ChatMessageToOne(ChatChannel.Telepathic, text, senderMessage, sender, false,
             senderSession.Channel, Color.PaleVioletRed, recordReplay: true, author: senderSession.UserId);
 
         foreach (var recipient in recipients)
@@ -550,7 +578,7 @@ public sealed class MindLinkSystem : EntitySystem
                 continue;
 
             var recipientMessage = Loc.GetString("mind-link-chat-received", ("source", senderName), ("message", escapedText));
-            _chat.ChatMessageToOne(ChatChannel.Telepathic, escapedText, recipientMessage, sender, false,
+            _chat.ChatMessageToOne(ChatChannel.Telepathic, text, recipientMessage, sender, false,
                 recipientSession.Channel, Color.PaleVioletRed, author: senderSession.UserId);
             _adminLogger.Add(LogType.Chat, LogImpact.Low,
                 $"Mind link from {ToPrettyString(sender):user} to {ToPrettyString(recipient):user}: {text}");

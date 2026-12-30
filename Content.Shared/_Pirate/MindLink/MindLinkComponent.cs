@@ -41,6 +41,9 @@ public sealed partial class MindLinkComponent : Component
 
     [ViewVariables]
     public bool SelectingReplyTarget;
+
+    // Kept on the server until the owner's window requests its initial contents.
+    public MindLinkUiMessage? Window;
 }
 
 /// <summary>

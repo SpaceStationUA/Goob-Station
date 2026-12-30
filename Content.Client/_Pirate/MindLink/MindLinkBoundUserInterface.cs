@@ -21,12 +21,12 @@ public sealed class MindLinkBoundUserInterface(EntityUid owner, Enum uiKey) : Bo
         _window = new FancyWindow { MinWidth = 320 };
         _window.OnClose += Close;
         _window.OpenCentered();
+        SendMessage(new RequestMindLinkUiMessage());
     }
 
-    protected override void UpdateState(BoundUserInterfaceState state)
+    protected override void ReceiveMessage(BoundUserInterfaceMessage state)
     {
-        base.UpdateState(state);
-        if (_window == null || state is not MindLinkBuiState mindLinkState)
+        if (_window == null || state is not MindLinkUiMessage mindLinkState)
             return;
 
         _window.ContentsContainer.Children.Clear();
@@ -43,7 +43,7 @@ public sealed class MindLinkBoundUserInterface(EntityUid owner, Enum uiKey) : Bo
             _window?.Close();
     }
 
-    private void ShowTargetSelection(MindLinkBuiState state)
+    private void ShowTargetSelection(MindLinkUiMessage state)
     {
         _window!.Title = Loc.GetString(state.IsReply
             ? "mind-link-reply-target-window-title"
@@ -97,7 +97,7 @@ public sealed class MindLinkBoundUserInterface(EntityUid owner, Enum uiKey) : Bo
         _window.ContentsContainer.AddChild(scroll);
     }
 
-    private void ShowMessageInput(MindLinkBuiState state)
+    private void ShowMessageInput(MindLinkUiMessage state)
     {
         var recipientName = state.RecipientName ?? string.Empty;
         _window!.Title = Loc.GetString(state.IsReply

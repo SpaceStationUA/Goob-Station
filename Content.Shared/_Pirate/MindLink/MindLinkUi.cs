@@ -19,12 +19,15 @@ public sealed class MindLinkTarget(NetEntity entity, string name, bool connected
 }
 
 [Serializable, NetSerializable]
-public sealed class MindLinkBuiState(
+public sealed class RequestMindLinkUiMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
+public sealed class MindLinkUiMessage(
     List<MindLinkTarget> targets,
     string? recipientName,
     bool isReply,
     bool canSendToAll)
-    : BoundUserInterfaceState
+    : BoundUserInterfaceMessage
 {
     public readonly List<MindLinkTarget> Targets = targets;
     public readonly string? RecipientName = recipientName;
