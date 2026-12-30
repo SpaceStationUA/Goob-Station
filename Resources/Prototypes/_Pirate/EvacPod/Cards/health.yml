@@ -1,5 +1,5 @@
 - type: entity
-  parent: CardBoxBase
+  parent: BaseEvacPodCardBox
   id: CardBoxEvacPodHealth
   name: EvacPod deck box (Health)
   components:
@@ -9,6 +9,7 @@
     sprite: _Pirate/EvacPod/cards.rsi
     layers:
     - state: EvacPod_health_box
+      map: [ "closeLayer" ]
     - state: EvacPod_health_box_open
       map: [ "openLayer" ]
       visible: false

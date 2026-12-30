@@ -28,10 +28,7 @@ public sealed class TintedWindowSystem : EntitySystem
                 continue;
 
             var (position, rotation) = _transform.GetWorldPositionRotation(xform);
-            // Directional windows sit on the edge of the tile, not at its centre.
-            var pane = position + rotation.ToWorldVec() * window.Offset;
-            var direction = Angle.FromWorldVec(viewer.Position - pane);
-            var blocked = Math.Abs(Angle.ShortestDistance(rotation, direction).Theta) < window.Arc.Theta / 2;
+            var blocked = TintedWindowVisibility.BlocksView(window, position, rotation, viewer.Position);
             _occluder.SetEnabled(uid, blocked, occluder);
         }
     }

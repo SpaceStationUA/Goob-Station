@@ -1,5 +1,5 @@
 - type: entity
-  parent: CardBoxBase
+  parent: BaseEvacPodCardBox
   id: CardBoxEvacPodBaggage
   name: EvacPod deck box (Baggage)
   components:
@@ -9,6 +9,7 @@
     sprite: _Pirate/EvacPod/cards.rsi
     layers:
     - state: EvacPod_baggage_box
+      map: [ "closeLayer" ]
     - state: EvacPod_baggage_box_open
       map: [ "openLayer" ]
       visible: false

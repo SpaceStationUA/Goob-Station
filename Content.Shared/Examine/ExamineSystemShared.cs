@@ -2,6 +2,7 @@
 
 using System.Linq;
 using Content.Goobstation.Common.Examine; // Goobstation Change
+using Content.Shared._Pirate.TintedWindow; // Pirate
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction;
@@ -202,10 +203,19 @@ namespace Content.Shared.Examine
 
             if (rayResults.Count == 0) return true;
 
-            if (!ignoreInsideBlocker) return false;
-
             foreach (var result in rayResults)
             {
+                // Pirate: the server keeps the occluder enabled for both sides of a one-way window.
+                if (TryComp<TintedWindowComponent>(result.HitEntity, out var pane))
+                {
+                    var (pos, rotation) = _transform.GetWorldPositionRotation(result.HitEntity);
+                    if (!TintedWindowVisibility.BlocksView(pane, pos, rotation, origin.Position))
+                        continue;
+                }
+
+                if (!ignoreInsideBlocker)
+                    return false;
+
                 if (!TryComp(result.HitEntity, out OccluderComponent? o))
                 {
                     continue;

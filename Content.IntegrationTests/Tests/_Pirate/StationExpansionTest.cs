@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Server.Examine;
 using Content.Server.Radiation.Components;
 using Content.Server.Radiation.Systems;
 using Content.Shared._EstacaoPirata.Cards.Card;
@@ -14,6 +15,7 @@ using Content.Shared.Storage;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._Pirate;
 
@@ -45,6 +47,17 @@ public sealed class StationExpansionTest
             foreach (var pack in boxes)
             {
                 Assert.That(Contents(pack), Is.Empty);
+                if (names.Count == 0)
+                {
+                    var otherDeck = em.SpawnAttachedTo("CardDeckBase", map.GridCoords);
+                    var storage = em.GetComponent<StorageComponent>(pack).Container;
+                    Assert.That(server.System<SharedContainerSystem>().Insert(otherDeck, storage), Is.False);
+
+                    // Opening via the context menu never raises ActivateInWorldEvent.
+                    var opened = new BoundUIOpenedEvent(StorageComponent.StorageUiKey.Key, pack, player);
+                    em.EventBus.RaiseLocalEvent(pack, opened);
+                    Assert.That(Contents(pack), Has.Length.EqualTo(1));
+                }
                 em.EventBus.RaiseLocalEvent(pack, new ActivateInWorldEvent(player, pack, true));
                 var deck = Contents(pack).Single();
                 var group = Id(pack)["CardBoxEvacPod".Length..];
@@ -61,6 +74,28 @@ public sealed class StationExpansionTest
                 }
             }
             Assert.That(names, Has.Count.EqualTo(296));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("WindowOneWayDirectional")]
+    [TestCase("WindowOneWay")]
+    public async Task ObservationWindowAllowsExaminationFromOnlyOneSide(string prototype)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        EntityUid pane = default;
+        await server.WaitPost(() => pane = server.EntMan.SpawnAttachedTo(prototype, map.GridCoords));
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            var examine = server.System<ExamineSystem>();
+            var center = server.System<SharedTransformSystem>().GetWorldPosition(pane);
+            var observer = new MapCoordinates(center + Vector2.UnitY * 2, map.MapId);
+            var subject = new MapCoordinates(center - Vector2.UnitY * 2, map.MapId);
+            Assert.That(examine.InRangeUnOccluded(observer, subject, 5f, null), Is.True);
+            Assert.That(examine.InRangeUnOccluded(subject, observer, 5f, null), Is.False);
         });
         await pair.CleanReturnAsync();
     }

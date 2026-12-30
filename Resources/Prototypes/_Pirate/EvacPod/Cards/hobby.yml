@@ -1,5 +1,5 @@
 - type: entity
-  parent: CardBoxBase
+  parent: BaseEvacPodCardBox
   id: CardBoxEvacPodHobby
   name: EvacPod deck box (Hobby)
   components:
@@ -9,6 +9,7 @@
     sprite: _Pirate/EvacPod/cards.rsi
     layers:
     - state: EvacPod_hobby_box
+      map: [ "closeLayer" ]
     - state: EvacPod_hobby_box_open
       map: [ "openLayer" ]
       visible: false
