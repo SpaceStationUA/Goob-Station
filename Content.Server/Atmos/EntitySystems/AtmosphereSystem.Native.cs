@@ -2106,7 +2106,7 @@ public sealed partial class AtmosphereSystem
             }
 
             var expMaxP = MathF.Max(MathF.Max(p[0], p[2]), MathF.Max(p[1], p[3]));
-            var expMaxD = MathF.Max(MathF.Abs(p[0] - p[2]), MathF.Abs(p[1] - p[3]));
+            var expMaxD = MathF.Max(MathF.Abs(p[0] - p[1]), MathF.Abs(p[2] - p[3]));
             var dp = MathF.Max(MathF.Abs(expMaxP - c.MaxPressure), MathF.Abs(expMaxD - c.MaxDelta));
             if (dp > maxDiff)
                 maxDiff = dp;
@@ -2143,7 +2143,7 @@ public sealed partial class AtmosphereSystem
                     }
                 }
                 var expMaxP = MathF.Max(MathF.Max(p[0], p[2]), MathF.Max(p[1], p[3]));
-                var expMaxD = MathF.Max(MathF.Abs(p[0] - p[2]), MathF.Abs(p[1] - p[3]));
+                var expMaxD = MathF.Max(MathF.Abs(p[0] - p[1]), MathF.Abs(p[2] - p[3]));
                 if (expMaxP > dpEnt.Comp.MinPressure || expMaxD > dpEnt.Comp.MinPressureDelta || dpEnt.Comp.IsTakingDamage)
                 {
                     mismatch = true;

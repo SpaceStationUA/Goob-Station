@@ -225,7 +225,7 @@ internal static class AtmosSoASolver
             }
 
             var maxP = MathF.Max(MathF.Max(p0, p2), MathF.Max(p1, p3));
-            var maxD = MathF.Max(MathF.Abs(p0 - p2), MathF.Abs(p1 - p3));
+            var maxD = MathF.Max(MathF.Abs(p0 - p1), MathF.Abs(p2 - p3));
             if (maxP > e.MinPressure || maxD > e.MinPressureDelta || e.IsTakingDamage != 0)
             {
                 outCands[outCount++] = new RawDeltaPressureOut

@@ -78,8 +78,10 @@ public sealed partial class AtmosphereSystem
         // Load values into opposing pairs.
         for (var i = 0; i < DeltaPressurePairCount; i++)
         {
-            opposingGroupA[i] = pressures[i];
-            opposingGroupB[i] = pressures[i + DeltaPressurePairCount];
+            // Pirate: AtmosDirection stores opposite sides next to each other (N/S, E/W).
+            var side = 2 * i;
+            opposingGroupA[i] = pressures[side];
+            opposingGroupB[i] = pressures[side.ToOppositeIndex()];
         }
 
         // TODO ATMOS: Needs to be changed to batch operations so that more operations can actually be done in parallel.
