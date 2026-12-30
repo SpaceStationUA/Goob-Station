@@ -39,14 +39,14 @@ public sealed partial class SharedHostageSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<ExecutionComponent, GetVerbsEvent<UtilityVerb>>((uid, _, args) => AddVerb(uid, args));
-        SubscribeLocalEvent<GunComponent, GetVerbsEvent<UtilityVerb>>((uid, _, args) => AddVerb(uid, args));
+        // Both weapon components already have directed utility verbs for executions.
+        SubscribeLocalEvent<GetVerbsEvent<UtilityVerb>>(AddVerb);
         SubscribeLocalEvent<HostageTakerComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshMovementSpeed);
     }
 
-    private void AddVerb(EntityUid weapon, GetVerbsEvent<UtilityVerb> args)
+    private void AddVerb(GetVerbsEvent<UtilityVerb> args)
     {
-        if (args.Hands == null || args.Using != weapon || !args.CanAccess || !args.CanInteract
+        if (args.Hands == null || args.Using is not { } weapon || !args.CanAccess || !args.CanInteract
             || !CanHostage(args.User, args.Target, weapon))
             return;
 

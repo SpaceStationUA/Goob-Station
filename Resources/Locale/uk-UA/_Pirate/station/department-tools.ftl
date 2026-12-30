@@ -32,3 +32,8 @@ ent-ShoeCoversWrapTrash = порвані бахіли
 ent-BoxShoeCovers = коробка бахіл
     .desc = Запас одноразових медичних бахіл.
 shoe-covers-verb-remove = Зняти бахіли
+
+highlights-surgeon = Хірург, Операційна, Операція, Хірургія, "Мед"
+highlights-pilot = Пілот, Патруль, Шатл СБ, "СБ"
+highlights-wardenhelper = Помічник наглядача, Наглядач, Бриг, "СБ"
+highlights-magistrate = Магістрат, Суд, Суддя, Судове засідання
