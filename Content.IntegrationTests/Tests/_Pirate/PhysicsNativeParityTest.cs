@@ -571,7 +571,7 @@ public sealed class PhysicsNativeParityTest
             // A second physics substep would conceal a skipped contact.
             server.CfgMan.SetCVar(CVars.TargetMinimumTickrate, server.CfgMan.GetCVar(CVars.NetTickrate));
             var maps = server.System<SharedMapSystem>();
-            for (var x = 1; x <= 13; x++)
+            for (var x = 1; x <= 41; x++)
                 maps.SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
         });
 
@@ -580,7 +580,8 @@ public sealed class PhysicsNativeParityTest
         {
             await server.WaitAssertion(() =>
             {
-                var pos = new EntityCoordinates(map.Grid.Owner, new Vector2(1.5f + 5 * i, 0.5f));
+                // A camera's light sensor has a five-tile radius. Keep the exit clear of its neighbour.
+                var pos = new EntityCoordinates(map.Grid.Owner, new Vector2(1.5f + 16 * i, 0.5f));
                 em.SpawnEntity("SurveillanceCameraGeneral", pos);
                 observers[i] = em.SpawnEntity("MobObserver", pos);
             });
@@ -605,7 +606,7 @@ public sealed class PhysicsNativeParityTest
             foreach (var uid in new[] { observers[0], observers[2] })
             {
                 var xform = em.GetComponent<TransformComponent>(uid);
-                transform.SetLocalPosition(uid, xform.LocalPosition + 2 * Vector2.UnitX, xform);
+                transform.SetLocalPosition(uid, xform.LocalPosition + 7 * Vector2.UnitX, xform);
                 var body = em.GetComponent<PhysicsComponent>(uid);
                 physics.SetAwake((uid, body), true);
                 Assert.That(body.ContactCount, Is.EqualTo(1));
