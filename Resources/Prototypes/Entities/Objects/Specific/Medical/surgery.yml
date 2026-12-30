@@ -23,6 +23,10 @@
   parent: BaseToolSurgery
   description: A surgical tool used to cauterize open wounds.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - Cautery
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/cautery.rsi
     state: cautery
@@ -52,6 +56,10 @@
   parent: BaseToolSurgery
   description: A surgical drill for making holes into hard material.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - Drill
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/drill.rsi
     state: drill
@@ -117,6 +125,7 @@
     tags:
     - SurgeryTool
     - Knife
+    - Scalpel # Pirate - surgical board
 
 - type: entity
   name: shiv
@@ -169,6 +178,11 @@
   parent: Scalpel
   description: A scalpel which uses a directed laser to slice instead of a blade, for more precise surgery while also cauterizing as it cuts.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - ScalpelLaser
+    - Knife
   - type: Sprite
     sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
     state: laser
@@ -188,6 +202,10 @@
   parent: BaseToolSurgery
   description: A surgical tool used to hold open incisions.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - Retractor
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/retractor.rsi
     state: retractor
@@ -210,6 +228,10 @@
   parent: BaseToolSurgery # Shitmed Change
   description: A surgical tool used to compress blood vessels to prevent bleeding.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - Hemostat
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi # Shitmed Change
     state: hemostat
@@ -284,6 +306,10 @@
   parent: Saw
   description: For heavy duty cutting.
   components:
+  - type: Tag # Pirate - surgical board
+    tags:
+    - SurgeryTool
+    - SawElectric
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/circular-saw.rsi
     state: circular-saw

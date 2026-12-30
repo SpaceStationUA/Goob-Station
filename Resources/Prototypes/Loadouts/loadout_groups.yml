@@ -1467,6 +1467,8 @@
   loadouts:
   - WardenHead
   - WardenBeret
+  - WardenCap # Pirate
+  - WardenHeadAlt # Pirate
 
 - type: loadoutGroup
   id: WardenJumpsuit

@@ -1,0 +1,76 @@
+- type: roleLoadout
+  id: JobMagistrate
+  groups:
+  - MagistrateHead
+  - MagistrateJumpsuit
+  - MagistrateOuterClothing
+  - CommonBackpack
+  - Survival
+  - Rings
+  - Armbands
+  - Trinkets
+  - GroupSpeciesBreathTool
+
+- type: roleLoadout
+  id: JobSurgeon
+  groups:
+  - SurgeonHead
+  - MedicalEyewear
+  - SurgeonJumpsuit
+  - MedicalGloves
+  - MedicalBackpack
+  - MedicalShoes
+  - SurgeonScalpel
+  - Rings
+  - Armbands
+  - Trinkets
+  - Animals
+  - SurvivalMedical
+  - GroupSpeciesBreathToolMedical
+  - MedicalDoctorEnvirohelm
+  - MedicalDoctorEnvirosuit
+  - MedicalDoctorEnvirogloves
+
+- type: roleLoadout
+  id: JobWardenHelper
+  groups:
+  - WardenHead
+  - WardenJumpsuit
+  - WardenBackpack
+  - SecurityMelee
+  - SecurityGloves
+  - SecurityNeck
+  - SecurityBelt
+  - WardenOuterClothing
+  - SecurityShoes
+  - SurvivalSecurity
+  - Rings
+  - Armbands
+  - Trinkets
+  - Animals
+  - GroupSpeciesBreathToolSecurity
+  - WardenEnvirohelm
+  - WardenEnvirosuit
+  - WardenEnvirogloves
+
+- type: roleLoadout
+  id: JobPilot
+  groups:
+  - PilotHead
+  - PilotJumpsuit
+  - SecurityBackpack
+  - SecurityMelee
+  - SecurityGloves
+  - SecurityNeck
+  - PilotOuterClothing
+  - SecurityBelt
+  - SecurityShoes
+  - SurvivalSecurity
+  - Rings
+  - Armbands
+  - Trinkets
+  - Animals
+  - GroupSpeciesBreathToolSecurity
+  - SecurityOfficerEnvirohelm
+  - SecurityOfficerEnvirosuit
+  - SecurityOfficerEnvirogloves

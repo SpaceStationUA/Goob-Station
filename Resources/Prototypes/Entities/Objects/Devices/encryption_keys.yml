@@ -80,6 +80,7 @@
     - Security
     - Service
     - Supply
+    - Legal # Pirate
     defaultChannel: Command
   - type: Sprite
     layers:
