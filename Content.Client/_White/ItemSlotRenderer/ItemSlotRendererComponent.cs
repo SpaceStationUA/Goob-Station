@@ -13,6 +13,8 @@ namespace Content.Client._White.ItemSlotRenderer;
 [RegisterComponent]
 public sealed partial class ItemSlotRendererComponent : Component
 {
+    public System.Numerics.Vector2 RenderSlotScale = System.Numerics.Vector2.One; // Pirate: evidence bags
+
     // [slotId] = layer mapping (in string form)
     [DataField("mapping")]
     public Dictionary<string, string> PrototypeLayerMappings = new();

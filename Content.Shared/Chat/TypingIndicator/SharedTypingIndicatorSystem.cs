@@ -23,6 +23,13 @@ public abstract class SharedTypingIndicatorSystem : EntitySystem
     /// </summary>
     public static readonly ProtoId<TypingIndicatorPrototype> InitialIndicatorId = "default";
 
+    // Pirate: apply the disguised humanoid's speech bubble while preserving AAC overrides.
+    public void SetTypingIndicator(Entity<TypingIndicatorComponent> entity, ProtoId<TypingIndicatorPrototype> prototype)
+    {
+        entity.Comp.TypingIndicatorPrototype = prototype;
+        Dirty(entity);
+    }
+
     public override void Initialize()
     {
         base.Initialize();
