@@ -137,15 +137,15 @@ public sealed partial class ChameleonStampWindow : FancyWindow
         StampColorOptionButton.Select(obj.Id);
     }
 
-    protected override void Dispose(bool disposing)
+    protected override void ExitedTree()
     {
-        if (disposing && _preview != null)
+        if (_preview != null)
         {
             _entMan.QueueDeleteEntity(_preview);
             _preview = null;
         }
 
-        base.Dispose(disposing);
+        base.ExitedTree();
     }
 
     public void SetOwner(EntityUid owner)

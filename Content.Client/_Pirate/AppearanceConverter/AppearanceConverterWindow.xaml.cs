@@ -221,15 +221,15 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         }
     }
 
-    protected override void Dispose(bool disposing)
+    protected override void ExitedTree()
     {
-        if (disposing && _previewDummy != null)
+        if (_previewDummy != null)
         {
             _entityManager.QueueDeleteEntity(_previewDummy);
             _previewDummy = null;
         }
 
-        base.Dispose(disposing);
+        base.ExitedTree();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)

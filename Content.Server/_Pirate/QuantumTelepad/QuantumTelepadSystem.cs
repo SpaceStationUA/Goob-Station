@@ -1,4 +1,5 @@
 using Content.Goobstation.Common.Effects;
+using Content.Goobstation.Common.BlockTeleport;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.QuantumTelepad;
 using Content.Shared.DeviceLinking;
@@ -123,6 +124,12 @@ public sealed partial class QuantumTelepadSystem : EntitySystem
             if (Transform(lookupEntity).Anchored || _whitelist.IsWhitelistPass(entity.Comp.Blacklist, lookupEntity))
                 continue;
             if (_whitelist.IsWhitelistFail(entity.Comp.Whitelist, lookupEntity))
+                continue;
+
+            // Respect the same movement restrictions as portals before breaking pulls.
+            var attempt = new TeleportAttemptEvent(false);
+            RaiseLocalEvent(lookupEntity, ref attempt);
+            if (attempt.Cancelled)
                 continue;
 
             _pullingSystem.StopAllPulls(lookupEntity);
