@@ -7,3 +7,5 @@ ent-BodyBagRadiationFolded = { ent-BodyBagRadiation }
     .suffix = Складений
 ent-BoxBodyBagRadiation = коробка радіаційнозахисних мішків для тіл
     .desc = Містить чотири мішки для перевезення радіоактивних тіл.
+ent-WindowOneWay = { ent-WindowOneWayDirectional }
+    .desc = { ent-WindowOneWayDirectional.desc }

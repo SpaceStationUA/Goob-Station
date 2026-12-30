@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/21/2026 22:31:55
-  entityCount: 18807
+  entityCount: 18809
 maps:
 - 1
 grids:
@@ -108123,6 +108123,20 @@ entities:
     - type: Transform
       parent: 2
       pos: -53.5,38.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 18809
+    components:
+    - type: Transform
+      parent: 2
+      pos: -16.5,44.5
+- proto: BoxPlaysetEvacPod
+  entities:
+  - uid: 18810
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,10.5
 - proto: SpawnPointPilot
   entities:
   - uid: 18806

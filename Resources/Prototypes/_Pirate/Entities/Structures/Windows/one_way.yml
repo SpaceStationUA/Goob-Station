@@ -21,6 +21,8 @@
   - type: Tag
     tags:
     - ForceNoFixRotations
+    - Window
+    - DirectionalWindow
   - type: Occluder
     polygon:
     - "-0.5,-0.3"
@@ -78,3 +80,24 @@
   - type: Penetratable
     penetrateDamage: 25
     damagePenalty: 0.1
+
+# Observatories with full-width grilles keep their reinforced pane and its original footprint.
+- type: entity
+  id: WindowOneWay
+  parent: ReinforcedWindow
+  name: one-way window
+  components:
+  - type: Sprite
+    sprite: _Pirate/Structures/Windows/tinted_window.rsi
+  - type: Icon
+    sprite: _Pirate/Structures/Windows/tinted_window.rsi
+  - type: IconSmooth
+    base: twindow
+  - type: Occluder
+  - type: TintedWindow
+    arc: 170
+    offset: 0
+  - type: Tag
+    tags:
+    - ForceNoFixRotations
+    - Window

@@ -12,4 +12,8 @@ public sealed partial class TintedWindowComponent : Component
 {
     [DataField, AutoNetworkedField]
     public Angle Arc = Angle.FromDegrees(120);
+
+    /// <summary>Distance from the entity origin to the pane, along its normal.</summary>
+    [DataField, AutoNetworkedField]
+    public float Offset = 0.5f;
 }
