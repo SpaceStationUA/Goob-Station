@@ -220,6 +220,7 @@
       - EncryptionKeySecurity
       - EncryptionKeyService
       - EncryptionKeyCommand
+      - EncryptionKeyLegal # Pirate
 
 - type: entity
   parent: TelecomServer
@@ -300,3 +301,4 @@
     containers:
       key_slots:
       - EncryptionKeyCommand
+      - EncryptionKeyLegal # Pirate

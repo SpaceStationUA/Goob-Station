@@ -311,13 +311,6 @@
 #region Medical
 
 - type: alternativeJob
-  id: AlternativeJobSurgeon
-  jobName: job-alternative-name-surgeon
-  jobIconProtoId: JobIconSurgeon
-  jobDescription: job-description-medical-doctor
-  parentJobId: MedicalDoctor
-
-- type: alternativeJob
   id: AlternativeJobNecrologist
   jobName: job-alternative-name-necrologist
   jobDescription: job-description-medical-doctor
@@ -550,14 +543,6 @@
     sprite: /Textures/_Pirate/Interface/Misc/job_icons.rsi
     state: anomalist
   jobName: job-alternative-name-anomalist
-
-- type: jobIcon
-  parent: JobIcon
-  id: JobIconSurgeon
-  icon:
-    sprite: /Textures/_Pirate/Interface/Misc/job_icons.rsi
-    state: surgeon
-  jobName: job-alternative-name-surgeon
 
 - type: jobIcon
   parent: JobIcon

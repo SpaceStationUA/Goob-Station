@@ -42,6 +42,7 @@
 - type: latheRecipePack
   id: Surgery
   recipes:
+  - SurgicalBoard # Pirate
   - EnergyScalpel
   - AdvancedRetractor
   - EnergyCautery

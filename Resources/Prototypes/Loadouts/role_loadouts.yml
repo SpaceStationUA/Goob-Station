@@ -59,6 +59,8 @@
   id: JobStationAi
   nameDataset: NamesAI
   canCustomizeName: true
+  groups: # Pirate
+  - StationAiLaws
 
 # Civilian
 - type: roleLoadout
