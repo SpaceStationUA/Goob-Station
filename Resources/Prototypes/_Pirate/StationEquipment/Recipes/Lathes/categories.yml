@@ -1,0 +1,11 @@
+- type: latheCategory
+  id: Tree
+  name: lathe-category-trees
+
+- type: latheCategory
+  id: Rocks
+  name: lathe-category-rocks
+
+- type: latheCategory
+  id: Stumps
+  name: lathe-category-stumps

@@ -1,0 +1,35 @@
+- type: technology
+  id: BluespaceMining
+  name: research-technology-bluespace-mining
+  icon:
+    sprite: _Pirate/Bluespace/harvester.rsi
+    state: tap_0
+  discipline: Experimental
+  tier: 3
+  cost: 7500
+  recipeUnlocks:
+  - MachineBluespaceHarvesterCircuitboard
+  - MachineBluespaceTransitorCircuitboard
+  # Goobstation R&D Console rework start
+  position: -4,-3
+  technologyPrerequisites:
+    - BluespaceTheory
+  # Goobstation R&D Console rework end
+
+- type: technology
+  id: MedipenFilling
+  name: research-technology-injectors-filling
+  icon:
+    sprite: _Pirate/Structures/Machines/medipen_refiller.rsi
+    state: icon
+  discipline: CivilianServices
+  tier: 2
+  position: 5, 6
+  technologyPrerequisites:
+  - BiochemicalStasis
+  cost: 10000
+  recipeUnlocks:
+  - FillableMedipen
+  - MachineMedipenRefillerCircuitboard
+
+# Tier 3

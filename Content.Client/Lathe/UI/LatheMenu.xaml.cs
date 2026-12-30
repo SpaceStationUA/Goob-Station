@@ -347,6 +347,8 @@ public sealed partial class LatheMenu : DefaultWindow
         {
             var textRect = new TextureRect();
             textRect.Texture = _spriteSystem.Frame0(recipe.Icon);
+            if (recipe.Scale is { } scale) // Pirate - oversized decoration previews
+                textRect.TextureScale = scale;
             return textRect;
         }
 

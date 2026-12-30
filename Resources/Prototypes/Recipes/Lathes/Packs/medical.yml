@@ -99,6 +99,7 @@
   - MedkitAdvanced
   - MedkitRadiation
 #  - MedkitCombat #goob - Move combat kit to research
+  - FillableMedipen # Pirate
 
 - type: latheRecipePack
   id: MedicalBoardsStatic
@@ -136,5 +137,6 @@
   - StasisBedMachineCircuitboard
   - CryoPodMachineCircuitboard
   - BiomassReclaimerMachineCircuitboard
+  - MachineMedipenRefillerCircuitboard # Pirate
   - StasisOperatingTableCircuitboard # Corvax-Goob-StasisOperatingTable
   - EnergyChemDispenserMachineCircuitboard #Goob

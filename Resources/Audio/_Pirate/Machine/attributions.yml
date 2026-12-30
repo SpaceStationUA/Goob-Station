@@ -1,0 +1,4 @@
+- files: ["terminal_on.ogg", "terminal_off.ogg"]
+  license: "MIT"
+  copyright: "space-syndicate contributors, per upstream REUSE.toml"
+  source: "https://github.com/space-syndicate/Goob-Station/tree/ac1a461b21d69e213a1fc11e7c89cef514677333/Resources/Audio/_CorvaxGoob/Machine"
