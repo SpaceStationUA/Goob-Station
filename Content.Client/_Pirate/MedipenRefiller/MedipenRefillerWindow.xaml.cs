@@ -136,7 +136,7 @@ public sealed partial class MedipenRefillerWindow : FancyWindow
         LabelLineEdit.Editable = _medipenInserted;
         ApplySettingsButton.Disabled = !_medipenInserted;
 
-        MedipenPreview.SetPrototype(_medipenInserted ? (EntProtoId) _previewPrototype : null);
+        MedipenPreview.SetPrototype(_medipenInserted ? (EntProtoId) _previewPrototype : (EntProtoId?) null);
         UpdateColor(ColorPicker.Color);
     }
 
