@@ -14,10 +14,13 @@ salvage-expedition-window-modifiers = Модифікатори:
 offering-window-claimed = Заявлено
 offering-window-claim = Замовити
 salvage-expedition-window-next = Наступна пропозиція
+salvage-expedition-difficulty-Easy = Легко
+salvage-expedition-difficulty-Hard = Складно
+salvage-expedition-threat-unknown = Невідомо
 salvage-expedition-difficulty-Moderate = Помірно
 salvage-expedition-difficulty-Hazardous = Небезпечно
 salvage-expedition-difficulty-Extreme = Екстремально
-salvage-expedition-difficulty-players = Рекомендовано рятувальників:
+salvage-expedition-difficulty-players = Рекомендовано утилізаторів:
 
 # Бігун
 salvage-expedition-not-all-present = Не всі рятувальники знаходяться на борту шатла!

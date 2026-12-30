@@ -371,6 +371,7 @@
     brokenState: broken
     normalState: normal-unshaded
     ejectState: eject-unshaded
+  - type: AntiRottingContainer # Pirate - Vending Return
   - type: DatasetVocalizer
     dataset: ChefvendAds
   - type: SpeakOnUIClosed

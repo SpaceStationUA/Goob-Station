@@ -1,0 +1,6 @@
+- type: latheRecipe
+  id: ShoeCovers
+  result: ShoeCovers
+  completetime: 2
+  materials:
+    Plastic: 50

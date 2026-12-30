@@ -70,6 +70,7 @@
   - OffsetCane
   - OffsetCaneWood
   - JetInjector
+  - ShoeCovers # Pirate
 
 - type: latheRecipePack
   id: RollerBedsStatic
