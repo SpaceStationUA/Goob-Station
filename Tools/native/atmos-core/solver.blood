@@ -513,6 +513,18 @@ fn tile_can_react(
         if t < hdr.min_temp || t > hdr.max_temp {
             continue
         }
+        // Pirate: heat capacity is clamped positive, so non-negative temperatures
+        // satisfy a zero energy threshold. Calculate it once if a reaction needs it.
+        if hdr.min_energy > 0.0f32 || t < 0.0f32 {
+            if !computed_energy {
+                let is_imm = (tile_flags_ro.read_at(slot) & TILE_IMMUTABLE) != 0u8
+                energy = t * get_heat_capacity(moles_ro, specific_heats, slot, is_imm)
+                computed_energy = true
+            }
+            if energy < hdr.min_energy {
+                continue
+            }
+        }
         let rb = r * GAS_STRIDE.to_u64()
         let ok = true
         for g in 0..GAS_COUNT.to_u64() {
@@ -521,20 +533,7 @@ fn tile_can_react(
                 break
             }
         }
-        if !ok {
-            continue
-        }
-        // Pirate: heat capacity is clamped positive. A non-negative temperature
-        // already satisfies the usual zero energy threshold, even in space.
-        if hdr.min_energy <= 0.0f32 && t >= 0.0f32 {
-            return true
-        }
-        if !computed_energy {
-            let is_imm = (tile_flags_ro.read_at(slot) & TILE_IMMUTABLE) != 0u8
-            energy = t * get_heat_capacity(moles_ro, specific_heats, slot, is_imm)
-            computed_energy = true
-        }
-        if !(energy < hdr.min_energy) {
+        if ok {
             return true
         }
     }
