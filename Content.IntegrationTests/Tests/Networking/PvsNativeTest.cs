@@ -12,6 +12,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Content.Goobstation.Shared.Virology;
 using Content.Server.Mind;
 using Content.Shared.Power;
 using Content.Shared.Warps;
@@ -81,6 +82,41 @@ public sealed class PvsNativeTest
         Assert.That(canShare.Invoke(pvs, new object[] { plain, plainMeta }), Is.True);
         Assert.That(canShare.Invoke(pvs, new object[] { withUi, uiMeta }), Is.False);
 
+        await pair.CleanReturnAsync();
+    }
+
+    // Pirate: a stale server-only reference must never be converted to a network entity.
+    [Test]
+    public async Task TestSwabSampleDoesNotEnterPvs()
+    {
+        var libPath = GetNativeLibPath();
+        if (libPath == null)
+            Assert.Ignore("Set PVS_CORE_LIB to libpvs_core to run the native PVS test.");
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, 4);
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var swab = em.SpawnAtPosition("DiseaseSwab", map.GridCoords);
+            var sample = em.SpawnEntity(null, map.GridCoords);
+            var data = em.GetComponent<DiseaseSwabComponent>(swab);
+            data.DiseaseUid = sample;
+            em.DeleteEntity(sample);
+            foreach (var (_, component) in em.GetNetComponents(swab))
+                Assert.That(component, Is.Not.SameAs(data));
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath!);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
+        });
+
+        var (pvs, pvsType) = GetPvs(server);
+        var cutover = pvsType.GetField("_nativeCutoverTicks", Flags)!;
+        var before = (int)cutover.GetValue(pvs)!;
+        server.PvsTick(players);
+        Assert.That((int)cutover.GetValue(pvs)!, Is.EqualTo(before + 1));
         await pair.CleanReturnAsync();
     }
 
