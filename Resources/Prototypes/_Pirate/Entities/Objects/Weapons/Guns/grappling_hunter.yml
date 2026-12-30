@@ -105,4 +105,4 @@
   - WeaponGrapplingGunHunter
   technologyPrerequisites:
   - RestraintTechnology
-  position: 3,1
+  position: 2,1 # Pirate: 3,1 is occupied by reactor research.
