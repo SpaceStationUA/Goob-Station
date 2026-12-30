@@ -7,6 +7,10 @@
   setPreference: true
   objective: roles-antag-rev-head-objective
   requirements:
+  - !type:SpeciesRequirement # Pirate
+    inverted: true
+    species:
+    - Abductor
   - !type:DepartmentTimeRequirement # was  - !type:OverallPlaytimeRequirement, Goob change
       department: Command
       time: 10h # Goobstation
