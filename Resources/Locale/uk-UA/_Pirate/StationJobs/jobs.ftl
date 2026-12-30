@@ -112,3 +112,7 @@ ent-ClothingBackpackSatchelWarden = синя сумка наглядача
     .desc = Дуже міцна синя сумка через плече.
 ent-ClothingBackpackDuffelWarden = синя речова сумка наглядача
     .desc = Дуже міцна синя речова сумка.
+
+station-beacon-patrol = Порт СБ
+ent-DefaultStationBeaconPatrol = станційний маяк
+    .suffix = Порт патрульного шатла СБ

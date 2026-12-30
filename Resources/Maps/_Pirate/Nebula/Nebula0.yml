@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 12:44:59
-  entityCount: 29465
+  entityCount: 29467
 maps:
 - 3
 grids:
@@ -170343,6 +170343,30 @@ entities:
     - type: Transform
       parent: 2
       pos: 24.5,-12.5
+- proto: AirlockExternalGlassShuttleLocked
+  entities:
+  - uid: 2224
+    components:
+    - type: Transform
+      parent: 2
+      pos: -36.5,-26.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
+- proto: AtmosDeviceFanTiny
+  entities:
+  - uid: 29483
+    components:
+    - type: Transform
+      parent: 2
+      pos: -36.5,-26.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 29484
+    components:
+    - type: Transform
+      parent: 2
+      pos: -36.5,-26.5
 - proto: SpawnPointPilot
   entities:
   - uid: 29481
@@ -183609,11 +183633,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -35.5,-26.5
-  - uid: 2224
-    components:
-    - type: Transform
-      parent: 2
-      pos: -36.5,-26.5
   - uid: 2225
     components:
     - type: Transform

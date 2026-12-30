@@ -143,3 +143,11 @@
       - id: Binoculars
       - id: WeaponLaserGun
       - id: HandHeldMassScanner
+
+- type: entity
+  parent: DefaultStationBeaconSecurity
+  id: DefaultStationBeaconPatrol
+  suffix: Security patrol dock
+  components:
+  - type: NavMapBeacon
+    defaultText: station-beacon-patrol
