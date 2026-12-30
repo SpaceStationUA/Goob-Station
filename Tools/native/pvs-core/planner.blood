@@ -542,35 +542,6 @@ pub fn encode_plan(lists: Vec<Vec<PlanEntry>>) -> std.bytes.Bytes {
     out
 }
 
-/// Compact cutover encoding: per session, the full toSend index list (u32 each) followed by
-/// only the non-zero action state entries (12 bytes: u32 index, u32 action, u32 base_tick).
-pub fn encode_plan_direct(lists: Vec<Vec<PlanEntry>>) -> std.bytes.Bytes {
-    let out = std.bytes.Bytes.with_capacity(2048)
-    out.push_u32_le(lists.len().to_u32())
-    for s in 0..lists.len() {
-        let list = lists[s]
-        out.push_u32_le(list.len().to_u32())
-        for i in 0..list.len() {
-            out.push_u32_le(list[i].index)
-        }
-        let state_count = 0u64
-        for i in 0..list.len() {
-            if list[i].action != 0u32 {
-                state_count += 1
-            }
-        }
-        out.push_u32_le(state_count.to_u32())
-        for i in 0..list.len() {
-            if list[i].action != 0u32 {
-                out.push_u32_le(list[i].index)
-                out.push_u32_le(list[i].action)
-                out.push_u32_le(list[i].base_tick)
-            }
-        }
-    }
-    out
-}
-
 /// Encodes per-session plan entries: u32 session_count, then per session u32 count +
 /// per entry 16 bytes (u32 index, u32 action, u32 base_tick, u32 reserved).
 pub fn encode_plan_states(lists: Vec<Vec<PlanEntry>>) -> std.bytes.Bytes {
