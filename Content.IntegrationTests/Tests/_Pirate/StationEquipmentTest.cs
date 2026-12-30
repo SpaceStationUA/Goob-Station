@@ -80,6 +80,11 @@ public sealed class StationEquipmentTest
             Fill(5);
             Assert.That(input!.Volume.Int(), Is.EqualTo(20));
             receiver.Powered = true;
+            var settings = em.GetComponent<MedipenRefillerComponent>(filler);
+            var initialDose = settings.CurrentVolume;
+            em.EventBus.RaiseLocalEvent(filler,
+                new MedipenRefillerApplySettingsMessage("test", settings.CurrentColor, int.MaxValue));
+            Assert.That(settings.CurrentVolume, Is.EqualTo(initialDose));
             Fill(0);
             Fill(5);
             Assert.That(output!.Volume.Int(), Is.EqualTo(5));

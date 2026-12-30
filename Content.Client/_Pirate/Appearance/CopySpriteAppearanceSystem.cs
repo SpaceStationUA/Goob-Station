@@ -70,7 +70,7 @@ public sealed partial class CopySpriteAppearanceSystem : EntitySystem
             _sprite.CopySprite((source, sourceSprite), (entity, args.Sprite));
             _sprite.SetVisible((entity.Owner, args.Sprite), true);
             _sprite.SetOffset((entity.Owner, args.Sprite), new Vector2(0f, 0.9f));
-            _sprite.SetDrawDepth((entity.Owner, args.Sprite), DrawDepth.Effects);
+            _sprite.SetDrawDepth((entity.Owner, args.Sprite), (int) DrawDepth.Effects);
         }
 
         if (args.TryGetData<bool>(CopySpriteAppearance.NoRot, out var noRot))

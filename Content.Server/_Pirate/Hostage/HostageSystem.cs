@@ -139,6 +139,8 @@ public sealed partial class HostageSystem : EntitySystem
             Release(ent.Owner, ent.Comp.Hostage, captive);
 
         QueueDel(ent.Comp.HostageTakerEffectUid);
+        if (!TerminatingOrDeleted(ent.Owner))
+            _modifier.RefreshMovementSpeedModifiers(ent.Owner);
     }
 
     private void OnExecuteHostageAlert(Entity<HostageTakerComponent> entity, ref ExecuteHostageAlertEvent ev) => TryExecute(entity, ignoreMinDistance: true);
@@ -351,10 +353,7 @@ public sealed partial class HostageSystem : EntitySystem
     {
         if (TryComp<HostageTakerComponent>(hostageTaker, out var taker) && taker.Hostage == hostage
             && !TerminatingOrDeleted(hostageTaker))
-        {
             RemComp<HostageTakerComponent>(hostageTaker);
-            _modifier.RefreshMovementSpeedModifiers(hostageTaker);
-        }
 
         if (TryComp<HostageComponent>(hostage, out var captive) && captive.Taker == hostageTaker
             && !TerminatingOrDeleted(hostage))

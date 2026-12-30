@@ -10,6 +10,7 @@ using Content.Shared.Dice;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Item;
 using Content.Shared.Lock;
+using Content.Shared.Movement.Components;
 using Content.Shared.Storage;
 using Robust.Shared.GameObjects;
 
@@ -62,12 +63,16 @@ public sealed class SecurityEquipmentTest
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(captor, gun), Is.True);
             Assert.That(hostages.CanHostage(captor, captor, gun), Is.False);
             Assert.That(surrender.TrySurrender(captive), Is.True);
+            var movement = em.GetComponent<MovementSpeedModifierComponent>(captor);
+            var originalSpeed = movement.WalkSpeedModifier;
             hostages.TryTakeHostage(captor, captive, gun);
+            Assert.That(movement.WalkSpeedModifier, Is.LessThan(originalSpeed));
             Assert.That(em.GetComponent<HostageComponent>(captive).Taker, Is.EqualTo(captor));
             Assert.That(em.GetComponent<HostageTakerComponent>(captor).Weapon, Is.EqualTo(gun));
             surrender.StopSurrendering(captive, false);
             Assert.That(em.HasComponent<SurrenderingComponent>(captive), Is.True);
             em.RemoveComponent<HostageTakerComponent>(captor);
+            Assert.That(movement.WalkSpeedModifier, Is.EqualTo(originalSpeed));
             Assert.That(em.HasComponent<HostageComponent>(captive), Is.False);
             surrender.StopSurrendering(captive, false);
             Assert.That(em.HasComponent<SurrenderingComponent>(captive), Is.False);

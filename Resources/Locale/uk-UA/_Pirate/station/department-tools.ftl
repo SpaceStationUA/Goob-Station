@@ -37,3 +37,5 @@ highlights-surgeon = Хірург, Операційна, Операція, Хі�
 highlights-pilot = Пілот, Патруль, Шатл СБ, "СБ"
 highlights-wardenhelper = Помічник наглядача, Наглядач, Бриг, "СБ"
 highlights-magistrate = Магістрат, Суд, Суддя, Судове засідання
+
+ent-BulletReagentSlimeBase = плювок реагентом

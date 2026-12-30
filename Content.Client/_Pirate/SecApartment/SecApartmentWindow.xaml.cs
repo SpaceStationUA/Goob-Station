@@ -47,7 +47,6 @@ public sealed partial class SecApartmentWindow : BaseWindow
     public Action<string, SquadIconNum>? OnChangeSquadIcon;
     public Action<NetEntity>? OnRemoveTimer;
 
-    private Stylesheet? _previousGlobalStylesheet;
 
     public SecApartmentWindow()
     {
@@ -141,19 +140,7 @@ public sealed partial class SecApartmentWindow : BaseWindow
         var optionBackgroundRule = SecApartmentStyles.CreateOptionButtonBackgroundRule();
 
         var rules = new[] { buttonStyleRule, lineEditRule, optionRule, optionBackgroundRule };
-        var stylesheet = CreateCombinedStylesheet(rules);
-
-        _previousGlobalStylesheet = _ui.Stylesheet;
-        UserInterfaceManager.Stylesheet = stylesheet;
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-        if (disposing && _previousGlobalStylesheet != null)
-        {
-            UserInterfaceManager.Stylesheet = _previousGlobalStylesheet;
-        }
+        Stylesheet = CreateCombinedStylesheet(rules);
     }
 
     private void SetupTabContainer()
@@ -178,7 +165,7 @@ public sealed partial class SecApartmentWindow : BaseWindow
 
     private Stylesheet CreateCombinedStylesheet(StyleRule[] additionalRules)
     {
-        var existingStyles = _ui.Stylesheet;
+        var existingStyles = Stylesheet ?? _ui.Stylesheet;
         var combinedRules = new List<StyleRule>();
 
         if (existingStyles?.Rules != null)

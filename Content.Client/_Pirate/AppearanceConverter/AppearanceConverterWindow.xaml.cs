@@ -100,7 +100,7 @@ public sealed partial class AppearanceConverterWindow : FancyWindow
         }
 
         HelpButton.Visible = true;
-        HelpButton.ToolTip = Loc.GetString("interfaces-tip", ("tip", Loc.GetString(_random.Pick(tips.Values))));
+        HelpButton.ToolTip = Loc.GetString(_random.Pick(tips.Values));
     }
 
     private void UpdateProfile()

@@ -8,6 +8,7 @@ using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
 using Robust.Shared.Containers;
+using Robust.Shared.Utility;
 
 namespace Content.Server._Pirate.MedipenRefiller;
 
@@ -43,13 +44,13 @@ public sealed class MedipenRefillerSystem : EntitySystem
     public void OnMedipenNewSettings(Entity<MedipenRefillerComponent> entity, ref MedipenRefillerApplySettingsMessage args)
     {
         var medipenSlot = _itemSlots.GetItemOrNull(entity.Owner, MedipenSlotName);
-        if (!this.IsPowered(entity.Owner, EntityManager) || args.Label.Length > MedipenRefillerComponent.MaxLabelLength ||
+        if (!this.IsPowered(entity.Owner, EntityManager) || args.Label == null || args.Label.Length > MedipenRefillerComponent.MaxLabelLength ||
             medipenSlot == null || !TryComp<MedipenComponent>(medipenSlot.Value, out var medipenComponent) || medipenComponent.Used ||
             !_solutionContainer.TryGetSolution(medipenSlot.Value, MedipenSolutionName, out _, out var solution) ||
-            args.Volume < 1 || args.Volume > solution.MaxVolume)
+            args.Volume < 1 || args.Volume > solution.MaxVolume.Int())
             return;
 
-        entity.Comp.CurrentLabel = args.Label.Trim();
+        entity.Comp.CurrentLabel = FormattedMessage.RemoveMarkupPermissive(args.Label).Trim();
         entity.Comp.CurrentVolume = args.Volume;
         ClickSound(entity);
 

@@ -83,7 +83,8 @@ public sealed partial class SharedHostageSystem : EntitySystem
 
     private void OnRefreshMovementSpeed(Entity<HostageTakerComponent> entity, ref RefreshMovementSpeedModifiersEvent ev)
     {
-        ev.ModifySpeed(entity.Comp.MovementSpeedMod);
+        if (entity.Comp.LifeStage < ComponentLifeStage.Stopping)
+            ev.ModifySpeed(entity.Comp.MovementSpeedMod);
     }
 
     public bool CanHostage(EntityUid taker, EntityUid victim, EntityUid gun)
