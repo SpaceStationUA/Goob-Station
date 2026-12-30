@@ -8,7 +8,7 @@ using Content.Server.GameTicking;
 using Content.Server.GameTicking.Rules;
 using Content.Server.Preferences.Managers;
 using Content.Server.RoundEnd;
-using Content.Server.StationEvents;
+using Content.Server.StationEvents.Components;
 using Content.Shared.Bed.Cryostorage;
 using Content.Shared.Destructible.Thresholds;
 using Content.Shared.EntityTable;
@@ -33,7 +33,6 @@ namespace Content.Pirate.Server.GameTicking.Rules;
 public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeComponent>
 {
     [Dependency] private AntagSelectionSystem _antag = default!;
-    [Dependency] private EventManagerSystem _event = default!;
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IServerPreferencesManager _prefs = default!;
@@ -143,7 +142,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
 
         team = RobustRandom.Pick(options);
         mode.TeamRound = true;
-        GameTicker.StartGameRule(AddDraftedRule(team));
+        GameTicker.StartGameRule(AddModeRule(team));
         return true;
     }
 
@@ -196,7 +195,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
 
     private void StartDraftedAntag(DynamicModeComponent mode, DynamicAntagEntry entry, int count)
     {
-        var rule = AddDraftedRule(entry.Rule);
+        var rule = AddModeRule(entry.Rule);
         if (TryComp<AntagSelectionComponent>(rule, out var selection) && selection.Definitions.Count > 0)
         {
             var def = selection.Definitions[0];
@@ -210,10 +209,10 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         GameTicker.StartGameRule(rule);
     }
 
-    private EntityUid AddDraftedRule(EntProtoId rule)
+    private EntityUid AddModeRule(EntProtoId rule)
     {
         var uid = GameTicker.AddGameRule(rule);
-        // The mode checks its own ready-player minimums; the rule's minimum counts everyone connected.
+        // The mode checks its own staffing minimums; the rule's minimum counts everyone connected.
         if (TryComp<GameRuleComponent>(uid, out var gameRule))
             gameRule.MinPlayers = 0;
 
@@ -404,7 +403,10 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
     private void RunThreat(DynamicModeComponent mode, DynamicThreatEntry threat)
     {
         mode.UsedThreats.Add(threat.Rule);
-        _event.RunNamedEvent(threat.Rule);
+        var rule = AddModeRule(threat.Rule);
+        // Station events start themselves after their own announcement delay.
+        if (!HasComp<StationEventComponent>(rule))
+            GameTicker.StartGameRule(rule);
     }
 
     private List<ICommonSession> GetLivingCrew(out List<ProtoId<JobPrototype>> jobs)
