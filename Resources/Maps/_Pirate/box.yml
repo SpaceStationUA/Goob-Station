@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/30/2026 13:22:18
-  entityCount: 30848
+  entityCount: 30849
 maps:
 - 1
 grids:
@@ -167292,6 +167292,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 9.5,32.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 43550
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,49.5
 - proto: SpawnPointPilot
   entities:
   - uid: 43548

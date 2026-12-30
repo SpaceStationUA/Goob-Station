@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/25/2026 00:11:13
-  entityCount: 36165
+  entityCount: 36166
 maps:
 - 1
 grids:
@@ -19780,6 +19780,9 @@ entities:
     - type: Transform
       parent: 2
       pos: 25.5,-61.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 413
     components:
     - type: Transform
@@ -90296,6 +90299,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 30.5,23.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 36166
+    components:
+    - type: Transform
+      parent: 2
+      pos: 25.5,-61.5
 - proto: SpawnPointPilot
   entities:
   - uid: 36164
