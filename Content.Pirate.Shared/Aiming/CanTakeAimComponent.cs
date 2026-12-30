@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Content.Shared.Damage;
 using Robust.Shared.GameObjects;
+using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Serialization.Manager.Attributes;
 
@@ -9,7 +10,7 @@ namespace Content.Pirate.Shared.Aiming;
 /// <summary>
 /// Allows the weapon entity to be used to aim at other entities.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true)]
 public sealed partial class CanTakeAimComponent : Component
 {
     public bool IsAiming = false;
@@ -17,6 +18,11 @@ public sealed partial class CanTakeAimComponent : Component
     public double AimStartFrame = 0;
     public List<EntityUid> AimingAt = new();
     public MapCoordinates? AimTargetCoordinates;
+
+    /// <summary>
+    /// Synced so a new owner of the weapon sees the remaining cooldown on their client.
+    /// </summary>
+    [AutoNetworkedField]
     public TimeSpan NextAimTime;
 
     /// <summary>
@@ -43,7 +49,7 @@ public sealed partial class CanTakeAimComponent : Component
     /// <summary>
     /// Maximum distance at which the aimer can keep aiming at a target.
     /// </summary>
-    [DataField] public float AimRange = 3f;
+    [DataField] public float AimRange = 6f;
 
     /// <summary>
     /// Delay in seconds before the weapon can start aiming again after firing an aimed shot.

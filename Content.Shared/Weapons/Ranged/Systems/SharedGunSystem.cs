@@ -280,7 +280,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     {
         gun.Comp.ShootCoordinates = toCoordinates;
         gun.Comp.Target = target;
-        var result = AttemptShoot(user, gun, forcedTarget);
+        var result = AttemptShoot(user, gun, forcedTarget); // Pirate: aimed direct shots
         gun.Comp.ShotCounter = 0;
         DirtyField(gun.AsNullable(), nameof(GunComponent.ShotCounter));
         return result;

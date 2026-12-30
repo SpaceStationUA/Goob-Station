@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using Content.Pirate.Shared.Aiming.Events;
+using Content.Shared.Hands;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory.Events;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Components;
@@ -19,8 +22,8 @@ namespace Content.Pirate.Shared.Aiming;
 public sealed partial class SharedCanTakeAimSystem : EntitySystem
 {
     [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly EntityManager _entMan = default!;
     [Dependency] private readonly SharedGunSystem _gun = default!;
+    [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
@@ -31,6 +34,8 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         SubscribeLocalEvent<CanTakeAimComponent, AfterInteractEvent>(OnWeaponTakeAim);
         SubscribeLocalEvent<CanTakeAimComponent, OnAimingTargetMoveEvent>(OnAimingTargetMove);
         SubscribeLocalEvent<CanTakeAimComponent, AmmoShotEvent>(OnAmmoShot);
+        SubscribeLocalEvent<CanTakeAimComponent, GotUnequippedHandEvent>(OnGunUnequipped);
+        SubscribeLocalEvent<CanTakeAimComponent, GotUnequippedEvent>(OnGunUnequippedFromSlot);
         SubscribeLocalEvent<AimerComponent, MoveEvent>(OnAimerMove);
     }
 
@@ -38,8 +43,11 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
     {
         if (component.User is { } user)
         {
-            if (component.PendingAimedShot)
+            if (component.PendingAimedShot && args.FiredProjectiles.Count > 0)
+            {
                 component.NextAimTime = _timing.CurTime + TimeSpan.FromSeconds(component.AimCooldown);
+                DirtyField(uid, component, nameof(CanTakeAimComponent.NextAimTime));
+            }
 
             var ev = new OnAimerShootingEvent(uid, user);
             foreach (var entity in component.AimingAt.ToArray())
@@ -53,28 +61,41 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             component.IsAiming = false;
             component.AimingAt.Clear();
             RemoveAimingGun(user, uid);
-            // Dirty(uid, component);
         }
 
         component.PendingAimedShot = false;
-        // TODO: Add damage multiplying
-        // foreach (var entity in args.FiredProjectiles)
-        // {
-        // if (TryComp<ProjectileComponent>(entity, out var projectile))
-        // {
-        //     var deltaT = (_timing.CurFrame - component.AimStartFrame) * _timing.FramesPerSecondAvg;
-        //     Logger.Debug($"Delta T: {deltaT}s");
-        //     projectile.Damage *= component.MaxDamageMultiplier * (component.MaxAimTime / deltaT);
+    }
 
-        //     Dirty(entity, projectile);
-        // }
-        // }
+    private void OnGunUnequipped(EntityUid uid, CanTakeAimComponent component, GotUnequippedHandEvent args)
+    {
+        DropAllAim(uid, component, component.User ?? args.User);
+    }
+
+    private void OnGunUnequippedFromSlot(EntityUid uid, CanTakeAimComponent component, GotUnequippedEvent args)
+    {
+        DropAllAim(uid, component, component.User ?? args.Equipee);
+    }
+
+    private void DropAllAim(EntityUid uid, CanTakeAimComponent component, EntityUid user)
+    {
+        if (!component.IsAiming)
+            return;
+
+        foreach (var target in component.AimingAt.ToArray())
+        {
+            if (HasComp<OnSightComponent>(target))
+                DropAim(uid, user, target);
+        }
+
+        component.IsAiming = false;
+        component.AimingAt.Clear();
+        component.User = null;
+        RemoveAimingGun(user, uid);
     }
 
     private void OnAimingTargetMove(EntityUid uid, CanTakeAimComponent component, OnAimingTargetMoveEvent args)
     {
         component.IsAiming = false;
-        // Dirty(uid, component);
         if (component.User is not { } user)
         {
             component.AimingAt.Clear();
@@ -89,7 +110,10 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         }
 
         if (TerminatingOrDeleted(args.Target) ||
-            !_interaction.InRangeUnobstructed(user, args.Target, component.AimRange))
+            !_hands.IsHolding(user, uid) ||
+            (TryComp<MobStateComponent>(args.Target, out var targetMobState) &&
+                targetMobState.CurrentState != MobState.Alive) ||
+            !IsAimTargetVisible(user, args.Target, component.AimRange))
         {
             DropAim(uid, user, args.Target);
             component.AimingAt.Clear();
@@ -137,7 +161,7 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
                     continue;
                 }
 
-                if (_interaction.InRangeUnobstructed(uid, target, aimComp.AimRange))
+                if (_hands.IsHolding(uid, gun) && IsAimTargetVisible(uid, target, aimComp.AimRange))
                     continue;
 
                 DropAim(gun, uid, target);
@@ -168,10 +192,11 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             }
         }
 
+        ShowStoppedAimingPopup(user, target);
+
         if (TerminatingOrDeleted(target))
             return;
 
-        ShowStoppedAimingPopup(user, target);
         RaiseLocalEvent(target, new OnAimerStopAimEvent(gun, user));
     }
 
@@ -185,8 +210,8 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             Loc.GetString("aiming-stopped",
                 ("user", userMetaComp.EntityName),
                 ("target", targetMetaComp.EntityName)),
-            target,
-            target,
+            user,
+            user,
             PopupType.Large);
     }
 
@@ -211,6 +236,8 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
         if (args.Target == null)
             return;
         if (args.Target == args.User)
+            return;
+        if (!_hands.IsHolding(args.User, uid))
             return;
         if (!args.CanReach)
         {
@@ -238,8 +265,6 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             return;
         }
 
-        if (userMetaComp == null || targetMetaComp == null)
-            return;
         if (TryComp<MobStateComponent>(args.Target, out var targetMobState) &&
             targetMobState.CurrentState != MobState.Alive)
             return;
@@ -249,6 +274,12 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
             _popup.PopupClient(Loc.GetString("cannot-aim-cooldown", ("seconds", seconds)),
                 args.User,
                 PopupType.Medium);
+            return;
+        }
+
+        if (!IsAimTargetVisible(args.User, args.Target.Value, component.AimRange))
+        {
+            _popup.PopupClient(Loc.GetString("aiming-out-of-reach"), args.User, PopupType.Medium);
             return;
         }
 
@@ -272,15 +303,32 @@ public sealed partial class SharedCanTakeAimSystem : EntitySystem
     private void
         EnsureComponentOnTarget(EntityUid target, EntityUid uid, EntityUid userUid) // uid is uid of gun, not user!!!
     {
-        EnsureComp<OnSightComponent>(target, out var onSigthComp);
-        if (!onSigthComp.AimedAtWith.Contains(uid))
-            onSigthComp.AimedAtWith.Add(uid);
+        EnsureComp<OnSightComponent>(target, out var onSightComp);
+        if (!onSightComp.AimedAtWith.Contains(uid))
+            onSightComp.AimedAtWith.Add(uid);
 
-        if (!onSigthComp.AimedAtBy.Contains(userUid))
-            onSigthComp.AimedAtBy.Add(userUid);
+        if (!onSightComp.AimedAtBy.Contains(userUid))
+            onSightComp.AimedAtBy.Add(userUid);
 
         if (TryComp<PullableComponent>(target, out var pullable) && pullable.Puller == userUid)
-            onSigthComp.AimingPuller = userUid;
-        // Dirty(target, onSigthComp);
+            EnsureComp<AimedPullerComponent>(target).Puller = userUid;
+    }
+
+    public bool IsAimTargetVisible(EntityUid user, EntityUid target, float range)
+    {
+        if (TerminatingOrDeleted(user) || TerminatingOrDeleted(target))
+            return false;
+
+        if (!TryComp<TransformComponent>(user, out var userXform) ||
+            !TryComp<TransformComponent>(target, out var targetXform))
+            return false;
+
+        // Bypass InRangeOverrideEvent so telekinesis interaction reach cannot substitute for line of sight.
+        return _interaction.InRangeUnobstructed(
+            (user, userXform),
+            (target, targetXform),
+            targetXform.Coordinates,
+            targetXform.LocalRotation,
+            range);
     }
 }

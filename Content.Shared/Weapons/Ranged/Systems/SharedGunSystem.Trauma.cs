@@ -140,6 +140,7 @@ public abstract partial class SharedGunSystem
         // I must be high because this was getting tripped even when true.
         // DebugTools.Assert(direction != Vector2.Zero);
         var shotProjectiles = new List<EntityUid>(ammo.Count);
+        var deferredDirectHits = new List<(EntityUid Projectile, EntityUid Target)>(); // Pirate: aimed direct shots
         var shotRandom = GetRandom(gun, user);
 
         foreach (var (ent, shootable) in ammo)
@@ -241,6 +242,13 @@ public abstract partial class SharedGunSystem
             });
         // Goobstation end
 
+        // Pirate: aimed direct shots resolved only after AmmoShotEvent handlers (e.g. chemical ammo transfer) ran.
+        foreach (var (projectileUid, directTarget) in deferredDirectHits)
+        {
+            if (TryComp<ProjectileComponent>(projectileUid, out var directProjectile))
+                _pirateAiming.DirectHitProjectile(projectileUid, directTarget, directProjectile);
+        }
+
         // Pirate: aimed direct shots
         void CreateAndFireProjectiles(EntityUid ammoEnt, AmmoComponent ammoComp, EntityUid? forcedTarget)
         {
@@ -254,7 +262,8 @@ public abstract partial class SharedGunSystem
 
                 ShootOrThrow(ammoEnt, angles[0].ToVec(), gunVelocity, gun, user,
                     targetCoordinates: toMapBeforeRecoil,
-                    forcedTarget: forcedTarget); // Goobstation / Pirate: aimed direct shots
+                    forcedTarget: forcedTarget,
+                    deferredDirectHits: deferredDirectHits); // Goobstation / Pirate: aimed direct shots
                 shotProjectiles.Add(ammoEnt);
 
                 for (var i = 1; i < ammoSpreadComp.Count; i++)
@@ -272,7 +281,8 @@ public abstract partial class SharedGunSystem
                     // Lavaland end
                     ShootOrThrow(newuid, angles[i].ToVec(), gunVelocity, gun, user,
                         targetCoordinates: toMapBeforeRecoil,
-                        forcedTarget: forcedTarget); // Goob / Pirate: aimed direct shots
+                        forcedTarget: forcedTarget,
+                        deferredDirectHits: deferredDirectHits); // Goob / Pirate: aimed direct shots
                     shotProjectiles.Add(newuid);
                 }
             }
@@ -280,7 +290,8 @@ public abstract partial class SharedGunSystem
             {
                 ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, user,
                     targetCoordinates: toMapBeforeRecoil,
-                    forcedTarget: forcedTarget); // Goobstation / Pirate: aimed direct shots
+                    forcedTarget: forcedTarget,
+                    deferredDirectHits: deferredDirectHits); // Goobstation / Pirate: aimed direct shots
                 shotProjectiles.Add(ammoEnt);
             }
 
@@ -338,8 +349,10 @@ public abstract partial class SharedGunSystem
     }
     // Goobstation end
 
-    private void ShootOrThrow(EntityUid uid, Vector2 mapDirection, Vector2 gunVelocity, Entity<GunComponent> gun, EntityUid? user,
-        Vector2? targetCoordinates = null, EntityUid? forcedTarget = null) // Goobstation / Pirate: aimed direct shots
+    private void ShootOrThrow(EntityUid uid, Vector2 mapDirection, Vector2 gunVelocity,
+        Entity<GunComponent> gun, EntityUid? user,
+        Vector2? targetCoordinates = null, EntityUid? forcedTarget = null, // Goobstation / Pirate: aimed direct shots
+        List<(EntityUid Projectile, EntityUid Target)>? deferredDirectHits = null) // Pirate: aimed direct shots
     {
         if (gun.Comp.Target is { } target && !TerminatingOrDeleted(target))
         {
@@ -367,7 +380,10 @@ public abstract partial class SharedGunSystem
         {
             ShootProjectile(uid, mapDirection, gunVelocity, gun, user, gun.Comp.ProjectileSpeedModified,
                 targetCoordinates);
-            _pirateAiming.DirectHitProjectile(uid, aimedTarget, projectile);
+            if (deferredDirectHits != null)
+                deferredDirectHits.Add((uid, aimedTarget)); // Pirate: hit after AmmoShotEvent handlers
+            else
+                _pirateAiming.DirectHitProjectile(uid, aimedTarget, projectile);
             return;
         }
 

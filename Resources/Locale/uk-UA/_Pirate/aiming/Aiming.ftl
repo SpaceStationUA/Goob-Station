@@ -1,5 +1,5 @@
 pacified-cannot-aim = Ваші пацифістські переконання заважають вам цілитися.
-aiming-out-of-reach = Я не зможу попасти в ціль звідси...
+aiming-out-of-reach = Я не зможу влучити в ціль звідси...
 aiming-start = { $user } цілиться в { $target }!
 aiming-stopped = { $user } припиняє цілитися в { $target }.
 cannot-aim-cooldown = { $seconds ->
