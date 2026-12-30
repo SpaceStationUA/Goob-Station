@@ -138,6 +138,14 @@ public sealed partial class ShuttleConsoleSystem
         if (args.UiKey is not ShuttleConsoleUiKey.Key || !IsLinkedRemote(ent))
             return;
 
+        // Opening runs before AfterActivatableUIOpenEvent assigns the pilot.
+        if (args.Message is OpenBoundInterfaceMessage)
+        {
+            if (!CanOpenRemote(ent, args.Actor))
+                args.Cancel();
+            return;
+        }
+
         if (!TryComp<PilotComponent>(args.Actor, out var pilot) || pilot.Console != ent.Owner ||
             !CanContinueRemoteFlight(ent, args.Actor))
             args.Cancel();

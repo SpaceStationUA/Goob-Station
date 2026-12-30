@@ -377,10 +377,12 @@ namespace Content.Server.Shuttles.Systems
 
             var dock = (dockEnt.Value, dockComp);
 
-            // Pirate: an undock request must target a port on the controlled shuttle.
-            if (_console.GetDroneConsole(uid) is not { } console ||
-                !IsDockOnConsoleNetwork(Transform(dockEnt.Value).GridUid, Transform(console).GridUid) ||
-                !CanUndock(dock))
+            // Pirate: the dock screen sends the opposite port. Either end must belong to this shuttle.
+            var grid = _console.GetDroneConsole(uid) is { } console ? Transform(console).GridUid : null;
+            var controlsPair = IsDockOnConsoleNetwork(Transform(dockEnt.Value).GridUid, grid) ||
+                TryComp<TransformComponent>(dockComp.DockedWith, out var other) && IsDockOnConsoleNetwork(other.GridUid, grid);
+
+            if (!controlsPair || !CanUndock(dock))
             {
                 _popup.PopupCursor(Loc.GetString("shuttle-console-undock-fail"));
                 return;

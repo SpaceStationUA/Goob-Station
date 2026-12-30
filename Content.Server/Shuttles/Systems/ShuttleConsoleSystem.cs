@@ -192,12 +192,6 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
 
     private void OnConsoleUIOpened(EntityUid uid, ShuttleConsoleComponent component, BoundUIOpenedEvent args)
     {
-        if (!CanOpenRemote(uid, args.Actor)) // Pirate
-        {
-            _ui.CloseUi(uid, ShuttleConsoleUiKey.Key, args.Actor);
-            return;
-        }
-
         DockingInterfaceState? dockState = null;
         DockingPortStates? dockingPortStates = null;
         UpdateState(uid, ref dockState, ref dockingPortStates);
