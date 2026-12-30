@@ -1086,15 +1086,24 @@ fn solve_island(
 
         let vi = 0u32
         while vi < a.velocity_iterations {
+            // Pirate: a complete pass with bit-identical velocities and impulses is a
+            // fixed point. A later contact can still change either body, so never
+            // retire individual constraints or stop partway through the island.
+            let stable = true
             let ci2 = 0u64
             while ci2 < contact_count {
-                let mut_sc = scratch.read_at(ci2)
+                let prior = scratch.read_at(ci2)
+                let mut_sc = prior
                 let g_a = body_offset + mut_sc.index_a.to_u64()
                 let g_b = body_offset + mut_sc.index_b.to_u64()
                 let mut_v_a = Pv2 { x: body_lin_vel_x.read_at(g_a), y: body_lin_vel_y.read_at(g_a) }
                 let mut_w_a = body_ang_vel.read_at(g_a)
                 let mut_v_b = Pv2 { x: body_lin_vel_x.read_at(g_b), y: body_lin_vel_y.read_at(g_b) }
                 let mut_w_b = body_ang_vel.read_at(g_b)
+                let old_v_a = mut_v_a
+                let old_w_a = mut_w_a
+                let old_v_b = mut_v_b
+                let old_w_b = mut_w_b
                 let m_a = mut_sc.inv_mass_a
                 let i_a = mut_sc.inv_i_a
                 let m_b = mut_sc.inv_mass_b
@@ -1233,6 +1242,21 @@ fn solve_island(
                     }
                 }
 
+                if stable
+                    && prior.point0_normal_impulse.to_bits() == mut_sc.point0_normal_impulse.to_bits()
+                    && prior.point0_tangent_impulse.to_bits() == mut_sc.point0_tangent_impulse.to_bits()
+                    && prior.point1_normal_impulse.to_bits() == mut_sc.point1_normal_impulse.to_bits()
+                    && prior.point1_tangent_impulse.to_bits() == mut_sc.point1_tangent_impulse.to_bits()
+                    && old_v_a.x.to_bits() == mut_v_a.x.to_bits()
+                    && old_v_a.y.to_bits() == mut_v_a.y.to_bits()
+                    && old_w_a.to_bits() == mut_w_a.to_bits()
+                    && old_v_b.x.to_bits() == mut_v_b.x.to_bits()
+                    && old_v_b.y.to_bits() == mut_v_b.y.to_bits()
+                    && old_w_b.to_bits() == mut_w_b.to_bits() {
+                    ci2 += 1u64
+                    continue
+                }
+                stable = false
                 body_lin_vel_x.write_at(g_a, mut_v_a.x)
                 body_lin_vel_y.write_at(g_a, mut_v_a.y)
                 body_ang_vel.write_at(g_a, mut_w_a)
@@ -1241,6 +1265,9 @@ fn solve_island(
                 body_ang_vel.write_at(g_b, mut_w_b)
                 scratch.write_at(ci2, mut_sc)
                 ci2 = ci2 + 1u64
+            }
+            if stable {
+                break
             }
             vi = vi + 1u32
         }

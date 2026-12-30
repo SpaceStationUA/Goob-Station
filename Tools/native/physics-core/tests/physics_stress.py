@@ -2136,6 +2136,27 @@ def make_multi_island_world(n_islands, bodies_per_island, contacts_per_island, c
     return w
 
 
+def test_solver_late_impulse(lib):
+    # The first body rests against a wall. A second contact pushes it into that
+    # wall later in the pass, so the first constraint must be revisited.
+    world = make_multi_island_world(1, 3, 2)
+    world['body_pos_x'] = [0.0, 1.0, 2.0]
+    world['body_pos_y'] = world['body_lin_vel_y'] = world['body_ang_vel'] = [0.0] * 3
+    world['c_index_b'][1] = 1
+    world['c_inv_mass_b'][1] = world['body_inv_mass'][1]
+    world['c_inv_i_b'][1] = world['body_inv_i'][1]
+    world['c_restitution'] = [0.0, 0.0]
+    for speed in (1.0, 1e-6):
+        world['body_lin_vel_x'] = [0.0, 0.0, f32(-speed)]
+        for iterations in (1, 2, 8, 32):
+            world['cfg']['velocity_iterations'] = iterations
+            got, ref = solver_run_parity(lib, f"late-impulse-{speed}-{iterations}", world)
+            impulse = got['c_point0_normal_impulse'][0]
+            assert (impulse > 0) == (iterations > 1)
+            assert abs(impulse - ref['c_point0_normal_impulse'][0]) <= speed * 1e-5
+    print("solver late and small impulses OK")
+
+
 def test_solver_concurrency(lib):
     world = make_multi_island_world(16, 2, 1)
     nw = NativeWorld(world)
@@ -2242,6 +2263,7 @@ def test_solver_bench(lib):
 
 def test_solver(lib):
     test_solver_parity(lib)
+    test_solver_late_impulse(lib)
     test_solver_fallback_invalid(lib)
     test_solver_concurrency(lib)
     test_solver_bench(lib)
