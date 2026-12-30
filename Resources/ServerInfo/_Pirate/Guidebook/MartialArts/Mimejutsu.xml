@@ -1,0 +1,60 @@
+<Document>
+
+  # Мімдзюцу
+
+  <Box>
+    <GuideEntityEmbed Entity="MimejutsuManual" Caption=""/>
+  </Box>
+
+  Мімдзюцу — це [textlink="бойове мистецтво" link="MartialArts"], що дає змогу обеззброїти супротивника й утримати його на місці за допомогою точних комбінацій ударів.
+  Відволічіть увагу маневром, дезорієнтуйте ціль невидимою зброєю та влучайте в больові точки. Супротивник не встигне ні відбитися, ні здійняти тривогу.
+
+  ## Особливі здібності
+
+  Коли майстер мімдзюцу штовхає супротивника, той втрачає додаткові 25 одиниць витривалості.
+
+  ### Беззвучний удар
+
+  Удар може зачепити нервовий вузол або групу м'язів і на 2 секунди сповільнити рухи супротивника. Імовірність такого влучання становить 20 %.
+
+  ## Комбінації ударів
+
+  ### Тиха страта
+
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookGrab" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+  </Box>
+
+  Точний беззвучний удар ламає кістку у вибраній частині тіла. Якщо вона вже зламана, удар завдає 30 додаткових одиниць шкоди.
+
+  ### Мімчаки
+
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+  </Box>
+
+  Нищівний удар невидимими нунчаками забирає у супротивника 50 одиниць витривалості.
+
+  ### Глушник
+
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookGrab" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookDisarm" Caption=""/>
+  </Box>
+
+  Швидкий удар ребром долоні по горлу сповільнює супротивника на 3 секунди й позбавляє його голосу на 10 секунд.
+
+  ### Беззвучна долоня
+
+  <Box>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+    <GuideEntityEmbed Entity="GuidebookHarm" Caption=""/>
+  </Box>
+
+  Удар відкритою долонею породжує хвилю беззвучної енергії. Вона відкидає ціль на 4 метри, завдає 10 одиниць тупої шкоди й сповільнює рухи на 1 секунду.
+
+</Document>

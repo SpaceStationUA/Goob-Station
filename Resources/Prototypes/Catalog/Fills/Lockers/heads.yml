@@ -422,6 +422,7 @@
     - id: WantedListCartridge
     - id: DrinkHosFlask
     - id: HeadOfSecurityMeleeCase # Pirate: Omu melee choice
+    - id: SecApartmentTablet # Pirate
     # - id: HeadOfSecurityGunCase # Pirate: remove HoS ranged selector
     - id: HoSPetKennel # Pirate
     - id: ClothingHandsGlovesGorilla # Pirate
