@@ -11,6 +11,7 @@ using Content.Shared.Humanoid.Markings;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Preferences;
 using Content.Shared.Verbs;
+using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 
@@ -154,24 +155,33 @@ public sealed partial class PirateBitrunnerProfileSystem : EntitySystem
 
         HumanoidCharacterAppearance visuals;
         Sex sex;
+        Gender gender;
         if (GetWardrobe(user)?.Scan == true && TryComp<HumanoidAppearanceComponent>(user, out var scanned))
         {
             visuals = ScanAppearance(scanned);
             sex = scanned.Sex;
+            gender = body.Gender;
         }
         else if (SavedProfile(user) is { } saved)
         {
             // Species validation can recolor markings in place. Never modify the cached profile.
             visuals = saved.Appearance.WithMarkings(saved.Appearance.Markings.ConvertAll(marking => new Marking(marking)));
             sex = saved.Sex;
+            gender = body.Gender;
         }
         else
-            return;
+        {
+            // Pirate: a runner without a selected profile gets a random appearance.
+            var random = HumanoidCharacterProfile.RandomWithSpecies(body.Species);
+            visuals = random.Appearance;
+            sex = random.Sex;
+            gender = random.Gender;
+        }
 
         // The simulated body keeps its species and size. A drawn appearance does not need life support.
         var appearance = new HumanoidCharacterProfile()
             .WithSex(sex == Sex.Unsexed ? body.Sex : sex)
-            .WithGender(body.Gender)
+            .WithGender(gender)
             .WithHeight(body.Height)
             .WithWidth(body.Width);
         appearance.Species = body.Species;

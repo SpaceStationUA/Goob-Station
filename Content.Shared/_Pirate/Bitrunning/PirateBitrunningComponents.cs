@@ -173,6 +173,22 @@ public sealed partial class PirateQuantumServerComponent : Component
     // Pirate keeps the link from observers to the crew opt-in on each physical server.
     public bool AllowGhostMessages;
     public readonly Dictionary<NetUserId, TimeSpan> NextMessage = new();
+    public PirateQuantumServerVisualState VisualState = PirateQuantumServerVisualState.Idle;
+}
+
+[Serializable, NetSerializable]
+public enum PirateQuantumServerVisuals : byte
+{
+    State,
+}
+
+[Serializable, NetSerializable]
+public enum PirateQuantumServerVisualState : byte
+{
+    Off,
+    Idle,
+    Active,
+    Cooling,
 }
 
 [RegisterComponent]

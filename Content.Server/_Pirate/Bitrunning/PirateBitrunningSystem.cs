@@ -11,6 +11,8 @@ using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Station.Systems;
 using Content.Shared._Pirate.Bitrunning;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
@@ -45,6 +47,7 @@ using Robust.Server.Player;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
@@ -82,10 +85,12 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
     [Dependency] private readonly SharedFlashSystem _flash = default!;
     [Dependency] private readonly SharedBodySystem _body = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly SharedMapSystem _mapSystem = default!;
     [Dependency] private readonly PirateBitrunnerDiskSystem _disks = default!;
     [Dependency] private readonly PolymorphSystem _polymorph = default!;
     [Dependency] private readonly MobThresholdSystem _threshold = default!;
     [Dependency] private readonly InventorySystem _inventory = default!;
+    [Dependency] private readonly SharedIdCardSystem _idCards = default!;
 
     private static readonly ProtoId<ToolQualityPrototype> PryingQuality = "Prying";
     private static readonly ProtoId<DamageGroupPrototype>[] HealGroups = { "Brute", "Burn", "Toxin" };
@@ -283,6 +288,9 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
             _profiles.ApplyAppearance(user, avatar);
             _stationSpawning.EquipStartingGear(avatar, _domain.Gear);
             _profiles.ApplyWardrobe(user, avatar, _domain.Gear);
+            if (_inventory.TryGetSlotEntity(avatar, "id", out var idUid) &&
+                TryComp<IdCardComponent>(idUid, out var idCard))
+                _idCards.TryChangeFullName(idUid.Value, MetaData(avatar).EntityName, idCard);
             var meter = SpawnAttachedTo("PirateBitrunningHostMeter", spawn);
             _inventory.TryEquip(avatar, meter, "belt", silent: true, force: true);
             _disks.LoadAvatarGear(user, avatar);
@@ -492,10 +500,16 @@ public sealed partial class PirateBitrunningSystem : EntitySystem
         var user = args.User;
         if (!TryComp<PirateBitrunningAvatarComponent>(user, out var avatar) ||
             !TryComp<PirateBitrunningSessionComponent>(avatar.OwnerBody, out var session) ||
-            session.Ending || session.Avatar != user || !TryComp<DamageableComponent>(avatar.OwnerBody, out var body) ||
+            session.Ending || session.Avatar != user)
+        {
+            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-host-data-not-recognized"), user, user);
+            return;
+        }
+
+        if (!TryComp<DamageableComponent>(avatar.OwnerBody, out var body) ||
             HealthPercent(avatar.OwnerBody, body) is not { } health)
         {
-            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-host-lost"), user, user);
+            _popup.PopupEntity(Loc.GetString("pirate-bitrunner-host-not-recognized"), user, user);
             return;
         }
 

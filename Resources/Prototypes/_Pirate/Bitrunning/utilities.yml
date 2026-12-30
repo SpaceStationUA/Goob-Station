@@ -244,19 +244,20 @@
 - type: entity
   parent: BaseItem
   id: PirateBitrunningHostMeter
-  name: portable host monitor
-  description: Reports the physical health of the pilot linked to this avatar.
+  name: host monitor
+  description: A complex electronic that will analyze the connection health between host and avatar.
   components:
   - type: PirateBitrunningHostMeter
   - type: Sprite
-    sprite: Objects/Specific/Medical/healthanalyzer.rsi
+    sprite: _Pirate/Bitrunning/host_monitor.rsi
     layers:
-    - state: icon
-    - state: analyzer
-      shader: unshaded
+    - state: host_monitor
   - type: Item
+    sprite: _Pirate/Bitrunning/host_monitor.rsi
+    heldPrefix: electronic
     size: Tiny
   - type: Clothing
+    sprite: _Pirate/Bitrunning/host_monitor.rsi
     slots:
     - Belt
     quickEquip: false

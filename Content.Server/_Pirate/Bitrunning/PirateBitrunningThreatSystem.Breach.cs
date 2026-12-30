@@ -94,7 +94,7 @@ public sealed partial class PirateBitrunningThreatSystem
             if (!OnGoal(uid, pad))
                 continue;
 
-            if (_links.FindForge(server) is not { } forge)
+            if (_links.FindForge(server, out _) is not { } forge)
                 return;
 
             actor.Goal = pad;

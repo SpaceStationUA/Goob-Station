@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.1
   forkId: ""
   forkVersion: ""
-  time: 12/22/2026 22:08:25
-  entityCount: 796
+  time: 12/26/2026 10:36:25
+  entityCount: 823
 maps: []
 grids:
 - 1
@@ -965,7 +965,7 @@ entities:
       rot: 3.141592653589793 rad
       pos: 10.5,12.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -976,7 +976,7 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 8.5,22.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -986,7 +986,7 @@ entities:
       parent: 1
       pos: 18.5,24.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -997,7 +997,7 @@ entities:
       rot: 3.141592653589793 rad
       pos: 25.5,12.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1008,7 +1008,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 31.5,25.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1018,7 +1018,7 @@ entities:
       parent: 1
       pos: 27.5,34.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1031,7 +1031,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 32.5,32.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1042,7 +1042,7 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 5.5,14.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1053,7 +1053,7 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 12.5,29.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1064,7 +1064,7 @@ entities:
       rot: 3.141592653589793 rad
       pos: 17.5,11.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1075,7 +1075,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 31.5,18.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1085,7 +1085,7 @@ entities:
       parent: 1
       pos: 21.5,33.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1096,7 +1096,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 20.5,9.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1109,7 +1109,7 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 20.5,26.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1120,7 +1120,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 31.5,21.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1131,7 +1131,7 @@ entities:
       rot: 3.141592653589793 rad
       pos: 22.5,11.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1142,7 +1142,7 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 6.5,18.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1152,7 +1152,7 @@ entities:
       parent: 1
       pos: 10.5,27.5
     - type: Stealth
-      lastVisibility: -2
+      lastVisibility: -1.5
     - type: Godmode
       oldDamage:
         woundSeverityMultipliers: {}
@@ -1562,6 +1562,15 @@ entities:
     - type: Transform
       parent: 1
       pos: 18.160954,5.519953
+- proto: NukeDiskFake
+  entities:
+  - uid: 822
+    components:
+    - type: MetaData
+      name: MakronyAndSyr
+    - type: Transform
+      parent: 1
+      pos: 35.350796,16.676474
 - proto: PirateBitrunningDeliveryPoint
   entities:
   - uid: 772
@@ -1827,6 +1836,15 @@ entities:
     - type: Transform
       parent: 1
       pos: 22.504612,5.6415944
+- proto: ToyNuke
+  entities:
+  - uid: 823
+    components:
+    - type: MetaData
+      name: MakaronyAndSyr
+    - type: Transform
+      parent: 1
+      pos: 35.694546,16.293661
 - proto: WallPlastitaniumIndestructible
   entities:
   - uid: 16
@@ -5091,6 +5109,131 @@ entities:
     - type: Transform
       parent: 1
       pos: 30.5,9.5
+  - uid: 797
+    components:
+    - type: Transform
+      parent: 1
+      pos: 20.5,41.5
+  - uid: 798
+    components:
+    - type: Transform
+      parent: 1
+      pos: 22.5,41.5
+  - uid: 799
+    components:
+    - type: Transform
+      parent: 1
+      pos: 23.5,41.5
+  - uid: 800
+    components:
+    - type: Transform
+      parent: 1
+      pos: 21.5,41.5
+  - uid: 801
+    components:
+    - type: Transform
+      parent: 1
+      pos: 21.5,40.5
+  - uid: 802
+    components:
+    - type: Transform
+      parent: 1
+      pos: 23.5,40.5
+  - uid: 803
+    components:
+    - type: Transform
+      parent: 1
+      pos: 22.5,40.5
+  - uid: 804
+    components:
+    - type: Transform
+      parent: 1
+      pos: 24.5,40.5
+  - uid: 805
+    components:
+    - type: Transform
+      parent: 1
+      pos: 24.5,39.5
+  - uid: 806
+    components:
+    - type: Transform
+      parent: 1
+      pos: 25.5,40.5
+  - uid: 807
+    components:
+    - type: Transform
+      parent: 1
+      pos: 25.5,39.5
+  - uid: 808
+    components:
+    - type: Transform
+      parent: 1
+      pos: 26.5,40.5
+  - uid: 809
+    components:
+    - type: Transform
+      parent: 1
+      pos: 26.5,39.5
+  - uid: 810
+    components:
+    - type: Transform
+      parent: 1
+      pos: 27.5,40.5
+  - uid: 811
+    components:
+    - type: Transform
+      parent: 1
+      pos: 27.5,39.5
+  - uid: 812
+    components:
+    - type: Transform
+      parent: 1
+      pos: 28.5,39.5
+  - uid: 813
+    components:
+    - type: Transform
+      parent: 1
+      pos: 28.5,38.5
+  - uid: 814
+    components:
+    - type: Transform
+      parent: 1
+      pos: 29.5,39.5
+  - uid: 815
+    components:
+    - type: Transform
+      parent: 1
+      pos: 29.5,38.5
+  - uid: 816
+    components:
+    - type: Transform
+      parent: 1
+      pos: 30.5,39.5
+  - uid: 817
+    components:
+    - type: Transform
+      parent: 1
+      pos: 34.5,28.5
+  - uid: 818
+    components:
+    - type: Transform
+      parent: 1
+      pos: 34.5,27.5
+  - uid: 819
+    components:
+    - type: Transform
+      parent: 1
+      pos: 34.5,26.5
+  - uid: 820
+    components:
+    - type: Transform
+      parent: 1
+      pos: 34.5,25.5
+  - uid: 821
+    components:
+    - type: Transform
+      parent: 1
+      pos: 34.5,24.5
 - proto: WallShuttle
   entities:
   - uid: 649

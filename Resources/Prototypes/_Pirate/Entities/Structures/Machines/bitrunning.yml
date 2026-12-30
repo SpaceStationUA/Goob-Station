@@ -28,6 +28,9 @@
     position: Stand
     buckleOffset: "-0.0625,0"
     setVisible: true
+    # Pirate: only dragging the character sprite onto the pod seats them; no click or verb.
+    buckleOnInteractHand: false
+    addBuckleverb: false
   - type: PirateNetpod
   - type: StasisBed
   - type: Destructible
@@ -99,6 +102,24 @@
     - state: goal
       shader: unshaded
   - type: PirateBitrunningDeliveryPoint
+
+- type: entity
+  id: PirateBitrunningDeliveryEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    noRot: true
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    layers:
+    - state: glitch
+      shader: unshaded
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: FadingTimedDespawn
+    lifetime: 0.6
+    fadeOutTime: 0.9
 
 - type: entity
   parent: BaseMachinePowered
@@ -271,10 +292,12 @@
   - type: Appearance
   - type: GenericVisualizer
     visuals:
-      enum.PowerDeviceVisuals.Powered:
+      enum.PirateQuantumServerVisuals.State:
         base:
-          True: { state: qserver_on }
-          False: { state: qserver }
+          Off: { state: qserver }
+          Idle: { state: qserver_idle }
+          Active: { state: qserver_on }
+          Cooling: { state: qserver_off }
   - type: PirateQuantumServer
   - type: AccessReader
     access: [[Cargo]]

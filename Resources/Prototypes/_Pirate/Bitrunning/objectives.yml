@@ -35,17 +35,43 @@
     sprite: _Goobstation/Heretic/ritual_rune.rsi
     state: icon
 
+# Pirate: hunted reindeer flee from any living bitrunning combatant nearby instead of retaliating.
+- type: htnCompound
+  id: PirateBitrunningReindeerCompound
+  branches:
+  - tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:PirateBitrunningPreyOperator
+        shutdownState: PlanFinished
+        fleeRadius: 6
+        fleeDistance: 12
+  - tasks:
+    - !type:HTNCompoundTask
+      task: IdleCompound
+
 - type: entity
   parent: MobReindeerBuck
   id: PirateBitrunningReindeerBuck
   components:
   - type: PirateBitrunningHuntTarget
+  - type: HTN
+    rootTask:
+      task: PirateBitrunningReindeerCompound
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 5.5
+    baseSprintSpeed: 8
 
 - type: entity
   parent: MobReindeerDoe
   id: PirateBitrunningReindeerDoe
   components:
   - type: PirateBitrunningHuntTarget
+  - type: HTN
+    rootTask:
+      task: PirateBitrunningReindeerCompound
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 5.5
+    baseSprintSpeed: 8
 
 - type: entity
   parent: MobSyndicateFootsoldier

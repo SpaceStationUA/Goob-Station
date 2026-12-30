@@ -23,6 +23,7 @@
   id: PirateBitrunnerIslandGear
   equipment:
     jumpsuit: ClothingUniformJumpsuitTshirtJeans
+    id: PirateBitAvatarIDCard
     shoes: ClothingShoesSandals
     back: ClothingBackpack
     pocket1: MagazinePistol
@@ -37,6 +38,7 @@
   id: PirateBitrunnerMilsimGear
   equipment:
     jumpsuit: ClothingUniformJumpsuitMercenary
+    id: PirateBitAvatarIDCard
     mask: ClothingMaskNeckGaiter
     gloves: ClothingHandsGlovesMercFingerless
     shoes: ClothingShoesBootsMerc

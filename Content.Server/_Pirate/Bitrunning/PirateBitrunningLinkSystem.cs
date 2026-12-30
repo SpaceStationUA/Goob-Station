@@ -2,6 +2,7 @@
 
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Pirate.Bitrunning;
+using Content.Shared.GameTicking;
 
 namespace Content.Server._Pirate.Bitrunning;
 
@@ -21,7 +22,10 @@ public sealed class PirateBitrunningLinkSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<PirateByteforgeComponent, MapInitEvent>(OnForgeInit);
         SubscribeLocalEvent<PirateByteforgeComponent, MoveEvent>(OnForgeMoved);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args) => InvalidateForges();
 
     internal static bool ChangedTile(in MoveEvent args)
         => args.ParentChanged || args.OldPosition.Position.Floored() != args.NewPosition.Position.Floored();
@@ -29,7 +33,11 @@ public sealed class PirateBitrunningLinkSystem : EntitySystem
     private void OnForgeInit(Entity<PirateByteforgeComponent> ent, ref MapInitEvent args)
         => _cachedServer = null;
 
-    internal void InvalidateForges() => _cachedServer = null;
+    internal void InvalidateForges()
+    {
+        _cachedServer = null;
+        _nearbyForges.Clear();
+    }
 
     private void OnForgeMoved(Entity<PirateByteforgeComponent> ent, ref MoveEvent args)
     {
@@ -59,11 +67,11 @@ public sealed class PirateBitrunningLinkSystem : EntitySystem
     }
 
     // One domain can be active. Cache its nearby machines, but check their power on every delivery or breach.
-    public EntityUid? FindForge(EntityUid server)
+    public EntityUid? FindForge(EntityUid server, out bool hasNearby)
     {
         if (_cachedServer != server)
         {
-            _nearbyForges.Clear();
+            InvalidateForges();
             var forges = EntityQueryEnumerator<PirateByteforgeComponent>();
             while (forges.MoveNext(out var forge, out _))
             {
@@ -71,20 +79,29 @@ public sealed class PirateBitrunningLinkSystem : EntitySystem
                     _nearbyForges.Add((forge, offset.LengthSquared));
             }
 
-            _cachedServer = server;
+            // Do not cache an empty list: a forge can appear without changing the server's tile.
+            if (_nearbyForges.Count > 0)
+                _cachedServer = server;
         }
 
         EntityUid? output = null;
+        hasNearby = false;
         var nearest = float.PositiveInfinity;
         foreach (var (forge, distance) in _nearbyForges)
         {
-            if (distance >= nearest || TerminatingOrDeleted(forge) || EntityManager.IsQueuedForDeletion(forge) ||
-                !this.IsPowered(forge, EntityManager))
+            if (TerminatingOrDeleted(forge) || EntityManager.IsQueuedForDeletion(forge))
+                continue;
+
+            hasNearby = true;
+            if (distance >= nearest || !this.IsPowered(forge, EntityManager))
                 continue;
 
             output = forge;
             nearest = distance;
         }
+
+        if (!hasNearby)
+            _cachedServer = null;
 
         return output;
     }

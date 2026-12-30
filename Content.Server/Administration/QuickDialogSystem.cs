@@ -89,10 +89,11 @@ public sealed partial class QuickDialogSystem : EntitySystem
     }
 
     // Pirate: bind the transfer to the server-side callback, never to entity IDs sent back by the client.
-    public void OpenConfirmation(ICommonSession session, string title, string message, Action confirm)
+    // Pirate - optional cancel callback so the sealed cache stays closed when the player cancels.
+    public void OpenConfirmation(ICommonSession session, string title, string message, Action confirm, Action? cancel = null)
     {
         OpenDialogInternal(session, title, [new QuickDialogEntry("message", QuickDialogEntryType.Message, message)],
-            QuickDialogButtonFlag.OkButton | QuickDialogButtonFlag.CancelButton, _ => confirm(), () => { });
+            QuickDialogButtonFlag.OkButton | QuickDialogButtonFlag.CancelButton, _ => confirm(), cancel ?? (() => { }));
     }
 
     private void OpenDialogInternal(ICommonSession session, string title, List<QuickDialogEntry> entries, QuickDialogButtonFlag buttons, Action<QuickDialogResponseEvent> okAction, Action cancelAction)

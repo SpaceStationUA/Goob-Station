@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server.Administration;
 using Content.Server.Cargo.Components;
+using Content.Shared.Examine;
 using Content.Shared.Stacks;
 using Content.Shared.Storage.Components;
+using Content.Shared.Storage.EntitySystems;
+using Robust.Server.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -21,6 +25,9 @@ public sealed partial class PirateBitrunningRewardComponent : Component
     public float Bonus = 1f;
     public string? Domain;
     public bool TechDisk;
+    // Pirate: a sealed cache asks before unpacking it and losing most of its value.
+    public EntityUid? ConfirmingUser;
+    public bool OpeningConfirmed;
 }
 
 public sealed class PirateBitrunningRewardSystem : EntitySystem
@@ -28,11 +35,67 @@ public sealed class PirateBitrunningRewardSystem : EntitySystem
     [Dependency] private readonly MetaDataSystem _metaData = default!;
     [Dependency] private readonly SharedStackSystem _stacks = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly IPlayerManager _playerManager = default!;
+    [Dependency] private readonly QuickDialogSystem _dialog = default!;
+    [Dependency] private readonly SharedEntityStorageSystem _entityStorage = default!;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<PirateBitrunningRewardComponent, StorageAfterOpenEvent>(OnOpened);
+        SubscribeLocalEvent<PirateBitrunningRewardComponent, StorageOpenAttemptEvent>(OnOpenAttempt);
+        SubscribeLocalEvent<PirateBitrunningRewardComponent, ExaminedEvent>(OnExamined);
+    }
+
+    private void OnExamined(Entity<PirateBitrunningRewardComponent> ent, ref ExaminedEvent args)
+    {
+        args.PushMarkup(Loc.GetString("pirate-bitrunner-crate-sealed-examine"));
+    }
+
+    private void OnOpenAttempt(Entity<PirateBitrunningRewardComponent> ent, ref StorageOpenAttemptEvent args)
+    {
+        if (args.Cancelled || args.Silent || ent.Comp.OpeningConfirmed)
+            return;
+
+        if (!_playerManager.TryGetSessionByEntity(args.User, out var session))
+            return;
+
+        args.Cancelled = true;
+        if (ent.Comp.ConfirmingUser == args.User)
+            return;
+
+        ent.Comp.ConfirmingUser = args.User;
+        var uid = ent.Owner;
+        var user = args.User;
+        _dialog.OpenConfirmation(session,
+            Loc.GetString("pirate-bitrunner-crate-sealed-title"),
+            Loc.GetString("pirate-bitrunner-crate-sealed-warning"),
+            () => ConfirmOpen(uid, user),
+            () => CancelOpen(uid, user));
+    }
+
+    private void ConfirmOpen(EntityUid uid, EntityUid user)
+    {
+        if (TerminatingOrDeleted(uid) || !TryComp<PirateBitrunningRewardComponent>(uid, out var reward) ||
+            reward.ConfirmingUser != user)
+            return;
+
+        reward.ConfirmingUser = null;
+        if (!Exists(user))
+            return;
+
+        reward.OpeningConfirmed = true;
+        _entityStorage.TryOpenStorage(user, uid, silent: true);
+        reward.OpeningConfirmed = false;
+    }
+
+    private void CancelOpen(EntityUid uid, EntityUid user)
+    {
+        if (TerminatingOrDeleted(uid) || !TryComp<PirateBitrunningRewardComponent>(uid, out var reward) ||
+            reward.ConfirmingUser != user)
+            return;
+
+        reward.ConfirmingUser = null;
     }
 
     // Sealed caches sell for the contract price. Unpack the ore only when that price is forfeited.

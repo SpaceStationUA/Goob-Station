@@ -479,12 +479,27 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
             SeparationOverride = 10,
         };
 
+        const float rowSeparation = 10f;
+        const float separatorWidth = 5f;
+        const float metricsWidth = 104f;
+
         var description = new RichTextLabel
         {
             HorizontalExpand = true,
             VerticalAlignment = Control.VAlignment.Top,
         };
         description.SetMessage(Loc.GetString(obscured ? "pirate-quantum-console-limited-scanning" : domain.Desc), TextSecondary);
+        // RichTextLabel wraps to the width it is measured with. Reserve the metrics column,
+        // otherwise the description measures at full row width and overlaps the metrics text.
+        row.OnResized += () =>
+        {
+            if (row.Width <= 0f)
+                return;
+
+            var width = Math.Max(80f, row.Width - metricsWidth - separatorWidth - rowSeparation * 2f);
+            if (!MathHelper.CloseTo(description.MaxWidth, width))
+                description.MaxWidth = width;
+        };
         row.AddChild(description);
 
         row.AddChild(new PanelContainer
@@ -498,7 +513,8 @@ public sealed partial class PirateQuantumConsoleWindow : FancyWindow
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
             SeparationOverride = 6,
-            MinWidth = 100,
+            MinWidth = metricsWidth,
+            SetWidth = metricsWidth,
         };
         metrics.AddChild(BuildMetric(
             Loc.GetString("pirate-quantum-console-cost"),

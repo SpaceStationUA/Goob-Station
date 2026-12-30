@@ -4,17 +4,14 @@
   id: PirateBitrunnerAvatarGear
   equipment:
     jumpsuit: PirateClothingUniformJumpsuitBitrunner
-    shoes: ClothingShoesBootsSalvage
-    head: ClothingHeadHelmetBasic
-    back: ClothingBackpackSalvage
-    pocket1: FlashlightSeclite
-    pocket2: Gauze
-  inhand:
-    - WeaponCrusher
+    id: PirateBitAvatarIDCard
+    shoes: ClothingShoesColorBlack
+    back: ClothingBackpack
   storage:
     back:
-      - WeaponProtoKineticAccelerator
+      - BoxSurvival
       - MedkitFilled
+      - FlashlightLantern
 
 - type: startingGear
   parent: PirateBitrunnerAvatarGear
@@ -50,6 +47,7 @@
   id: PirateBitrunnerHereticGear
   equipment:
     jumpsuit: ClothingUniformJumpsuitColorBlack
+    id: PirateBitAvatarIDCard
     shoes: ClothingShoesBootsJack
     neck: ClothingNeckAmberFocus
     mask: PirateBitrunnerHereticMask

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Made by Nazar_m, idadminassistant by noctyrnal (github) | idbitrunner from trim_bitrunner in Nova Sector (https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/obj/card.dmi)",
+  "copyright": "Made by Nazar_m, idadminassistant by noctyrnal (github) | idbitrunner and card_grey/idbitavatar from Nova Sector at commit https://github.com/NovaSector/NovaSector/commit/987e22df42e43c9793622708ed1ccb9967cff1fa (icons/obj/card.dmi, states trim_bitrunner, card_grey, trim_bitavatar)",
   "size": {
     "x": 32,
     "y": 32
@@ -30,6 +30,20 @@
     },
     {
       "name": "idbitrunner"
+    },
+    {
+      "name": "card_grey"
+    },
+    {
+      "name": "idbitavatar",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
     }
   ]
 }

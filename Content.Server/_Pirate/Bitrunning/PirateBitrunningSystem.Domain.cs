@@ -2,6 +2,7 @@
 
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Power.EntitySystems;
+using Content.Shared._Goobstation.Wizard.FadingTimedDespawn;
 using Content.Shared._Pirate.Bitrunning;
 using Content.Shared.Atmos;
 using Content.Shared.DoAfter;
@@ -40,11 +41,12 @@ public sealed partial class PirateBitrunningSystem
     private int _nextSpawn;
     private TimeSpan _nextUpdate;
     private TimeSpan _idleDeadline;
-    private bool _forgeWarning;
+    private string? _forgeWarning;
     private TimeSpan? _evacuateAt;
     private bool _completed;
 
     public EntityUid? ActiveConsole { get; private set; }
+    public EntityUid? ActiveServer { get; private set; }
     public TimeSpan NextLoad { get; private set; }
     public int RemainingAvatars => _spawns.Count - _nextSpawn;
 
@@ -101,6 +103,7 @@ public sealed partial class PirateBitrunningSystem
         _domain = domain;
         _runStart = _timing.CurTime;
         TryComp<PirateQuantumServerComponent>(config.Server, out var server);
+        ActiveServer = server != null ? config.Server : null;
         _servoBonus = (server?.Servos ?? 2) * 0.1f;
         _cooldown = Cooldown(server?.Capacitor ?? 1);
         _threats.BeginDomain(console, grid.Value.Owner, domain.Id, server?.Scanner ?? 1, config.Server);
@@ -191,6 +194,19 @@ public sealed partial class PirateBitrunningSystem
            Transform(marker).GridUid == _grid && Transform(entity).GridUid == _grid &&
            _transform.InRange(entity, marker, radius);
 
+    // Pirate: leaving the domain only starts on the exit marker tile, not next to it or on a delivery tile.
+    private bool IsOnMarkerTile(EntityUid entity, EntityUid marker)
+    {
+        if (!TryComp<TransformComponent>(entity, out var entityXform) ||
+            !TryComp<TransformComponent>(marker, out var markerXform) ||
+            entityXform.GridUid is not { } gridUid || gridUid != markerXform.GridUid ||
+            !TryComp<MapGridComponent>(gridUid, out var grid))
+            return false;
+
+        return _mapSystem.TileIndicesFor(gridUid, grid, entityXform.Coordinates) ==
+               _mapSystem.TileIndicesFor(gridUid, grid, markerXform.Coordinates);
+    }
+
     public void UnloadDomain()
     {
         if (ActiveConsole is not { } console)
@@ -239,7 +255,7 @@ public sealed partial class PirateBitrunningSystem
         ClearShutdown();
         _evacuateAt = null;
         _completed = false;
-        _forgeWarning = false;
+        _forgeWarning = null;
         _standby.Clear();
         _nextSpawn = 0;
         _spawns.Clear();
@@ -253,10 +269,32 @@ public sealed partial class PirateBitrunningSystem
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
         ActiveConsole = null;
+        ActiveServer = null;
         ClearMap();
         _grades.Clear();
         _techDisks.Clear();
         NextLoad = _nextUpdate = TimeSpan.Zero;
+    }
+
+    private void UpdateServerVisuals(TimeSpan now)
+    {
+        var servers = EntityQueryEnumerator<PirateQuantumServerComponent>();
+        while (servers.MoveNext(out var uid, out var server))
+        {
+            var state = PirateQuantumServerVisualState.Idle;
+            if (!this.IsPowered(uid, EntityManager))
+                state = PirateQuantumServerVisualState.Off;
+            else if (ActiveConsole != null && ActiveServer == uid)
+                state = PirateQuantumServerVisualState.Active;
+            else if (ActiveConsole == null && ActiveServer == uid && now < NextLoad)
+                state = PirateQuantumServerVisualState.Cooling;
+
+            if (server.VisualState == state)
+                continue;
+
+            server.VisualState = state;
+            _appearance.SetData(uid, PirateQuantumServerVisuals.State, state);
+        }
     }
 
     public override void Update(float frameTime)
@@ -276,6 +314,8 @@ public sealed partial class PirateBitrunningSystem
         var pods = EntityQueryEnumerator<PirateActiveNetpodComponent, PirateNetpodComponent>();
         while (pods.MoveNext(out var uid, out _, out var pod))
             UpdatePod((uid, pod), now);
+
+        UpdateServerVisuals(now);
 
         if (ActiveConsole is not { } console)
             return;
@@ -386,7 +426,7 @@ public sealed partial class PirateBitrunningSystem
         var avatar = session.Avatar;
         foreach (var exit in _exits)
         {
-            if (!InDomainRange(avatar, exit, pod.ExitRadius))
+            if (!InDomainRange(avatar, exit, pod.ExitRadius) || !IsOnMarkerTile(avatar, exit))
                 continue;
 
             session.NextExitAttempt = now + TimeSpan.FromSeconds(0.5);
@@ -430,7 +470,14 @@ public sealed partial class PirateBitrunningSystem
         _completed = comp.Completed = true;
         _evacuateAt = _timing.CurTime + TimeSpan.FromSeconds(30);
         server.Stars += _domain.Reward + (comp.Randomized ? 1 : 0);
-        QueueDel(crate);
+
+        // Fade the cache out instead of deleting it on the delivery tick.
+        var fading = EnsureComp<FadingTimedDespawnComponent>(crate);
+        fading.Lifetime = 0f;
+        fading.FadeOutTime = 1.5f;
+        Dirty(crate, fading);
+        SpawnAttachedTo("PirateBitrunningDeliveryEffect", Transform(crate).Coordinates);
+        _audio.PlayPvs(BlinkSound, crate, BlinkParams);
 
         var reward = SpawnAttachedTo(cache.DecryptedCrate, Transform(output).Coordinates);
         if (TryComp<PirateBitrunningRewardComponent>(reward, out var payout))
@@ -454,14 +501,28 @@ public sealed partial class PirateBitrunningSystem
 
     private EntityUid? FindOutput(EntityUid console)
     {
-        var output = TryComp<PirateQuantumConsoleComponent>(console, out var config) &&
-                     config.Server is { } server && IsAvailable(server)
-            ? _links.FindForge(server)
-            : null;
+        EntityUid? output = null;
+        var hasServer = false;
+        var hasNearby = false;
+        if (TryComp<PirateQuantumConsoleComponent>(console, out var config) &&
+            config.Server is { } server && IsAvailable(server))
+        {
+            hasServer = true;
+            output = _links.FindForge(server, out hasNearby);
+        }
 
-        if (output == null && !_forgeWarning)
-            NotifyAll("pirate-bitrunner-no-forge");
-        _forgeWarning = output == null;
+        if (output == null)
+        {
+            var warning = !hasServer ? "pirate-quantum-console-no-server"
+                : hasNearby ? "pirate-bitrunner-no-forge"
+                : "pirate-bitrunner-no-forge-range";
+            if (_forgeWarning != warning)
+                NotifyAll(warning);
+            _forgeWarning = warning;
+            return null;
+        }
+
+        _forgeWarning = null;
         return output;
     }
 

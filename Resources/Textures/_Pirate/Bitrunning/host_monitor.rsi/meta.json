@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Nova Sector at commit https://github.com/NovaSector/NovaSector/commit/987e22df42e43c9793622708ed1ccb9967cff1fa (icons/obj/devices/scanner.dmi, state host_monitor; icons/mob/inhands/items/devices_lefthand.dmi and devices_righthand.dmi, state electronic; icons/mob/clothing/belt.dmi, state electronic).",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "host_monitor",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "electronic-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "electronic-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "equipped-BELT"
+    }
+  ]
+}
