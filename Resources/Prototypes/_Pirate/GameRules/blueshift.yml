@@ -3,12 +3,21 @@
   table: !type:AllSelector
     children:
     - !type:NestedSelector
+      tableId: BlueshiftNeutralEventsTable
+    - id: BlueshiftParadoxCloneSpawn
+    - id: UnknownShuttleSkeletonMafia
+
+# Everything the director may run except ghost-role antags; the dynamic mode shares it.
+- type: entityTable
+  id: BlueshiftNeutralEventsTable
+  table: !type:AllSelector
+    children:
+    - !type:NestedSelector
       tableId: BlueshiftCalmEventsTable
     - !type:NestedSelector
       tableId: CalmPestEventsTable
     - !type:NestedSelector
       tableId: CargoGiftsTable
-    - id: BlueshiftParadoxCloneSpawn
     - id: BlueshiftSpaceDustMinor
     - id: BlueshiftSpaceDustMajor
     - id: BlueshiftMeteorSwarmSmall
@@ -27,7 +36,6 @@
     - id: DropPodJanitorial
     - id: DropPodCatering
     - id: EmergencyGridRestore
-    - id: UnknownShuttleSkeletonMafia
 
 # Keep this copy in sync with BasicCalmEventsTable; ghost-role antags use the antag pool.
 - type: entityTable
