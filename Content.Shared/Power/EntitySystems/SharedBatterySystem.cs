@@ -5,6 +5,7 @@ using Content.Shared.Examine;
 using Content.Shared.Power.Components;
 using Content.Shared.Rejuvenate;
 using Robust.Shared.Containers;
+using Robust.Shared.Network; // Pirate
 using Robust.Shared.Timing;
 
 namespace Content.Shared.Power.EntitySystems;
@@ -17,6 +18,7 @@ public abstract partial class SharedBatterySystem : EntitySystem
     [Dependency] private readonly SharedContainerSystem _containers = default!; // WD EDIT
 
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly INetManager _netManager = default!; // Pirate
     [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
 
     private EntityQuery<EmpDisabledComponent> _disabledQuery; // Goobstation
@@ -141,13 +143,18 @@ public abstract partial class SharedBatterySystem : EntitySystem
         }
 
         // Raise events when the battery is full or empty so that other systems can react and visuals can get updated.
-        // This is not doing that many calculations, it only has to get the current charge and only raises events if something did change.
-        // If this turns out to be too expensive and shows up on grafana consider updating it less often.
+        // Pirate: the server clock only moves forward. A clamped battery cannot leave its limit
+        // until the rate changes or one of the charge setters updates its state.
+        var server = _netManager.IsServer;
         var batteryQuery = EntityQueryEnumerator<BatteryComponent>();
         while (batteryQuery.MoveNext(out var uid, out var battery))
         {
             if (battery.ChargeRate == 0f)
                 continue; // No need to check if it's constant.
+
+            if (server && (battery.ChargeRate > 0f && battery.State == BatteryState.Full ||
+                           battery.ChargeRate < 0f && battery.State == BatteryState.Empty))
+                continue;
 
             UpdateState((uid, battery));
         }

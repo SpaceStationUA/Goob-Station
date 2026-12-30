@@ -462,8 +462,20 @@ public sealed class PortedSystemsIntegrationTest
             recharger.AutoRechargeRate = provider.FireCost * server.Timing.TickRate / 3;
             batteries.RefreshChargeRate(cell);
             Assert.That(provider.NextUpdate, Is.Not.Null);
+            var metadata = server.System<MetaDataSystem>();
+            metadata.SetEntityPaused(gun, true);
+            metadata.SetEntityPaused(cell, true);
         });
 
+        // The original deadline passes while the paused gun is excluded from the entity query.
+        await server.WaitRunTicks(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(provider.Shots, Is.Zero);
+            var metadata = server.System<MetaDataSystem>();
+            metadata.SetEntityPaused(cell, false);
+            metadata.SetEntityPaused(gun, false);
+        });
         await server.WaitRunTicks(5);
         await server.WaitAssertion(() => Assert.That(provider.Shots, Is.EqualTo(1)));
         await server.WaitRunTicks(5);
@@ -479,6 +491,16 @@ public sealed class PortedSystemsIntegrationTest
                 Assert.That(provider.NextUpdate, Is.Null);
             });
 
+            server.System<SharedGunSystem>().TakeCharge((gun, provider));
+            Assert.That(provider.ShotsFloat, Is.EqualTo(1.5f).Within(0.0001f));
+            Assert.That(provider.NextUpdate, Is.Not.Null);
+        });
+
+        await server.WaitRunTicks(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(provider.ShotsFloat, Is.EqualTo(2.5f).Within(0.0001f));
+            Assert.That(provider.NextUpdate, Is.Null);
             recharger.AutoRechargeRate *= -1;
             batteries.RefreshChargeRate(cell);
             Assert.That(provider.NextUpdate, Is.Not.Null);
