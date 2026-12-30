@@ -20,6 +20,7 @@ namespace Content.Server._Pirate.NanoChat;
 public sealed class NanoChatNetworkSystem : EntitySystem
 {
     [Dependency] private readonly CESharedZLevelsSystem _zLevels = default!;
+    [Dependency] private readonly SharedStationAiSystem _ai = default!;
 
     [Dependency] private readonly SharedNanoChatLogHostSystem _logHost = default!;
 
@@ -93,7 +94,8 @@ public sealed class NanoChatNetworkSystem : EntitySystem
 
         // Disconnect the personal PDA while the AI is on an Intellicard or outside a core.
         var transform = Transform(uid);
-        if (HasComp<StationAiPdaComponent>(uid) && !HasComp<StationAiHeldComponent>(transform.ParentUid))
+        if (HasComp<StationAiPdaComponent>(uid) &&
+            (!HasComp<StationAiHeldComponent>(transform.ParentUid) || !_ai.TryGetCore(transform.ParentUid, out _)))
             return false;
 
         return topology.TryGetDomain(transform.MapID, out domain);

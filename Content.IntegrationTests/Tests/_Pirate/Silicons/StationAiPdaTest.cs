@@ -84,6 +84,10 @@ public sealed class StationAiPdaTest
             Move(brain, intellicard);
             Assert.That(ui.IsUiOpen(device, PdaUiKey.Key), Is.False);
             Assert.That(network.CanOrdinaryReach(topology, peer, device), Is.False);
+            // A failed return from a hijacked mech can leave the held marker without a core.
+            em.EnsureComponent<StationAiHeldComponent>(brain);
+            Assert.That(network.CanOrdinaryReach(topology, peer, device), Is.False);
+            em.RemoveComponent<StationAiHeldComponent>(brain);
             Move(other, firstCore);
             var otherDevice = containers.GetContainer(other, StationAiPdaOwnerComponent.Container).ContainedEntities.Single();
             Assert.That(otherDevice, Is.Not.EqualTo(device));
