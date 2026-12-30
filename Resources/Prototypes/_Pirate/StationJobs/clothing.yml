@@ -48,6 +48,8 @@
   name: pilot winter coat
   description: A heavy, armored jacket made from 'synthetic' animal furs special for pilot of the security.
   components:
+  - type: StaticPrice
+    price: 25 # Cover the value of reclaimed materials.
   - type: Sprite
     sprite: _Pirate/StationJobs/Clothing/OuterClothing/WinterCoats/coatpilot.rsi
     layers:
@@ -341,6 +343,7 @@
     unequipDelay: 1
   - type: Item
     size: Huge
+    heldPrefix: off
   - type: PointLight
     color: "#FED540"
     radius: 7

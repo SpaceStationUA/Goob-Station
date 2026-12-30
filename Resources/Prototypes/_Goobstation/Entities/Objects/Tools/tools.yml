@@ -180,6 +180,12 @@
   - type: ContainerContainer
     containers:
       Paper: !type:ContainerSlot
+      # Pirate: five retained printouts
+      FaxOutput0: !type:ContainerSlot
+      FaxOutput1: !type:ContainerSlot
+      FaxOutput2: !type:ContainerSlot
+      FaxOutput3: !type:ContainerSlot
+      FaxOutput4: !type:ContainerSlot
 
 - type: entity
   name: nanotrasen representative handheld fax

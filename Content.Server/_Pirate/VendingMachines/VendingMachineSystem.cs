@@ -36,20 +36,9 @@ namespace Content.Server.VendingMachines
         /// </summary>
         private void InitializeVendingReturn()
         {
-            SubscribeLocalEvent<VendingMachineComponent, ComponentInit>(OnComponentInit);
-
             SubscribeLocalEvent<VendingMachineComponent, ExaminedEvent>(OnExamined);
             SubscribeLocalEvent<VendingMachineComponent, DestructionEventArgs>(OnDestruction);
             SubscribeLocalEvent<VendingMachineComponent, GetVerbsEvent<AlternativeVerb>>(OnGetAlternativeVerbs);
-        }
-
-        /// <summary>
-        /// Creates the hidden container used to store returned item entities.
-        /// </summary>
-        private void OnComponentInit(Entity<VendingMachineComponent> ent, ref ComponentInit args)
-        {
-            // Returned items are real entities stored in the machine, while vending inventory only tracks prototype counts.
-            ent.Comp.ReturnedInventoryContainer = _container.EnsureContainer<Container>(ent, VendingMachineComponent.ReturnedInventoryContainerId);
         }
 
         /// <summary>
@@ -77,7 +66,9 @@ namespace Content.Server.VendingMachines
             if (component.Broken || !this.IsPowered(uid, EntityManager))
                 return false;
 
-            // Try to move the item into hidden storage before counting it as returned.
+            // Create storage only once a player tries to return a valid item.
+            component.ReturnedInventoryContainer ??= _container.EnsureContainer<Container>(
+                uid, VendingMachineComponent.ReturnedInventoryContainerId);
             if (!_hands.TryDropIntoContainer(user, used, component.ReturnedInventoryContainer))
                 return false;
 

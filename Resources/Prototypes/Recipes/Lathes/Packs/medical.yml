@@ -100,7 +100,6 @@
   - MedkitAdvanced
   - MedkitRadiation
 #  - MedkitCombat #goob - Move combat kit to research
-  - FillableMedipen # Pirate
 
 - type: latheRecipePack
   id: MedicalBoardsStatic
@@ -129,6 +128,7 @@
   #- MiniSyringe # Goob i think  we dont have these
   - AdvancedJetInjector
   - MedkitCombat #goob - Move combat kit to research
+  - FillableMedipen # Pirate
   - VialBluespace # goob edit - bluespace vials
   - CryostasisCigarette # goob - cryo cig
 

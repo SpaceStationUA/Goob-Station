@@ -17,9 +17,9 @@ public sealed class ReturnedStockTest : InteractionTest
         var machine = STarget!.Value;
         var system = Server.System<VendingMachineSystem>();
         var vendor = SEntMan.GetComponent<VendingMachineComponent>(machine);
-        var stock = vendor.Inventory["Paper"];
+        var stock = vendor.Inventory["d6Dice"];
         var initial = stock.Amount;
-        var original = ToServer(await PlaceInHands("Paper"));
+        var original = ToServer(await PlaceInHands("d6Dice"));
         await Interact();
         await Server.WaitAssertion(() =>
         {
@@ -28,9 +28,9 @@ public sealed class ReturnedStockTest : InteractionTest
             for (var i = 0; i < 3; i++)
                 system.RestockInventoryFromPrototype(machine);
             Assert.That(stock.Amount, Is.EqualTo(3 * initial + 1));
-            system.TryEjectVendorItem(machine, InventoryType.Regular, "Paper", false);
+            system.TryEjectVendorItem(machine, InventoryType.Regular, "d6Dice", false);
             system.EjectRandom(machine, throwItem: true, forceEject: true);
-            Assert.That(vendor.NextItemToEject, Is.EqualTo("Paper"));
+            Assert.That(vendor.NextItemToEject, Is.EqualTo("d6Dice"));
             Assert.That(vendor.ReturnedInventoryContainer.Contains(original), Is.True);
         });
         await RunSeconds(2);
