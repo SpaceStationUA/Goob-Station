@@ -148,10 +148,11 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _Pirate/Mobs/brimdemon.rsi
     drawdepth: Effects
-    state: brimbeam_free_mid
-    shader: unshaded
+    layers:
+    - sprite: _Pirate/Mobs/brimdemon.rsi
+      state: brimbeam_free_mid
+      shader: unshaded
   - type: TimedDespawn
     lifetime: 8
 
@@ -161,7 +162,11 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    state: brimbeam_free_start
+    drawdepth: Effects
+    layers:
+    - sprite: _Pirate/Mobs/brimdemon.rsi
+      state: brimbeam_free_start
+      shader: unshaded
 
 - type: entity
   id: BrimdemonBeamMid
@@ -185,7 +190,11 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    state: brimbeam_free_end
+    drawdepth: Effects
+    layers:
+    - sprite: _Pirate/Mobs/brimdemon.rsi
+      state: brimbeam_free_end
+      shader: unshaded
   - type: PointLight
     color: "#c2102a"
     radius: 3.2
