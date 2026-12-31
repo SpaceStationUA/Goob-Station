@@ -7,6 +7,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -720,6 +721,7 @@ public sealed class PvsNativeTest
         var ticks = pvsType.GetField("_nativeCutoverTicks", Flags)!;
         var before = (int)ticks.GetValue(pvs)!;
         var sent = new ConcurrentDictionary<ICommonSession, HashSet<NetEntity>>();
+        var forced = new HashSet<NetEntity>();
         NetEntity parentNet = default;
         NetEntity childNet = default;
 
@@ -744,6 +746,14 @@ public sealed class PvsNativeTest
             var overrides = server.System<PvsOverrideSystem>();
             overrides.AddForceSend(parent, players[0]);
             overrides.AddSessionOverride(parent, players[1]);
+
+            // Pirate: force more than one 64-bit word of distinct indices for a single recipient.
+            for (var i = 0; i < 65; i++)
+            {
+                var uid = server.EntMan.SpawnEntity(null, far);
+                overrides.AddForceSend(uid, players[0]);
+                forced.Add(server.EntMan.GetNetEntity(uid));
+            }
         });
 
         hook.SetValue(pvs, (Action<ICommonSession, GameState>)Capture);
@@ -755,7 +765,12 @@ public sealed class PvsNativeTest
             {
                 Assert.That(sent[players[i]].Contains(parentNet), Is.EqualTo(i < 2));
                 Assert.That(sent[players[i]].Contains(childNet), Is.EqualTo(i == 1));
+                Assert.That(sent[players[i]].Count(forced.Contains), Is.EqualTo(i == 0 ? 65 : 0));
             }
+
+            // Pirate: the same indices must be legal again on the next tick.
+            server.PvsTick(players);
+            Assert.That((int)ticks.GetValue(pvs)!, Is.EqualTo(before + 2));
         }
         finally
         {
