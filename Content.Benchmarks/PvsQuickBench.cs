@@ -210,6 +210,54 @@ public static class PvsQuickBench
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
             }
 
+            // Pirate: manual comparison of four output readers under the same PVS workload.
+            if (Environment.GetEnvironmentVariable("PVS_COMPARE_READERS") == "1")
+            {
+                if (pvs == null || nativeMode != 2 || !nativeWire || !benchSerialize)
+                    throw new InvalidOperationException("Expected native cutover with serialization.");
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+                var reader = pvs.GetType().GetField("_benchReader", flags)!;
+                var mixedTargets = dirtyTargets.Where((_, index) => index % 100 == 0).ToArray();
+                const string square = "ABDCBCADCDBADACB";
+                foreach (var scenario in new[] { "static", "mixed", "dirty" })
+                {
+                    var order = scenario == "dirty" ? square + square : square + square + square;
+                    var blockLength = scenario == "dirty" ? 28 : 160;
+                    var targets = scenario == "mixed" ? mixedTargets : dirtyTargets;
+                    var dirtyScene = scenario != "static";
+                    for (var block = -4; block < order.Length; block++)
+                    {
+                        var choice = block < 0 ? block + 4 : order[block] - 'A';
+                        reader.SetValue(pvs, choice);
+                        var warm = block >= 0 ? 4 : scenario == "static" ? 450 : scenario == "mixed" ? 100 : 16;
+                        for (var i = 0; i < warm; i++)
+                        {
+                            if (dirtyScene)
+                                Dirty(pair, entMan, targets);
+                            pair.Server.PvsTick(players);
+                        }
+                        if (block < 0)
+                            continue;
+
+                        var sample = Measure(pair, players, targets, entMan, dirtyScene, blockLength, pvs);
+                        if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 || sample.Backend.CutoverFallbacks != 0 ||
+                            sample.Backend.WireFallbacks != 0 || sample.Backend.WireAssembledSessions != playerCount * blockLength)
+                            throw new InvalidOperationException("PVS did not use native wire for the entire sample.");
+                        ValidateBackend(nativeMode, true, sample.Backend, blockLength, playerCount, benchSerialize, nativeWire, scenario);
+                        Console.WriteLine($"PairedPVS {Environment.ProcessorCount} {scenario} {block} {order[block]} " +
+                            $"wall={sample.MsPerTick:F3} cpu={sample.CpuMsPerTick:F3} p50={sample.P50:F3} p95={sample.P95:F3} " +
+                            $"bytes={sample.BytesPerTick:F0} sent={sample.Backend.WireAssembledSessions}");
+                    }
+                }
+                var packs = (Array)pvs.GetType().GetField("_nativeSessionPacks", flags)!.GetValue(pvs)!;
+                foreach (var field in new[] { "SeenStamps", "SeenBits" })
+                {
+                    var buffers = packs.Cast<object>().Select(pack => (Array)pack.GetType().GetField(field, flags)!.GetValue(pack)!);
+                    Console.WriteLine($"ScratchPVS {Environment.ProcessorCount} {field} buffers={packs.Length} bytes={buffers.Sum(Buffer.ByteLength)}");
+                }
+                return;
+            }
+
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);

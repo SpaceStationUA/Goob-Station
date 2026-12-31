@@ -69,31 +69,12 @@ jobs:
           SCENE: ${{ inputs.compare_engine }}
         run: |
           set -euo pipefail
-          mv bin/Content.Benchmarks bin/bench-candidate
-          git -C RobustToolbox checkout --detach "$(git rev-parse HEAD:RobustToolbox)"
-          git -C RobustToolbox submodule update --init --recursive
-          git -C RobustToolbox rev-parse HEAD
-          dotnet build Content.Benchmarks --configuration Release
-          mv bin/Content.Benchmarks bin/bench-baseline
           export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
-          export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
-          export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=60
-          export PHYSICS_COMPARE=1 PHYSICS_ITERS=180
-          args=(--quick-pvs 40)
-          if [[ "$SCENE" == physics ]]; then args=(--quick-physics delta); fi
+          export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_COMPARE_READERS=1
+          sha256sum "$PVS_CORE_LIB" bin/Content.Benchmarks/Robust.Server.dll
           cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
-          for mode in full limited; do
-            prefix=()
-            if [[ "$mode" == limited ]]; then prefix=(taskset -c "$cpus"); fi
-            for revision in baseline candidate candidate baseline; do
-              echo "::group::$SCENE $mode $revision"
-              mv "bin/bench-$revision" bin/Content.Benchmarks
-              sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll
-              "${prefix[@]}" dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
-              mv bin/Content.Benchmarks "bin/bench-$revision"
-              echo "::endgroup::"
-            done
-          done
+          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
+          taskset -c "$cpus" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
       - name: Compare C# and native execution
         if: inputs.compare_engine != 'pvs' && inputs.compare_engine != 'physics'
         run: |
