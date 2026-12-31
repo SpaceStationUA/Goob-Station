@@ -82,7 +82,7 @@ jobs:
             echo 'generator=solver-variants.py' >> "$GITHUB_ENV"
             echo 'harness=solve.c' >> "$GITHUB_ENV"
           else
-            echo "variants=orig candidate inverse contact raw guardhard sameorder maskgeom simple control" >> "$GITHUB_ENV"
+            echo "variants=orig candidate raw guardhard control" >> "$GITHUB_ENV"
             echo 'generator=verified.py' >> "$GITHUB_ENV"
             echo 'harness=bench.c' >> "$GITHUB_ENV"
           fi
