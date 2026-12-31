@@ -215,6 +215,7 @@ public static class PvsQuickBench
                 if (pvs == null || pvsType == null || nativeMode != 2 || !nativeWire || !benchSerialize || Environment.ProcessorCount < 2)
                     throw new InvalidOperationException("Need parallel Blood PVS cutover and wire assembly");
                 var subset = dirtyTargets.Where((_, index) => index % 100 == 0).ToArray();
+                var lightDirty = dirtyTargets.Where((_, index) => index % 400 == 0).ToArray();
                 var actors = players.Select(player => player.AttachedEntity!.Value).ToArray();
                 var centers = actors.Select(uid => entMan.GetComponent<TransformComponent>(uid).Coordinates).ToArray();
                 var flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -229,10 +230,11 @@ public static class PvsQuickBench
                 try
                 {
                     {
-                        // Reuse the paired movement harness while alternating only dirty chunk rebuilds.
-                        var order = playerCount == 40 ? "ABBABAABBAABABBAABBABAABBAABABBA" : "ABBABAABBAABABBA";
+                        // A serial, B two pooled jobs, C one pooled job per core, D two TPL workers.
+                        const string square = "ABDCBCADCDBADACB";
+                        const string order = square + square + square + square;
                         foreach (var (scene, movers, ticks) in new[] { ("mobile", playerCount, 240),
-                                     ("walk40", playerCount, 240), ("warp", playerCount, 80), ("refresh", 0, 32) })
+                                     ("walk", playerCount, 240), ("lightDirty", playerCount, 240) })
                         {
                             void Prepare(int tick)
                             {
@@ -252,13 +254,13 @@ public static class PvsQuickBench
                                         for (var viewer = 0; viewer < movers; viewer++)
                                             transformSys.SetCoordinates(actors[viewer], scene == "warp" ? centers[(tick + viewer) % centers.Length] : centers[viewer].Offset(offsets[(tick + viewer * 17) % 240]));
                                         if (scene != "mobile" && scene != "light")
-                                            foreach (var (uid, comp) in subset)
+                                            foreach (var (uid, comp) in (scene == "lightDirty" ? lightDirty : subset))
                                                 entMan.Dirty(uid, comp);
                                     }).Wait();
                             }
-                            for (var block = -8; block < order.Length; block++)
+                            for (var block = -16; block < order.Length; block++)
                             {
-                                var choice = order[block < 0 ? block + 8 : block];
+                                var choice = order[block < 0 ? block + 16 : block];
                                 reader.SetValue(pvs, choice - 'A');
                                 total.SetValue(null, 0L);
                                 var result = Measure(pair, players, subset, entMan, false, ticks, pvs, Prepare);

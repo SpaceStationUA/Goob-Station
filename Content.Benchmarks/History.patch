@@ -1,8 +1,45 @@
 diff --git a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
-index 4f943c5dc..e031a0e1f 100644
+index 4f943c5dc..8b8018f54 100644
 --- a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
 +++ b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
-@@ -1258,0 +1259,23 @@ internal sealed partial class PvsSystem
+@@ -6,0 +7 @@ using System.Runtime.CompilerServices;
++using System.Runtime.ExceptionServices;
+@@ -16,0 +18 @@ using Robust.Shared.Player;
++using Robust.Shared.Threading;
+@@ -1258,0 +1261,56 @@ internal sealed partial class PvsSystem
++    // Pirate: reuse the engine workers without allocating parallel-loop tasks every tick.
++    private NativeVisibilityJob? _nativeVisibilityJob;
++
++    private sealed class NativeVisibilityJob(PvsSystem owner) : IParallelBulkRobustJob
++    {
++        public int BatchSize { get; private set; }
++        public int MinimumBatchParallel => 1;
++        private ExceptionDispatchInfo? _failure;
++
++        public void Run(int sessions, int workers)
++        {
++            BatchSize = (sessions + workers - 1) / workers;
++            owner._parallelManager.ProcessNow(this, sessions);
++            var failure = _failure;
++            _failure = null;
++            failure?.Throw();
++        }
++
++        public void ExecuteRange(int startIndex, int endIndex)
++        {
++            try
++            {
++                for (var si = startIndex; si < endIndex; si++)
++                    owner.CommitNativeVisibility(si);
++            }
++            catch (Exception e)
++            {
++                // ParallelManager normally logs job failures. A partially committed tick must propagate.
++                Interlocked.CompareExchange(ref _failure, ExceptionDispatchInfo.Capture(e), null);
++            }
++        }
++    }
++
 +    // Pirate: only publish each session's private history once every serializer has succeeded.
 +    private void CommitNativeVisibility(int si)
 +    {
@@ -26,16 +63,16 @@ index 4f943c5dc..e031a0e1f 100644
 +        session.ClearState();
 +    }
 +
-@@ -1297,0 +1321 @@ internal sealed partial class PvsSystem
+@@ -1297,0 +1356 @@ internal sealed partial class PvsSystem
 +            long visibleCount = 0;
-@@ -1301,0 +1326 @@ internal sealed partial class PvsSystem
+@@ -1301,0 +1361 @@ internal sealed partial class PvsSystem
 +                visibleCount += session.ToSend!.Count;
-@@ -1520,2 +1545,2 @@ internal sealed partial class PvsSystem
+@@ -1520,2 +1580,2 @@ internal sealed partial class PvsSystem
 -            var curTick = _gameTiming.CurTick;
 -            foreach (var session in sessions)
 +            // Pirate: avoid another parallel dispatch for small views or budget-limited full refreshes.
-+            if (parallelSessions && visibleCount >= 32_768)
-@@ -1523,16 +1548,6 @@ internal sealed partial class PvsSystem
++            if (parallelSessions && visibleCount >= 65_536)
+@@ -1523,16 +1583,7 @@ internal sealed partial class PvsSystem
 -                var visible = CollectionsMarshal.AsSpan(session.ToSend);
 -                var history = session.DataMemory.GetSpan();
 -                foreach (var index in visible)
@@ -52,7 +89,8 @@ index 4f943c5dc..e031a0e1f 100644
 -
 -                StoreSendHistory(session);
 -                session.ClearState();
-+                Parallel.For(0, sessions.Length, opts, CommitNativeVisibility);
++                _nativeVisibilityJob ??= new NativeVisibilityJob(this);
++                _nativeVisibilityJob.Run(sessions.Length, opts.MaxDegreeOfParallelism);
 +            }
 +            else
 +            {

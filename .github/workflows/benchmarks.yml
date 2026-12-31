@@ -41,7 +41,7 @@ jobs:
           persist-credentials: false
       - name: Select engine revision
         env:
-          ENGINE_SHA: 1518eda04ce0742e873c575b0d712875616bd7d3
+          ENGINE_SHA: d4e3a674d86f00437b0109b7bf04af0e6e3efad9
           COMPARE_ENGINE: ${{ inputs.compare_engine }}
         run: |
           if [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]]; then
@@ -66,6 +66,8 @@ jobs:
           git -C RobustToolbox apply --unidiff-zero ../Content.Benchmarks/History.patch
           sed -i '/private void CommitNativeVisibility(int si)/i\    internal static int LastSeenMode = 0;\n    internal static long VisibleTotal;' RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
           sed -i 's/if (parallelSessions \&\& visibleCount/VisibleTotal += visibleCount;\n            if (LastSeenMode != 0 \&\& parallelSessions \&\& visibleCount/' RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+          sed -i '/_nativeVisibilityJob ??=/i\                if (LastSeenMode == 3)\n                {\n                    opts.MaxDegreeOfParallelism = 2;\n                    Parallel.For(0, sessions.Length, opts, CommitNativeVisibility);\n                }\n                else\n                {' RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+          sed -i 's/_nativeVisibilityJob.Run(sessions.Length, opts.MaxDegreeOfParallelism);/_nativeVisibilityJob.Run(sessions.Length, LastSeenMode == 1 ? 2 : opts.MaxDegreeOfParallelism);\n                }/' RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
           git -C RobustToolbox diff --check
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release -clp:ErrorsOnly
@@ -76,6 +78,6 @@ jobs:
           for core in power path atmos physics pvs; do
             export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
           done
-          for viewers in 40 20 8; do
+          for viewers in 40 20; do
             PVS_CHUNK_MAP="${{ matrix.map }}" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs "$viewers"
           done
