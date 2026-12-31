@@ -78,6 +78,36 @@ public sealed class ArenaHordeSeparationTest
             (7, new Vector2(-0.06f, 0.31f), 0.35f),
             (9, new Vector2(4f, 2f), 0.4f)
         ];
+        CheckSeparation(enemies);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(63)]
+    [TestCase(64)]
+    [TestCase(65)]
+    [TestCase(129)]
+    [TestCase(310)]
+    public void WavesMatchOrderedNeighboursAcrossBlocks(int count)
+    {
+        var enemies = new (int Id, Vector2 Position, float Radius)[count];
+        for (var i = 0; i < count; i++)
+        {
+            // Overlapping groups straddle cell and block boundaries. Distant groups share bins.
+            var position = new Vector2((i % 5 - 2) * 0.19f, (i % 11 - 5) * 0.11f);
+            if (i % 9 == 0)
+                position.X += 64f;
+            if (i % 8 == 0)
+                position = Vector2.Zero;
+
+            enemies[i] = (i + 1, position, i % 31 == 0 ? 1.7f : 0.2f + (i % 4) * 0.1f);
+        }
+
+        CheckSeparation(enemies);
+    }
+
+    private static void CheckSeparation((int Id, Vector2 Position, float Radius)[] enemies)
+    {
         var points = Array.ConvertAll(enemies,
             e => new ADTArenaHordeSystem.SeparationPoint(e.Position, e.Radius, e.Id));
         ADTArenaHordeSystem.CalculateSeparation(points);
