@@ -276,9 +276,9 @@
         - Metabolizer
         - Respirator
         - InjectableSolution
-      reactive:
-        regenDelay: 6
-        regenPerSecond: 2
+        - SlowOnDamage
+      regenDelay: 6
+      regenPerSecond: 2
       deathDrops:
         - id: LostMinerTrophyBackpack
         - id: WeaponCrusherGlaive
