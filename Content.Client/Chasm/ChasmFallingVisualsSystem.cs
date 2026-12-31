@@ -70,7 +70,7 @@ public sealed class ChasmFallingVisualsSystem : EntitySystem
                     KeyFrames =
                     {
                         new AnimationTrackProperty.KeyFrame(component.OriginalScale, 0.0f),
-                        new AnimationTrackProperty.KeyFrame(component.AnimationScale, length.Seconds),
+                        new AnimationTrackProperty.KeyFrame(component.AnimationScale, (float) length.TotalSeconds),
                     },
                     InterpolationMode = AnimationInterpolationMode.Cubic
                 }
