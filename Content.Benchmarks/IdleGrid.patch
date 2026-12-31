@@ -1,8 +1,8 @@
 diff --git a/Robust.Shared.IntegrationTests/Physics/GridMapTransition_Test.cs b/Robust.Shared.IntegrationTests/Physics/GridMapTransition_Test.cs
-index 9256c5e38..295e5131a 100644
+index 9256c5e38..88a3cf753 100644
 --- a/Robust.Shared.IntegrationTests/Physics/GridMapTransition_Test.cs
 +++ b/Robust.Shared.IntegrationTests/Physics/GridMapTransition_Test.cs
-@@ -343,0 +344,77 @@ internal sealed class GridMapTransition_Test
+@@ -343,0 +344,108 @@ internal sealed class GridMapTransition_Test
 +    // Pirate: idle movement must be consumed once, but only after traversal is possible.
 +    [Test]
 +    public void MovingGridWithNoMovingProxies()
@@ -80,6 +80,37 @@ index 9256c5e38..295e5131a 100644
 +        Assert.That(body.ContactCount, Is.GreaterThan(0));
 +    }
 +
++    [Test]
++    public void DisabledGridDoesNotWakeItsNeighborUntilEnabled()
++    {
++        var state = SetupGridChild(layer: 0, mask: 0);
++        var other = state.Maps.CreateGridEntity(state.MapAId);
++        state.Maps.SetTile(other, Vector2i.Zero, new Tile(1));
++        var body = state.EntManager.GetComponent<PhysicsComponent>(other);
++        state.Physics.SetBodyType(other, BodyType.Dynamic);
++        state.Physics.SetBodyType(state.Grid, BodyType.Dynamic);
++        state.Physics.SetCanCollide(state.Grid, false);
++        state.Physics.SetBodyType(state.Grid, BodyType.Static);
++        state.Physics.SetAwake((other.Owner, body), false);
++
++        // The disabled grid is the moving side, then the stationary side.
++        state.Xforms.SetLocalPosition(state.Grid, new Vector2(0.1f, 0));
++        state.Broadphase.FindNewContacts();
++        Assert.That(body.ContactCount, Is.Zero);
++        Assert.That(body.Awake, Is.False);
++        state.Xforms.SetLocalPosition(other, new Vector2(0.1f, 0));
++        state.Physics.SetAwake((other.Owner, body), false);
++        state.Broadphase.FindNewContacts();
++        Assert.That(body.ContactCount, Is.Zero);
++        Assert.That(body.Awake, Is.False);
++        Assert.That(state.Physics.MovedGrids, Is.Empty);
++
++        state.Physics.SetCanCollide(state.Grid, true);
++        state.Broadphase.FindNewContacts();
++        Assert.That(body.ContactCount, Is.GreaterThan(0));
++        Assert.That(body.Awake, Is.True);
++    }
++
 diff --git a/Robust.Shared/GameObjects/Systems/SharedGridTraversalSystem.cs b/Robust.Shared/GameObjects/Systems/SharedGridTraversalSystem.cs
 index ef0f8f010..c46b4797a 100644
 --- a/Robust.Shared/GameObjects/Systems/SharedGridTraversalSystem.cs
@@ -92,7 +123,7 @@ index ef0f8f010..c46b4797a 100644
 -        if (!Enabled || _timing.ApplyingState)
 +        if (!CanTraverse)
 diff --git a/Robust.Shared/Physics/Systems/SharedBroadphaseSystem.cs b/Robust.Shared/Physics/Systems/SharedBroadphaseSystem.cs
-index d12011934..eb941ad47 100644
+index d12011934..80a06f43c 100644
 --- a/Robust.Shared/Physics/Systems/SharedBroadphaseSystem.cs
 +++ b/Robust.Shared/Physics/Systems/SharedBroadphaseSystem.cs
 @@ -103 +103,3 @@ namespace Robust.Shared.Physics.Systems
@@ -116,9 +147,47 @@ index d12011934..eb941ad47 100644
 -
 -            _contactJob.MoveBuffer.Clear();
 +            }
-@@ -661,0 +665,5 @@ namespace Robust.Shared.Physics.Systems
-+            // Pirate: grids have no fixture proxies to queue when their body type changes.
-+            if (entity.Comp3.GridUid == entity.Owner && entity.Comp3.MapUid != entity.Owner &&
-+                _gridQuery.TryGetComponent(entity.Owner, out var grid) && grid.MapProxy != DynamicTree.Proxy.Free)
-+                _physicsSystem.MovedGrids.Add(entity.Owner);
+@@ -368,0 +372,5 @@ namespace Robust.Shared.Physics.Systems
++                // Pirate: disabled grids still carry entities but cannot create contacts or wake peers.
++                var physics = _physicsQuery.Comp(gridAUid);
++                if (!physics.CanCollide)
++                    continue;
 +
+@@ -376 +383,0 @@ namespace Robust.Shared.Physics.Systems
+-                var physics = _physicsQuery.Comp(gridAUid);
+@@ -416,0 +424,4 @@ namespace Robust.Shared.Physics.Systems
++                        var physicsB = tuple.physicsQuery.GetComponent(gridBUid);
++                        if (!physicsB.CanCollide)
++                            return true;
++
+@@ -428 +438,0 @@ namespace Robust.Shared.Physics.Systems
+-                        var physicsB = tuple.physicsQuery.GetComponent(gridBUid);
+@@ -661,0 +672,3 @@ namespace Robust.Shared.Physics.Systems
++            if (entity.Comp1.CanCollide)
++                QueueGridContacts(entity.Owner, entity.Comp3);
++
+@@ -672,0 +686,8 @@ namespace Robust.Shared.Physics.Systems
++        // Pirate: grids have no proxies to touch when their body type or collision state changes.
++        internal void QueueGridContacts(EntityUid uid, TransformComponent xform)
++        {
++            if (xform.GridUid == uid && xform.MapUid != uid &&
++                _gridQuery.TryGetComponent(uid, out var grid) && grid.MapProxy != DynamicTree.Proxy.Free)
++                _physicsSystem.MovedGrids.Add(uid);
++        }
++
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.cs
+index 4bb510c68..0e290162b 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.cs
+@@ -134 +134 @@ namespace Robust.Shared.Physics.Systems
+-            var mapId = Transform(uid).MapID;
++            var xform = Transform(uid);
+@@ -136 +136 @@ namespace Robust.Shared.Physics.Systems
+-            if (mapId == MapId.Nullspace)
++            if (xform.MapID == MapId.Nullspace)
+@@ -142,0 +143,5 @@ namespace Robust.Shared.Physics.Systems
++            else
++            {
++                // Pirate: recheck stationary grids when collisions are enabled again.
++                _broadphase.QueueGridContacts(uid, xform);
++            }
