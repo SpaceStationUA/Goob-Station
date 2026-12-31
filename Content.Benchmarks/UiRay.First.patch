@@ -1,0 +1,110 @@
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
+@@ -392,0 +393,107 @@
++        public IEnumerable<RayCastResults> IntersectRayWithPredicateEarly<TState>(MapId mapId, CollisionRay ray, TState state,
++            Func<EntityUid, TState, bool> predicate, float maxLength = 50F, bool returnOnFirstHit = true)
++        {
++            List<RayCastResults> results = new();
++            var endPoint = ray.Position + ray.Direction.Normalized() * maxLength;
++            var rayBox = new Box2(Vector2.Min(ray.Position, endPoint),
++                Vector2.Max(ray.Position, endPoint));
++
++            _broadphase.GetBroadphases(mapId,
++                rayBox,
++                broadphase =>
++                {
++                    // Pirate: once accepted, the first hit is final even on subsequent grids.
++                    if (returnOnFirstHit && results.Count != 0)
++                        return;
++
++                    var (_, rot, matrix, invMatrix) =
++                        _transform.GetWorldPositionRotationMatrixWithInv(broadphase.Owner);
++
++                    var position = Vector2.Transform(ray.Position, invMatrix);
++                    var gridRot = new Angle(-rot.Theta);
++                    var direction = gridRot.RotateVec(ray.Direction);
++
++                    var gridRay = new CollisionRay(position, direction, ray.CollisionMask);
++
++                    // Pirate: prune distant branches, retaining the exact leaf checks for fat proxies.
++                    DynamicTreeBroadPhase.QueryRayLimited(broadphase.Comp.StaticTree,
++                        (in FixtureProxy proxy, in Vector2 point, float distFromOrigin) =>
++                        {
++                            if (distFromOrigin > maxLength)
++                                return true;
++
++                            if ((proxy.Fixture.CollisionLayer & ray.CollisionMask) == 0x0)
++                                return true;
++
++                            if (!proxy.Fixture.Hard)
++                                return true;
++
++                            if (predicate.Invoke(proxy.Entity, state) == true)
++                                return true;
++
++                            // TODO: Shape raycast here
++
++                            // Need to convert it back to world-space.
++                            var result = new RayCastResults(distFromOrigin,
++                                Vector2.Transform(point, matrix),
++                                proxy.Entity);
++                            results.Add(result);
++#if DEBUG
++                            _sharedDebugRaySystem.ReceiveLocalRayFromAnyThread(new(ray,
++                                maxLength,
++                                result,
++                                _netMan.IsServer,
++                                mapId));
++#endif
++                            return !returnOnFirstHit;
++                        },
++                        gridRay, maxLength);
++
++                    if (returnOnFirstHit && results.Count != 0)
++                        return;
++
++                    DynamicTreeBroadPhase.QueryRayLimited(broadphase.Comp.DynamicTree,
++                        (in FixtureProxy proxy, in Vector2 point, float distFromOrigin) =>
++                        {
++                            if (distFromOrigin > maxLength)
++                                return true;
++
++                            if ((proxy.Fixture.CollisionLayer & ray.CollisionMask) == 0x0)
++                                return true;
++
++                            if (!proxy.Fixture.Hard)
++                                return true;
++
++                            if (predicate.Invoke(proxy.Entity, state) == true)
++                                return true;
++
++                            // TODO: Shape raycast here
++
++                            // Need to convert it back to world-space.
++                            var result = new RayCastResults(distFromOrigin,
++                                Vector2.Transform(point, matrix),
++                                proxy.Entity);
++                            results.Add(result);
++#if DEBUG
++                            _sharedDebugRaySystem.ReceiveLocalRayFromAnyThread(new(ray,
++                                maxLength,
++                                result,
++                                _netMan.IsServer,
++                                mapId));
++#endif
++                            return !returnOnFirstHit;
++                        },
++                        gridRay, maxLength);
++                });
++
++#if DEBUG
++            if (results.Count == 0)
++            {
++                    _sharedDebugRaySystem.ReceiveLocalRayFromAnyThread(new(ray, maxLength, null, _netMan.IsServer, mapId));
++            }
++#endif
++
++            results.Sort((a, b) => a.Distance.CompareTo(b.Distance));
++            return results;
++        }
++
