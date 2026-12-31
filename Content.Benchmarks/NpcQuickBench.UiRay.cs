@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Content.Shared.Holopad;
 using Content.Shared.Interaction;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -19,7 +20,6 @@ namespace Content.Benchmarks;
 
 public static partial class NpcQuickBench
 {
-    private enum ProbeKey { Range }
     private struct LinuxTime
     {
         public long Seconds;
@@ -45,8 +45,9 @@ public static partial class NpcQuickBench
         var opened = new List<(EntityUid Ui, EntityUid User)>();
         var blocked = new List<(EntityUid Ui, EntityUid User)>();
         const float dt = 1f/45f;
-        const ProbeKey key = ProbeKey.Range;
+        const HolopadUiKey key = HolopadUiKey.InteractionWindow;
         var fixtures = 0;
+        var targets = new List<EntityUid>();
         for (var i = 0; i < anchors.Coords.Count && opened.Count < 24; i++)
         {
             var coord = anchors.Coords[i];
@@ -56,9 +57,10 @@ public static partial class NpcQuickBench
             var destination = new EntityCoordinates(coord.EntityId, coord.Position + direction * 1.38f);
             var crate = i % 3 == 1;
             var target = entities.SpawnAttachedTo(crate ? "CrateGeneric" : null, destination);
+            targets.Add(target);
             var pair = (Ui:target, User:user);
             var available = interaction.InRangeAndAccessible(user, target, 2f);
-            ui.SetUi(target, key, new InterfaceData("RangeBench", 2f, available));
+            ui.SetUi(target, key, new InterfaceData("HolopadBoundUserInterface", 2f, available));
             if (!available)
             {
                 blocked.Add(pair);
@@ -83,7 +85,7 @@ public static partial class NpcQuickBench
 
         var anchor = anchors.Coords[0];
         var far = entities.SpawnAttachedTo(null, new EntityCoordinates(anchor.EntityId, anchor.Position + new Vector2(8, 5)));
-        ui.SetUi(far, key, new InterfaceData("RangeBench", 2f, false));
+        ui.SetUi(far, key, new InterfaceData("HolopadBoundUserInterface", 2f, false));
         blocked.Add((far, opened[0].User));
         var candidates = opened.Concat(blocked).ToArray();
         bool[] CheckUi(int mode)
@@ -101,6 +103,15 @@ public static partial class NpcQuickBench
         if (!orig.SequenceEqual(candidate) || orig.Take(24).Any(v => !v) || orig.Skip(24).Any(v => v))
             throw new InvalidOperationException("UI range or closure parity failed");
         Console.WriteLine($"UI_PARITY map={map} kept={opened.Count} bodies={fixtures} closed={blocked.Count}");
+        // Give both traversal methods and parallel dispatch time to reach their hot JIT tiers.
+        var warmStart = Stopwatch.GetTimestamp();
+        for (var i = 0; i < 30000; i++)
+        {
+            DynamicTreeBroadPhase.BenchMode = i % 2;
+            timing.CurTick = new GameTick(timing.CurTick.Value + 1);
+            ui.Update(dt);
+        }
+        Console.WriteLine($"UI_WARM map={map} updates=30000 ms={TicksToUs(Stopwatch.GetTimestamp()-warmStart)/1000:F1}");
         foreach (var item in opened)
             ui.CloseUi(item.Ui, key, item.User);
 
@@ -188,6 +199,9 @@ public static partial class NpcQuickBench
         DynamicTreeBroadPhase.BenchMode = 0;
         foreach (var item in opened)
             ui.CloseUi(item.Ui, key, item.User);
+        entities.DeleteEntity(far);
+        foreach (var target in targets)
+            entities.DeleteEntity(target);
     }
 
     private static void CompareRayResults(string map, AnchorSet anchors, SharedTransformSystem transform, SharedPhysicsSystem physics)
