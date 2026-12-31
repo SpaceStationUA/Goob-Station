@@ -1024,10 +1024,15 @@ public static class PhysicsQuickBench
             Console.WriteLine($"library env PHYSICS_CORE_LIB='{libPath ?? string.Empty}', configured physics.native_lib='{_cfg.GetCVar(PhysicsNativeCVars.NativeLib)}'");
             Console.WriteLine();
 
-            RunNativeFullTickCompare(counters);
-            RunNativeScenarioBCompare(untypedAnchors, factionCoords, counters);
-            RunNativeIsolatedCompare(counters);
-            RunWarm45Compare(counters, rng);
+            if (Environment.GetEnvironmentVariable("PHYSICS_PROXY_PAIRED") == "1")
+                RunProxyCompare(counters, rng);
+            else
+            {
+                RunNativeFullTickCompare(counters);
+                RunNativeScenarioBCompare(untypedAnchors, factionCoords, counters);
+                RunNativeIsolatedCompare(counters);
+                RunWarm45Compare(counters, rng);
+            }
 
             Console.WriteLine(new string('=', 118));
             Console.WriteLine("PHYSICS_COMPARE=1 complete. Requested backends exercised, no fallbacks or shadow mismatches.");
@@ -1045,10 +1050,74 @@ public static class PhysicsQuickBench
 
         private static readonly ConfigSpec Config45Hz = new(3, "45 Hz (1 substep), threads=6", 45, 6, 1f / 45f, 1);
 
+        // Pirate scratch benchmark. Both paths run the real FindNewContacts on the same loaded Delta.
+        private void RunProxyCompare(NativeCompareCounters counters, IRobustRandom rng)
+        {
+            var cpus = Environment.ProcessorCount;
+            if (cpus != GetEnvInt("PHYSICS_EXPECT_CPUS", cpus))
+                throw new InvalidOperationException($"Unexpected CPU affinity. Runtime reports {cpus} CPUs.");
+
+            var job = _bp.ContactJob;
+            var setMode = CompileFieldSetter<int>(job.GetType(), "BenchmarkProxyMode");
+            var specs = new[]
+            {
+                new ConfigSpec(1, "20 Hz (2 substeps), threads=6", 20, 6, 1f / 20f, 2),
+                new ConfigSpec(2, "30 Hz (1 substep), threads=6", 30, 6, 1f / 30f, 1),
+                Config45Hz,
+            };
+            // Every adjacent pair includes both modes. Balance first/second and the direction of drift.
+            const string order = "ABBABAAB" + "BAABABBA" + "ABBABAAB";
+            Console.WriteLine($"Proxy comparison A=lookup B=proxy.Xform+last map, cpus={cpus}, order={order}");
+            try
+            {
+                foreach (var spec in specs)
+                {
+                    ConfigureThreads(spec.Threads, spec.TickRate);
+                    ValidateConfig(spec.Threads, spec.ExpectedSubsteps, spec.TickRate);
+                    // Check every pending proxy against ECS and run Blood shadow parity outside timing.
+                    setMode(job, 2);
+                    rng.SetSeed(DefaultSeed);
+                    MeasureNativePhases(spec, (1, 1), counters);
+                    counters.AssertBackend($"proxy shadow {spec.TickRate}", 1, 1);
+                    // Discard a full pass for each arm after switching to the measured backends.
+                    for (var mode = 0; mode < 2; mode++)
+                    {
+                        setMode(job, mode);
+                        rng.SetSeed(DefaultSeed);
+                        MeasureNativePhases(spec, (2, 2), counters);
+                        counters.AssertBackend($"proxy warmup {spec.TickRate}/{mode}", 2, 2);
+                    }
+
+                    var wallSamples = new double[_measureTicks];
+                    for (var i = 0; i < order.Length; i++)
+                    {
+                        setMode(job, order[i] - 'A');
+                        rng.SetSeed(DefaultSeed);
+                        var run = MeasureNativePhases(spec, (2, 2), counters, wallSamples);
+                        var tag = $"SamePhysics cpus={cpus} Hz={spec.TickRate} step={i} image={order[i]}";
+                        counters.AssertBackend(tag, 2, 2);
+                        var wall = new BenchStats("Wall", wallSamples, 0);
+                        var bp = run.PhaseStats[1];
+                        Console.WriteLine($"{tag} cpuUs={run.ProcessCpuMsPerTick * 1000:F1} bpUs={bp.Mean:F1} solveUs={run.PhaseStats[3].Mean:F1} " +
+                            $"meanUs={wall.Mean:F1} p50Us={wall.P50:F1} p95Us={wall.P95:F1} " +
+                            $"awake={run.AwakeAvg:F1} contacts={run.ContactAvg:F1} move={run.MoveBufferPerSubstep:F1} " +
+                            $"queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")} " +
+                            $"bpP95Us={bp.P95:F1} phaseUs={run.PhaseStats[5].Mean:F1} deferred={counters.GetBpLong("DeferredRebuilds")} " +
+                            $"builds={counters.GetBpLong("NativeBuilds")} bpFallbacks={counters.GetBpLong("Fallbacks")} solveFallbacks={counters.GetSolverLong("Fallbacks")}");
+                    }
+                }
+            }
+            finally
+            {
+                setMode(job, 0);
+            }
+        }
+
         private ConfigResult MeasureNativePhases(
             ConfigSpec spec,
             (int Broadphase, int Solver) mode,
-            NativeCompareCounters counters)
+            NativeCompareCounters counters,
+            double[]? wallSamples = null)
         {
             _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, mode.Broadphase);
             _cfg.SetCVar(PhysicsNativeCVars.SolverNative, mode.Solver);
@@ -1071,15 +1140,23 @@ public static class PhysicsQuickBench
             var contactSamples = new int[_measureTicks];
             var moveBufferSum = 0.0;
 
+            // Pirate: wall and process CPU cover the same tick loop, including deterministic input preparation.
+            using var process = wallSamples == null ? null : System.Diagnostics.Process.GetCurrentProcess();
+            var cpuStart = process?.TotalProcessorTime ?? TimeSpan.Zero;
             for (var t = 0; t < _measureTicks; t++)
             {
+                var start = wallSamples == null ? 0L : Stopwatch.GetTimestamp();
                 _timing.CurTick = new GameTick(_timing.CurTick.Value + 1);
                 PrepareTick(_trackedBodies, _physics, _xformSys, _warmupTicks + t);
                 _harness.RunManualTick(spec.Dt, spec.ExpectedSubsteps, phaseSamples, allocTotals, t, ref moveBufferSum);
                 awakeSamples[t] = _physics.AwakeBodies.Count;
                 contactSamples[t] = _harness.GetContactCount();
+                if (wallSamples != null)
+                    wallSamples[t] = TicksToUs(Stopwatch.GetTimestamp() - start);
             }
 
+            process?.Refresh();
+            var cpuMs = ((process?.TotalProcessorTime ?? TimeSpan.Zero) - cpuStart).TotalMilliseconds;
             var phaseStats = new BenchStats[6];
             for (var p = 0; p < 6; p++)
                 phaseStats[p] = new BenchStats(PhaseNames[p], phaseSamples[p], allocTotals[p]);
@@ -1110,6 +1187,7 @@ public static class PhysicsQuickBench
                 ContactAvg = contactAvg,
                 ContactMax = contactMax,
                 MoveBufferPerSubstep = moveBufferSum / Math.Max(1, _measureTicks * spec.ExpectedSubsteps),
+                ProcessCpuMsPerTick = cpuMs / _measureTicks,
             };
         }
 

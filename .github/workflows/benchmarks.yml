@@ -62,13 +62,26 @@ jobs:
         run: |
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release
-      # Pirate: alternate both builds on the same CPU and the same Blood libraries.
+      # Pirate scratch branch. For physics, engine_sha contains both paths in one build.
       - name: Compare engine revisions
         if: inputs.compare_engine == 'pvs' || inputs.compare_engine == 'physics'
         env:
           SCENE: ${{ inputs.compare_engine }}
         run: |
           set -euo pipefail
+          if [[ "$SCENE" == physics ]]; then
+            export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
+            export PHYSICS_COMPARE=1 PHYSICS_PROXY_PAIRED=1 PHYSICS_WARMUP=140 PHYSICS_ITERS=450
+            sha256sum "$PHYSICS_CORE_LIB" bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+            for count in 4 2; do
+              cpus=$(python3 -c 'import os,sys; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:int(sys.argv[1])])))' "$count")
+              echo "::group::Delta physics, CPU affinity $cpus"
+              export PHYSICS_EXPECT_CPUS="$count"
+              taskset -c "$cpus" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta
+              echo "::endgroup::"
+            done
+            exit 0
+          fi
           mv bin/Content.Benchmarks bin/bench-candidate
           git -C RobustToolbox checkout --detach "$(git rev-parse HEAD:RobustToolbox)"
           git -C RobustToolbox submodule update --init --recursive
