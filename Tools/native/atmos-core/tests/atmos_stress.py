@@ -191,7 +191,7 @@ def test_delta_pressure(lib):
     assert lib.atmos_core_delta_pressure(ctypes.byref(bad_hdr)) == -1
 
 
-def test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES):
+def test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES, monstermos=True):
     n = 2
     moles = (ctypes.c_float * (n * GAS_STRIDE))()
     moles[0] = 100.0  # tile 0 O2
@@ -231,7 +231,7 @@ def test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES):
         addr(last_share), addr(gid), addr(gparent), addr(gsize), addr(gflags),
         addr(pdiff), addr(pdir), addr(heats), addr(rx_hdr), addr(rx_reqs),
         addr(out_react), addr(out_cnt), addr(active),
-        n, 1, 0, 8, 1, 5, 1, 1, 0, 0, flags,
+        n, 1, 0, 8, 1, 5, int(monstermos), 1, 0, 0, flags,
     )
     assert lib.atmos_core_linda_step(ctypes.byref(args)) == 0
     # Mass conservation
@@ -245,15 +245,23 @@ def test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES):
     assert gid[0] == 0 and gid[1] == 0
     assert gsize[0] == 2
     assert (gflags[0] & GROUP_RESET_COOLDOWNS) != 0
+    # Pirate: LINDA only writes pressure when Monstermos is disabled.
+    if monstermos:
+        assert out_cnt[3] == 0 and list(pdiff) == [0, 0] and list(pdir) == [0, 0]
+    else:
+        assert out_cnt[3] == 1 and pdiff[0] > 0 and pdiff[1] == 0 and list(pdir) == [4, 0]
     return list(moles), list(temp), list(out_cnt)
 
 
-def test_linda_reaction_energy(lib):
-    # Isolated tiles below, at and above the energy threshold.
+def test_linda_reaction_energy(lib, trace_gas=False):
+    # Isolated tiles below, at and above the energy or gas threshold.
     n = 4
     moles = (ctypes.c_float * (n * GAS_STRIDE))()
     for i in range(n):
-        moles[i * GAS_STRIDE] = i
+        moles[i * GAS_STRIDE] = 2 if trace_gas else i
+        if trace_gas:
+            # Adjacent float32 values on either side of 0.5.
+            moles[i * GAS_STRIDE + GAS_COUNT - 1] = (0, 0.5 - 2**-25, 0.5, 0.5 + 2**-24)[i]
     arch_moles = (ctypes.c_float * len(moles))()
     temp = (ctypes.c_float * n)(*[300.0] * n)
     arch_temp = (ctypes.c_float * n)()
@@ -272,6 +280,10 @@ def test_linda_reaction_energy(lib):
     )
     reqs = (ctypes.c_float * (3 * GAS_STRIDE))()
     reqs[3] = 1
+    if trace_gas:
+        # Pirate: the last rule has the lowest threshold and needs the last gas slot.
+        reqs[GAS_STRIDE + 4] = 2
+        reqs[2 * GAS_STRIDE + GAS_COUNT - 1] = 0.5
     output, counts = (ctypes.c_uint32 * n)(), (ctypes.c_uint32 * 4)()
     active = (ctypes.c_uint32 * n)(*range(n))
     args = RawLindaArgs(
@@ -400,9 +412,11 @@ def main():
 
     test_delta_pressure(lib)
     test_linda_reaction_energy(lib)
+    test_linda_reaction_energy(lib, trace_gas=True)
     l1 = test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES)
     l0 = test_linda_share_group_and_reaction(lib, flags=0)
     assert l1 == l0, "LINDA flags=0 vs flags=1 mismatch"
+    assert test_linda_share_group_and_reaction(lib, monstermos=False)[:2] == l1[:2]
     assert test_linda_share_group_and_reaction(lib, flags=TICK_FLAG_VALIDATE_INDICES | TICK_FLAG_LINDA_ACTIVATIONS) == l1
 
     e1 = test_equalize_zone(lib, n=12, flags=TICK_FLAG_VALIDATE_INDICES)
