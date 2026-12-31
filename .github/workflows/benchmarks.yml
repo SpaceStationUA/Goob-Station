@@ -62,7 +62,7 @@ jobs:
           python3 Content.Benchmarks/duration.py RobustToolbox
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release
-      - name: Run a fixed population through full simulation and Blood PVS
+      - name: Run a fixed population on Delta and track all four tree heights
         run: |
           set -euo pipefail
           for core in power path atmos physics pvs; do

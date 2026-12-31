@@ -27,6 +27,8 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 using Robust.UnitTesting;
@@ -47,7 +49,7 @@ public static class PvsQuickBench
         Test,
     }
 
-    private const string Map = "Maps/_Goobstation/box.yml";
+    private const string Map = "Maps/_Goobstation/delta.yml";
     private const int ShuffleTicks = 10;
     private const int StaticIterations = 30;
     private const int DirtyIterations = 20;
@@ -250,12 +252,37 @@ public static class PvsQuickBench
                     moves++;
                 };
 
+                var native = new PhysicsQuickBench.NativeCompareCounters(entMan.System<SharedBroadphaseSystem>(), entMan.System<SharedPhysicsSystem>());
+                void ReportTree(int step)
+                {
+                    var rows = new List<(string Kind, int Count, int Height, int Skew, int Nodes)>();
+                    void Row<T>(string kind, B2DynamicTree<T> t)
+                    {
+                        if (t.ProxyCount < 4)
+                            return;
+                        rows.Add((kind, t.ProxyCount, t.Height, t.MaxBalance, t.NodeCount));
+                    }
+                    foreach (var (_, b) in entMan.AllComponentsList<BroadphaseComponent>())
+                    {
+                        Row("dynamic", b.DynamicTree.Tree);
+                        Row("static", b.StaticTree.Tree);
+                        Row("items", b.SundriesTree._b2Tree);
+                        Row("fixed", b.StaticSundriesTree._b2Tree);
+                    }
+                    foreach (var row in rows.GroupBy(x => x.Kind))
+                    {
+                        var deepest = row.MaxBy(x => x.Height);
+                        Console.WriteLine($"TreeDepth {step} {row.Key} {row.Count()} {row.Sum(x => x.Count)} {deepest.Count} {deepest.Height} {deepest.Skew} {deepest.Nodes}");
+                    }
+                    Console.WriteLine($"TreePhysics {step} {native.GetBpLong("NativeSingleQueries")} {native.GetBpLong("NativeContactQueries")} {native.GetSolverLong("NativeIslands")} {native.GetBpLong("Fallbacks")} {native.GetSolverLong("Fallbacks")} {pair.Server.Timing.CurTime.TotalSeconds:F1}");
+                }
+                ReportTree(-1);
                 var duration = Stopwatch.StartNew();
                 Console.WriteLine($"DurationStart cpus={Environment.ProcessorCount} players={actors.Length} cores=2 rate={cfg.GetCVar(CVars.NetTickrate)} pos={centers.Distinct().Count()}");
                 RunnerProbe.Active = true;
                 try
                 {
-                    for (var block = 0; block < 72 && duration.Elapsed.TotalMinutes < 24; block++)
+                    for (var block = 0; block < 48 && duration.Elapsed.TotalMinutes < 24; block++)
                     {
                         var prior = ReadBackendCounters(pvs);
                         var ac = GC.GetTotalAllocatedBytes(false);
@@ -273,6 +300,7 @@ public static class PvsQuickBench
                         var memory = GC.GetGCMemoryInfo();
                         Console.WriteLine($"DurationBlock {block} {measured.Length} {cost/size:F4} {cpu/size:F4} {measured.Average():F4} {measured[size/2]:F4} {measured[size*95/100]:F4} {measured[size*99/100]:F4} {measured[^1]:F4} {alloc/size} {memory.HeapSizeBytes/1048576} {memory.FragmentedBytes/1048576} {GC.CollectionCount(2)-gs} {entMan.EntityCount} {delta.CutoverTicks} {delta.WireAssembledSessions} {skipped}");
                         Console.WriteLine($"DurationParts {block} "+string.Join(" ", RunnerProbe.Stages.OrderByDescending(x => x.Value).Take(64).Select(x => $"{x.Key}={1e6*x.Value/Stopwatch.Frequency/size:F2}")));
+                        ReportTree(block);
                         Console.Out.Flush();
                         ValidateBackend(nativeMode, ReadBackendSignal(pvs, "_nativeAvailable") != 0, delta, size, playerCount, true, true, "duration");
                         if (measured.Length != size || skipped != 0) throw new InvalidOperationException("Changed population");
