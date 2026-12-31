@@ -61,7 +61,7 @@ jobs:
       - name: Build Release benchmarks and Blood libraries
         run: |
           Tools/native/build_native.sh --rid linux-x64
-          test "$(git -C RobustToolbox rev-parse HEAD)" = "4e6ed3f80cefce67dee3d7e2222a3d94fe4e70e6"
+          test "$(git -C RobustToolbox rev-parse HEAD)" = "1639bc77d34f280e76e349601772fa8b7408e481"
           dotnet build Content.Benchmarks --configuration Release
       # Pirate: alternate both builds on the same CPU and the same Blood libraries.
       - name: Compare engine revisions
