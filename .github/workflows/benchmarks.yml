@@ -61,7 +61,7 @@ jobs:
       - name: Build Release benchmarks and Blood libraries
         run: |
           Tools/native/build_native.sh --rid linux-x64
-          test "$(git -C RobustToolbox rev-parse HEAD)" = "1639bc77d34f280e76e349601772fa8b7408e481"
+          test "$(git -C RobustToolbox rev-parse HEAD)" = "6c8ce56697b0dfa22956bcfeca3a1778e4f4545f"
           dotnet build Content.Benchmarks --configuration Release
       # Pirate: alternate both builds on the same CPU and the same Blood libraries.
       - name: Compare engine revisions
@@ -76,8 +76,6 @@ jobs:
           export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
           sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll "$PVS_CORE_LIB"
-          cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
-          taskset -c "$cpus" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
           dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
       - name: Compare C# and native execution
         if: inputs.compare_engine != 'pvs' && inputs.compare_engine != 'physics'

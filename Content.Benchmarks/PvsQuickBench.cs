@@ -226,11 +226,12 @@ public static class PvsQuickBench
                 var offsets = Enumerable.Range(0, lap)
                     .Select(t => new System.Numerics.Vector2(MathF.Cos(MathF.Tau * t / lap), MathF.Sin(MathF.Tau * t / lap)) * 6f)
                     .ToArray();
+                var moving = 0;
                 void Move(int tick)
                 {
                     pair.Server.WaitPost(() =>
                     {
-                        for (var index = 0; index < actors.Length; index++)
+                        for (var index = 0; index < moving; index++)
                             transformSys.SetCoordinates(actors[index], centers[index].Offset(offsets[(tick + index * 17) % lap]));
                         foreach (var (uid, comp) in subset)
                             entMan.Dirty(uid, comp);
@@ -240,25 +241,36 @@ public static class PvsQuickBench
                 var mode = pvs.GetType().GetField("_benchPlan", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 var counters = (long[])pvs.GetType().GetField("_benchStages", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pvs)!;
                 const string order = "ABECDBCADECDBEADECABEADBCCBDAEBACEDAEBDCEDACBDCEBA";
-                for (var block = -5; block < order.Length; block++)
+                foreach (var movers in new[]{0, 8, 40})
                 {
-                    var choice = block < 0 ? (char)('A' + block + 5) : order[block];
-                    mode.SetValue(pvs, choice - 'A');
-                    var warm = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
-                    ValidateBackend(nativeMode, true, warm.Backend, lap, playerCount, benchSerialize, nativeWire, "warm");
+                    moving = movers;
+                    mode.SetValue(pvs, 5);
                     Array.Clear(counters);
-                    var sample = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
-                    ValidateBackend(nativeMode, true, sample.Backend, lap, playerCount, benchSerialize, nativeWire, "motion");
-                    if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 ||
-                        sample.Backend.CutoverFallbacks != 0 || sample.Backend.WireFallbacks != 0 ||
-                        sample.Backend.WireAssembledSessions != playerCount * lap)
-                        throw new InvalidOperationException("Motion requires native plans and all serialized sessions.");
-                    if (block >= 0)
-                        Console.WriteLine($"MotionPVS {Environment.ProcessorCount} {choice} {block} wall={sample.MsPerTick:F3} cpu={sample.CpuMsPerTick:F3} p50={sample.P50:F3} p95={sample.P95:F3} bytes={sample.BytesPerTick:F0} sent={sample.Backend.WireAssembledSessions}");
-                    if (block >= 0)
+                    var check = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
+                    ValidateBackend(nativeMode, true, check.Backend, lap, playerCount, benchSerialize, nativeWire, "verify");
+                    Console.WriteLine($"Leave test movers={moving} comparisons={counters[2]} failures={counters[3]}");
+                    if (counters[2] < 1000000 || counters[3] != 0)
+                        throw new InvalidOperationException("History comparison failed.");
+                    for (var block = -5; block < order.Length; block++)
                     {
-                        var times = string.Join(" ", counters.Select(v => (v * 1000000.0 / Stopwatch.Frequency / lap).ToString("F3", System.Globalization.CultureInfo.InvariantCulture)));
-                        Console.WriteLine($"PvsStagesUs {Environment.ProcessorCount} {choice} {block} {times}");
+                        var choice = block < 0 ? (char)('A' + block + 5) : order[block];
+                        mode.SetValue(pvs, choice - 'A');
+                        var warm = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
+                        ValidateBackend(nativeMode, true, warm.Backend, lap, playerCount, benchSerialize, nativeWire, "warm");
+                        Array.Clear(counters);
+                        var sample = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
+                        ValidateBackend(nativeMode, true, sample.Backend, lap, playerCount, benchSerialize, nativeWire, "motion");
+                        if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 ||
+                            sample.Backend.CutoverFallbacks != 0 || sample.Backend.WireFallbacks != 0 ||
+                            sample.Backend.WireAssembledSessions != playerCount * lap)
+                            throw new InvalidOperationException("Motion requires native plans and all serialized sessions.");
+                        if (block >= 0)
+                            Console.WriteLine($"MotionPVS {moving} {choice} {block} wall={sample.MsPerTick:F3} cpu={sample.CpuMsPerTick:F3} p50={sample.P50:F3} p95={sample.P95:F3} bytes={sample.BytesPerTick:F0} sent={sample.Backend.WireAssembledSessions}");
+                        if (block >= 0)
+                        {
+                            var times = string.Join(" ", counters.Select(v => (v * 1000000.0 / Stopwatch.Frequency / lap).ToString("F3", System.Globalization.CultureInfo.InvariantCulture)));
+                            Console.WriteLine($"PvsStagesUs {moving} {choice} {block} {times}");
+                        }
                     }
                 }
                 return;
