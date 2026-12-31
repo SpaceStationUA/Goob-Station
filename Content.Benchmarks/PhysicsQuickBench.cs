@@ -726,7 +726,7 @@ public static class PhysicsQuickBench
         }
     }
 
-    private sealed class NativeCompareCounters
+    internal sealed class NativeCompareCounters
     {
         private readonly object _bp;
         private readonly object _solver;

@@ -1,0 +1,74 @@
+--- a/Robust.Shared/Physics/B2DynamicTree.cs
++++ b/Robust.Shared/Physics/B2DynamicTree.cs
+@@ -2106,0 +2107,4 @@
++        // Pirate scratch only. Compare on one warmed-up process and shadow pointer order outside timed samples.
++        public static int BenchMode;
++        public static long BenchChecks;
++
+@@ -2107,0 +2112,66 @@
++        {
++            if (BenchMode == 2)
++                BenchCheckOrder(aabb);
++
++            if (BenchMode == 1)
++                QueryCandidate(ref state, callback, aabb);
++            else
++                QueryBaseline(ref state, callback, aabb);
++        }
++
++        private void BenchCheckOrder(in Box2 aabb)
++        {
++            var expected = new List<Proxy>();
++            var actual = new List<Proxy>();
++            QueryBaseline(ref expected, Collect, aabb);
++            QueryCandidate(ref actual, Collect, aabb);
++            if (expected.Count != actual.Count)
++                throw new InvalidOperationException("Query cardinality changed");
++            for (var i = 0; i < expected.Count; i++)
++            {
++                if (expected[i] != actual[i])
++                    throw new InvalidOperationException("Query order changed");
++            }
++            BenchChecks++;
++
++            static bool Collect(ref List<Proxy> list, Proxy node)
++            {
++                list.Add(node);
++                return true;
++            }
++        }
++
++        private void QueryCandidate<TState>(ref TState state, QueryCallback<TState> callback, in Box2 aabb)
++        {
++            var stack = new GrowableStack<Proxy>(stackalloc Proxy[256]);
++            var nodeId = _root;
++            ref var baseRef = ref _nodes[0];
++
++            while (true)
++            {
++                if (nodeId != Proxy.Free)
++                {
++                    ref var node = ref Unsafe.Add(ref baseRef, nodeId);
++                    if (node.Aabb.Intersects(aabb))
++                    {
++                        if (!node.IsLeaf)
++                        {
++                            // Pirate: descend in the existing LIFO order without pushing and immediately popping Child2.
++                            stack.Push(node.Child1);
++                            nodeId = node.Child2;
++                            continue;
++                        }
++
++                        if (!callback(ref state, nodeId))
++                            return;
++                    }
++                }
++
++                if (stack.GetCount() == 0)
++                    return;
++
++                nodeId = stack.Pop();
++            }
++        }
++
++        private void QueryBaseline<TState>(ref TState state, QueryCallback<TState> callback, in Box2 aabb)

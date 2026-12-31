@@ -49,7 +49,7 @@ namespace Content.Benchmarks;
 /// Headless Phase 0 profiler for the NPC triad:
 /// NPCSystem/HTNSystem, NPCSteeringSystem, and PathfindingSystem.
 /// </summary>
-public static class NpcQuickBench
+public static partial class NpcQuickBench
 {
     private const int DefaultWarmupTicks = 40;
     private const int DefaultMeasureTicks = 120;
@@ -1220,6 +1220,8 @@ public static class NpcQuickBench
                 pair.Server.CfgMan.SetCVar(GoobCVars.DisablePathfinding, false);
                 pair.Server.CfgMan.SetCVar(CCVars.NPCMaxUpdates, DefaultProdNpcMaxUpdates);
                 pair.Server.ResolveDependency<IRobustRandom>().SetSeed(DefaultSeed);
+                pair.Server.CfgMan.SetCVar(Robust.Server.Physics.PhysicsNativeCVars.BroadphaseNative, 2);
+                pair.Server.CfgMan.SetCVar(PathfindingNativeCVars.PathNative, 2);
 
                 EntityUid mainGrid = default;
                 await pair.Server.WaitPost(() =>
@@ -1339,6 +1341,12 @@ public static class NpcQuickBench
                     Console.WriteLine($"Anchors: total={anchors.Coords.Count}, warps={anchors.WarpAnchors}, floorSamples={anchors.FloorAnchors}");
                     Console.WriteLine($"Spawn: nativeActive={nativeActive}, nativeHtn={nativeHtn}, spawned={spawned.Count}, activeNPCs={totalActive}, htnNPCs={totalHtn}");
                     Console.WriteLine();
+
+                    if (Environment.GetEnvironmentVariable("STEER_TREE") == "1")
+                    {
+                        RunTraversalStudy(mapArg, entMan, timing, anchors, spawned, steeringAccess);
+                        return;
+                    }
 
                     // ------------------------------------------------------------
                     // Scenario A: prod-like steady state (~250 active HTN, ~15 steering)
