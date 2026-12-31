@@ -828,7 +828,7 @@ public static class NpcQuickBench
                         return a.Uid.CompareTo(b.Uid);
                     });
 
-                    var modes = new[] { 0, 3, 2, 1 };
+                    var modes = new[] { 2, 1 };
                     var modeStats = new List<CompareModeStats>(modes.Length);
                     Console.WriteLine($"=== NpcQuickBench PATH_COMPARE ({mapArg}, map={mapPath}) ===");
                     Console.WriteLine($"Config: warmup={warmupTicks}, iters={measureTicks}, dt={dt:F2}s, seed={DefaultSeed}, NPC_PARALLEL={threadParallel}, ParallelProcessCount={parallelCount}");
@@ -1012,6 +1012,66 @@ public static class NpcQuickBench
                             if (!usedChunks.Add(entry.Chunk))
                                 continue;
                             doors.Add((entry.Uid, entry.Phys, entry.InitialCollide));
+                        }
+
+                        if (mode == 2)
+                        {
+                            var grid = new Entity<MapGridComponent>(mainGrid, gridComp);
+                            var proc = Process.GetCurrentProcess();
+                            foreach (var n in new[] { 1, 12 })
+                            {
+                                if (doors.Count < n)
+                                    throw new InvalidOperationException("Insufficient doors");
+                                for (var phase = 0; phase < 2; phase++)
+                                {
+                                    for (var i = 0; i < n; i++)
+                                    {
+                                        var (uid, body, _) = doors[i];
+                                        physicsSys.SetCanCollide(uid, !body.CanCollide, body: body);
+                                    }
+                                    pathSys.ProbeDue(gridPath1);
+                                    updateGrid(parallelOptions);
+                                    pathSys.VerifyGrid(grid, gridPath1, $"{mapArg}-{n}-{phase}");
+                                }
+
+                                const int rounds = 80;
+                                for (var r = -3; r < 12; r++)
+                                {
+                                    for (var b = 0; b < 2; b++)
+                                    {
+                                        pathSys.ProbeOld = ((b + r) & 1) == 0;
+                                        var samples = new double[rounds];
+                                        var dirty = 0;
+                                        long alloc = 0;
+                                        var cpu0 = proc.TotalProcessorTime;
+                                        for (var j = 0; j < rounds; j++)
+                                        {
+                                            timing.CurTick = new GameTick(timing.CurTick.Value + 1);
+                                            for (var i = 0; i < n; i++)
+                                            {
+                                                var (id, body, _) = doors[i];
+                                                physicsSys.SetCanCollide(id, !body.CanCollide, body: body);
+                                            }
+                                            if (gridPath1.DirtyChunks.Count == 0)
+                                                throw new InvalidOperationException("No dirty chunks");
+                                            dirty += gridPath1.DirtyChunks.Count;
+                                            pathSys.ProbeDue(gridPath1);
+                                            var alloc0 = GC.GetAllocatedBytesForCurrentThread();
+                                            var time = Stopwatch.GetTimestamp();
+                                            updateGrid(parallelOptions);
+                                            samples[j] = TicksToUs(Stopwatch.GetTimestamp() - time);
+                                            alloc += GC.GetAllocatedBytesForCurrentThread() - alloc0;
+                                            if (gridPath1.DirtyChunks.Count > 0)
+                                                throw new InvalidOperationException("Failed to process chunks");
+                                        }
+                                        var cpuUs = (proc.TotalProcessorTime - cpu0).TotalMicroseconds / rounds;
+                                        Array.Sort(samples);
+                                        if (r >= 0)
+                                            Console.WriteLine($"GridProbe map={mapArg} cpus={Environment.ProcessorCount} doors={n} round={r} old={pathSys.ProbeOld} chunks={dirty} mean={samples.Average():F2} median={samples[rounds/2]:F2} p95={samples[rounds*95/100-1]:F2} cpuUs={cpuUs:F2} bytes={alloc / rounds}");
+                                    }
+                                }
+                                pathSys.ProbeOld = false;
+                            }
                         }
 
                         var c2TotalUs = new double[measureTicks];
