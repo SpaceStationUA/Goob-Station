@@ -267,6 +267,13 @@ def check_steady_chunk(lib, chunks, contents):
     expected += b"".join(struct.pack("<III", *state) for state in states)
     result = call(lib, meta, chunks, contents, [data], build_pack([session]), len(expected))
     assert result == (len(expected), expected)
+
+    # Empty index and state blocks must not shift the following session.
+    empty = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(struct.pack("<IIII", 100, 0, 99, 0) * N)
+    quiet = dict(session, chunk_inputs=[])
+    expected = struct.pack("<11I", 2, 0, 0, 6, 3, 4, 5, 6, 7, 8, 0)
+    result = call(lib, meta, chunks, contents, [empty, data], build_pack([session, quiet]), len(expected))
+    assert result == (len(expected), expected)
     assert bytes(meta) == metadata and bytes(data) == history
 
 
