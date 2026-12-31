@@ -631,7 +631,6 @@ public static class PhysicsQuickBench
         public readonly Func<object, float> GetBroadphaseFrameTime;
         public readonly List<FixtureProxy> JobMoveBuffer;
         public readonly object PairsList;
-        public readonly EntityQuery<TransformComponent> XformQuery;
         public readonly EntityQuery<BroadphaseComponent> BroadphaseQuery;
         public readonly SharedTransformSystem Transform;
         public readonly Func<object, Dictionary<EntityUid, Matrix3x2>> GetBroadphaseWorldMatrices;
@@ -654,8 +653,6 @@ public static class PhysicsQuickBench
                 RequireMethod(typeof(SharedBroadphaseSystem), "HandleGridCollisions"));
             SetContactJobFrameTime = CompileFieldSetter<float>(jobType, "FrameTime");
             GetBroadphaseFrameTime = CompileFieldGetter<float>(typeof(SharedBroadphaseSystem), "_frameTime");
-            XformQuery = (EntityQuery<TransformComponent>) RequireField(typeof(SharedBroadphaseSystem), "_xformQuery")
-                .GetValue(broadphase)!;
             BroadphaseQuery = (EntityQuery<BroadphaseComponent>) RequireField(typeof(SharedBroadphaseSystem), "_broadphaseQuery")
                 .GetValue(broadphase)!;
             Transform = (SharedTransformSystem) RequireField(typeof(SharedBroadphaseSystem), "_transform")
@@ -2211,10 +2208,12 @@ public static class PhysicsQuickBench
             if (moveBuffer.Count != 0)
             {
                 _bp.JobMoveBuffer.Clear();
+                // Pirate: match the engine's transform reuse and consecutive map lookup shortcut.
+                var lastMapUid = EntityUid.Invalid;
                 foreach (var proxy in moveBuffer)
                 {
                     _bp.JobMoveBuffer.Add(proxy);
-                    var proxyXform = _bp.XformQuery.GetComponent(proxy.Entity);
+                    var proxyXform = proxy.Xform;
                     if (proxyXform.MapID != MapId.Nullspace)
                         _bp.PrepareMapIds.Add(proxyXform.MapID);
                     if (proxyXform.Broadphase is { } proxyBroadphase &&
@@ -2224,10 +2223,12 @@ public static class PhysicsQuickBench
                         invWorldMatrices[proxyBroadphase.Uid] = _bp.Transform.GetInvWorldMatrix(proxyBroadphase.Uid);
                     }
 
-                    if (proxyXform.MapUid is { } mapUid &&
-                        _bp.BroadphaseQuery.HasComponent(mapUid) &&
-                        !worldMatrices.ContainsKey(mapUid))
+                    if (proxyXform.MapUid is { } mapUid && mapUid != lastMapUid &&
+                        _bp.BroadphaseQuery.HasComponent(mapUid))
                     {
+                        lastMapUid = mapUid;
+                        if (worldMatrices.ContainsKey(mapUid))
+                            continue;
                         worldMatrices[mapUid] = _bp.Transform.GetWorldMatrix(mapUid);
                         invWorldMatrices[mapUid] = _bp.Transform.GetInvWorldMatrix(mapUid);
                     }
