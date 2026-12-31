@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.Shared.NPC;
 using Content.Shared.Physics;
-using Robust.Shared.Collections;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
@@ -533,7 +532,8 @@ public sealed partial class PathfindingSystem
                 scratch.TileEntities[localX * ChunkSize + localY].Add(ent);
             }
 
-            var tilePolys = new ValueList<Box2i>(SubStep);
+            // Pirate: at most one polygon per sample, reused across the whole chunk.
+            Span<Box2i> boxes = stackalloc Box2i[SubStep * SubStep];
 
             // Need to get the relevant polygons in each tile.
             // If we wanted to create a larger navmesh we could triangulate these points but in our case we're just going
@@ -593,176 +593,18 @@ public sealed partial class PathfindingSystem
                         continue;
                     }
 
-                    tilePolys.Clear();
-
-                    for (var subX = 0; subX < SubStep; subX++)
-                    {
-                        for (var subY = 0; subY < SubStep; subY++)
-                        {
-                            var xOffset = x * SubStep + subX;
-                            var yOffset = y * SubStep + subY;
-
-                            // Subtile
-                            var localPos = new Vector2(StepOffset + gridOrigin.X + x + (float) subX / SubStep, StepOffset + gridOrigin.Y + y + (float) subY / SubStep);
-                            var collisionMask = 0x0;
-                            var collisionLayer = 0x0;
-                            var damage = 0f;
-
-                            foreach (var ent in tileEntities)
-                            {
-                                if (!_fixturesQuery.TryGetComponent(ent, out var fixtures))
-                                    continue;
-
-                                var colliding = false;
-
-                                foreach (var fixture in fixtures.Fixtures.Values)
-                                {
-                                    // Don't need to re-do it.
-                                    if (!fixture.Hard ||
-                                        (collisionMask & fixture.CollisionMask) == fixture.CollisionMask &&
-                                        (collisionLayer & fixture.CollisionLayer) == fixture.CollisionLayer)
-                                    {
-                                        continue;
-                                    }
-
-                                    // Do an AABB check first as it's probably faster, then do an actual point check.
-                                    var intersects = false;
-
-                                    foreach (var proxy in fixture.Proxies)
-                                    {
-                                        if (!proxy.AABB.Contains(localPos))
-                                            continue;
-
-                                        intersects = true;
-                                    }
-
-                                    if (!intersects ||
-                                        !_xformQuery.TryGetComponent(ent, out var xform))
-                                    {
-                                        continue;
-                                    }
-
-                                    if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
-                                    {
-                                        continue;
-                                    }
-
-                                    collisionLayer |= fixture.CollisionLayer;
-                                    collisionMask |= fixture.CollisionMask;
-                                    colliding = true;
-                                }
-
-                                // If entity doesn't intersect this node (e.g. thindows) then ignore it.
-                                if (!colliding)
-                                    continue;
-
-                                if (_accessQuery.HasComponent(ent))
-                                {
-                                    flags |= PathfindingBreadcrumbFlag.Access;
-                                }
-
-                                if (_doorQuery.HasComponent(ent))
-                                {
-                                    flags |= PathfindingBreadcrumbFlag.Door;
-                                }
-
-                                if (_climbableQuery.HasComponent(ent))
-                                {
-                                    flags |= PathfindingBreadcrumbFlag.Climb;
-                                }
-
-                                if (_destructibleQuery.TryGetComponent(ent, out var damageable))
-                                {
-                                    damage += _destructible.DestroyedAt(ent, damageable).Float();
-                                }
-                            }
-
-                            /*This is causing too many issues and I'd rather just ignore it until pathfinder refactor
-                              to just get tiles at runtime.
-                            if ((flags & PathfindingBreadcrumbFlag.Space) != 0x0)
-                            {
-                                // DebugTools.Assert(tileEntities.Count == 0);
-                            }
-                            */
-
-                            var crumb = new PathfindingBreadcrumb()
-                            {
-                                Coordinates = new Vector2i(xOffset, yOffset),
-                                Data = new PathfindingData(flags, collisionLayer, collisionMask, damage),
-                            };
-
-                            points[xOffset, yOffset] = crumb;
-                        }
-                    }
-
-                    // Now we got tile data and we can get the polys
-                    var data = points[x * SubStep, y * SubStep].Data;
-                    var start = Vector2i.Zero;
-
-                    for (var i = 0; i < SubStep * SubStep; i++)
-                    {
-                        var ix = i / SubStep;
-                        var iy = i % SubStep;
-
-                        var nextX = (i + 1) / SubStep;
-                        var nextY = (i + 1) % SubStep;
-
-                        // End point
-                        if (iy == SubStep - 1 ||
-                            !points[x * SubStep + nextX, y * SubStep + nextY].Data.Equals(data))
-                        {
-                            tilePolys.Add(new Box2i(start, new Vector2i(ix, iy)));
-
-                            if (i < (SubStep * SubStep) - 1)
-                            {
-                                start = new Vector2i(nextX, nextY);
-                                data = points[x * SubStep + nextX, y * SubStep + nextY].Data;
-                            }
-                        }
-                    }
-
-                    // Now combine the lines
-                    var anyCombined = true;
-
-                    while (anyCombined)
-                    {
-                        anyCombined = false;
-
-                        for (var i = 0; i < tilePolys.Count; i++)
-                        {
-                            var poly = tilePolys[i];
-                            data = points[x * SubStep + poly.Left, y * SubStep + poly.Bottom].Data;
-
-                            for (var j = i + 1; j < tilePolys.Count; j++)
-                            {
-                                var nextPoly = tilePolys[j];
-                                var nextData = points[x * SubStep + nextPoly.Left, y * SubStep + nextPoly.Bottom].Data;
-
-                                // Oh no, Combine
-                                if (poly.Bottom == nextPoly.Bottom &&
-                                    poly.Top == nextPoly.Top &&
-                                    poly.Right + 1 == nextPoly.Left &&
-                                    data.Equals(nextData))
-                                {
-                                    tilePolys.RemoveAt(j);
-                                    j--;
-                                    poly = new Box2i(poly.Left, poly.Bottom, poly.Right + 1, poly.Top);
-                                    anyCombined = true;
-                                }
-                            }
-
-                            tilePolys[i] = poly;
-                        }
-                    }
-
+                    // Pirate: sample each fixture across the tile before merging equal runs.
                     var polyOffset = gridOrigin + new Vector2(x, y);
                     var baseX = x * SubStep;
                     var baseY = y * SubStep;
-                    var isEquivalent = existing.Count == tilePolys.Count;
+                    var origin = new Vector2(StepOffset + gridOrigin.X + x, StepOffset + gridOrigin.Y + y);
+                    var count = BuildTile(points, tileEntities, baseX, baseY, origin, flags, boxes);
+                    var tilePolys = boxes[..count];
+                    var isEquivalent = existing.Count == tilePolys.Length;
 
                     if (isEquivalent)
                     {
-                        for (var i = 0; i < tilePolys.Count; i++)
+                        for (var i = 0; i < tilePolys.Length; i++)
                         {
                             var poly = tilePolys[i];
                             var box = new Box2((Vector2) poly.BottomLeft / SubStep + polyOffset,
@@ -780,7 +622,7 @@ public sealed partial class PathfindingSystem
 
                     if (isEquivalent)
                     {
-                        for (var i = 0; i < tilePolys.Count; i++)
+                        for (var i = 0; i < tilePolys.Length; i++)
                         {
                             var poly = tilePolys[i];
                             var newDamage = points[baseX + poly.Left, baseY + poly.Bottom].Data.Damage;
