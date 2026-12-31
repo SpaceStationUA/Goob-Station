@@ -62,8 +62,8 @@ jobs:
               # Keep map, resources and harness identical. Only swap measured code.
               sha=$(git rev-parse "$RELEASE:RobustToolbox")
               unset POWER_CORE_LIB PATH_CORE_LIB ATMOS_CORE_LIB PHYSICS_CORE_LIB PVS_CORE_LIB
-              git restore --source="$RELEASE" --worktree -- Content.Server Content.IntegrationTests Content.Benchmarks/PhysicsQuickBench.cs Tools/native
-              git diff --exit-code "$RELEASE" -- Content.Server Content.IntegrationTests Content.Benchmarks/PhysicsQuickBench.cs Tools/native
+              git restore --source="$RELEASE" --worktree -- Content.Server Content.Tests Content.IntegrationTests Content.Benchmarks/PhysicsQuickBench.cs Tools/native
+              git diff --exit-code "$RELEASE" -- Content.Server Content.Tests Content.IntegrationTests Content.Benchmarks/PhysicsQuickBench.cs Tools/native
               git -C RobustToolbox restore --source=HEAD --worktree -- Robust.Server/BaseServer.cs Robust.Shared/GameObjects/EntitySystemManager.cs Robust.UnitTesting/RobustIntegrationTest.cs Robust.Server/Physics/PhysicsNativeBroadphase.cs Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs
             fi
             echo "Engine $variant $sha"
