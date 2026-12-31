@@ -1372,6 +1372,23 @@ public sealed partial class AtmosphereSystem
         return stamp;
     }
 
+    private static void SaveZone(string path, MonstermosSoABuffers b, int n)
+    {
+        using var output = new BinaryWriter(File.Open(path, FileMode.Append, FileAccess.Write));
+        void Save<T>(T[] data, int count) where T : unmanaged
+        {
+            output.Write(MemoryMarshal.AsBytes(data.AsSpan(0, count)));
+        }
+        output.Write(n);
+        Save(b.Moles, n * AtmosSoAFlags.GasStride);
+        Save(b.Temp, n);
+        Save(b.Vol, n);
+        Save(b.TileFlags, n);
+        Save(b.AdjBits, n);
+        Save(b.AdjSlots, n * 4);
+        Save(b.SpecificHeats, AtmosSoAFlags.GasStride);
+    }
+
     private bool ProcessTileEqualizeNative(
         Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
         bool useBlood)
@@ -1482,6 +1499,8 @@ public sealed partial class AtmosphereSystem
                         {
                             var args = buf.BuildArgs(tileCount, validateIndices: true);
                             Array.Fill(buf.OutCounts, uint.MaxValue);
+                            if (_nativeMonstermosRuns < 4000 && Environment.GetEnvironmentVariable("ZONE_CAPTURE") is { Length: > 0 } file)
+                                SaveZone(file, buf, tileCount);
                             var rc = _nativeEqualizeZone!(ref args);
                             if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidMonstermosOutput(buf, tileCount)))
                                 rc = -1;
