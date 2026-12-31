@@ -20,6 +20,9 @@ public sealed partial class VoteManager
         var ticker = _entityManager.System<GameTicker>();
         var previous = ticker.Preset;
         ticker.SetGamePreset(picked);
+        if (ticker.Preset?.ID == picked)
+            ticker.ExtendLobbyForVotedPreset();
+
         if (ticker.RunLevel != GameRunLevel.PreRoundLobby || ticker.Preset?.ID != picked ||
             (ticker.Preset.ArenaFallbackMap == null && previous?.ArenaFallbackMap == null))
             return;

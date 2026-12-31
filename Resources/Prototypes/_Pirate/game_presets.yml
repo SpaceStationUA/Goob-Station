@@ -243,6 +243,8 @@
   description: dynamic-mode-description
   showInVote: true
   minPlayers: 20
+  votedLobbyExtension: 90
+  votedMessage: dynamic-mode-voted
   rules:
     - DynamicMode
     - DynamicModeDirector
