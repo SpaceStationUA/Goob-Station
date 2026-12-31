@@ -58,11 +58,19 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Apply isolated PVS chunk probes to pinned Blood engine
+      - name: Test exact PVS child revision on the pinned engine
         run: |
           set -euo pipefail
           test "$(git -C RobustToolbox rev-parse HEAD)" = "2cb7649203cea197ca93b42e15925193a398b814"
-          git -C RobustToolbox apply --unidiff-zero ../Content.Benchmarks/ChunkProbe.patch
+          git -C RobustToolbox apply --index --unidiff-zero ../Content.Benchmarks/ChunkProbe.patch
+          git -C RobustToolbox diff --cached --check
+          git -C RobustToolbox write-tree
+          test "$(git -C RobustToolbox write-tree)" = "90e0660a6fd907a1f5e42825910aca17d1904d3f"
+          (cd RobustToolbox && dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Release --filter "FullyQualifiedName~Robust.UnitTesting.Server.GameStates" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0)
+      - name: Compare original and candidate code paths in one process
+        run: |
+          set -euo pipefail
+          git -C RobustToolbox apply --unidiff-zero ../Content.Benchmarks/ChunkProbeExtra.patch
           cp Content.Benchmarks/ChunkProbe.cs.txt RobustToolbox/Robust.Server/GameStates/PvsSystem.ChunkProbe.cs
           git -C RobustToolbox diff --check
       - name: Build benchmark and native libraries

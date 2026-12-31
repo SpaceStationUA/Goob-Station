@@ -1,0 +1,141 @@
+--- a/Robust.Server/GameStates/PvsChunk.cs
++++ b/Robust.Server/GameStates/PvsChunk.cs
+@@ -153 +153,6 @@
+-    public bool PopulateContents(EntityQuery<MetaDataComponent> meta, EntityQuery<TransformComponent> xform)
++    public readonly HashSet<EntityUid> ProbeOriginal = new();
++
++    public bool PopulateProbe(EntityQuery<MetaDataComponent> meta, EntityQuery<TransformComponent> xform)
++        => PvsSystem.ChunkProbeMode == 0 ? PopulateBaseline(meta, xform) : PopulateContents(meta, xform);
++
++    private bool PopulateBaseline(EntityQuery<MetaDataComponent> meta, EntityQuery<TransformComponent> xform)
+@@ -161,2 +166,2 @@
+-        Contents.EnsureCapacity(Children.Count + (AttachedChunkEntity == null ? 0 : 1));
+-        _lowPriorityChildren.EnsureCapacity(Children.Count);
++        Contents.EnsureCapacity(ProbeOriginal.Count + (AttachedChunkEntity == null ? 0 : 1));
++        _lowPriorityChildren.EnsureCapacity(ProbeOriginal.Count);
+@@ -179,3 +184,6 @@
+-        foreach (var (child, childMeta, childXform) in Children)
+-        {
+-            if (childMeta.Deleted || childXform.Deleted || childMeta.EntityLifeStage >= EntityLifeStage.Terminating)
++        foreach (var child in ProbeOriginal)
++        {
++            // TODO ARCH multi-component queries
++            if (!meta.TryGetComponent(child, out var childMeta)
++                || !xform.TryGetComponent(child, out var childXform)
++                || childMeta.EntityLifeStage >= EntityLifeStage.Terminating)
+@@ -256,0 +265,104 @@
++    public bool PopulateContents(EntityQuery<MetaDataComponent> meta, EntityQuery<TransformComponent> xform)
++    {
++        DebugTools.AssertEqual(Contents.Count, 0);
++        DebugTools.AssertEqual(_childSets.Count, 0);
++        DebugTools.AssertEqual(_nextChildSets.Count, 0);
++        DebugTools.AssertEqual(_anchoredChildren.Count, 0);
++        DebugTools.AssertEqual(_lowPriorityChildren.Count, 0);
++
++        Contents.EnsureCapacity(Children.Count + (AttachedChunkEntity == null ? 0 : 1));
++        _lowPriorityChildren.EnsureCapacity(Children.Count);
++        var nextSetTotal = 0;
++
++        if (AttachedChunkEntity is { } chunkEntity)
++        {
++            if (!meta.TryGetComponent(chunkEntity, out var chunkMeta) ||
++                chunkMeta.EntityLifeStage >= EntityLifeStage.Terminating)
++            {
++                DebugTools.Assert($"PVS chunk contains a deleted or terminating chunk entity: {chunkEntity}");
++                MarkDirty();
++                return false;
++            }
++
++            Contents.Add(new ChunkEntity(chunkEntity, chunkMeta));
++        }
++
++        // First, we add all high-priority children.
++        foreach (var (child, childMeta, childXform) in Children)
++        {
++            if (childMeta.Deleted || childXform.Deleted || childMeta.EntityLifeStage >= EntityLifeStage.Terminating)
++            {
++                DebugTools.Assert($"PVS chunk contains a delete or terminating entity: {child}");
++                MarkDirty();
++                return false;
++            }
++
++            childMeta.LastPvsLocation = Location;
++
++            if ((childMeta.Flags & MetaDataFlags.PvsPriority) == MetaDataFlags.PvsPriority)
++                Contents.Add(new ChunkEntity(child, childMeta));
++            else if (childXform.Anchored)
++                _anchoredChildren.Add(new(child, childMeta));
++            else
++                _lowPriorityChildren.Add(new(child, childMeta));
++
++            var subCount = childXform._children.Count;
++            if (subCount == 0)
++                continue;
++
++            nextSetTotal += subCount;
++            _childSets.Add(childXform._children);
++        }
++
++        // Populate LoD counts
++        LodCounts[0] = Contents.Count;
++        LodCounts[1] = LodCounts[0] + _anchoredChildren.Count;
++        LodCounts[2] = LodCounts[1] + _lowPriorityChildren.Count;
++        LodCounts[3] = LodCounts[2] + nextSetTotal;
++
++        // Next, add the lower priority children.
++        Contents.AddRange(_anchoredChildren);
++        Contents.AddRange(_lowPriorityChildren);
++        _lowPriorityChildren.Clear();
++        _anchoredChildren.Clear();
++
++        // Next, we recursively add all grand-children
++        while (nextSetTotal > 0)
++        {
++            Contents.EnsureCapacity(Contents.Count + nextSetTotal);
++            nextSetTotal = 0;
++            foreach (var childSet in _childSets)
++            {
++                foreach (var child in childSet)
++                {
++                    // TODO ARCH multi-component queries
++                    if (!meta.TryGetComponent(child, out var childMeta)
++                        || !xform.TryGetComponent(child, out var childXform)
++                        || childMeta.EntityLifeStage >= EntityLifeStage.Terminating)
++                    {
++                        DebugTools.Assert($"PVS chunk contains a delete or terminating entity: {child}");
++                        MarkDirty();
++                        return false;
++                    }
++
++                    childMeta.LastPvsLocation = Location;
++                    Contents.Add(new(child, childMeta));
++
++                    var subCount = childXform._children.Count;
++                    if (subCount == 0)
++                        continue;
++
++                    nextSetTotal += subCount;
++                    _nextChildSets.Add(childXform._children);
++                }
++            }
++            _childSets.Clear();
++            (_childSets, _nextChildSets) = (_nextChildSets, _childSets);
++        }
++
++        LodCounts[4] = Contents.Count;
++        Dirty = false;
++        ValidateChunk(xform);
++        return true;
++    }
++
+@@ -339,0 +452 @@
++        ProbeOriginal.Clear();
+--- a/Robust.Server/GameStates/PvsSystem.Chunks.cs
++++ b/Robust.Server/GameStates/PvsSystem.Chunks.cs
+@@ -50 +50 @@
+-        if (!chunk.PopulateContents(_metaQuery, _xformQuery))
++        if (!chunk.PopulateProbe(_metaQuery, _xformQuery))
+@@ -286,0 +287 @@
++        chunk.ProbeOriginal.Add(uid);
+@@ -303,0 +305 @@
++        chunk.ProbeOriginal.Remove(uid);

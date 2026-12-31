@@ -1,45 +1,100 @@
+diff --git a/Robust.Server.IntegrationTests/GameStates/ChunkEntitySystemTest.cs b/Robust.Server.IntegrationTests/GameStates/ChunkEntitySystemTest.cs
+index 0a6777009..6dc6d1669 100644
+--- a/Robust.Server.IntegrationTests/GameStates/ChunkEntitySystemTest.cs
++++ b/Robust.Server.IntegrationTests/GameStates/ChunkEntitySystemTest.cs
+@@ -2,0 +3 @@ using System.Collections.Generic;
++using System.Linq;
+@@ -365,0 +367,42 @@ public sealed partial class ChunkEntitySystemTest
++    // Pirate: direct children retain their components between visible chunk rebuilds.
++    [Test]
++    public void RebuildUsesLiveComponentsAndPreservesPvsOrder()
++    {
++        var sim = Simulation();
++        var entMan = sim.Resolve<IEntityManager>();
++        var meta = entMan.GetEntityQuery<MetaDataComponent>();
++        var xform = entMan.GetEntityQuery<TransformComponent>();
++        var map = entMan.System<SharedMapSystem>().CreateMap();
++        var payload = entMan.System<ChunkEntitySystem>().GetOrCreateChunk(map, Vector2i.Zero).Owner;
++        var chunks = GetPvsChunks(entMan.System<PvsSystem>());
++        var chunk = chunks[new PvsChunkLocation(map, Vector2i.Zero)];
++        var origin = new EntityCoordinates(map, 0.5f, 0.5f);
++        var first = entMan.SpawnAttachedTo(null, origin);
++        var second = entMan.SpawnAttachedTo(null, origin);
++        var nested = entMan.SpawnAttachedTo(null, new EntityCoordinates(first, Vector2.Zero));
++
++        void Check(int high, int direct, params EntityUid[] expected)
++        {
++            Assert.That(chunk.Dirty, Is.True);
++            Assert.That(chunk.GetNativeIndices().IsEmpty, Is.True);
++            Assert.That(chunk.PopulateContents(meta, xform), Is.True);
++            Assert.That(chunk.Contents.Select(c => c.Uid), Is.EqualTo(expected));
++            Assert.That(chunk.LodCounts, Is.EqualTo(new[] { high, high, direct, expected.Length, expected.Length }));
++            Assert.That(chunk.GetNativeIndices().ToArray(),
++                Is.EqualTo(expected.Select(id => meta.GetComponent(id).PvsData.Index).Where(i => i >= 0)));
++        }
++
++        Check(1, 3, payload, first, second, nested);
++        entMan.System<MetaDataSystem>().AddFlag(second, MetaDataFlags.PvsPriority);
++        chunk.MarkDirty();
++        Check(2, 3, payload, second, first, nested);
++
++        entMan.System<SharedTransformSystem>().SetCoordinates(first, new EntityCoordinates(map, 20f, 0.5f));
++        Check(2, 2, payload, second);
++        var replacement = entMan.SpawnAttachedTo(null, origin);
++        Check(2, 3, payload, second, replacement);
++        entMan.DeleteEntity(second);
++        Check(1, 2, payload, replacement);
++        entMan.DeleteEntity(map);
++    }
++
+diff --git a/Robust.Server/GameStates/PvsChunk.cs b/Robust.Server/GameStates/PvsChunk.cs
+index 654ea1e0f..6a3d6774f 100644
 --- a/Robust.Server/GameStates/PvsChunk.cs
 +++ b/Robust.Server/GameStates/PvsChunk.cs
-@@ -207,2 +207,40 @@
--        Contents.AddRange(_anchoredChildren);
--        Contents.AddRange(_lowPriorityChildren);
-+        switch (PvsSystem.ChunkProbeMode)
-+        {
-+            case 0:
-+            {
-+                Contents.AddRange(_anchoredChildren);
-+                Contents.AddRange(_lowPriorityChildren);
-+                break;
-+            }
-+            case 1:
-+            {
-+                // Pirate: avoid two ICollection dispatches for each populated chunk.
-+                foreach (ref readonly var item in CollectionsMarshal.AsSpan(_anchoredChildren))
-+                    Contents.Add(item);
-+                foreach (ref readonly var item in CollectionsMarshal.AsSpan(_lowPriorityChildren))
-+                    Contents.Add(item);
-+                break;
-+            }
-+            case 2:
-+            {
-+                // Pirate: fill the exact remaining direct-child slots in priority order.
-+                CollectionsMarshal.SetCount(Contents, LodCounts[2]);
-+                var direct = CollectionsMarshal.AsSpan(Contents);
-+                var offset = LodCounts[0];
-+                foreach (ref readonly var item in CollectionsMarshal.AsSpan(_anchoredChildren))
-+                    direct[offset++] = item;
-+                foreach (ref readonly var item in CollectionsMarshal.AsSpan(_lowPriorityChildren))
-+                    direct[offset++] = item;
-+                break;
-+            }
-+            case 3:
-+            {
-+                // Pirate: copy the two contiguous groups into their final LoD ranges.
-+                CollectionsMarshal.SetCount(Contents, LodCounts[2]);
-+                var direct = CollectionsMarshal.AsSpan(Contents);
-+                CollectionsMarshal.AsSpan(_anchoredChildren).CopyTo(direct[LodCounts[0]..]);
-+                CollectionsMarshal.AsSpan(_lowPriorityChildren).CopyTo(direct[LodCounts[1]..]);
-+                break;
-+            }
-+            default: throw new InvalidOperationException();
-+        }
+@@ -47 +47,9 @@ internal sealed class PvsChunk
+-    public HashSet<EntityUid> Children = new();
++    public readonly HashSet<DirectChild> Children = new();
++
++    // Pirate: Transform and metadata live as long as their entity. Keep the original UID key and
++    // HashSet iteration order, but avoid looking both components up on every visible rebuild.
++    public readonly record struct DirectChild(EntityUid Uid, MetaDataComponent Meta, TransformComponent Xform)
++    {
++        public bool Equals(DirectChild other) => Uid == other.Uid;
++        public override int GetHashCode() => Uid.GetHashCode();
++    }
+@@ -171 +179 @@ internal sealed class PvsChunk
+-        foreach (var child in Children)
++        foreach (var (child, childMeta, childXform) in Children)
+@@ -173,4 +181 @@ internal sealed class PvsChunk
+-            // TODO ARCH multi-component queries
+-            if (!meta.TryGetComponent(child, out var childMeta)
+-                || !xform.TryGetComponent(child, out var childXform)
+-                || childMeta.EntityLifeStage >= EntityLifeStage.Terminating)
++            if (childMeta.Deleted || childXform.Deleted || childMeta.EntityLifeStage >= EntityLifeStage.Terminating)
+@@ -268 +273,2 @@ internal sealed class PvsChunk
+-            DebugTools.AssertEqual(query.GetComponent(c).ParentUid, Root.Owner,
++            DebugTools.Assert(ReferenceEquals(query.GetComponent(c.Uid), c.Xform));
++            DebugTools.AssertEqual(c.Xform.ParentUid, Root.Owner,
+diff --git a/Robust.Server/GameStates/PvsSystem.Chunks.cs b/Robust.Server/GameStates/PvsSystem.Chunks.cs
+index 7ac22b269..4f9d3ecc6 100644
+--- a/Robust.Server/GameStates/PvsSystem.Chunks.cs
++++ b/Robust.Server/GameStates/PvsSystem.Chunks.cs
+@@ -266 +266 @@ internal sealed partial class PvsSystem
+-    private void AddEntityToChunk(EntityUid uid, MetaDataComponent meta, PvsChunkLocation location)
++    private void AddEntityToChunk(EntityUid uid, MetaDataComponent meta, TransformComponent xform, PvsChunkLocation location)
+@@ -286 +286 @@ internal sealed partial class PvsSystem
+-        chunk.Children.Add(uid);
++        chunk.Children.Add(new(uid, meta, xform));
+@@ -304 +304 @@ internal sealed partial class PvsSystem
+-        chunk.Children.Remove(uid);
++        chunk.Children.Remove(new(uid, meta, default!)); // Pirate: keyed by UID only.
+diff --git a/Robust.Server/GameStates/PvsSystem.Entity.cs b/Robust.Server/GameStates/PvsSystem.Entity.cs
+index bca88aac3..dce71eb30 100644
+--- a/Robust.Server/GameStates/PvsSystem.Entity.cs
++++ b/Robust.Server/GameStates/PvsSystem.Entity.cs
+@@ -69 +69 @@ internal sealed partial class PvsSystem
+-        AddEntityToChunk(uid, meta, location);
++        AddEntityToChunk(uid, meta, xform, location); // Pirate: retain obligatory components.
+@@ -91 +91 @@ internal sealed partial class PvsSystem
+-            AddEntityToChunk(uid, meta, location);
++            AddEntityToChunk(uid, meta, xform, location); // Pirate: retain obligatory components.

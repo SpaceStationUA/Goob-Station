@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Collections.Generic;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Player;
 
 namespace Robust.Server.GameStates;
@@ -44,13 +46,39 @@ internal sealed partial class PvsSystem
             throw new InvalidOperationException($"Invalid visible chunks {all.Length}");
         try
         {
+            static long SetBytes<T>(int[] caps)
+            {
+                long start = GC.GetAllocatedBytesForCurrentThread();
+                foreach (var cap in caps)
+                    GC.KeepAlive(new HashSet<T>(cap));
+                return GC.GetAllocatedBytesForCurrentThread()-start;
+            }
+            void CheckRefs()
+            {
+                foreach (var c in _chunks.Values)
+                {
+                    if (!c.Children.Select(k => k.Uid).SequenceEqual(c.ProbeOriginal))
+                        throw new InvalidOperationException("Direct child key order changed");
+                    foreach (var (uid, meta, xform) in c.Children)
+                    {
+                        if (!ReferenceEquals(meta, _metaQuery.GetComponent(uid))
+                            || !ReferenceEquals(xform, _xformQuery.GetComponent(uid)))
+                            throw new InvalidOperationException("Stale child components");
+                    }
+                }
+            }
+            CheckRefs();
+            var caps = _chunks.Values.Select(c => c.Children.EnsureCapacity(0)).ToArray();
+            SetBytes<EntityUid>(caps);
+            SetBytes<PvsChunk.DirectChild>(caps);
+            System.Console.WriteLine($"CHUNK_MEMORY map={map} mapChunks={caps.Length} direct={_chunks.Values.Sum(c => c.Children.Count)} slots={caps.Sum()} old={SetBytes<EntityUid>(caps)} candidate={SetBytes<PvsChunk.DirectChild>(caps)}");
             static int Side(PvsChunk c) => Math.Max(c.LodCounts[1]-c.LodCounts[0], c.LodCounts[2]-c.LodCounts[1]);
             System.Console.WriteLine($"CHUNK_DISTRIBUTION map={map} sessions={players.Length} parallel={_parallelMgr.ParallelProcessCount} unique={all.Length} visible={_sessions.Sum(s => s.Chunks.Count)} entries={all.Sum(c => c.Contents.Count)} direct={all.Sum(c => c.LodCounts[2])} hi={all.Sum(c => c.LodCounts[0])} anchored={all.Sum(c => c.LodCounts[1]-c.LodCounts[0])} low={all.Sum(c => c.LodCounts[2]-c.LodCounts[1])} attached={all.Count(c => c.AttachedChunkEntity != null)}");
             ChunkProbeMode = 0;
             foreach (var c in all)
             {
                 c.MarkDirty();
-                if (!c.PopulateContents(_metaQuery, _xformQuery))
+                if (!c.PopulateProbe(_metaQuery, _xformQuery))
                     throw new InvalidOperationException("Baseline failed to populate fixture");
             }
             PrepareNativeDirectPacks(_sessions, true);
@@ -64,6 +92,7 @@ internal sealed partial class PvsSystem
                 throw new InvalidOperationException("Empty or incomplete native pack");
             void Verify()
             {
+                CheckRefs();
                 PrepareNativeDirectPacks(_sessions, true);
                 if (!packed.AsSpan().SequenceEqual(_nativeChunkContents.AsSpan(0,_nativeChunkContentsCount))
                     || !infos.AsSpan().SequenceEqual(MemoryMarshal.AsBytes(_nativeChunkInfos.AsSpan(0,_nativeChunkInfoCount))))
@@ -91,23 +120,48 @@ internal sealed partial class PvsSystem
                 }
             }
 
-            for (var mode = 0; mode < 4; mode++)
+            for (var mode = 0; mode < 2; mode++)
             {
                 ChunkProbeMode = mode;
                 foreach (var c in all)
                 {
                     c.MarkDirty();
-                    if (!c.GetNativeIndices().IsEmpty || !c.PopulateContents(_metaQuery,_xformQuery))
+                    if (!c.GetNativeIndices().IsEmpty || !c.PopulateProbe(_metaQuery,_xformQuery))
                         throw new InvalidOperationException("Dirty chunk retained a stale index");
                 }
                 Verify();
             }
-            System.Console.WriteLine($"CHUNK_PARITY map={map} chunks={all.Length} indices={packed.Length} sessionBytes={sessions.Sum(p => p.Length)} infoBytes={infos.Length} modes=4");
+            System.Console.WriteLine($"CHUNK_PARITY map={map} chunks={all.Length} indices={packed.Length} sessionBytes={sessions.Sum(p => p.Length)} infoBytes={infos.Length} modes=2");
             const int blocks = 32;
-            var order = Enumerable.Range(0,blocks).Select(i => i%4).ToArray();
+            var order = Enumerable.Range(0,blocks).Select(i => i%2).ToArray();
             new Random(42).Shuffle<int>(order.AsSpan());
+            var changes = all.Where(c => c.Children.Count != 0)
+                .Select(c => (chunk:c, child:c.Children.First())).ToArray();
+            bool churn = false;
+            bool churnOnly = false;
             int Run(PvsChunk[] targets, bool parallel)
             {
+                if (churn)
+                {
+                    if (ChunkProbeMode == 0)
+                    {
+                        foreach (var (chunk, child) in changes)
+                        {
+                            if (!chunk.ProbeOriginal.Remove(child.Uid) || !chunk.ProbeOriginal.Add(child.Uid))
+                                throw new InvalidOperationException("Old remove/add");
+                        }
+                    }
+                    else
+                    {
+                        foreach (var (chunk, child) in changes)
+                        {
+                            if (!chunk.Children.Remove(new(child.Uid,child.Meta,default!)) || !chunk.Children.Add(child))
+                                throw new InvalidOperationException("New remove/add");
+                        }
+                    }
+                    if (churnOnly)
+                        return changes.Length;
+                }
                 var sum = 0;
                 foreach (var c in targets)
                 {
@@ -117,7 +171,7 @@ internal sealed partial class PvsSystem
                         c.UpdateQueued = true;
                         continue;
                     }
-                    if (!c.PopulateContents(_metaQuery,_xformQuery))
+                    if (!c.PopulateProbe(_metaQuery,_xformQuery))
                         throw new InvalidOperationException("Populate failure");
                     sum += c.GetNativeIndices().Length;
                 }
@@ -131,7 +185,7 @@ internal sealed partial class PvsSystem
             var warm = Math.Max(256, Math.Min(2000, 350000/all.Length));
             for (var i = 0; i < warm; i++)
             {
-                ChunkProbeMode = i%4;
+                ChunkProbeMode = i%2;
                 Run(all, false);
             }
             System.Console.WriteLine($"CHUNK_WARM map={map} rebuilds={warm*all.Length}");
@@ -145,22 +199,26 @@ internal sealed partial class PvsSystem
                 _cleanChunks.AddRange(all.Except(targets));
                 var count = targets.Sum(c => c.Contents.Count);
                 var repeats = Math.Clamp((parallel ? 18000 : 40000) / Math.Max(count, 1), 2, 64);
+                churn = scenario is "churn" or "churnpack";
+                churnOnly = scenario == "churn";
+                if (churnOnly)
+                    repeats = 160;
                 var expected = Run(targets,parallel);
                 for (var i = 0; i < 24; i++)
                 {
-                    ChunkProbeMode = i%4;
+                    ChunkProbeMode = i%2;
                     if (Run(targets,parallel) != expected)
                         throw new InvalidOperationException("Count changed during warmup");
                 }
                 Verify();
-                var wall = new double[4,blocks];
-                var cpu = new double[4,blocks];
-                var main = new double[4,blocks];
+                var wall = new double[2,blocks];
+                var cpu = new double[2,blocks];
+                var main = new double[2,blocks];
                 for (var block = 0; block < blocks; block++)
                 {
-                    for (var slot = 0; slot < 8; slot++)
+                    for (var slot = 0; slot < 4; slot++)
                     {
-                        var mode = (order[block] + (slot < 4 ? slot : 7-slot)) % 4;
+                        var mode = (order[block] + (slot < 2 ? slot : 3-slot)) % 2;
                         ChunkProbeMode = mode;
                         var proc = ProbeCpu(2);
                         var thread = ProbeCpu(3);
@@ -177,7 +235,7 @@ internal sealed partial class PvsSystem
                     }
                 }
                 Verify();
-                for (var mode = 0; mode < 4; mode++)
+                for (var mode = 0; mode < 2; mode++)
                 {
                     string Print(double[,] data) => string.Join(",", Enumerable.Range(0,blocks).Select(i => data[mode,i].ToString("F4", CultureInfo.InvariantCulture)));
                     var label = $"map={map} scenario={scenario} chunks={targets.Length} entries={count} repeat={repeats} mode={mode}";
@@ -192,6 +250,8 @@ internal sealed partial class PvsSystem
             Bench("medium",all.Where(c => Side(c) is > 16 and <= 64).ToArray(),false);
             Bench("large",all.Where(c => Side(c) > 64).ToArray(),false);
             Bench("fullpack",all,true);
+            Bench("churnpack",all,true);
+            Bench("churn",all,false);
             Bench("mixedpack",all.Where((_,i) => i%8==0).ToArray(),true);
         }
         finally
