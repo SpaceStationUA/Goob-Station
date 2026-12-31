@@ -62,9 +62,112 @@ def sized_sparse(s):
         ),''').replace('states: Vec.new<PlanEntry>(),','states: Vec.with_capacity<PlanEntry>(64),')
 borrow=lists(packets(base))
 stream=streamed(borrow)
-save('borrow',borrow)
-save('stream',stream)
-save('streamcap',sized_sparse(stream))
+def budget(s):
+    return s.replace('indices: Vec.with_capacity<u32>(256),','''indices: Vec.with_capacity<u32>(
+            if from_tick == 0u32 || chunk_inputs.len() < 16u64 { 256u64 }
+            else if chunk_inputs.len() >= 512u64 { 8192u64 }
+            else { chunk_inputs.len() * 16u64 },
+        ),''').replace('states: Vec.new<PlanEntry>(),','states: Vec.with_capacity<PlanEntry>(64),')
+def flat(s):
+    i=s.index('            if i < run.meta_len {',s.index('        for ci in 0..count {'))
+    j=s.index('        chi += 1\n    }',i)
+    return s[:i]+'''            if i >= run.meta_len {
+                continue
+            }
+            let w = i >> 6u64
+            let bit = 1u64 << (i & 63u64)
+            let word = run.seen_bits[w]
+            if (word & bit) != 0u64 {
+                continue
+            }
+            let meta = meta_ptr.read_at(i)
+            let vm = meta.vis_mask.to_u32()
+            if (vis_mask & vm) != vm {
+                continue
+            }
+            let d = data_ptr.read_at(i)
+            if !may_continue || d.last_seen != previous || (meta.flags & 0x7fu8) >= 4 {
+                if !may_continue || (run.budget.new_count < new_limit && run.budget.enter_count < enter_limit) {
+                    let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
+                }
+                continue
+            }
+            run.seen_bits[w] = word | bit
+            run.indices.push(idx)
+            if d.entity_last_acked < from_tick || d.last_left_view >= from_tick {
+                run.states.push(PlanEntry { index: idx, action: 2u32, base_tick: d.entity_last_acked })
+            } else if meta.last_modified > from_tick {
+                run.states.push(PlanEntry { index: idx, action: 3u32, base_tick: from_tick })
+            }
+        }
+'''+s[j:]
+def pairs(s):
+    i=s.index('        for ci in 0..count {')
+    j=s.index('        chi += 1\n    }',i)
+    body=s[s.index('                let w = i >> 6u64',i):j]
+    body=body[:body.rindex('            }\n        }')]
+    # Avoid "continue" in a fused first branch.
+    body=body.replace('                if (run.seen_bits[w] & bit) != 0u64 {\n                    continue\n                }\n                let meta = meta_ptr.read_at(i)\n','                if (run.seen_bits[w] & bit) == 0u64 {\n').replace('                    let d = data_ptr.read_at(i)\n','')+'                }\n'
+    body=body.replace('                let w =','                let meta = meta_ptr.read_at(i)\n                let d = data_ptr.read_at(i)\n                let w =')
+    return s[:i]+'''        let ci = 0u64
+        while ci + 1u64 < count {
+            let one = contents_ptr.read_at(start + ci)
+            let two = contents_ptr.read_at(start + ci + 1u64)
+            ci += 2u64
+            if one.to_u64() < run.meta_len {
+                let idx = one
+                let i = idx.to_u64()
+'''+body+'''            }
+            if two.to_u64() < run.meta_len {
+                let idx = two
+                let i = idx.to_u64()
+'''+body+'''            }
+        }
+        if ci < count {
+            let idx = contents_ptr.read_at(start + ci)
+            let i = idx.to_u64()
+            if i < run.meta_len {
+'''+body+'''            }
+        }
+'''+s[j:]
+def split(s):
+    i=s.index('    let threshold =')
+    j=s.index('    .Some(DirectPlan { indices:',i) if '    .Some(DirectPlan { indices:' in s else s.index('    DirectPlan { indices:',i)
+    return s[:s.index('fn direct_run_session(')]+'''fn direct_run_chunks(
+    mut run: DirectRun,
+    chunks_addr: u64,
+    chunk_count: u32,
+    contents_addr: u64,
+    contents_len: u32,
+    view_size: f32,
+    chunk_size: f32,
+    vis_mask: u32,
+    new_limit: u32,
+    enter_limit: u32,
+    chunk_inputs: [u8],
+) needs { std.Unsafe } {
+    let meta_ptr = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr)
+    let data_addr = run.data_addr
+    let cur_tick = run.cur_tick
+    let from_tick = run.from_tick
+    let requested_full = run.requested_full
+'''+s[i:j]+'''}
+
+'''+s[s.index('fn direct_run_session('):i]+'''    direct_run_chunks(mut run, chunks_addr, chunk_count, contents_addr, contents_len, view_size,
+        chunk_size, vis_mask, new_limit, enter_limit, chunk_inputs)
+'''+s[j:]
+def early(s):
+    i=s.index('            let w = i >> 6u64',s.index('        for ci in 0..count {'))
+    j=s.index('        chi += 1\n    }',i)
+    x=s[i:j].replace('            let meta = meta_ptr.read_at(i)\n','').replace('            let d = data_ptr.read_at(i)\n','')
+    return s[:i]+'''            let meta = meta_ptr.read_at(i)
+            let d = data_ptr.read_at(i)
+'''+x+s[j:]
+t=budget(borrow)
 save('listcap',sized_sparse(borrow))
-save('cut',sized(stream,4096))
-save('lists',lists(base))
+save('budget',t)
+save('early',early(flat(t)))
+save('flat',flat(t))
+save('pairs',pairs(t))
+save('split',split(t))
+save('reader',split(sized_sparse(stream)))

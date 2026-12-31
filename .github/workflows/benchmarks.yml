@@ -45,7 +45,7 @@ jobs:
           Tools/native/build_native.sh --rid linux-x64
           src=Tools/native/pvs-core
           lib=libpvs_core.so
-          variants="borrow stream streamcap listcap cut lists"
+          variants="listcap budget early flat pairs split reader"
           echo "PVS_PLANNERS=$variants" >> "$GITHUB_ENV"
           python3 "$src/tests/candidates.py" "$RUNNER_TEMP" $variants
           lscpu | grep -E 'Model name|L[123][di]? cache'
@@ -56,7 +56,7 @@ jobs:
             (cd "$variant" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
             sha256sum "$variant/$lib"
             echo "Measuring $label"
-            python3 "$variant/tests/direct_stress.py" "$variant/$lib" --threads 4 --iters 25
+            python3 "$variant/tests/packet_edges.py" "$variant/$lib" --threads 4 --iters 25
             python3 "$src/tests/compare_direct.py" "$PWD/Tools/native/dist/linux-x64/$lib" "$variant/$lib"
           done
       - name: Build Release game
