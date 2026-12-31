@@ -2152,21 +2152,23 @@ def make_multi_island_world(n_islands, bodies_per_island, contacts_per_island, c
 def test_solver_late_impulse(lib):
     # The first body rests against a wall. A second contact pushes it into that
     # wall later in the pass, so the first constraint must be revisited.
-    world = make_multi_island_world(1, 3, 2)
-    world['body_pos_x'] = [0.0, 1.0, 2.0]
-    world['body_pos_y'] = world['body_lin_vel_y'] = world['body_ang_vel'] = [0.0] * 3
+    # Pirate: an unchanged last contact must not hide the earlier velocity change.
+    world = make_multi_island_world(1, 4, 3)
+    world['body_pos_x'] = [0.0, 1.0, 2.0, -1.0]
+    world['body_pos_y'] = world['body_lin_vel_y'] = world['body_ang_vel'] = [0.0] * 4
     world['c_index_b'][1] = 1
     world['c_inv_mass_b'][1] = world['body_inv_mass'][1]
     world['c_inv_i_b'][1] = world['body_inv_i'][1]
-    world['c_restitution'] = [0.0, 0.0]
+    world['c_restitution'] = [0.0] * 3
     for speed in (1.0, 1e-6):
-        world['body_lin_vel_x'] = [0.0, 0.0, f32(-speed)]
+        world['body_lin_vel_x'] = [0.0, 0.0, f32(-speed), 0.0]
         for iterations in (1, 2, 8, 32):
             world['cfg']['velocity_iterations'] = iterations
             got, ref = solver_run_parity(lib, f"late-impulse-{speed}-{iterations}", world)
             impulse = got['c_point0_normal_impulse'][0]
             assert (impulse > 0) == (iterations > 1)
             assert abs(impulse - ref['c_point0_normal_impulse'][0]) <= speed * 1e-5
+            assert got['c_point0_normal_impulse'][2] == 0.0
     print("solver late and small impulses OK")
 
 
