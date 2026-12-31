@@ -1,0 +1,12 @@
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
+index 61f15fb0d..bd1250ed3 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
+@@ -680,0 +681,4 @@ public abstract partial class SharedPhysicsSystem
++        // Pirate: split larger contact sets into at most two jobs per available worker.
++        var workers = Math.Max(1, Math.Min(Environment.ProcessorCount, _parallel.ParallelProcessCount));
++        var batches = workers * 2;
++        _manifoldsJob.BatchSize = Math.Max(ContactsPerThread, 1 + (count - 1) / batches);
+@@ -708 +712 @@ public abstract partial class SharedPhysicsSystem
+-        public int BatchSize => ContactsPerThread;
++        public int BatchSize { get; set; } = ContactsPerThread;

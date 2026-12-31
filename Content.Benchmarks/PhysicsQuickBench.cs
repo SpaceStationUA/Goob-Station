@@ -1064,6 +1064,7 @@ public static class PhysicsQuickBench
             var rounds = int.Parse(Environment.GetEnvironmentVariable("ISLAND_ROUNDS") ?? "8");
             var workers = check ? 1 : 6;
             SharedPhysicsSystem.PirateClock = () => CpuNanos(3);
+            SharedPhysicsSystem.PirateProcess = () => CpuNanos(2);
             foreach (var spec in new[]
             {
                 new ConfigSpec(1, "20 Hz", 20, workers, 1f/20f, 1),
@@ -1081,12 +1082,16 @@ public static class PhysicsQuickBench
                     {
                         using var w = new BinaryWriter(File.Create($"{Environment.GetEnvironmentVariable("RECORD_DIR")}/scene.{verifyMode}.{spec.TickRate}.{mode}"));
                         SharedPhysicsSystem.PirateWriter = w;
+                        Array.Clear(SharedPhysicsSystem.PirateShapes);
+                        SharedPhysicsSystem.PirateStarts=SharedPhysicsSystem.PirateEnds=SharedPhysicsSystem.PirateWakes=SharedPhysicsSystem.PirateTouched=0;
+                        SharedPhysicsSystem.PirateGrid=SharedPhysicsSystem.PirateGrand=SharedPhysicsSystem.PirateChecked=SharedPhysicsSystem.PirateZero=0;
                         SharedPhysicsSystem.PirateTotalBodies = SharedPhysicsSystem.PirateLone = SharedPhysicsSystem.PirateMulti = 0;
                         SharedPhysicsSystem.PirateJoints = SharedPhysicsSystem.PirateContacts = 0;
                         rng.SetSeed(DefaultSeed);
                         MeasureNativePhases(spec, (mode,mode), counters);
                         counters.AssertBackend(spec.Label,mode,mode);
                         SharedPhysicsSystem.PirateWriter = null;
+                        Console.WriteLine($"MANIFOLD_SHAPES variant={verifyMode} hz={spec.TickRate} mode={mode} starts={SharedPhysicsSystem.PirateStarts} ends={SharedPhysicsSystem.PirateEnds} wakes={SharedPhysicsSystem.PirateWakes} touching={SharedPhysicsSystem.PirateTouched} checked={SharedPhysicsSystem.PirateChecked} unrotated={SharedPhysicsSystem.PirateZero} grid={SharedPhysicsSystem.PirateGrid} nested={SharedPhysicsSystem.PirateGrand} {SharedPhysicsSystem.PirateShapeStats()}");
                         Console.WriteLine($"ISLAND_CHECK variant={verifyMode} hz={spec.TickRate} mode={mode} bodies={SharedPhysicsSystem.PirateTotalBodies} lone={SharedPhysicsSystem.PirateLone} multi={SharedPhysicsSystem.PirateMulti} joints={SharedPhysicsSystem.PirateJoints} contacts={SharedPhysicsSystem.PirateContacts}");
                     }
                     continue;
@@ -1113,6 +1118,7 @@ public static class PhysicsQuickBench
                         var wall = new BenchStats("Wall",_latestWall,0);
                         var scale=1000.0 * _measureTicks;
                         Console.WriteLine($"ISLAND_BENCH hz={spec.TickRate} round={step} k={k} id={id} " +
+                            $"jobs={SharedPhysicsSystem.PirateJobs/(double)_measureTicks:F2} active={SharedPhysicsSystem.PirateCount/(double)_measureTicks:F2} workerCpu={SharedPhysicsSystem.PirateProcessWork/scale:F3} workerMain={SharedPhysicsSystem.PirateMain/scale:F3} workerWall={SharedPhysicsSystem.PirateWall/scale:F3} " +
                             $"build={SharedPhysicsSystem.PirateBuild/scale:F3} cleanup={SharedPhysicsSystem.PirateReturn/scale:F3} " +
                             $"cpu={_lastCpu/scale:F3} main={_lastMain/scale:F3} alloc={_lastAlloc/(double)_measureTicks:F0} " +
                             $"wall={wall.Mean:F3} p50={wall.P50:F3} p95={wall.P95:F3} solve={run.PhaseStats[3].Mean:F3} " +
@@ -1151,6 +1157,8 @@ public static class PhysicsQuickBench
 
             _latestWall = new double[_measureTicks];
             SharedPhysicsSystem.PirateBuild = SharedPhysicsSystem.PirateReturn = 0;
+            SharedPhysicsSystem.PirateJobs=SharedPhysicsSystem.PirateCount=0;
+            SharedPhysicsSystem.PirateWall=SharedPhysicsSystem.PirateMain=SharedPhysicsSystem.PirateProcessWork=0;
             var allocStart = GC.GetTotalAllocatedBytes(true);
             var mainStart = CpuNanos(3);
             var cpuStart = CpuNanos(2);
