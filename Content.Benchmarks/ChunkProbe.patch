@@ -1,0 +1,45 @@
+--- a/Robust.Server/GameStates/PvsChunk.cs
++++ b/Robust.Server/GameStates/PvsChunk.cs
+@@ -207,2 +207,40 @@
+-        Contents.AddRange(_anchoredChildren);
+-        Contents.AddRange(_lowPriorityChildren);
++        switch (PvsSystem.ChunkProbeMode)
++        {
++            case 0:
++            {
++                Contents.AddRange(_anchoredChildren);
++                Contents.AddRange(_lowPriorityChildren);
++                break;
++            }
++            case 1:
++            {
++                // Pirate: avoid two ICollection dispatches for each populated chunk.
++                foreach (ref readonly var item in CollectionsMarshal.AsSpan(_anchoredChildren))
++                    Contents.Add(item);
++                foreach (ref readonly var item in CollectionsMarshal.AsSpan(_lowPriorityChildren))
++                    Contents.Add(item);
++                break;
++            }
++            case 2:
++            {
++                // Pirate: fill the exact remaining direct-child slots in priority order.
++                CollectionsMarshal.SetCount(Contents, LodCounts[2]);
++                var direct = CollectionsMarshal.AsSpan(Contents);
++                var offset = LodCounts[0];
++                foreach (ref readonly var item in CollectionsMarshal.AsSpan(_anchoredChildren))
++                    direct[offset++] = item;
++                foreach (ref readonly var item in CollectionsMarshal.AsSpan(_lowPriorityChildren))
++                    direct[offset++] = item;
++                break;
++            }
++            case 3:
++            {
++                // Pirate: copy the two contiguous groups into their final LoD ranges.
++                CollectionsMarshal.SetCount(Contents, LodCounts[2]);
++                var direct = CollectionsMarshal.AsSpan(Contents);
++                CollectionsMarshal.AsSpan(_anchoredChildren).CopyTo(direct[LodCounts[0]..]);
++                CollectionsMarshal.AsSpan(_lowPriorityChildren).CopyTo(direct[LodCounts[1]..]);
++                break;
++            }
++            default: throw new InvalidOperationException();
++        }

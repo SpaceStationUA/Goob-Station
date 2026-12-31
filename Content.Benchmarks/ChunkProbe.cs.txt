@@ -1,0 +1,205 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.InteropServices;
+using Robust.Shared.Player;
+
+namespace Robust.Server.GameStates;
+
+// Only included in the isolated benchmark build.
+internal sealed partial class PvsSystem
+{
+    internal static volatile int ChunkProbeMode;
+    private struct ProbeClock
+    {
+        public long Seconds;
+        public long Nanoseconds;
+    }
+
+    [DllImport("libc", EntryPoint = "clock_gettime")]
+    private static extern int ReadProbeTime(int id, out ProbeClock time);
+
+    private static long ProbeCpu(int id)
+    {
+        if (ReadProbeTime(id, out var t) != 0)
+            throw new InvalidOperationException("clock_gettime unavailable");
+        return t.Seconds * 1_000_000_000 + t.Nanoseconds;
+    }
+
+    public void MeasureChunkVariants(string map, ICommonSession[] players)
+    {
+        WaitSendTask();
+        WaitLeaveTask();
+        WaitDeletionTask();
+        CacheSessionData(players);
+        if (!NativeCutoverAvailable())
+            throw new InvalidOperationException("Blood PVS unavailable");
+        GetVisibleChunks();
+        ProcessVisibleChunks();
+        foreach (var session in _sessions)
+            PrepareNativeSession(session);
+        var all = _sessions.SelectMany(s => s.ChunkSet).Distinct().ToArray();
+        if (all.Length < 10 || all.Any(c => c.Dirty || c.UpdateQueued))
+            throw new InvalidOperationException($"Invalid visible chunks {all.Length}");
+        try
+        {
+            static int Side(PvsChunk c) => Math.Max(c.LodCounts[1]-c.LodCounts[0], c.LodCounts[2]-c.LodCounts[1]);
+            Console.WriteLine($"CHUNK_DISTRIBUTION map={map} sessions={players.Length} parallel={_parallelMgr.ParallelProcessCount} unique={all.Length} visible={_sessions.Sum(s => s.Chunks.Count)} entries={all.Sum(c => c.Contents.Count)} direct={all.Sum(c => c.LodCounts[2])} hi={all.Sum(c => c.LodCounts[0])} anchored={all.Sum(c => c.LodCounts[1]-c.LodCounts[0])} low={all.Sum(c => c.LodCounts[2]-c.LodCounts[1])} attached={all.Count(c => c.AttachedChunkEntity != null)}");
+            ChunkProbeMode = 0;
+            foreach (var c in all)
+            {
+                c.MarkDirty();
+                if (!c.PopulateContents(_metaQuery, _xformQuery))
+                    throw new InvalidOperationException("Baseline failed to populate fixture");
+            }
+            PrepareNativeDirectPacks(_sessions, true);
+            var entries = all.Select(c => c.Contents.ToArray()).ToArray();
+            var indices = all.Select(c => c.GetNativeIndices().ToArray()).ToArray();
+            var lod = all.Select(c => c.LodCounts.ToArray()).ToArray();
+            var infos = MemoryMarshal.AsBytes(_nativeChunkInfos.AsSpan(0, _nativeChunkInfoCount)).ToArray();
+            var packed = _nativeChunkContents.AsSpan(0, _nativeChunkContentsCount).ToArray();
+            var sessions = _nativeSessionPacks.Take(_sessions.Length).Select(p => p.PackBuf.AsSpan(0,p.PackLength).ToArray()).ToArray();
+            if (packed.Length == 0 || _nativeChunkInfoCount != all.Length)
+                throw new InvalidOperationException("Empty or incomplete native pack");
+            void Verify()
+            {
+                PrepareNativeDirectPacks(_sessions, true);
+                if (!packed.AsSpan().SequenceEqual(_nativeChunkContents.AsSpan(0,_nativeChunkContentsCount))
+                    || !infos.AsSpan().SequenceEqual(MemoryMarshal.AsBytes(_nativeChunkInfos.AsSpan(0,_nativeChunkInfoCount))))
+                    throw new InvalidOperationException("Native compact indices or chunk metadata changed");
+                for (var i = 0; i < sessions.Length; i++)
+                {
+                    var p = _nativeSessionPacks[i];
+                    if (!p.PackBuf.AsSpan(0,p.PackLength).SequenceEqual(sessions[i]))
+                        throw new InvalidOperationException($"Session bytes changed {i}");
+                }
+                for (var i = 0; i < all.Length; i++)
+                {
+                    var c = all[i];
+                    if (c.Dirty || c.UpdateQueued || !c.LodCounts.SequenceEqual(lod[i]) ||
+                        !c.GetNativeIndices().SequenceEqual(indices[i]) || entries[i].Length != c.Contents.Count)
+                        throw new InvalidOperationException($"Chunk order/LOD mismatch {i}");
+                    for (var j = 0; j < entries[i].Length; j++)
+                    {
+                        var a = entries[i][j];
+                        var b = c.Contents[j];
+                        if (a.Uid != b.Uid || a.Ptr != b.Ptr || !ReferenceEquals(a.Meta,b.Meta) ||
+                            (b.Uid != c.AttachedChunkEntity && b.Meta.LastPvsLocation != c.Location))
+                            throw new InvalidOperationException($"Entry mismatch {i} {j}");
+                    }
+                }
+            }
+
+            for (var mode = 0; mode < 4; mode++)
+            {
+                ChunkProbeMode = mode;
+                foreach (var c in all)
+                {
+                    c.MarkDirty();
+                    if (!c.GetNativeIndices().IsEmpty || !c.PopulateContents(_metaQuery,_xformQuery))
+                        throw new InvalidOperationException("Dirty chunk retained a stale index");
+                }
+                Verify();
+            }
+            Console.WriteLine($"CHUNK_PARITY map={map} chunks={all.Length} indices={packed.Length} sessionBytes={sessions.Sum(p => p.Length)} infoBytes={infos.Length} modes=4");
+            const int blocks = 32;
+            var order = Enumerable.Range(0,blocks).Select(i => i%4).ToArray();
+            new Random(42).Shuffle<int>(order.AsSpan());
+            int Run(PvsChunk[] targets, bool parallel)
+            {
+                var sum = 0;
+                foreach (var c in targets)
+                {
+                    c.MarkDirty();
+                    if (parallel)
+                    {
+                        c.UpdateQueued = true;
+                        continue;
+                    }
+                    if (!c.PopulateContents(_metaQuery,_xformQuery))
+                        throw new InvalidOperationException("Populate failure");
+                    sum += c.GetNativeIndices().Length;
+                }
+                if (!parallel)
+                    return sum;
+                ProcessVisibleChunks();
+                PrepareNativeDirectPacks(_sessions,true);
+                return _nativeChunkContentsCount;
+            }
+
+            var warm = Math.Max(256, Math.Min(2000, 350000/all.Length));
+            for (var i = 0; i < warm; i++)
+            {
+                ChunkProbeMode = i%4;
+                Run(all, false);
+            }
+            Console.WriteLine($"CHUNK_WARM map={map} rebuilds={warm*all.Length}");
+            void Bench(string scenario, PvsChunk[] targets, bool parallel)
+            {
+                if (targets.Length == 0)
+                    return;
+                _dirtyChunks.Clear();
+                _cleanChunks.Clear();
+                _dirtyChunks.AddRange(targets);
+                _cleanChunks.AddRange(all.Except(targets));
+                var count = targets.Sum(c => c.Contents.Count);
+                var repeats = Math.Clamp((parallel ? 18000 : 40000) / Math.Max(count, 1), 2, 64);
+                var expected = Run(targets,parallel);
+                for (var i = 0; i < 24; i++)
+                {
+                    ChunkProbeMode = i%4;
+                    if (Run(targets,parallel) != expected)
+                        throw new InvalidOperationException("Count changed during warmup");
+                }
+                Verify();
+                var wall = new double[4,blocks];
+                var cpu = new double[4,blocks];
+                var main = new double[4,blocks];
+                for (var block = 0; block < blocks; block++)
+                {
+                    for (var slot = 0; slot < 8; slot++)
+                    {
+                        var mode = (order[block] + (slot < 4 ? slot : 7-slot)) % 4;
+                        ChunkProbeMode = mode;
+                        var proc = ProbeCpu(2);
+                        var thread = ProbeCpu(3);
+                        var start = Stopwatch.GetTimestamp();
+                        for (var i = 0; i < repeats; i++)
+                        {
+                            if (Run(targets,parallel) != expected)
+                                throw new InvalidOperationException("Count mismatch in timed batch");
+                        }
+                        var spent = Stopwatch.GetTimestamp()-start;
+                        main[mode,block] += (ProbeCpu(3)-thread)/(2000d*repeats);
+                        cpu[mode,block] += (ProbeCpu(2)-proc)/(2000d*repeats);
+                        wall[mode,block] += spent*1_000_000d/(Stopwatch.Frequency*2d*repeats);
+                    }
+                }
+                Verify();
+                for (var mode = 0; mode < 4; mode++)
+                {
+                    string Print(double[,] data) => string.Join(",", Enumerable.Range(0,blocks).Select(i => data[mode,i].ToString("F4", CultureInfo.InvariantCulture)));
+                    var label = $"map={map} scenario={scenario} chunks={targets.Length} entries={count} repeat={repeats} mode={mode}";
+                    Console.WriteLine($"CHUNK_BLOCK {label} metric=cpu data={Print(cpu)}");
+                    Console.WriteLine($"CHUNK_BLOCK {label} metric=wall data={Print(wall)}");
+                    Console.WriteLine($"CHUNK_BLOCK {label} metric=main data={Print(main)}");
+                }
+            }
+
+            Bench("serial",all,false);
+            Bench("small",all.Where(c => Side(c) <= 16).ToArray(),false);
+            Bench("medium",all.Where(c => Side(c) is > 16 and <= 64).ToArray(),false);
+            Bench("large",all.Where(c => Side(c) > 64).ToArray(),false);
+            Bench("fullpack",all,true);
+            Bench("mixedpack",all.Where((_,i) => i%8==0).ToArray(),true);
+        }
+        finally
+        {
+            ChunkProbeMode = 0;
+            AbortNativeCutoverSessions(_sessions);
+            foreach (var session in _sessions)
+                session.ClearState();
+        }
+    }
+}

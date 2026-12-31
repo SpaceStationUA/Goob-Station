@@ -87,7 +87,7 @@ public static class PvsQuickBench
 
             await pair.Server.WaitPost(() =>
             {
-                var path = new ResPath(Map);
+                var path = new ResPath(Environment.GetEnvironmentVariable("PVS_CHUNK_MAP") == "delta" ? "Maps/_Goobstation/delta.yml" : Map);
                 var opts = DeserializationOptions.Default with { InitializeMaps = true };
                 if (!entMan.System<MapLoaderSystem>().TryLoadMap(path, out _, out _, opts))
                     throw new Exception("Map load failed");
@@ -213,6 +213,17 @@ public static class PvsQuickBench
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);
+
+            if (Environment.GetEnvironmentVariable("PVS_CHUNK_MAP") is { } probeMap)
+            {
+                if (pvsType == null || pvs == null || ReadBackendSignal(pvs, "_nativeCutoverTicks") == 0)
+                    throw new InvalidOperationException("Expected native PVS ticks in the chunk probe");
+                var probe = pvsType.GetMethod("MeasureChunkVariants", BindingFlags.Public | BindingFlags.Instance)
+                    ?? throw new MissingMethodException("MeasureChunkVariants");
+                await pair.Server.WaitPost(() => { probe.Invoke(pvs, new object[] { probeMap, players }); });
+                pair.Server.PvsTick(players);
+                return;
+            }
 
             var staticResult = Measure(pair, players, dirtyTargets, entMan, dirty: false, staticIterations, pvs);
 
