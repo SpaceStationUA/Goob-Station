@@ -137,8 +137,8 @@ def build_pack(sessions):
 
 def call(lib, meta, chunks, contents, data_arrays, pack, out_len):
     data_ptrs = (ctypes.c_uint64 * len(data_arrays))(*[ctypes.addressof(d) for d in data_arrays])
-    pack_buf = (ctypes.c_ubyte * len(pack)).from_buffer_copy(pack)
-    # Offset the buffer by one to exercise the unaligned ABI and guard both ends.
+    # The direct planner accepts byte-aligned input and output.
+    pack_buf = (ctypes.c_ubyte * (len(pack) + 1)).from_buffer_copy(b"\xa5" + pack)
     out = (ctypes.c_ubyte * (out_len + 2))()
     out[0] = out[-1] = 0xA5
     written = lib.pvs_core_plan_direct(
@@ -149,7 +149,7 @@ def call(lib, meta, chunks, contents, data_arrays, pack, out_len):
         CHUNKS,
         ctypes.addressof(contents),
         N,
-        ctypes.addressof(pack_buf),
+        ctypes.addressof(pack_buf) + 1,
         len(pack),
         ctypes.addressof(out) + 1,
         out_len,
@@ -237,6 +237,26 @@ def check_direct_packet(lib, meta, chunks, contents):
     # All partial packets must fail without producing partial output or committing history.
     for end in range(len(packet)):
         assert call(lib, meta, chunks, contents, [data], packet[:end], 16)[0] == -1, end
+
+    # The first session reaches its budget before scanning any chunks. The next
+    # session must still start at its own header and ignore the full flag's padding.
+    first = dict(session, from_tick=0, requested_full=1, forced_chains=[[], [0xffffffff]],
+                 expand_flat=[], expand_groups=[], session_overrides=[], chunk_inputs=[(0, 1.0)])
+    batch = bytearray(build_pack([first, session]))
+    second = len(build_pack([first]))
+    batch[second + 9:second + 12] = b"\xff\xff\xff"
+    block = struct.pack("<5I", 3, 3, 4, 5, 3)
+    block += b"".join(struct.pack("<III", idx, 1, 0) for idx in (3, 4, 5))
+    both = struct.pack("<I", 2) + block + expected[4:]
+    assert call(lib, meta, chunks, contents, [data, data], batch, len(both)) == (len(both), both)
+
+    # Counts are unsigned words. Even the largest value must fail cleanly when
+    # its payload is missing, including in a later session of a valid batch.
+    chunk_count = len(batch) - 4 - 8 * len(session["chunk_inputs"])
+    for offset in (24, 40, chunk_count):
+        broken = batch.copy()
+        struct.pack_into("<I", broken, offset, 0xffffffff)
+        assert call(lib, meta, chunks, contents, [data, data], broken, len(both))[0] == -1, offset
     assert bytes(data) == initial
     print("direct packet exact bytes and all truncations OK")
 

@@ -65,7 +65,9 @@ struct DirectSessionInput {
     expand_flat_chains: Vec<Vec<u32>>
     expand_groups: Vec<ExpandGroup>
     session_override_groups: Vec<ExpandGroup>
-    chunk_inputs: Vec<(u32, f32)>
+    // Pirate: offsets into the checked packet, valid only during this call.
+    chunk_start: u64
+    chunk_end: u64
 }
 
 fn direct_add_entity_with_meta(
@@ -209,14 +211,14 @@ fn direct_run_session(
     requested_full: bool,
     new_limit: u32,
     enter_limit: u32,
-    force_list: Vec<u32>,
+    force_list: [u8],
     forced_chains: Vec<Vec<u32>>,
-    global_overrides: Vec<u32>,
+    global_overrides: [u8],
     expand_mask: u32,
     expand_flat_chains: Vec<Vec<u32>>,
     expand_groups: Vec<ExpandGroup>,
     session_override_groups: Vec<ExpandGroup>,
-    chunk_inputs: Vec<(u32, f32)>,
+    chunk_inputs: [u8],
 ) -> DirectPlan needs { std.Unsafe } {
     let word_count = (meta_len.to_u64() + 63u64) >> 6u64
     let run = DirectRun {
@@ -224,8 +226,15 @@ fn direct_run_session(
         meta_len: meta_len.to_u64(),
         data_addr,
         budget: Budget { new_limit: 0xFFFF_FFFFu32, enter_limit: 0xFFFF_FFFFu32, new_count: 0, enter_count: 0 },
-        indices: Vec.with_capacity<u32>(256),
-        states: Vec.new<PlanEntry>(),
+        // Pirate: reserve at most 32 KiB of indices up front for a normal view.
+        // Start small on a fresh tick or below eight 8-byte chunk records.
+        // These are capacity hints only. Both lists can grow past them.
+        indices: Vec.with_capacity<u32>(
+            if from_tick == 0u32 || chunk_inputs.len() < 64u64 || contents_len < 1024u32 { 256u64 }
+            else if contents_len >= 8192u32 { 8192u64 }
+            else { contents_len.to_u64() },
+        ),
+        states: Vec.with_capacity<PlanEntry>(64),
         seen_bits: Vec.filled<u64>(word_count, 0u64),
         cur_tick,
         from_tick,
@@ -234,8 +243,8 @@ fn direct_run_session(
 
     let fl = 0u64
     while fl < force_list.len() {
-        let _ = direct_add_entity(mut run, force_list[fl])
-        fl += 1
+        let _ = direct_add_entity(mut run, std.bytes.load_u32_le(force_list, fl))
+        fl += 4u64
     }
     let fi = 0u64
     while fi < forced_chains.len() {
@@ -260,7 +269,7 @@ fn direct_run_session(
     let meta_ptr = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr)
     let gi = 0u64
     while gi < global_overrides.len() {
-        let idx = global_overrides[gi]
+        let idx = std.bytes.load_u32_le(global_overrides, gi)
         let i = idx.to_u64()
         if i < run.meta_len {
             let w = i >> 6u64
@@ -273,7 +282,7 @@ fn direct_run_session(
                 }
             }
         }
-        gi += 1
+        gi += 4u64
     }
 
     let si = 0u64
@@ -291,15 +300,15 @@ fn direct_run_session(
     let may_continue = !requested_full && from_tick != 0 && cur_tick > 1
     let previous = if may_continue { cur_tick - 1 } else { 0u32 }
     let chi = 0u64
-    while chi < chunk_inputs.len() {
+    while chi < chunk_inputs.len() / 8u64 {
         // Pirate: from tick zero every new slot must pass both limits.
         // Previously admitted slots cannot append a second entry.
         if from_tick == 0u32 && (run.budget.new_count >= new_limit || run.budget.enter_count >= enter_limit) {
             break
         }
 
-        let chunk_id = chunk_inputs[chi].0
-        let distance = chunk_inputs[chi].1
+        let chunk_id = std.bytes.load_u32_le(chunk_inputs, chi * 8u64)
+        let distance = std.f32.from_bits(std.bytes.load_u32_le(chunk_inputs, chi * 8u64 + 4u64))
         let cid = chunk_id.to_u64()
         if cid >= chunk_limit {
             chi += 1
@@ -384,16 +393,15 @@ fn parse_and_plan_direct(
     let view_size = std.f32.from_bits(r.u32_le()?)
     let chunk_size = std.f32.from_bits(r.u32_le()?)
 
+    // Pirate: validate the entire range before borrowing it. The ABI allows unaligned input.
     let force_count = r.u32_le()?.to_u64()
-    let force_list = Vec.with_capacity<u32>(force_count)
-    for _i in 0..force_count {
-        force_list.push(r.u32_le()?)
-    }
+    let force_start = r.pos()
+    r.skip(force_count * 4u64)?
+    let force_list = pack[force_start..r.pos()]
     let global_count = r.u32_le()?.to_u64()
-    let global_overrides = Vec.with_capacity<u32>(global_count)
-    for _i in 0..global_count {
-        global_overrides.push(r.u32_le()?)
-    }
+    let global_start = r.pos()
+    r.skip(global_count * 4u64)?
+    let global_overrides = pack[global_start..r.pos()]
 
     let session_count = r.u32_le()?.to_u64()
     let inputs = Vec.with_capacity<DirectSessionInput>(session_count)
@@ -475,12 +483,9 @@ fn parse_and_plan_direct(
         }
 
         let chunk_input_count = r.u32_le()?.to_u64()
-        let chunk_inputs = Vec.with_capacity<(u32, f32)>(chunk_input_count)
-        for _i in 0..chunk_input_count {
-            let cid = r.u32_le()?
-            let dist = std.f32.from_bits(r.u32_le()?)
-            chunk_inputs.push((cid, dist))
-        }
+        let chunk_start = r.pos()
+        r.skip(chunk_input_count * 8u64)?
+        let chunk_end = r.pos()
 
         inputs.push(DirectSessionInput {
             vis_mask,
@@ -493,7 +498,8 @@ fn parse_and_plan_direct(
             expand_flat_chains,
             expand_groups,
             session_override_groups,
-            chunk_inputs,
+            chunk_start,
+            chunk_end,
         })
     }
 
@@ -525,7 +531,7 @@ fn parse_and_plan_direct(
             inputs[s].expand_flat_chains,
             inputs[s].expand_groups,
             inputs[s].session_override_groups,
-            inputs[s].chunk_inputs,
+            pack[inputs[s].chunk_start..inputs[s].chunk_end],
         )
         result.push(out)
     }
