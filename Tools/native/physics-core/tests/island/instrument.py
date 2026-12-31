@@ -14,6 +14,9 @@ apply("return.patch")
 both=shared.read_text()
 apply("pool.patch")
 pooled=shared.read_text()
+shared.write_text(both)
+apply("static.patch")
+first=shared.read_text()
 server_final=server.read_text()
 def method(s,signature):
     start=s.index('    '+signature)
@@ -44,11 +47,12 @@ def local(src):
 decl='    internal record struct IslandData('
 defs=pooled[pooled.index('    // Pirate: build and return run'):pooled.index(decl)]
 cached_lone=local(method(pooled,'private IslandData CreateLoneIsland('))
-s=initial.replace(decl,local(defs)+cached_lone+'\n\n'+decl)
-s=rewrite(s,build,'prediction',[method(initial,build),method(both,build),local(method(initial,build)),local(method(pooled,build))])
-s=rewrite(s,ret,'in island',[method(initial,ret),method(both,ret),local(method(initial,ret)),local(method(pooled,ret))])
-s=rewrite(s,cleanup,'frameTime',[method(initial,cleanup),method(both,cleanup),method(initial,cleanup),method(pooled,cleanup)])
-s=s.replace('if (body.BodyType != BodyType.Static && body.IslandFastId == islandIndex)','if (body.IslandFastId == islandIndex && ((PirateIslandMode & 1) != 0 || body.BodyType != BodyType.Static))')
+store='    [MethodImpl(MethodImplOptions.AggressiveInlining)]\n'+method(first,'private static void StoreIslandIndex(')
+s=initial.replace(decl,local(defs)+cached_lone+'\n\n'+store+'\n\n'+decl)
+s=rewrite(s,build,'prediction',[method(initial,build),local(method(pooled,build)),local(method(pooled,build)),local(method(first,build))])
+s=rewrite(s,ret,'in island',[method(initial,ret)]+[local(method(pooled,ret))]*3)
+s=rewrite(s,cleanup,'frameTime',[method(initial,cleanup)]+[method(pooled,cleanup)]*3)
+s=s.replace('if (body.BodyType != BodyType.Static && body.IslandFastId == islandIndex)','if (body.IslandFastId == islandIndex && (PirateIslandMode != 0 || body.BodyType != BodyType.Static))')
 solve=method(s,'private void Solve(')
 new=solve.replace('            BuildIslands(prediction);','''            var start = PirateClock();
             BuildIslands(prediction);
@@ -70,7 +74,7 @@ a=method(server_initial,pack)
 b=method(server_final,pack)
 dispatch='''    private bool PackIslandRange(int startIndex, int endIndex, bool validateInputs)
     {
-        return (PirateIslandMode & 1) == 0
+        return PirateIslandMode == 0
             ? PackIslandRangeBaseline(startIndex, endIndex, validateInputs)
             : PackIslandRangeIndexed(startIndex, endIndex, validateInputs);
     }

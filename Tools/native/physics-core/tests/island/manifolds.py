@@ -9,19 +9,14 @@ def apply(file):
 apply("batching.patch")
 limit=contacts.read_text()
 apply("cache.patch")
+apply("trig.patch")
 both=contacts.read_text()
 orig=limit[limit.index('    private sealed class ManifoldsJob'):limit.index('    /// <summary>',limit.index('    private void UpdateContact('))]
 orig=orig.replace('class ManifoldsJob','class ManifoldsJobOriginal').replace('UpdateContact(','UpdateContactOriginal(')
 start=both.index('        // Pirate: split larger contact sets')
 end=both.index("        // Can't do this during UpdateContacts", start)
-dispatch="""        var profile = PirateWriter != null ? 3 : 0;
+dispatch="""        var profile = PirateManifoldMode;
         var batch = ContactsPerThread;
-        if ((profile & 1) != 0)
-        {
-            var workers = Math.Max(1, Math.Min(Environment.ProcessorCount, _parallel.ParallelProcessCount));
-            var batches = workers * 2;
-            batch = Math.Max(ContactsPerThread, 1 + (count - 1) / batches);
-        }
         var workStart = PirateProcess();
         var mainStart = PirateClock();
         var waitStart = System.Diagnostics.Stopwatch.GetTimestamp();

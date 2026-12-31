@@ -25,7 +25,7 @@ s=s.replace('                PirateTotalBodies += island.Bodies.Count;', '      
 s=s.replace('if (island.LoneIsland) PirateLone','if (!_pirateReplay && island.LoneIsland) PirateLone')
 s=s.replace('                PirateContacts +=','                if (!_pirateReplay) PirateContacts +=')
 s=s.replace('                PirateJoints +=','                if (!_pirateReplay) PirateJoints +=')
-s=s.replace('if (body.IslandIndex.Count > 1) PirateMulti++', 'if (!_pirateReplay && body.IslandIndex.Count > 1) PirateMulti++')
+s=s.replace('if (body.IslandIndex.Count > 1) PirateMulti++', 'if (!_pirateReplay && body.IslandIndex.Count + (body.IslandFastId >= 0 ? 1 : 0) > 1) PirateMulti++')
 s=s.replace('            w.Write(island.Index);','            w.Write(island.MapUid.Id);\n            w.Write(island.Index);',1)
 s=s.replace('        _awakeBodyList.AddRange(AwakeBodies);','''        if (_pirateSeeds != null) _awakeBodyList.AddRange(_pirateSeeds);
         else _awakeBodyList.AddRange(AwakeBodies);''')

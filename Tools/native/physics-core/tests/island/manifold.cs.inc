@@ -1,3 +1,4 @@
+    public static int PirateManifoldMode;
     private readonly ManifoldsJobOriginal _originalJob = new();
     public static Func<long> PirateProcess = () => 0L;
     public static long PirateJobs;

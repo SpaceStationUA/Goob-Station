@@ -36,7 +36,7 @@
                 {
                     _pirateCheckBodies.Add(body);
                     if (body.IslandIndex.Count > 1) PirateMulti++;
-                    if ((PirateIslandMode & 1) != 0 && body.IslandFastId == island.Index && body.IslandIndex.Count != 0)
+                    if (PirateIslandMode != 0 && body.IslandFastId == island.Index && body.IslandIndex.ContainsKey(island.Index))
                         throw new InvalidOperationException("Unexpected duplicate dictionary entry");
                 }
                 if (GetIslandIndex(body, island.Index) != i)
