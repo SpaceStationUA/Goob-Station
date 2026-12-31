@@ -697,14 +697,14 @@ internal sealed class PowerSoA
                 RefreshPtrs();
         }
 
-        public void CopyFrom(PowerSoA src)
+        public void CopyFrom(PowerSoA src, bool stats = true)
         {
             // Pirate: both solvers overwrite LoadPrevRecv and BatPrevSupply for every live
             // slot before reading them. They are scratch space, never part of a rollback.
             Array.Copy(src.LoadReceiving, LoadReceiving, src.LoadReceiving.Length);
             Array.Copy(src.Supplies, Supplies, src.Supplies.Length);
             Array.Copy(src.Batteries, Batteries, src.Batteries.Length);
-            Array.Copy(src.NetStats, NetStats, src.NetStats.Length);
+            if (stats) Array.Copy(src.NetStats, NetStats, src.NetStats.Length);
             OutCounts[0] = 0;
             OutCounts[1] = 0;
         }

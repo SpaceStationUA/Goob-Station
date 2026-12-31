@@ -439,6 +439,7 @@ public static class PowerQuickBench
                     for (var i = 0; i < warmup; i++)
                         powerNetSys.Update(dt);
 
+                    if (mode == 2) powerNetSys.RunProbe(mapArg, false, () => {});
                     if (printHeader)
                     {
                         PrintHeaderAndStats(mapArg, mapPath, mode, threadParallel, modeDisableParallel, solverDisableParallel, dt, iters, churnIters, warmup, entMan, powerState, stats);
@@ -521,6 +522,7 @@ public static class PowerQuickBench
                             powerNetSys.Update(dt);
                         }
 
+                        if (mode == 2) powerNetSys.RunProbe(mapArg, true, churn.ApplyNext);
                         long churnTicks = 0;
                         var churnGen0Before = GC.CollectionCount(0);
                         var churnAllocBefore = GC.GetTotalAllocatedBytes(true);

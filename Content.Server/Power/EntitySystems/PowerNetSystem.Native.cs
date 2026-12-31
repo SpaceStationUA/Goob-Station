@@ -275,6 +275,7 @@ public sealed partial class PowerNetSystem
         soa.RebuildTopologyIfNeeded(_powerState.GroupedNets);
     }
 
+    private bool _scratchStats;
     private bool TryRunBloodSolver(float frameTime)
     {
         if (!EnsureNativeLoaded() || _nativeTick == null)
@@ -288,9 +289,11 @@ public sealed partial class PowerNetSystem
         // battery charge or supply ramps have already advanced, so keep a rollback copy.
         var soa = _powerState.SoA;
         var snapshot = soa.GetOrCreateShadowBuffers();
-        snapshot.CopyFrom(soa);
+        snapshot.CopyFrom(soa, !_scratchStats);
         soa.OutCounts[0] = soa.OutCounts[1] = uint.MaxValue;
         var args = soa.BuildTickArgs(frameTime);
+        if (_scratchStats)
+            args.NetStatsPtr = snapshot.NetStatsPtr;
         var rc = _nativeTick(ref args);
         if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidChanges(soa)))
             rc = -1;
@@ -307,6 +310,14 @@ public sealed partial class PowerNetSystem
             return false;
         }
 
+        if (_scratchStats)
+        {
+            for (var i = 0; i < soa.ActiveNetsCount; i++)
+            {
+                var slot = soa.ActiveNets[i].NetSlot;
+                soa.NetStats[slot] = snapshot.NetStats[slot];
+            }
+        }
         _nativeCutoverTicks++;
         _powerState.SoA.IndicesValidated = true;
         return true;
