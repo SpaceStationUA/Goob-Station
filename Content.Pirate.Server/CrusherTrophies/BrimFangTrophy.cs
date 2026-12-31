@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Mobs.Components;
@@ -51,12 +52,13 @@ public sealed partial class CrusherTrophyBrimFangSystem : EntitySystem
         if (MetaData(target).EntityPrototype?.ID is not { } id)
             return false;
 
-        if (comp.LavalandParents.Contains(id))
+        EntProtoId targetProto = id;
+        if (comp.LavalandParents.Contains(targetProto))
             return true;
 
-        foreach (var parent in _prototype.EnumerateAllParents(id))
+        foreach (var (parentId, _) in _prototype.EnumerateAllParents<EntityPrototype>(id, includeSelf: false))
         {
-            if (comp.LavalandParents.Contains(parent))
+            if (comp.LavalandParents.Contains(parentId))
                 return true;
         }
 
