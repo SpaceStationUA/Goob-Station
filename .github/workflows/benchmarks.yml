@@ -38,7 +38,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Instrument the pinned engine on this runner only
+      - name: Apply the production parser and visibility commit to the pinned engine
         run: |
           set -euo pipefail
           test "$(git -C RobustToolbox rev-parse HEAD)" = "d953f9ccdd11a59ef8336423e5f4c916d3fecd80"
@@ -47,11 +47,24 @@ jobs:
           echo "c1b5f543a39d2cc4317b1fe72171bd5f5a17970c5aa420fd53bd8977e1fbba24  Tools/native/pvs-core/direct.blood" | sha256sum --check
           git -C RobustToolbox apply --unidiff-zero "$PWD/Tools/native/pvs-core/tests/checked_reader.patch"
           echo "1354d2c506e63c28fa1b279fd52b2cb69774b614cfb03af809190b9986dc4b38  RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs" | sha256sum --check
-          python3 Tools/native/pvs-core/tests/commit_pair.py RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+          git -C RobustToolbox apply --unidiff-zero "$PWD/Tools/native/pvs-core/tests/checked_commit.patch"
+          echo "94492084920d6a70c6441e8e310143b0296fe8ad2a346d4d616e15aac320e7b0  RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs" | sha256sum --check
           git -C RobustToolbox diff --stat
           Tools/native/build_native.sh --rid linux-x64
       - name: Build Release game
         run: dotnet build Content.Benchmarks --configuration Release
+      - name: Exercise the candidate on native cutover, ACK, corrupted plans, fallback and wire tests
+        run: |
+          set -euo pipefail
+          export DOTNET_gcServer=1
+          export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so" PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
+          export POWER_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpower_core.so" ATMOS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libatmos_core.so" PATH_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpath_core.so"
+          dotnet test bin/Content.IntegrationTests/Content.IntegrationTests.dll --filter "FullyQualifiedName~Content.IntegrationTests.Tests.Networking.PvsNativeTest" --logger "console;verbosity=detailed" -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed
+      - name: Instrument the tested candidate and restore the old mark as a comparator
+        run: |
+          set -euo pipefail
+          python3 Tools/native/pvs-core/tests/commit_pair.py RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+          dotnet build Content.Benchmarks --no-restore --configuration Release
       - name: Compare CPU and latency of post-serialization LastSeen commits
         run: |
           set -euo pipefail

@@ -1,0 +1,38 @@
+diff --git a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+index 19c88cfcc..b47f70ea7 100644
+--- a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
++++ b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+@@ -7,0 +8 @@ using System.Runtime.InteropServices;
++using System.Runtime.Intrinsics.X86;
+@@ -1244,0 +1246,26 @@ internal sealed partial class PvsSystem
++    private static unsafe void MarkNativeLastSeen(Span<PvsData> history, ReadOnlySpan<PvsIndex> visible, GameTick tick)
++    {
++        // Pirate: long visibility lists scatter writes across the session's history.
++        // Hint every other cache access ahead of time, keeping the ordered span writes checked.
++        const int lookAhead = 64;
++        var i = 0;
++        if (Sse.IsSupported && visible.Length >= 512)
++        {
++            fixed (PvsData* start = history)
++            {
++                for (; i < visible.Length - lookAhead; i += 2)
++                {
++                    var ahead = visible[i + lookAhead].Index;
++                    if ((uint)ahead < (uint)history.Length)
++                        Sse.Prefetch0(start + ahead);
++
++                    history[visible[i].Index].LastSeen = tick;
++                    history[visible[i + 1].Index].LastSeen = tick;
++                }
++            }
++        }
++
++        for (; i < visible.Length; i++)
++            history[visible[i].Index].LastSeen = tick;
++    }
++
+@@ -1510,3 +1537 @@ internal sealed partial class PvsSystem
+-                var history = session.DataMemory.GetSpan();
+-                foreach (var index in visible)
+-                    history[index.Index].LastSeen = curTick;
++                MarkNativeLastSeen(session.DataMemory.GetSpan(), visible, curTick);
