@@ -1057,49 +1057,122 @@ public static class PhysicsQuickBench
         private long _lastCpu, _lastMain, _lastAlloc;
         private double[] _latestWall = Array.Empty<double>();
 
+        private void ValidateGridPoints()
+        {
+            var mapSys = _entMan.System<SharedMapSystem>();
+            var map = mapSys.CreateMap(out var mapId);
+            var checkedBefore=PirateFrame.Probes;
+            var hitsBefore=PirateFrame.Hits;
+            PirateFrame.Verify=true;
+            if (mapSys.TryFindGridAt(map,Vector2.Zero,out _,out _))
+                throw new InvalidOperationException("Unexpected grid on an empty map");
+            var a = mapSys.CreateGridEntity(mapId);
+            var b = mapSys.CreateGridEntity(mapId);
+            var tile = new Robust.Shared.Map.Tile(1);
+            foreach (var origin in new[]{-32,-17,-16,-1,0,15,16,31,32})
+            foreach (var row in new[]{-17,-16,-1,0,15,16,31})
+            {
+                mapSys.SetTile(a, new Vector2i(origin,row), tile);
+                mapSys.SetTile(b, new Vector2i(origin,row), tile);
+            }
+            var rng=new Random(DefaultSeed);
+            foreach (var radians in new[]{0.0, Math.PI/2,-Math.PI/2, Math.PI, -Math.PI, .418273, -1.963489})
+            {
+                var shift=radians==0.0? Vector2.Zero : new Vector2(11.125f,-24.875f);
+                _xformSys.SetLocalPositionRotation(a.Owner,shift,new Angle(radians));
+                _xformSys.SetLocalPositionRotation(b.Owner,-shift,new Angle(-radians));
+                foreach (var grid in new[]{a,b})
+                {
+                    var matrix = _xformSys.GetWorldMatrix(grid.Owner);
+                    foreach (var i in new[]{-32,-17,-16,-1,0,15,16,31,32})
+                    foreach (var j in new[]{-17,-16,-1,0,15,16,31})
+                    foreach (var x in new[]{-0.201f,-0.001f,0f,0.001f,.201f,.5f,.999f,1f})
+                    foreach (var y in new[]{-0.201f,-0.001f,0f,0.001f,.201f,.5f,.999f,1f})
+                    {
+                        var point=Vector2.Transform(new Vector2(i+x,j+y),matrix);
+                        mapSys.TryFindGridAt(map,point,out _,out _);
+                    }
+                }
+                for(var i=0;i<4000;i++)
+                    mapSys.TryFindGridAt(map, new Vector2(rng.NextSingle()*120-60,rng.NextSingle()*120-60),out _,out _);
+            }
+            var tests=PirateFrame.Probes-checkedBefore;
+            var hits=PirateFrame.Hits-hitsBefore;
+            if (tests<80000 || hits<1000 || (tests-hits)<1000)
+                throw new InvalidOperationException($"Insufficient coverage {tests} / {hits}");
+            Console.WriteLine($"GRID_EDGE probes={tests} hits={hits} misses={tests-hits}");
+            PirateFrame.Verify=false;
+            mapSys.DeleteMap(mapId);
+        }
+
         private void RunIslands(NativeCompareCounters counters, IRobustRandom rng)
         {
             if (Stopwatch.Frequency != 1_000_000_000L)
                 throw new InvalidOperationException("Linux nanosecond stopwatch expected");
-            ConfigureThreads(6,45);
-            ValidateConfig(6,1,45);
-            var names = "apply update sleep lin ang xform dirty xdirty move before local global grid lookup pvs proxies tree remove insert sibling pvsdirty entdirty".Split(' ');
-            Console.WriteLine($"APPLY_CONFIG frames={_measureTicks} warm={_warmupTicks} hz=45 min={TargetMinTickrate} substeps={_harness.GetSubsteps()} cores={Environment.ProcessorCount} workers={_parallel.ParallelProcessCount}");
-            for (var round=-2;round<80;round++)
+            PirateFrame.Clock=()=>CpuNanos(3);
+            const int rounds=20;
+            const int words=13;
+            var dense=Environment.GetEnvironmentVariable("DENSE")=="1" ? 1 : 0;
+            var record = new int[3*rounds*_measureTicks*words];
+            var cursor=0;
+            foreach (var hz in new[]{45,30,20})
             {
-                var backend = round == -2 ? 1 : 2;
-                _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative,backend);
-                _cfg.SetCVar(PhysicsNativeCVars.SolverNative,backend);
-                rng.SetSeed(DefaultSeed);
-                ResetScene(_trackedBodies, _xformSys, _physics);
-                var frames = 0;
-                long cpu=0,wall=0;
-                for (var t=-_warmupTicks;t<_measureTicks;t++)
+                ConfigureThreads(6,hz);
+                ValidateConfig(6,1,hz);
+                Console.WriteLine($"GRID_CONFIG dense={dense} frames={_measureTicks} warm={_warmupTicks} hz={hz} min={TargetMinTickrate} substeps={_harness.GetSubsteps()} cores={Environment.ProcessorCount} workers={_parallel.ParallelProcessCount}");
+                for (var round=-2;round<rounds;round++)
                 {
-                    if (t==0)
+                    var backend = round == -2 ? 1 : 2;
+                    _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative,backend);
+                    _cfg.SetCVar(PhysicsNativeCVars.SolverNative,backend);
+                    rng.SetSeed(DefaultSeed);
+                    PirateFrame.Probes=PirateFrame.Hits=0;
+                    PirateFrame.Verify=round<0;
+                    ResetScene(_trackedBodies, _xformSys, _physics);
+                    for (var t=-_warmupTicks;t<_measureTicks;t++)
                     {
-                        counters.Reset();
-                        Array.Clear(PirateFrame.Time);
-                        Array.Clear(PirateFrame.Hits);
-                        PirateFrame.TreeHeight=0;
+                        if (t==0) counters.Reset();
+                        _timing.CurTick = new GameTick(_timing.CurTick.Value+1);
+                        PrepareTick(_trackedBodies, _physics, _xformSys,t+_warmupTicks);
+                        var id=(t^(t>>1)^round^(round>>1))&1;
+                        PirateFrame.Candidate=id==1;
+                        PirateFrame.ApplyMain=PirateFrame.ApplyWall=0;
+                        var gc=GC.CollectionCount(0);
+                        var allocated=GC.GetAllocatedBytesForCurrentThread();
+                        var process=CpuNanos(2);
+                        var main=CpuNanos(3);
+                        var wall=Stopwatch.GetTimestamp();
+                        _harness.ControlUpdate(1f/hz);
+                        wall=Stopwatch.GetTimestamp()-wall;
+                        main=CpuNanos(3)-main;
+                        process=CpuNanos(2)-process;
+                        if(t<0 || round<0) continue;
+                        record[cursor++]=hz;
+                        record[cursor++]=round;
+                        record[cursor++]=t;
+                        record[cursor++]=id;
+                        record[cursor++]=(int)PirateFrame.ApplyMain;
+                        record[cursor++]=(int)PirateFrame.ApplyWall;
+                        record[cursor++]=(int)main;
+                        record[cursor++]=(int)process;
+                        record[cursor++]=(int)wall;
+                        record[cursor++]=GC.CollectionCount(0)-gc;
+                        record[cursor++]=(int)(GC.GetAllocatedBytesForCurrentThread()-allocated);
+                        record[cursor++]=_physics.AwakeBodies.Count;
+                        record[cursor++]=_harness.GetContactCount();
                     }
-                    _timing.CurTick = new GameTick(_timing.CurTick.Value+1);
-                    PrepareTick(_trackedBodies, _physics, _xformSys,t+_warmupTicks);
-                    PirateFrame.Enabled = t>=0 && (t+round)%4==0;
-                    var main=CpuNanos(3);
-                    var begin=Stopwatch.GetTimestamp();
-                    _harness.ControlUpdate(1f/45f);
-                    if (!PirateFrame.Enabled)
-                        continue;
-                    wall+=Stopwatch.GetTimestamp()-begin;
-                    cpu+=CpuNanos(3)-main;
-                    PirateFrame.Enabled=false;
-                    frames++;
+                    counters.AssertBackend("grid comparison",backend,backend);
+                    if(round<0 && (PirateFrame.Probes<=0 || PirateFrame.Hits<=0))
+                        throw new InvalidOperationException("Missing real grid parity");
+                    Console.WriteLine($"GRID_BLOCK dense={dense} hz={hz} round={round} checks={PirateFrame.Probes} hits={PirateFrame.Hits} queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
                 }
-                counters.AssertBackend("45 Hz apply",backend,backend);
-                var details=string.Join(" ",names.Select((key,i)=>$"{key}={PirateFrame.Time[i]/1000.0/frames:F2} n{key}={PirateFrame.Hits[i]/(double)frames:F2}"));
-                Console.WriteLine($"APPLY_BLOCK round={round} frames={frames} height={PirateFrame.TreeHeight} main={cpu/1000.0/frames:F2} wall={wall/1000.0/frames:F2} {details}");
             }
+            if(cursor!=record.Length)
+                throw new InvalidOperationException("Missing samples");
+            using(var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RECORD_DIR")!,$"grid-{dense}.bin")))
+                output.Write(MemoryMarshal.AsBytes(record.AsSpan()));
+            ValidateGridPoints();
+            Console.WriteLine($"GRID_RECORDED dense={dense} frames={cursor/words}");
         }
 
         private ConfigResult MeasureNativePhases(

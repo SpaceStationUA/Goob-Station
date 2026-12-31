@@ -34,7 +34,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Probe per-tick costs of applying Blood results on 2cb764920
+      - name: Baseline and candidate moving-body grid traversal
         run: |
           sha=2cb7649203cea197ca93b42e15925193a398b814
           git -C RobustToolbox fetch --no-tags --depth 1 origin "$sha"
@@ -42,14 +42,25 @@ jobs:
           git -C RobustToolbox submodule update --init --recursive
           git -C RobustToolbox rev-parse HEAD
           lscpu
-          python3 Tools/native/physics-core/tests/island/apply.py
+          python3 Tools/native/physics-core/tests/island/gridquery.py
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release --verbosity quiet
           echo "PHYSICS_CORE_LIB=$PWD/Tools/native/dist/linux-x64/libphysics_core.so" >> "$GITHUB_ENV"
           echo "PHYSICS_COMPARE=1" >> "$GITHUB_ENV"
           echo "RECORD_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - name: Delta 45 Hz dense scene with per-body and per-event probes
+      - name: Compare paired Delta at 20, 30 and 45 Hz
         run: |
           set -euo pipefail
-          export PHYSICS_WARMUP=80 PHYSICS_ITERS=400 DENSE=1
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta
+          export PHYSICS_WARMUP=64 PHYSICS_ITERS=320
+          for density in 0 1; do
+            DENSE=$density dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta
+          done
+          python3 - <<'PYTHON'
+          import base64,zlib,os,pathlib
+          for d in range(2):
+              raw=(pathlib.Path(os.environ['RECORD_DIR'])/f'grid-{d}.bin').read_bytes()
+              assert len(raw)==13*4*20*3*320, len(raw)
+              data=base64.b64encode(zlib.compress(raw,6)).decode()
+              for i in range(0,len(data),3500):
+                  print('GRID_BYTES',d,i,data[i:i+3500])
+          PYTHON
