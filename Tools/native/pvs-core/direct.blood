@@ -394,7 +394,7 @@ fn write_plan_u32(mut out: [u8], pos: u64, word: u32) -> u64 {
     pos + 4u64
 }
 
-fn encode_plan_direct(plans: Vec<DirectPlan>, mut out: [u8]) -> i64 {
+fn encode_plan_direct(plans: Vec<DirectPlan>, mut out: [u8]) -> i64 needs { RawMem } {
     // Check the whole batch before writing. On -2 the caller can retry with a larger buffer.
     let total = 4u64
     for s in 0..plans.len() {
@@ -408,16 +408,19 @@ fn encode_plan_direct(plans: Vec<DirectPlan>, mut out: [u8]) -> i64 {
     let pos = write_plan_u32(mut out, 0u64, plans.len().to_u32())
     for s in 0..plans.len() {
         let plan = plans[s]
+        // Pirate: ABI 3 uses the native little-endian layout on all supported targets.
+        // memcpy also accepts an unaligned destination supplied by the caller.
         pos = write_plan_u32(mut out, pos, plan.indices.len().to_u32())
-        for i in 0..plan.indices.len() {
-            pos = write_plan_u32(mut out, pos, plan.indices[i])
+        if plan.indices.len() != 0u64 {
+            let size = plan.indices.len() * 4u64
+            let _ = RawMem.copy_indices(mut out[pos..pos + size], plan.indices.view_of(), std.ffi.CSize.from_u64(size))
+            pos += size
         }
         pos = write_plan_u32(mut out, pos, plan.states.len().to_u32())
-        for i in 0..plan.states.len() {
-            let entry = plan.states[i]
-            pos = write_plan_u32(mut out, pos, entry.index)
-            pos = write_plan_u32(mut out, pos, entry.action)
-            pos = write_plan_u32(mut out, pos, entry.base_tick)
+        if plan.states.len() != 0u64 {
+            let size = plan.states.len() * 12u64
+            let _ = RawMem.copy_states(mut out[pos..pos + size], plan.states.view_of(), std.ffi.CSize.from_u64(size))
+            pos += size
         }
     }
     pos.to_i64()
@@ -435,7 +438,7 @@ pub fn plan_direct_abi(
     pack: [u8],
     mut out: [u8],
 ) -> i64 {
-    provide { std.Unsafe } {
+    provide { std.Unsafe, RawMem } {
         let parsed = match parse_and_plan_direct(
             pack,
             meta_ptr,
