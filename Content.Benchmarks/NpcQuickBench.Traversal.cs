@@ -42,7 +42,7 @@ public static partial class NpcQuickBench
     private static void RunTraversalStudy(string map, IEntityManager entities, IGameTiming timing,
         AnchorSet anchors, List<EntityUid> spawned, SteeringAccess steeringAccess)
     {
-        CheckTraversal();
+        CheckTraversal(entities, spawned);
         var steering = entities.System<NPCSteeringSystem>();
         var npc = entities.System<NPCSystem>();
         var path = entities.System<PathfindingSystem>();
@@ -56,7 +56,7 @@ public static partial class NpcQuickBench
 
         static void Mode(int mode)
         {
-            DynamicTreeBroadPhase.BenchMode = mode;
+            SharedMapSystem.BenchMode = mode;
         }
 
         void Measure(string label, Action before, Action run, Func<int> work, Action after)
@@ -174,72 +174,50 @@ public static partial class NpcQuickBench
         }
     }
 
-    private static void CheckTraversal()
+    private static void CheckTraversal(IEntityManager entities, List<EntityUid> spawned)
     {
-        var rng = new System.Random(DefaultSeed);
-        var phase = new DynamicTreeBroadPhase(16, 0.125f);
-        var tree = phase.Tree;
-        var leaves = new List<DynamicTree.Proxy>();
+        var transforms = entities.System<SharedTransformSystem>();
+        var maps = entities.System<SharedMapSystem>();
+        var lookup = entities.System<EntityLookupSystem>();
         var count = 0;
-        var callbacks = 0;
-        Box2 NextBox()
+        foreach (var uid in spawned)
         {
-            var x = rng.Next(-30, 30);
-            var y = rng.Next(-30, 30);
-            return new Box2(x, y, x + 1, y + 1);
-        }
-        void Compare(Box2 query, int limit)
-        {
-            var expected = new List<int>();
-            var observed = new List<int>();
-            DynamicTreeBroadPhase.BenchMode = 0;
-            phase.QueryAabb(ref expected, Collect, query, count % 2 == 0);
-            DynamicTreeBroadPhase.BenchMode = 1;
-            phase.QueryAabb(ref observed, Collect, query, count % 2 == 0);
-            if (!expected.SequenceEqual(observed))
-                throw new InvalidOperationException("Callback order changed");
-            count++;
-            callbacks += expected.Count;
-            bool Collect(ref List<int> items, in FixtureProxy proxy)
+            var pos = transforms.GetMapCoordinates(uid);
+            foreach (var range in new[] { 0.01f, 0.5f, 4f, 20f, 35f })
             {
-                items.Add(proxy.ChildIndex);
-                return items.Count < limit;
-            }
-        }
+                var bounds = Box2.CenteredAround(pos.Position, new System.Numerics.Vector2(range));
+                foreach (var include in new[] { true, false })
+                foreach (var approx in new[] { true, false })
+                foreach (var limit in new[] { 1, 2, int.MaxValue })
+                {
+                    (List<EntityUid> results, int visits) Run(int mode)
+                    {
+                        SharedMapSystem.BenchMode = mode;
+                        var state = (results: new List<EntityUid>(), visits: 0);
+                        maps.FindGridsIntersecting(pos.MapId, bounds, ref state,
+                            (EntityUid grid, MapGridComponent _, ref (List<EntityUid> results, int visits) st) =>
+                            {
+                                st.results.Add(grid);
+                                return ++st.visits < limit;
+                            }, approx: approx, includeMap: include);
+                        return state;
+                    }
+                    var a = Run(0);
+                    var b = Run(1);
+                    if (a.visits != b.visits || !a.results.SequenceEqual(b.results))
+                        throw new InvalidOperationException("Grid callback order or state changed");
+                    count++;
+                }
 
-        var all = new Box2(-100, -100, 100, 100);
-        Compare(all, 1);
-        for (var i = 0; i < 2048; i++)
-        {
-            var fixture = DynamicTreeBroadPhase.BenchFixture(NextBox(), i);
-            leaves.Add(phase.AddProxy(ref fixture));
-            if (i < 8 || i % 128 == 0)
-                Compare(all, int.MaxValue);
-        }
-        for (var i = 0; i < 2048; i++)
-        {
-            var idx = rng.Next(leaves.Count);
-            var proxy = leaves[idx];
-            if (i % 8 == 0)
-            {
-                tree.DestroyProxy(proxy);
-                leaves.RemoveAt(idx);
+                SharedMapSystem.BenchMode = 0;
+                var old = lookup.GetEntitiesInRange(uid, range, LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate);
+                SharedMapSystem.BenchMode = 1;
+                var now = lookup.GetEntitiesInRange(uid, range, LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate);
+                if (!old.SequenceEqual(now))
+                    throw new InvalidOperationException("Range query changed");
             }
-            else
-            {
-                var box = NextBox();
-                tree.GetUserData(proxy).AABB = box;
-                tree.MoveProxy(proxy, box);
-                if (i % 5 == 0)
-                    tree.EnlargeProxy(proxy, box.Enlarged(0.25f));
-            }
-            if (i % 256 == 0)
-                tree.Rebuild(true);
-            Compare(NextBox().Enlarged(2f), int.MaxValue);
-            Compare(all, i % 16 + 1);
         }
-        Compare(all, int.MaxValue);
-        DynamicTreeBroadPhase.BenchMode = 0;
-        Console.WriteLine($"SYNTHETIC orderedQueries={count} callbacks={callbacks} remaining={leaves.Count}");
+        SharedMapSystem.BenchMode = 0;
+        Console.WriteLine($"SYNTHETIC orderedQueries={count}");
     }
 }

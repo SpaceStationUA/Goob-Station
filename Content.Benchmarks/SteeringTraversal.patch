@@ -1,59 +1,42 @@
-diff --git a/Robust.Shared/Physics/B2DynamicTree.cs b/Robust.Shared/Physics/B2DynamicTree.cs
-index b7dd9419a..c7bbd04b2 100644
---- a/Robust.Shared/Physics/B2DynamicTree.cs
-+++ b/Robust.Shared/Physics/B2DynamicTree.cs
-@@ -2107,0 +2108,11 @@ namespace Robust.Shared.Physics
-+        // Pirate: pass large lookup states by reference through the existing traversal.
-+        internal interface ILeafQuery<TState>
-+        {
-+            bool Visit(ref TState state, Proxy proxy, in T item, bool enlarged);
-+        }
-+
-+        private readonly struct ProxyQuery<TState>(QueryCallback<TState> callback) : ILeafQuery<TState>
-+        {
-+            public bool Visit(ref TState state, Proxy proxy, in T item, bool enlarged) => callback(ref state, proxy);
-+        }
-+
-@@ -2108,0 +2120,6 @@ namespace Robust.Shared.Physics
-+        {
-+            QueryLeaves(ref state, new ProxyQuery<TState>(callback), aabb);
-+        }
-+
-+        internal void QueryLeaves<TState, TQuery>(ref TState state, TQuery query, in Box2 aabb)
-+            where TQuery : struct, ILeafQuery<TState>
-@@ -2135 +2152 @@ namespace Robust.Shared.Physics
--                        if (!callback(ref state, nodeId))
-+                        if (!query.Visit(ref state, nodeId, in node.UserData, node.QueryEnlarged))
-diff --git a/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs b/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
-index e40aa80c6..fae11ccf7 100644
---- a/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
-+++ b/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
-@@ -65,3 +65,9 @@ public sealed class DynamicTreeBroadPhase : IBroadPhase
--        var tuple = (state, _tree, callback, aabb, approx, _extractAabb);
--        _tree.Query(ref tuple, DelegateCache<TState>.AabbQueryState, aabb);
--        state = tuple.state;
-+        if (BenchMode == 0)
-+        {
-+            var tuple = (state, _tree, callback, aabb, approx, _extractAabb);
-+            _tree.Query(ref tuple, DelegateCache<TState>.AabbQueryState, aabb);
-+            state = tuple.state;
-+            return;
-+        }
-+
-+        _tree.QueryLeaves(ref state, new FixtureQuery<TState>(callback, aabb), aabb);
-@@ -162,0 +169,15 @@ public sealed class DynamicTreeBroadPhase : IBroadPhase
+diff --git a/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs b/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
+index de69190f5..a5149eea0 100644
+--- a/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
++++ b/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
+@@ -348,0 +349,20 @@ public abstract partial class SharedMapSystem
 +    public static int BenchMode;
-+    public static FixtureProxy BenchFixture(Box2 box, int index) => new(default, null!, null!, box, "", null!, index);
 +
-+    // Pirate: the tree already tested the enlarged bounds. Fattened leaves
-+    // still need their exact fixture bounds for both approximate and precise queries.
-+    private readonly struct FixtureQuery<TState>(
-+        DynamicTree<FixtureProxy>.QueryCallbackDelegate<TState> callback, Box2 bounds)
-+        : B2DynamicTree<FixtureProxy>.ILeafQuery<TState>
++    private struct GridBoundsQuery<TState>(
++        TState initial,
++        GridCallback<TState> callback,
++        SharedMapSystem maps,
++        GridTreeComponent tree,
++        Box2 bounds)
 +    {
-+        public bool Visit(ref TState state, DynamicTree.Proxy proxy, in FixtureProxy item, bool enlarged)
++        public TState State = initial;
++
++        public bool Visit(DynamicTree.Proxy proxy)
 +        {
-+            return (!enlarged && !item.AABB.Intersects(bounds)) || callback(ref state, item);
++            var data = tree.Tree.GetUserData(proxy);
++            var localBounds = maps._transform.GetInvWorldMatrix(data.Uid).TransformBox(bounds);
++            var chunks = maps.GetLocalMapChunks(data.Uid, data.Grid, localBounds);
++            return !chunks.MoveNext(out _) || callback(data.Uid, data.Grid, ref State);
 +        }
 +    }
++
+@@ -360,0 +381,16 @@ public abstract partial class SharedMapSystem
++        // Pirate: approximate lookups need only the chunk overlap, not a polygon or shape transform.
++        if (approx && BenchMode != 0)
++        {
++            if (!_gridTreeQuery.TryGetComponent(mapEnt, out var gridTree))
++                return;
++
++            if (includeMap && _gridQuery.TryGetComponent(mapEnt, out var mapGrid))
++                callback(mapEnt, mapGrid, ref state);
++
++            var query = new GridBoundsQuery<TState>(state, callback, this, gridTree, worldAABB);
++            gridTree.Tree.Query(ref query, static (ref GridBoundsQuery<TState> q, DynamicTree.Proxy proxy) =>
++                q.Visit(proxy), worldAABB);
++            state = query.State;
++            return;
++        }
 +
