@@ -1,0 +1,119 @@
+namespace physics_core
+
+@repr(C) @derive(Copy)
+pub struct CrowdPoint {
+    pub x: f32
+    pub y: f32
+    pub radius: f32
+    pub overlap: f32
+    pub sx: f32
+    pub sy: f32
+}
+
+@inline
+fn pair_push(a: CrowdPoint, points: std.ffi.MutPtr<CrowdPoint>, j: u64) -> CrowdPoint needs { std.Unsafe } {
+    let first = a
+    let second = points.read_at(j)
+    let dx = first.x - second.x
+    let dy = first.y - second.y
+    let space = (first.radius + second.radius) * 0.9f32
+    let d2 = dx * dx + dy * dy
+    if d2 >= space * space {
+        return first
+    }
+    if d2 < 0.0001f32 {
+        first.sx = first.sx + first.overlap
+        second.sx = second.sx + second.overlap
+    } else {
+        let d = std.f32.sqrt(d2)
+        let scale = 1.0f32 - d / space
+        let px = dx / d * scale
+        let py = dy / d * scale
+        first.sx = first.sx + px
+        first.sy = first.sy + py
+        second.sx = second.sx - px
+        second.sy = second.sy - py
+    }
+    points.write_at(j, second)
+    first
+}
+
+@inline
+fn bin_id(v: f32) -> u64 {
+    std.f32.floor(v * 0.5f32).to_i32_sat().to_u32().to_u64() & 31u64
+}
+
+@inline
+fn first_bit(word: u64) -> u64 {
+    let v = word
+    let n = 0u64
+    if (v & 0xFFFF_FFFFu64) == 0u64 { n += 32u64
+        v = v >> 32u64 }
+    if (v & 0xFFFFu64) == 0u64 { n += 16u64
+        v = v >> 16u64 }
+    if (v & 255u64) == 0u64 { n += 8u64
+        v = v >> 8u64 }
+    if (v & 15u64) == 0u64 { n += 4u64
+        v = v >> 4u64 }
+    if (v & 3u64) == 0u64 { n += 2u64
+        v = v >> 2u64 }
+    if (v & 1u64) == 0u64 { n += 1u64 }
+    n
+}
+
+@export("physics_core_horde")
+pub fn horde_abi(ptr: u64, len: u32, grid: u32) -> i32 {
+    if ptr == 0u64 || len > 1024u32 { return -1i32 }
+    provide { std.Unsafe } {
+        let p = std.ffi.MutPtr.from_raw<CrowdPoint>(ptr)
+        let n = len.to_u64()
+        if grid == 0u32 {
+            for i in 0..n {
+                let a = p.read_at(i)
+                let j = i + 1u64
+                while j < n {
+                    a = pair_push(a, p, j)
+                    j += 1u64
+                }
+                p.write_at(i, a)
+            }
+        } else {
+            let start = 0u64
+            while start < n {
+                let end = if start + 64u64 < n { start + 64u64 } else { n }
+                let xs = [0u64; 32]
+                let ys = [0u64; 32]
+                for j in start..end {
+                    let pt = p.read_at(j)
+                    let bit = 1u64 << (j - start)
+                    let x = bin_id(pt.x)
+                    let y = bin_id(pt.y)
+                    xs[x] = xs[x] | bit
+                    xs[(x+1u64)&31u64] = xs[(x+1u64)&31u64] | bit
+                    xs[(x+31u64)&31u64] = xs[(x+31u64)&31u64] | bit
+                    ys[y] = ys[y] | bit
+                    ys[(y+1u64)&31u64] = ys[(y+1u64)&31u64] | bit
+                    ys[(y+31u64)&31u64] = ys[(y+31u64)&31u64] | bit
+                }
+                let i = 0u64
+                while i + 1u64 < end {
+                    let a = p.read_at(i)
+                    let hits = xs[bin_id(a.x)] & ys[bin_id(a.y)]
+                    if i >= start {
+                        hits = hits & (0xFFFF_FFFF_FFFF_FFFFu64 << (i + 1u64 - start))
+                    }
+                    if hits != 0u64 {
+                        while hits != 0u64 {
+                            a = pair_push(a, p, start + first_bit(hits))
+                            hits = hits & (hits - 1u64)
+                        }
+                        p.write_at(i, a)
+                    }
+                    i += 1u64
+                }
+                start = end
+            }
+        }
+        0i32
+    }
+}
