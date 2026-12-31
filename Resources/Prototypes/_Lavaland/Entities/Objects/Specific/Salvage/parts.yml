@@ -12,7 +12,6 @@
   - type: Stack
     stackType: CrusherUpgradeFrame
     count: 1
-
   - type: Tag
     tags:
     - CrusherUpgradeFrame
@@ -22,7 +21,7 @@
 
 - type: stack
   id: CrusherUpgradeFrame
-  name: crusher upgrade frame
+  name: ent-CrusherUpgradeFrame
   icon:
     sprite: _Lavaland/Objects/Weapons/Upgrades/crusher.rsi
     state: base
