@@ -32,24 +32,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
         with:
+          submodules: recursive
           persist-credentials: false
+      - uses: actions/setup-dotnet@v4.3.1
+        with:
+          dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Compare isolated Blood PVS planners and assert exact output
+      - name: Build pinned Blood and planner candidates
         run: |
           set -euo pipefail
+          test "$(git -C RobustToolbox rev-parse HEAD)" = "d953f9ccdd11a59ef8336423e5f4c916d3fecd80"
+          Tools/native/build_native.sh --rid linux-x64
           src=Tools/native/pvs-core
           lib=libpvs_core.so
-          build_pvs() {
-            (cd "$1" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
-            sha256sum "$1/$lib"
-          }
-          build_pvs "$src"
+          variants="capped clipped regather carry checked plain limits"
+          echo "PVS_PLANNERS=$variants" >> "$GITHUB_ENV"
+          python3 "$src/tests/candidates.py" "$RUNNER_TEMP" $variants
           lscpu | grep -E 'Model name|L[123][di]? cache'
-          python3 "$src/tests/candidates.py" "$RUNNER_TEMP"
-          for label in plain checked clipped steady carry capped limits regather; do
-            echo "Measuring $label"
+          sha256sum "Tools/native/dist/linux-x64/$lib"
+          python3 "$src/tests/direct_stress.py" "Tools/native/dist/linux-x64/$lib" --threads 4 --iters 10
+          for label in $variants; do
             variant="$RUNNER_TEMP/$label"
-            build_pvs "$variant"
-            python3 "$variant/tests/direct_stress.py" "$variant/$lib" --threads 4 --iters 15
-            python3 "$src/tests/compare_direct.py" "$PWD/$src/$lib" "$variant/$lib"
+            (cd "$variant" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
+            sha256sum "$variant/$lib"
+            echo "Measuring $label"
+            python3 "$variant/tests/direct_stress.py" "$variant/$lib" --threads 4 --iters 25
+            python3 "$src/tests/compare_direct.py" "$PWD/Tools/native/dist/linux-x64/$lib" "$variant/$lib"
           done
+      - name: Build Release game
+        run: dotnet build Content.Benchmarks --configuration Release
+      - name: Compare native=2 Box plans on the same real inputs, require exact bytes and wire cutover
+        run: |
+          set -euo pipefail
+          export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so" PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
+          export PVS_END_TO_END=1 PVS_NATIVE_OVERRIDES=1 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
+          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40

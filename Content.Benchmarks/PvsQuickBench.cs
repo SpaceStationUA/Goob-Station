@@ -228,7 +228,7 @@ public static class PvsQuickBench
                 try
                 {
                     foreach (var (label, moving, length) in new[] { ("static", 0, 60), ("walk8", 8, 120),
-                        ("walk40", playerCount, 120), ("burst", 0, 6), ("refresh", 0, 3) })
+                        ("walk40", playerCount, 120), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 3) })
                     {
                         for (var block = -4; block < 12; block++)
                         {
@@ -249,7 +249,7 @@ public static class PvsQuickBench
                                     await pair.Server.WaitPost(() =>
                                     {
                                         for (var viewer = 0; viewer < moving; viewer++)
-                                            transformSys.SetCoordinates(actors[viewer], centers[viewer].Offset(offsets[(t + viewer * 17) % 240]));
+                                            transformSys.SetCoordinates(actors[viewer], label == "warp" ? centers[(t + viewer) % centers.Length] : centers[viewer].Offset(offsets[(t + viewer * 17) % 240]));
                                         if (label != "static")
                                             foreach (var (uid, comp) in subset)
                                                 entMan.Dirty(uid, comp);
@@ -268,7 +268,7 @@ public static class PvsQuickBench
                         // Swapping the function pointer completely removes the comparison hook.
                         const string order = "ABCDDCBABCDAADCBCDABBADCDABCCBADABCDDCBABCDAADCBCDABBADCDABCCBAD";
                         foreach (var (scene, movers, ticks) in new[] { ("static", 0, 120),
-                                     ("walk8", 8, 240), ("walk40", playerCount, 240), ("burst", 0, 6), ("refresh", 0, 12) })
+                                     ("walk8", 8, 240), ("walk40", playerCount, 240), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 12) })
                         {
                             void Prepare(int tick)
                             {
@@ -286,7 +286,7 @@ public static class PvsQuickBench
                                     pair.Server.WaitPost(() =>
                                     {
                                         for (var viewer = 0; viewer < movers; viewer++)
-                                            transformSys.SetCoordinates(actors[viewer], centers[viewer].Offset(offsets[(tick + viewer * 17) % 240]));
+                                            transformSys.SetCoordinates(actors[viewer], scene == "warp" ? centers[(tick + viewer) % centers.Length] : centers[viewer].Offset(offsets[(tick + viewer * 17) % 240]));
                                         foreach (var (uid, comp) in subset)
                                             entMan.Dirty(uid, comp);
                                     }).Wait();

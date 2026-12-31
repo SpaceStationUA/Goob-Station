@@ -256,13 +256,18 @@ def check_steady_chunk(lib, chunks, contents):
     struct.pack_into("<I", history, 103 * 16 + 4, 99)  # left view since the last tick
     struct.pack_into("<III", history, 104 * 16, 98, 0, 0)  # consumes the entry budget
     struct.pack_into("<I", history, 105 * 16, 98)  # no entry budget left
+    # Entries visible on the previous tick do not need entry budget, even
+    # when no ACK (or an old one) has arrived in this chunk or the next.
+    for idx in (109, 200):
+        struct.pack_into("<I", history, idx * 16 + 8, 0)
+        struct.pack_into("<I", history, (idx + 1) * 16 + 8, 98)
     metadata[106 * 16 + 10] = 4  # terminating
     struct.pack_into("<I", history, 107 * 16, 100)  # already seen
     struct.pack_into("<H", metadata, 108 * 16 + 8, 3)  # invisible
     meta = (ctypes.c_ubyte * META_BYTES).from_buffer_copy(metadata)
     data = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(history)
     indices = [3, 4, 5, 6, 7, 8, 2, 1, *range(100, 105), *range(109, 200)]
-    states = [(101, 3, 99), (102, 2, 98), (103, 2, 99), (104, 2, 0)]
+    states = [(101, 3, 99), (102, 2, 98), (103, 2, 99), (104, 2, 0), (109, 2, 0), (110, 2, 98)]
     expected = struct.pack(f"<II{len(indices)}II", 1, len(indices), *indices, len(states))
     expected += b"".join(struct.pack("<III", *state) for state in states)
     result = call(lib, meta, chunks, contents, [data], build_pack([session]), len(expected))
@@ -272,9 +277,13 @@ def check_steady_chunk(lib, chunks, contents):
     # already-visible indices. This is different from a plan starting at tick zero.
     later = dict(session, chunk_inputs=[(1, 1.0), (2, 1.0)])
     continued = [*indices, 0, *range(200, 300)]
-    expected = struct.pack(f"<II{len(continued)}II", 1, len(continued), *continued, len(states))
-    expected += b"".join(struct.pack("<III", *state) for state in states)
-    assert call(lib, meta, chunks, contents, [data], build_pack([later]), len(expected)) == (len(expected), expected)
+    later_states = [*states, (200, 2, 0), (201, 2, 98)]
+    expected = struct.pack(f"<II{len(continued)}II", 1, len(continued), *continued, len(later_states))
+    expected += b"".join(struct.pack("<III", *state) for state in later_states)
+    for new_limit, enter_limit in ((1, 1), (1, 10), (10, 1)):
+        limited = dict(later, new_limit=new_limit, enter_limit=enter_limit)
+        result = call(lib, meta, chunks, contents, [data], build_pack([limited]), len(expected))
+        assert result == (len(expected), expected)
 
     # Even previously acknowledged indices count as entering at tick zero.
     first = [3, 4, 5, 6, 7, 8, 2, 1, 100]
