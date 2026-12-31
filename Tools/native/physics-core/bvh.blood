@@ -385,40 +385,38 @@ fn query_one(
     while true {
         let node = nodes.read_at(idx.to_u64())
 
-        let overlap = node.min_x <= q_max_x
-            && node.max_x >= q_min_x
-            && node.min_y <= q_max_y
-            && node.max_y >= q_min_y
-        if overlap {
-            let tag = node.tag
-            let filter_ok = if filter_mode == BVH_FILTER_HARD_ONLY {
-                (tag & TAG_HAS_HARD) != 0u32
-            } else if filter_mode == BVH_FILTER_SHOULD_COLLIDE {
-                ((q_mask & node.layer) != 0u32) || ((q_layer & node.mask) != 0u32)
-            } else {
-                true
-            }
-
-            if filter_ok {
-                if (tag & TAG_LEAF) != 0u32 {
-                    let payload = node.right_or_leaf
-                    if !exclude_self || entity_ids.read_at(payload.to_u64()) != q_entity_id {
-                        if matches < write_limit {
-                            let target = out_offset + matches
-                            out_payload.write_at(target, payload)
-                            if write_query {
-                                out_query.write_at(target, qi)
-                            }
+        // Pirate: combine inclusive bounds and collision filtering before branching.
+        let within_left = if node.min_x <= q_max_x { 1u32 } else { 0u32 }
+        let within_bottom = if node.min_y <= q_max_y { 1u32 } else { 0u32 }
+        let within_right = if node.max_x >= q_min_x { 1u32 } else { 0u32 }
+        let within_top = if node.max_y >= q_min_y { 1u32 } else { 0u32 }
+        let tag = node.tag
+        let filter_ok = if filter_mode == BVH_FILTER_SHOULD_COLLIDE {
+            ((q_mask & node.layer) | (q_layer & node.mask)) != 0u32
+        } else {
+            true
+        }
+        let pass_filter = if filter_ok { 1u32 } else { 0u32 }
+        let overlap = (within_left & within_right & within_bottom & within_top & pass_filter) != 0u32
+        if overlap && (filter_mode != BVH_FILTER_HARD_ONLY || (tag & TAG_HAS_HARD) != 0u32) {
+            if (tag & TAG_LEAF) != 0u32 {
+                let payload = node.right_or_leaf
+                if !exclude_self || entity_ids.read_at(payload.to_u64()) != q_entity_id {
+                    if matches < write_limit {
+                        let target = out_offset + matches
+                        out_payload.write_at(target, payload)
+                        if write_query {
+                            out_query.write_at(target, qi)
                         }
-                        matches += 1u64
                     }
-                } else if sp < QUERY_STACK_CAP {
-                    // Pirate: left is always the next flat node. Only stack deferred right children.
-                    stack[sp.to_u64()] = node.right_or_leaf
-                    sp += 1u32
-                    idx += 1u32
-                    continue
+                    matches += 1u64
                 }
+            } else if sp < QUERY_STACK_CAP {
+                // Pirate: left is always the next flat node. Only stack deferred right children.
+                stack[sp.to_u64()] = node.right_or_leaf
+                sp += 1u32
+                idx += 1u32
+                continue
             }
         }
         if sp == 0u32 {
