@@ -1,0 +1,60 @@
+diff --git a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+index 4f943c5dc..e031a0e1f 100644
+--- a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
++++ b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+@@ -1258,0 +1259,23 @@ internal sealed partial class PvsSystem
++    // Pirate: only publish each session's private history once every serializer has succeeded.
++    private void CommitNativeVisibility(int si)
++    {
++        var session = _sessions[si];
++        var curTick = _gameTiming.CurTick;
++        var visible = CollectionsMarshal.AsSpan(session.ToSend);
++        var history = session.DataMemory.GetSpan();
++        foreach (var index in visible)
++            history[index.Index].LastSeen = curTick;
++
++        // Pirate: identical index lists cannot have any leaves. Still publish history for ACKs.
++        if (session.LastSent is { } last && last.ToTick == curTick &&
++            last.PreviouslySent.Count == visible.Length &&
++            MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(last.PreviouslySent))
++                .SequenceEqual(MemoryMarshal.AsBytes(visible)))
++        {
++            session.LastSent = null;
++        }
++
++        StoreSendHistory(session);
++        session.ClearState();
++    }
++
+@@ -1297,0 +1321 @@ internal sealed partial class PvsSystem
++            long visibleCount = 0;
+@@ -1301,0 +1326 @@ internal sealed partial class PvsSystem
++                visibleCount += session.ToSend!.Count;
+@@ -1520,2 +1545,2 @@ internal sealed partial class PvsSystem
+-            var curTick = _gameTiming.CurTick;
+-            foreach (var session in sessions)
++            // Pirate: avoid another parallel dispatch for small views or budget-limited full refreshes.
++            if (parallelSessions && visibleCount >= 32_768)
+@@ -1523,16 +1548,6 @@ internal sealed partial class PvsSystem
+-                var visible = CollectionsMarshal.AsSpan(session.ToSend);
+-                var history = session.DataMemory.GetSpan();
+-                foreach (var index in visible)
+-                    history[index.Index].LastSeen = curTick;
+-
+-                // Pirate: identical index lists cannot have any leaves. Still publish history for ACKs.
+-                if (session.LastSent is { } last && last.ToTick == curTick &&
+-                    last.PreviouslySent.Count == visible.Length &&
+-                    MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(last.PreviouslySent))
+-                        .SequenceEqual(MemoryMarshal.AsBytes(visible)))
+-                {
+-                    session.LastSent = null;
+-                }
+-
+-                StoreSendHistory(session);
+-                session.ClearState();
++                Parallel.For(0, sessions.Length, opts, CommitNativeVisibility);
++            }
++            else
++            {
++                for (var si = 0; si < sessions.Length; si++)
++                    CommitNativeVisibility(si);
