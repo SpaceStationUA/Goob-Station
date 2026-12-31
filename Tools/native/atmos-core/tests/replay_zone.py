@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import os,sys,ctypes as c,struct,time,random,statistics
 from atmos_stress import RawMonstermosArgs, INVALID_SLOT, default_heats
-labels="base heap back local eager lazy mix".split()
+labels="base local cache trim fewer together early inlined merge".split()
 rng=random.Random(100403)
 map_name=sys.argv[1]
 def lengths(n):
@@ -50,7 +50,7 @@ def load(label):
 libs=[load(label)for label in labels]
 cases=list(read_inputs())
 print("EqualizeInputs",map_name,len(cases),sum(n for n,_ in cases),max([n for n,_ in cases] or [0]))
-shapes=[fake(w,h,i)for w,h in ((1,1),(2,3),(3,3),(4,6),(10,10),(20,10),(200,1))for i in range(20)]
+shapes=[fake(w,h,i)for w,h in ((1,1),(2,3),(3,3),(4,6),(10,10),(20,10),(200,1))for i in range(60)]
 def verify(inputs):
     total=0
     for index,scene in enumerate(inputs):
@@ -73,7 +73,7 @@ def run(label,inputs):
     if len(inputs)>650:inputs=rng.sample(inputs,650)
     scenes=[prepare(e) for e in inputs]
     repeat=max(1,min(50,800//len(scenes)))
-    for r in range(-3,20):
+    for r in range(-3,28):
         rng.shuffle(order)
         rng.shuffle(scenes)
         for lid in order:

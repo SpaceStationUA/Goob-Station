@@ -88,8 +88,54 @@ def cached(s,lazy):
                     let nb_u32 = adj_slots.read_at(cur * 4u64 + k)''')
     return (s[:a]+t+s[b:]).replace('        if (tf_ro.read_at(i) & TILE_MODIFIED) != 0u8 {','''        fast_done.write_at(i, if did_sort { 1u8 } else { 0u8 })
         if (tf_ro.read_at(i) & TILE_MODIFIED) != 0u8 {''')
+def trim(s):
+    start=s.index('    // Slow-pass BFS')
+    a, t=s[:start],s[start:]
+    t=t.replace('            let remaining =', '            let last_transfer = 0u64\n            let remaining =')
+    t=t.replace('                        let gd = remaining','                        last_transfer = qlen\n                        let gd = remaining')
+    t=t.replace('                        let td = remaining','                        last_transfer = qlen\n                        let td = remaining')
+    t=t.replace('            let back = qlen','            let back = last_transfer')
+    return a+t
+def fewer(s):
+    for cmp in ('<=','>='):
+        a=s.index('                for k in 0..4u64 {\n                    if remaining '+cmp)
+        b=s.index('            mole_delta.write_at(',s.index('                    }\n                }\n            }\n',a))
+        t=s[a:b]
+        src=f'''                    if remaining {cmp} 0.0f32 {{
+                        break
+                    }}'''
+        assert t.count(src)==1
+        t=t.replace(src+'\n','').replace('                    }\n                }\n            }\n','    '+src.replace('\n','\n    ')+'\n                    }\n                }\n            }\n')
+        s=s[:a]+t+s[b:]
+    return s
+def fromfast(s):
+    s=s.replace('            let eligible_mask: u8 = 0u8','            let neighbors = 128u8\n            let eligible_mask: u8 = 0u8')
+    s=s.replace('                if fd_ro.read_at(nb_u32.to_u64())', '                neighbors = neighbors | (1u8 << dir_idx.to_u8())\n                if fd_ro.read_at(nb_u32.to_u64())')
+    return s.replace('            if eligible_cnt <= 0i32 {','            fast_done.write_at(slot, neighbors)\n            if eligible_cnt <= 0i32 {')
+def share(s):
+    a=s.index('    // Slow-pass BFS')
+    t=s[a:]
+    start=t.index('    if giver_len < taker_len {')
+    first=t.index('            cur_dir.write_at(giver',start)
+    end=t.index('        }\n    } else {',first)
+    loop=t[first:end].replace('giver','source')
+    loop=loop.replace('if remaining <= 0.0f32 {','if if give { remaining <= 0.0f32 } else { remaining >= 0.0f32 } {')
+    loop=loop.replace('if nd < 0.0f32 {','if if give { nd < 0.0f32 } else { nd > 0.0f32 } {')
+    loop=loop.replace('if -nd > gd {','if if give { -nd > gd } else { nd > -gd } {')
+    last=t.index('    // Finalize all transfers')
+    loop=loop.replace('let gd = remaining','let sd = remaining').replace('gd','sd')
+    return s[:a]+t[:start]+'''    let give = giver_len < taker_len
+    let count = if give { giver_len } else { taker_len }
+    for j in 0..count {
+            let source = if give { giver_ro.read_at(j).to_u64() } else { taker_ro.read_at(j).to_u64() }
+'''+loop+'''    }
+
+'''+t[last:]
 b=back(s)
-for name,candidate in [('heap',heap(s)),('back',b),('local',local(b)),('eager',cached(b,False)),('lazy',cached(b,True)),('mix',heap(cached(local(b),True)))]:
+c=cached(local(b),True)
+f=fewer(c)
+t=trim(f)
+for name,candidate in [('local',local(b)),('cache',c),('trim',trim(c)),('fewer',f),('together',t),('early',fromfast(t)),('inlined',t.replace('fn eq_neighbor(', '@inline\nfn eq_neighbor(').replace('fn eq_connections(', '@inline\nfn eq_connections(')),('merge',share(t).replace('if if give {','if (if give {').replace('0.0f32 } {','0.0f32 }) {').replace('nd > -sd } {','nd > -sd }) {'))]:
     folder=Path(sys.argv[1])/name
     folder.mkdir()
     for f in p.glob('*.blood'):shutil.copy(f,folder/f.name)

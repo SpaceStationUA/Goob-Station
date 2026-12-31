@@ -49,7 +49,7 @@ jobs:
           export BLOOD_CC=$(command -v clang-20 || command -v clang-19 || command -v clang-18 || command -v clang)
           p=Tools/native/atmos-core
           python3 "$p/tests/zone_candidates.py" "$RUNNER_TEMP"
-          for label in heap back local eager lazy mix; do
+          for label in local cache trim fewer together early inlined merge; do
             (cd "$RUNNER_TEMP/$label" && blood build . --release --opt 3 --emit cdylib --rt-prefix atmos_core --emit-header atmos_core.h -o libatmos_core.so)
             python3 "$p/tests/atmos_stress.py" "$RUNNER_TEMP/$label/libatmos_core.so"
           done
