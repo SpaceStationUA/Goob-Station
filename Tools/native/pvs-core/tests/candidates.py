@@ -142,3 +142,118 @@ save('combine', early(split(base)))
 save('guard', guard(early(split(base))))
 save('inlined', always_inline(early(split(base))))
 save('steady', steady(early(split(base))))
+
+def read_history(code):
+    # Read history once, including in the fallback path.
+    start = code.index('fn direct_add_entity_with_meta(')
+    body = code.index('    if d.last_seen == run.cur_tick', start)
+    sig = code[start:body].split('    let data_ptr = ')[0]
+    dcode = sig.replace('fn direct_add_entity_with_meta(', 'fn direct_add_loaded(').replace('    i: u64,\n','').replace('    meta: RawMeta,','    meta: RawMeta,\n    d: RawPvsData,')
+    code = code[:body]+'''    direct_add_loaded(mut run, idx, w, bit, meta, d)
+}
+
+''' +dcode+code[body:]
+    return replace(code,'                        let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)', '                        let _ = direct_add_loaded(mut run, idx, w, bit, meta, d)')
+
+def hoist(code):
+    target = '    let chi = 0u64'
+    code = replace(code, target, '''    let may_continue = !requested_full && from_tick != 0 && cur_tick > 1
+    let previous = if may_continue { cur_tick - 1 } else { 0u32 }
+''' + target)
+    return replace(code,'(meta.flags & 0x7fu8) < 4 && from_tick != 0 && cur_tick != 0 && !requested_full && d.last_seen != 0 && d.last_seen == cur_tick - 1',
+                   'may_continue && d.last_seen == previous && (meta.flags & 0x7fu8) < 4')
+
+def previous(code):
+    code = replace(code, '    cur_tick: u32\n    from_tick: u32', '    cur_tick: u32\n    previous: u32\n    from_tick: u32')
+    code = replace(code, '    let run = DirectRun {', '''    // Use the tick already rejected by the first guard if no previous tick qualifies.
+    let prior = if cur_tick == 0 { 0xFFFF_FFFFu32 } else { cur_tick - 1 }
+    let previous = if from_tick == 0 || prior == 0 { cur_tick } else { prior }
+    let run = DirectRun {''')
+    code = replace(code, '        cur_tick,\n        from_tick,', '        cur_tick,\n        previous,\n        from_tick,')
+    return replace(code, '''    let entered_since_last_sent = run.from_tick == 0
+        || d.last_seen == 0
+        || d.last_seen != run.cur_tick - 1''', '    let entered_since_last_sent = d.last_seen != run.previous')
+
+def cached(code):
+    code = replace(code, '    let chi = 0u64', '''    let last_map = 0x1_0000_0000u64
+    let last_root = 0x1_0000_0000u64
+    let chi = 0u64''')
+    code = replace(code, '''        if !direct_add_entity(mut run, map_idx) {
+            chi += 1
+            continue
+        }
+        if same_root_map == 0u8 {
+            if !direct_add_entity(mut run, root_idx) {
+                chi += 1
+                continue
+            }
+        }''','''        if map_idx.to_u64() != last_map {
+            if !direct_add_entity(mut run, map_idx) {
+                chi += 1
+                continue
+            }
+            last_map = map_idx.to_u64()
+        }
+        if same_root_map == 0u8 && root_idx.to_u64() != last_root {
+            if !direct_add_entity(mut run, root_idx) {
+                chi += 1
+                continue
+            }
+            last_root = root_idx.to_u64()
+        }''')
+    return code
+
+def reused_seen(code):
+    start = code.index('        for ci in 0..count {')
+    pre,body = code[:start],code[start:]
+    body = replace(body, '                if (run.seen_bits[w] & bit) != 0u64 {','                let seen = run.seen_bits[w]\n                if (seen & bit) != 0u64 {')
+    return pre+replace(body, '                        run.seen_bits[w] = run.seen_bits[w] | bit','                        run.seen_bits[w] = seen | bit')
+
+def adapt(code):
+    target = '    let entered_since_last_sent = run.from_tick == 0'
+    code = replace(code, target, '''    if run.from_tick != 0 && d.last_seen != 0 && d.last_seen == run.cur_tick - 1 {
+        run.seen_bits[w] = run.seen_bits[w] | bit
+        run.indices.push(idx)
+        if run.requested_full {
+            run.states.push(PlanEntry { index: idx, action: 1u32, base_tick: 0u32 })
+        } else if d.entity_last_acked < run.from_tick || d.last_left_view >= run.from_tick {
+            run.states.push(PlanEntry { index: idx, action: 2u32, base_tick: d.entity_last_acked })
+        } else if meta.last_modified > run.from_tick {
+            run.states.push(PlanEntry { index: idx, action: 3u32, base_tick: run.from_tick })
+        }
+        return true
+    }
+    direct_enter(mut run, idx, w, bit, d.entity_last_acked)
+}
+
+fn direct_enter(mut run: DirectRun, idx: u32, w: u64, bit: u64, acked: u32) -> bool {
+    if run.budget.new_count >= run.budget.new_limit || run.budget.enter_count >= run.budget.enter_limit {
+        return false
+    }
+    run.budget.enter_count += 1
+    if acked == 0 {
+        run.budget.new_count += 1
+    }
+    run.seen_bits[w] = run.seen_bits[w] | bit
+    run.indices.push(idx)
+    if run.requested_full {
+        run.states.push(PlanEntry { index: idx, action: 1u32, base_tick: 0u32 })
+    } else {
+        run.states.push(PlanEntry { index: idx, action: 2u32, base_tick: acked })
+    }
+    true
+}
+
+'''+target)
+    return code[:code.index(target)]+code[code.index('fn direct_add_entity(mut run:'):]
+
+fast = hoist(steady(early(split(base))))
+save('fast', fast)
+save('plain', hoist(steady(early(base))))
+save('reuse', read_history(fast))
+save('fresh', hoist(guard(early(base))))
+save('checked', previous(early(split(base))))
+save('gates', previous(always_inline(early(split(base)))))
+save('adapted', always_inline(adapt(early(base))))
+save('merged', cached(read_history(fast)))
+save('seen', reused_seen(read_history(fast)))
