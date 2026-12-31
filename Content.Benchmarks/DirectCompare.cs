@@ -23,9 +23,9 @@ internal static unsafe class DirectCompare
     [DllImport("libc", EntryPoint = "clock_gettime")]
     private static extern int ClockGetTime(int id, out Stamp instant);
 
-    private static long Cpu()
+    public static long Cpu(int clock = 3)
     {
-        if (ClockGetTime(3, out var stamp) != 0)
+        if (ClockGetTime(clock, out var stamp) != 0)
             return -1;
         return stamp.Seconds * 1_000_000_000L + stamp.Nanos;
     }
@@ -42,11 +42,14 @@ internal static unsafe class DirectCompare
     private static int _bad;
     private static long _bytes;
     private static nint _original;
+    private static nint[] _addresses = Array.Empty<nint>();
+    internal static void Select(object pvs, int image) => Setter(pvs, _addresses[image]);
 
     public static void Start(object pvs, string variants)
     {
         _names = ("baseline " + variants).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         _plans = new Planner[_names.Length];
+        _addresses = new nint[_names.Length];
         _cpu = new long[_names.Length];
         _cold = new long[_names.Length];
         _firstCalls = new int[_names.Length];
@@ -55,6 +58,7 @@ internal static unsafe class DirectCompare
             var file = i == 0 ? Environment.GetEnvironmentVariable("PVS_CORE_LIB")! :
                 Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP")!, _names[i], "libpvs_core.so");
             var proc = NativeLibrary.GetExport(NativeLibrary.Load(file), "pvs_core_plan_direct");
+            _addresses[i] = proc;
             if (i == 0) _original = proc;
             if (i != 0 && proc == _original) throw new InvalidOperationException("Duplicate planner image");
             _plans[i] = Marshal.GetDelegateForFunctionPointer<Planner>(proc);

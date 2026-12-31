@@ -268,6 +268,23 @@ def check_steady_chunk(lib, chunks, contents):
     result = call(lib, meta, chunks, contents, [data], build_pack([session]), len(expected))
     assert result == (len(expected), expected)
 
+    # After the first entry budget is spent, a new chunk can still contain
+    # already-visible indices. This is different from a plan starting at tick zero.
+    later = dict(session, chunk_inputs=[(1, 1.0), (2, 1.0)])
+    continued = [*indices, 0, *range(200, 300)]
+    expected = struct.pack(f"<II{len(continued)}II", 1, len(continued), *continued, len(states))
+    expected += b"".join(struct.pack("<III", *state) for state in states)
+    assert call(lib, meta, chunks, contents, [data], build_pack([later]), len(expected)) == (len(expected), expected)
+
+    # Even previously acknowledged indices count as entering at tick zero.
+    first = [3, 4, 5, 6, 7, 8, 2, 1, 100]
+    for full in (0, 1):
+        initial = dict(later, from_tick=0, requested_full=full, enter_limit=len(first))
+        expected = struct.pack(f"<II{len(first)}II", 1, len(first), *first, len(first))
+        expected += b"".join(struct.pack("<III", idx, 1 if full else 2, 0 if full else 99) for idx in first)
+        result = call(lib, meta, chunks, contents, [data], build_pack([initial]), len(expected))
+        assert result == (len(expected), expected)
+
     # Empty index and state blocks must not shift the following session.
     empty = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(struct.pack("<IIII", 100, 0, 99, 0) * N)
     quiet = dict(session, chunk_inputs=[])

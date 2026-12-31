@@ -257,3 +257,18 @@ save('gates', previous(always_inline(early(split(base)))))
 save('adapted', always_inline(adapt(early(base))))
 save('merged', cached(read_history(fast)))
 save('seen', reused_seen(read_history(fast)))
+
+def hybrid(code):
+    code = previous(code)
+    return replace(code, '''    let may_continue = !requested_full && from_tick != 0 && cur_tick > 1
+    let previous = if may_continue { cur_tick - 1 } else { 0u32 }''',
+        '    let may_continue = !requested_full && previous != cur_tick')
+
+def limit_admission(code):
+    return replace(code, '''                    } else {
+                        let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)''', '''                    } else if d.last_seen == previous || (run.budget.new_count < new_limit && run.budget.enter_count < enter_limit) {
+                        let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)''')
+
+save('hybrid', hybrid(fast))
+save('clipped', limit_admission(hybrid(fast)))
+save('fullguard', limit_admission(hybrid(hoist(steady(early(base))))))

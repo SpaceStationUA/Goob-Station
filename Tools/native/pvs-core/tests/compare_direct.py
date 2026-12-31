@@ -22,11 +22,13 @@ def planner(path):
     return fn
 
 
-def compare(planners, label, meta, chunks, contents, history, sessions, measure=False):
+def compare(planners, label, meta, chunks, contents, history, sessions, measure=False, tick=100):
     # Prepare all buffers outside the timed loop, including an unaligned destination.
     data = [c.create_string_buffer(history) for _ in sessions]
     pointers = (c.c_void_p * len(data))(*(c.addressof(d) for d in data))
-    packet = scene.build_pack(sessions)
+    packet = bytearray(scene.build_pack(sessions))
+    struct.pack_into("<I", packet, 12, tick)
+    packet = bytes(packet)
     capacity = 4 + len(data) * (8 + 16 * scene.N)
     out = c.create_string_buffer(capacity + 2)
     args = (meta, scene.N, pointers, chunks, scene.CHUNKS, contents, scene.N, packet,
@@ -103,6 +105,13 @@ def main():
             ss["new_limit"]=rng.choice([0, 1, 12, 50, 500])
             ss["enter_limit"]=rng.choice([0, 1, 12, 50, 500])
         compare(planners, j, meta, chunks, contents, history, random_sessions)
+    for tick in (1, 2, 0x7fffffff, 0xffffffff):
+        for from_tick in (0, 1, tick-1, tick):
+            prior = struct.pack("<IIII", tick-1, 0, tick-1, 0) * scene.N
+            family = [dict(scene.session_inputs(4), from_tick=from_tick, requested_full=full,
+                           new_limit=limit, enter_limit=limit) for limit in [0, 1, 50, 10000] for full in [0,1]]
+            compare(planners, (tick, from_tick), meta, chunks, contents, prior, family, tick=tick)
+    print("16 first and last tick batches matched")
     print("22 randomized edge batches (first tick, last seen, ACK, invalid indices, clipped chunks) matched")
     meta = c.create_string_buffer(scene.build_meta())
     raw, ids = scene.build_chunks()
@@ -141,6 +150,13 @@ def main():
     session["chunk_inputs"] = [(6, 1.)] * 75
     compare(planners, "duplicates", meta, chunks, contents, current, [session], measure=True)
     session["chunk_inputs"] = [(i, 1.) for i in range(50)]
+    limited = dict(session, new_limit=50, enter_limit=200)
+    for period in [20, 2, 1]:
+        changed = b"".join(struct.pack("<IIII", 0,0,0,0) if i % period == 0 and i > 50 else
+                            struct.pack("<IIII", 99,0,99,0) for i in range(scene.N))
+        compare(planners, f"enter-{100//period}pct", meta, chunks, contents, changed, [limited], measure=True)
+    delayed = struct.pack("<IIII", 99, 0, 96, 0) * scene.N
+    compare(planners, "late-ack", meta, chunks, contents, delayed, [limited], measure=True)
     session["requested_full"] = 1
     compare(planners, "full-update", meta, chunks, contents, current, [session], measure=True)
     session["from_tick"] = 0
