@@ -299,7 +299,7 @@ def test_linda_reaction_energy(lib, trace_gas=False):
     print("LINDA gas and energy thresholds OK")
 
 
-def test_equalize_zone(lib, n=12, flags=TICK_FLAG_VALIDATE_INDICES):
+def test_equalize_zone(lib, n=12, flags=TICK_FLAG_VALIDATE_INDICES, barrier=None):
     moles = (ctypes.c_float * (n * GAS_STRIDE))()
     temp = (ctypes.c_float * n)()
     vol = (ctypes.c_float * n)()
@@ -326,10 +326,16 @@ def test_equalize_zone(lib, n=12, flags=TICK_FLAG_VALIDATE_INDICES):
             adj_slots[i * 4 + 3] = i - 1
         adj_bits[i] = bits
 
+    # Pirate: open in only one direction, or pointing at a different tile on the way back.
+    if barrier == "bit":
+        adj_bits[n // 2] &= ~8
+    elif barrier == "slot":
+        adj_slots[(n // 2) * 4 + 3] = n // 2
+
     heats = default_heats()
     md = (ctypes.c_float * n)()
     tdirs = (ctypes.c_float * (n * 4))()
-    fdone = (ctypes.c_uint8 * n)()
+    fdone = (ctypes.c_uint8 * n)(*([0xa5] * n))
     sc = (ctypes.c_int32 * n)()
     cd = (ctypes.c_uint8 * n)()
     ca = (ctypes.c_float * n)()
@@ -348,8 +354,15 @@ def test_equalize_zone(lib, n=12, flags=TICK_FLAG_VALIDATE_INDICES):
         n, flags,
     )
     assert lib.atmos_core_equalize_zone(ctypes.byref(args)) == 0
+    # The temporary neighbor mask must not leak through the scratch ABI.
+    sorted_zone = (1 << (n // 2)) > n
+    assert list(fdone) == [int(sorted_zone)] * n
     final_total = sum(moles[i * GAS_STRIDE + g] for i in range(n) for g in range(GAS_COUNT))
     close(final_total, init_total, tol=0.1)
+    if barrier:
+        left = sum(moles[i * GAS_STRIDE + g] for i in range(n // 2) for g in range(GAS_COUNT))
+        close(left, 300.0 * (n // 2), tol=0.1)
+        return list(moles), list(temp)
     target = init_total / n
     for i in range(n):
         tm = sum(moles[i * GAS_STRIDE + g] for g in range(GAS_COUNT))
@@ -425,6 +438,9 @@ def main():
 
     # Also test small zone (slow-pass only)
     test_equalize_zone(lib, n=4, flags=TICK_FLAG_VALIDATE_INDICES)
+    for n in (4, 12, 200):
+        for barrier in ("bit", "slot"):
+            assert test_equalize_zone(lib, n, barrier=barrier) == test_equalize_zone(lib, n, 0, barrier)
 
     test_concurrency(lib, enter_rt=False)
     test_concurrency(lib, enter_rt=True)

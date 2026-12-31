@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import os,sys,ctypes as c,struct,time,random,statistics
 from atmos_stress import RawMonstermosArgs, INVALID_SLOT, default_heats
-labels="base local cache trim fewer together early inlined merge".split()
+labels="base early solver tail lazy".split()
 rng=random.Random(100403)
 map_name=sys.argv[1]
 def lengths(n):
@@ -33,6 +33,11 @@ def fake(w,h,kind):
             if kind>=10 and i%17==3 and j==0:nb=(i+1)%n
             if valid and not (kind>=5 and i%9==2 and j==1):a[4][i]|=1<<j
             struct.pack_into('<I',a[5],16*i+4*j,nb)
+    if kind >= 60:
+        for edge in range(n):
+            a[4][edge] |= (rng.randrange(16) << 4)
+            if kind >= 80 and rng.random()<0.3:
+                a[4][edge] &= ~(1<<rng.randrange(4))
     a[6][:]=bytes(default_heats())
     return n,[bytes(v)for v in a]
 def prepare(scene):
@@ -50,7 +55,7 @@ def load(label):
 libs=[load(label)for label in labels]
 cases=list(read_inputs())
 print("EqualizeInputs",map_name,len(cases),sum(n for n,_ in cases),max([n for n,_ in cases] or [0]))
-shapes=[fake(w,h,i)for w,h in ((1,1),(2,3),(3,3),(4,6),(10,10),(20,10),(200,1))for i in range(60)]
+shapes=[fake(w,h,i)for w,h in ((1,1),(2,3),(3,3),(4,6),(10,10),(20,10),(200,1))for i in range(100)]
 def verify(inputs):
     total=0
     for index,scene in enumerate(inputs):
@@ -73,7 +78,7 @@ def run(label,inputs):
     if len(inputs)>650:inputs=rng.sample(inputs,650)
     scenes=[prepare(e) for e in inputs]
     repeat=max(1,min(50,800//len(scenes)))
-    for r in range(-3,28):
+    for r in range(-3,36):
         rng.shuffle(order)
         rng.shuffle(scenes)
         for lid in order:

@@ -135,7 +135,7 @@ b=back(s)
 c=cached(local(b),True)
 f=fewer(c)
 t=trim(f)
-for name,candidate in [('local',local(b)),('cache',c),('trim',trim(c)),('fewer',f),('together',t),('early',fromfast(t)),('inlined',t.replace('fn eq_neighbor(', '@inline\nfn eq_neighbor(').replace('fn eq_connections(', '@inline\nfn eq_connections(')),('merge',share(t).replace('if if give {','if (if give {').replace('0.0f32 } {','0.0f32 }) {').replace('nd > -sd } {','nd > -sd }) {'))]:
+for name,candidate in [('early',fromfast(t)), *[(n,(p/'tests'/('runner-'+n+'.txt')).read_text()) for n in ['solver','tail','lazy']]]:
     folder=Path(sys.argv[1])/name
     folder.mkdir()
     for f in p.glob('*.blood'):shutil.copy(f,folder/f.name)
