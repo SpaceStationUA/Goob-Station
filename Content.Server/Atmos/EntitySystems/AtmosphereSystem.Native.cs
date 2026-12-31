@@ -3,6 +3,7 @@
 #nullable enable
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using Content.Server._Pirate.Native;
 using Content.Server.Atmos.Components;
 using Content.Shared.Atmos;
@@ -703,6 +704,7 @@ public sealed partial class AtmosphereSystem
             if (t.Excited)
                 flags |= AtmosSoAFlags.TileExcited;
 
+            // Pirate: transfer the complete Blood row, including both padding lanes.
             var mBase = s * AtmosSoAFlags.GasStride;
             if (air != null)
             {
@@ -710,34 +712,26 @@ public sealed partial class AtmosphereSystem
                 if (air.Immutable)
                     flags |= AtmosSoAFlags.TileImmutable;
 
-                var m = air.Moles;
-                for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
-                    buf.Moles[mBase + g] = m[g];
+                air.Moles.AsSpan(0, AtmosSoAFlags.GasStride).CopyTo(buf.Moles.AsSpan(mBase, AtmosSoAFlags.GasStride));
                 buf.Temp[s] = air.Temperature;
                 buf.Vol[s] = air.Volume;
 
                 var arch = t.AirArchived;
                 if (arch != null)
                 {
-                    var am = arch.Moles;
-                    for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
-                        buf.ArchivedMoles[mBase + g] = am[g];
+                    arch.Moles.AsSpan(0, AtmosSoAFlags.GasStride).CopyTo(buf.ArchivedMoles.AsSpan(mBase, AtmosSoAFlags.GasStride));
                     buf.ArchivedTemp[s] = arch.Temperature;
                 }
                 else
                 {
-                    for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
-                        buf.ArchivedMoles[mBase + g] = 0f;
+                    buf.ArchivedMoles.AsSpan(mBase, AtmosSoAFlags.GasStride).Clear();
                     buf.ArchivedTemp[s] = Atmospherics.TCMB;
                 }
             }
             else
             {
-                for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
-                {
-                    buf.Moles[mBase + g] = 0f;
-                    buf.ArchivedMoles[mBase + g] = 0f;
-                }
+                buf.Moles.AsSpan(mBase, AtmosSoAFlags.GasStride).Clear();
+                buf.ArchivedMoles.AsSpan(mBase, AtmosSoAFlags.GasStride).Clear();
                 buf.Temp[s] = Atmospherics.TCMB;
                 buf.ArchivedTemp[s] = Atmospherics.TCMB;
                 buf.Vol[s] = Atmospherics.CellVolume;
@@ -819,11 +813,25 @@ public sealed partial class AtmosphereSystem
     }
 
     // Pirate: check only the gas slots that will be written to the live grid.
-    private static bool ValidGasOutput(float[] moles, float temperature, int slot)
+    internal static bool ValidGasOutput(float[] moles, float temperature, int slot)
     {
         if (!float.IsFinite(temperature))
             return false;
-        foreach (var amount in moles.AsSpan(slot * AtmosSoAFlags.GasStride, AtmosSoAFlags.GasStride))
+
+        var row = moles.AsSpan(slot * AtmosSoAFlags.GasStride, AtmosSoAFlags.GasStride);
+        // Pirate: ordered comparisons reject NaNs and both infinities, including in padding.
+        if (Vector256.IsHardwareAccelerated && AtmosSoAFlags.GasStride % Vector256<float>.Count == 0)
+        {
+            foreach (var amounts in MemoryMarshal.Cast<float, Vector256<float>>(row))
+            {
+                if (!Vector256.GreaterThanOrEqualAll(amounts, Vector256<float>.Zero) ||
+                    !Vector256.LessThanOrEqualAll(amounts, Vector256.Create(float.MaxValue)))
+                    return false;
+            }
+            return true;
+        }
+
+        foreach (var amount in row)
         {
             if (!float.IsFinite(amount) || amount < 0f)
                 return false;
@@ -1053,9 +1061,7 @@ public sealed partial class AtmosphereSystem
                     var mBase = s * AtmosSoAFlags.GasStride;
                     if (!air.Immutable)
                     {
-                        var m = air.Moles;
-                        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
-                            m[g] = buf.Moles[mBase + g];
+                        buf.Moles.AsSpan(mBase, AtmosSoAFlags.GasStride).CopyTo(air.Moles);
                         air.Temperature = buf.Temp[s];
                     }
 
@@ -1072,9 +1078,7 @@ public sealed partial class AtmosphereSystem
                         {
                             arch.Volume = air.Volume;
                         }
-                        var am = arch.Moles;
-                        for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
-                            am[g] = buf.ArchivedMoles[mBase + g];
+                        buf.ArchivedMoles.AsSpan(mBase, AtmosSoAFlags.GasStride).CopyTo(arch.Moles);
                         arch.Temperature = buf.ArchivedTemp[s];
                         tile.ArchivedCycle = buf.ArchivedCycle[s];
                     }
@@ -1341,9 +1345,7 @@ public sealed partial class AtmosphereSystem
 
             var air = t.Air!;
             var mBase = i * AtmosSoAFlags.GasStride;
-            var m = air.Moles;
-            for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
-                buf.Moles[mBase + g] = m[g];
+            air.Moles.AsSpan(0, AtmosSoAFlags.GasStride).CopyTo(buf.Moles.AsSpan(mBase, AtmosSoAFlags.GasStride));
             buf.Temp[i] = air.Temperature;
             buf.Vol[i] = air.Volume;
 
@@ -1514,9 +1516,7 @@ public sealed partial class AtmosphereSystem
                                 if (!air.Immutable)
                                 {
                                     var mBase = i * AtmosSoAFlags.GasStride;
-                                    var m = air.Moles;
-                                    for (var g = 0; g < AtmosSoAFlags.GasStride; g++)
-                                        m[g] = buf.Moles[mBase + g];
+                                    buf.Moles.AsSpan(mBase, AtmosSoAFlags.GasStride).CopyTo(air.Moles);
                                     air.Temperature = buf.Temp[i];
                                 }
                                 InvalidateVisuals(ent, zt);

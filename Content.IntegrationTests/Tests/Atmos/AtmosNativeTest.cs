@@ -62,6 +62,33 @@ public sealed class AtmosNativeTest
   - type: Damageable
 ";
 
+    [Test]
+    public void NativeGasValidationChecksExactlyOneFullRow()
+    {
+        // Pirate: keep neighboring rows invalid to catch a wrong slot or a read past the padding.
+        const int stride = AtmosSoAFlags.GasStride;
+        var moles = new float[3 * stride];
+        Array.Fill(moles, float.NaN);
+        var row = moles.AsSpan(stride, stride);
+        row.Clear();
+        row[0] = -0f;
+        row[1] = float.MaxValue;
+        row[2] = float.Epsilon;
+        Assert.That(AtmosphereSystem.ValidGasOutput(moles, 300f, 1), Is.True);
+        Assert.That(AtmosphereSystem.ValidGasOutput(moles, float.NaN, 1), Is.False);
+        Assert.That(AtmosphereSystem.ValidGasOutput(moles, float.PositiveInfinity, 1), Is.False);
+
+        foreach (var invalid in new[] { -1f, -float.Epsilon, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+        {
+            for (var i = 0; i < stride; i++)
+            {
+                row[i] = invalid;
+                Assert.That(AtmosphereSystem.ValidGasOutput(moles, 300f, 1), Is.False, $"Slot {i} accepted {invalid}");
+                row[i] = 0f;
+            }
+        }
+    }
+
     private static string RequireAtmosCoreLib()
     {
         var env = Environment.GetEnvironmentVariable("ATMOS_CORE_LIB");
