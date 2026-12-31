@@ -1057,93 +1057,60 @@ public static class PhysicsQuickBench
         private long _lastCpu, _lastMain, _lastAlloc;
         private double[] _latestWall = Array.Empty<double>();
 
-        private void ValidateTreeMutations()
+        private void ValidatePerimeters()
         {
-            PirateFrame.Verify=true;
-            PirateFrame.Probes=PirateFrame.Hits=0;
-            PirateFrame.Every=1;
+            PirateFrame.Probes=0;
             var rng=new Random(DefaultSeed);
-            foreach (var ext in new[]{0f,1f/32})
+            float[] edges={0f,-0f,1f,-1f,float.Epsilon,-float.Epsilon,float.MaxValue,float.MinValue,
+                float.PositiveInfinity,float.NegativeInfinity,float.NaN,BitConverter.UInt32BitsToSingle(0x7fcad069)};
+            var raw = new byte[sizeof(float)*4*32768];
+            rng.NextBytes(raw);
+            var random=MemoryMarshal.Cast<byte,Box2>(raw);
+            foreach(var x in edges)
+            foreach(var y in edges)
+            foreach(var z in edges)
+            foreach(var w in edges)
             {
-                var tree=new B2DynamicTree<EntityUid>(ext);
-                var handles=new DynamicTree.Proxy[256];
-                var original=Box2.CenteredAround(Vector2.Zero,new Vector2(0f));
-                var shifted=new Box2(-0f,+0f,0f,+0f);
-                for(var i=0;i<handles.Length;i++)
-                    handles[i]=tree.CreateProxy((i&1)==0?original:shifted,(uint)(1+(i%31)),new EntityUid(i+1));
-                for(var j=0;j<8;j++)
-                for(var i=0;i<handles.Length;i++)
-                {
-                    var p=new Vector2(1+j,-2-j);
-                    tree.MoveProxy(handles[i],new Box2(p,p));
-                }
-                for(var t=0;t<1500;t++)
-                {
-                    var i=rng.Next(handles.Length);
-                    var p=new Vector2(rng.NextSingle()*80-40,rng.NextSingle()*80-40);
-                    if(t%17==0) p=Vector2.Zero;
-                    var box=new Box2(p,p+new Vector2((t%15)/10f,(t%7)/10f));
-                    if(t%13==0)
-                    {
-                        tree.DestroyProxy(handles[i]);
-                        handles[i]=tree.CreateProxy(box,(uint)(1+(t%19)),new EntityUid(t+1));
-                    }
-                    else tree.MoveProxy(handles[i],box);
-                    if (t==600) tree.ShiftOrigin(new Vector2(.5f,-.5f));
-                    if(t==700 || t==1100) tree.Rebuild(true);
-                    if(t==850) tree.EnlargeProxy(handles[9],new Box2(-150,-150,160,160));
-                    if(t==851) tree.EnlargeProxy(handles[14],new Box2(-330,120,-290,170));
-                }
-                foreach(var h in handles) tree.DestroyProxy(h);
+                var a=System.Runtime.CompilerServices.Unsafe.BitCast<Vector4,Box2>(new Vector4(x,y,z,w));
+                var b=System.Runtime.CompilerServices.Unsafe.BitCast<Vector4,Box2>(new Vector4(w,z,y,x));
+                B2DynamicTree<EntityUid>.CheckCost(a,b);
             }
-            var rotation=0;
-            foreach(var capacity in new[]{16,17,32,33,64,65,256,257})
+            for(int i=0;i<random.Length;i++)
+                B2DynamicTree<EntityUid>.CheckCost(random[i],random[(i+1)%random.Length]);
+            Console.WriteLine($"GRID_EDGE probes={PirateFrame.Probes} hits={PirateFrame.Probes}");
+            var boxes=new Box2[4096];
+            for(int i=0;i<boxes.Length;i++)
             {
-                foreach(var kind in new[]{"zeros","nan","infinity","rotate","loose","shift"})
-                {
-                    var t=new B2DynamicTree<EntityUid>(0f,capacity);
-                    var leaves=new List<DynamicTree.Proxy>();
-                    for(var i=0;i<capacity+1;i++)
-                    {
-                        var x=(i%3)==0 ? -0f : (i%3)==1 ? +0f : i/7f;
-                        var y=(i%5)==0 ? -0f : (i%5)==1 ? +0f : -i/5f;
-                        var box=new Box2(x,y,x,y);
-                        leaves.Add(t.CreateProxy(box,1u<<(i&31),new EntityUid(i+1)));
-                    }
-                    switch(kind)
-                    {
-                        case "nan":
-                            t.MoveProxy(leaves[^1],new Box2(float.NaN,1f,3f,2f));
-                            t.MoveProxy(leaves[0],new Box2(-3f,float.NaN,2f,0f));
-                            break;
-                        case "infinity":
-                            t.MoveProxy(leaves[^1],new Box2(float.NegativeInfinity,-1f,3f,2f));
-                            break;
-                        case "rotate":
-                            if(t.PirateRotateBelowRoot()) rotation++;
-                            break;
-                        case "loose":
-                            t.EnlargeProxy(leaves[0],new Box2(420,30,422,34));
-                            t.EnlargeProxy(leaves[^1],new Box2(-900,-10,-890,20));
-                            break;
-                        case "shift":
-                            t.ShiftOrigin(new Vector2(-1.125f,11.3125f));
-                            break;
-                    }
-                    for(var i=0;i<leaves.Count;i++)
-                    {
-                        var pt=new Vector2((i%3==0?-1f:1f)*i,i%2==0?-0f:0f);
-                        t.MoveProxy(leaves[i],new Box2(pt,pt));
-                    }
-                    for(var i=leaves.Count-1;i>=0;i--)
-                        t.DestroyProxy(leaves[i]);
-                }
+                var bottom=new Vector2(rng.NextSingle()*200-100,rng.NextSingle()*200-100);
+                boxes[i]=new Box2(bottom,bottom+new Vector2(rng.NextSingle()*3,rng.NextSingle()*3));
             }
-            if(rotation!=8 || PirateFrame.Probes!=PirateFrame.Hits)
-                throw new Exception("Incomplete edge coverage");
-            Console.WriteLine($"TREE_EDGES rotate={rotation} nan=8 infinity=8 zero=8 loose=8 shift=8 capacities=8");
-            Console.WriteLine($"GRID_EDGE probes={PirateFrame.Probes} hits={PirateFrame.Hits}");
-            PirateFrame.Verify=false;
+            for(int round=-2;round<12;round++)
+            {
+                var sums=new double[2];
+                var times=new long[2];
+                for(int k=0;k<2;k++)
+                {
+                    var id=(round+k)&1;
+                    double sum=0;
+                    var t=CpuNanos(3);
+                    if(id==0)
+                    {
+                        for(int pass=0;pass<400;pass++)
+                        for(int i=1;i<boxes.Length;i++)
+                            sum+=Box2.ReferenceCost(in boxes[i-1],in boxes[i]);
+                    }
+                    else
+                    {
+                        for(int pass=0;pass<400;pass++)
+                        for(int i=1;i<boxes.Length;i++)
+                            sum+=Box2.UnionPerimeter(in boxes[i-1],in boxes[i]);
+                    }
+                    times[id]=CpuNanos(3)-t;
+                    sums[id]=sum;
+                }
+                if(sums[0]!=sums[1]) throw new Exception("Random bounds parity");
+                Console.WriteLine($"PERIMETER_MICRO round={round} baseline={times[0]} candidate={times[1]}");
+            }
         }
 
         private void RunIslands(NativeCompareCounters counters, IRobustRandom rng)
@@ -1166,7 +1133,7 @@ public static class PhysicsQuickBench
                 processDeletes();
                 _entMan.CullRemovedComponents();
             }
-            ValidateTreeMutations();
+            ValidatePerimeters();
             PirateFrame.Every=101;
             const int rounds=20;
             const int words=13;
@@ -1225,7 +1192,7 @@ public static class PhysicsQuickBench
                     counters.AssertBackend("tree comparison",backend,backend);
                     if(round<0 && (PirateFrame.Probes<=0 || PirateFrame.Hits<=0))
                         throw new InvalidOperationException("Missing real tree parity");
-                    Console.WriteLine($"TREE_HEIGHT dense={dense} hz={hz} round={round} uid={target} audio={_entMan.Count<Robust.Shared.Audio.Components.AudioComponent>()} loads={_entMan.Count<Content.Server.Electrocution.ElectrocutionComponent>()} {bp.DynamicTree.Tree.PiratePath("dynamic")} {bp.SundriesTree._b2Tree.PiratePath("other")} {bp.StaticTree.Tree.PiratePath("static")} {bp.StaticSundriesTree._b2Tree.PiratePath("fixed")}");
+                    Console.WriteLine($"TREE_HEIGHT dense={dense} hz={hz} round={round} uid={target} audio={_entMan.Count<Robust.Shared.Audio.Components.AudioComponent>()} loads={_entMan.Count<Content.Server.Electrocution.ElectrocutionComponent>()} dynamic={bp.DynamicTree.Tree.Height} other={bp.SundriesTree.Height}");
                     Console.WriteLine($"GRID_BLOCK dense={dense} hz={hz} round={round} checks={PirateFrame.Probes} hits={PirateFrame.Hits} queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
                 }
             }

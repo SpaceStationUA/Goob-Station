@@ -1,0 +1,12 @@
+diff --git a/Robust.Shared.Maths/Box2.cs b/Robust.Shared.Maths/Box2.cs
+index 2890d6ee1..9f073e7aa 100644
+--- a/Robust.Shared.Maths/Box2.cs
++++ b/Robust.Shared.Maths/Box2.cs
+@@ -564,0 +565,7 @@ namespace Robust.Shared.Maths
++            // Pirate: evaluate both axes together for each dynamic tree sibling candidate.
++            var size = Vector2.Max(a.TopRight, b.TopRight) - Vector2.Min(a.BottomLeft, b.BottomLeft);
++            var perimeter = 2 * (size.X + size.Y);
++            if (!float.IsNaN(perimeter))
++                return perimeter;
++
++            // Keep scalar NaN payloads when more than one input is invalid.
