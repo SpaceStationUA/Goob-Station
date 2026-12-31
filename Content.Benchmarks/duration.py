@@ -96,3 +96,18 @@ for where,file,token in [
         if token in ln:
             lines[ix]=ln.replace(token,'{ '+token+' Robust.Shared.GameObjects.RunnerProbe.CountDrop("'+where+str(ix+1)+'"); }')
     file.write_text(''.join(lines))
+
+# Count real queries where the retired float calculation would have selected
+# another polygon. Never read the array at the computed legacy index.
+p=Path('Content.Server/NPC/Pathfinding/PathfindingSystem.cs')
+s=p.read_text()
+before='            var chunkPos = tile - origin * ChunkSize;'
+assert s.count(before)==1
+p.write_text(s.replace(before,before+"""
+            var priorX = (int)MathHelper.Mod(localPos.X, ChunkSize);
+            var priorY = (int)MathHelper.Mod(localPos.Y, ChunkSize);
+            if (priorX != chunkPos.X || priorY != chunkPos.Y)
+            {
+                var oldIndex = priorX * ChunkSize + priorY;
+                Robust.Shared.GameObjects.RunnerProbe.CountDrop((uint)oldIndex >= (uint)chunk.Polygons.Length ? "RetiredIndexThrew" : "RetiredIndexDifferent");
+            }"""))

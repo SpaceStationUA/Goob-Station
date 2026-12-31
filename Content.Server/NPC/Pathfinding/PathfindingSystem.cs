@@ -473,13 +473,15 @@ namespace Content.Server.NPC.Pathfinding
             }
 
             var localPos = Vector2.Transform(_transform.ToMapCoordinates(coordinates).Position, _transform.GetInvWorldMatrix(xform));
-            var origin = GetOrigin(localPos);
+            // Pirate: floor first so a position just below zero cannot round up to ChunkSize.
+            var tile = localPos.Floored();
+            var origin = GetOrigin(tile);
 
             if (!TryGetChunk(origin, comp, out var chunk))
                 return null;
 
-            var chunkPos = new Vector2(MathHelper.Mod(localPos.X, ChunkSize), MathHelper.Mod(localPos.Y, ChunkSize));
-            var polys = chunk.Polygons[(int)chunkPos.X * ChunkSize + (int)chunkPos.Y];
+            var chunkPos = tile - origin * ChunkSize;
+            var polys = chunk.Polygons[GetIndex(chunkPos.X, chunkPos.Y)];
 
             foreach (var poly in polys)
             {

@@ -91,3 +91,47 @@ jobs:
             echo "Verify $iteration $ROUND_MAP"
             timeout --kill-after=15s 1200s dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 32
           done
+
+  boundary:
+    if: inputs.native
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          submodules: recursive
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4.3.1
+        with:
+          dotnet-version: 10.0.x
+      - uses: ./.github/actions/setup-blood
+      - name: Build production libraries and reproduce the old index failure
+        run: |
+          set -euo pipefail
+          Tools/native/build_native.sh --rid linux-x64
+          for core in power path atmos physics pvs; do
+            export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
+            echo "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so" >> "$GITHUB_ENV"
+          done
+          file=Content.Server/NPC/Pathfinding/PathfindingSystem.cs
+          test "$(git rev-parse HEAD^)" = 547d529f513b9d60d8e8929d26e3e5c7e315fb9f
+          git show HEAD^:"$file" > "$file"
+          rm Content.Server/NPC/Pathfinding/PathfindingSystem.RouteProbe.cs
+          project=Content.IntegrationTests/Content.IntegrationTests.csproj
+          dotnet build "$project" -c Release -clp:ErrorsOnly
+          code=0
+          timeout --kill-after=15s 360s dotnet test "$project" -c Release --no-build --filter 'FullyQualifiedName~GetPolyUsesTheTileJustBelowNegativeBoundaries' --logger 'console;verbosity=normal' -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed > "$RUNNER_TEMP/negative-control" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/negative-control"
+          test "$code" = 1
+          grep -F 'System.IndexOutOfRangeException' "$RUNNER_TEMP/negative-control"
+          grep -F 'PathfindingSystem.GetPoly(' "$RUNNER_TEMP/negative-control"
+          git restore --source=HEAD --worktree -- "$file"
+      - name: Recheck the boundary and full path integration suite on the fix
+        run: |
+          set -euo pipefail
+          project=Content.IntegrationTests/Content.IntegrationTests.csproj
+          dotnet build "$project" -c Release -clp:ErrorsOnly
+          timeout --kill-after=15s 500s dotnet test "$project" -c Release --no-build --filter 'FullyQualifiedName~PathfindingNativeParityTest' --logger 'console;verbosity=normal' -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed
