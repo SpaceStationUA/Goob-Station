@@ -4,26 +4,6 @@ root=Path('RobustToolbox')
 trace=Path(__file__).resolve().parent
 shared=root/'Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs'
 contacts=root/'Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs'
-s=shared.read_text()
-profile=(trace/'profile.cs.inc').read_text()
-profile=profile[:profile.index('                    if ((PirateIslandMode')] + profile[profile.index('                }\n                if (GetIslandIndex'):]
-s=s.replace('    private void Solve(float frameTime,',profile+'\n    private void Solve(float frameTime,')
-s=s.replace('            BuildIslands(prediction);','''            var start = PirateClock();
-            BuildIslands(prediction);
-            PirateBuild += PirateClock()-start;
-            if (PirateWriter != null)
-                PirateCheck(false);''',1)
-start=s.index('    private void Solve(float frameTime,')
-end=s.index('    private void BuildIslands(bool prediction)',start)
-solve=s[start:end].replace('        foreach (var island in _islands)','''        if (PirateWriter != null)
-            PirateCheck(true);
-        var startReturn = PirateClock();
-        foreach (var island in _islands)''')
-solve=solve.replace('        Cleanup(frameTime);','''        Cleanup(frameTime);
-        PirateReturn += PirateClock()-startReturn;
-        if (PirateWriter != null)
-            PirateCleared();''')
-shared.write_text(s[:start]+solve+s[end:])
 def apply(file):
     subprocess.run(['git','apply','--unidiff-zero',trace/file],check=True,cwd=root)
 apply("batching.patch")

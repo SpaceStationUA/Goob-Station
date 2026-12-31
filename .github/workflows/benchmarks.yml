@@ -38,31 +38,15 @@ jobs:
         run: |
           git -C RobustToolbox rev-parse HEAD
           lscpu
-          python3 Tools/native/physics-core/tests/island/manifolds.py
+          python3 Tools/native/physics-core/tests/island/proof.py
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release --verbosity quiet
           echo "PHYSICS_CORE_LIB=$PWD/Tools/native/dist/linux-x64/libphysics_core.so" >> "$GITHUB_ENV"
           echo "PHYSICS_COMPARE=1" >> "$GITHUB_ENV"
           echo "RECORD_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - name: Full physics CPU panel with rotating variants and shadow parity
+      - name: Exact same-frame pairs of manifold events, islands and solver outputs
         run: |
           set -euo pipefail
-          export PHYSICS_WARMUP=65 PHYSICS_ITERS=260 ISLAND_ROUNDS=8
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta | tee "$RUNNER_TEMP/bench.log"
-      - name: Byte comparison of solver input order and output state after each tick
-        if: always() && env.PHYSICS_COMPARE == '1'
-        run: |
-          set -euo pipefail
-          export PHYSICS_WARMUP=40 PHYSICS_ITERS=150
-          for verify in 0 3; do
-            VERIFY_MODE=$verify dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta
-          done
-          cd "$RECORD_DIR"
-          sha256sum scene.*
-          rc=0
-          for rate in 20 30 45; do
-            for mode in 0 1 2; do
-              cmp "scene.0.$rate.$mode" "scene.3.$rate.$mode" || rc=1
-            done
-          done
-          exit "$rc"
+          export PHYSICS_WARMUP=40 PHYSICS_ITERS=220 VERIFY_MODE=3
+          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta | tee "$RUNNER_TEMP/proof.log"
+          test "$(grep -c '^PROOF_EXACT ' "$RUNNER_TEMP/proof.log")" = 9

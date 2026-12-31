@@ -1062,7 +1062,13 @@ public static class PhysicsQuickBench
             var check = int.TryParse(Environment.GetEnvironmentVariable("VERIFY_MODE"), out var verifyMode);
             var cpus = Environment.ProcessorCount;
             var rounds = int.Parse(Environment.GetEnvironmentVariable("ISLAND_ROUNDS") ?? "8");
-            var workers = check ? 1 : 6;
+            var workers = 6;
+            if (check)
+            {
+                var cluster = _trackedBodies.Where(b => b.IsCluster).Take(6).ToArray();
+                for (var i=0; i<cluster.Length; i+=2)
+                    _entMan.System<SharedJointSystem>().CreateDistanceJoint(cluster[i].Uid,cluster[i+1].Uid,id: $"proof-{i}");
+            }
             SharedPhysicsSystem.PirateClock = () => CpuNanos(3);
             SharedPhysicsSystem.PirateProcess = () => CpuNanos(2);
             foreach (var spec in new[]
@@ -1082,6 +1088,7 @@ public static class PhysicsQuickBench
                     {
                         using var w = new BinaryWriter(File.Create($"{Environment.GetEnvironmentVariable("RECORD_DIR")}/scene.{verifyMode}.{spec.TickRate}.{mode}"));
                         SharedPhysicsSystem.PirateWriter = w;
+                        SharedPhysicsSystem.PirateSolveBytes=SharedPhysicsSystem.PirateContactBytes=SharedPhysicsSystem.PirateProofs=0;
                         Array.Clear(SharedPhysicsSystem.PirateShapes);
                         SharedPhysicsSystem.PirateStarts=SharedPhysicsSystem.PirateEnds=SharedPhysicsSystem.PirateWakes=SharedPhysicsSystem.PirateTouched=0;
                         SharedPhysicsSystem.PirateGrid=SharedPhysicsSystem.PirateGrand=SharedPhysicsSystem.PirateChecked=SharedPhysicsSystem.PirateZero=0;
@@ -1091,6 +1098,11 @@ public static class PhysicsQuickBench
                         MeasureNativePhases(spec, (mode,mode), counters);
                         counters.AssertBackend(spec.Label,mode,mode);
                         SharedPhysicsSystem.PirateWriter = null;
+                        if (SharedPhysicsSystem.PirateProofs != _warmupTicks+_measureTicks ||
+                            SharedPhysicsSystem.PirateContactBytes<=0 || SharedPhysicsSystem.PirateSolveBytes<=0 ||
+                            SharedPhysicsSystem.PirateMulti<=0 || SharedPhysicsSystem.PirateJoints<=0)
+                            throw new InvalidOperationException($"Missing parity coverage {SharedPhysicsSystem.PirateProofs} {SharedPhysicsSystem.PirateMulti} {SharedPhysicsSystem.PirateJoints}");
+                        Console.WriteLine($"PROOF_EXACT variant={verifyMode} hz={spec.TickRate} mode={mode} paired={SharedPhysicsSystem.PirateProofs} solverBytes={SharedPhysicsSystem.PirateSolveBytes} contactBytes={SharedPhysicsSystem.PirateContactBytes}");
                         Console.WriteLine($"MANIFOLD_SHAPES variant={verifyMode} hz={spec.TickRate} mode={mode} starts={SharedPhysicsSystem.PirateStarts} ends={SharedPhysicsSystem.PirateEnds} wakes={SharedPhysicsSystem.PirateWakes} touching={SharedPhysicsSystem.PirateTouched} checked={SharedPhysicsSystem.PirateChecked} unrotated={SharedPhysicsSystem.PirateZero} grid={SharedPhysicsSystem.PirateGrid} nested={SharedPhysicsSystem.PirateGrand} {SharedPhysicsSystem.PirateShapeStats()}");
                         Console.WriteLine($"ISLAND_CHECK variant={verifyMode} hz={spec.TickRate} mode={mode} bodies={SharedPhysicsSystem.PirateTotalBodies} lone={SharedPhysicsSystem.PirateLone} multi={SharedPhysicsSystem.PirateMulti} joints={SharedPhysicsSystem.PirateJoints} contacts={SharedPhysicsSystem.PirateContacts}");
                     }
