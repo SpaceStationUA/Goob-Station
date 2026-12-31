@@ -1,0 +1,277 @@
+diff --git a/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs b/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs
+index afacbaad3..40967d892 100644
+--- a/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs
++++ b/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs
+@@ -638,2 +638,3 @@ public sealed partial class PhysicsSystem
+-                var indexA = bodyA.IslandIndex[island.Index];
+-                var indexB = bodyB.IslandIndex[island.Index];
++                // Pirate: use the same single-island lookup as the managed solver.
++                var indexA = GetIslandIndex(bodyA, island.Index);
++                var indexB = GetIslandIndex(bodyB, island.Index);
+diff --git a/Robust.Shared.IntegrationTests/Physics/Collision_Test.cs b/Robust.Shared.IntegrationTests/Physics/Collision_Test.cs
+index 9bdb24f64..7489488b1 100644
+--- a/Robust.Shared.IntegrationTests/Physics/Collision_Test.cs
++++ b/Robust.Shared.IntegrationTests/Physics/Collision_Test.cs
+@@ -40,0 +41,44 @@ internal sealed class Collision_Test
++    [Test]
++    public void StaticBodiesSharedBySeveralIslands()
++    {
++        var sim = RobustServerSimulation.NewSimulation().InitializeInstance();
++        var entities = sim.Resolve<IEntityManager>();
++        var physics = entities.System<SharedPhysicsSystem>();
++        var fixtures = entities.System<FixtureSystem>();
++        var map = sim.CreateMap().MapId;
++
++        Entity<PhysicsComponent> Spawn(float x, float y, BodyType type, IPhysShape shape)
++        {
++            var uid = entities.Spawn(null, new MapCoordinates(x, y, map));
++            var body = entities.AddComponent<PhysicsComponent>(uid);
++            physics.SetBodyType(uid, type, body: body);
++            fixtures.CreateFixture(uid, "shape", new Fixture(shape, 1, 1, true), body: body);
++            physics.WakeBody(uid, body: body);
++            return (uid, body);
++        }
++
++        // Pirate: each circle touches both rails, but the static rails must not join their islands.
++        var rail = new PolygonShape();
++        rail.SetAsBox(4f, 0.5f);
++        var lower = Spawn(0f, -1f, BodyType.Static, rail);
++        var upper = Spawn(0f, 1f, BodyType.Static, rail);
++        Spawn(-2f, 0f, BodyType.Dynamic, new PhysShapeCircle(0.5f));
++        var middle = Spawn(0f, 0f, BodyType.Dynamic, new PhysShapeCircle(0.5f));
++        Spawn(2f, 0f, BodyType.Dynamic, new PhysShapeCircle(0.5f));
++
++        foreach (var count in new[] { 3, 2, 3 })
++        {
++            physics.SetAwake(middle, count == 3);
++            physics.Update(1f / 45f);
++            Assert.That(physics.Islands, Has.Count.EqualTo(count));
++            foreach (var body in new[] { lower.Comp, upper.Comp })
++            {
++                Assert.That(body.Contacts.Count(c => c.IsTouching), Is.EqualTo(3));
++                Assert.That(body.Island, Is.False);
++                Assert.That(body.IslandFastId, Is.EqualTo(-1));
++                Assert.That(body.IslandFastIndex, Is.EqualTo(-1));
++                Assert.That(body.IslandIndex, Is.Empty);
++            }
++        }
++    }
++
+diff --git a/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs b/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
+index 4d5ecc701..60b766d5e 100644
+--- a/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
++++ b/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
+@@ -51,2 +51 @@ public sealed partial class PhysicsComponent : Component, IComponentDelta
+-    ///     Store the body's index within the island so we can lookup its data.
+-    ///     Key is Island's ID and value is our index.
++    ///     Pirate: additional island indices when a static body is shared across islands.
+@@ -58 +57 @@ public sealed partial class PhysicsComponent : Component, IComponentDelta
+-    /// Fast-path cache of the body's index inside its sole non-static island.
++    /// The first island id and body index for the current solve.
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
+index 61f15fb0d..54267a4c9 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
+@@ -706 +706 @@ public abstract partial class SharedPhysicsSystem
+-    private sealed class ManifoldsJob : IParallelRobustJob
++    private sealed class ManifoldsJob : IParallelBulkRobustJob
+@@ -717 +717 @@ public abstract partial class SharedPhysicsSystem
+-        public void Execute(int index)
++        public void ExecuteRange(int startIndex, int endIndex)
+@@ -719 +719,4 @@ public abstract partial class SharedPhysicsSystem
+-            Physics.UpdateContact(Contacts, index, Status, Wake, WorldPoints);
++            // Pirate: the last grid is local to this range and never survives a job.
++            var cache = new ManifoldParent();
++            for (var i = startIndex; i < endIndex; i++)
++                Physics.UpdateContact(Contacts, i, Status, Wake, WorldPoints, ref cache);
+@@ -723 +726,58 @@ public abstract partial class SharedPhysicsSystem
+-    private void UpdateContact(Contact[] contacts, int index, ContactStatus[] status, bool[] wake, FixedArray4<Vector2>[] worldPoints)
++    private struct ManifoldParent
++    {
++        public EntityUid Uid;
++        public bool Simple;
++        public Vector2 Position;
++        public Angle Rotation;
++        public double Cos;
++        public double Sin;
++    }
++
++    private Transform GetManifoldTransform(EntityUid uid, TransformComponent? xform, ref ManifoldParent cache)
++    {
++        if (!XformQuery.Resolve(uid, ref xform))
++            return Physics.Transform.Empty;
++
++        var pos = xform._localPosition;
++        var rot = xform._localRotation;
++        var parentUid = xform.ParentUid;
++        if (parentUid != xform.MapUid && parentUid.IsValid())
++        {
++            if (cache.Uid != parentUid)
++            {
++                var parent = XformQuery.GetComponent(parentUid);
++                cache.Uid = parentUid;
++                cache.Simple = parent.ParentUid == parent.MapUid || !parent.ParentUid.IsValid();
++                cache.Position = parent._localPosition;
++                cache.Rotation = parent._localRotation;
++                if (cache.Simple && cache.Rotation.Theta != 0)
++                {
++                    cache.Cos = Math.Cos(cache.Rotation.Theta);
++                    cache.Sin = Math.Sin(cache.Rotation.Theta);
++                }
++            }
++
++            // For nested transforms preserve the full parent walk and its rounding order.
++            if (!cache.Simple)
++                return GetPhysicsTransform(uid, xform);
++
++            // Pirate: match Angle.RotateVec, including its double intermediates and zero shortcut.
++            if (cache.Rotation.Theta != 0)
++            {
++                pos = new Vector2(
++                    (float) (cache.Cos * pos.X - cache.Sin * pos.Y),
++                    (float) (cache.Sin * pos.X + cache.Cos * pos.Y));
++            }
++
++            pos += cache.Position;
++            rot += cache.Rotation;
++            if (rot.Theta != 0 && rot.Theta == cache.Rotation.Theta)
++                return new Transform(pos, new Quaternion2D((float) cache.Cos, (float) cache.Sin));
++        }
++
++        return rot.Theta == 0
++            ? new Transform(pos, new Quaternion2D(1f, (float) rot.Theta))
++            : new Transform(pos, rot);
++    }
++
++    private void UpdateContact(Contact[] contacts, int index, ContactStatus[] status, bool[] wake, FixedArray4<Vector2>[] worldPoints, ref ManifoldParent cache)
+@@ -740,2 +800,2 @@ public abstract partial class SharedPhysicsSystem
+-        var bodyATransform = GetPhysicsTransform(uidA, contact.XformA);
+-        var bodyBTransform = GetPhysicsTransform(uidB, contact.XformB);
++        var bodyATransform = GetManifoldTransform(uidA, contact.XformA, ref cache);
++        var bodyBTransform = GetManifoldTransform(uidB, contact.XformB, ref cache);
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+index 6429bd74c..2ac9f4222 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+@@ -7 +6,0 @@ using System.Runtime.InteropServices;
+-using Microsoft.Extensions.ObjectPool;
+@@ -132,5 +131,4 @@ public abstract partial class SharedPhysicsSystem
+-    private readonly ObjectPool<List<Entity<PhysicsComponent, TransformComponent>>> _islandBodyPool =
+-        new DefaultObjectPool<List<Entity<PhysicsComponent, TransformComponent>>>(new ListPolicy<Entity<PhysicsComponent, TransformComponent>>(), MaxIslands);
+-
+-    private readonly ObjectPool<List<Contact>> _islandContactPool =
+-        new DefaultObjectPool<List<Contact>>(new ListPolicy<Contact>(), MaxIslands);
++    // Pirate: build and return run on the simulation thread, outside the parallel solver.
++    // Use the upstream island-local pools while retaining the existing per-pool size limit.
++    private readonly IslandListPool<Entity<PhysicsComponent, TransformComponent>> _islandBodyPool = new();
++    private readonly IslandListPool<Contact> _islandContactPool = new();
+@@ -141,2 +139,6 @@ public abstract partial class SharedPhysicsSystem
+-    private readonly ObjectPool<List<(Joint Original, Joint Joint)>> _islandJointPool =
+-        new DefaultObjectPool<List<(Joint Original, Joint Joint)>>(new ListPolicy<(Joint Original, Joint Joint)>(), MaxIslands);
++    private readonly IslandListPool<(Joint Original, Joint Joint)> _islandJointPool = new();
++    private readonly IslandListPool<(Joint Joint, float Error)> _islandBrokenJointPool = new();
++
++    private sealed class IslandListPool<T>
++    {
++        private readonly Stack<List<T>> _lists = new();
+@@ -144,2 +146,12 @@ public abstract partial class SharedPhysicsSystem
+-    private readonly ObjectPool<List<(Joint Joint, float Error)>> _islandBrokenJointPool =
+-        new DefaultObjectPool<List<(Joint Joint, float Error)>>(new ListPolicy<(Joint Joint, float Error)>(), MaxIslands);
++        public List<T> Get()
++        {
++            return _lists.TryPop(out var list) ? list : new List<T>();
++        }
++
++        public void Return(List<T> list)
++        {
++            list.Clear();
++            if (_lists.Count < MaxIslands)
++                _lists.Push(list);
++        }
++    }
+@@ -184 +195,0 @@ public abstract partial class SharedPhysicsSystem
+-    private readonly HashSet<Entity<PhysicsComponent, TransformComponent>> _islandSet = new(64);
+@@ -237,2 +248,2 @@ public abstract partial class SharedPhysicsSystem
+-        // Non-static bodies belong to exactly one island per solve and can skip the dictionary.
+-        if (body.BodyType != BodyType.Static && body.IslandFastId == islandIndex)
++        // Pirate: the stored island id stays valid even if the body type changes during the solve.
++        if (body.IslandFastId == islandIndex)
+@@ -397 +407,0 @@ public abstract partial class SharedPhysicsSystem
+-        _islandSet.EnsureCapacity(AwakeBodies.Count);
+@@ -444 +453,0 @@ public abstract partial class SharedPhysicsSystem
+-                _islandSet.Add(ent);
+@@ -449,3 +458 @@ public abstract partial class SharedPhysicsSystem
+-                seed.IslandIndex[loneIsland.Index] = loneIdx;
+-                seed.IslandFastId = loneIsland.Index;
+-                seed.IslandFastIndex = loneIdx;
++                StoreIslandIndex(seed, loneIsland.Index, loneIdx);
+@@ -477,2 +483,0 @@ public abstract partial class SharedPhysicsSystem
+-                _islandSet.Add(bodyEnt);
+-
+@@ -617,3 +622 @@ public abstract partial class SharedPhysicsSystem
+-                loneBodyEnt.Comp1.IslandIndex[loneIsland.Index] = loneIdx;
+-                loneBodyEnt.Comp1.IslandFastId = loneIsland.Index;
+-                loneBodyEnt.Comp1.IslandFastIndex = loneIdx;
++                StoreIslandIndex(loneBodyEnt.Comp1, loneIsland.Index, loneIdx);
+@@ -646 +649 @@ public abstract partial class SharedPhysicsSystem
+-                // Static bodies can participate in other islands
++                // Pirate: only static bodies can participate in multiple islands.
+@@ -648 +650,0 @@ public abstract partial class SharedPhysicsSystem
+-                {
+@@ -650 +651,0 @@ public abstract partial class SharedPhysicsSystem
+-                }
+@@ -652,3 +653 @@ public abstract partial class SharedPhysicsSystem
+-                body.IslandIndex[idx] = i;
+-                body.IslandFastId = idx;
+-                body.IslandFastIndex = i;
++                StoreIslandIndex(body, idx, i);
+@@ -672,0 +672,14 @@ public abstract partial class SharedPhysicsSystem
++    // Pirate: most static bodies also participate in only one island.
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
++    private static void StoreIslandIndex(PhysicsComponent body, int islandIndex, int index)
++    {
++        if (body.IslandFastId == -1)
++        {
++            body.IslandFastId = islandIndex;
++            body.IslandFastIndex = index;
++            return;
++        }
++
++        body.IslandIndex[islandIndex] = index;
++    }
++
+@@ -716,2 +729,7 @@ public abstract partial class SharedPhysicsSystem
+-            DebugTools.Assert(body.IslandIndex.ContainsKey(island.Index));
+-            body.IslandIndex.Remove(island.Index);
++            // Pirate: each live non-static body is already visited exactly once on return.
++            if (body.Island && !body.Deleted)
++            {
++                body.Island = false;
++                DebugTools.Assert(body.BodyType != BodyType.Static);
++            }
++
+@@ -722,0 +741,5 @@ public abstract partial class SharedPhysicsSystem
++            else
++            {
++                var removed = body.IslandIndex.Remove(island.Index);
++                DebugTools.Assert(removed);
++            }
+@@ -740 +762,0 @@ public abstract partial class SharedPhysicsSystem
+-        island.BrokenJoints.Clear();
+@@ -746,16 +767,0 @@ public abstract partial class SharedPhysicsSystem
+-        foreach (var bodyEnt in _islandSet)
+-        {
+-            var body = bodyEnt.Comp1;
+-
+-            if (!body.Island || body.Deleted)
+-            {
+-                continue;
+-            }
+-
+-            body.Island = false;
+-            DebugTools.Assert(body.BodyType != BodyType.Static);
+-
+-            // So Box2D would update broadphase here buutttt we'll just wait until MoveEvent queue is used.
+-        }
+-
+-        _islandSet.Clear();
