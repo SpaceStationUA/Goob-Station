@@ -750,7 +750,7 @@ public sealed class PvsNativeTest
             // Pirate: force more than one 64-bit word of distinct indices for a single recipient.
             for (var i = 0; i < 65; i++)
             {
-                var uid = server.EntMan.SpawnEntity(null, far);
+                var uid = server.EntMan.SpawnAtPosition(null, far);
                 overrides.AddForceSend(uid, players[0]);
                 forced.Add(server.EntMan.GetNetEntity(uid));
             }
