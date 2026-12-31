@@ -15,12 +15,12 @@ on:
       compare_engine:
         description: Compare the pinned engine and engine_sha on one runner (requires native)
         type: choice
-        options: [none, pvs, physics, capture, replay]
+        options: [none, pvs, physics, capture, replay, recordsolver, solve]
         default: none
 
 jobs:
   native:
-    if: inputs.native && inputs.compare_engine == 'capture'
+    if: inputs.native && (inputs.compare_engine == 'capture' || inputs.compare_engine == 'recordsolver')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -37,7 +37,11 @@ jobs:
       - name: Instrument the Blood boundary and build Delta
         run: |
           git -C RobustToolbox rev-parse HEAD
-          python3 Tools/native/physics-core/tests/replay/instrument.py
+          if [[ "${{ inputs.compare_engine }}" == recordsolver ]]; then
+            python3 Tools/native/physics-core/tests/replay/solver-instrument.py
+          else
+            python3 Tools/native/physics-core/tests/replay/instrument.py
+          fi
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release --verbosity quiet
       - name: Record measured solver and BVH workloads
