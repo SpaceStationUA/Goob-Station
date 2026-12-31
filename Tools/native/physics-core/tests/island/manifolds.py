@@ -14,7 +14,7 @@ orig=limit[limit.index('    private sealed class ManifoldsJob'):limit.index('   
 orig=orig.replace('class ManifoldsJob','class ManifoldsJobOriginal').replace('UpdateContact(','UpdateContactOriginal(')
 start=both.index('        // Pirate: split larger contact sets')
 end=both.index("        // Can't do this during UpdateContacts", start)
-dispatch="""        var profile = PirateIslandMode;
+dispatch="""        var profile = PirateWriter != null ? 3 : 0;
         var batch = ContactsPerThread;
         if ((profile & 1) != 0)
         {

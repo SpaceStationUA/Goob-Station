@@ -1,0 +1,42 @@
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+index 3f4b6b3b6..46e269bfa 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+@@ -7 +6,0 @@ using System.Runtime.InteropServices;
+-using Microsoft.Extensions.ObjectPool;
+@@ -132,5 +131,4 @@ public abstract partial class SharedPhysicsSystem
+-    private readonly ObjectPool<List<Entity<PhysicsComponent, TransformComponent>>> _islandBodyPool =
+-        new DefaultObjectPool<List<Entity<PhysicsComponent, TransformComponent>>>(new ListPolicy<Entity<PhysicsComponent, TransformComponent>>(), MaxIslands);
+-
+-    private readonly ObjectPool<List<Contact>> _islandContactPool =
+-        new DefaultObjectPool<List<Contact>>(new ListPolicy<Contact>(), MaxIslands);
++    // Pirate: build and return run on the simulation thread, outside the parallel solver.
++    // Use the upstream island-local pools while retaining the existing per-pool size limit.
++    private readonly IslandListPool<Entity<PhysicsComponent, TransformComponent>> _islandBodyPool = new();
++    private readonly IslandListPool<Contact> _islandContactPool = new();
+@@ -141,2 +139,6 @@ public abstract partial class SharedPhysicsSystem
+-    private readonly ObjectPool<List<(Joint Original, Joint Joint)>> _islandJointPool =
+-        new DefaultObjectPool<List<(Joint Original, Joint Joint)>>(new ListPolicy<(Joint Original, Joint Joint)>(), MaxIslands);
++    private readonly IslandListPool<(Joint Original, Joint Joint)> _islandJointPool = new();
++    private readonly IslandListPool<(Joint Joint, float Error)> _islandBrokenJointPool = new();
++
++    private sealed class IslandListPool<T>
++    {
++        private readonly Stack<List<T>> _lists = new();
+@@ -144,2 +146,12 @@ public abstract partial class SharedPhysicsSystem
+-    private readonly ObjectPool<List<(Joint Joint, float Error)>> _islandBrokenJointPool =
+-        new DefaultObjectPool<List<(Joint Joint, float Error)>>(new ListPolicy<(Joint Joint, float Error)>(), MaxIslands);
++        public List<T> Get()
++        {
++            return _lists.TryPop(out var list) ? list : new List<T>();
++        }
++
++        public void Return(List<T> list)
++        {
++            list.Clear();
++            if (_lists.Count < MaxIslands)
++                _lists.Push(list);
++        }
++    }
+@@ -744 +755,0 @@ public abstract partial class SharedPhysicsSystem
+-        island.BrokenJoints.Clear();

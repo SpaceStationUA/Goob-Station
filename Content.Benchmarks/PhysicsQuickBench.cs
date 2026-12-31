@@ -58,9 +58,9 @@ public static class PhysicsQuickBench
     private const int TargetMinTickrate = 20;
     private const int ControlTicks = 60;
 
-    private const int MobCount = 110;
-    private const int LooseItemCount = 160;
-    private const int ClusterCount = 3;
+    private static readonly int MobCount = Environment.GetEnvironmentVariable("DENSE") == "1" ? 220 : 110;
+    private static readonly int LooseItemCount = Environment.GetEnvironmentVariable("DENSE") == "1" ? 320 : 160;
+    private static readonly int ClusterCount = Environment.GetEnvironmentVariable("DENSE") == "1" ? 12 : 3;
     private const int ClusterBodies = 8;
 
     private const int UntypedQueriesPerTick = 40;
@@ -1111,8 +1111,6 @@ public static class PhysicsQuickBench
                 foreach (var id in new[] { 0, 1, 2, 3 })
                 {
                     SharedPhysicsSystem.PirateIslandMode = id;
-                    using var writer = new BinaryWriter(Stream.Null);
-                    SharedPhysicsSystem.PirateWriter = writer;
                     rng.SetSeed(DefaultSeed);
                     MeasureNativePhases(spec,(1,1),counters);
                     counters.AssertBackend(spec.Label,1,1);

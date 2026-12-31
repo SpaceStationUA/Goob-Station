@@ -12,6 +12,8 @@ apply("index.patch")
 index=shared.read_text()
 apply("return.patch")
 both=shared.read_text()
+apply("pool.patch")
+pooled=shared.read_text()
 server_final=server.read_text()
 def method(s,signature):
     start=s.index('    '+signature)
@@ -35,14 +37,17 @@ def rewrite(s, signature, args, bodies):
 build='private void BuildIslands('
 ret='private void ReturnIsland('
 cleanup='protected virtual void Cleanup('
-setless=method(initial,build)
-setless='\n'.join(x for x in setless.split('\n') if '_islandSet.' not in x)
-reset=method(both,ret).split('            var body = bodyEnt.Comp1;\n')[1].split('            if (body.IslandFastId')[0]
-retset=method(initial,ret).replace('            var body = bodyEnt.Comp1;\n','            var body = bodyEnt.Comp1;\n'+reset)
-s=initial
-s=rewrite(s,build,'prediction',[method(initial,build),method(index,build),setless,method(both,build)])
-s=rewrite(s,ret,'in island',[method(initial,ret),method(index,ret),retset,method(both,ret)])
-s=rewrite(s,cleanup,'frameTime',[method(initial,cleanup),method(index,cleanup),method(both,cleanup),method(both,cleanup)])
+def local(src):
+    for pool in ('Body','Contact','Joint','BrokenJoint'):
+        src=src.replace(f'_island{pool}Pool',f'_cached{pool}Pool')
+    return src.replace('CreateLoneIsland(', 'CreateCachedLoneIsland(').replace('        island.BrokenJoints.Clear();\n','')
+decl='    internal record struct IslandData('
+defs=pooled[pooled.index('    // Pirate: build and return run'):pooled.index(decl)]
+cached_lone=local(method(pooled,'private IslandData CreateLoneIsland('))
+s=initial.replace(decl,local(defs)+cached_lone+'\n\n'+decl)
+s=rewrite(s,build,'prediction',[method(initial,build),method(both,build),local(method(initial,build)),local(method(pooled,build))])
+s=rewrite(s,ret,'in island',[method(initial,ret),method(both,ret),local(method(initial,ret)),local(method(pooled,ret))])
+s=rewrite(s,cleanup,'frameTime',[method(initial,cleanup),method(both,cleanup),method(initial,cleanup),method(pooled,cleanup)])
 s=s.replace('if (body.BodyType != BodyType.Static && body.IslandFastId == islandIndex)','if (body.IslandFastId == islandIndex && ((PirateIslandMode & 1) != 0 || body.BodyType != BodyType.Static))')
 solve=method(s,'private void Solve(')
 new=solve.replace('            BuildIslands(prediction);','''            var start = PirateClock();
