@@ -6,6 +6,10 @@
   description: job-description-cadet
   playTimeTracker: JobSecurityCadet
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:OverallPlaytimeRequirement
       time: 10h # Pirate
     #region Pirate: 1984 role time requirements

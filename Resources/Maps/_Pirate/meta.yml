@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/20/2026 10:44:39
-  entityCount: 32632
+  entityCount: 32634
 maps:
 - 1
 grids:
@@ -175398,6 +175398,20 @@ entities:
     - type: Transform
       parent: 2
       pos: -76.5,-17.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 33750
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,44.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 33751
+    components:
+    - type: Transform
+      parent: 2
+      pos: -28.5,-90.5
 - proto: SpawnPointPilot
   entities:
   - uid: 33747
@@ -183521,21 +183535,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -0.5,13.5
-  - uid: 23673
-    components:
-    - type: Transform
-      parent: 2
-      pos: 16.5,33.5
-  - uid: 23674
-    components:
-    - type: Transform
-      parent: 2
-      pos: 17.5,33.5
-  - uid: 23675
-    components:
-    - type: Transform
-      parent: 2
-      pos: 18.5,33.5
   - uid: 23676
     components:
     - type: Transform
@@ -183688,6 +183687,23 @@ entities:
     - type: Transform
       parent: 2
       pos: -22.5,-87.5
+- proto: WindowOneWay
+  entities:
+  - uid: 23673
+    components:
+    - type: Transform
+      parent: 2
+      pos: 16.5,33.5
+  - uid: 23674
+    components:
+    - type: Transform
+      parent: 2
+      pos: 17.5,33.5
+  - uid: 23675
+    components:
+    - type: Transform
+      parent: 2
+      pos: 18.5,33.5
 - proto: TintedWindowTransparent
   entities:
   - uid: 30994

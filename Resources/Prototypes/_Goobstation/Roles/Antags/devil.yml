@@ -19,6 +19,7 @@
   - !type:SpeciesRequirement
     inverted: true
     species:
+    - Abductor # Pirate
     - Plasmaman
 
 - type: startingGear

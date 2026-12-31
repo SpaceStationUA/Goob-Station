@@ -518,6 +518,31 @@ def test_bvh(lib):
     assert empty_buf.out_node_count.value == 0
     assert lib.physics_core_bvh_build(None) == STATUS_INVALID_ARGS
 
+    # Equal-cost splits keep the earliest boundary. Traversal order also determines
+    # which hits a caller receives before reporting the full count on overflow.
+    for positions, right, order in (
+        ([3, 3], 2, [0, 1]),
+        ([2, -2], 2, [1, 0]),
+        ([4, 0, 2], 2, [1, 2, 0]),
+        ([2, 0, 6, 4], 4, [1, 0, 3, 2]),
+    ):
+        scene = BvhScene(len(positions))
+        scene.min_x = scene.max_x = positions
+        scene.min_y = scene.max_y = [0] * scene.n
+        buf = BvhBuffers(scene)
+        assert lib.physics_core_bvh_build(ctypes.byref(buf.build_args())) == STATUS_OK
+        buf.validate_tree()
+        assert buf.nodes[0].right_or_leaf == right
+        args = make_query_args(buf, -10, -1, 10, 1, 0, 0, 0, BVH_FILTER_NONE)
+        args.out_cap = 1
+        assert lib.physics_core_bvh_query_aabb(ctypes.byref(args)) == STATUS_OVERFLOW
+        assert buf.out_count.value == scene.n
+        assert buf.out_payload[:2] == [order[0], SENTINEL_U32]
+        args.out_cap = scene.n
+        assert lib.physics_core_bvh_query_aabb(ctypes.byref(args)) == STATUS_OK
+        assert buf.out_payload[:] == order
+    print("BVH split ties, exact traversal order and overflow prefix OK")
+
     # Single leaf and degenerate AABBs.
     for n in (1, 2, 3, 8, 37):
         scene = BvhScene(n, seed=100 + n)

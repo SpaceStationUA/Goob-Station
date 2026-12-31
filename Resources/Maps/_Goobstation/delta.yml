@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 04/27/2026 05:25:29
-  entityCount: 38483
+  entityCount: 38486
 maps:
 - 113
 grids:
@@ -205637,11 +205637,6 @@ entities:
     - type: Transform
       pos: 54.5,-2.5
       parent: 2
-  - uid: 28181
-    components:
-    - type: Transform
-      pos: 49.5,-3.5
-      parent: 2
   - uid: 28182
     components:
     - type: Transform
@@ -209837,11 +209832,6 @@ entities:
     - type: Transform
       pos: 6.5,-28.5
       parent: 2
-  - uid: 29046
-    components:
-    - type: Transform
-      pos: 49.5,-2.5
-      parent: 2
   - uid: 29047
     components:
     - type: Transform
@@ -210222,11 +210212,6 @@ entities:
     - type: Transform
       pos: 63.5,31.5
       parent: 2
-  - uid: 29124
-    components:
-    - type: Transform
-      pos: 49.5,-4.5
-      parent: 2
   - uid: 29125
     components:
     - type: Transform
@@ -210291,6 +210276,26 @@ entities:
     components:
     - type: Transform
       pos: -75.5,-31.5
+      parent: 2
+- proto: WindowOneWay
+  entities:
+  - uid: 28181
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 49.5,-3.5
+      parent: 2
+  - uid: 29046
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 49.5,-2.5
+      parent: 2
+  - uid: 29124
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 49.5,-4.5
       parent: 2
 - proto: RemoteSignaller
   entities:
@@ -218682,6 +218687,27 @@ entities:
     - type: Transform
       parent: 2
       pos: -32.5,-13.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 38621
+    components:
+    - type: Transform
+      parent: 2
+      pos: 55.5,11.5
+- proto: BoxPlaysetEvacPod
+  entities:
+  - uid: 38622
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,-12.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 38623
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,-37.5
 - proto: SpawnPointPilot
   entities:
   - uid: 38616

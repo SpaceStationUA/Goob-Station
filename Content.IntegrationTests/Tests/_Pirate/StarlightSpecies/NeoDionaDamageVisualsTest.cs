@@ -21,6 +21,8 @@ public sealed class NeoDionaDamageVisualsTest : InteractionTest
     [TestCase("MobDiona", "Heat", "Burn")]
     [TestCase("MobNeoResomi", "Blunt", "Brute")]
     [TestCase("MobNeoResomi", "Heat", "Burn")]
+    [TestCase("MobFelionoid", "Blunt", "Brute")]
+    [TestCase("MobFelionoid", "Heat", "Burn")]
     [TestCase("MobNeoFelionoid", "Blunt", "Brute")]
     [TestCase("MobNeoFelionoid", "Heat", "Burn")]
     [TestCase("MobNeoVox", "Blunt", "Brute")]

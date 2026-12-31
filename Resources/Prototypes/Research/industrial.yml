@@ -192,6 +192,8 @@
   cost: 10000
   recipeUnlocks:
   - ShuttleConsoleCircuitboard
+  - ShuttleRemoteControlSystemCircuitboard # Pirate
+  - ComputerIFFCircuitboard # Pirate
   - ThrusterMachineCircuitboard
   - GyroscopeMachineCircuitboard
   - MiniGravityGeneratorCircuitboard

@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/25/2026 00:11:13
-  entityCount: 36168
+  entityCount: 36171
 maps:
 - 1
 grids:
@@ -90317,6 +90317,27 @@ entities:
     - type: Transform
       parent: 2
       pos: 19.5,-49.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 36169
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,24.5
+- proto: BoxPlaysetEvacPod
+  entities:
+  - uid: 36170
+    components:
+    - type: Transform
+      parent: 2
+      pos: -20.5,56.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 36171
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,36.5
 - proto: SpawnPointPilot
   entities:
   - uid: 36164
@@ -180204,21 +180225,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 27.5,31.5
-  - uid: 26516
-    components:
-    - type: Transform
-      parent: 2
-      pos: 19.5,21.5
-  - uid: 26517
-    components:
-    - type: Transform
-      parent: 2
-      pos: 19.5,22.5
-  - uid: 26518
-    components:
-    - type: Transform
-      parent: 2
-      pos: 19.5,23.5
   - uid: 26519
     components:
     - type: Transform
@@ -182766,6 +182772,26 @@ entities:
     - type: Transform
       parent: 2
       pos: 17.5,-36.5
+- proto: WindowOneWay
+  entities:
+  - uid: 26516
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      parent: 2
+      pos: 19.5,21.5
+  - uid: 26517
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      parent: 2
+      pos: 19.5,22.5
+  - uid: 26518
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      parent: 2
+      pos: 19.5,23.5
 - proto: RemoteSignaller
   entities:
   - uid: 27025

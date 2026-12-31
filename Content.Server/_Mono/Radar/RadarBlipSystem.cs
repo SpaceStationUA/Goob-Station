@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server.Shuttles.Systems; // Pirate
 using Content.Shared._Mono.Radar;
 using Content.Shared._Pirate.ZLevels.Core.EntitySystems; // Pirate: multiz
 using Content.Shared.Projectiles;
@@ -11,6 +12,8 @@ namespace Content.Server._Mono.Radar;
 public sealed partial class RadarBlipSystem : EntitySystem
 {
     [Dependency] private readonly SharedTransformSystem _xform = default!;
+    [Dependency] private readonly ShuttleConsoleSystem _consoles = default!; // Pirate
+
     public override void Initialize()
     {
         base.Initialize();
@@ -22,6 +25,8 @@ public sealed partial class RadarBlipSystem : EntitySystem
         if (!TryGetEntity(ev.Radar, out var radarUid))
             return;
 
+        // Pirate: the controlling console can be on a different grid or even a different map.
+        radarUid = _consoles.GetRemoteRadarSource(radarUid.Value, args.SenderSession.AttachedEntity);
         if (!TryComp<RadarConsoleComponent>(radarUid, out var radar))
             return;
 

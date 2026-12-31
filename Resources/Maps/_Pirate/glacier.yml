@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 04/09/2026 18:21:05
-  entityCount: 19297
+  entityCount: 19299
 maps:
 - 1
 grids:
@@ -108482,12 +108482,6 @@ entities:
     - type: Transform
       pos: -4.5,33.5
       parent: 2
-  - uid: 15308
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: -5.5,16.5
-      parent: 2
   - uid: 15309
     components:
     - type: Transform
@@ -109312,12 +109306,6 @@ entities:
     - type: Transform
       pos: 23.5,-26.5
       parent: 2
-  - uid: 15479
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: -6.5,16.5
-      parent: 2
   - uid: 15480
     components:
     - type: Transform
@@ -109696,6 +109684,18 @@ entities:
     components:
     - type: Transform
       pos: 45.5,52.5
+      parent: 2
+- proto: WindowOneWay
+  entities:
+  - uid: 15308
+    components:
+    - type: Transform
+      pos: -5.5,16.5
+      parent: 2
+  - uid: 15479
+    components:
+    - type: Transform
+      pos: -6.5,16.5
       parent: 2
 - proto: ResearchAndDevelopmentServer
   entities:
@@ -112999,6 +112999,20 @@ entities:
     - type: Transform
       parent: 2
       pos: 14.5,21.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 19302
+    components:
+    - type: Transform
+      parent: 2
+      pos: -10.5,17.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 19303
+    components:
+    - type: Transform
+      parent: 2
+      pos: 54.5,-22.5
 - proto: SpawnPointPilot
   entities:
   - uid: 19296

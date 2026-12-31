@@ -8,6 +8,9 @@ namespace Content.Goobstation.Server.HeatTint;
 
 public sealed partial class HeatTintSystem : SharedHeatTintSystem
 {
+    // Pirate: appearance keys are boxed enums, including on filtered temperature updates.
+    private static readonly Enum TemperatureKey = HeatTintVisuals.Temperature;
+
     [Dependency] private SharedAppearanceSystem _appearance = default!;
 
     public override void Initialize()
@@ -38,11 +41,11 @@ public sealed partial class HeatTintSystem : SharedHeatTintSystem
     private void SetTintTemperature(Entity<HeatTintComponent> ent, float temperature)
     {
         if (ent.Comp.FilterTintUpdates &&
-            _appearance.TryGetData<float>(ent, HeatTintVisuals.Temperature, out var lastTemperature) &&
+            _appearance.TryGetData<float>(ent, TemperatureKey, out var lastTemperature) &&
             (lastTemperature == temperature || TintBucket(ent.Comp, lastTemperature) == TintBucket(ent.Comp, temperature)))
             return;
 
-        _appearance.SetData(ent, HeatTintVisuals.Temperature, temperature);
+        _appearance.SetData(ent, TemperatureKey, temperature);
     }
 
     private static Vector4 TintBucket(HeatTintComponent heat, float temperature)
