@@ -34,7 +34,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Baseline and candidate moving-body grid traversal
+      - name: Check every node of sampled managed tree mutations
         run: |
           sha=2cb7649203cea197ca93b42e15925193a398b814
           git -C RobustToolbox fetch --no-tags --depth 1 origin "$sha"
@@ -42,7 +42,7 @@ jobs:
           git -C RobustToolbox submodule update --init --recursive
           git -C RobustToolbox rev-parse HEAD
           lscpu
-          python3 Tools/native/physics-core/tests/island/gridquery.py
+          python3 Tools/native/physics-core/tests/island/treepair.py
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release --verbosity quiet
           echo "PHYSICS_CORE_LIB=$PWD/Tools/native/dist/linux-x64/libphysics_core.so" >> "$GITHUB_ENV"

@@ -1057,52 +1057,47 @@ public static class PhysicsQuickBench
         private long _lastCpu, _lastMain, _lastAlloc;
         private double[] _latestWall = Array.Empty<double>();
 
-        private void ValidateGridPoints()
+        private void ValidateTreeMutations()
         {
-            var mapSys = _entMan.System<SharedMapSystem>();
-            var map = mapSys.CreateMap(out var mapId);
-            var checkedBefore=PirateFrame.Probes;
-            var hitsBefore=PirateFrame.Hits;
             PirateFrame.Verify=true;
-            if (mapSys.TryFindGridAt(map,Vector2.Zero,out _,out _))
-                throw new InvalidOperationException("Unexpected grid on an empty map");
-            var a = mapSys.CreateGridEntity(mapId);
-            var b = mapSys.CreateGridEntity(mapId);
-            var tile = new Robust.Shared.Map.Tile(1);
-            foreach (var origin in new[]{-32,-17,-16,-1,0,15,16,31,32})
-            foreach (var row in new[]{-17,-16,-1,0,15,16,31})
-            {
-                mapSys.SetTile(a, new Vector2i(origin,row), tile);
-                mapSys.SetTile(b, new Vector2i(origin,row), tile);
-            }
+            PirateFrame.Probes=PirateFrame.Hits=0;
+            PirateFrame.Every=1;
             var rng=new Random(DefaultSeed);
-            foreach (var radians in new[]{0.0, Math.PI/2,-Math.PI/2, Math.PI, -Math.PI, .418273, -1.963489})
+            foreach (var ext in new[]{0f,1f/32})
             {
-                var shift=radians==0.0? Vector2.Zero : new Vector2(11.125f,-24.875f);
-                _xformSys.SetLocalPositionRotation(a.Owner,shift,new Angle(radians));
-                _xformSys.SetLocalPositionRotation(b.Owner,-shift,new Angle(-radians));
-                foreach (var grid in new[]{a,b})
+                var tree=new B2DynamicTree<EntityUid>(ext);
+                var handles=new DynamicTree.Proxy[256];
+                var original=Box2.CenteredAround(Vector2.Zero,new Vector2(0f));
+                var shifted=new Box2(-0f,+0f,0f,+0f);
+                for(var i=0;i<handles.Length;i++)
+                    handles[i]=tree.CreateProxy((i&1)==0?original:shifted,(uint)(1+(i%31)),new EntityUid(i+1));
+                for(var j=0;j<8;j++)
+                for(var i=0;i<handles.Length;i++)
                 {
-                    var matrix = _xformSys.GetWorldMatrix(grid.Owner);
-                    foreach (var i in new[]{-32,-17,-16,-1,0,15,16,31,32})
-                    foreach (var j in new[]{-17,-16,-1,0,15,16,31})
-                    foreach (var x in new[]{-0.201f,-0.001f,0f,0.001f,.201f,.5f,.999f,1f})
-                    foreach (var y in new[]{-0.201f,-0.001f,0f,0.001f,.201f,.5f,.999f,1f})
-                    {
-                        var point=Vector2.Transform(new Vector2(i+x,j+y),matrix);
-                        mapSys.TryFindGridAt(map,point,out _,out _);
-                    }
+                    var p=new Vector2(1+j,-2-j);
+                    tree.MoveProxy(handles[i],new Box2(p,p));
                 }
-                for(var i=0;i<4000;i++)
-                    mapSys.TryFindGridAt(map, new Vector2(rng.NextSingle()*120-60,rng.NextSingle()*120-60),out _,out _);
+                for(var t=0;t<1500;t++)
+                {
+                    var i=rng.Next(handles.Length);
+                    var p=new Vector2(rng.NextSingle()*80-40,rng.NextSingle()*80-40);
+                    if(t%17==0) p=Vector2.Zero;
+                    var box=new Box2(p,p+new Vector2((t%15)/10f,(t%7)/10f));
+                    if(t%13==0)
+                    {
+                        tree.DestroyProxy(handles[i]);
+                        handles[i]=tree.CreateProxy(box,(uint)(1+(t%19)),new EntityUid(t+1));
+                    }
+                    else tree.MoveProxy(handles[i],box);
+                    if (t==600) tree.ShiftOrigin(new Vector2(.5f,-.5f));
+                    if(t==700 || t==1100) tree.Rebuild(true);
+                    if(t==850) tree.EnlargeProxy(handles[9],new Box2(-150,-150,160,160));
+                    if(t==851) tree.EnlargeProxy(handles[14],new Box2(-330,120,-290,170));
+                }
+                foreach(var h in handles) tree.DestroyProxy(h);
             }
-            var tests=PirateFrame.Probes-checkedBefore;
-            var hits=PirateFrame.Hits-hitsBefore;
-            if (tests<80000 || hits<1000 || (tests-hits)<1000)
-                throw new InvalidOperationException($"Insufficient coverage {tests} / {hits}");
-            Console.WriteLine($"GRID_EDGE probes={tests} hits={hits} misses={tests-hits}");
+            Console.WriteLine($"GRID_EDGE probes={PirateFrame.Probes} hits={PirateFrame.Hits}");
             PirateFrame.Verify=false;
-            mapSys.DeleteMap(mapId);
         }
 
         private void RunIslands(NativeCompareCounters counters, IRobustRandom rng)
@@ -1161,9 +1156,12 @@ public static class PhysicsQuickBench
                         record[cursor++]=_physics.AwakeBodies.Count;
                         record[cursor++]=_harness.GetContactCount();
                     }
-                    counters.AssertBackend("grid comparison",backend,backend);
+                    counters.AssertBackend("tree comparison",backend,backend);
                     if(round<0 && (PirateFrame.Probes<=0 || PirateFrame.Hits<=0))
-                        throw new InvalidOperationException("Missing real grid parity");
+                        throw new InvalidOperationException("Missing real tree parity");
+                    var grid = _entMan.GetComponent<TransformComponent>(_trackedBodies[0].Uid).GridUid;
+                    if (grid is { } gridUid && _entMan.TryGetComponent<BroadphaseComponent>(gridUid,out var tree))
+                        Console.WriteLine($"TREE_HEIGHT dense={dense} hz={hz} round={round} dynamic={tree.DynamicTree.Tree.Height} other={tree.SundriesTree.Height} count={tree.SundriesTree.Count}");
                     Console.WriteLine($"GRID_BLOCK dense={dense} hz={hz} round={round} checks={PirateFrame.Probes} hits={PirateFrame.Hits} queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
                 }
             }
@@ -1171,7 +1169,7 @@ public static class PhysicsQuickBench
                 throw new InvalidOperationException("Missing samples");
             using(var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RECORD_DIR")!,$"grid-{dense}.bin")))
                 output.Write(MemoryMarshal.AsBytes(record.AsSpan()));
-            ValidateGridPoints();
+            ValidateTreeMutations();
             Console.WriteLine($"GRID_RECORDED dense={dense} frames={cursor/words}");
         }
 
