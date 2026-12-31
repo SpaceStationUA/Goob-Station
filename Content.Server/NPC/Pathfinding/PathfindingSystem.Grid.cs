@@ -533,7 +533,8 @@ public sealed partial class PathfindingSystem
                 scratch.TileEntities[localX * ChunkSize + localY].Add(ent);
             }
 
-            var tilePolys = new ValueList<Box2i>(SubStep);
+            var oldList = _probeMode == 0 ? new ValueList<Box2i>(SubStep) : default;
+            Span<Box2i> workspace = stackalloc Box2i[SubStep * SubStep];
 
             // Need to get the relevant polygons in each tile.
             // If we wanted to create a larger navmesh we could triangulate these points but in our case we're just going
@@ -593,7 +594,6 @@ public sealed partial class PathfindingSystem
                         continue;
                     }
 
-                    tilePolys.Clear();
 
                     for (var subX = 0; subX < SubStep; subX++)
                     {
@@ -695,74 +695,22 @@ public sealed partial class PathfindingSystem
                         }
                     }
 
-                    // Now we got tile data and we can get the polys
-                    var data = points[x * SubStep, y * SubStep].Data;
-                    var start = Vector2i.Zero;
+                    if (_probeCapture)
+                        _probeTiles.Add((points, x * SubStep, y * SubStep));
 
-                    for (var i = 0; i < SubStep * SubStep; i++)
-                    {
-                        var ix = i / SubStep;
-                        var iy = i % SubStep;
-
-                        var nextX = (i + 1) / SubStep;
-                        var nextY = (i + 1) % SubStep;
-
-                        // End point
-                        if (iy == SubStep - 1 ||
-                            !points[x * SubStep + nextX, y * SubStep + nextY].Data.Equals(data))
-                        {
-                            tilePolys.Add(new Box2i(start, new Vector2i(ix, iy)));
-
-                            if (i < (SubStep * SubStep) - 1)
-                            {
-                                start = new Vector2i(nextX, nextY);
-                                data = points[x * SubStep + nextX, y * SubStep + nextY].Data;
-                            }
-                        }
-                    }
-
-                    // Now combine the lines
-                    var anyCombined = true;
-
-                    while (anyCombined)
-                    {
-                        anyCombined = false;
-
-                        for (var i = 0; i < tilePolys.Count; i++)
-                        {
-                            var poly = tilePolys[i];
-                            data = points[x * SubStep + poly.Left, y * SubStep + poly.Bottom].Data;
-
-                            for (var j = i + 1; j < tilePolys.Count; j++)
-                            {
-                                var nextPoly = tilePolys[j];
-                                var nextData = points[x * SubStep + nextPoly.Left, y * SubStep + nextPoly.Bottom].Data;
-
-                                // Oh no, Combine
-                                if (poly.Bottom == nextPoly.Bottom &&
-                                    poly.Top == nextPoly.Top &&
-                                    poly.Right + 1 == nextPoly.Left &&
-                                    data.Equals(nextData))
-                                {
-                                    tilePolys.RemoveAt(j);
-                                    j--;
-                                    poly = new Box2i(poly.Left, poly.Bottom, poly.Right + 1, poly.Top);
-                                    anyCombined = true;
-                                }
-                            }
-
-                            tilePolys[i] = poly;
-                        }
-                    }
+                    if (_probeMode == 0)
+                        ProbeLegacy(points, x, y, ref oldList);
+                    var tilePolys = _probeMode == 0 ? oldList.Span :
+                        workspace[..ProbeTile(_probeMode, points, x * SubStep, y * SubStep, workspace)];
 
                     var polyOffset = gridOrigin + new Vector2(x, y);
                     var baseX = x * SubStep;
                     var baseY = y * SubStep;
-                    var isEquivalent = existing.Count == tilePolys.Count;
+                    var isEquivalent = existing.Count == tilePolys.Length;
 
                     if (isEquivalent)
                     {
-                        for (var i = 0; i < tilePolys.Count; i++)
+                        for (var i = 0; i < tilePolys.Length; i++)
                         {
                             var poly = tilePolys[i];
                             var box = new Box2((Vector2) poly.BottomLeft / SubStep + polyOffset,
@@ -780,7 +728,7 @@ public sealed partial class PathfindingSystem
 
                     if (isEquivalent)
                     {
-                        for (var i = 0; i < tilePolys.Count; i++)
+                        for (var i = 0; i < tilePolys.Length; i++)
                         {
                             var poly = tilePolys[i];
                             var newDamage = points[baseX + poly.Left, baseY + poly.Bottom].Data.Damage;

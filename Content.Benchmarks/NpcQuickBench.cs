@@ -735,6 +735,12 @@ public static class NpcQuickBench
                     var gridComp = entMan.GetComponent<MapGridComponent>(mainGrid);
                     var gridPath1 = entMan.GetComponent<GridPathfindingComponent>(mainGrid);
 
+                    if (Environment.GetEnvironmentVariable("NAV_PROBE") == "1")
+                    {
+                        pathSys.ProbeGrid(new Entity<MapGridComponent>(mainGrid, gridComp), gridPath1);
+                        return;
+                    }
+
                     var nativeActive = entMan.Count<ActiveNPCComponent>();
                     var targetTotal = Math.Max(nativeActive, DefaultActiveNpcTarget);
                     var toSpawn = Math.Max(0, targetTotal - nativeActive);

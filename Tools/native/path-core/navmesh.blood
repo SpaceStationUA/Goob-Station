@@ -1,0 +1,73 @@
+namespace path_core
+
+@repr(C) @derive(Copy)
+pub struct CrumbSample {
+    pub x: i32
+    pub y: i32
+    pub flags: u16
+    pub pad: u16
+    pub layer: i32
+    pub mask: i32
+    pub damage: f32
+}
+
+@repr(C) @derive(Copy)
+pub struct TileBox {
+    pub left: i32
+    pub bottom: i32
+    pub right: i32
+    pub top: i32
+}
+
+fn crumb_eq(a: CrumbSample, b: CrumbSample) -> bool {
+    a.flags == b.flags && a.layer == b.layer && a.mask == b.mask
+        && (a.damage == b.damage || (a.damage != a.damage && b.damage != b.damage))
+}
+
+fn boxes_for_tile(points: std.ffi.Ptr<CrumbSample>, output: std.ffi.MutPtr<TileBox>) -> i32 needs { std.Unsafe } {
+    let count = 0i32
+    let x = 0u64
+    let last0 = -1i32
+    let last1 = -1i32
+    let last2 = -1i32
+    let last3 = -1i32
+    while x < 4u64 {
+        let y = 0u64
+        while y < 4u64 {
+            let first = x * 32u64 + y
+            let d = points.read_at(first)
+            let end_y = y
+            while end_y < 3u64 && crumb_eq(d, points.read_at(x * 32u64 + end_y + 1u64)) {
+                end_y += 1u64
+            }
+            let prev = if y == 0u64 { last0 } else if y == 1u64 { last1 } else if y == 2u64 { last2 } else { last3 }
+            let merged = false
+            if prev >= 0i32 {
+                let old = output.read_at(prev.to_u64())
+                if old.right + 1i32 == x.to_i32() && old.top == end_y.to_i32() && crumb_eq(d, points.read_at(first - 32u64)) {
+                    output.write_at(prev.to_u64(), TileBox { left: old.left, bottom: old.bottom, right: x.to_i32(), top: old.top })
+                    merged = true
+                }
+            }
+            if !merged {
+                if y == 0u64 { last0 = count } else if y == 1u64 { last1 = count } else if y == 2u64 { last2 = count } else { last3 = count }
+                output.write_at(count.to_u64(), TileBox { left: x.to_i32(), bottom: y.to_i32(), right: x.to_i32(), top: end_y.to_i32() })
+                count += 1i32
+            }
+            y = end_y + 1u64
+        }
+        x += 1u64
+    }
+    count
+}
+
+@export("path_core_tile_rects")
+pub fn tile_rects_abi(input: Option<std.ffi.Ptr<CrumbSample>>, output: Option<std.ffi.Ptr<TileBox>>) -> i32 {
+    if input is .Some(points) {
+        if output is .Some(boxes) {
+            provide { std.Unsafe } {
+                boxes_for_tile(points, std.ffi.MutPtr.from_raw<TileBox>(boxes.raw()))
+            }
+        } else { STATUS_INVALID_ARGS }
+    } else { STATUS_INVALID_ARGS }
+}
