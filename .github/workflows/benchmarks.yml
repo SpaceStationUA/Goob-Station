@@ -34,26 +34,22 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Instrument phases of the original and complete physics update
+      - name: Probe per-tick costs of applying Blood results on 2cb764920
         run: |
+          sha=2cb7649203cea197ca93b42e15925193a398b814
+          git -C RobustToolbox fetch --no-tags --depth 1 origin "$sha"
+          git -C RobustToolbox checkout --detach "$sha"
+          git -C RobustToolbox submodule update --init --recursive
           git -C RobustToolbox rev-parse HEAD
           lscpu
-          python3 Tools/native/physics-core/tests/island/tail.py
+          python3 Tools/native/physics-core/tests/island/apply.py
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release --verbosity quiet
           echo "PHYSICS_CORE_LIB=$PWD/Tools/native/dist/linux-x64/libphysics_core.so" >> "$GITHUB_ENV"
           echo "PHYSICS_COMPARE=1" >> "$GITHUB_ENV"
           echo "RECORD_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - name: Paired Delta 45 Hz dense scene with aggregate and per-phase probes
+      - name: Delta 45 Hz dense scene with per-body and per-event probes
         run: |
           set -euo pipefail
           export PHYSICS_WARMUP=80 PHYSICS_ITERS=400 DENSE=1
           dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta
-          python3 - <<'PYTHON'
-          import base64, zlib, os, pathlib
-          raw = (pathlib.Path(os.environ['RECORD_DIR'])/'tail.bin').read_bytes()
-          assert len(raw)==53*4*48*2*400, len(raw)
-          data=base64.b64encode(zlib.compress(raw,6)).decode()
-          for i in range(0,len(data),3500):
-              print('TICK_BLOCK',i,data[i:i+3500])
-          PYTHON

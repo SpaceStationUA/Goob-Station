@@ -1059,88 +1059,47 @@ public static class PhysicsQuickBench
 
         private void RunIslands(NativeCompareCounters counters, IRobustRandom rng)
         {
-            const int rounds=48;
-            const int end=12;
-            const int recordSize=17+3*end;
-            var recording = new int[rounds*2*_measureTicks*recordSize];
-            var cursor=0;
-            var w = SharedPhysicsSystem.PirateW;
-            var m = SharedPhysicsSystem.PirateM;
-            var p = SharedPhysicsSystem.PirateP;
-            SharedPhysicsSystem.PirateClock=()=>CpuNanos(3);
-            SharedPhysicsSystem.PirateProcess=()=>CpuNanos(2);
             if (Stopwatch.Frequency != 1_000_000_000L)
                 throw new InvalidOperationException("Linux nanosecond stopwatch expected");
             ConfigureThreads(6,45);
             ValidateConfig(6,1,45);
-            Console.WriteLine($"TAIL_CONFIG rounds={rounds} frames={_measureTicks} warm={_warmupTicks} words={recordSize} hz=45 min={TargetMinTickrate} substeps={_harness.GetSubsteps()} cores={Environment.ProcessorCount} workers={_parallel.ParallelProcessCount}");
-            for (var round=-4;round<rounds;round++)
+            var names = "apply update sleep lin ang xform dirty xdirty move before local global grid lookup pvs proxies tree remove insert sibling pvsdirty entdirty".Split(' ');
+            Console.WriteLine($"APPLY_CONFIG frames={_measureTicks} warm={_warmupTicks} hz=45 min={TargetMinTickrate} substeps={_harness.GetSubsteps()} cores={Environment.ProcessorCount} workers={_parallel.ParallelProcessCount}");
+            for (var round=-2;round<80;round++)
             {
-                // Independent AB and BA pairs with both coarse and detailed probes.
-                var detailed = ((round >> 1) & 1) != 0;
-                var backend = round < -2 ? 1 : 2;
+                var backend = round == -2 ? 1 : 2;
                 _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative,backend);
                 _cfg.SetCVar(PhysicsNativeCVars.SolverNative,backend);
-                for (var k=0;k<2;k++)
+                rng.SetSeed(DefaultSeed);
+                ResetScene(_trackedBodies, _xformSys, _physics);
+                var frames = 0;
+                long cpu=0,wall=0;
+                for (var t=-_warmupTicks;t<_measureTicks;t++)
                 {
-                    int variant = (round+k)&1;
-                    SharedPhysicsSystem.PirateIslandMode = variant == 0 ? 0 : 3;
-                    SharedPhysicsSystem.PirateManifoldMode = variant == 0 ? 0 : 2;
-                    SharedPhysicsSystem.PirateTraced = detailed;
-                    rng.SetSeed(DefaultSeed);
-                    ResetScene(_trackedBodies, _xformSys, _physics);
-                    for (var t=-_warmupTicks;t<_measureTicks;t++)
+                    if (t==0)
                     {
-                        if (t==0) counters.Reset();
-                        _timing.CurTick = new GameTick(_timing.CurTick.Value+1);
-                        PrepareTick(_trackedBodies, _physics, _xformSys,t+_warmupTicks);
-                        var oldCount=SharedPhysicsSystem.PirateCount;
-                        var oldJobs=SharedPhysicsSystem.PirateJobs;
-                        var oldMoves=_harness.MoveBuffer.Count;
-                        var gc0=GC.CollectionCount(0);
-                        var gc1=GC.CollectionCount(1);
-                        var gc2=GC.CollectionCount(2);
-                        var pauses=GC.GetTotalPauseDuration().Ticks;
-                        var alloc=GC.GetAllocatedBytesForCurrentThread();
-                        SharedPhysicsSystem.PirateMark(0);
-                        _harness.ControlUpdate(1f/45f);
-                        SharedPhysicsSystem.PirateMark(end);
-                        if (t<0 || round<0) continue;
-                        recording[cursor++]=round;
-                        recording[cursor++]=variant;
-                        recording[cursor++]=k;
-                        recording[cursor++]=t;
-                        recording[cursor++]=_physics.AwakeBodies.Count;
-                        recording[cursor++]=_harness.GetContactCount();
-                        recording[cursor++]=(int)(SharedPhysicsSystem.PirateCount-oldCount);
-                        recording[cursor++]=(int)(SharedPhysicsSystem.PirateJobs-oldJobs);
-                        recording[cursor++]=oldMoves;
-                        recording[cursor++]=GC.CollectionCount(0)-gc0;
-                        recording[cursor++]=GC.CollectionCount(1)-gc1;
-                        recording[cursor++]=GC.CollectionCount(2)-gc2;
-                        recording[cursor++]=(int)((GC.GetTotalPauseDuration().Ticks-pauses)*100L);
-                        recording[cursor++]=(int)(GC.GetAllocatedBytesForCurrentThread()-alloc);
-                        recording[cursor++]=(int)(w[end]-w[0]);
-                        recording[cursor++]=(int)(m[end]-m[0]);
-                        recording[cursor++]=(int)(p[end]-p[0]);
-                        for (var j=1;j<=end;j++)
-                        {
-                            if (detailed && w[j]<w[j-1])
-                                throw new InvalidOperationException($"Missing phase {j} or previous phase {round} {k} {t}");
-                            recording[cursor++]=detailed ? (int)(w[j]-w[j-1]) : 0;
-                            recording[cursor++]=detailed ? (int)(m[j]-m[j-1]) : 0;
-                            recording[cursor++]=detailed ? (int)(p[j]-p[j-1]) : 0;
-                        }
+                        counters.Reset();
+                        Array.Clear(PirateFrame.Time);
+                        Array.Clear(PirateFrame.Hits);
+                        PirateFrame.TreeHeight=0;
                     }
-                    counters.AssertBackend("45 Hz paired",backend,backend);
-                    Console.WriteLine($"TAIL_BLOCK round={round} order={k} id={variant} trace={detailed} queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
+                    _timing.CurTick = new GameTick(_timing.CurTick.Value+1);
+                    PrepareTick(_trackedBodies, _physics, _xformSys,t+_warmupTicks);
+                    PirateFrame.Enabled = t>=0 && (t+round)%4==0;
+                    var main=CpuNanos(3);
+                    var begin=Stopwatch.GetTimestamp();
+                    _harness.ControlUpdate(1f/45f);
+                    if (!PirateFrame.Enabled)
+                        continue;
+                    wall+=Stopwatch.GetTimestamp()-begin;
+                    cpu+=CpuNanos(3)-main;
+                    PirateFrame.Enabled=false;
+                    frames++;
                 }
+                counters.AssertBackend("45 Hz apply",backend,backend);
+                var details=string.Join(" ",names.Select((key,i)=>$"{key}={PirateFrame.Time[i]/1000.0/frames:F2} n{key}={PirateFrame.Hits[i]/(double)frames:F2}"));
+                Console.WriteLine($"APPLY_BLOCK round={round} frames={frames} height={PirateFrame.TreeHeight} main={cpu/1000.0/frames:F2} wall={wall/1000.0/frames:F2} {details}");
             }
-            if (cursor!=recording.Length)
-                throw new InvalidOperationException("Incomplete recording");
-            using var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RECORD_DIR")!,"tail.bin"));
-            output.Write(MemoryMarshal.AsBytes(recording.AsSpan()));
-            Console.WriteLine($"TAIL_RECORDED frames={rounds*2*_measureTicks} words={cursor}");
         }
 
         private ConfigResult MeasureNativePhases(
@@ -1169,9 +1128,6 @@ public static class PhysicsQuickBench
             var moveBufferSum = 0.0;
 
             _latestWall = new double[_measureTicks];
-            SharedPhysicsSystem.PirateBuild = SharedPhysicsSystem.PirateReturn = 0;
-            SharedPhysicsSystem.PirateJobs=SharedPhysicsSystem.PirateCount=0;
-            SharedPhysicsSystem.PirateWall=SharedPhysicsSystem.PirateMain=SharedPhysicsSystem.PirateProcessWork=0;
             var allocStart = GC.GetTotalAllocatedBytes(true);
             var mainStart = CpuNanos(3);
             var cpuStart = CpuNanos(2);
