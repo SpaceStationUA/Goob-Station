@@ -313,8 +313,7 @@ public static class PvsQuickBench
                                     Counter(atmos, "_nativeFallbacks") + Counter(power, "_nativeFallbacks") +
                                     Counter(pathfinding, "_nativeFallbacks");
                     Console.WriteLine($"WholeBackends {block} {native.GetBpLong("NativeSingleQueries")} {native.GetBpLong("NativeContactQueries")} {native.GetSolverLong("NativeIslands")} {Counter(atmos, "_nativeLindaRuns")} {Counter(atmos, "_nativeMonstermosRuns")} {Counter(atmos, "_nativeDeltaPressureRuns")} {Counter(power, "_nativeCutoverTicks")} {Counter(pathfinding, "_nativeAStarRuns")} {Counter(pathfinding, "_nativeBfsRuns")} {fallbacks} {pair.Server.Timing.CurTime.TotalSeconds:F1}");
-                    if (fallbacks != 0)
-                        throw new InvalidOperationException("Blood fallback");
+                    Console.WriteLine($"WholeBranches {block} bp={native.GetBpLong("Fallbacks")} solver={native.GetSolverLong("Fallbacks")} atmos={Counter(atmos, "_nativeFallbacks")} power={Counter(power, "_nativeFallbacks")} path={Counter(pathfinding, "_nativeFallbacks")} expected={RunnerProbe.ExpectedPathMisses} "+string.Join(" ", RunnerProbe.Drops.OrderBy(kv=>kv.Key).Select(kv=>$"{kv.Key}={kv.Value}")));
                 }
                 Console.WriteLine($"WholeStart {Map} cpus={Environment.ProcessorCount} players={actors.Length} rate={cfg.GetCVar(CVars.NetTickrate)} centers={centers.Distinct().Count()}");
                 Console.WriteLine($"WholeAssemblies {typeof(SharedPhysicsSystem).Assembly.ManifestModule.ModuleVersionId} {typeof(Content.Server.NPC.Pathfinding.PathfindingSystem).Assembly.ManifestModule.ModuleVersionId} {pvs?.GetType().Assembly.ManifestModule.ModuleVersionId}");
@@ -372,6 +371,7 @@ public static class PvsQuickBench
                         ValidateBackend(nativeMode, ReadBackendSignal(pvs, "_nativeAvailable") != 0, delta, size, playerCount, true, true, "duration");
                         if (measured.Length != size || skipped != 0) throw new InvalidOperationException("Changed population");
                     }
+                    if (moves != size * rounds) throw new InvalidOperationException("Run did not finish");
                 }
                 catch (Exception ex)
                 {

@@ -47,6 +47,16 @@ public static class RunnerProbe
     public static Action? Move;
     public static Action? After;
     public static string Last = "init";
+    public static long ExpectedPathMisses;
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> Drops = new();
+    public static bool NoRoute(string name)
+    {
+        if(name is "AStarNoPoly" or "AStarOtherGrid" or "BfsNoPoly")
+            System.Threading.Interlocked.Increment(ref ExpectedPathMisses);
+        Drops.AddOrUpdate(name, 1, static (_,v) => v+1);
+        return false;
+    }
+    public static void CountDrop(string name) => Drops.AddOrUpdate(name,1,static (_,v)=>v+1);
     public static readonly List<long> Times = new(1000);
     public static readonly Dictionary<string, long> Stages = new();
     public static void Add(string name, long stamp)
@@ -63,3 +73,33 @@ for token,stage in [('Input?.Invoke(this, simFrameEvent);','input'),('Tick?.Invo
     assert token in s
     s=s.replace(token,'Robust.Shared.GameObjects.RunnerProbe.Last = "' + stage + '"; ' + token,1)
 p.write_text(s)
+
+# A dummy ticker has no round record. Skip the out-of-round statistical write for both builds.
+p = Path('Content.Server/GameTicking/GameTicker.Player.cs')
+s = p.read_text()
+assert s.count('            _db.AddRoundPlayers(RoundId, session.UserId);') == 2
+p.write_text(s.replace('            _db.AddRoundPlayers(RoundId, session.UserId);','            if (RoundId != 0) _db.AddRoundPlayers(RoundId, session.UserId);'))
+p=Path('Content.Server/NPC/Pathfinding/PathfindingSystem.Native.cs')
+s=p.read_text()
+for method, reasons in [('AStar',['NoPoly','OtherGrid','MissingGraph','Owner','BadNode','PolyId']), ('Bfs',['NoPoly','MissingGraph','Owner','BadNode','PolyId'])]:
+    start=s.index('    private bool TryPrepare'+method+'(')
+    end=s.index('        scratch.EnsureNodeCapacity',start)
+    part=s[start:end]
+    assert part.count('return false;')==len(reasons)
+    for reason in reasons:
+        part=part.replace('return false;',f'return Robust.Shared.GameObjects.RunnerProbe.NoRoute("{method}{reason}");',1)
+    s=s[:start]+part+s[end:]
+p.write_text(s)
+for where,file,token in [
+    ('bp',root/'Robust.Server/Physics/PhysicsNativeBroadphase.cs','Interlocked.Increment(ref _fallbacks);'),
+    ('solver',root/'Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs','Interlocked.Increment(ref _solverFallbacks);'),
+    ('power',Path('Content.Server/Power/EntitySystems/PowerNetSystem.Native.cs'),'_nativeFallbacks++;'),
+    ('atmos',Path('Content.Server/Atmos/EntitySystems/AtmosphereSystem.Native.cs'),'_nativeFallbacks++;'),
+    ('path',Path('Content.Server/NPC/Pathfinding/PathfindingSystem.Native.cs'),'Interlocked.Increment(ref _nativeFallbacks);'),
+    ('request',Path('Content.Server/NPC/Pathfinding/PathfindingSystem.cs'),'Interlocked.Increment(ref _nativeFallbacks);')]:
+    lines=file.read_text().splitlines(keepends=True)
+    assert any(token in ln for ln in lines),file
+    for ix,ln in enumerate(lines):
+        if token in ln:
+            lines[ix]=ln.replace(token,'{ '+token+' Robust.Shared.GameObjects.RunnerProbe.CountDrop("'+where+str(ix+1)+'"); }')
+    file.write_text(''.join(lines))

@@ -48,8 +48,8 @@ jobs:
       - name: Build the combined revision with per-system timers
         run: |
           set -euo pipefail
-          git -C RobustToolbox fetch --no-tags --depth 1 origin bb4f287119fe98e89191448f617e02949f18a2b3
-          git -C RobustToolbox checkout --detach bb4f287119fe98e89191448f617e02949f18a2b3
+          git -C RobustToolbox fetch --no-tags --depth 1 origin c61ed3936b72bb49c6620ee3e505b59282f43b69
+          git -C RobustToolbox checkout --detach c61ed3936b72bb49c6620ee3e505b59282f43b69
           git -C RobustToolbox submodule update --init --recursive
           sed -i 's/private sealed class NativeCompareCounters/internal sealed class NativeCompareCounters/' Content.Benchmarks/PhysicsQuickBench.cs
           python3 Content.Benchmarks/duration.py RobustToolbox
