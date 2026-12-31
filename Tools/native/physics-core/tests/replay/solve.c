@@ -117,7 +117,7 @@ static uint64_t ns(void) {
 }
 static double measure(Image img) {
     uint64_t duration=0;
-    for (int repeat=0;repeat<4;repeat++) {
+    for (int repeat=0;repeat<2;repeat++) {
         if (hot) {
             for (int i=0;i<n;i++) {
                 reset(i);
@@ -132,7 +132,7 @@ static double measure(Image img) {
         for (int i=0;i<n;i++) runframe(img,frame+i);
         duration+=ns()-start;
     }
-    return duration/(4.*n);
+    return duration/(2.*n);
 }
 int main(int argc,char **argv) {
     assert(argc>3);setvbuf(stdout,NULL,_IOLBF,0);

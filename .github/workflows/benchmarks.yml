@@ -78,8 +78,8 @@ jobs:
           lscpu
           cd Tools/native/physics-core
           if [[ "${{ inputs.compare_engine }}" == solve ]]; then
-            echo "variants=orig skip xor store skipstore xorstore valid validbits validstore control" >> "$GITHUB_ENV"
-            echo 'generator=solver-variants.py' >> "$GITHUB_ENV"
+            echo "variants=orig skip control" >> "$GITHUB_ENV"
+            echo 'generator=solver-verified.py' >> "$GITHUB_ENV"
             echo 'harness=solve.c' >> "$GITHUB_ENV"
           else
             echo "variants=orig candidate control" >> "$GITHUB_ENV"
