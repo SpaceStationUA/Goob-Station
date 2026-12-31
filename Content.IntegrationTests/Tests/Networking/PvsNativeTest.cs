@@ -736,6 +736,10 @@ public sealed class PvsNativeTest
         var server = pair.Server;
         var map = await pair.CreateTestMap();
         var players = await SetupDummyPlayers(server, map, playerCount);
+        var singleWorker = Environment.GetEnvironmentVariable("SINGLE_PVS") == "1";
+        if (singleWorker)
+            await server.WaitPost(() => server.CfgMan.SetCVar(CVars.ThreadParallelCount, 1));
+
         var (pvs, type) = GetPvs(server);
         var ticks = type.GetField("_nativeCutoverTicks", Flags)!;
         var before = (int)ticks.GetValue(pvs)!;
@@ -815,6 +819,13 @@ public sealed class PvsNativeTest
             Assert.That(data.GetType().GetField("EntityLastAcked", Flags)!.GetValue(data), Is.EqualTo(unchanged));
             Assert.That(data.GetType().GetField("LastLeftView", Flags)!.GetValue(data), Is.EqualTo(swapped));
             AssertSessionCleaned(view);
+        }
+
+        if (singleWorker)
+        {
+            var opts = (ParallelOptions)type.GetField("_nativeParallelOptions", Flags)!.GetValue(pvs)!;
+            Assert.That(opts.MaxDegreeOfParallelism, Is.EqualTo(1));
+            Assert.That(System.Runtime.Intrinsics.Vector256.IsHardwareAccelerated, Is.False);
         }
 
         // Pirate: a deleted entity must not be retained until a future slot reuse.

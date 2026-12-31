@@ -365,7 +365,9 @@ public sealed class ServerPhaseStaggerAndOptimizationsTest
             foreach (var n in new[] { -9, 0, 7, 8 })
                 overlay.Invalidate(uid, new Vector2i(n, n));
 
-            Assert.That(masks, Has.Count.EqualTo(4));
+            overlay.Invalidate(uid, new Vector2i(-1, 8));
+            Assert.That(masks, Has.Count.EqualTo(5));
+            Assert.That(masks[new Vector2i(-1, 1)], Is.EqualTo(1UL << 7));
             Assert.That(masks[new Vector2i(-2, -2)], Is.EqualTo(1UL << 63));
             Assert.That(masks[new Vector2i(-1, -1)], Is.EqualTo(ulong.MaxValue));
             Assert.That(masks[Vector2i.Zero], Is.EqualTo(1UL | (1UL << 63)));
