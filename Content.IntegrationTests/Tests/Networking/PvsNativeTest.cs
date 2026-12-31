@@ -353,7 +353,8 @@ public sealed class PvsNativeTest
     [Test]
     public async Task TestNativeOutputBufferGrowsPast64KiB()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        // Pirate: the growth assertion requires cold buffers, even after a large view reused the pool.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true, Fresh = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
         var players = await SetupDummyPlayers(server, map, 4);
@@ -730,7 +731,8 @@ public sealed class PvsNativeTest
         if (libPath == null)
             Assert.Ignore("Set PVS_CORE_LIB to run the native leave test.");
 
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        // Pirate: clear forced entities before the next test reuses this server.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true, Dirty = forced > 0 });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
         var players = await SetupDummyPlayers(server, map, playerCount);
