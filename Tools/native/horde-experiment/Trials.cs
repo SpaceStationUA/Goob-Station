@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
@@ -72,32 +73,19 @@ partial class Trial
         }
     }
 
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static void Separate(ref SeparationPoint first, ref SeparationPoint second)
-    {
-        var offset = first.Position - second.Position;
-        var spacing = (first.Radius + second.Radius) * 0.9f;
-        var squared = offset.LengthSquared();
-        if (squared >= spacing * spacing)
-            return;
-        if (squared < 0.0001f)
-        {
-            first.Push.X += first.OverlapPush;
-            second.Push.X += second.OverlapPush;
-            return;
-        }
-        var distance = MathF.Sqrt(squared);
-        var push = offset / distance * (1f - distance / spacing);
-        first.Push += push;
-        second.Push -= push;
-    }
-
     private static void Small(Span<SeparationPoint> points)
     {
+        if (points.Length < 2)
+            return;
+
+        // Two enemies of radius <= 0.5 can only push across the same or adjacent unit cells.
+        // Wrapping distant cells into 32 bins only adds candidates. Separate still checks the exact distance.
         const int mask = 31;
         static int Bin(float p) => (int) MathF.Floor(p) & mask;
-        static bool IsSmall(in SeparationPoint p) => p.Radius >= 0f && p.Radius <= .5f &&
+        static bool IsSmall(in SeparationPoint p) => p.Radius >= 0f && p.Radius <= 0.5f &&
             float.IsFinite(p.Position.X) && float.IsFinite(p.Position.Y);
+
+        // Process blocks and bits in index order to preserve each enemy's floating-point sum.
         Span<ulong> xs = stackalloc ulong[mask + 1];
         Span<ulong> ys = stackalloc ulong[mask + 1];
         for (var start = 0; start < points.Length; start += 64)
@@ -113,9 +101,11 @@ partial class Trial
                 var bit = 1UL << (j - start);
                 if (!IsSmall(point))
                 {
+                    // Bosses and unusual radii must be checked against everyone.
                     large |= bit;
                     continue;
                 }
+
                 var x = Bin(point.Position.X);
                 var y = Bin(point.Position.Y);
                 xs[x] |= bit;
@@ -132,14 +122,17 @@ partial class Trial
                 var hits = IsSmall(first)
                     ? large | (xs[Bin(first.Position.X)] & ys[Bin(first.Position.Y)])
                     : all;
+                // Dense groups can skip the bit scan.
                 if (hits == all)
                 {
                     for (var j = Math.Max(i + 1, start); j < end; j++)
                         Separate(ref first, ref points[j]);
                     continue;
                 }
+
                 if (i >= start)
                     hits &= ulong.MaxValue << (i + 1 - start);
+
                 while (hits != 0)
                 {
                     var j = start + BitOperations.TrailingZeroCount(hits);
@@ -148,6 +141,28 @@ partial class Trial
                 }
             }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Separate(ref SeparationPoint first, ref SeparationPoint second)
+    {
+        var offset = first.Position - second.Position;
+        var spacing = (first.Radius + second.Radius) * 0.9f;
+        var squared = offset.LengthSquared();
+        if (squared >= spacing * spacing)
+            return;
+
+        if (squared < 0.0001f)
+        {
+            first.Push.X += first.OverlapPush;
+            second.Push.X += second.OverlapPush;
+            return;
+        }
+
+        var distance = MathF.Sqrt(squared);
+        var push = offset / distance * (1f - distance / spacing);
+        first.Push += push;
+        second.Push -= push;
     }
 
     private static void Run(Span<SeparationPoint> p,int mode)
@@ -176,9 +191,12 @@ partial class Trial
                 2 => v * 7f,
                 3 => v * .25f,
                 4 => Vector2.Zero,
+                6 => new Vector2(MathF.Cos(i*0.2f), MathF.Sin(i*0.2f)) * (10f + v.X) + new Vector2(-6f,18f),
+                7 => new Vector2((i % 5 - 2) * .19f + (i % 9 == 0 ? 32 : 0), (i % 11 - 5) * .11f),
+                8 => new Vector2(rnd.Next(-12,12),rnd.Next(-12,12)) + v * .01f,
                 _ => new Vector2(2f*rnd.Next(-16,16),2f*rnd.Next(-16,16)) + v * .002f
             };
-            pts[i] = new SeparationPoint(pos, i % 61 == 0 ? .8f : sizes[rnd.Next(sizes.Length)], rnd.Next());
+            pts[i] = new SeparationPoint(pos, scenario == 7 && i % 31 == 0 ? 1.7f : i % 61 == 0 ? .8f : sizes[rnd.Next(sizes.Length)], rnd.Next());
         }
         return pts;
     }
@@ -192,10 +210,10 @@ partial class Trial
             throw new Exception("layout");
         var rnd = new Random(288);
         var verified = 0;
-        for (var s=0; s<6; s++)
+        for (var s=0; s<9; s++)
         foreach (var n in new [] {1,2,5,31,32,33,62,63,64,65,66,100,127,128,129,180,210,255,256,257,270,310,347,370})
         {
-            for (var round=0;round<12;round++)
+            for (var round=0;round<22;round++)
             {
                 var start = Points(rnd,n,s);
                 var a = start.ToArray();
@@ -216,7 +234,7 @@ partial class Trial
         Console.WriteLine($"Verified horde outputs={verified}");
         var order = new [] {0,1,2,3,4};
         foreach (var n in new [] {32,100,180,270,310})
-        foreach (var s in new [] {0,1,2,3,4,5})
+        foreach (var s in new [] {0,1,2,3,4,5,6,7,8})
         {
             var scenes = Enumerable.Range(0,48).Select(i=>Points(rnd,n,s)).ToArray();
             var work = new SeparationPoint[n];
