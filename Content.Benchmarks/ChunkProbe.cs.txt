@@ -13,6 +13,55 @@ namespace Robust.Server.GameStates;
 internal sealed partial class PvsSystem
 {
     internal static volatile int ChunkProbeMode;
+    private static readonly List<WeakReference<PvsChunk>> ProbeCreated = new();
+
+    public void ReportProbeCapacity(string map, string stage)
+    {
+        WaitSendTask();
+        WaitLeaveTask();
+        WaitDeletionTask();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        var active = _chunks.Values.ToHashSet();
+        var pooled = new List<PvsChunk>();
+        foreach (var wr in ProbeCreated)
+        {
+            if (!wr.TryGetTarget(out var chunk) || active.Contains(chunk))
+                continue;
+            if (chunk.Root != default || chunk.Children.Count != 0 || chunk.ProbeOriginal.Count != 0 ||
+                chunk.Contents.Count != 0 || !chunk.GetNativeIndices().IsEmpty)
+                throw new InvalidOperationException("Dirty object in chunk pool");
+            pooled.Add(chunk);
+        }
+        foreach (var c in active)
+        {
+            if (!c.Children.Select(k => k.Uid).SequenceEqual(c.ProbeOriginal))
+                throw new InvalidOperationException("Movement changed direct child UID order");
+            foreach (var (uid, meta, xform) in c.Children)
+            {
+                if (!ReferenceEquals(meta, _metaQuery.GetComponent(uid)) ||
+                    !ReferenceEquals(xform, _xformQuery.GetComponent(uid)))
+                    throw new InvalidOperationException("Stale child component after movement");
+            }
+        }
+        static long Size<T>(int[] caps)
+        {
+            var start = GC.GetAllocatedBytesForCurrentThread();
+            foreach (var cap in caps)
+                GC.KeepAlive(new HashSet<T>(cap));
+            return GC.GetAllocatedBytesForCurrentThread() - start;
+        }
+        void Report(string kind, IEnumerable<PvsChunk> source)
+        {
+            var caps = source.Select(c => c.Children.EnsureCapacity(0)).ToArray();
+            var baseline = Size<EntityUid>(caps);
+            var candidate = Size<PvsChunk.DirectChild>(caps);
+            System.Console.WriteLine($"CHUNK_CAPS map={map} stage={stage} kind={kind} chunks={caps.Length} slots={caps.Sum()} baseline={baseline} candidate={candidate} delta={candidate-baseline}");
+        }
+        Report("active",active);
+        Report("pool",pooled);
+    }
     private struct ProbeClock
     {
         public long Seconds;

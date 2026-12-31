@@ -65,8 +65,9 @@ jobs:
           git -C RobustToolbox apply --index --unidiff-zero ../Content.Benchmarks/ChunkProbe.patch
           git -C RobustToolbox diff --cached --check
           git -C RobustToolbox write-tree
-          test "$(git -C RobustToolbox write-tree)" = "90e0660a6fd907a1f5e42825910aca17d1904d3f"
+          test "$(git -C RobustToolbox write-tree)" = "5ca7007337e92bff84bbbb1536c181ede3229b12"
           (cd RobustToolbox && dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Debug --filter "FullyQualifiedName~Robust.UnitTesting.Server.GameStates" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0)
+          (cd RobustToolbox && dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Release --filter "FullyQualifiedName~FailedRebuildReleasesPartialContentsAndCanBeReused|FullyQualifiedName~RebuildUsesLiveComponentsAndPreservesPvsOrder" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0)
       - name: Compare original and candidate code paths in one process
         run: |
           set -euo pipefail
@@ -80,7 +81,7 @@ jobs:
       - name: Compare dirty chunks and compact native packs on Box and Delta
         run: |
           set -euo pipefail
-          export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
+          export PVS_READERS=1 PVS_NATIVE_OVERRIDES=1 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
           for core in power path atmos physics pvs; do
             export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
           done
