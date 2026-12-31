@@ -57,8 +57,8 @@ public sealed partial class DynamicModeSystem
         if (!TryComp<AntagSelectionComponent>(rule, out var selection))
             return;
 
-        if (_roles.MindHasRole<SpyRoleComponent>(mind.Owner, out var spy))
-            _spies.ReleaseUplink(spy.Value.Comp2);
+        var hasRewards = _roles.MindHasRole<SpyRoleComponent>(mind.Owner, out var spy)
+                         && _spies.ReleaseUplink(spy.Value.Comp2);
 
         var removed = false;
         foreach (var role in selection.Definitions.SelectMany(d => d.MindRoles ?? []))
@@ -90,7 +90,11 @@ public sealed partial class DynamicModeSystem
             Loc.GetString("dynamic-mode-mindshield-popup", ("name", Identity.Entity(body, EntityManager))),
             body,
             PopupType.MediumCaution);
-        _antag.SendBriefing(body, Loc.GetString("dynamic-mode-mindshield-briefing"), Color.Red, null);
+
+        var briefing = Loc.GetString("dynamic-mode-mindshield-briefing");
+        if (hasRewards)
+            briefing += "\n" + Loc.GetString("dynamic-mode-mindshield-spy-rewards");
+        _antag.SendBriefing(body, briefing, Color.Red, null);
     }
 
     private void DisableUplinks(EntityUid mind)
@@ -106,6 +110,7 @@ public sealed partial class DynamicModeSystem
         foreach (var uplink in uplinks)
         {
             _ui.CloseUi(uplink, StoreUiKey.Key);
+            _ui.CloseUi(uplink, ContractsUiKey.Key);
             RemComp<StoreContractsComponent>(uplink);
 
             if (HasComp<SubdermalImplantComponent>(uplink))

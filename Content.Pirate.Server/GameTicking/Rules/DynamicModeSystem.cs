@@ -344,7 +344,9 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
             return false;
 
         var def = selection.Definitions[0];
-        var pool = _antag.GetPlayerPool((rule, selection), living, def);
+        // Job blacklists are only enforced while roundstart jobs are assigned.
+        var candidates = living.Where(s => !IsJobBlacklisted(s, def)).ToList();
+        var pool = _antag.GetPlayerPool((rule, selection), candidates, def);
         while (pool.TryPickAndTake(RobustRandom, out var session))
         {
             if (_antag.TryMakeAntag((rule, selection), session, def))
@@ -352,6 +354,15 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         }
 
         return false;
+    }
+
+    private bool IsJobBlacklisted(ICommonSession session, AntagSelectionDefinition def)
+    {
+        return def.JobBlacklist is { } blacklist
+               && _mind.TryGetMind(session, out var mind, out _)
+               && _jobs.MindTryGetJobId(mind, out var job)
+               && job is { } jobId
+               && blacklist.Contains(jobId);
     }
 
     private int CountAssigned(EntityUid rule)

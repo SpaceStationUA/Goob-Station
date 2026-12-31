@@ -126,14 +126,16 @@ public sealed partial class SpyRuleSystem
         Dirty(pda, uplink);
     }
 
-    public void ReleaseUplink(SpyRoleComponent role)
+    /// <returns>Whether unclaimed rewards remain on the uplink.</returns>
+    public bool ReleaseUplink(SpyRoleComponent role)
     {
         if (role.OwnedUplink is not { } uid || !TryComp<SpyUplinkComponent>(uid, out var uplink))
-            return;
+            return false;
 
         // Earned rewards stay on the original device until someone takes them.
         uplink.OwnerMind = null;
         UpdateRewards((uid, uplink));
+        return uplink.AvailableRewards.Count > 0;
     }
 
     private void OnRingtoneCode(Entity<SpyUplinkComponent> ent, ref RingerUplinkCodeAttemptEvent args)
