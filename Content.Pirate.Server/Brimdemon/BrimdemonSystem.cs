@@ -113,28 +113,35 @@ public sealed partial class BrimdemonSystem : EntitySystem
             }
         }
 
-        Vector2 goal;
+        EntityCoordinates destination;
         if (!clear || range > comp.PreferredDistance)
-            goal = own + offset;
-        else if (range < comp.MinDistance && range > 0.01f)
-            goal = own - offset / range * 2f;
+        {
+            destination = new EntityCoordinates(target, Vector2.Zero);
+        }
         else
         {
-            if (_timing.CurTime >= comp.NextStrafeFlip)
+            Vector2 goal;
+            if (range < comp.MinDistance && range > 0.01f)
+                goal = own - offset / range * 2f;
+            else
             {
-                comp.StrafeSign = _random.Prob(0.5f) ? 1f : -1f;
-                comp.NextStrafeFlip = _timing.CurTime
-                    + TimeSpan.FromSeconds(_random.NextFloat(comp.StrafeFlipMin, comp.StrafeFlipMax));
+                if (_timing.CurTime >= comp.NextStrafeFlip)
+                {
+                    comp.StrafeSign = _random.Prob(0.5f) ? 1f : -1f;
+                    comp.NextStrafeFlip = _timing.CurTime
+                        + TimeSpan.FromSeconds(_random.NextFloat(comp.StrafeFlipMin, comp.StrafeFlipMax));
+                }
+
+                var radial = offset / range;
+                var side = new Vector2(-radial.Y, radial.X) * comp.StrafeSign;
+                var desired = (comp.MinDistance + comp.PreferredDistance) / 2f;
+                goal = own + side * comp.StrafeStep + radial * (range - desired) * 0.5f;
             }
 
-            var radial = offset / range;
-            var side = new Vector2(-radial.Y, radial.X) * comp.StrafeSign;
-            var desired = (comp.MinDistance + comp.PreferredDistance) / 2f;
-            goal = own + side * comp.StrafeStep + radial * (range - desired) * 0.5f;
+            destination = _transform.ToCoordinates(xform.ParentUid, new MapCoordinates(goal, xform.MapID));
         }
 
-        var steering = _steering.Register(uid,
-            _transform.ToCoordinates(xform.ParentUid, new MapCoordinates(goal, xform.MapID)));
+        var steering = _steering.Register(uid, destination);
         steering.Range = 0.15f;
         return HTNOperatorStatus.Continuing;
     }

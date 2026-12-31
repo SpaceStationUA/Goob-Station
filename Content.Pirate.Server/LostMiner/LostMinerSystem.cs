@@ -661,7 +661,10 @@ public sealed class LostMinerSystem : EntitySystem
 
     private void OnAnyMeleeHit(EntityUid uid, MetaDataComponent comp, MeleeHitEvent args)
     {
-        if (!args.IsHit)
+        if (!args.IsHit || args.Handled)
+            return;
+
+        if (args.Weapon.IsValid() && uid != args.Weapon)
             return;
 
         foreach (var hit in args.HitEntities)

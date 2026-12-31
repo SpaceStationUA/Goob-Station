@@ -123,6 +123,9 @@ public sealed class ThreatWarningSystem : EntitySystem
                 break;
 
             current = container.Owner;
+
+            if (HasComp<MobStateComponent>(current))
+                break;
         }
 
         return current;

@@ -54,9 +54,9 @@ public sealed partial class CrusherTrophyBrimFangSystem : EntitySystem
         if (comp.LavalandParents.Contains(id))
             return true;
 
-        foreach (var parent in _prototype.EnumerateParents<EntityPrototype>(id))
+        foreach (var parent in _prototype.EnumerateAllParents(id))
         {
-            if (comp.LavalandParents.Contains(parent.ID))
+            if (comp.LavalandParents.Contains(parent))
                 return true;
         }
 
