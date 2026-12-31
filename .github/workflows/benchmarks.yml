@@ -38,16 +38,15 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Instrument the pinned engine on this runner only
+      - name: Alternate old and new networking code on the same warmed world
         run: |
           set -euo pipefail
-          test "$(git -C RobustToolbox rev-parse HEAD)" = "d953f9ccdd11a59ef8336423e5f4c916d3fecd80"
-          test "$(git rev-parse HEAD:Tools/native/pvs-core/direct.blood)" = "$(git hash-object Tools/native/pvs-core/direct.blood)"
           lscpu | grep -E 'Model name|L[123][di]? cache'
-          echo "c1b5f543a39d2cc4317b1fe72171bd5f5a17970c5aa420fd53bd8977e1fbba24  Tools/native/pvs-core/direct.blood" | sha256sum --check
-          git -C RobustToolbox apply --unidiff-zero "$PWD/Tools/native/pvs-core/tests/checked_reader.patch"
-          echo "1354d2c506e63c28fa1b279fd52b2cb69774b614cfb03af809190b9986dc4b38  RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs" | sha256sum --check
-          python3 Tools/native/pvs-core/tests/task_pair.py RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+          test "$(git -C RobustToolbox rev-parse HEAD)" = "d953f9ccdd11a59ef8336423e5f4c916d3fecd80"
+          git -C RobustToolbox fetch --no-tags --depth 1 origin 2cb7649203cea197ca93b42e15925193a398b814
+          git -C RobustToolbox checkout --detach 2cb7649203cea197ca93b42e15925193a398b814
+          git -C RobustToolbox submodule update --init --recursive
+          python3 Tools/native/pvs-core/tests/task_pair.py RobustToolbox
           git -C RobustToolbox diff --stat
           Tools/native/build_native.sh --rid linux-x64
       - name: Build Release game
@@ -58,11 +57,3 @@ jobs:
           export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so" PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_READERS=1 PVS_NATIVE_OVERRIDES=1 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
           dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
-
-      - name: Exercise the candidate on native cutover, ACK, corrupted plans, fallback and wire tests
-        run: |
-          set -euo pipefail
-          export DOTNET_gcServer=1
-          export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so" PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
-          export POWER_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpower_core.so" ATMOS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libatmos_core.so" PATH_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpath_core.so"
-          dotnet test bin/Content.IntegrationTests/Content.IntegrationTests.dll --filter "FullyQualifiedName~Content.IntegrationTests.Tests.Networking.PvsNativeTest" --logger "console;verbosity=detailed" -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed

@@ -225,14 +225,14 @@ public static class PvsQuickBench
                     .ToArray();
                 Console.WriteLine($"PlannerSetup cpus={Environment.ProcessorCount} players={actors.Length} total={dirtyTargets.Length} dirty={subset.Length}");
                 var reader = pvsType.GetField("_benchReader", flags)!;
-                var stages = (long[])pvsType.GetField("_benchStages", flags)!.GetValue(pvs)!;
                 try
                 {
                     {
                         // Rotate the task implementations over identical movement paths and the same Blood library.
-                        const string order = "ABCDDCBABCDAADCBCDABBADCDABCCBADABCDDCBABCDAADCBCDABBADCDABCCBAD";
-                        foreach (var (scene, movers, ticks) in new[] { ("light", 4, 120),
-                                     ("walk8", 8, 240), ("walk40", playerCount, 240), ("mobile", playerCount, 120), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 12) })
+                        const string order = "ABBABAABBAABABBAABBABAABBAABABBAABBABAABBAABABBAABBABAABBAABABBA";
+                        foreach (var (scene, movers, ticks) in new[] { ("mobile", playerCount, 120),
+                                     ("warp", playerCount, 80), ("refresh", 0, 24), ("walk8", 8, 240),
+                                     ("walk40", playerCount, 240), ("burst", 0, 6), ("light", 4, 120) })
                         {
                             void Prepare(int tick)
                             {
@@ -256,17 +256,14 @@ public static class PvsQuickBench
                                                 entMan.Dirty(uid, comp);
                                     }).Wait();
                             }
-                            for (var block = -8; block < order.Length; block++)
+                            for (var block = -16; block < order.Length; block++)
                             {
-                                var choice = order[block < 0 ? block + 8 : block];
+                                var choice = order[block < 0 ? block + 16 : block];
                                 reader.SetValue(pvs, choice - 'A');
-                                Array.Clear(stages);
                                 var result = Measure(pair, players, subset, entMan, false, ticks, pvs, Prepare);
                                 ValidateBackend(nativeMode, true, result.Backend, ticks, playerCount, true, true, scene);
                                 if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 || result.Backend.CutoverFallbacks != 0)
                                     throw new InvalidOperationException("Expected native cutover and no fallback");
-                                if (block >= 0)
-                                    Console.WriteLine($"PhaseCPU {scene} {block} {choice} {ticks} {string.Join(',', stages)}");
                                 if (block >= 0)
                                     Console.WriteLine($"TotalPVS {scene} {block} {choice} {result.MsPerTick:F5} {result.CpuMsPerTick:F5} {result.P50:F5} {result.P95:F5} {result.BytesPerTick:F0} {result.Backend.WireAssembledSessions}");
                             }
