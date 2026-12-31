@@ -10,9 +10,9 @@ namespace Content.Shared.Atmos.Components;
 public sealed partial class GasTileOverlayComponent : Component
 {
     /// <summary>
-    ///     The tiles that have had their atmos data updated since last tick
+    ///     Pirate: one bit per invalidated tile, in the same order as GasOverlayChunk.TileData.
     /// </summary>
-    public readonly HashSet<Vector2i> InvalidTiles = new();
+    public readonly Dictionary<Vector2i, ulong> InvalidTileMasks = new();
 
     /// <summary>
     ///     Gas data stored in chunks to make PVS / bubbling easier.

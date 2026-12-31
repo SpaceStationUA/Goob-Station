@@ -170,6 +170,13 @@ public sealed class MidRoundTailOptimizationsTest
 #pragma warning restore RA0002
             Assert.That(util.GetEntities(board, "NearbyDrink", bestOnly: false).Entities.ContainsKey(cola), Is.True);
 
+            // Pirate: repeated lookups must still see the current contents of each item.
+            var solutions = server.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(cola, "drink", out var soda), Is.True);
+            solutions.RemoveAllSolution(soda!.Value);
+            Assert.That(util.GetEntities(board, "NearbyDrink", bestOnly: false).Entities.ContainsKey(cola), Is.False);
+            Assert.That(util.GetEntities(board, "NearbyFood", bestOnly: false).Entities.ContainsKey(bread), Is.True);
+
             _ = friendly;
             _ = ignored;
             _ = stealth;
