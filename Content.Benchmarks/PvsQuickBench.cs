@@ -224,12 +224,15 @@ public static class PvsQuickBench
                     .Select(t => new System.Numerics.Vector2(MathF.Cos(MathF.Tau * t / 240), MathF.Sin(MathF.Tau * t / 240)) * 6f)
                     .ToArray();
                 Console.WriteLine($"PlannerSetup cpus={Environment.ProcessorCount} players={actors.Length} total={dirtyTargets.Length} dirty={subset.Length}");
-                var reader = pvsType.GetField("_benchReader", flags)!;
+                pvsType.GetMethod("BenchProveCommit", flags)!.Invoke(pvs, null);
+                var reader = pvsType.GetField("_benchCommit", flags)!;
+                var audit = pvsType.GetField("_benchAudit", flags)!;
+                var stamps = (long[])pvsType.GetField("_benchCommitTimes", flags)!.GetValue(pvs)!;
                 try
                 {
                     {
-                        // Rotate the readers over identical movement paths and the same Blood library.
-                        const string order = "ABBABAABBAABABBAABBABAABBAABABBAABBABAABBAABABBAABBABAABBAABABBA";
+                        // Rotate commit variants on the same planner, movements and wire serializer.
+                        const string order = "ABCDEFFEDCBABCDEFAAFEDCBCDEFABBAFEDCDEFABCCBAFEDEFABCDDCBAFEFABCDEEDCBAF";
                         foreach (var (scene, movers, ticks) in new[] { ("static", 0, 120),
                                      ("walk8", 8, 240), ("walk40", playerCount, 240), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 12) })
                         {
@@ -254,14 +257,20 @@ public static class PvsQuickBench
                                             entMan.Dirty(uid, comp);
                                     }).Wait();
                             }
-                            for (var block = -8; block < order.Length; block++)
+                            for (var block = -12; block < order.Length; block++)
                             {
-                                var choice = order[block < 0 ? block + 8 : block];
+                                var choice = order[block < 0 ? block + 12 : block];
                                 reader.SetValue(pvs, choice - 'A');
+                                audit.SetValue(pvs, block < -6);
+                                Array.Clear(stamps);
                                 var result = Measure(pair, players, subset, entMan, false, ticks, pvs, Prepare);
                                 ValidateBackend(nativeMode, true, result.Backend, ticks, playerCount, true, true, scene);
                                 if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 || result.Backend.CutoverFallbacks != 0)
                                     throw new InvalidOperationException("Expected native cutover and no fallback");
+                                if (stamps[2] != ticks)
+                                    throw new InvalidOperationException("Missing visibility commits");
+                                if (block >= 0)
+                                    Console.WriteLine($"CommitBench {scene} {block} {choice} {ticks} {stamps[0] * 1000d / Stopwatch.Frequency / ticks:F6} {stamps[1] / 1_000_000d / ticks:F6}");
                                 if (block >= 0)
                                     Console.WriteLine($"TotalPVS {scene} {block} {choice} {result.MsPerTick:F5} {result.CpuMsPerTick:F5} {result.P50:F5} {result.P95:F5} {result.BytesPerTick:F0} {result.Backend.WireAssembledSessions}");
                             }
@@ -271,6 +280,7 @@ public static class PvsQuickBench
                 finally
                 {
                     reader.SetValue(pvs, 0);
+                    audit.SetValue(pvs, false);
                 }
                 return;
             }
