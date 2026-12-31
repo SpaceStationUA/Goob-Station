@@ -82,9 +82,11 @@ jobs:
           export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
           sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll "$PVS_CORE_LIB" "$PVS_CANDIDATE_LIB"
-          cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
-          taskset -c "$cpus" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
+          # Pirate: exercise the sequential batch and both sides of the parallel planning threshold.
+          for players in 3 4 14 1; do
+            if (( players < 3 )); then unset PVS_NATIVE_OVERRIDES; fi
+            dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs "$players"
+          done
       - name: Compare C# and native execution
         if: inputs.compare_engine != 'pvs' && inputs.compare_engine != 'physics'
         run: |
