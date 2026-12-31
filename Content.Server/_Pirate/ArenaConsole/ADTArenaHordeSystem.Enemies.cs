@@ -2,6 +2,7 @@
 // Pirate port of AdventureTimeSS14/space_station_ADT, Inconnu Arena (8393b608).
 
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Content.Shared._Pirate.ArenaConsole;
 using Content.Shared._Pirate.ArenaConsole.Components;
 using Content.Shared.Damage;
@@ -240,33 +241,102 @@ public sealed partial class ADTArenaHordeSystem
 
     internal static void CalculateSeparation(Span<SeparationPoint> points)
     {
-        // Earlier pairs have already contributed to i in order. Append higher indices in that same order.
-        for (var i = 0; i < points.Length; i++)
+        if (points.Length < 2)
+            return;
+
+        // Two enemies of radius <= 0.5 can only push across the same or adjacent unit cells.
+        // Wrapping distant cells into 64 bins only adds candidates. Separate still checks the exact distance.
+        const int mask = 63;
+        static int Bin(float p) => (int) MathF.Floor(p) & mask;
+        static bool IsSmall(in SeparationPoint p) => p.Radius >= 0f && p.Radius <= 0.5f &&
+            float.IsFinite(p.Position.X) && float.IsFinite(p.Position.Y);
+
+        // Process blocks and bits in index order to preserve each enemy's floating-point sum.
+        Span<ulong> xs = stackalloc ulong[mask + 1];
+        Span<ulong> ys = stackalloc ulong[mask + 1];
+        for (var start = 0; start < points.Length; start += 64)
         {
-            ref var first = ref points[i];
-            for (var j = i + 1; j < points.Length; j++)
+            var end = Math.Min(start + 64, points.Length);
+            var all = ulong.MaxValue >> (64 - (end - start));
+            ulong large = 0;
+            xs.Clear();
+            ys.Clear();
+            for (var j = start; j < end; j++)
             {
-                ref var second = ref points[j];
-                var offset = first.Position - second.Position;
-                var spacing = (first.Radius + second.Radius) * 0.9f;
-                var distanceSquared = offset.LengthSquared();
-
-                if (distanceSquared >= spacing * spacing)
-                    continue;
-
-                if (distanceSquared < 0.0001f)
+                ref var point = ref points[j];
+                var bit = 1UL << (j - start);
+                if (!IsSmall(point))
                 {
-                    first.Push.X += first.OverlapPush;
-                    second.Push.X += second.OverlapPush;
+                    // Bosses and unusual radii must be checked against everyone.
+                    large |= bit;
                     continue;
                 }
 
-                var distance = MathF.Sqrt(distanceSquared);
-                var push = offset / distance * (1f - distance / spacing);
-                first.Push += push;
-                second.Push -= push;
+                var x = Bin(point.Position.X);
+                var y = Bin(point.Position.Y);
+                xs[x] |= bit;
+                xs[(x + 1) & mask] |= bit;
+                xs[(x - 1) & mask] |= bit;
+                ys[y] |= bit;
+                ys[(y + 1) & mask] |= bit;
+                ys[(y - 1) & mask] |= bit;
+            }
+
+            for (var i = 0; i + 1 < end; i++)
+            {
+                var first = points[i];
+                var hits = IsSmall(first)
+                    ? large | (xs[Bin(first.Position.X)] & ys[Bin(first.Position.Y)])
+                    : all;
+
+                // Dense groups can skip the bit scan.
+                if (hits == all)
+                {
+                    for (var j = Math.Max(i + 1, start); j < end; j++)
+                        Separate(ref first, ref points[j]);
+
+                    points[i].Push = first.Push;
+                    continue;
+                }
+
+                if (i >= start)
+                    hits &= ulong.MaxValue << (i + 1 - start);
+
+                if (hits == 0)
+                    continue;
+
+                while (hits != 0)
+                {
+                    var j = start + BitOperations.TrailingZeroCount(hits);
+                    hits &= hits - 1;
+                    Separate(ref first, ref points[j]);
+                }
+
+                points[i].Push = first.Push;
             }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Separate(ref SeparationPoint first, ref SeparationPoint second)
+    {
+        var offset = first.Position - second.Position;
+        var spacing = (first.Radius + second.Radius) * 0.9f;
+        var squared = offset.LengthSquared();
+        if (squared >= spacing * spacing)
+            return;
+
+        if (squared < 0.0001f)
+        {
+            first.Push.X += first.OverlapPush;
+            second.Push.X += second.OverlapPush;
+            return;
+        }
+
+        var distance = MathF.Sqrt(squared);
+        var push = offset / distance * (1f - distance / spacing);
+        first.Push += push;
+        second.Push -= push;
     }
 
     private void UpdateContact(ADTArenaHordeRuleComponent rule, TimeSpan now)
