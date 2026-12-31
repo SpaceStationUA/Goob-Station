@@ -54,7 +54,8 @@ s=s.replace(key,r'''    [Test]
             state.Xforms.SetLocalPosition(state.Grid, new Vector2(10, 10));
             state.Broadphase.FindNewContacts();
             var before = body.Awake;
-            CreatePhysicsEntity(state.Sim, state.MapAId, new Vector2(9.75f, 10.5f), BodyType.Dynamic, 1, 1);
+            var entering = CreatePhysicsEntity(state.Sim, state.MapAId, new Vector2(9.75f, 10.5f), BodyType.Dynamic, 1, 1);
+            state.Physics.WakeBody(entering);
             state.Broadphase.FindNewContacts();
             var mid = body.Awake;
             state.Physics.CollideContacts();
