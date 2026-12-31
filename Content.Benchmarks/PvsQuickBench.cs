@@ -237,17 +237,36 @@ public static class PvsQuickBench
                     }).Wait();
                 }
                 Console.WriteLine($"MotionSetup {revision} processors={Environment.ProcessorCount} engine={binary} actors={actors.Length} dirty={subset.Length}");
-                for (var r = -6; r < 8; r++)
+                var reader = pvs.GetType().GetField("_benchReader", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var original = pair.Server.CfgMan.GetCVar(PvsNativeCVars.NetPvsNativeLib);
+                var alternative = Environment.GetEnvironmentVariable("PVS_CANDIDATE_LIB") ?? throw new InvalidOperationException();
+                if (string.IsNullOrWhiteSpace(original) || original == alternative)
+                    throw new InvalidOperationException("Two distinct PVS images required.");
+                const string order = "ABBABAABBAABABBAABBABAABBAABABBA";
+                for (var block = -4; block < order.Length; block++)
                 {
+                    var choice = block < 0 ? block < -2 ? 'A' : 'B' : order[block];
+                    var path = choice == 'A' ? original : alternative;
+                    reader.SetValue(pvs, choice == 'A' ? 0 : 2);
+                    if (pair.Server.CfgMan.GetCVar(PvsNativeCVars.NetPvsNativeLib) != path)
+                    {
+                        pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, path);
+                        if (ReadBackendSignal(pvs, "_nativeAvailable") != 0)
+                            throw new InvalidOperationException("Failed to switch Blood libraries.");
+                    }
+                    var warm = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
+                    ValidateBackend(nativeMode, true, warm.Backend, lap, playerCount, benchSerialize, nativeWire, "warm");
                     var sample = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
                     ValidateBackend(nativeMode, true, sample.Backend, lap, playerCount, benchSerialize, nativeWire, "motion");
-                    if (sample.Backend.CutoverFallbacks != 0 || sample.Backend.WireFallbacks != 0 ||
+                    if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 ||
+                        sample.Backend.CutoverFallbacks != 0 || sample.Backend.WireFallbacks != 0 ||
                         sample.Backend.WireAssembledSessions != playerCount * lap)
                         throw new InvalidOperationException("Motion requires native plans and all serialized sessions.");
-                    if (r >= 0)
-                        Console.WriteLine($"MotionPVS {Environment.ProcessorCount} {revision} {r} wall={sample.MsPerTick:F3} cpu={sample.CpuMsPerTick:F3} p50={sample.P50:F3} p95={sample.P95:F3} bytes={sample.BytesPerTick:F0} sent={sample.Backend.WireAssembledSessions}");
+                    if (block >= 0)
+                        Console.WriteLine($"MotionPVS {Environment.ProcessorCount} {choice} {block} wall={sample.MsPerTick:F3} cpu={sample.CpuMsPerTick:F3} p50={sample.P50:F3} p95={sample.P95:F3} bytes={sample.BytesPerTick:F0} sent={sample.Backend.WireAssembledSessions}");
+                    if (block >= order.Length - 2)
+                        PrintOverlapStats(pair, players);
                 }
-                PrintOverlapStats(pair, players);
                 return;
             }
 
