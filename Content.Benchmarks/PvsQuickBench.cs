@@ -232,7 +232,7 @@ public static class PvsQuickBench
                 {
                     {
                         // Rotate commit variants on the same planner, movements and wire serializer.
-                        const string order = "ABCDEFFEDCBABCDEFAAFEDCBCDEFABBAFEDCDEFABCCBAFEDEFABCDDCBAFEFABCDEEDCBAF";
+                        const string order = "ABCDEFGHHGFEDCBABCDEFGHAAHGFEDCBCDEFGHABBAHGFEDCDEFGHABCCBAHGFEDEFGHABCDDCBAHGFEFGHABCDEEDCBAHGFGHABCDEFFEDCBAHGHABCDEFGGFEDCBAH";
                         foreach (var (scene, movers, ticks) in new[] { ("static", 0, 120),
                                      ("walk8", 8, 240), ("walk40", playerCount, 240), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 12) })
                         {
@@ -257,11 +257,11 @@ public static class PvsQuickBench
                                             entMan.Dirty(uid, comp);
                                     }).Wait();
                             }
-                            for (var block = -12; block < order.Length; block++)
+                            for (var block = -16; block < order.Length; block++)
                             {
-                                var choice = order[block < 0 ? block + 12 : block];
+                                var choice = order[block < 0 ? block + 16 : block];
                                 reader.SetValue(pvs, choice - 'A');
-                                audit.SetValue(pvs, block < -6);
+                                audit.SetValue(pvs, block < -8);
                                 Array.Clear(stamps);
                                 var result = Measure(pair, players, subset, entMan, false, ticks, pvs, Prepare);
                                 ValidateBackend(nativeMode, true, result.Backend, ticks, playerCount, true, true, scene);
