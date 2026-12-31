@@ -9,12 +9,28 @@ pool = p.with_name('PvsSystem.Pooling.cs')
 g = gets.read_text()
 g = g.replace('MetaDataComponent meta, bool full = false)', 'MetaDataComponent meta, bool full = false, List<ComponentChange>? owned = null)',1)
 g = g.replace('var changed = GetComponentChangeList(meta.NetComponents.Count);','''var changed = owned ?? GetComponentChangeList(meta.NetComponents.Count);
-        if (owned != null)
+        if (owned != null && (full || fromTick == GameTick.Zero))
             changed.EnsureCapacity(meta.NetComponents.Count);''',1)
 g = g.replace('            _componentChangeListPool.Return(changed);','''            if (owned == null)
                 _componentChangeListPool.Return(changed);
             else
                 changed.Clear();''',1)
+target = g.index('    private void AddChangedComponents(')
+stop = g.index('    private IComponentState? ComponentState',target)
+old = g[target:stop]
+new = old.replace('private void AddChangedComponents(', 'private void AddChangedComponentsEarly(')
+new = new.replace('            if (component.SendOnlyToOwner',"""            var unchanged = component.LastModifiedTick <= fromTick;
+            if (unchanged && !sendCompList)
+                continue;
+
+            if (component.SendOnlyToOwner""").replace('if (component.LastModifiedTick <= fromTick)', 'if (unchanged)')
+g = g[:stop]+new+g[stop:]
+g = g.replace('                AddChangedComponents(player, entityUid, fromTick, meta, changed, netComps);',"""            {
+                if ((_benchReader & 1) != 0)
+                    AddChangedComponentsEarly(player, entityUid, fromTick, meta, changed, netComps);
+                else
+                    AddChangedComponents(player, entityUid, fromTick, meta, changed, netComps);
+            }""")
 gets.write_text(g)
 h = pool.read_text().replace('ReturnEntityState(EntityState state)', 'ReturnEntityState(EntityState state, bool owned = false)')
 h = h.replace('            _componentChangeListPool.Return(changes);','''        {
@@ -43,36 +59,6 @@ s=s.replace('    private void BuildNativeStateTask(int ti)','''    private reado
     private void BuildNativeStateTask(int ti)''')
 assert s.count('ReturnEntityState(state);')==3
 s=s.replace('ReturnEntityState(state);','ReturnEntityState(state, IsPrivate(ti));',2).replace('ReturnEntityState(state);','ReturnEntityState(state, IsPrivate(i));')
-first=s.index('                    if (TryGetNativeTaskKey(key, out var existing))')
-last=s.index('                    var taskId = _nativeTaskCount;', first)
-s=s[:first]+'''                    EntityUid uid;
-                    MetaDataComponent meta;
-                    var known = TryGetNativeTaskKey(key, out var existing);
-                    bool canShare;
-                    if (known)
-                    {
-                        if (existing >= 0)
-                        {
-                            taskIds[ei] = existing;
-                            sharedHits++;
-                            continue;
-                        }
-                        ref readonly var first = ref _nativeTasks[~existing];
-                        uid = first.Uid;
-                        meta = first.Meta;
-                        canShare = false;
-                    }
-                    else
-                    {
-                        if (!TryGetNativeIndexEntity(entry.Index, out uid, out meta))
-                            throw new InvalidOperationException($"Missing PVS entity at index {entry.Index}.");
-                        canShare = CanShareNativeEntityState(uid, meta);
-                    }
-
-'''+s[last:]
-s=s.replace('                        nonShareBuilds++;','''                        if (!known && (_benchReader & 1) != 0)
-                            AddNativeTaskKey(key, ~taskId);
-                        nonShareBuilds++;''')
 wrap = '''
     private int _benchReader = 3;
     private readonly long[] _benchStages = new long[13];

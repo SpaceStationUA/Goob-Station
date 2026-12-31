@@ -231,8 +231,8 @@ public static class PvsQuickBench
                     {
                         // Rotate the task implementations over identical movement paths and the same Blood library.
                         const string order = "ABCDDCBABCDAADCBCDABBADCDABCCBADABCDDCBABCDAADCBCDABBADCDABCCBAD";
-                        foreach (var (scene, movers, ticks) in new[] { ("static", 0, 120),
-                                     ("walk8", 8, 240), ("walk40", playerCount, 240), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 12) })
+                        foreach (var (scene, movers, ticks) in new[] { ("light", 4, 120),
+                                     ("walk8", 8, 240), ("walk40", playerCount, 240), ("mobile", playerCount, 120), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 12) })
                         {
                             void Prepare(int tick)
                             {
@@ -251,8 +251,9 @@ public static class PvsQuickBench
                                     {
                                         for (var viewer = 0; viewer < movers; viewer++)
                                             transformSys.SetCoordinates(actors[viewer], scene == "warp" ? centers[(tick + viewer) % centers.Length] : centers[viewer].Offset(offsets[(tick + viewer * 17) % 240]));
-                                        foreach (var (uid, comp) in subset)
-                                            entMan.Dirty(uid, comp);
+                                        if (scene != "mobile" && scene != "light")
+                                            foreach (var (uid, comp) in subset)
+                                                entMan.Dirty(uid, comp);
                                     }).Wait();
                             }
                             for (var block = -8; block < order.Length; block++)
