@@ -63,7 +63,7 @@ jobs:
           export BLOOD_CC=$(command -v clang-20 || command -v clang-19 || command -v clang-18 || command -v clang)
           export PATH_CANDIDATES="$PWD/Tools/native"
           (cd Tools/native/path-core; python3 variants.py)
-          for v in base hole both tight early all; do
+          for v in base hole early simple skip fast near; do
             (cd "Tools/native/path-$v" && blood build . --release --opt 3 --emit cdylib --rt-prefix path_core --emit-header "$PATH_CANDIDATES/path_core.h" -o "$PATH_CANDIDATES/$v.so")
             python3 Tools/native/path-core/tests/path_stress.py "$PATH_CANDIDATES/$v.so"
           done

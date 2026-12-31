@@ -53,7 +53,11 @@ def tight(s):
  return s.replace('let tc = tile_cost(\n                cur_u64,','let tc = tile_cost(\n                cx,\n                cy,').replace('((req_layer.to_u32() & end_mask.to_u32()) != 0u32)\n        || ((req_mask.to_u32() & end_layer.to_u32()) != 0u32)','((req_layer.to_u32() & end_mask.to_u32()) | (req_mask.to_u32() & end_layer.to_u32())) != 0u32')
 h=hole(s)
 both=pop(h)
-for name,t in [('base',s),('hole',h),('both',both),('tight',tight(h)),('early',early(h)),('all',tight(early(both)))]:
+def skip(s):
+ return s.replace('(nb_flags & FLAG_INVALID)', '(nb_flags & (FLAG_INVALID | FLAG_SPACE))')
+def near(s):
+ return s.replace('if was_stamped && current_g >= known_g {', 'if was_stamped && current_g >= known_g && current_g - current_g == 0.0f32 {')
+for name,t in [('base',s),('hole',h),('early',early(h)),('simple',early(s)),('skip',skip(early(h))),('fast',skip(tight(early(h)))),('near',near(early(h)))]:
  q=Path('../path-'+name)
  q.mkdir(exist_ok=True)
  for f in Path('.').glob('*.blood'):
