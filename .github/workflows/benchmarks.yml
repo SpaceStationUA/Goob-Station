@@ -66,7 +66,7 @@ jobs:
           git -C RobustToolbox diff --cached --check
           git -C RobustToolbox write-tree
           test "$(git -C RobustToolbox write-tree)" = "90e0660a6fd907a1f5e42825910aca17d1904d3f"
-          (cd RobustToolbox && dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Release --filter "FullyQualifiedName~Robust.UnitTesting.Server.GameStates" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0)
+          (cd RobustToolbox && dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Debug --filter "FullyQualifiedName~Robust.UnitTesting.Server.GameStates" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0)
       - name: Compare original and candidate code paths in one process
         run: |
           set -euo pipefail
