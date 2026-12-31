@@ -8,6 +8,7 @@ using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
 using Content.Server.NPC.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Dynamics;
@@ -37,7 +38,7 @@ public static partial class NpcQuickBench
         static void Mode(int mode)
         {
             B2DynamicTree<FixtureProxy>.BenchMode = mode;
-            B2DynamicTree<EntityUid>.BenchMode = mode;
+            B2DynamicTree<(EntityUid, FixturesComponent, MapGridComponent)>.BenchMode = mode;
         }
 
         void Measure(string label, Action before, Action run, Func<int> work, Action after)
@@ -71,14 +72,20 @@ public static partial class NpcQuickBench
                 after();
             }
 
+            // Advance the tick even in the frozen range probe, so the normal static-tree
+            // stability and cooldown windows can expire and tiered JIT can settle.
+            var warm = label == "range" ? 6400 : 3200;
+            for (var i = 0; i < warm; i++)
+                Sample(i % 2, -1);
+            Console.WriteLine($"WARM map={map} scenario={label} iters={warm} native={counters.GetBpLong("NativeSingleQueries")} deferred={counters.GetBpLong("DeferredRebuilds")} rebuilds={counters.GetBpLong("Rebuilds")}");
             var fixtures = B2DynamicTree<FixtureProxy>.BenchChecks;
-            var grids = B2DynamicTree<EntityUid>.BenchChecks;
+            var grids = B2DynamicTree<(EntityUid, FixturesComponent, MapGridComponent)>.BenchChecks;
             for (var i = 0; i < 64; i++)
                 Sample(2, -1);
             var verified = B2DynamicTree<FixtureProxy>.BenchChecks - fixtures;
-            Console.WriteLine($"ORDER map={map} scenario={label} fixtures={verified} grids={B2DynamicTree<EntityUid>.BenchChecks-grids}");
-            if (verified <= 0)
-                throw new InvalidOperationException("No real fixture queries in shadow comparison");
+            Console.WriteLine($"ORDER map={map} scenario={label} fixtures={verified} grids={B2DynamicTree<(EntityUid, FixturesComponent, MapGridComponent)>.BenchChecks-grids}");
+            if (verified <= 0 || B2DynamicTree<(EntityUid, FixturesComponent, MapGridComponent)>.BenchChecks == grids)
+                throw new InvalidOperationException("Expected both grid and fixture queries during comparison");
             for (var i = 0; i < 768; i++)
                 Sample(i % 2, -1);
             counters.Reset();
@@ -120,7 +127,8 @@ public static partial class NpcQuickBench
             }
         }
 
-        Measure("range", () => {}, RangeQueries, () => nearbyCount, () => {});
+        Measure("range", () => timing.CurTick = new GameTick(timing.CurTick.Value + 1),
+            RangeQueries, () => nearbyCount, () => {});
         foreach (var count in new[] {DefaultSteadySteerers, DefaultStressSteerers})
         {
             var steerers = CreateSteerers(entities, steering, path, anchors, spawned, count);
