@@ -391,16 +391,14 @@ fn query_one(
         let within_right = if node.max_x >= q_min_x { 1u32 } else { 0u32 }
         let within_top = if node.max_y >= q_min_y { 1u32 } else { 0u32 }
         let tag = node.tag
-        let filter_ok = if filter_mode == BVH_FILTER_HARD_ONLY {
-            (tag & TAG_HAS_HARD) != 0u32
-        } else if filter_mode == BVH_FILTER_SHOULD_COLLIDE {
+        let filter_ok = if filter_mode == BVH_FILTER_SHOULD_COLLIDE {
             ((q_mask & node.layer) | (q_layer & node.mask)) != 0u32
         } else {
             true
         }
         let pass_filter = if filter_ok { 1u32 } else { 0u32 }
         let overlap = (within_left & within_right & within_bottom & within_top & pass_filter) != 0u32
-        if overlap {
+        if overlap && (filter_mode != BVH_FILTER_HARD_ONLY || (tag & TAG_HAS_HARD) != 0u32) {
             if (tag & TAG_LEAF) != 0u32 {
                 let payload = node.right_or_leaf
                 if !exclude_self || entity_ids.read_at(payload.to_u64()) != q_entity_id {
