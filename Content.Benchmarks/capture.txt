@@ -1,0 +1,50 @@
+    // Pirate: save a sample of the Delta benchmark inputs for paired offline replay.
+    private static void CaptureLindaBatch(string file, LindaSoABuffers b, RawLindaArgs args)
+    {
+        using var output = new BinaryWriter(File.Open(file, FileMode.Append, FileAccess.Write));
+        void Store<T>(T[] data, int count) where T : unmanaged
+        {
+            var bytes = MemoryMarshal.AsBytes(data.AsSpan(0, count));
+            output.Write(bytes.Length);
+            output.Write(bytes);
+        }
+
+        var n = (int)args.TileCount;
+        var groups = (int)args.MaxGroups;
+        var reactions = (int)args.ReactionCount;
+        const int stride = AtmosSoAFlags.GasStride;
+        output.Write(args.TileCount);
+        output.Write(args.ActiveCount);
+        output.Write(args.GroupCount);
+        output.Write(args.MaxGroups);
+        output.Write(args.ReactionCount);
+        output.Write(args.FireCount);
+        output.Write(args.MonstermosEq);
+        output.Write(args.ExcitedGroups);
+        output.Write(args.Superconduction);
+        output.Write((byte)0);
+        output.Write(args.Flags);
+        Store(b.Moles, n * stride);
+        Store(b.ArchivedMoles, n * stride);
+        Store(b.Temp, n);
+        Store(b.ArchivedTemp, n);
+        Store(b.Vol, n);
+        Store(b.TileFlags, n);
+        Store(b.AdjBits, n);
+        Store(b.AdjSlots, n * 4);
+        Store(b.CurrentCycle, n);
+        Store(b.ArchivedCycle, n);
+        Store(b.LastShare, n);
+        Store(b.GroupId, n);
+        Store(b.GroupParent, groups);
+        Store(b.GroupSize, groups);
+        Store(b.GroupFlags, groups);
+        Store(b.PressureDiff, n);
+        Store(b.PressureDir, n);
+        Store(b.SpecificHeats, stride);
+        Store(b.Reactions, reactions);
+        Store(b.ReactionMinReqs, reactions * stride);
+        Store(b.OutReactTiles, n);
+        Store(b.OutCounts, 4);
+        Store(b.ActiveSlots, (int)args.ActiveCount);
+    }
