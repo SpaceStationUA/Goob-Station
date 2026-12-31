@@ -670,11 +670,26 @@ public sealed class PvsNativeTest
             entering = server.EntMan.SpawnAttachedTo("Crowbar", far);
         });
 
-        server.PvsTick(players);
+        // Pirate: the initial view can span multiple ticks due to the new-entity budget.
         var unchanged = server.Timing.CurTick;
         server.PvsTick(players);
         var sessions = (IDictionary)type.GetField("PlayerData", Flags)!.GetValue(pvs)!;
         var session = sessions[players[0]]!;
+        var meta = server.EntMan.GetComponent<MetaDataComponent>(leaving);
+        var index = typeof(MetaDataComponent).GetField("PvsData", Flags)!.GetValue(meta)!;
+        var previous = GetSentIndices(session, unchanged);
+        var sentTicks = 1;
+        IList earlier;
+        do
+        {
+            Assert.That(sentTicks, Is.LessThan(8), "The initial visibility list never stabilized.");
+            earlier = previous;
+            unchanged = server.Timing.CurTick;
+            server.PvsTick(players);
+            sentTicks++;
+            previous = GetSentIndices(session, unchanged);
+        } while (!previous.Contains(index) || !earlier.Cast<object>().SequenceEqual(previous.Cast<object>()));
+
         Assert.That(session.GetType().GetField("LastSent", Flags)!.GetValue(session), Is.Null);
 
         // Pirate: same number of visible entities, but one of the indices has changed.
@@ -686,11 +701,8 @@ public sealed class PvsNativeTest
         });
         var swapped = server.Timing.CurTick;
         server.PvsTick(players);
-        Assert.That((int)ticks.GetValue(pvs)! - before, Is.EqualTo(3));
+        Assert.That((int)ticks.GetValue(pvs)! - before, Is.EqualTo(sentTicks + 1));
 
-        var meta = server.EntMan.GetComponent<MetaDataComponent>(leaving);
-        var index = typeof(MetaDataComponent).GetField("PvsData", Flags)!.GetValue(meta)!;
-        var previous = GetSentIndices(session, unchanged);
         var current = GetSentIndices(session, swapped);
         Assert.That(current.Count, Is.EqualTo(previous.Count));
         Assert.That(previous.Contains(index), Is.True);
