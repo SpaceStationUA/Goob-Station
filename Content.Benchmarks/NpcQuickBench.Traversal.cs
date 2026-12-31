@@ -56,7 +56,7 @@ public static partial class NpcQuickBench
 
         static void Mode(int mode)
         {
-            SharedMapSystem.BenchMode = mode;
+            EntityLookupSystem.BenchMode = mode;
         }
 
         void Measure(string label, Action before, Action run, Func<int> work, Action after)
@@ -135,19 +135,22 @@ public static partial class NpcQuickBench
                 throw new InvalidOperationException("Blood broadphase did not run cleanly");
         }
 
+        var rangeFlags = LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate;
         void RangeQueries()
         {
             nearbyCount = 0;
             foreach (var uid in spawned)
             {
                 nearby.Clear();
-                lookup.GetEntitiesInRange(uid, 0.5f, nearby,
-                    LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate);
+                lookup.GetEntitiesInRange(uid, 0.5f, nearby, rangeFlags);
                 nearbyCount += nearby.Count;
             }
         }
 
         Measure("range", () => timing.CurTick = new GameTick(timing.CurTick.Value + 1),
+            RangeQueries, () => nearbyCount, () => {});
+        rangeFlags = LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Sundries | LookupFlags.StaticSundries;
+        Measure("accurate", () => timing.CurTick = new GameTick(timing.CurTick.Value + 1),
             RangeQueries, () => nearbyCount, () => {});
         foreach (var count in new[] {DefaultSteadySteerers, DefaultStressSteerers})
         {
@@ -186,38 +189,24 @@ public static partial class NpcQuickBench
             foreach (var range in new[] { 0.01f, 0.5f, 4f, 20f, 35f })
             {
                 var bounds = Box2.CenteredAround(pos.Position, new System.Numerics.Vector2(range));
-                foreach (var include in new[] { true, false })
-                foreach (var approx in new[] { true, false })
-                foreach (var limit in new[] { 1, 2, int.MaxValue })
+                foreach (var flags in new[] { LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate,
+                                                 LookupFlags.Dynamic | LookupFlags.Static,
+                                                 LookupFlags.Sundries | LookupFlags.StaticSundries | LookupFlags.Sensors,
+                                                 LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Sensors | LookupFlags.Sundries | LookupFlags.StaticSundries })
                 {
-                    (List<EntityUid> results, int visits) Run(int mode)
-                    {
-                        SharedMapSystem.BenchMode = mode;
-                        var state = (results: new List<EntityUid>(), visits: 0);
-                        maps.FindGridsIntersecting(pos.MapId, bounds, ref state,
-                            (EntityUid grid, MapGridComponent _, ref (List<EntityUid> results, int visits) st) =>
-                            {
-                                st.results.Add(grid);
-                                return ++st.visits < limit;
-                            }, approx: approx, includeMap: include);
-                        return state;
-                    }
-                    var a = Run(0);
-                    var b = Run(1);
-                    if (a.visits != b.visits || !a.results.SequenceEqual(b.results))
-                        throw new InvalidOperationException("Grid callback order or state changed");
+                    EntityLookupSystem.BenchMode = 0;
+                    var old = lookup.GetEntitiesInRange(uid, range, flags);
+                    var oldAny = lookup.AnyEntitiesIntersecting(pos.MapId, bounds, flags);
+                    EntityLookupSystem.BenchMode = 1;
+                    var now = lookup.GetEntitiesInRange(uid, range, flags);
+                    var newAny = lookup.AnyEntitiesIntersecting(pos.MapId, bounds, flags);
+                    if (!old.SequenceEqual(now) || oldAny != newAny)
+                        throw new InvalidOperationException("Range query or hit test changed");
                     count++;
                 }
-
-                SharedMapSystem.BenchMode = 0;
-                var old = lookup.GetEntitiesInRange(uid, range, LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate);
-                SharedMapSystem.BenchMode = 1;
-                var now = lookup.GetEntitiesInRange(uid, range, LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Approximate);
-                if (!old.SequenceEqual(now))
-                    throw new InvalidOperationException("Range query changed");
             }
         }
-        SharedMapSystem.BenchMode = 0;
+        EntityLookupSystem.BenchMode = 0;
         Console.WriteLine($"SYNTHETIC orderedQueries={count}");
     }
 }

@@ -1,10 +1,426 @@
-diff --git a/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs b/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
-index de69190f5..a5149eea0 100644
---- a/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
-+++ b/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
-@@ -348,0 +349,20 @@ public abstract partial class SharedMapSystem
+diff --git a/Robust.Shared/GameObjects/Systems/EntityLookup.Queries.cs b/Robust.Shared/GameObjects/Systems/EntityLookup.Queries.cs
+index 7c73675a2..9048f563e 100644
+--- a/Robust.Shared/GameObjects/Systems/EntityLookup.Queries.cs
++++ b/Robust.Shared/GameObjects/Systems/EntityLookup.Queries.cs
+@@ -78,0 +79,2 @@ public sealed partial class EntityLookupSystem
 +    public static int BenchMode;
 +
+@@ -83,0 +86,12 @@ public sealed partial class EntityLookupSystem
++    {
++        if (BenchMode == 0)
++            OldAddEntitiesIntersecting(mapId, intersecting, shape, shapeTransform, flags);
++        else
++            NewAddEntitiesIntersecting(mapId, intersecting, shape, shapeTransform, flags);
++    }
++
++    private void NewAddEntitiesIntersecting<T>(MapId mapId,
++        HashSet<EntityUid> intersecting,
++        T shape,
++        Transform shapeTransform,
++        LookupFlags flags) where T : IPhysShape
+@@ -86,0 +101,327 @@ public sealed partial class EntityLookupSystem
++            shape,
++            shapeTransform,
++            this,
++            flags);
++
++        // Need to include maps
++        _map.FindGridsIntersecting(mapId, worldAABB, ref state,
++            static (EntityUid uid, MapGridComponent _, ref EntityQueryState<T> state) =>
++            {
++                var localTransform = state.Lookup._physics.GetRelativePhysicsTransform(state.Transform, uid);
++                var localAabb = state.Shape.ComputeAABB(localTransform, 0);
++                state.Lookup.AddEntitiesIntersecting(uid, state.Intersecting, state.Shape, localAabb, localTransform, state.Flags);
++                return true;
++            }, approx: true, includeMap: false);
++
++        var mapUid = _map.GetMapOrInvalid(mapId);
++        var localTransform = state.Lookup._physics.GetRelativePhysicsTransform(state.Transform, mapUid);
++        var localAabb = state.Shape.ComputeAABB(localTransform, 0);
++
++        AddEntitiesIntersecting(mapUid, intersecting, shape, localAabb, localTransform, flags);
++        AddContained(intersecting, flags);
++    }
++
++    private void AddEntitiesIntersecting<T>(
++        EntityUid lookupUid,
++        HashSet<EntityUid> intersecting,
++        T shape,
++        Box2 localAABB,
++        Transform localShapeTransform,
++        LookupFlags flags,
++        BroadphaseComponent? lookup = null) where T : IPhysShape
++    {
++        if (!_broadQuery.Resolve(lookupUid, ref lookup))
++            return;
++
++        var state = new EntityQueryState<T>(
++            intersecting,
++            shape,
++            localShapeTransform,
++            this,
++            flags);
++
++        if ((flags & LookupFlags.Dynamic) != 0x0)
++        {
++            lookup.DynamicTree.QueryAabb(ref state, PhysicsQuery, localAABB, true);
++        }
++
++        if ((flags & LookupFlags.Static) != 0x0)
++        {
++            if (NativeBroadphase == null ||
++                !NativeBroadphase.QueryStaticTree(lookup.Owner, lookup.StaticTree.Tree, localAABB, (state.Flags & LookupFlags.Sensors) != 0x0, ref state, PhysicsQuery))
++            {
++                lookup.StaticTree.QueryAabb(ref state, PhysicsQuery, localAABB, true);
++            }
++        }
++
++        if ((flags & LookupFlags.StaticSundries) == LookupFlags.StaticSundries)
++        {
++            if (NativeBroadphase == null ||
++                !NativeBroadphase.QueryStaticSundriesTree(lookup.Owner, lookup.StaticSundriesTree._b2Tree, localAABB, ref state, SundriesQuery))
++            {
++                lookup.StaticSundriesTree.QueryAabb(ref state, SundriesQuery, localAABB, true);
++            }
++        }
++
++        if ((flags & LookupFlags.Sundries) != 0x0)
++        {
++            lookup.SundriesTree.QueryAabb(ref state, SundriesQuery, localAABB, true);
++        }
++
++        return;
++
++        static bool PhysicsQuery(ref EntityQueryState<T> state, in FixtureProxy value)
++        {
++            var sensors = (state.Flags & LookupFlags.Sensors) != 0x0;
++
++            if (!sensors && !value.Fixture.Hard)
++                return true;
++
++            var approx = (state.Flags & LookupFlags.Approximate) != 0x0;
++
++            if (!approx)
++            {
++                var intersectingTransform = state.Lookup._physics.GetLocalPhysicsTransform(value.Entity);
++                if (!state.Lookup._manifoldManager.TestOverlap(state.Shape, 0, value.Fixture.Shape, value.ChildIndex, state.Transform, intersectingTransform))
++                {
++                    return true;
++                }
++            }
++
++            state.Intersecting.Add(value.Entity);
++            return true;
++        }
++
++        static bool SundriesQuery(ref EntityQueryState<T> state, in EntityUid value)
++        {
++            var approx = (state.Flags & LookupFlags.Approximate) != 0x0;
++
++            if (approx)
++            {
++                state.Intersecting.Add(value);
++                return true;
++            }
++
++            var intersectingTransform = state.Lookup._physics.GetLocalPhysicsTransform(value);
++
++            if (state.Lookup._fixturesQuery.TryGetComponent(value, out var fixtures))
++            {
++                var sensors = (state.Flags & LookupFlags.Sensors) != 0x0;
++                bool anyFixture = false;
++
++                foreach (var fixture in fixtures.Fixtures.Values)
++                {
++                    if (!sensors && !fixture.Hard)
++                        continue;
++
++                    anyFixture = true;
++                    for (var i = 0; i < fixture.Shape.ChildCount; i++)
++                    {
++                        if (state.Lookup._manifoldManager.TestOverlap(state.Shape, 0, fixture.Shape, i, state.Transform,
++                                intersectingTransform))
++                        {
++                            state.Intersecting.Add(value);
++                            return true;
++                        }
++                    }
++                }
++
++                if (anyFixture)
++                    return true;
++            }
++
++            if (state.Lookup._fixtures.TestPoint(state.Shape, state.Transform, intersectingTransform.Position))
++                state.Intersecting.Add(value);
++
++            return true;
++        }
++    }
++
++    /// <summary>
++    /// Wrapper around the per-grid version.
++    /// </summary>
++    private bool AnyEntitiesIntersecting<T>(MapId mapId,
++        T shape,
++        Transform shapeTransform,
++        LookupFlags flags,
++        EntityUid? ignored = null) where T : IPhysShape
++    {
++        return BenchMode == 0
++            ? OldAnyEntitiesIntersecting(mapId, shape, shapeTransform, flags, ignored)
++            : NewAnyEntitiesIntersecting(mapId, shape, shapeTransform, flags, ignored);
++    }
++
++    private bool NewAnyEntitiesIntersecting<T>(MapId mapId,
++        T shape,
++        Transform shapeTransform,
++        LookupFlags flags,
++        EntityUid? ignored = null) where T : IPhysShape
++    {
++        var worldAABB = shape.ComputeAABB(shapeTransform, 0);
++        var state = new AnyEntityQueryState<T>(false,
++            ignored,
++            shape,
++            shapeTransform,
++            this,
++            flags);
++
++        // Need to include maps
++        _map.FindGridsIntersecting(mapId, worldAABB, ref state,
++            static (EntityUid uid, MapGridComponent _, ref AnyEntityQueryState<T> state) =>
++            {
++                var localTransform = state.Lookup._physics.GetRelativePhysicsTransform(state.Transform, uid);
++                var localAabb = state.Shape.ComputeAABB(localTransform, 0);
++
++                if (state.Lookup.AnyEntitiesIntersecting(uid, state.Shape, localAabb, localTransform, state.Flags, ignored: state.Ignored))
++                {
++                    state.Found = true;
++                    return false;
++                }
++
++                return true;
++            }, approx: true, includeMap: false);
++
++        if (!state.Found)
++        {
++            var mapUid = _map.GetMapOrInvalid(mapId);
++            var localTransform = state.Lookup._physics.GetRelativePhysicsTransform(state.Transform, mapUid);
++            var localAabb = state.Shape.ComputeAABB(localTransform, 0);
++            state.Found = AnyEntitiesIntersecting(mapUid, shape, localAabb, localTransform, flags, ignored);
++        }
++
++        return state.Found;
++    }
++
++    private bool AnyEntitiesIntersecting<T>(EntityUid lookupUid,
++        T shape,
++        Box2 localAABB,
++        Transform shapeTransform,
++        LookupFlags flags,
++        EntityUid? ignored = null,
++        BroadphaseComponent? lookup = null) where T : IPhysShape
++    {
++        if (!_broadQuery.Resolve(lookupUid, ref lookup))
++            return false;
++
++        var state = new AnyEntityQueryState<T>(false,
++            ignored,
++            shape,
++            shapeTransform,
++            this,
++            flags);
++
++        if ((flags & LookupFlags.Dynamic) != 0x0)
++        {
++            lookup.DynamicTree.QueryAabb(ref state, PhysicsQuery, localAABB, true);
++
++            if (state.Found)
++                return true;
++        }
++
++        if ((flags & LookupFlags.Static) != 0x0)
++        {
++            lookup.StaticTree.QueryAabb(ref state, PhysicsQuery, localAABB, true);
++
++            if (state.Found)
++                return true;
++        }
++
++        if ((flags & LookupFlags.StaticSundries) == LookupFlags.StaticSundries)
++        {
++            lookup.StaticSundriesTree.QueryAabb(ref state, SundriesQuery, localAABB, true);
++
++            if (state.Found)
++                return true;
++        }
++
++        if ((flags & LookupFlags.Sundries) != 0x0)
++        {
++            lookup.SundriesTree.QueryAabb(ref state, SundriesQuery, localAABB, true);
++        }
++
++        return state.Found;
++
++        static bool PhysicsQuery(ref AnyEntityQueryState<T> state, in FixtureProxy value)
++        {
++            if (state.Ignored == value.Entity)
++                return true;
++
++            var sensors = (state.Flags & LookupFlags.Sensors) != 0x0;
++
++            if (!sensors && !value.Fixture.Hard)
++                return true;
++
++            var approx = (state.Flags & LookupFlags.Approximate) != 0x0;
++
++            if (!approx)
++            {
++                var intersectingTransform = state.Lookup._physics.GetLocalPhysicsTransform(value.Entity);
++                if (!state.Lookup._manifoldManager.TestOverlap(state.Shape, 0, value.Fixture.Shape, value.ChildIndex, state.Transform, intersectingTransform))
++                {
++                    return true;
++                }
++            }
++
++            state.Found = true;
++            return false;
++        }
++
++        static bool SundriesQuery(ref AnyEntityQueryState<T> state, in EntityUid value)
++        {
++            if (state.Ignored == value)
++                return true;
++
++            var approx = (state.Flags & LookupFlags.Approximate) != 0x0;
++
++            if (approx)
++            {
++                state.Found = true;
++                return false;
++            }
++
++            var intersectingTransform = state.Lookup._physics.GetLocalPhysicsTransform(value);
++
++            if (state.Lookup._fixturesQuery.TryGetComponent(value, out var fixtures))
++            {
++                var sensors = (state.Flags & LookupFlags.Sensors) != 0x0;
++                bool anyFixture = false;
++
++                foreach (var fixture in fixtures.Fixtures.Values)
++                {
++                    if (!sensors && !fixture.Hard)
++                        continue;
++
++                    anyFixture = true;
++                    for (var i = 0; i < fixture.Shape.ChildCount; i++)
++                    {
++                        if (state.Lookup._manifoldManager.TestOverlap(state.Shape, 0, fixture.Shape, i, state.Transform,
++                                intersectingTransform))
++                        {
++                            state.Found = true;
++                            return false;
++                        }
++                    }
++                }
++
++                if (anyFixture)
++                    return true;
++            }
++
++            if (state.Lookup._fixtures.TestPoint(state.Shape, state.Transform, intersectingTransform.Position))
++            {
++                state.Found = true;
++                return false;
++            }
++
++            return true;
++        }
++    }
++
++    private void OldAddEntitiesIntersecting<T>(MapId mapId,
++        HashSet<EntityUid> intersecting,
++        T shape,
++        Transform shapeTransform,
++        LookupFlags flags) where T : IPhysShape
++    {
++        var worldAABB = shape.ComputeAABB(shapeTransform, 0);
++        var state = new BaselineEntityQueryState<T>(intersecting,
+@@ -98 +439 @@ public sealed partial class EntityLookupSystem
+-            static (EntityUid uid, MapGridComponent _, ref EntityQueryState<T> state) =>
++            static (EntityUid uid, MapGridComponent _, ref BaselineEntityQueryState<T> state) =>
+@@ -102 +443 @@ public sealed partial class EntityLookupSystem
+-                state.Lookup.AddEntitiesIntersecting(uid, state.Intersecting, state.Shape, localAabb, localTransform, state.Flags);
++                state.Lookup.OldAddEntitiesIntersecting(uid, state.Intersecting, state.Shape, localAabb, localTransform, state.Flags);
+@@ -110 +451 @@ public sealed partial class EntityLookupSystem
+-        AddEntitiesIntersecting(mapUid, intersecting, shape, localAabb, localTransform, flags);
++        OldAddEntitiesIntersecting(mapUid, intersecting, shape, localAabb, localTransform, flags);
+@@ -114 +455 @@ public sealed partial class EntityLookupSystem
+-    private void AddEntitiesIntersecting<T>(
++    private void OldAddEntitiesIntersecting<T>(
+@@ -126 +467 @@ public sealed partial class EntityLookupSystem
+-        var state = new EntityQueryState<T>(
++        var state = new BaselineEntityQueryState<T>(
+@@ -167 +508 @@ public sealed partial class EntityLookupSystem
+-        static bool PhysicsQuery(ref EntityQueryState<T> state, in FixtureProxy value)
++        static bool PhysicsQuery(ref BaselineEntityQueryState<T> state, in FixtureProxy value)
+@@ -189 +530 @@ public sealed partial class EntityLookupSystem
+-        static bool SundriesQuery(ref EntityQueryState<T> state, in EntityUid value)
++        static bool SundriesQuery(ref BaselineEntityQueryState<T> state, in EntityUid value)
+@@ -237 +578 @@ public sealed partial class EntityLookupSystem
+-    private bool AnyEntitiesIntersecting<T>(MapId mapId,
++    private bool OldAnyEntitiesIntersecting<T>(MapId mapId,
+@@ -244 +585 @@ public sealed partial class EntityLookupSystem
+-        var state = new AnyEntityQueryState<T>(false,
++        var state = new AnyBaselineEntityQueryState<T>(false,
+@@ -257 +598 @@ public sealed partial class EntityLookupSystem
+-            static (EntityUid uid, MapGridComponent _, ref AnyEntityQueryState<T> state) =>
++            static (EntityUid uid, MapGridComponent _, ref AnyBaselineEntityQueryState<T> state) =>
+@@ -262 +603 @@ public sealed partial class EntityLookupSystem
+-                if (state.Lookup.AnyEntitiesIntersecting(uid, state.Shape, localAabb, localTransform, state.Flags, ignored: state.Ignored))
++                if (state.Lookup.OldAnyEntitiesIntersecting(uid, state.Shape, localAabb, localTransform, state.Flags, ignored: state.Ignored))
+@@ -276 +617 @@ public sealed partial class EntityLookupSystem
+-            state.Found = AnyEntitiesIntersecting(mapUid, shape, localAabb, localTransform, flags, ignored);
++            state.Found = OldAnyEntitiesIntersecting(mapUid, shape, localAabb, localTransform, flags, ignored);
+@@ -282 +623 @@ public sealed partial class EntityLookupSystem
+-    private bool AnyEntitiesIntersecting<T>(EntityUid lookupUid,
++    private bool OldAnyEntitiesIntersecting<T>(EntityUid lookupUid,
+@@ -293 +634 @@ public sealed partial class EntityLookupSystem
+-        var state = new AnyEntityQueryState<T>(false,
++        var state = new AnyBaselineEntityQueryState<T>(false,
+@@ -335 +676 @@ public sealed partial class EntityLookupSystem
+-        static bool PhysicsQuery(ref AnyEntityQueryState<T> state, in FixtureProxy value)
++        static bool PhysicsQuery(ref AnyBaselineEntityQueryState<T> state, in FixtureProxy value)
+@@ -360 +701 @@ public sealed partial class EntityLookupSystem
+-        static bool SundriesQuery(ref AnyEntityQueryState<T> state, in EntityUid value)
++        static bool SundriesQuery(ref AnyBaselineEntityQueryState<T> state, in EntityUid value)
+@@ -849,0 +1191 @@ public sealed partial class EntityLookupSystem
++    // Pirate: only carry one system reference through the grid, Blood and tree callbacks.
+@@ -850,0 +1193,16 @@ public sealed partial class EntityLookupSystem
++        bool Found,
++        EntityUid? Ignored,
++        T Shape,
++        Transform Transform,
++        EntityLookupSystem Lookup,
++        LookupFlags Flags
++    ) where T : IPhysShape;
++
++    private readonly record struct EntityQueryState<T>(
++        HashSet<EntityUid> Intersecting,
++        T Shape,
++        Transform Transform,
++        EntityLookupSystem Lookup,
++        LookupFlags Flags
++    ) where T : IPhysShape;
++    private record struct AnyBaselineEntityQueryState<T>(
+@@ -863 +1221 @@ public sealed partial class EntityLookupSystem
+-    private readonly record struct EntityQueryState<T>(
++    private readonly record struct BaselineEntityQueryState<T>(
+diff --git a/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs b/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
+index de69190f5..7e0177181 100644
+--- a/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
++++ b/Robust.Shared/GameObjects/Systems/SharedMapSystem.Grid.Queries.cs
+@@ -348,0 +349,18 @@ public abstract partial class SharedMapSystem
 +    private struct GridBoundsQuery<TState>(
 +        TState initial,
 +        GridCallback<TState> callback,
@@ -23,9 +439,9 @@ index de69190f5..a5149eea0 100644
 +        }
 +    }
 +
-@@ -360,0 +381,16 @@ public abstract partial class SharedMapSystem
+@@ -360,0 +379,16 @@ public abstract partial class SharedMapSystem
 +        // Pirate: approximate lookups need only the chunk overlap, not a polygon or shape transform.
-+        if (approx && BenchMode != 0)
++        if (approx)
 +        {
 +            if (!_gridTreeQuery.TryGetComponent(mapEnt, out var gridTree))
 +                return;
