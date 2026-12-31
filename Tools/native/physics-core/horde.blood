@@ -40,25 +40,13 @@ fn pair_push(a: CrowdPoint, points: std.ffi.MutPtr<CrowdPoint>, j: u64) -> Crowd
 
 @inline
 fn bin_id(v: f32) -> u64 {
-    std.f32.floor(v * 0.5f32).to_i32_sat().to_u32().to_u64() & 31u64
+    std.f32.floor(v).to_i32_sat().to_u32().to_u64() & 31u64
 }
 
 @inline
 fn first_bit(word: u64) -> u64 {
-    let v = word
-    let n = 0u64
-    if (v & 0xFFFF_FFFFu64) == 0u64 { n += 32u64
-        v = v >> 32u64 }
-    if (v & 0xFFFFu64) == 0u64 { n += 16u64
-        v = v >> 16u64 }
-    if (v & 255u64) == 0u64 { n += 8u64
-        v = v >> 8u64 }
-    if (v & 15u64) == 0u64 { n += 4u64
-        v = v >> 4u64 }
-    if (v & 3u64) == 0u64 { n += 2u64
-        v = v >> 2u64 }
-    if (v & 1u64) == 0u64 { n += 1u64 }
-    n
+    let bit = word ^ (word & (word - 1u64))
+    ((bit.to_f32().to_bits() >> 23u32) - 127u32).to_u64()
 }
 
 @export("physics_core_horde")
@@ -83,9 +71,15 @@ pub fn horde_abi(ptr: u64, len: u32, grid: u32) -> i32 {
                 let end = if start + 64u64 < n { start + 64u64 } else { n }
                 let xs = [0u64; 32]
                 let ys = [0u64; 32]
+                let large = 0u64
+                let all = 0xFFFF_FFFF_FFFF_FFFFu64 >> (64u64 - (end - start))
                 for j in start..end {
                     let pt = p.read_at(j)
                     let bit = 1u64 << (j - start)
+                    if !(pt.radius >= 0.0f32 && pt.radius <= 0.5f32 && std.f32.is_finite(pt.x) && std.f32.is_finite(pt.y)) {
+                        large = large | bit
+                        continue
+                    }
                     let x = bin_id(pt.x)
                     let y = bin_id(pt.y)
                     xs[x] = xs[x] | bit
@@ -98,7 +92,21 @@ pub fn horde_abi(ptr: u64, len: u32, grid: u32) -> i32 {
                 let i = 0u64
                 while i + 1u64 < end {
                     let a = p.read_at(i)
-                    let hits = xs[bin_id(a.x)] & ys[bin_id(a.y)]
+                    let hits = if a.radius >= 0.0f32 && a.radius <= 0.5f32 && std.f32.is_finite(a.x) && std.f32.is_finite(a.y) {
+                        large | (xs[bin_id(a.x)] & ys[bin_id(a.y)])
+                    } else {
+                        all
+                    }
+                    if hits == all {
+                        let j = if i >= start { i+1u64 } else { start }
+                        while j < end {
+                            a = pair_push(a, p, j)
+                            j += 1u64
+                        }
+                        p.write_at(i, a)
+                        i += 1u64
+                        continue
+                    }
                     if i >= start {
                         hits = hits & (0xFFFF_FFFF_FFFF_FFFFu64 << (i + 1u64 - start))
                     }

@@ -72,12 +72,92 @@ partial class Trial
         }
     }
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void Separate(ref SeparationPoint first, ref SeparationPoint second)
+    {
+        var offset = first.Position - second.Position;
+        var spacing = (first.Radius + second.Radius) * 0.9f;
+        var squared = offset.LengthSquared();
+        if (squared >= spacing * spacing)
+            return;
+        if (squared < 0.0001f)
+        {
+            first.Push.X += first.OverlapPush;
+            second.Push.X += second.OverlapPush;
+            return;
+        }
+        var distance = MathF.Sqrt(squared);
+        var push = offset / distance * (1f - distance / spacing);
+        first.Push += push;
+        second.Push -= push;
+    }
+
+    private static void Small(Span<SeparationPoint> points)
+    {
+        const int mask = 31;
+        static int Bin(float p) => (int) MathF.Floor(p) & mask;
+        static bool IsSmall(in SeparationPoint p) => p.Radius >= 0f && p.Radius <= .5f &&
+            float.IsFinite(p.Position.X) && float.IsFinite(p.Position.Y);
+        Span<ulong> xs = stackalloc ulong[mask + 1];
+        Span<ulong> ys = stackalloc ulong[mask + 1];
+        for (var start = 0; start < points.Length; start += 64)
+        {
+            var end = Math.Min(start + 64, points.Length);
+            var all = ulong.MaxValue >> (64 - (end - start));
+            ulong large = 0;
+            xs.Clear();
+            ys.Clear();
+            for (var j = start; j < end; j++)
+            {
+                ref var point = ref points[j];
+                var bit = 1UL << (j - start);
+                if (!IsSmall(point))
+                {
+                    large |= bit;
+                    continue;
+                }
+                var x = Bin(point.Position.X);
+                var y = Bin(point.Position.Y);
+                xs[x] |= bit;
+                xs[(x + 1) & mask] |= bit;
+                xs[(x - 1) & mask] |= bit;
+                ys[y] |= bit;
+                ys[(y + 1) & mask] |= bit;
+                ys[(y - 1) & mask] |= bit;
+            }
+
+            for (var i = 0; i + 1 < end; i++)
+            {
+                ref var first = ref points[i];
+                var hits = IsSmall(first)
+                    ? large | (xs[Bin(first.Position.X)] & ys[Bin(first.Position.Y)])
+                    : all;
+                if (hits == all)
+                {
+                    for (var j = Math.Max(i + 1, start); j < end; j++)
+                        Separate(ref first, ref points[j]);
+                    continue;
+                }
+                if (i >= start)
+                    hits &= ulong.MaxValue << (i + 1 - start);
+                while (hits != 0)
+                {
+                    var j = start + BitOperations.TrailingZeroCount(hits);
+                    hits &= hits - 1;
+                    Separate(ref first, ref points[j]);
+                }
+            }
+        }
+    }
+
     private static void Run(Span<SeparationPoint> p,int mode)
     {
         if (mode == 0)
             CalculateSeparation(p);
         else if (mode == 1)
             Grid(p);
+        else if (mode==4)
+            Small(p);
         else if (Native(ref p[0], (uint)p.Length, (uint)(mode - 2)) != 0 || Error() != 0)
             throw new Exception("native error");
     }
@@ -120,7 +200,7 @@ partial class Trial
                 var start = Points(rnd,n,s);
                 var a = start.ToArray();
                 Run(a,0);
-                for (var mode=1;mode<4;mode++)
+                for (var mode=1;mode<5;mode++)
                 {
                     var b = start.ToArray();
                     Run(b,mode);
@@ -134,9 +214,9 @@ partial class Trial
             }
         }
         Console.WriteLine($"Verified horde outputs={verified}");
-        var order = new [] {0,1,2,3};
+        var order = new [] {0,1,2,3,4};
         foreach (var n in new [] {32,100,180,270,310})
-        foreach (var s in new [] {0,1,2,3})
+        foreach (var s in new [] {0,1,2,3,4,5})
         {
             var scenes = Enumerable.Range(0,48).Select(i=>Points(rnd,n,s)).ToArray();
             var work = new SeparationPoint[n];
