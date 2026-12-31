@@ -19,6 +19,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
+using Content.Shared.Mindshield.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences;
 using Content.Shared.Random.Helpers;
@@ -55,6 +56,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         base.Initialize();
 
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
+        SubscribeLocalEvent<MindShieldComponent, ComponentInit>(OnMindshieldInit);
     }
 
     // Maps and added rules can load before the lobby countdown ends, so the draft waits for Started to see the final ready list.

@@ -150,6 +150,9 @@ public sealed partial class DynamicAntagEntry
 
     [DataField]
     public bool AllowMindshield;
+
+    [DataField]
+    public bool RemovedByMindshield;
 }
 
 [DataDefinition]
