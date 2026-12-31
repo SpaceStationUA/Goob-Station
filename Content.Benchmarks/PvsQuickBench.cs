@@ -210,6 +210,47 @@ public static class PvsQuickBench
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
             }
 
+            // Pirate manual measurement: fixed 8-second laps at 30 Hz with the same content for both builds.
+            if (Environment.GetEnvironmentVariable("PVS_MOTION") is { } revision)
+            {
+                if (pvs == null || nativeMode != 2 || !nativeWire || !benchSerialize)
+                    throw new InvalidOperationException("Expected native cutover and wire assembly.");
+                var assembly = pvs.GetType().Assembly.Location;
+                var binary = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(assembly)));
+                if (!string.Equals(binary, Environment.GetEnvironmentVariable("PVS_SERVER_HASH"), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"Unexpected engine {assembly} {binary}");
+                var subset = dirtyTargets.Where((_, index) => index % 100 == 0).ToArray();
+                var actors = players.Select(player => player.AttachedEntity!.Value).ToArray();
+                var centers = actors.Select(uid => entMan.GetComponent<TransformComponent>(uid).Coordinates).ToArray();
+                const int lap = 240;
+                var offsets = Enumerable.Range(0, lap)
+                    .Select(t => new System.Numerics.Vector2(MathF.Cos(MathF.Tau * t / lap), MathF.Sin(MathF.Tau * t / lap)) * 6f)
+                    .ToArray();
+                void Move(int tick)
+                {
+                    pair.Server.WaitPost(() =>
+                    {
+                        for (var index = 0; index < actors.Length; index++)
+                            transformSys.SetCoordinates(actors[index], centers[index].Offset(offsets[(tick + index * 17) % lap]));
+                        foreach (var (uid, comp) in subset)
+                            entMan.Dirty(uid, comp);
+                    }).Wait();
+                }
+                Console.WriteLine($"MotionSetup {revision} processors={Environment.ProcessorCount} engine={binary} actors={actors.Length} dirty={subset.Length}");
+                for (var r = -6; r < 8; r++)
+                {
+                    var sample = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
+                    ValidateBackend(nativeMode, true, sample.Backend, lap, playerCount, benchSerialize, nativeWire, "motion");
+                    if (sample.Backend.CutoverFallbacks != 0 || sample.Backend.WireFallbacks != 0 ||
+                        sample.Backend.WireAssembledSessions != playerCount * lap)
+                        throw new InvalidOperationException("Motion requires native plans and all serialized sessions.");
+                    if (r >= 0)
+                        Console.WriteLine($"MotionPVS {Environment.ProcessorCount} {revision} {r} wall={sample.MsPerTick:F3} cpu={sample.CpuMsPerTick:F3} p50={sample.P50:F3} p95={sample.P95:F3} bytes={sample.BytesPerTick:F0} sent={sample.Backend.WireAssembledSessions}");
+                }
+                PrintOverlapStats(pair, players);
+                return;
+            }
+
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);
@@ -538,7 +579,8 @@ public static class PvsQuickBench
         IEntityManager entMan,
         bool dirty,
         int iterations,
-        object? pvs)
+        object? pvs,
+        Action<int>? prepare = null)
     {
         var sw = new Stopwatch();
         long allocTotal = 0;
@@ -550,6 +592,7 @@ public static class PvsQuickBench
 
         for (var i = 0; i < iterations; i++)
         {
+            prepare?.Invoke(i);
             if (dirty)
                 Dirty(pair, entMan, targets);
 

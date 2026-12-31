@@ -29,7 +29,7 @@ jobs:
   native:
     if: inputs.native
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     permissions:
       contents: read
     steps:
@@ -61,6 +61,11 @@ jobs:
       - name: Build Release benchmarks and Blood libraries
         run: |
           Tools/native/build_native.sh --rid linux-x64
+          rev=916c93e58d2df6e18f61ee0a912be4a950341530
+          git fetch --no-tags --depth 1 origin "$rev"
+          test "$(git rev-parse "$rev:RobustToolbox")" = "$(git -C RobustToolbox rev-parse HEAD)"
+          git archive "$rev" Tools/native/pvs-core | tar -x -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/Tools/native/pvs-core" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o libpvs_core.so)
           dotnet build Content.Benchmarks --configuration Release
       # Pirate: alternate both builds on the same CPU and the same Blood libraries.
       - name: Compare engine revisions
@@ -75,7 +80,8 @@ jobs:
           git -C RobustToolbox rev-parse HEAD
           dotnet build Content.Benchmarks --configuration Release
           mv bin/Content.Benchmarks bin/bench-baseline
-          export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
+          if cmp -s bin/bench-{candidate,baseline}/Robust.Server.dll; then echo "Engine images must differ"; exit 1; fi
+          export PVS_NATIVE_OVERRIDES=1 PVS_SESSION_HASH=1
           export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=60
           export PHYSICS_COMPARE=1 PHYSICS_ITERS=180
@@ -88,7 +94,11 @@ jobs:
             for revision in baseline candidate candidate baseline; do
               echo "::group::$SCENE $mode $revision"
               mv "bin/bench-$revision" bin/Content.Benchmarks
-              sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+              export PVS_MOTION="$revision"
+              export PVS_SERVER_HASH="$(sha256sum bin/Content.Benchmarks/Robust.Server.dll | cut -d' ' -f1)"
+              export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
+              if [[ "$revision" == candidate ]]; then export PVS_CORE_LIB="$RUNNER_TEMP/Tools/native/pvs-core/libpvs_core.so"; fi
+              sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll "$PVS_CORE_LIB"
               "${prefix[@]}" dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
               mv bin/Content.Benchmarks "bin/bench-$revision"
               echo "::endgroup::"
