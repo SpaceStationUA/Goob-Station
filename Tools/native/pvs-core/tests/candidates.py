@@ -123,3 +123,22 @@ save('load', loaded(base,1))
 save('pair', loaded(base,2))
 save('four', loaded(base,4))
 save('duo', loaded(base,2,True))
+
+def always_inline(code):
+    return replace(code, 'fn direct_add_entity_with_meta(', '@inline\nfn direct_add_entity_with_meta(')
+
+def guard(code):
+    return replace(fast_chunk(code), '!requested_full && d.last_seen != 0 && d.last_seen == cur_tick - 1', 'from_tick != 0 && cur_tick != 0 && !requested_full && d.last_seen != 0 && d.last_seen == cur_tick - 1')
+
+def steady(code):
+    code = replace(guard(code), ' && meta.last_modified <= from_tick {', ' {')
+    return replace(code, '                        run.indices.push(idx)\n', '''                        run.indices.push(idx)
+                        if meta.last_modified > from_tick {
+                            run.states.push(PlanEntry { index: idx, action: 3u32, base_tick: from_tick })
+                        }
+''')
+
+save('combine', early(split(base)))
+save('guard', guard(early(split(base))))
+save('inlined', always_inline(early(split(base))))
+save('steady', steady(early(split(base))))

@@ -210,6 +210,67 @@ public static class PvsQuickBench
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
             }
 
+            if (Environment.GetEnvironmentVariable("PVS_PLANNERS") is { } variants)
+            {
+                if (pvs == null || pvsType == null || nativeMode != 2 || !nativeWire || !benchSerialize || Environment.ProcessorCount < 2)
+                    throw new InvalidOperationException("Need parallel Blood PVS cutover and wire assembly");
+                var subset = dirtyTargets.Where((_, index) => index % 100 == 0).ToArray();
+                var actors = players.Select(player => player.AttachedEntity!.Value).ToArray();
+                var centers = actors.Select(uid => entMan.GetComponent<TransformComponent>(uid).Coordinates).ToArray();
+                var flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+                var sessions = (IDictionary)pvsType.GetField("PlayerData", flags)!.GetValue(pvs)!;
+                var full = pvsType.GetMethod("ForceFullState", flags)!;
+                var offsets = Enumerable.Range(0, 240)
+                    .Select(t => new System.Numerics.Vector2(MathF.Cos(MathF.Tau * t / 240), MathF.Sin(MathF.Tau * t / 240)) * 6f)
+                    .ToArray();
+                Console.WriteLine($"PlannerSetup cpus={Environment.ProcessorCount} players={actors.Length} total={dirtyTargets.Length} dirty={subset.Length}");
+                DirectCompare.Start(pvs, variants);
+                try
+                {
+                    foreach (var (label, moving, length) in new[] { ("static", 0, 60), ("walk8", 8, 120),
+                        ("walk40", playerCount, 120), ("burst", 0, 6), ("refresh", 0, 3) })
+                    {
+                        for (var block = -4; block < 12; block++)
+                        {
+                            DirectCompare.Reset();
+                            var stepStart = ReadBackendCounters(pvs);
+                            for (var tick = 0; tick < length; tick++)
+                            {
+                                var t = (block + 4) * length + tick;
+                                if (label == "refresh")
+                                    await pair.Server.WaitPost(() =>
+                                    {
+                                        foreach (var player in players)
+                                            full.Invoke(pvs, new[] { sessions[player] });
+                                    });
+                                else if (label == "burst")
+                                    Dirty(pair, entMan, dirtyTargets);
+                                else
+                                    await pair.Server.WaitPost(() =>
+                                    {
+                                        for (var viewer = 0; viewer < moving; viewer++)
+                                            transformSys.SetCoordinates(actors[viewer], centers[viewer].Offset(offsets[(t + viewer * 17) % 240]));
+                                        if (label != "static")
+                                            foreach (var (uid, comp) in subset)
+                                                entMan.Dirty(uid, comp);
+                                    });
+                                pair.Server.PvsTick(players);
+                            }
+                            var counters = Delta(stepStart, ReadBackendCounters(pvs));
+                            ValidateBackend(nativeMode, true, counters, length, playerCount, benchSerialize, nativeWire, label);
+                            if (counters.CutoverFallbacks != 0 || ReadBackendSignal(pvs, "_nativeAvailable") == 0)
+                                throw new InvalidOperationException("Expected native calls without fallback");
+                            DirectCompare.Report(label, block, length * playerCount, block >= 0);
+                        }
+                    }
+                }
+                finally
+                {
+                    DirectCompare.Stop(pvs);
+                }
+                return;
+            }
+
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);
