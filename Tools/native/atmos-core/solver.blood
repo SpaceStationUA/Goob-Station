@@ -229,6 +229,7 @@ fn share_tiles(
     recv_slot: u64,
     sharer_slot: u64,
     adj_turfs: i32,
+    need_pressure: bool,
 ) -> f32 needs { std.Unsafe } {
     let rf = tile_flags.read_at(recv_slot)
     let sf = tile_flags.read_at(sharer_slot)
@@ -305,7 +306,8 @@ fn share_tiles(
         }
     }
 
-    if !(temp_delta > MIN_TEMP_TO_MOVE) && !(f32_abs(moved_moles) > MIN_MOLES_DELTA_TO_MOVE) {
+    // Pirate: Monstermos ignores LINDA pressure. Keep all mole, heat and last-share updates above.
+    if !need_pressure || (!(temp_delta > MIN_TEMP_TO_MOVE) && !(f32_abs(moved_moles) > MIN_MOLES_DELTA_TO_MOVE)) {
         return 0.0f32
     }
     let rm = total_moles_at(moles_ro, recv_slot)
@@ -728,6 +730,7 @@ pub fn linda_step_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                     slot,
                     enemy,
                     adj_len,
+                    !use_monstermos,
                 )
                 tf = tile_flags_ro.read_at(slot) | TILE_MODIFIED
                 tile_flags.write_at(slot, tf)
