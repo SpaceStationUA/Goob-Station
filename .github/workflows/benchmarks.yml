@@ -51,13 +51,19 @@ jobs:
             sha256sum "$1/$lib"
           }
           build_pvs "$src"
-          for rev in "$BLOOD_SHA" "3ece870dc7acdc053a8ba34f72c049a600eec03d"; do
+          lscpu | grep -E 'Model name|L[123][di]? cache'
+          for rev in "$BLOOD_SHA" "1078e720fc543550e2d0d5c5a43d07eddb4bcccb"; do
             git fetch --no-tags --depth 1 origin "$rev"
-            variant="$RUNNER_TEMP/$rev"
+            variant="$RUNNER_TEMP/first"
+            if [[ "$rev" == "$BLOOD_SHA" ]]; then variant="$RUNNER_TEMP/current"; fi
             mkdir -p "$variant"
             git archive "$rev:$src" | tar -x -C "$variant"
+          done
+          python3 "$src/tests/compare_shapes.py" "$RUNNER_TEMP"
+          for label in current only-blocks reader-blocks old-selection steady prealloc; do
+            echo "Measuring $label"
+            variant="$RUNNER_TEMP/$label"
             build_pvs "$variant"
             python3 "$variant/tests/direct_stress.py" "$variant/$lib" --threads 4 --iters 20
             python3 "$src/tests/compare_direct.py" "$PWD/$src/$lib" "$variant/$lib"
           done
-          python3 "$src/tests/compare_direct.py" "$RUNNER_TEMP/3ece870dc7acdc053a8ba34f72c049a600eec03d/$lib" "$RUNNER_TEMP/$BLOOD_SHA/$lib"

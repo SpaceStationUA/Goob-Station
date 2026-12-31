@@ -89,6 +89,22 @@ def main():
         compare(planners, label, meta, chunks, contents, current, [session], measure=True)
     compare(planners, "enter", meta, chunks, contents, initial, [session], measure=True)
 
+    # Scattered indices, near the default number of slots, with a sparse mixture of changes.
+    scene.N = 65536
+    scene.CHUNKS = scene.N // scene.CHUNK_ENTITIES
+    raw, ids = scene.build_chunks()
+    chunks = c.create_string_buffer(raw)
+    order = list(range(scene.N))
+    rng.shuffle(order)
+    contents = (c.c_uint32 * len(order))(*order)
+    meta = c.create_string_buffer(scene.build_meta())
+    current = struct.pack("<IIII", 99, 0, 99, 0) * scene.N
+    for i in range(scene.N):
+        struct.pack_into("<I", meta, i * 16 + 4, 100 if i % 50 == 0 else 99)
+    for count in [6, 40, 90]:
+        session["chunk_inputs"] = [(idx, rng.uniform(0, 35)) for idx in rng.sample(range(scene.CHUNKS), count)]
+        compare(planners, f"scatter-{count}", meta, chunks, contents, current, [session], measure=True)
+
 
 if __name__ == "__main__":
     main()
