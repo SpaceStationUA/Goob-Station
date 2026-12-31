@@ -595,113 +595,121 @@ public sealed partial class PathfindingSystem
                     }
 
 
-                    for (var subX = 0; subX < SubStep; subX++)
+                    if (_probeMode >= 2)
                     {
-                        for (var subY = 0; subY < SubStep; subY++)
+                        ProbePoints(_probeMode, points, tileEntities, x * SubStep, y * SubStep,
+                            new Vector2(StepOffset + gridOrigin.X + x, StepOffset + gridOrigin.Y + y), flags);
+                    }
+                    else
+                    {
+                        for (var subX = 0; subX < SubStep; subX++)
                         {
-                            var xOffset = x * SubStep + subX;
-                            var yOffset = y * SubStep + subY;
-
-                            // Subtile
-                            var localPos = new Vector2(StepOffset + gridOrigin.X + x + (float) subX / SubStep, StepOffset + gridOrigin.Y + y + (float) subY / SubStep);
-                            var collisionMask = 0x0;
-                            var collisionLayer = 0x0;
-                            var damage = 0f;
-
-                            foreach (var ent in tileEntities)
+                            for (var subY = 0; subY < SubStep; subY++)
                             {
-                                if (!_fixturesQuery.TryGetComponent(ent, out var fixtures))
-                                    continue;
+                                var xOffset = x * SubStep + subX;
+                                var yOffset = y * SubStep + subY;
 
-                                var colliding = false;
+                                // Subtile
+                                var localPos = new Vector2(StepOffset + gridOrigin.X + x + (float) subX / SubStep, StepOffset + gridOrigin.Y + y + (float) subY / SubStep);
+                                var collisionMask = 0x0;
+                                var collisionLayer = 0x0;
+                                var damage = 0f;
 
-                                foreach (var fixture in fixtures.Fixtures.Values)
+                                foreach (var ent in tileEntities)
                                 {
-                                    // Don't need to re-do it.
-                                    if (!fixture.Hard ||
-                                        (collisionMask & fixture.CollisionMask) == fixture.CollisionMask &&
-                                        (collisionLayer & fixture.CollisionLayer) == fixture.CollisionLayer)
-                                    {
+                                    if (!_fixturesQuery.TryGetComponent(ent, out var fixtures))
                                         continue;
-                                    }
 
-                                    // Do an AABB check first as it's probably faster, then do an actual point check.
-                                    var intersects = false;
+                                    var colliding = false;
 
-                                    foreach (var proxy in fixture.Proxies)
+                                    foreach (var fixture in fixtures.Fixtures.Values)
                                     {
-                                        if (!proxy.AABB.Contains(localPos))
+                                        // Don't need to re-do it.
+                                        if (!fixture.Hard ||
+                                            (collisionMask & fixture.CollisionMask) == fixture.CollisionMask &&
+                                            (collisionLayer & fixture.CollisionLayer) == fixture.CollisionLayer)
+                                        {
                                             continue;
+                                        }
 
-                                        intersects = true;
+                                        // Do an AABB check first as it's probably faster, then do an actual point check.
+                                        var intersects = false;
+
+                                        foreach (var proxy in fixture.Proxies)
+                                        {
+                                            if (!proxy.AABB.Contains(localPos))
+                                                continue;
+
+                                            intersects = true;
+                                        }
+
+                                        if (!intersects ||
+                                            !_xformQuery.TryGetComponent(ent, out var xform))
+                                        {
+                                            continue;
+                                        }
+
+                                        if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
+                                        {
+                                            continue;
+                                        }
+
+                                        collisionLayer |= fixture.CollisionLayer;
+                                        collisionMask |= fixture.CollisionMask;
+                                        colliding = true;
                                     }
 
-                                    if (!intersects ||
-                                        !_xformQuery.TryGetComponent(ent, out var xform))
-                                    {
+                                    // If entity doesn't intersect this node (e.g. thindows) then ignore it.
+                                    if (!colliding)
                                         continue;
-                                    }
 
-                                    if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
+                                    if (_accessQuery.HasComponent(ent))
                                     {
-                                        continue;
+                                        flags |= PathfindingBreadcrumbFlag.Access;
                                     }
 
-                                    collisionLayer |= fixture.CollisionLayer;
-                                    collisionMask |= fixture.CollisionMask;
-                                    colliding = true;
+                                    if (_doorQuery.HasComponent(ent))
+                                    {
+                                        flags |= PathfindingBreadcrumbFlag.Door;
+                                    }
+
+                                    if (_climbableQuery.HasComponent(ent))
+                                    {
+                                        flags |= PathfindingBreadcrumbFlag.Climb;
+                                    }
+
+                                    if (_destructibleQuery.TryGetComponent(ent, out var damageable))
+                                    {
+                                        damage += _destructible.DestroyedAt(ent, damageable).Float();
+                                    }
                                 }
 
-                                // If entity doesn't intersect this node (e.g. thindows) then ignore it.
-                                if (!colliding)
-                                    continue;
-
-                                if (_accessQuery.HasComponent(ent))
+                                /*This is causing too many issues and I'd rather just ignore it until pathfinder refactor
+                                  to just get tiles at runtime.
+                                if ((flags & PathfindingBreadcrumbFlag.Space) != 0x0)
                                 {
-                                    flags |= PathfindingBreadcrumbFlag.Access;
+                                    // DebugTools.Assert(tileEntities.Count == 0);
                                 }
+                                */
 
-                                if (_doorQuery.HasComponent(ent))
+                                var crumb = new PathfindingBreadcrumb()
                                 {
-                                    flags |= PathfindingBreadcrumbFlag.Door;
-                                }
+                                    Coordinates = new Vector2i(xOffset, yOffset),
+                                    Data = new PathfindingData(flags, collisionLayer, collisionMask, damage),
+                                };
 
-                                if (_climbableQuery.HasComponent(ent))
-                                {
-                                    flags |= PathfindingBreadcrumbFlag.Climb;
-                                }
-
-                                if (_destructibleQuery.TryGetComponent(ent, out var damageable))
-                                {
-                                    damage += _destructible.DestroyedAt(ent, damageable).Float();
-                                }
+                                points[xOffset, yOffset] = crumb;
                             }
-
-                            /*This is causing too many issues and I'd rather just ignore it until pathfinder refactor
-                              to just get tiles at runtime.
-                            if ((flags & PathfindingBreadcrumbFlag.Space) != 0x0)
-                            {
-                                // DebugTools.Assert(tileEntities.Count == 0);
-                            }
-                            */
-
-                            var crumb = new PathfindingBreadcrumb()
-                            {
-                                Coordinates = new Vector2i(xOffset, yOffset),
-                                Data = new PathfindingData(flags, collisionLayer, collisionMask, damage),
-                            };
-
-                            points[xOffset, yOffset] = crumb;
                         }
                     }
 
-                    if (_probeCapture)
+                    if (_probeCapture && _probeMode == 0)
                         _probeTiles.Add((points, x * SubStep, y * SubStep));
 
                     if (_probeMode == 0)
                         ProbeLegacy(points, x, y, ref oldList);
                     var tilePolys = _probeMode == 0 ? oldList.Span :
-                        workspace[..ProbeTile(_probeMode, points, x * SubStep, y * SubStep, workspace)];
+                        workspace[..ProbeTile(3, points, x * SubStep, y * SubStep, workspace)];
 
                     var polyOffset = gridOrigin + new Vector2(x, y);
                     var baseX = x * SubStep;

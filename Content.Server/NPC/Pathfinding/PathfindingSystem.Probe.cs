@@ -152,6 +152,10 @@ public sealed partial class PathfindingSystem
     {
         var handle = NativeLibrary.Load(Environment.GetEnvironmentVariable("PATH_CORE_LIB")!);
         _probeNative = Marshal.GetDelegateForFunctionPointer<ProbeNativeRect>(NativeLibrary.GetExport(handle, "path_core_tile_rects"));
+        _maskNative = Marshal.GetDelegateForFunctionPointer<ProbeNativeMask>(NativeLibrary.GetExport(handle, "path_core_tile_mask"));
+        _maskTrap = Marshal.GetDelegateForFunctionPointer<ProbeTrap>(NativeLibrary.GetExport(handle, "path_core_last_trap_code"));
+        if (Marshal.SizeOf<NavMask>() != 44)
+            throw new InvalidOperationException("Bad mask layout");
         if (Marshal.SizeOf<PathfindingBreadcrumb>() != 24 || Marshal.SizeOf<Box2i>() != 16)
             throw new InvalidOperationException("Bad layout");
         var chunks = comp.Chunks.Values.OrderBy(c => c.Origin.X).ThenBy(c => c.Origin.Y).ToArray();
@@ -161,32 +165,34 @@ public sealed partial class PathfindingSystem
         _probeCapture = false;
         if (_probeTiles.Count < 100)
             throw new InvalidOperationException("No tiles");
-        var legacy = new ValueList<Box2i>(SubStep);
-        Span<Box2i> boxes = stackalloc Box2i[SubStep * SubStep];
-        var uniform = 0;
-        foreach (var (p, x, y) in _probeTiles)
+        var expected = chunks.Select(c => (c.DirtyTileMask, c.DamageDirtyMask, Points: (PathfindingBreadcrumb[,]) c.Points.Clone())).ToArray();
+        for (var mode = 2; mode <= 4; mode++)
         {
-            ProbeCheck(p, x, y, ref legacy, boxes);
-            if (legacy.Count == 1)
-                uniform++;
-        }
-        var synthetic = new PathfindingBreadcrumb[32,32];
-        var random = new Random(43);
-        for (var k = 0; k < 100000; k++)
-        {
-            for (var j = 0; j < SubStep * SubStep; j++)
+            _probeMode = mode;
+            _probeCapture = mode == 3;
+            for (var i = 0; i < chunks.Length; i++)
             {
-                var flags = k < 65536 ? (k >> j) & 1 : random.Next(4);
-                var v = k < 65536 ? 0 : random.Next(6);
-                synthetic[j / SubStep, j % SubStep].Data = new PathfindingData((PathfindingBreadcrumbFlag) flags,
-                    v & 1, v & 2, v switch { 4 => float.NaN, 5 => -0f, _ => v });
+                var chunk = chunks[i];
+                BuildBreadcrumbs(chunk, grid);
+                var old = expected[i];
+                if (old.DirtyTileMask != chunk.DirtyTileMask || old.DamageDirtyMask != chunk.DamageDirtyMask)
+                    throw new InvalidOperationException($"Dirty bits differ for mode={mode} at {chunk.Origin}");
+                for (var x = 0; x < 32; x++)
+                for (var y = 0; y < 32; y++)
+                {
+                    var a = old.Points[x,y];
+                    var b = chunk.Points[x,y];
+                    if (!a.Equals(b) || BitConverter.SingleToInt32Bits(a.Data.Damage) != BitConverter.SingleToInt32Bits(b.Data.Damage))
+                        throw new InvalidOperationException($"Point mismatch mode={mode} at {chunk.Origin} {x},{y}");
+                }
             }
-            ProbeCheck(synthetic, 0, 0, ref legacy, boxes);
         }
-        Console.WriteLine($"NavParity chunks={chunks.Length} samples={_probeTiles.Count} uniform={uniform} synthetic=100000");
+        Console.WriteLine($"NavCoverParity chunks={chunks.Length} samples={_probeTiles.Count} pts={chunks.Length*1024} nativeMasks={_polyCalls} fallbackMasks={_managedCalls}");
+        if (_polyCalls < 100)
+            throw new InvalidOperationException("Did not run native coverage");
         var modes = new[] {0, 1, 2, 3, 4};
         var process = System.Diagnostics.Process.GetCurrentProcess();
-        for (var round = -2; round < 10; round++)
+        for (var round = -3; round < 14; round++)
         {
             for (var i = 0; i < modes.Length; i++)
             {
@@ -194,29 +200,11 @@ public sealed partial class PathfindingSystem
                 if ((round & 1) != 0)
                     mode = 4 - mode;
                 _probeMode = mode;
-                var sum = 0;
-                var repeats = Math.Max(1, 250000 / _probeTiles.Count);
                 var start = Timer.GetTimestamp();
-                for (var lap = 0; lap < repeats; lap++)
-                {
-                    foreach (var (p, x, y) in _probeTiles)
-                    {
-                        if (mode == 0)
-                        {
-                            ProbeLegacy(p, x / SubStep, y / SubStep, ref legacy);
-                            sum += legacy.Count;
-                        }
-                        else
-                        {
-                            sum += ProbeTile(mode, p, x, y, boxes);
-                        }
-                    }
-                }
-                var rectNs = Timer.GetElapsedTime(start).TotalNanoseconds / (_probeTiles.Count * repeats);
                 var cpu = process.TotalProcessorTime;
                 var alloc = GC.GetAllocatedBytesForCurrentThread();
                 start = Timer.GetTimestamp();
-                const int passes = 5;
+                const int passes = 7;
                 for (var lap = 0; lap < passes; lap++)
                 {
                     foreach (var c in chunks)
@@ -225,7 +213,7 @@ public sealed partial class PathfindingSystem
                 var us = Timer.GetElapsedTime(start).TotalMicroseconds / (chunks.Length * passes);
                 var bytes = (GC.GetAllocatedBytesForCurrentThread() - alloc) / (chunks.Length * passes);
                 var cpuUs = (process.TotalProcessorTime - cpu).TotalMicroseconds / (chunks.Length * passes);
-                Console.WriteLine($"NavProbe round={round} mode={mode} rectNs={rectNs:F3} us={us:F3} cpuUs={cpuUs:F3} bytes={bytes} checksum={sum}");
+                Console.WriteLine($"NavCover round={round} mode={mode} us={us:F3} cpuUs={cpuUs:F3} bytes={bytes}");
             }
         }
         _probeMode = 0;

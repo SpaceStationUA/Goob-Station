@@ -1,0 +1,71 @@
+namespace path_core
+
+@repr(C) @derive(Copy)
+pub struct NavVert {
+    pub x: f32
+    pub y: f32
+}
+
+@repr(C) @derive(Copy)
+pub struct NavMask {
+    pub ox: f32
+    pub oy: f32
+    pub tx: f32
+    pub ty: f32
+    pub c: f32
+    pub s: f32
+    pub left: f32
+    pub bottom: f32
+    pub right: f32
+    pub top: f32
+    pub count: i32
+}
+
+fn mask_impl(a: NavMask, vertices: std.ffi.Ptr<NavVert>, normals: std.ffi.Ptr<NavVert>) -> i32 needs { std.Unsafe } {
+    if a.count < 3i32 || a.count > 8i32 { return -1i32 }
+    let x = 0u64
+    let mask = 0u32
+    while x < 4u64 {
+        let px = a.ox + x.to_f32() * 0.25f32
+        if (px >= a.left) != (px > a.right) {
+            let y = 0u64
+            while y < 4u64 {
+                let py = a.oy + y.to_f32() * 0.25f32
+                if (py >= a.bottom) != (py > a.top) {
+                    let vx = px - a.tx
+                    let vy = py - a.ty
+                    let lx = a.c * vx + a.s * vy
+                    let ly = -a.s * vx + a.c * vy
+                    let k = 0u64
+                    while k < a.count.to_u64() {
+                        let v = vertices.read_at(k)
+                        let n = normals.read_at(k)
+                        if n.x * (lx - v.x) + n.y * (ly - v.y) > 0.0f32 {
+                            break
+                        }
+                        k += 1u64
+                    }
+                    if k == a.count.to_u64() {
+                        mask = mask | (1u32 << (x * 4u64 + y).to_u32())
+                    }
+                }
+                y += 1u64
+            }
+        }
+        x += 1u64
+    }
+    mask.to_i32()
+}
+
+@export("path_core_tile_mask")
+pub fn mask_abi(input: Option<std.ffi.Ptr<NavMask>>, vertices: Option<std.ffi.Ptr<NavVert>>, normals: Option<std.ffi.Ptr<NavVert>>) -> i32 {
+    if input is .Some(args) {
+        if vertices is .Some(v) {
+            if normals is .Some(n) {
+                provide { std.Unsafe } {
+                    mask_impl(args.read(), v, n)
+                }
+            } else { STATUS_INVALID_ARGS }
+        } else { STATUS_INVALID_ARGS }
+    } else { STATUS_INVALID_ARGS }
+}
