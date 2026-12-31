@@ -518,6 +518,19 @@ def test_bvh(lib):
     assert empty_buf.out_node_count.value == 0
     assert lib.physics_core_bvh_build(None) == STATUS_INVALID_ARGS
 
+    # Pirate: a corner hit is inclusive, and either direction of the layer/mask test suffices.
+    scene = BvhScene(1)
+    scene.min_x = scene.min_y = [-0.0]
+    scene.max_x = scene.max_y = [1.0]
+    scene.layer, scene.mask = [1 << 31], [2]
+    buf = BvhBuffers(scene)
+    assert lib.physics_core_bvh_build(ctypes.byref(buf.build_args())) == STATUS_OK
+    for x, y in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        for layer, mask, hits in ((0, 1 << 31, 1), (2, 0, 1), (1 << 31, 2, 0)):
+            args = make_query_args(buf, x, y, x, y, layer, mask, 0, BVH_FILTER_SHOULD_COLLIDE)
+            assert lib.physics_core_bvh_query_aabb(ctypes.byref(args)) == STATUS_OK
+            assert buf.out_count.value == hits
+
     # Equal-cost splits keep the earliest boundary. Traversal order also determines
     # which hits a caller receives before reporting the full count on overflow.
     for positions, right, order in (

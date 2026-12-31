@@ -67,6 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
         with:
+          fetch-depth: 5
           sparse-checkout: |
             .github/actions
             Tools/native
@@ -81,8 +82,8 @@ jobs:
             echo 'generator=solver-variants.py' >> "$GITHUB_ENV"
             echo 'harness=solve.c' >> "$GITHUB_ENV"
           else
-            echo "variants=orig four maskfirst maskfour maskonly fourmask fused control" >> "$GITHUB_ENV"
-            echo 'generator=variants.py' >> "$GITHUB_ENV"
+            echo "variants=orig candidate control" >> "$GITHUB_ENV"
+            echo 'generator=verified.py' >> "$GITHUB_ENV"
             echo 'harness=bench.c' >> "$GITHUB_ENV"
           fi
       - name: Build the comparisons
@@ -118,6 +119,13 @@ jobs:
             taskset -c "$cpuid" "$RUNNER_TEMP/bench" "$RUNNER_TEMP/record/query.$hz" "${images[@]}" | tee "$hz.log"
             python3 tests/replay/summary.py "$hz.log" $variants
           done
+          if [[ "$harness" == bench.c ]]; then
+            for filter in 0 2; do
+              FILTER_MODE=$filter taskset -c "$cpuid" "$RUNNER_TEMP/bench" "$RUNNER_TEMP/record/query.45" "${images[@]}" | tee "mode$filter.log"
+              python3 tests/replay/summary.py "mode$filter.log" $variants
+            done
+            blood test . --release
+          fi
       - name: Stress all changed variants including batches
         run: |
           cd Tools/native/physics-core

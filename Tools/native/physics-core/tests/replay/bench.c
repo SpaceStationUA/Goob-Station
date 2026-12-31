@@ -154,6 +154,8 @@ int main(int argc,char **argv) {
     assert(argc>=4);
     setvbuf(stdout,NULL,_IOLBF,0);
     load(argv[1]);
+    const char *mode=getenv("FILTER_MODE");
+    if (mode) printf("FORCE FILTER MODE=%s\n",mode);
     int m=argc-2;
     Image images[m];
     for (int i=0;i<m;i++) {
@@ -163,6 +165,18 @@ int main(int argc,char **argv) {
         int (*enter)(void)=dlsym(lib,"physics_core_thread_enter");
         images[i]=(Image){path,dlsym(lib,"physics_core_bvh_query_aabb"),dlsym(lib,"physics_core_last_trap_code")};
         assert(images[i].query && images[i].trap && enter && !enter());
+        if (mode && !i) {
+            for (int j=0;j<n;j++) {
+                Query *q=queries+j;
+                q->mode=atoi(mode);
+                int rc=images[0].query(q);
+                assert(!images[0].trap() && rc==(int)(count > q->cap));
+                uint32_t len=count<q->cap?count:q->cap;
+                free(answers[j].payload);
+                answers[j]=(Answer){rc,count,len?malloc(len*4):NULL};
+                if (len) memcpy(answers[j].payload,out,len*4);
+            }
+        }
         validate(images[0],images[i]);
     }
     uint64_t expected=0;
