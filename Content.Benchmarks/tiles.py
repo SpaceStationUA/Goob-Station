@@ -5,7 +5,7 @@ s=p.read_text().replace('using System.Linq;', '''using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using System.Diagnostics;''')
+using Stopwatch = System.Diagnostics.Stopwatch;''')
 s=s.replace('                grid.Comp.InvalidTiles.Add(index);','''            {
                 grid.Comp.InvalidTiles.Add(index);
                 _tileBench.GetOrCreateValue(grid.Comp).Input.Add(index);
@@ -16,9 +16,9 @@ variant=s[i:j].replace('private bool UpdateChunkTile(', 'private bool FastTile(R
 marker='            if (tile is {Air: not null, NoGridTile: false})'
 assert variant.count(marker)==1
 variant=variant.replace(marker,'''            if (!changed && !levels.IsEmpty && tile is {Air: not null, NoGridTile: false} &&
-                tile.Air.Moles.Length == 16 && oldData.Opacity.Length == VisibleGasId.Length)
+                AtmosphereSystem.GetMolesForOverlay(tile.Air).Length == 16 && oldData.Opacity.Length == VisibleGasId.Length)
             {
-                var air = MemoryMarshal.Cast<float, Vector256<float>>(tile.Air.Moles.AsSpan());
+                var air = MemoryMarshal.Cast<float, Vector256<float>>(AtmosphereSystem.GetMolesForOverlay(tile.Air));
                 if (Vector256.LessThanAll(air[0], levels[0]) && Vector256.LessThanAll(air[1], levels[1])
                     && !oldData.Opacity.AsSpan().ContainsAnyExcept((byte)0))
                 {
@@ -155,3 +155,8 @@ marker='                overlay.InvalidTiles.Clear();'
 assert s.count(marker)==1
 s=s.replace(marker,'                CheckOverlay(overlay, gam, changed);\n'+marker)
 p.write_text(s)
+p=Path('Content.Server/Atmos/EntitySystems/AtmosphereSystem.Native.cs')
+s=p.read_text()
+marker="    internal static bool ValidGasOutput("
+assert s.count(marker)==1
+p.write_text(s.replace(marker,"    internal static ReadOnlySpan<float> GetMolesForOverlay(GasMixture mixture) => mixture.Moles;\n\n"+marker))
