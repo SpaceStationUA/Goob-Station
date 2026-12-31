@@ -1,0 +1,9 @@
+brimdemon-target-warning = Something is watching you with a searing gaze...
+brimdemon-fire = The brimdemon fires an infernal beam!
+brimdemon-interrupted = The charge is broken!
+brimdemon-fail-cough = coughs.
+brimdemon-fail-wheeze = wheezes.
+brimdemon-fail-smoke = belches a puff of black smoke.
+brimdemon-death = The brimdemon wails as infernal energy tears out of its wounds...
+brimdemon-scream-windup = The brimdemon opens its maw...
+brimdemon-scream = The brimdemon screams, and a shockwave hurls everything away!

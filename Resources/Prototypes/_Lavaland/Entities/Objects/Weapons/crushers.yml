@@ -7,19 +7,19 @@
   name: crusher
   description: An early design of the proto-kinetic accelerator.
   components:
-  - type: WeaponClass # Pirate: weapon skills
-    class: Mining # Pirate: weapon skills
+  - type: WeaponClass
+    class: Mining
   - type: Appearance
   - type: Item
     size: Ginormous
-  - type: MegafaunaWeaponLooter # TODO reconsider this component entirely
+  - type: MegafaunaWeaponLooter
   - type: Sharp
   - type: Execution
     doAfterDuration: 4.0
   - type: DisarmMalus
   - type: Prying
   - type: MeleeWeapon
-    range: 2 # Enough range so if you're skilled enough you can avoid being hit by a slow enemy
+    range: 2
     attackRate: 1
     animationRotation: -135
     wideAnimationRotation: -135
@@ -43,6 +43,8 @@
       upgrade_slot_main: !type:ContainerSlot
       upgrade_slot_blade: !type:ContainerSlot
       upgrade_slot_handle: !type:ContainerSlot
+      upgrade_slot_trophy: !type:ContainerSlot
+      upgrade_slot_trophy_2: !type:ContainerSlot
   - type: ItemSlots
     slots:
       flashlight:
@@ -55,17 +57,15 @@
         whitelist:
           components:
           - GunUpgradeFlashlight
-      # Main upgrade is attached to the central part and is used to add actions
       upgrade_slot_main:
         name: weapon-upgrade-slot-name-main
         swap: false
         priority: 5
-        insertDelay: 3.0 # This is something major
+        insertDelay: 3.0
         ejectDelay: 1.8
         whitelist:
           tags:
           - CrusherUpgradeMain
-      # Handle Secondary upgrade improves damage stats
       upgrade_slot_handle:
         name: weapon-upgrade-slot-name-handle
         swap: false
@@ -75,7 +75,6 @@
         whitelist:
           tags:
           - CrusherUpgradeHandle
-      # Blade Special upgrade applies some effects to attacked enemies
       upgrade_slot_blade:
         name: weapon-upgrade-slot-name-blade
         swap: false
@@ -85,9 +84,25 @@
         whitelist:
           tags:
           - CrusherUpgradeBlade
+      upgrade_slot_trophy:
+        name: weapon-upgrade-slot-name-trophy
+        swap: false
+        priority: 2
+        insertDelay: 1.5
+        ejectDelay: 1.0
+        whitelist:
+          tags:
+          - CrusherTrophy
+      upgrade_slot_trophy_2:
+        name: weapon-upgrade-slot-name-trophy
+        swap: false
+        priority: 1
+        insertDelay: 1.5
+        ejectDelay: 1.0
+        whitelist:
+          tags:
+          - CrusherTrophy
   - type: ItemMapper
-    # Imagine if this would support displacement maps.
-    # Not that important, but probably required if gun upgrades will become a major mechanic
     mapLayers:
       flashlight:
         whitelist:
@@ -128,7 +143,7 @@
   - type: Tag
     tags:
     - Pickaxe
-  - type: CosmicTransmutable # DeltaV
+  - type: CosmicTransmutable
     transmutesTo: ScytheCosmicCult
     requiredGlyphType: CosmicGlyphBlades
 
@@ -170,10 +185,6 @@
     sprite: _Lavaland/Objects/Weapons/Crushers/crusher_glaive-inhands.rsi
   - type: Clothing
     sprite: _Lavaland/Objects/Weapons/Crushers/crusher_glaive.rsi
-  #- type: LeechOnMarker # TODO make it a crusher upgrade
-  #  leech:
-  #    groups:
-  #      Brute: -10
   - type: MeleeWeapon
     attackRate: 1.1
     range: 2.5
@@ -200,7 +211,7 @@
   - type: Sprite
     sprite: _Lavaland/Objects/Weapons/Crushers/crusher_hammer.rsi
     state: icon
-  - type: MeleeWeapon # Slower attack speed but higher damage makes it more risky and rewarding to use
+  - type: MeleeWeapon
     attackRate: 0.6
     damage:
       types:
@@ -209,7 +220,7 @@
     damage:
       types:
         Blunt: 13
-        Structural: 15 # Breaks weak rocks effectively
+        Structural: 15
   - type: Item
     size: Ginormous
     sprite: _Lavaland/Objects/Weapons/Crushers/crusher_hammer-inhands.rsi
@@ -234,7 +245,6 @@
     sprite: _Lavaland/Objects/Weapons/Crushers/crusher_halberd-inhands.rsi
   - type: Clothing
     sprite: _Lavaland/Objects/Weapons/Crushers/crusher_halberd.rsi
-  # Basically a crusher but better
   - type: MeleeWeapon
     range: 2.2
     damage:
@@ -246,9 +256,8 @@
       types:
         Piercing: 3
         Slash: 3
-        Structural: 15 # Breaks weak rocks effectively
+        Structural: 15
 
-# Random upgrades
 - type: entity
   id: CrusherRandomUpgradesFill
   suffix: Random Upgrades
@@ -285,7 +294,6 @@
   parent: [ WeaponCrusherHalberd, CrusherRandomUpgradesFill ]
   id: WeaponCrusherHalberdFilledRandom
 
-# Entity Tables
 - type: entityTable
   id: CrusherWeapons
   table: !type:GroupSelector

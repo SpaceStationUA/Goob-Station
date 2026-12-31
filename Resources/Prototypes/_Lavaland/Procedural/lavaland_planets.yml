@@ -8,11 +8,11 @@
   atmosphere:
     volume: 2500
     immutable: True
-    temperature: 308.4523 # 35.3023 C
+    temperature: 308.4523
     moles:
-    - 10.524779 # oxygen, not enough for breathing
-    - 25.10312 # nitrogen
-    - 8.21301 # carbon dioxide
+    - 10.524779
+    - 25.10312
+    - 8.21301
   markers:
   - RandomTendrilLavaland
   - RandomMobLavaland
@@ -22,7 +22,7 @@
   - OreGold
   - OreSilver
   - OrePlasma
-  - OreTitanium # Pirate
+  - OreTitanium
   - OreUranium
   - OreBananium
   - OreArtifactFragment
@@ -31,12 +31,12 @@
   - OreGibtonite
   addComponents:
   - type: FTLDestination
-    whitelist: # TODO fix shuttles FTLing on planets and remove this whitelist
+    whitelist:
       components:
       - MiningShuttle
-  - type: WeatherScheduler # Regular ash storms
+  - type: WeatherScheduler
     stages:
-    - duration: # 10-15 minutes of calm
+    - duration:
         min: 600
         max: 900
     - weather: AshfallLight
@@ -52,5 +52,5 @@
         min: 30
         max: 30
   - type: LightCycle
-    duration: 1200 # 20 minutes
-    minLightLevel: 0.4 # You can barely see things moving at this light level
+    duration: 1200
+    minLightLevel: 0.4

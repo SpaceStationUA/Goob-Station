@@ -1,0 +1,12 @@
+- type: entity
+  parent: MarkerBase
+  id: SpawnMobLostMiner
+  name: Lost Miner Spawner
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - state: ai
+  - type: ConditionalSpawner
+    prototypes:
+    - MobLostMiner

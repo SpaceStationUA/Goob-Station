@@ -1,0 +1,20 @@
+- type: constructionGraph
+  id: CrusherUpgradeFrameConstructionGraph
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: frame
+      steps:
+      - material: Steel
+        amount: 20
+        doAfter: 5
+  - node: frame
+    entity: CrusherUpgradeFrame
+
+- type: construction
+  id: CrusherUpgradeFrameConstruction
+  graph: CrusherUpgradeFrameConstructionGraph
+  category: construction-category-miner
+  targetNode: frame
+  objectType: Item

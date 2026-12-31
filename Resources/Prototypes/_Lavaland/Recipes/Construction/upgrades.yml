@@ -1,29 +1,26 @@
 - type: construction
   id: CrusherUpgradeCrystalConstruction
   graph: CrusherUpgradeCrystalConstructionGraph
-  category: construction-category-weapons
+  category: construction-category-miner
   targetNode: crystal
   objectType: Item
-  # Pirate: effective Trauma skill requirements and quality.
   theory:
     WeaponsKnowledge: 2
 
 - type: construction
   id: CrusherUpgradeLavaCrystalConstruction
   graph: CrusherUpgradeLavaCrystalConstructionGraph
-  category: construction-category-weapons
+  category: construction-category-miner
   targetNode: crystal
   objectType: Item
-  # Pirate: effective Trauma skill requirements and quality.
   theory:
     WeaponsKnowledge: 2
 
 - type: construction
   id: CrusherUpgradeIceCrystalConstruction
   graph: CrusherUpgradeIceCrystalConstructionGraph
-  category: construction-category-weapons
+  category: construction-category-miner
   targetNode: crystal
   objectType: Item
-  # Pirate: effective Trauma skill requirements and quality.
   theory:
     WeaponsKnowledge: 2

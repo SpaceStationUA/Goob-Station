@@ -40,10 +40,13 @@ public sealed partial class GpsSystem : SharedGpsSystem
 
         while (activeGpsQuery.MoveNext(out var uid, out var gps, out _, out var xform))
         {
+            var gpsPosition = _transform.GetMapCoordinates(uid, xform).Position;
+
             gps.GpsEntries = allEntries
                 .Where(e =>
                     e.NetEntity != GetNetEntity(uid)
-                    && xform.MapID == e.Coordinates.MapId)
+                    && xform.MapID == e.Coordinates.MapId
+                    && IsThreatInRange(e, gpsPosition))
                 .ToList();
             DirtyField(uid, gps, nameof(GPSComponent.GpsEntries));
 
@@ -94,6 +97,8 @@ public sealed partial class GpsSystem : SharedGpsSystem
                 beacon.Color,
                 _transform.GetMapCoordinates(beaconUid, beaconTransform)));
         }
+
+        AddThreatSignatureEntries(entries);
 
         return entries;
     }

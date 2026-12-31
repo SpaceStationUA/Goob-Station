@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "inert, destroyed and part of core taken from Paradise Station icons/obj/surgery.dmi (https://github.com/ParadiseSS13/Paradise/tree/97f64ac3bb85820fc2f41f4eed8c83a2996f068d). Remaining core frames, stabilizer, stabilizer_used and alert supplied by SpaceStationUA from SS13; exact source not identified.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "core",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "inert"
+    },
+    {
+      "name": "destroyed",
+      "delays": [
+        [
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ]
+      ]
+    },
+    {
+      "name": "stabilizer"
+    },
+    {
+      "name": "stabilizer_used"
+    },
+    {
+      "name": "alert"
+    }
+  ]
+}

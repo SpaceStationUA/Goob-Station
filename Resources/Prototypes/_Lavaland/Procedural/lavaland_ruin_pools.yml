@@ -1,7 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Lavaland ruins are loaded as separate grids.
-# HugeRuins should contain the biggest and most valuable ruins,
-# while SmallRuins should spawn only small and not important ruins.
 
 - type: lavalandRuinPool
   id: LavalandRuins
@@ -11,6 +8,7 @@
   gridRuins:
     SyndicateBase: 1
     HierophantArena: 1
+    BrimdemonLair: 1
     LizardGas: 1
     RougeAI: 1
     BiodomeBeach: 2
@@ -33,8 +31,7 @@
     Hunter: 1
     XenoNest: 1
     Reclaimer: 1
-    LavalandSlidingPuzzleRuin: 3 # Pirate
-#WIZDEN RUINS (only peak ones, rest are trash) man
+    LavalandSlidingPuzzleRuin: 3
     CargoWreck: 1
     Murder: 1
     EscapePod: 2
@@ -42,5 +39,6 @@
     Generator: 3
     Mug: 1
     Temple: 1
+    LostMinerRuin: 1
   markerRuins:
     CommonRuin5x5: 50

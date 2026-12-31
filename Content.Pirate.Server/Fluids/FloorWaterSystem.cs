@@ -21,6 +21,7 @@ public sealed class FloorWaterSystem : EntitySystem
     private readonly HashSet<EntityUid> _pendingPuddles = [];
 
     private EntityQuery<FloorWaterComponent> _floorWaterQuery;
+    private EntityQuery<PuddleSinkComponent> _sinkQuery;
     private EntityQuery<MapGridComponent> _gridQuery;
 
     public override void Initialize()
@@ -31,11 +32,15 @@ public sealed class FloorWaterSystem : EntitySystem
         SubscribeLocalEvent<FloorWaterComponent, StepTriggeredOffEvent>(OnStepTriggered);
         SubscribeLocalEvent<FloorWaterComponent, AnchorStateChangedEvent>(OnWaterAnchored);
         SubscribeLocalEvent<FloorWaterComponent, MoveEvent>(OnWaterMoved);
+        SubscribeLocalEvent<PuddleSinkComponent, MapInitEvent>(OnSinkMapInit);
+        SubscribeLocalEvent<PuddleSinkComponent, AnchorStateChangedEvent>(OnSinkAnchored);
+        SubscribeLocalEvent<PuddleSinkComponent, MoveEvent>(OnSinkMoved);
         SubscribeLocalEvent<PuddleComponent, ComponentStartup>(OnPuddleStartup);
         SubscribeLocalEvent<PuddleComponent, MoveEvent>(OnPuddleMoved);
         SubscribeLocalEvent<PuddleComponent, EntityUnpausedEvent>(OnPuddleUnpaused);
 
         _floorWaterQuery = GetEntityQuery<FloorWaterComponent>();
+        _sinkQuery = GetEntityQuery<PuddleSinkComponent>();
         _gridQuery = GetEntityQuery<MapGridComponent>();
     }
 
@@ -64,6 +69,21 @@ public sealed class FloorWaterSystem : EntitySystem
     }
 
     private void OnWaterAnchored(Entity<FloorWaterComponent> ent, ref AnchorStateChangedEvent args)
+    {
+        if (args.Anchored)
+            QueuePuddlesOnWater(ent.Owner);
+    }
+
+    private void OnSinkMapInit(Entity<PuddleSinkComponent> ent, ref MapInitEvent args)
+        => QueuePuddlesOnWater(ent.Owner);
+
+    private void OnSinkMoved(Entity<PuddleSinkComponent> ent, ref MoveEvent args)
+    {
+        if (!args.OnlyRotation)
+            QueuePuddlesOnWater(ent.Owner);
+    }
+
+    private void OnSinkAnchored(Entity<PuddleSinkComponent> ent, ref AnchorStateChangedEvent args)
     {
         if (args.Anchored)
             QueuePuddlesOnWater(ent.Owner);
@@ -114,18 +134,18 @@ public sealed class FloorWaterSystem : EntitySystem
                 !_gridQuery.TryComp(gridUid, out var grid) || !HasComp<PuddleComponent>(uid) || Paused(uid))
                 continue;
 
-            if (IsOnWater((gridUid, grid), _map.TileIndicesFor(gridUid, grid, xform.Coordinates)))
+            if (IsOnDrainingTile((gridUid, grid), _map.TileIndicesFor(gridUid, grid, xform.Coordinates)))
                 QueueDel(uid);
         }
         _pendingPuddles.Clear();
     }
 
-    private bool IsOnWater(Entity<MapGridComponent> grid, Vector2i tile)
+    private bool IsOnDrainingTile(Entity<MapGridComponent> grid, Vector2i tile)
     {
         var anchored = _map.GetAnchoredEntities(grid, grid.Comp, tile);
         while (anchored.MoveNext(out var ent))
         {
-            if (_floorWaterQuery.HasComp(ent))
+            if (_floorWaterQuery.HasComp(ent) || _sinkQuery.HasComp(ent))
                 return true;
         }
 

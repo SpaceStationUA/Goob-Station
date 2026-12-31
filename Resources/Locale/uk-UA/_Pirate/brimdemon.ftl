@@ -1,0 +1,9 @@
+brimdemon-target-warning = Щось дивиться на вас пропалюючим поглядом...
+brimdemon-fire = Брімдемон випускає пекельний промінь!
+brimdemon-interrupted = Заряд зірвано!
+brimdemon-fail-cough = кашляє.
+brimdemon-fail-wheeze = хрипить.
+brimdemon-fail-smoke = вивергає клуб чорного диму.
+brimdemon-death = Брімдемон виє, а пекельна енергія рветься з його ран...
+brimdemon-scream-windup = Брімдемон роззявляє пащу...
+brimdemon-scream = Брімдемон верещить, і ударна хвиля відкидає все довкола!

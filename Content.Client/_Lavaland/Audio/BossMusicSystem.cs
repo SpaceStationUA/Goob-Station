@@ -5,8 +5,10 @@ using Content.Shared._Lavaland.Audio;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Robust.Client.Audio;
 using Robust.Client.Player;
+using Robust.Client.ResourceManagement;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
@@ -17,7 +19,6 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._Lavaland.Audio;
 
-// TODO: Port this system to Shared and optimize it.
 public sealed class BossMusicSystem : SharedBossMusicSystem
 {
     [Dependency] private readonly IPrototypeManager _proto = default!;
@@ -26,21 +27,24 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
     [Dependency] private readonly AudioSystem _audio = default!;
     [Dependency] private readonly IPlayerManager _player = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly MobStateSystem _mobState = default!;
+    [Dependency] private readonly IResourceCache _resourceCache = default!;
 
     private static float _volumeSlider;
     private Entity<AudioComponent?>? _bossMusicStream;
     private BossMusicPrototype? _musicProto;
+    private EntityUid? _musicSource;
 
-    // Need how much volume to change per tick and just remove it when it drops below "0"
     private readonly Dictionary<EntityUid, float> _fadingOut = new();
 
-    // Need volume change per tick + target volume.
     private readonly Dictionary<EntityUid, (float VolumeChange, float TargetVolume)> _fadingIn = new();
 
     private readonly List<EntityUid> _fadeToRemove = new();
 
     private const float MinVolume = -32f;
     private const float DefaultDuration = 1f;
+
+    private static readonly ProtoId<BossMusicPrototype>[] PreloadedMusic = ["Miniboss", "LostMiner"];
 
     public override void Initialize()
     {
@@ -52,6 +56,13 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
         SubscribeLocalEvent<ActorComponent, MobStateChangedEvent>(OnPlayerDeath);
         SubscribeLocalEvent<ActorComponent, EntParentChangedMessage>(OnPlayerParentChange);
         SubscribeLocalEvent<RoundEndMessageEvent>(OnRoundEnd);
+
+        foreach (var music in PreloadedMusic)
+        {
+            if (_proto.TryIndex(music, out var proto)
+                && proto.Sound is SoundPathSpecifier path)
+                _resourceCache.TryGetResource<AudioResource>(path.Path, out _);
+        }
     }
 
     public override void Shutdown()
@@ -67,6 +78,10 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
         if (!_timing.IsFirstTimePredicted)
             return;
 
+        if (_musicSource is { } boss
+            && (Deleted(boss) || _mobState.IsDead(boss)))
+            EndAllMusic();
+
         UpdateFade(frameTime);
     }
 
@@ -79,7 +94,6 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
             _audio.SetVolume(_bossMusicStream, _musicProto.Sound.Params.Volume + _volumeSlider);
     }
 
-    // Pirate: lets Cyberdeck stop only the boss track it started.
     public bool TryStartBossMusic(string musicId)
     {
         if (_musicProto != null || _bossMusicStream != null)
@@ -89,7 +103,6 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
         return true;
     }
 
-    // Pirate: do not interrupt another boss track that replaced Cyberdeck music.
     public bool TryEndBossMusic(string musicId)
     {
         if (_musicProto?.ID != musicId)
@@ -97,6 +110,18 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
 
         EndAllMusic();
         return true;
+    }
+
+    public override void StartBossMusic(Entity<BossMusicComponent?> source)
+    {
+        if (Deleted(source.Owner) || _mobState.IsDead(source.Owner))
+            return;
+
+        var wasSilent = _musicProto == null;
+        base.StartBossMusic(source);
+
+        if (wasSilent && _musicProto != null)
+            _musicSource = source.Owner;
     }
 
     public override void StartBossMusic(ProtoId<BossMusicPrototype> music)
@@ -125,6 +150,8 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
 
     public override void EndAllMusic()
     {
+        _musicSource = null;
+
         if (_musicProto == null
             || _bossMusicStream == null)
             return;
@@ -150,9 +177,6 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
             EndAllMusic();
     }
 
-    /// <summary>
-    /// Raised when salvager escapes from lavaland (ohio reference)
-    /// </summary>
     private void OnPlayerParentChange(Entity<ActorComponent> ent, ref EntParentChangedMessage args)
     {
         if (ent.Comp.PlayerSession == _player.LocalSession &&
@@ -164,8 +188,6 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
     {
         _bossMusicStream = _audio.Stop(_bossMusicStream);
     }
-
-    #region Fades
 
     private void FadeOut(EntityUid? stream, AudioComponent? component = null, float duration = DefaultDuration)
     {
@@ -221,7 +243,6 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
 
         foreach (var (stream, (change, target)) in _fadingIn)
         {
-            // Cancelled elsewhere
             if (!TryComp(stream, out AudioComponent? component))
             {
                 _fadeToRemove.Add(stream);
@@ -243,6 +264,4 @@ public sealed class BossMusicSystem : SharedBossMusicSystem
             _fadingIn.Remove(stream);
         }
     }
-
-    #endregion
 }

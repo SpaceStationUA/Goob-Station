@@ -1,0 +1,6 @@
+- type: lavalandGridRuin
+  id: LostMinerRuin
+  name: lavaland-ruin-lost-miner
+  path: /Maps/Lavaland/lost_miner.yml
+  priority: 31
+  patchToPlanet: false

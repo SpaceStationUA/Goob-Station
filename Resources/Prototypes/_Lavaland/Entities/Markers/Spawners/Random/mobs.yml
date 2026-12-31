@@ -5,6 +5,8 @@
   table: !type:GroupSelector
     children:
     - id: MobLegion
+    - id: LavalandMobLegionMonkey
+      weight: 0.111
     - !type:GroupSelector
       children:
       - id: MobLavalandGoliath

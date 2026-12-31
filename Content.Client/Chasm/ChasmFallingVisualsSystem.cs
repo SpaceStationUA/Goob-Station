@@ -7,9 +7,6 @@ using Robust.Shared.Animations;
 
 namespace Content.Client.Chasm;
 
-/// <summary>
-///     Handles the falling animation for entities that fall into a chasm.
-/// </summary>
 public sealed class ChasmFallingVisualsSystem : EntitySystem
 {
     [Dependency] private readonly AnimationPlayerSystem _anim = default!;
@@ -35,8 +32,7 @@ public sealed class ChasmFallingVisualsSystem : EntitySystem
 
         component.OriginalScale = sprite.Scale;
 
-        if (!TryComp<AnimationPlayerComponent>(uid, out var player))
-            return;
+        var player = EnsureComp<AnimationPlayerComponent>(uid);
 
         if (_anim.HasRunningAnimation(player, _chasmFallAnimationKey))
             return;

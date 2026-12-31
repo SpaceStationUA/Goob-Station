@@ -92,7 +92,12 @@
   components:
   - type: SpawnTableOnTrigger
     table:
-      id: MobLegion
+      !type:GroupSelector
+      children:
+      - id: MobLegion
+        weight: 9
+      - id: LavalandMobLegionMonkey
+        weight: 1
   - type: TriggerCounterLimit
     maxCount: 3
   - type: TriggerOnProximity
