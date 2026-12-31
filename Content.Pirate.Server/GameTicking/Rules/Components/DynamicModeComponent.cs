@@ -147,6 +147,9 @@ public sealed partial class DynamicAntagEntry
 
     [DataField]
     public int Max = 1;
+
+    [DataField]
+    public bool AllowMindshield;
 }
 
 [DataDefinition]

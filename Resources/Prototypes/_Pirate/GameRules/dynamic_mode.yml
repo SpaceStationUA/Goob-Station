@@ -75,6 +75,7 @@
       cost: 7
       minPlayers: 15
       minSecurity: 1
+      allowMindshield: true # Only shielded heads of staff can be agents.
     teams:
     - rule: Revolutionary
       weight: 3

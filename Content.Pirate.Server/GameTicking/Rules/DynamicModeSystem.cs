@@ -24,6 +24,7 @@ using Content.Shared.Preferences;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Roles;
 using Content.Shared.Roles.Jobs;
+using Content.Shared.Whitelist;
 using Robust.Server.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
@@ -198,7 +199,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
 
     private void StartDraftedAntag(DynamicModeComponent mode, DynamicAntagEntry entry, int count)
     {
-        var rule = AddModeRule(entry.Rule);
+        var rule = AddModeRule(entry.Rule, entry.AllowMindshield);
         if (TryComp<AntagSelectionComponent>(rule, out var selection) && selection.Definitions.Count > 0)
         {
             var def = selection.Definitions[0];
@@ -212,14 +213,32 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         GameTicker.StartGameRule(rule);
     }
 
-    private EntityUid AddModeRule(EntProtoId rule)
+    private EntityUid AddModeRule(EntProtoId rule, bool allowMindshield = false)
     {
         var uid = GameTicker.AddGameRule(rule);
         // The mode checks its own staffing minimums; the rule's minimum counts everyone connected.
         if (TryComp<GameRuleComponent>(uid, out var gameRule))
             gameRule.MinPlayers = 0;
 
+        if (!allowMindshield && TryComp<AntagSelectionComponent>(uid, out var selection))
+            ExcludeMindshielded(selection);
+
         return uid;
+    }
+
+    private static void ExcludeMindshielded(AntagSelectionComponent selection)
+    {
+        for (var i = 0; i < selection.Definitions.Count; i++)
+        {
+            var def = selection.Definitions[i];
+            def.Blacklist = new EntityWhitelist
+            {
+                Components = [.. def.Blacklist?.Components ?? [], "MindShield"],
+                Tags = def.Blacklist?.Tags,
+                Sizes = def.Blacklist?.Sizes,
+            };
+            selection.Definitions[i] = def;
+        }
     }
 
     private int RollTypeCount(DynamicModeComponent mode)
