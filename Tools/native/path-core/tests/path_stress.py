@@ -847,6 +847,26 @@ def test_distance_arrival(lib):
     assert [int(x) for x in buf.out_route[:counts[0]]] == list(range(11))
 
 
+def test_revisit_and_ties(lib):
+    # Nodes 1 and 2 tie in BFS. Visiting 2 later must improve 3 without appending it twice.
+    g = Graph(7, 1)
+    g.cx = [0, 1, 0, 0, 2, 10, 5]
+    g.cy = [0, 0, 1, 2, 0, 0, 5]
+    g.adj = [[1, 2, 5, 6], [0, 3], [0, 3], [1, 2, 4], [3], [0], [0]]
+    buf = Buffers(g)
+    for limit, parent in ((2, 1), (3, 2)):
+        cfg = make_cfg(buf, 0, -1, stamp=limit, node_limit=limit, bfs_pick_seed=5)
+        status, _ = solve_case(lib, g, buf, "bfs", cfg, f"revisit-{limit}")
+        assert status == STATUS_PATH
+        assert list(buf.visited[:buf.out_counts[2]]) == [0, 1, 2, 5, 6, 3]
+        assert list(buf.out_route[:buf.out_counts[0]]) == [0, parent, 3]
+
+    cfg = make_cfg(buf, 0, 4, stamp=4)
+    status, _ = solve_case(lib, g, buf, "astar", cfg, "revisit-astar")
+    assert status == STATUS_PATH
+    assert list(buf.out_route[:buf.out_counts[0]]) == [0, 2, 3, 4]
+
+
 def test_node_limit(lib):
     g = Graph(20, 1, diagonal=False)
     buf = Buffers(g, stride=16)
@@ -1438,6 +1458,8 @@ def main():
     print("ok: space, doors (Interact/Prying), smashing damage, climbing parity")
     test_distance_arrival(lib)
     print("ok: distance arrival threshold and disabled distance")
+    test_revisit_and_ties(lib)
+    print("ok: equal priorities, BFS visit order and cheaper paths to discovered nodes")
     test_node_limit(lib)
     print("ok: node_limit -> NO_PATH (A*) / partial route (BFS)")
     test_sentinels_and_fallbacks(lib)

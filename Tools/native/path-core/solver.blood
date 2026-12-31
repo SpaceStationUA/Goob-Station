@@ -153,28 +153,21 @@ fn heap_push(
     f: f32,
     node: i32,
 ) -> u64 needs { std.Unsafe } {
-    let idx = heap_len
-    heap_f.write_at(idx, f)
-    heap_node.write_at(idx, node)
-    let new_len = heap_len + 1u64
-    let i = idx
+    // Pirate: move only displaced parents. Keep the inserted pair in registers until its final slot.
+    let i = heap_len
     while i > 0u64 {
         let parent = (i - 1u64) / 2u64
-        let cf = heap_f.read_at(i)
         let pf = heap_f.read_at(parent)
-        if cf < pf {
-            let cn = heap_node.read_at(i)
-            let pn = heap_node.read_at(parent)
-            heap_f.write_at(parent, cf)
-            heap_node.write_at(parent, cn)
-            heap_f.write_at(i, pf)
-            heap_node.write_at(i, pn)
-            i = parent
-        } else {
+        if !(f < pf) {
             break
         }
+        heap_f.write_at(i, pf)
+        heap_node.write_at(i, heap_node.read_at(parent))
+        i = parent
     }
-    new_len
+    heap_f.write_at(i, f)
+    heap_node.write_at(i, node)
+    heap_len + 1u64
 }
 
 /// Binary min-heap pop. Returns (f, node, new_heap_len).
@@ -363,6 +356,13 @@ pub fn astar_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                 continue
             }
 
+            // Pirate: all traversable edges have nonnegative costs.
+            let was_stamped = stamp.read_at(nb_u64) == stamp_val
+            let known_g = if was_stamped { g_score.read_at(nb_u64) } else { 0.0f32 }
+            if was_stamped && current_g >= known_g {
+                continue
+            }
+
             let tc = tile_cost(
                 cur_u64,
                 nb_u64,
@@ -381,7 +381,7 @@ pub fn astar_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
             }
 
             let g = current_g + tc
-            if stamp.read_at(nb_u64) == stamp_val && g >= g_score.read_at(nb_u64) {
+            if was_stamped && g >= known_g {
                 continue
             }
 
@@ -526,6 +526,13 @@ pub fn bfs_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                 continue
             }
 
+            // Pirate: all traversable edges have nonnegative costs.
+            let was_stamped = stamp.read_at(nb_u64) == stamp_val
+            let known_g = if was_stamped { g_score.read_at(nb_u64) } else { 0.0f32 }
+            if was_stamped && current_g >= known_g {
+                continue
+            }
+
             let tc = tile_cost(
                 cur_u64,
                 nb_u64,
@@ -544,8 +551,7 @@ pub fn bfs_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
             }
 
             let g = current_g + tc
-            let was_stamped = stamp.read_at(nb_u64) == stamp_val
-            if was_stamped && g >= g_score.read_at(nb_u64) {
+            if was_stamped && g >= known_g {
                 continue
             }
 
