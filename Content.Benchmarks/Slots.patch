@@ -1,0 +1,126 @@
+diff --git a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+index 4f943c5dc..18d7bbc1c 100644
+--- a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
++++ b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+@@ -44,5 +44,9 @@ internal sealed partial class PvsSystem
+-    // Flat generation-stamped open-addressing map for shared EntityState tasks.
+-    // Avoids Dictionary node/hash overhead and per-tick clearing.
+-    private ulong[] _nativeTaskKeyKeys = Array.Empty<ulong>();
+-    private int[] _nativeTaskKeyValues = Array.Empty<int>();
+-    private int[] _nativeTaskKeyStamps = Array.Empty<int>();
++    // Pirate: keep the key, task and stamp together during shared-state lookup.
++    private struct NativeTaskSlot
++    {
++        public ulong Key;
++        public int TaskId;
++        public int Generation;
++    }
++
++    private NativeTaskSlot[] _nativeTaskSlots = Array.Empty<NativeTaskSlot>();
+@@ -704,8 +708,2 @@ internal sealed partial class PvsSystem
+-        if (_nativeTaskKeyStamps.Length == 0)
+-        {
+-            _nativeTaskKeyKeys = new ulong[1024];
+-            _nativeTaskKeyValues = new int[1024];
+-            _nativeTaskKeyStamps = new int[1024];
+-            _nativeTaskKeyGen = 1;
+-            return;
+-        }
++        if (_nativeTaskSlots.Length == 0)
++            _nativeTaskSlots = new NativeTaskSlot[1024];
+@@ -713,2 +711 @@ internal sealed partial class PvsSystem
+-        _nativeTaskKeyGen++;
+-        if (_nativeTaskKeyGen == 0)
++        if (++_nativeTaskKeyGen == 0)
+@@ -716 +713 @@ internal sealed partial class PvsSystem
+-            Array.Clear(_nativeTaskKeyStamps);
++            Array.Clear(_nativeTaskSlots);
+@@ -720,0 +718 @@ internal sealed partial class PvsSystem
++    // Pirate: an unsuccessful lookup already locates the insertion slot.
+@@ -722 +720 @@ internal sealed partial class PvsSystem
+-    private bool TryGetNativeTaskKey(ulong key, out int value)
++    private int FindNativeTaskSlot(ulong key)
+@@ -724,3 +722,2 @@ internal sealed partial class PvsSystem
+-        var stamps = _nativeTaskKeyStamps;
+-        var gen = _nativeTaskKeyGen;
+-        var mask = stamps.Length - 1;
++        var slots = _nativeTaskSlots;
++        var mask = slots.Length - 1;
+@@ -728,7 +725 @@ internal sealed partial class PvsSystem
+-        while (stamps[slot] == gen)
+-        {
+-            if (_nativeTaskKeyKeys[slot] == key)
+-            {
+-                value = _nativeTaskKeyValues[slot];
+-                return true;
+-            }
++        while (slots[slot].Generation == _nativeTaskKeyGen && slots[slot].Key != key)
+@@ -736,4 +727 @@ internal sealed partial class PvsSystem
+-        }
+-
+-        value = 0;
+-        return false;
++        return slot;
+@@ -744,10 +732,3 @@ internal sealed partial class PvsSystem
+-        var oldKeys = _nativeTaskKeyKeys;
+-        var oldValues = _nativeTaskKeyValues;
+-        var oldStamps = _nativeTaskKeyStamps;
+-        var oldGen = _nativeTaskKeyGen;
+-        var newSize = Math.Max(1024, oldStamps.Length * 2);
+-        var keys = new ulong[newSize];
+-        var values = new int[newSize];
+-        var stamps = new int[newSize];
+-        var mask = newSize - 1;
+-        for (var i = 0; i < oldStamps.Length; i++)
++        var previous = _nativeTaskSlots;
++        _nativeTaskSlots = new NativeTaskSlot[previous.Length * 2];
++        foreach (ref readonly var entry in previous.AsSpan())
+@@ -755,10 +736,2 @@ internal sealed partial class PvsSystem
+-            if (oldStamps[i] != oldGen)
+-                continue;
+-
+-            var key = oldKeys[i];
+-            var slot = (int)((key * 11400714819323198485UL) >> 32) & mask;
+-            while (stamps[slot] != 0)
+-                slot = (slot + 1) & mask;
+-            stamps[slot] = 1;
+-            keys[slot] = key;
+-            values[slot] = oldValues[i];
++            if (entry.Generation == _nativeTaskKeyGen)
++                _nativeTaskSlots[FindNativeTaskSlot(entry.Key)] = entry;
+@@ -766,23 +738,0 @@ internal sealed partial class PvsSystem
+-
+-        _nativeTaskKeyKeys = keys;
+-        _nativeTaskKeyValues = values;
+-        _nativeTaskKeyStamps = stamps;
+-        _nativeTaskKeyGen = 1;
+-    }
+-
+-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+-    private void AddNativeTaskKey(ulong key, int value)
+-    {
+-        if ((_nativeTaskKeyCount + 1) * 2 >= _nativeTaskKeyStamps.Length)
+-            GrowNativeTaskKeyMap();
+-
+-        var stamps = _nativeTaskKeyStamps;
+-        var gen = _nativeTaskKeyGen;
+-        var mask = stamps.Length - 1;
+-        var slot = (int)((key * 11400714819323198485UL) >> 32) & mask;
+-        while (stamps[slot] == gen)
+-            slot = (slot + 1) & mask;
+-        stamps[slot] = gen;
+-        _nativeTaskKeyKeys[slot] = key;
+-        _nativeTaskKeyValues[slot] = value;
+-        _nativeTaskKeyCount++;
+@@ -1315 +1265,2 @@ internal sealed partial class PvsSystem
+-                    if (TryGetNativeTaskKey(key, out var existing))
++                    var slot = FindNativeTaskSlot(key);
++                    if (_nativeTaskSlots[slot].Generation == _nativeTaskKeyGen)
+@@ -1317 +1268 @@ internal sealed partial class PvsSystem
+-                        taskIds[ei] = existing;
++                        taskIds[ei] = _nativeTaskSlots[slot].TaskId;
+@@ -1335 +1286,3 @@ internal sealed partial class PvsSystem
+-                        AddNativeTaskKey(key, taskId);
++                        _nativeTaskSlots[slot] = new NativeTaskSlot { Key = key, TaskId = taskId, Generation = _nativeTaskKeyGen };
++                        if (++_nativeTaskKeyCount * 2 >= _nativeTaskSlots.Length)
++                            GrowNativeTaskKeyMap();

@@ -87,7 +87,7 @@ public static class PvsQuickBench
 
             await pair.Server.WaitPost(() =>
             {
-                var path = new ResPath(Map);
+                var path = new ResPath(Environment.GetEnvironmentVariable("PVS_CHUNK_MAP") == "delta" ? "Maps/_Goobstation/delta.yml" : Map);
                 var opts = DeserializationOptions.Default with { InitializeMaps = true };
                 if (!entMan.System<MapLoaderSystem>().TryLoadMap(path, out _, out _, opts))
                     throw new Exception("Map load failed");
@@ -208,6 +208,78 @@ public static class PvsQuickBench
             {
                 var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
+            }
+
+            if (Environment.GetEnvironmentVariable("PVS_READERS") == "1")
+            {
+                if (pvs == null || pvsType == null || nativeMode != 2 || !nativeWire || !benchSerialize || Environment.ProcessorCount < 2)
+                    throw new InvalidOperationException("Need parallel Blood PVS cutover and wire assembly");
+                var subset = dirtyTargets.Where((_, index) => index % 100 == 0).ToArray();
+                var actors = players.Select(player => player.AttachedEntity!.Value).ToArray();
+                var centers = actors.Select(uid => entMan.GetComponent<TransformComponent>(uid).Coordinates).ToArray();
+                var flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+                var sessions = (IDictionary)pvsType.GetField("PlayerData", flags)!.GetValue(pvs)!;
+                var full = pvsType.GetMethod("ForceFullState", flags)!;
+                var offsets = Enumerable.Range(0, 240)
+                    .Select(t => new System.Numerics.Vector2(MathF.Cos(MathF.Tau * t / 240), MathF.Sin(MathF.Tau * t / 240)) * 6f)
+                    .ToArray();
+                Console.WriteLine($"PlannerSetup cpus={Environment.ProcessorCount} players={actors.Length} total={dirtyTargets.Length} dirty={subset.Length}");
+                var reader = pvsType.GetField("LastSeenMode", flags | BindingFlags.Static)!;
+                var timers = (long[])pvsType.GetField("Timers", flags | BindingFlags.Static)!.GetValue(null)!;
+                try
+                {
+                    {
+                        // A existing, B grouped key / task / generation, C indexed metadata, D both.
+                        const string square = "ABDCBCADCDBADACB";
+                        const string order = square + square + square + square;
+                        foreach (var (scene, movers, ticks) in new[] { ("mobile", playerCount, 240),
+                                     ("walk", playerCount, 240), ("warp", playerCount, 80), ("burst", 0, 8),
+                                     ("refresh", 0, 32) })
+                        {
+                            void Prepare(int tick)
+                            {
+                                if (scene == "refresh")
+                                {
+                                    pair.Server.WaitPost(() =>
+                                    {
+                                        foreach (var player in players)
+                                            full.Invoke(pvs, new[] { sessions[player] });
+                                    }).Wait();
+                                }
+                                else if (scene == "burst")
+                                    Dirty(pair, entMan, dirtyTargets);
+                                else if (movers > 0)
+                                    pair.Server.WaitPost(() =>
+                                    {
+                                        for (var viewer = 0; viewer < movers; viewer++)
+                                            transformSys.SetCoordinates(actors[viewer], scene == "warp" ? centers[(tick + viewer) % centers.Length] : centers[viewer].Offset(offsets[(tick + viewer * 17) % 240]));
+                                        if (scene != "mobile" && scene != "light")
+                                            foreach (var (uid, comp) in subset)
+                                                entMan.Dirty(uid, comp);
+                                    }).Wait();
+                            }
+                            for (var block = -17; block < order.Length; block++)
+                            {
+                                var choice = block == -17 ? 'H' : order[block < 0 ? block + 16 : block];
+                                reader.SetValue(pvs, choice - 'A');
+                                Array.Clear(timers);
+                                var result = Measure(pair, players, subset, entMan, false, ticks, pvs, Prepare);
+                                if (block >= 0 || block == -17)
+                                    Console.WriteLine($"TaskTiming {scene} {block} {choice} {timers[0] * 1e6 / Stopwatch.Frequency / ticks:F4} "+string.Join(" ", timers.Skip(1)));
+                                ValidateBackend(nativeMode, true, result.Backend, ticks, playerCount, true, true, scene);
+                                if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 || result.Backend.CutoverFallbacks != 0)
+                                    throw new InvalidOperationException("Expected native cutover and no fallback");
+                                if (block >= 0)
+                                    Console.WriteLine($"TotalPVS {Environment.GetEnvironmentVariable("PVS_CHUNK_MAP")} {playerCount} {scene} {block} {choice} {result.MsPerTick:F5} {result.CpuMsPerTick:F5} {result.P50:F5} {result.P95:F5} {result.BytesPerTick:F0} {result.Backend.WireAssembledSessions} {timers[4] / ticks}");
+                            }
+                        }
+                    }
+                }
+                finally
+                {
+                    reader.SetValue(pvs, 0);
+                }
+                return;
             }
 
             // Warm up static ticks.
@@ -538,14 +610,14 @@ public static class PvsQuickBench
         IEntityManager entMan,
         bool dirty,
         int iterations,
-        object? pvs)
+        object? pvs,
+        Action<int>? prepare = null)
     {
         var sw = new Stopwatch();
         long allocTotal = 0;
         var gen0Total = 0;
-        var cpuTotal = TimeSpan.Zero;
+        var cpuTotal = 0L;
         var backendBefore = ReadBackendCounters(pvs);
-        using var process = Process.GetCurrentProcess();
         var samples = new double[iterations];
 
         for (var i = 0; i < iterations; i++)
@@ -553,15 +625,16 @@ public static class PvsQuickBench
             if (dirty)
                 Dirty(pair, entMan, targets);
 
+            prepare?.Invoke(i);
             var allocStart = GC.GetTotalAllocatedBytes(true);
             var gen0Start = GC.CollectionCount(0);
-            var cpuStart = process.TotalProcessorTime;
+            var cpuStart = DirectCompare.Cpu(2);
             var previous = sw.ElapsedTicks;
             sw.Start();
             pair.Server.PvsTick(players);
             sw.Stop();
             samples[i] = (sw.ElapsedTicks - previous) * 1000d / Stopwatch.Frequency;
-            cpuTotal += process.TotalProcessorTime - cpuStart;
+            cpuTotal += DirectCompare.Cpu(2) - cpuStart;
             allocTotal += GC.GetTotalAllocatedBytes(true) - allocStart;
             gen0Total += GC.CollectionCount(0) - gen0Start;
         }
@@ -569,7 +642,7 @@ public static class PvsQuickBench
         var backendAfter = ReadBackendCounters(pvs);
         Array.Sort(samples);
         return new Measurement(sw.Elapsed.TotalMilliseconds / iterations,
-            cpuTotal.TotalMilliseconds / iterations,
+            cpuTotal / 1_000_000d / iterations,
             allocTotal / (double)iterations,
             gen0Total / (double)iterations,
             Delta(backendBefore, backendAfter),
