@@ -143,6 +143,82 @@ partial class Trial
         }
     }
 
+    private static void SmallCached(Span<SeparationPoint> points)
+    {
+        if (points.Length < 2)
+            return;
+
+        // Two enemies of radius <= 0.5 can only push across the same or adjacent unit cells.
+        // Wrapping distant cells into 64 bins only adds candidates. Separate still checks the exact distance.
+        const int mask = 63;
+        static int Bin(float p) => (int) MathF.Floor(p) & mask;
+        static bool IsSmall(in SeparationPoint p) => p.Radius >= 0f && p.Radius <= 0.5f &&
+            float.IsFinite(p.Position.X) && float.IsFinite(p.Position.Y);
+
+        // Process blocks and bits in index order to preserve each enemy's floating-point sum.
+        Span<ulong> xs = stackalloc ulong[mask + 1];
+        Span<ulong> ys = stackalloc ulong[mask + 1];
+        for (var start = 0; start < points.Length; start += 64)
+        {
+            var end = Math.Min(start + 64, points.Length);
+            var all = ulong.MaxValue >> (64 - (end - start));
+            ulong large = 0;
+            xs.Clear();
+            ys.Clear();
+            for (var j = start; j < end; j++)
+            {
+                ref var point = ref points[j];
+                var bit = 1UL << (j - start);
+                if (!IsSmall(point))
+                {
+                    // Bosses and unusual radii must be checked against everyone.
+                    large |= bit;
+                    continue;
+                }
+
+                var x = Bin(point.Position.X);
+                var y = Bin(point.Position.Y);
+                xs[x] |= bit;
+                xs[(x + 1) & mask] |= bit;
+                xs[(x - 1) & mask] |= bit;
+                ys[y] |= bit;
+                ys[(y + 1) & mask] |= bit;
+                ys[(y - 1) & mask] |= bit;
+            }
+
+            for (var i = 0; i + 1 < end; i++)
+            {
+                var first = points[i];
+                var hits = IsSmall(first)
+                    ? large | (xs[Bin(first.Position.X)] & ys[Bin(first.Position.Y)])
+                    : all;
+                // Dense groups can skip the bit scan.
+                if (hits == all)
+                {
+                    for (var j = Math.Max(i + 1, start); j < end; j++)
+                        Separate(ref first, ref points[j]);
+                    points[i].Push = first.Push;
+                    continue;
+                }
+
+                if (i >= start)
+                    hits &= ulong.MaxValue << (i + 1 - start);
+
+                if (hits == 0)
+                    continue;
+
+                while (hits != 0)
+                {
+                    var j = start + BitOperations.TrailingZeroCount(hits);
+                    hits &= hits - 1;
+                    Separate(ref first, ref points[j]);
+                }
+
+                points[i].Push = first.Push;
+            }
+        }
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Separate(ref SeparationPoint first, ref SeparationPoint second)
     {
@@ -171,6 +247,8 @@ partial class Trial
             CalculateSeparation(p);
         else if (mode == 1)
             Grid(p);
+        else if (mode==5)
+            SmallCached(p);
         else if (mode==4)
             Small(p);
         else if (Native(ref p[0], (uint)p.Length, (uint)(mode - 2)) != 0 || Error() != 0)
@@ -218,7 +296,7 @@ partial class Trial
                 var start = Points(rnd,n,s);
                 var a = start.ToArray();
                 Run(a,0);
-                for (var mode=1;mode<5;mode++)
+                for (var mode=1;mode<6;mode++)
                 {
                     var b = start.ToArray();
                     Run(b,mode);
@@ -232,7 +310,7 @@ partial class Trial
             }
         }
         Console.WriteLine($"Verified horde outputs={verified}");
-        var order = new [] {0,1,2,3,4};
+        var order = new [] {0,1,2,3,4,5};
         foreach (var n in new [] {32,100,180,270,310})
         foreach (var s in new [] {0,1,2,3,4,5,6,7,8})
         {

@@ -40,7 +40,7 @@ fn pair_push(a: CrowdPoint, points: std.ffi.MutPtr<CrowdPoint>, j: u64) -> Crowd
 
 @inline
 fn bin_id(v: f32) -> u64 {
-    std.f32.floor(v).to_i32_sat().to_u32().to_u64() & 31u64
+    std.f32.floor(v).to_i32_sat().to_u32().to_u64() & 63u64
 }
 
 @inline
@@ -69,8 +69,8 @@ pub fn horde_abi(ptr: u64, len: u32, grid: u32) -> i32 {
             let start = 0u64
             while start < n {
                 let end = if start + 64u64 < n { start + 64u64 } else { n }
-                let xs = [0u64; 32]
-                let ys = [0u64; 32]
+                let xs = [0u64; 64]
+                let ys = [0u64; 64]
                 let large = 0u64
                 let all = 0xFFFF_FFFF_FFFF_FFFFu64 >> (64u64 - (end - start))
                 for j in start..end {
@@ -83,11 +83,11 @@ pub fn horde_abi(ptr: u64, len: u32, grid: u32) -> i32 {
                     let x = bin_id(pt.x)
                     let y = bin_id(pt.y)
                     xs[x] = xs[x] | bit
-                    xs[(x+1u64)&31u64] = xs[(x+1u64)&31u64] | bit
-                    xs[(x+31u64)&31u64] = xs[(x+31u64)&31u64] | bit
+                    xs[(x+1u64)&63u64] = xs[(x+1u64)&63u64] | bit
+                    xs[(x+63u64)&63u64] = xs[(x+63u64)&63u64] | bit
                     ys[y] = ys[y] | bit
-                    ys[(y+1u64)&31u64] = ys[(y+1u64)&31u64] | bit
-                    ys[(y+31u64)&31u64] = ys[(y+31u64)&31u64] | bit
+                    ys[(y+1u64)&63u64] = ys[(y+1u64)&63u64] | bit
+                    ys[(y+63u64)&63u64] = ys[(y+63u64)&63u64] | bit
                 }
                 let i = 0u64
                 while i + 1u64 < end {
