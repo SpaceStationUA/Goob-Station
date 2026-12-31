@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Compare two PVS libraries on identical ABI 3 inputs. Only time native calls."""
+
+import ctypes as c
+import random
+import statistics
+import struct
+import sys
+import time
+
+import direct_stress as scene
+
+
+def planner(path):
+    lib = c.CDLL(path)
+    assert lib.pvs_core_abi_version() == 3
+    fn = lib.pvs_core_plan_direct
+    fn.restype = c.c_int64
+    fn.argtypes = [c.c_void_p, c.c_uint32, c.c_void_p, c.c_void_p, c.c_uint32,
+                   c.c_void_p, c.c_uint32, c.c_void_p, c.c_size_t, c.c_void_p, c.c_size_t]
+    return fn
+
+
+def compare(planners, label, meta, chunks, contents, history, sessions, measure=False):
+    # Prepare all buffers outside the timed loop, including an unaligned destination.
+    data = [c.create_string_buffer(history) for _ in sessions]
+    pointers = (c.c_void_p * len(data))(*(c.addressof(d) for d in data))
+    packet = scene.build_pack(sessions)
+    capacity = 4 + len(data) * (8 + 16 * scene.N)
+    out = c.create_string_buffer(capacity + 2)
+    args = (meta, scene.N, pointers, chunks, scene.CHUNKS, contents, scene.N, packet,
+            len(packet), c.byref(out, 1), capacity)
+
+    def run(fn):
+        c.memset(out, 0xA5, len(out))
+        size = fn(*args)
+        assert 0 < size <= capacity and out[0] == out[-1] == b"\xa5", (label, size)
+        assert all(d.raw[:-1] == history for d in data), label
+        return out[1:1 + size]
+
+    expected = run(planners[0])
+    assert run(planners[1]) == expected, label
+    if not measure:
+        return
+
+    timings = [[], []]
+    for p in planners:
+        for _ in range(32):
+            p(*args)
+    for i in (0, 1, 1, 0) * 6:
+        fn = planners[i]
+        start = time.process_time_ns()
+        for _ in range(200):
+            size = fn(*args)
+        timings[i].append((time.process_time_ns() - start) / 200_000)
+        assert size == len(expected) and out[1:1 + size] == expected, label
+    before, after = map(statistics.median, timings)
+    print(f"Blood PVS {label}: {len(expected)} bytes, median CPU us/call "
+          f"{before:.2f} -> {after:.2f} ({100 * (after / before - 1):+.1f}%)")
+
+
+def main():
+    planners = [planner(path) for path in sys.argv[1:]]
+    meta = c.create_string_buffer(scene.build_meta())
+    raw, ids = scene.build_chunks()
+    chunks = c.create_string_buffer(raw)
+    contents = (c.c_uint32 * len(ids))(*ids)
+    rng = random.Random(0x505653)
+    initial = scene.initial_data()
+    current = struct.pack("<IIII", 99, 0, 99, 0) * scene.N
+    for i in range(128):
+        sessions = []
+        for _ in range(1 + i % 4):
+            session = scene.session_inputs(rng.randrange(6))
+            session["new_limit"] = rng.randrange(200)
+            session["enter_limit"] = rng.randrange(120)
+            session["chunk_inputs"] = [(rng.randrange(scene.CHUNKS + 1), rng.uniform(0, 40))
+                                       for _ in range(rng.randrange(90))]
+            sessions.append(session)
+        compare(planners, i, meta, chunks, contents, initial if i % 3 else current, sessions)
+    print("128 single and batched plans matched byte for byte")
+
+    session = scene.session_inputs(4)
+    for label, modified_every in (("static", 0), ("mixed", 100), ("dirty", 1)):
+        for idx in range(scene.N):
+            changed = modified_every and idx % modified_every == 0
+            struct.pack_into("<I", meta, idx * 16 + 4, 100 if changed else 99)
+        compare(planners, label, meta, chunks, contents, current, [session], measure=True)
+    compare(planners, "enter", meta, chunks, contents, initial, [session], measure=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -210,6 +210,64 @@ public static class PvsQuickBench
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
             }
 
+            // Pirate: compare three native images without reloading the map or moving players.
+            var variant = Environment.GetEnvironmentVariable("PVS_CANDIDATE_LIB");
+            if (!string.IsNullOrEmpty(variant))
+            {
+                var original = pair.Server.CfgMan.GetCVar(PvsNativeCVars.NetPvsNativeLib);
+                if (pvs == null || nativeMode != 2 || !nativeWire || !benchSerialize ||
+                    string.IsNullOrEmpty(original) || original == variant)
+                    throw new InvalidOperationException("Two PVS images and native wire serialization are required.");
+
+                var mixedTargets = dirtyTargets.Where((_, index) => index % 100 == 0).ToArray();
+                var firstPass = Environment.GetEnvironmentVariable("PVS_FIRST_LIB") ?? throw new InvalidOperationException();
+                var images = new[] { original, firstPass, variant };
+                var reader = pvs.GetType().GetField("_benchReader", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                const int candidateReader = 2;
+                Console.WriteLine($"Reader combinations: A=original, B=blocks+{candidateReader}, C=full+{candidateReader}");
+                if (images.Distinct().Count() != 3)
+                    throw new InvalidOperationException("Expected three separate PVS images.");
+                const string orders = "ABCBACBCACBACABACB";
+                foreach (var scenario in new[] { "static", "mixed", "dirty" })
+                {
+                    var order = scenario == "dirty" ? orders : orders + orders;
+                    var blockLength = scenario == "dirty" ? 36 : 180;
+                    var targets = scenario == "mixed" ? mixedTargets : dirtyTargets;
+                    var dirtyScene = scenario != "static";
+                    for (var block = -3; block < order.Length; block++)
+                    {
+                        var choice = block < 0 ? block + 3 : order[block] - 'A';
+                        var path = images[choice];
+                        reader.SetValue(pvs, choice == 0 ? 0 : candidateReader);
+                        if (pair.Server.CfgMan.GetCVar(PvsNativeCVars.NetPvsNativeLib) != path)
+                        {
+                            pair.Server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, path);
+                            if (ReadBackendSignal(pvs, "_nativeAvailable") != 0)
+                                throw new InvalidOperationException("PVS did not invalidate the previous image.");
+                        }
+                        var warm = block >= 0 ? 8 : scenario == "static" ? 650 : scenario == "mixed" ? 140 : 24;
+                        for (var i = 0; i < warm; i++)
+                        {
+                            if (dirtyScene)
+                                Dirty(pair, entMan, targets);
+                            pair.Server.PvsTick(players);
+                        }
+
+                        if (block < 0)
+                            continue;
+                        var sample = Measure(pair, players, targets, entMan, dirtyScene, blockLength, pvs);
+                        if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 || sample.Backend.CutoverFallbacks != 0 ||
+                            sample.Backend.WireFallbacks != 0 || sample.Backend.WireAssembledSessions != playerCount * blockLength)
+                            throw new InvalidOperationException("PVS did not use the specified image for the whole block.");
+                        ValidateBackend(nativeMode, true, sample.Backend, blockLength, playerCount, benchSerialize, nativeWire, scenario);
+                        Console.WriteLine($"PairedPVS {Environment.ProcessorCount} {scenario} {block} {order[block]} " +
+                            $"wall={sample.MsPerTick:F3} cpu={sample.CpuMsPerTick:F3} p50={sample.P50:F3} p95={sample.P95:F3} " +
+                            $"bytes={sample.BytesPerTick:F0} sent={sample.Backend.WireAssembledSessions}");
+                    }
+                }
+                return;
+            }
+
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);
