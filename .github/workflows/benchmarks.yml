@@ -58,7 +58,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   replay:
-    if: inputs.native && inputs.compare_engine == 'replay'
+    if: inputs.native && (inputs.compare_engine == 'replay' || inputs.compare_engine == 'solve')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -76,11 +76,19 @@ jobs:
         run: |
           lscpu
           cd Tools/native/physics-core
-          echo "variants=orig four maskfirst maskfour maskonly fourmask fused control" >> "$GITHUB_ENV"
+          if [[ "${{ inputs.compare_engine }}" == solve ]]; then
+            echo "variants=orig skip xor store skipstore xorstore control" >> "$GITHUB_ENV"
+            echo 'generator=solver-variants.py' >> "$GITHUB_ENV"
+            echo 'harness=solve.c' >> "$GITHUB_ENV"
+          else
+            echo "variants=orig four maskfirst maskfour maskonly fourmask fused control" >> "$GITHUB_ENV"
+            echo 'generator=variants.py' >> "$GITHUB_ENV"
+            echo 'harness=bench.c' >> "$GITHUB_ENV"
+          fi
       - name: Build the comparisons
         run: |
           cd Tools/native/physics-core
-          python3 tests/replay/variants.py "$RUNNER_TEMP" $variants
+          python3 tests/replay/"$generator" "$RUNNER_TEMP" $variants
           for candidate in $variants; do
             (
               cd "$RUNNER_TEMP/$candidate"
@@ -90,7 +98,7 @@ jobs:
               echo "::endgroup::"
             )
           done
-          gcc -O3 -Wall -o "$RUNNER_TEMP/bench" tests/replay/bench.c -ldl -lm
+          gcc -O3 -Wall -o "$RUNNER_TEMP/bench" tests/replay/"$harness" -ldl -lm
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -103,6 +111,9 @@ jobs:
           cpuid=$(python3 -c 'import os;print(min(os.sched_getaffinity(0)))')
           images=()
           for candidate in $variants; do images+=("$RUNNER_TEMP/$candidate/libphysics_core.so"); done
+          if [[ "$harness" == solve.c ]]; then
+            python3 tests/replay/edge.py "${images[@]}"
+          fi
           for hz in 20 30 45; do
             taskset -c "$cpuid" "$RUNNER_TEMP/bench" "$RUNNER_TEMP/record/query.$hz" "${images[@]}" | tee "$hz.log"
             python3 tests/replay/summary.py "$hz.log" $variants
