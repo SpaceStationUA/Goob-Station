@@ -272,3 +272,22 @@ def limit_admission(code):
 save('hybrid', hybrid(fast))
 save('clipped', limit_admission(hybrid(fast)))
 save('fullguard', limit_admission(hybrid(hoist(steady(early(base))))))
+
+def carry(code):
+    code = replace(code, '''(meta.flags & 0x7fu8) < 4
+                        && d.entity_last_acked >= from_tick && d.last_left_view < from_tick {''','''(meta.flags & 0x7fu8) < 4 {''')
+    return replace(code, '''                        if meta.last_modified > from_tick {''', '''                        if d.entity_last_acked < from_tick || d.last_left_view >= from_tick {
+                            run.states.push(PlanEntry { index: idx, action: 2u32, base_tick: d.entity_last_acked })
+                        } else if meta.last_modified > from_tick {''')
+
+def cap(code, keep=False):
+    term = ' || d.last_seen == previous' if keep else ''
+    return replace(code, '''                    } else {
+                        let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)''', '''                    } else if !may_continue'''+term+''' || (run.budget.new_count < new_limit && run.budget.enter_count < enter_limit) {
+                        let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)''')
+
+plain = hoist(steady(early(base)))
+save('carry', carry(plain))
+save('capped', cap(carry(plain)))
+save('limits', cap(plain, True))
+save('regather', read_history(cap(carry(plain))))
