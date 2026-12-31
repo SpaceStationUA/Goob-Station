@@ -61,7 +61,7 @@ jobs:
       - name: Build Release benchmarks and Blood libraries
         run: |
           Tools/native/build_native.sh --rid linux-x64
-          rev=916c93e58d2df6e18f61ee0a912be4a950341530
+          rev=b35ed93686edbb371a25a0f1f8eefe97dd71253f
           git fetch --no-tags --depth 1 origin "$rev"
           test "$(git rev-parse "$rev:RobustToolbox")" = "$(git -C RobustToolbox rev-parse HEAD)"
           git archive "$rev" Tools/native/pvs-core | tar -x -C "$RUNNER_TEMP"
