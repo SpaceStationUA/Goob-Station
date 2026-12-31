@@ -28,6 +28,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Serialization;
 using Robust.Shared.Threading;
+using Robust.Shared.Timing;
 using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests.Networking;
@@ -309,8 +310,7 @@ public sealed class PvsNativeTest
                 Assert.That(retried.ContainsKey(player), Is.True);
                 var session = playerData[player]!;
                 AssertSessionCleaned(session);
-                var history = session.GetType().GetField("PreviouslySent", Flags)!.GetValue(session)!;
-                var sent = (IList)history.GetType().GetProperty("Item")!.GetValue(history, new object[] { tick })!;
+                var sent = GetSentIndices(session, tick);
                 Assert.That(sent.Contains(newIndex), Is.True, "The failed attempt changed LastSeen before retry.");
                 Assert.That(sent.Contains(oldIndex), Is.False);
                 if (mode == StubTwoSessions)
@@ -318,9 +318,7 @@ public sealed class PvsNativeTest
                 // ForceFullState intentionally discards the previous visibility history.
                 if (requestFull && player == players[1])
                     continue;
-                var memory = session.GetType().GetField("DataMemory", Flags)!.GetValue(session)!;
-                var getRef = memory.GetType().GetMethod("GetRef", 0, new[] { typeof(int) })!;
-                var oldData = getRef.Invoke(memory, new[] { index.GetValue(oldIndex) })!;
+                var oldData = GetVisibilityData(session, oldIndex);
                 Assert.That(oldData.GetType().GetField("LastLeftView", Flags)!.GetValue(oldData), Is.EqualTo(tick));
             }
 
@@ -644,6 +642,63 @@ public sealed class PvsNativeTest
         Assert.That((long)wireChecksField.GetValue(pvs)!, Is.GreaterThan(0));
         Assert.That((long)wireMismatchesField.GetValue(pvs)!, Is.Zero);
 
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task NativeLeaveAfterUnchangedVisibility()
+    {
+        var libPath = GetNativeLibPath();
+        if (libPath == null)
+            Assert.Ignore("Set PVS_CORE_LIB to run the native leave test.");
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, 1);
+        var (pvs, type) = GetPvs(server);
+        var ticks = type.GetField("_nativeCutoverTicks", Flags)!;
+        var before = (int)ticks.GetValue(pvs)!;
+        var far = map.GridCoords.Offset(new Vector2(250f, 0f));
+        EntityUid leaving = default;
+        EntityUid entering = default;
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath!);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
+            leaving = server.EntMan.SpawnAttachedTo("Crowbar", map.GridCoords);
+            entering = server.EntMan.SpawnAttachedTo("Crowbar", far);
+        });
+
+        server.PvsTick(players);
+        var unchanged = server.Timing.CurTick;
+        server.PvsTick(players);
+        var sessions = (IDictionary)type.GetField("PlayerData", Flags)!.GetValue(pvs)!;
+        var session = sessions[players[0]]!;
+        Assert.That(session.GetType().GetField("LastSent", Flags)!.GetValue(session), Is.Null);
+
+        // Pirate: same number of visible entities, but one of the indices has changed.
+        await server.WaitPost(() =>
+        {
+            var transform = server.System<SharedTransformSystem>();
+            transform.SetCoordinates(leaving, far);
+            transform.SetCoordinates(entering, map.GridCoords);
+        });
+        var swapped = server.Timing.CurTick;
+        server.PvsTick(players);
+        Assert.That((int)ticks.GetValue(pvs)! - before, Is.EqualTo(3));
+
+        var meta = server.EntMan.GetComponent<MetaDataComponent>(leaving);
+        var index = typeof(MetaDataComponent).GetField("PvsData", Flags)!.GetValue(meta)!;
+        var previous = GetSentIndices(session, unchanged);
+        var current = GetSentIndices(session, swapped);
+        Assert.That(current.Count, Is.EqualTo(previous.Count));
+        Assert.That(previous.Contains(index), Is.True);
+        Assert.That(current.Contains(index), Is.False);
+        var data = GetVisibilityData(session, index);
+        Assert.That(data.GetType().GetField("LastSeen", Flags)!.GetValue(data), Is.EqualTo(unchanged));
+        Assert.That(data.GetType().GetField("EntityLastAcked", Flags)!.GetValue(data), Is.EqualTo(unchanged));
+        Assert.That(data.GetType().GetField("LastLeftView", Flags)!.GetValue(data), Is.EqualTo(swapped));
         await pair.CleanReturnAsync();
     }
 
@@ -1068,6 +1123,19 @@ public sealed class PvsNativeTest
         });
 
         return players;
+    }
+
+    private static IList GetSentIndices(object session, GameTick tick)
+    {
+        var history = session.GetType().GetField("PreviouslySent", Flags)!.GetValue(session)!;
+        return (IList)history.GetType().GetProperty("Item")!.GetValue(history, new object[] { tick })!;
+    }
+
+    private static object GetVisibilityData(object session, object index)
+    {
+        var memory = session.GetType().GetField("DataMemory", Flags)!.GetValue(session)!;
+        var getRef = memory.GetType().GetMethod("GetRef", 0, new[] { typeof(int) })!;
+        return getRef.Invoke(memory, new[] { index.GetType().GetProperty("Index")!.GetValue(index) })!;
     }
 
     private static void AssertSessionCleaned(object pvsSession)
