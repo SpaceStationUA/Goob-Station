@@ -1,0 +1,55 @@
+diff --git a/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs b/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs
+index 523c49f12..d91bbfc71 100644
+--- a/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs
++++ b/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs
+@@ -142,0 +143,50 @@ namespace Robust.Shared.Tests.Physics
++        [TestCase(0f)]
++        [TestCase(0.03125f)]
++        public void MovingCoincidentLeavesPreservesFullRefitOrder(float extension)
++        {
++            var tree = new B2DynamicTree<int>(extension);
++            var reference = new B2DynamicTree<int>(extension);
++            var leaves = new DynamicTree.Proxy[65];
++            var origin = new Box2(-0f, 0f, 0f, 0f);
++
++            for (var i = 0; i < leaves.Length; i++)
++            {
++                var category = 1u << (i % 32);
++                leaves[i] = tree.CreateProxy(origin, category, i);
++                Assert.That(reference.CreateProxy(origin, category, i), Is.EqualTo(leaves[i]));
++            }
++
++            // Pirate: a standalone rotation selects full ancestor refits. A leaf cannot rotate,
++            // so both trees start with the same topology and differ only in the refit path.
++            reference.RotateNodes(leaves[0]);
++
++            for (var pass = 0; pass < 3; pass++)
++            {
++                for (var i = 0; i < leaves.Length; i++)
++                {
++                    var point = new Vector2((pass + 1) * (i % 3 - 1), i % 2);
++                    var bounds = new Box2(point, point);
++                    var expected = reference.MoveProxy(leaves[i], bounds);
++                    Assert.That(tree.MoveProxy(leaves[i], bounds), Is.EqualTo(expected));
++                }
++
++                Assert.That(tree.Height, Is.EqualTo(reference.Height));
++                foreach (var mask in new[] { 1u, 0x80000000u, 0x55555555u, uint.MaxValue })
++                {
++                    var area = new Box2(-4f, 0f, pass, 1f);
++                    Assert.That(Hits(tree, area, mask), Is.EqualTo(Hits(reference, area, mask)));
++                }
++            }
++
++            static List<int> Hits(B2DynamicTree<int> source, Box2 area, uint mask)
++            {
++                var result = new List<int>();
++                source.Query(area, mask, (_, value) =>
++                {
++                    result.Add(value);
++                    return true;
++                });
++                return result;
++            }
++        }
++
