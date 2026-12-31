@@ -50,6 +50,12 @@ for seed in range(1,41):
         check(world)
     for overrides in [{'scratch_contact_cap':0},{'total_bodies':0},{'island_end':2},{'frame_time':float('nan')}]:
         check(ps.make_circle_contact_world(seed=seed),dict(overrides=overrides))
+for key,dtype in [*ps.BODY_CTYPE.items(),*ps.CONTACT_CTYPE.items()]:
+    if dtype!=C.c_float or key.startswith("out_"): continue
+    for bad in (float('inf'),-float('inf'),float('nan')):
+        world=ps.make_face_world(ps.MANIFOLD_FACE_A,2)
+        world[key][0]=bad
+        check(world)
 check(ps.make_finalise_world())
 check(ps.make_sleep_lone_world())
 check(ps.make_lone_world())
