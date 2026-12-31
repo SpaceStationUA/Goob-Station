@@ -54,12 +54,37 @@ pub struct RawChunkInfo {
     contents_count: u32
 }
 
+// Pirate: decide whether a state is needed before appending the index. In the
+// common unchanged case no metadata or history has to survive a Vec growth.
+@inline
+fn direct_add_state(
+    mut run: DirectRun,
+    idx: u32,
+    last_modified: u32,
+    d: RawPvsData,
+    entered_since_last_sent: bool,
+) {
+    let state = if run.requested_full {
+        PlanEntry { index: idx, action: 1u32, base_tick: 0u32 }
+    } else if entered_since_last_sent
+        || d.entity_last_acked < run.from_tick
+        || d.last_left_view >= run.from_tick {
+        PlanEntry { index: idx, action: 2u32, base_tick: d.entity_last_acked }
+    } else if last_modified > run.from_tick {
+        PlanEntry { index: idx, action: 3u32, base_tick: run.from_tick }
+    } else {
+        return
+    }
+    run.states.push(state)
+}
+
+@inline
 fn direct_add_entity_with_meta(
     mut run: DirectRun,
     idx: u32,
     i: u64,
     w: u64,
-    bit: u64,
+    updated_word: u64,
     meta: RawMeta,
 ) -> bool needs { std.Unsafe } {
     let data_ptr = std.ffi.Ptr.from_raw<RawPvsData>(run.data_addr)
@@ -88,23 +113,9 @@ fn direct_add_entity_with_meta(
         }
     }
 
-    run.seen_bits[w] = run.seen_bits[w] | bit
+    run.seen_bits[w] = updated_word
+    direct_add_state(mut run, idx, meta.last_modified, d, entered_since_last_sent)
     run.indices.push(idx)
-
-    // Pirate: most visible entities only need an index. Select the action and base
-    // together and skip the state list entirely for an unchanged entity.
-    let state = if run.requested_full {
-        PlanEntry { index: idx, action: 1u32, base_tick: 0u32 }
-    } else if entered_since_last_sent
-        || d.entity_last_acked < run.from_tick
-        || d.last_left_view >= run.from_tick {
-        PlanEntry { index: idx, action: 2u32, base_tick: d.entity_last_acked }
-    } else if meta.last_modified > run.from_tick {
-        PlanEntry { index: idx, action: 3u32, base_tick: run.from_tick }
-    } else {
-        return true
-    }
-    run.states.push(state)
     true
 }
 
@@ -118,12 +129,13 @@ fn direct_add_entity(mut run: DirectRun, idx: u32) -> bool needs { std.Unsafe } 
     // after every session has been planned successfully.
     let w = i >> 6u64
     let bit = 1u64 << (i & 63u64)
-    if (run.seen_bits[w] & bit) != 0u64 {
+    let seen = run.seen_bits[w]
+    if (seen & bit) != 0u64 {
         return true
     }
 
     let meta = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr).read_at(i)
-    direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
+    direct_add_entity_with_meta(mut run, idx, i, w, seen | bit, meta)
 }
 
 // Pirate: preflight the full pack before touching any of the external data pointers.
@@ -234,11 +246,12 @@ fn direct_run_session(
         if i < run.meta_len {
             let w = i >> 6u64
             let bit = 1u64 << (i & 63u64)
-            if (run.seen_bits[w] & bit) == 0u64 {
+            let seen = run.seen_bits[w]
+            if (seen & bit) == 0u64 {
                 let meta = meta_ptr.read_at(i)
                 let vm = meta.vis_mask.to_u32()
                 if (expand_mask & vm) == vm {
-                    let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
+                    let _ = direct_add_entity_with_meta(mut run, idx, i, w, seen | bit, meta)
                 }
             }
         }
@@ -291,13 +304,14 @@ fn direct_run_session(
             if i < run.meta_len {
                 let w = i >> 6u64
                 let bit = 1u64 << (i & 63u64)
-                if (run.seen_bits[w] & bit) != 0u64 {
+                let seen = run.seen_bits[w]
+                if (seen & bit) != 0u64 {
                     continue
                 }
                 let meta = meta_ptr.read_at(i)
                 let vm = meta.vis_mask.to_u32()
                 if (vis_mask & vm) == vm {
-                    let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
+                    let _ = direct_add_entity_with_meta(mut run, idx, i, w, seen | bit, meta)
                 }
             }
         }
@@ -374,6 +388,7 @@ fn parse_and_plan_direct(
 }
 
 // The ABI accepts byte-aligned buffers. Write little-endian words without casting pointers.
+@inline
 fn write_plan_u32(mut out: [u8], pos: u64, word: u32) -> u64 {
     std.bytes.store_u32_le_slice(mut out, pos, word)
     pos + 4u64
