@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: collectiveMind
+  id: AbductormindAntag
+  name: collective-mind-abductormindAntag
+  keycode: 'а'
+  color: "#cb00d6"

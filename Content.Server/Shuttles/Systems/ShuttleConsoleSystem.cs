@@ -62,6 +62,7 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         _xformQuery = GetEntityQuery<TransformComponent>();
 
         InitializeNf(); // Frontier
+        InitializeRemoteHelms(); // Pirate
 
         SubscribeLocalEvent<ShuttleConsoleComponent, ComponentShutdown>(OnConsoleShutdown);
         SubscribeLocalEvent<ShuttleConsoleComponent, PowerChangedEvent>(OnConsolePowerChange);
@@ -153,6 +154,7 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         foreach (var entity in _consoles)
         {
             UpdateState(entity, ref dockState, ref dockingPortStates);
+            UpdateLinkedRemotes(entity, ref dockState, ref dockingPortStates); // Pirate
         }
     }
 
@@ -179,7 +181,9 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         if ((ShuttleConsoleUiKey)args.UiKey != ShuttleConsoleUiKey.Key)
             return;
 
-        RemovePilot(args.Actor);
+        // Pirate: closing a stale console must not remove the pilot from a different one.
+        if (TryComp<PilotComponent>(args.Actor, out var pilot) && pilot.Console == uid)
+            RemovePilot(args.Actor, pilot);
 
         // Pirate: do not retain a large shuttle state in replay/PVS after the last viewer closes the UI.
         if (!_ui.IsUiOpen(uid, ShuttleConsoleUiKey.Key))
@@ -196,12 +200,19 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
     private void OnConsoleUIOpenAttempt(EntityUid uid, ShuttleConsoleComponent component,
         AfterActivatableUIOpenEvent args)
     {
-        TryPilot(args.User, uid);
+        if (!_ui.IsUiOpen(uid, ShuttleConsoleUiKey.Key, args.User)) // Pirate
+            return;
+
+        if (!TryPilot(args.User, uid) && IsLinkedRemote(uid)) // Pirate
+            _ui.CloseUi(uid, ShuttleConsoleUiKey.Key, args.User);
     }
 
     private void OnConsoleAnchorChange(EntityUid uid, ShuttleConsoleComponent component,
         ref AnchorStateChangedEvent args)
     {
+        if (!args.Anchored) // Pirate
+            DisconnectRemoteHelms(uid);
+
         DockingInterfaceState? dockState = null;
         DockingPortStates? dockingPortStates = null;
         UpdateState(uid, ref dockState, ref dockingPortStates);
@@ -212,7 +223,11 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         DockingInterfaceState? dockState = null;
         DockingPortStates? dockingPortStates = null;
         UpdateState(uid, ref dockState, ref dockingPortStates);
-        _shuttle.NfSetPowered(uid, component, args.Powered); // Frontier
+        if (!args.Powered) // Pirate
+            StopRemoteHelms(uid);
+
+        if (!IsLinkedRemote(uid)) // Pirate: a remote does not control its host grid.
+            _shuttle.NfSetPowered(uid, component, args.Powered); // Frontier
     }
 
     private bool TryPilot(EntityUid user, EntityUid uid)
@@ -233,9 +248,11 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         {
             RemovePilot(user, pilotComponent);
 
-            // This feels backwards; is this intended to be a toggle?
             if (console == uid)
                 return false;
+
+            // Pirate: RemovePilot also removed the component.
+            EnsureComp<PilotComponent>(user);
         }
 
         AddPilot(uid, user, component);
@@ -365,7 +382,8 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
             if (comp.Console == null)
                 continue;
 
-            if (!_blocker.CanInteract(uid, comp.Console))
+            if (!_blocker.CanInteract(uid, comp.Console) ||
+                !CanContinueRemoteFlight(comp.Console.Value, uid)) // Pirate
             {
                 toRemove.Add((uid, comp));
             }
@@ -418,6 +436,8 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         pilotComponent.Console = null;
         pilotComponent.Position = null;
         _eyeSystem.ResetZoom(pilotUid);
+        if (IsLinkedRemote(console.Value)) // Pirate: also close on alert, lost access or interaction.
+            _ui.CloseUi(console.Value, ShuttleConsoleUiKey.Key, pilotUid);
 
         if (!helm.SubscribedPilots.Remove(pilotUid))
             return;

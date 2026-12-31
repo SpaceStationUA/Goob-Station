@@ -12,6 +12,7 @@
   - !type:SpeciesRequirement # Goobstation
     inverted: true
     species:
+    - Abductor # Pirate
     - IPC
     - Plasmaman
   guides: [ Zombies ]

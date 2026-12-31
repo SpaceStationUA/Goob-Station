@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 06/27/2026 00:32:21
-  entityCount: 47829
+  entityCount: 47831
 maps:
 - 1
 grids:
@@ -263968,6 +263968,20 @@ entities:
     - type: Transform
       parent: 2
       pos: 48.5,113.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 210914
+    components:
+    - type: Transform
+      parent: 2
+      pos: 140.5,94.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 210915
+    components:
+    - type: Transform
+      parent: 2
+      pos: 70.5,81.5
 - proto: SpawnPointPilot
   entities:
   - uid: 210910
@@ -276739,24 +276753,6 @@ entities:
       rot: 3.141592653589793 rad
       pos: 86.5,62.5
       parent: 2
-  - uid: 43382
-    components:
-    - type: Transform
-      rot: -1.5707963267948966 rad
-      pos: 128.5,114.5
-      parent: 2
-  - uid: 43383
-    components:
-    - type: Transform
-      rot: -1.5707963267948966 rad
-      pos: 128.5,115.5
-      parent: 2
-  - uid: 43384
-    components:
-    - type: Transform
-      rot: -1.5707963267948966 rad
-      pos: 128.5,116.5
-      parent: 2
   - uid: 43387
     components:
     - type: Transform
@@ -276791,6 +276787,26 @@ entities:
     components:
     - type: Transform
       pos: 116.5,169.5
+      parent: 2
+- proto: WindowOneWay
+  entities:
+  - uid: 43382
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 128.5,114.5
+      parent: 2
+  - uid: 43383
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 128.5,115.5
+      parent: 2
+  - uid: 43384
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 128.5,116.5
       parent: 2
 - proto: ToiletDirtyWater
   entities:

@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 <controls:FancyWindow xmlns="https://spacestation14.io"
                            xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
                            Title="{Loc 'iff-console-window-title'}"
-                           MinSize="200 200">
+                           MinSize="340 280">
     <BoxContainer Orientation="Vertical" HorizontalExpand="True">
         <GridContainer Margin="4 0 0 0" Columns="2">
             <Label Name="ShowIFFLabel" Text="{Loc 'iff-console-show-iff-label'}" HorizontalExpand="True" StyleClasses="highlight" />
@@ -14,5 +14,10 @@ SPDX-License-Identifier: MIT
                 <Button Name="ShowIFFOffButton" Text="{Loc 'iff-console-off'}" StyleClasses="OpenLeft" />
             </BoxContainer>
         </GridContainer>
+        <!-- Pirate -->
+        <Label Text="{Loc 'iff-console-label-radar-visualization'}" Margin="4 6 0 0" StyleClasses="highlight" />
+        <ColorSelectorSliders Name="ColorPicker" IsAlphaVisible="False" Margin="4 0 4 4"/>
+        <LineEdit Name="ShuttleName" PlaceHolder="{Loc 'iff-console-textbox-shuttle-name'}" Margin="4 0 4 0"/>
+        <Button Name="ApplySettings" Text="{Loc 'iff-console-button-apply-settings'}" Margin="4 4 4 4"/>
     </BoxContainer>
 </controls:FancyWindow>

@@ -8,6 +8,10 @@
   category: LanguageTraits
   cost: -1
   conditions: # Pirate
+    - !type:IsSpeciesCondition
+      invert: true
+      species:
+        - Abductor
     - !type:HasTraitsCondition
       invert: true
       traits:
@@ -24,6 +28,10 @@
   category: LanguageTraits
   cost: -2
   conditions: # Pirate
+    - !type:IsSpeciesCondition
+      invert: true
+      species:
+        - Abductor
     - !type:HasTraitsCondition
       invert: true
       traits:
@@ -39,6 +47,10 @@
   category: LanguageTraits
   cost: 1
   conditions: # Pirate
+    - !type:IsSpeciesCondition
+      invert: true
+      species:
+        - Abductor
     - !type:HasTraitsCondition
       invert: true
       traits:
@@ -58,6 +70,10 @@
   category: LanguageTraits
   cost: 1
   conditions: # Pirate
+    - !type:IsSpeciesCondition
+      invert: true
+      species:
+        - Abductor
     - !type:IsCitizenshipCondition
       citizenships:
         - Solarian
@@ -77,6 +93,10 @@
   category: LanguageTraits
   cost: 1
   conditions: # Pirate
+    - !type:IsSpeciesCondition
+      invert: true
+      species:
+        - Abductor
     - !type:IsCitizenshipCondition
       citizenships:
         - Eridanian
@@ -94,6 +114,11 @@
   description: trait-language-freespeak-desc
   category: LanguageTraits
   cost: 1
+  conditions: # Pirate
+    - !type:IsSpeciesCondition
+      invert: true
+      species:
+        - Abductor
   components:
   - type: LanguageSpeaker
   languagesSpoken:
@@ -107,6 +132,11 @@
   description: trait-language-elyran-desc
   category: LanguageTraits
   cost: 1
+  conditions: # Pirate
+    - !type:IsSpeciesCondition
+      invert: true
+      species:
+        - Abductor
   components:
   - type: LanguageSpeaker
   languagesSpoken:
@@ -134,6 +164,11 @@
   description: trait-language-novunederic-desc
   category: LanguageTraits
   cost: 1
+  conditions: # Pirate
+    - !type:IsSpeciesCondition
+      invert: true
+      species:
+        - Abductor
   components:
   - type: LanguageSpeaker
   languagesSpoken:

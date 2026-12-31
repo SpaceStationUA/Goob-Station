@@ -34,6 +34,7 @@
   - !type:SpeciesRequirement
     inverted: true
     species:
+    - Abductor # Pirate
     - Plasmaman
   guides: [ Wizard ]
 

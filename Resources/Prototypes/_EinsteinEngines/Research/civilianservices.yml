@@ -60,6 +60,7 @@
   - AnimalTranslator
   - XenoTranslator
   - GruntishTranslatorImplanter
+  - XeeplianTranslator # Pirate
   - YowKriolTranslatorImplanter # goob edit - yowie language
   - SignTranslatorImplanter # goob edit
   position: -4, 5

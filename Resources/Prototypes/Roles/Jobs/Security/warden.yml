@@ -6,6 +6,10 @@
   description: job-description-warden
   playTimeTracker: JobWarden
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:RoleTimeRequirement
       role: JobSecurityOfficer
       time: 10h # Pirate

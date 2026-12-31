@@ -6,6 +6,10 @@
   description: job-description-qm
   playTimeTracker: JobQuartermaster
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:RoleTimeRequirement
       role: JobCargoTechnician
       time: 5h

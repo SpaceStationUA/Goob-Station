@@ -9,6 +9,7 @@ using Content.Shared.Localizations;
 using Content.Shared.Prototypes;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
+using Robust.Shared.Containers; // Pirate
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -29,6 +30,9 @@ public sealed class OpenTriggeredStorageFillSystem : EntitySystem
     {
         SubscribeLocalEvent<OpenTriggeredStorageFillComponent, ActivateInWorldEvent>(OnOpenEvent);
         SubscribeLocalEvent<OpenTriggeredStorageFillComponent, ExaminedEvent>(OnExamineEvent);
+        // Pirate: verb and nested storage opens bypass ActivateInWorldEvent.
+        SubscribeLocalEvent<OpenTriggeredStorageFillComponent, BoundUIOpenedEvent>(OnStorageOpened);
+        SubscribeLocalEvent<OpenTriggeredStorageFillComponent, ContainerIsInsertingAttemptEvent>(OnInsertAttempt);
     }
 
     private void OnExamineEvent(EntityUid uid, OpenTriggeredStorageFillComponent component, ExaminedEvent args)
@@ -36,10 +40,31 @@ public sealed class OpenTriggeredStorageFillSystem : EntitySystem
         args.PushText(Loc.GetString("container-sealed"));
     }
 
-    //Yes, that's a copy of StorageSystem StorageFill method
+    // Pirate: reserve the space for the sealed deck until it is unpacked.
+    private void OnInsertAttempt(EntityUid uid, OpenTriggeredStorageFillComponent comp, ContainerIsInsertingAttemptEvent args)
+    {
+        if (args.Container.ID == StorageComponent.ContainerId)
+            args.Cancel();
+    }
+
+    private void OnStorageOpened(Entity<OpenTriggeredStorageFillComponent> ent, ref BoundUIOpenedEvent args)
+    {
+        if (args.UiKey is StorageComponent.StorageUiKey.Key)
+            Unseal(ent, ent.Comp);
+    }
+
     private void OnOpenEvent(EntityUid uid, OpenTriggeredStorageFillComponent comp, ActivateInWorldEvent args)
     {
-        Log.Debug($"Processing storage fill trigger for entity {ToPrettyString(uid)}");
+        Unseal(uid, comp);
+    }
+
+    private void Unseal(EntityUid uid, OpenTriggeredStorageFillComponent comp)
+    {
+        // Opening the UI may run inside the activation event. Consume the seal before inserting anything.
+        if (comp.Deleted)
+            return;
+
+        RemComp(uid, comp);
 
         var coordinates = Transform(uid).Coordinates;
 
@@ -63,8 +88,7 @@ public sealed class OpenTriggeredStorageFillSystem : EntitySystem
                 Del(ent);
             }
         }
-        _popup.PopupEntity(Loc.GetString("container-unsealed"), args.Target);
-        RemComp(uid, comp);
+        _popup.PopupEntity(Loc.GetString("container-unsealed"), uid);
     }
 
 }

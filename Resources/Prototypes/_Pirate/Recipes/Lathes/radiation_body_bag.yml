@@ -1,0 +1,12 @@
+- type: latheRecipe
+  id: RadiationBodyBag
+  result: BodyBagRadiationFolded
+  completetime: 3
+  materials:
+    Plastic: 300
+    Uranium: 30
+
+- type: latheRecipePack
+  id: BodyBagsDynamic
+  recipes:
+  - RadiationBodyBag

@@ -3,14 +3,19 @@
 - type: species
   id: Abductor
   name: species-name-abductor
-  roundStart: false
+  roundStart: true # Pirate
   prototype: MobAbductor
   sprites: MobAbductorSprites
-  markingLimits: MobHumanMarkingLimits
+  markingLimits: MobAbductorMarkingLimits # Pirate
   dollPrototype: MobAbductorDummy
-  skinColoration: HumanToned
-  knowledge: Abductor # Pirate
+  skinColoration: Hues # Pirate
   defaultSkinTone: "#BFC2C7"
+  knowledge: Human # Pirate: the surgery profile belongs to abductor ghost roles only.
+  sexes:
+  - Unsexed
+  maleFirstNames: AbductorNames
+  femaleFirstNames: AbductorNames
+  lastNames: AbductorLastNames
 
 - type: speciesBaseSprites
   id: MobAbductorSprites
@@ -33,8 +38,8 @@
 - type: humanoidBaseSprite
   id: MobAbductorEyes
   baseSprite:
-    sprite: Mobs/Customization/eyes.rsi
-    state: no_eyes
+    sprite: _Shitmed/Mobs/Species/Abductor/parts.rsi # Pirate
+    state: eyes # Pirate
 
 - type: humanoidBaseSprite
   id: MobAbductorHeadFemale

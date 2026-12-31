@@ -19,6 +19,7 @@
   - NewKinPidginTranslator
   - SchechiTranslator
   - GruntishTranslator
+  - XeeplianTranslator # Pirate
   - YowKriolTranslator # goob edit - yowie language
 
 - type: latheRecipePack

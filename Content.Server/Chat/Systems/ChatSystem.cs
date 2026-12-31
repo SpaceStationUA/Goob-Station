@@ -785,11 +785,11 @@ public sealed partial class ChatSystem : SharedChatSystem
             // Floof: handle languages that require LOS
             string result, wrappedMessage;
             GameTick? senderAttachedAt = null; // Pirate
-            // Pirate: preserve Starlight lagomorph hearing without changing language or line-of-sight rules.
+            // Pirate: check one-way glass from the listener's side, preserving their hearing range.
             var clearRange = ListenerRange(listener, WhisperClearRange);
             var muffledRange = ListenerRange(listener, WhisperMuffledRange);
             if (!language.SpeechOverride.RequireLOS && data.Range <= clearRange
-                || _examineSystem.InRangeUnOccluded(source, listener, clearRange)
+                || _examineSystem.InRangeUnOccluded(source, listener, clearRange, viewFromTarget: true)
                 || data.Observer)
             {
                 // Scenario 1: the listener can clearly understand the message
@@ -797,7 +797,7 @@ public sealed partial class ChatSystem : SharedChatSystem
                 result = perceivedMessage;
                 wrappedMessage = WrapWhisperMessage(source, "chat-manager-entity-whisper-wrap-message", name, result, language, colorOverride);
             }
-            else if (_examineSystem.InRangeUnOccluded(source, listener, muffledRange)) // UNEDIT FROM Einstein Engines - Language // They are out of date, this has been reverted to current ChatSystem
+            else if (_examineSystem.InRangeUnOccluded(source, listener, muffledRange, viewFromTarget: true)) // UNEDIT FROM Einstein Engines - Language // They are out of date, this has been reverted to current ChatSystem
             {
                 // Scenario 2: if the listener is too far, they only hear fragments of the message
                 result = ObfuscateMessageReadability(perceivedMessage);
@@ -1419,7 +1419,9 @@ public sealed partial class ChatSystem : SharedChatSystem
             var listenerRange = ListenerRange(playerEntity, voiceGetRange); // Pirate: Starlight species hearing.
             var inRange = distance <= listenerRange;
 
-            var isVisible = observer || (inRange && _examineSystem.InRangeUnOccluded(source, playerEntity, listenerRange));
+            // Pirate: sign language requires the listener to see the speaker.
+            var isVisible = observer || (inRange &&
+                _examineSystem.InRangeUnOccluded(source, playerEntity, listenerRange, viewFromTarget: true));
             // Floofstation - end
 
             // even if they are a ghost hearer, in some situations we still need the range

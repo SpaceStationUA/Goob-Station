@@ -1,0 +1,11 @@
+ent-WindowOneWayDirectional = одностороннє скло
+    .desc = З одного боку видно все, з іншого — лише власне відображення.
+ent-BodyBagRadiation = радіаційнозахисний мішок для тіл
+    .desc = Затримує випромінювання й уповільнює розкладання тіла під час зберігання та перевезення.
+ent-BodyBagRadiationFolded = { ent-BodyBagRadiation }
+    .desc = { ent-BodyBagRadiation.desc }
+    .suffix = Складений
+ent-BoxBodyBagRadiation = коробка радіаційнозахисних мішків для тіл
+    .desc = Містить чотири мішки для перевезення радіоактивних тіл.
+ent-WindowOneWay = { ent-WindowOneWayDirectional }
+    .desc = { ent-WindowOneWayDirectional.desc }
