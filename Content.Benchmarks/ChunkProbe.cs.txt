@@ -45,7 +45,7 @@ internal sealed partial class PvsSystem
         try
         {
             static int Side(PvsChunk c) => Math.Max(c.LodCounts[1]-c.LodCounts[0], c.LodCounts[2]-c.LodCounts[1]);
-            Console.WriteLine($"CHUNK_DISTRIBUTION map={map} sessions={players.Length} parallel={_parallelMgr.ParallelProcessCount} unique={all.Length} visible={_sessions.Sum(s => s.Chunks.Count)} entries={all.Sum(c => c.Contents.Count)} direct={all.Sum(c => c.LodCounts[2])} hi={all.Sum(c => c.LodCounts[0])} anchored={all.Sum(c => c.LodCounts[1]-c.LodCounts[0])} low={all.Sum(c => c.LodCounts[2]-c.LodCounts[1])} attached={all.Count(c => c.AttachedChunkEntity != null)}");
+            System.Console.WriteLine($"CHUNK_DISTRIBUTION map={map} sessions={players.Length} parallel={_parallelMgr.ParallelProcessCount} unique={all.Length} visible={_sessions.Sum(s => s.Chunks.Count)} entries={all.Sum(c => c.Contents.Count)} direct={all.Sum(c => c.LodCounts[2])} hi={all.Sum(c => c.LodCounts[0])} anchored={all.Sum(c => c.LodCounts[1]-c.LodCounts[0])} low={all.Sum(c => c.LodCounts[2]-c.LodCounts[1])} attached={all.Count(c => c.AttachedChunkEntity != null)}");
             ChunkProbeMode = 0;
             foreach (var c in all)
             {
@@ -102,7 +102,7 @@ internal sealed partial class PvsSystem
                 }
                 Verify();
             }
-            Console.WriteLine($"CHUNK_PARITY map={map} chunks={all.Length} indices={packed.Length} sessionBytes={sessions.Sum(p => p.Length)} infoBytes={infos.Length} modes=4");
+            System.Console.WriteLine($"CHUNK_PARITY map={map} chunks={all.Length} indices={packed.Length} sessionBytes={sessions.Sum(p => p.Length)} infoBytes={infos.Length} modes=4");
             const int blocks = 32;
             var order = Enumerable.Range(0,blocks).Select(i => i%4).ToArray();
             new Random(42).Shuffle<int>(order.AsSpan());
@@ -134,7 +134,7 @@ internal sealed partial class PvsSystem
                 ChunkProbeMode = i%4;
                 Run(all, false);
             }
-            Console.WriteLine($"CHUNK_WARM map={map} rebuilds={warm*all.Length}");
+            System.Console.WriteLine($"CHUNK_WARM map={map} rebuilds={warm*all.Length}");
             void Bench(string scenario, PvsChunk[] targets, bool parallel)
             {
                 if (targets.Length == 0)
@@ -181,9 +181,9 @@ internal sealed partial class PvsSystem
                 {
                     string Print(double[,] data) => string.Join(",", Enumerable.Range(0,blocks).Select(i => data[mode,i].ToString("F4", CultureInfo.InvariantCulture)));
                     var label = $"map={map} scenario={scenario} chunks={targets.Length} entries={count} repeat={repeats} mode={mode}";
-                    Console.WriteLine($"CHUNK_BLOCK {label} metric=cpu data={Print(cpu)}");
-                    Console.WriteLine($"CHUNK_BLOCK {label} metric=wall data={Print(wall)}");
-                    Console.WriteLine($"CHUNK_BLOCK {label} metric=main data={Print(main)}");
+                    System.Console.WriteLine($"CHUNK_BLOCK {label} metric=cpu data={Print(cpu)}");
+                    System.Console.WriteLine($"CHUNK_BLOCK {label} metric=wall data={Print(wall)}");
+                    System.Console.WriteLine($"CHUNK_BLOCK {label} metric=main data={Print(main)}");
                 }
             }
 
