@@ -126,3 +126,83 @@ index 4f943c5dc..a68f7d7ed 100644
 +            {
 +                for (var si = 0; si < sessions.Length; si++)
 +                    CommitNativeVisibility(si);
+diff --git a/Robust.Server.IntegrationTests/GameStates/PvsSystemTests.cs b/Robust.Server.IntegrationTests/GameStates/PvsSystemTests.cs
+index 971aec36d..856061dfe 100644
+--- a/Robust.Server.IntegrationTests/GameStates/PvsSystemTests.cs
++++ b/Robust.Server.IntegrationTests/GameStates/PvsSystemTests.cs
+@@ -0,0 +1 @@
++using System;
+@@ -3,0 +5 @@ using System.Reflection;
++using System.Threading;
+@@ -12,0 +15 @@ using Robust.Shared.Player;
++using Robust.Shared.Timing;
+@@ -17,0 +21,52 @@ public sealed class PvsSystemTests : RobustIntegrationTest
++    // Pirate: observe the state at the wait itself without depending on thread scheduling.
++    private sealed class DeletionWait(Func<bool> unchanged) : WaitHandle
++    {
++        public bool WaitedBeforeChange { get; private set; }
++
++        public override bool WaitOne()
++        {
++            WaitedBeforeChange = unchanged();
++            return true;
++        }
++    }
++
++    [Test]
++    public async Task SessionChangesWaitForDeletionWorkers()
++    {
++        var server = StartServer(new() { Pool = false });
++        await server.WaitIdleAsync();
++        var pvs = server.System<PvsSystem>();
++        var pending = typeof(PvsSystem).GetField("_deletionTask", BindingFlags.Instance | BindingFlags.NonPublic)!;
++        var player = await server.AddDummySession();
++        await server.WaitPost(() =>
++        {
++            using var join = new DeletionWait(() => !pvs.PlayerData.ContainsKey(player));
++            pending.SetValue(pvs, join);
++            pvs.CacheSessionData([player]);
++            Assert.That(join.WaitedBeforeChange, Is.True);
++
++            var memory = pvs.PlayerData[player].DataMemory;
++            memory.GetRef(0).LastSeen = new GameTick(1);
++            using var reset = new DeletionWait(() => memory.GetRef(0).LastSeen != GameTick.Zero);
++            pending.SetValue(pvs, reset);
++            pvs.ProcessDisconnections();
++            pvs.CacheSessionData([player]);
++            Assert.That(pending.GetValue(pvs), Is.SameAs(reset), "Unchanged sessions should not wait.");
++
++            server.ResolveDependency<IServerGameStateManager>().ClientRequestFull!(player, default, null);
++            Assert.That(reset.WaitedBeforeChange, Is.True);
++            Assert.That(memory.GetRef(0).LastSeen, Is.EqualTo(GameTick.Zero));
++        });
++
++        await server.RemoveDummySession(player);
++        await server.WaitPost(() =>
++        {
++            var memory = pvs.PlayerData[player].DataMemory;
++            using var leave = new DeletionWait(() => pvs.PlayerData.ContainsKey(player) && memory.CurrentSize > 0);
++            pending.SetValue(pvs, leave);
++            pvs.ProcessDisconnections();
++            Assert.That(leave.WaitedBeforeChange, Is.True);
++            Assert.That(memory.CurrentSize, Is.Zero);
++        });
++    }
++
+diff --git a/Robust.Server/GameStates/PvsSystem.Session.cs b/Robust.Server/GameStates/PvsSystem.Session.cs
+index 562cee5fb..1e901b29a 100644
+--- a/Robust.Server/GameStates/PvsSystem.Session.cs
++++ b/Robust.Server/GameStates/PvsSystem.Session.cs
+@@ -32,0 +33 @@ internal sealed partial class PvsSystem
++            WaitDeletionTask(); // Pirate: don't insert into PlayerData while deletion workers enumerate it.
+diff --git a/Robust.Server/GameStates/PvsSystem.cs b/Robust.Server/GameStates/PvsSystem.cs
+index cae4c2b2d..e5d36165f 100644
+--- a/Robust.Server/GameStates/PvsSystem.cs
++++ b/Robust.Server/GameStates/PvsSystem.cs
+@@ -293,0 +294 @@ internal sealed partial class PvsSystem : EntitySystem
++        WaitDeletionTask(); // Pirate: the full reset clears every slot, including pending deletions.
+@@ -480,0 +482,4 @@ internal sealed partial class PvsSystem : EntitySystem
++        // Pirate: deletion workers enumerate PlayerData and write to each session's unmanaged memory.
++        if (_disconnected.Count != 0)
++            WaitDeletionTask();
++

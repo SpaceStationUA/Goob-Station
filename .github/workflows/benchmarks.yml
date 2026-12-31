@@ -62,7 +62,7 @@ jobs:
           cd RobustToolbox
           git apply --unidiff-zero ../Content.Benchmarks/Compare.patch
           git diff --check
-          git add Robust.Server/GameStates
+          git add Robust.Server/GameStates Robust.Server.IntegrationTests/GameStates
           git write-tree
           dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Debug --filter "FullyQualifiedName~Robust.UnitTesting.Server.GameStates" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0
       - name: Exercise automatic ACKs and independent sessions across 65536 forced entries
