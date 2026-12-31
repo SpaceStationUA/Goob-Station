@@ -13,6 +13,9 @@ namespace Content.Server.Atmos.EntitySystems
 {
     public sealed partial class AtmosphereSystem
     {
+        // Pirate: keep write access to gas quantities inside the atmosphere system.
+        internal static ReadOnlySpan<float> GetMolesForOverlay(GasMixture mixture) => mixture.Moles;
+
         [Dependency] private readonly IPrototypeManager _protoMan = default!;
 
         private GasReactionPrototype[] _gasReactions = [];

@@ -342,6 +342,39 @@ public sealed class ServerPhaseStaggerAndOptimizationsTest
     }
 
     [Test]
+    public async Task GasOverlayInvalidationsUseOneBitPerTileAcrossChunkBoundaries()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var uid = server.EntMan.SpawnAttachedTo(null, map.GridCoords);
+            var masks = server.EntMan.AddComponent<GasTileOverlayComponent>(uid).InvalidTileMasks;
+            var overlay = server.System<GasTileOverlaySystem>();
+            Assert.That(SharedGasTileOverlaySystem.ChunkSize, Is.EqualTo(8));
+
+            for (var y = -8; y < 0; y++)
+            for (var x = -8; x < 0; x++)
+            {
+                var tile = new Vector2i(x, y);
+                overlay.Invalidate(uid, tile);
+                overlay.Invalidate(uid, tile);
+            }
+
+            foreach (var n in new[] { -9, 0, 7, 8 })
+                overlay.Invalidate(uid, new Vector2i(n, n));
+
+            Assert.That(masks, Has.Count.EqualTo(4));
+            Assert.That(masks[new Vector2i(-2, -2)], Is.EqualTo(1UL << 63));
+            Assert.That(masks[new Vector2i(-1, -1)], Is.EqualTo(ulong.MaxValue));
+            Assert.That(masks[Vector2i.Zero], Is.EqualTo(1UL | (1UL << 63)));
+            Assert.That(masks[new Vector2i(1, 1)], Is.EqualTo(1UL));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task GasTileOverlaySkipsEmptyPacketsAndSendsOnChange()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
@@ -402,6 +435,28 @@ public sealed class ServerPhaseStaggerAndOptimizationsTest
                 Assert.That(observer.TotalChunkEntries, Is.GreaterThan(0),
                     "Expected client to receive GasOverlayUpdateEvent with updated plasma chunk.");
                 Assert.That(observer.EmptyEvents, Is.EqualTo(0));
+            });
+
+            // Pirate: an already visible gas must also disappear when it falls below the threshold.
+            await server.WaitAssertion(() =>
+            {
+                var overlay = server.System<GasTileOverlaySystem>();
+                var component = server.EntMan.GetComponent<GasTileOverlayComponent>(gridUid);
+                var mix = server.System<AtmosphereSystem>().GetTileMixture(gridUid, null, Vector2i.Zero, excite: true)!;
+                var plasma = System.Array.IndexOf(overlay.VisibleGasId, (int)Gas.Plasma);
+                Assert.That(plasma, Is.GreaterThanOrEqualTo(0));
+                foreach (var moles in new[] { 10f, 0f, 0f })
+                {
+                    mix.SetMoles(Gas.Plasma, moles);
+                    overlay.Invalidate(gridUid, Vector2i.Zero);
+                    overlay.UpdateSessions();
+                    overlay.Update(1f);
+                    Assert.That(component.InvalidTileMasks, Is.Empty);
+                    var entries = new GasChunkEnumerator(component.Chunks[Vector2i.Zero]);
+                    Assert.That(entries.MoveNext(out var tile), Is.True);
+                    Assert.That((entries.X, entries.Y), Is.EqualTo((0, 0)));
+                    Assert.That(tile.Opacity[plasma] > 0, Is.EqualTo(moles > 0));
+                }
             });
         }
         finally
