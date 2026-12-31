@@ -103,10 +103,14 @@ public sealed partial class DynamicModeComponent : Component
     public float Budget;
 
     [ViewVariables]
-    public bool TeamRound;
+    public EntityUid? TeamRule;
 
     [ViewVariables]
-    public bool HeavyUsed;
+    public EntityUid? HeavyRule;
+
+    // The start had room for antagonists but nobody got a role, so the first purchase picks the type.
+    [ViewVariables]
+    public bool DraftLater;
 
     [ViewVariables]
     public Dictionary<EntityUid, DynamicAntagEntry> Drafted = new();

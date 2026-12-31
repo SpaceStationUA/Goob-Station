@@ -120,7 +120,7 @@
       minCandidates: 2
     - rule: Gangwars
       weight: 2
-      minPlayers: 16
+      minPlayers: 20 # One leader per 10 players; a lone gang has no rivals.
       minSecurity: 3
       minCommand: 1
       minCandidates: 2

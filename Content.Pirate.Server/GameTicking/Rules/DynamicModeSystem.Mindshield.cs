@@ -2,9 +2,12 @@
 
 using System.Linq;
 using Content.Goobstation.Server.Traitor.PenSpin;
+using Content.Pirate.Server.GameTicking.Rules.Components;
 using Content.Pirate.Server.Spy;
 using Content.Pirate.Shared.Spy;
+using Content.Server.Antag;
 using Content.Server.Antag.Components;
+using Content.Server.GameTicking.Rules;
 using Content.Server.Traitor.Uplink;
 using Content.Shared._Pirate.Reputation;
 using Content.Shared.IdentityManagement;
@@ -33,6 +36,46 @@ public sealed partial class DynamicModeSystem
     private static readonly ProtoId<NpcFactionPrototype> Syndicate = "Syndicate";
     private static readonly ProtoId<NpcFactionPrototype> NanoTrasen = "NanoTrasen";
     private static readonly TimeSpan MindshieldStun = TimeSpan.FromSeconds(4);
+
+    private void InitializeMindshield()
+    {
+        SubscribeLocalEvent<MindShieldComponent, ComponentInit>(OnMindshieldInit);
+        SubscribeLocalEvent<DynamicRoleGrantsComponent, AntagSelectLocationEvent>(OnRoleGranting);
+        SubscribeLocalEvent<DynamicRoleGrantsComponent, AfterAntagEntitySelectedEvent>(OnRoleGranted,
+            after:
+            [
+                typeof(AntagObjectivesSystem),
+                typeof(AntagRandomObjectivesSystem),
+                typeof(SpyRuleSystem),
+                typeof(TraitorRuleSystem),
+            ]);
+    }
+
+    // The last event before the role and its objectives are added.
+    private void OnRoleGranting(Entity<DynamicRoleGrantsComponent> ent, ref AntagSelectLocationEvent args)
+    {
+        ent.Comp.PreviousObjectives = _mind.TryGetMind(args.Entity, out _, out var mind)
+            ? mind.Objectives.ToHashSet()
+            : new HashSet<EntityUid>();
+    }
+
+    private void OnRoleGranted(Entity<DynamicRoleGrantsComponent> ent, ref AfterAntagEntitySelectedEvent args)
+    {
+        if (!_mind.TryGetMind(args.EntityUid, out var mindId, out var mind))
+            return;
+
+        ent.Comp.Objectives[mindId] = mind.Objectives.Where(o => !ent.Comp.PreviousObjectives.Contains(o)).ToList();
+
+        var uplinks = new HashSet<EntityUid>();
+        var query = AllEntityQuery<StoreContractsComponent>();
+        while (query.MoveNext(out var uid, out var contracts))
+        {
+            if (contracts.Mind == mindId)
+                uplinks.Add(uid);
+        }
+
+        ent.Comp.Uplinks[mindId] = uplinks;
+    }
 
     // Startup and MapInit of this component already belong to the blood brother and revolutionary systems.
     private void OnMindshieldInit(Entity<MindShieldComponent> ent, ref ComponentInit args)
@@ -70,16 +113,26 @@ public sealed partial class DynamicModeSystem
         if (!removed)
             return;
 
-        DisableUplinks(mind);
+        var objectives = new List<EntityUid>();
+        var issuedUplinks = new HashSet<EntityUid>();
+        if (TryComp<DynamicRoleGrantsComponent>(rule, out var grants))
+        {
+            if (grants.Objectives.Remove(mind, out var grantedObjectives))
+                objectives.AddRange(grantedObjectives);
+            if (grants.Uplinks.Remove(mind, out var grantedUplinks))
+                issuedUplinks = grantedUplinks;
+        }
+
+        if (TryComp<ContractsComponent>(mind, out var contracts))
+            objectives.AddRange(contracts.Objectives.OfType<EntityUid>());
+
+        DisableUplinks(mind, issuedUplinks);
         RemComp<ContractsComponent>(mind);
         RemComp<RoleCodewordComponent>(mind);
 
-        if (!_roles.MindIsAntagonist(mind.Owner))
+        foreach (var objective in objectives)
         {
-            foreach (var objective in mind.Comp.Objectives.ToArray())
-            {
-                _mind.TryRemoveObjective(mind, objective);
-            }
+            _mind.TryRemoveObjective(mind, objective);
         }
 
         _factions.RemoveFaction(body, Syndicate, false);
@@ -97,13 +150,14 @@ public sealed partial class DynamicModeSystem
         _antag.SendBriefing(body, briefing, Color.Red, null);
     }
 
-    private void DisableUplinks(EntityUid mind)
+    // An extracted implant loses its mind but keeps the telecrystals; one bound to another agent is theirs now.
+    private void DisableUplinks(EntityUid mind, HashSet<EntityUid> issued)
     {
         var uplinks = new List<EntityUid>();
         var query = AllEntityQuery<StoreContractsComponent>();
         while (query.MoveNext(out var uid, out var contracts))
         {
-            if (contracts.Mind == mind)
+            if (contracts.Mind == mind || contracts.Mind == null && issued.Contains(uid))
                 uplinks.Add(uid);
         }
 

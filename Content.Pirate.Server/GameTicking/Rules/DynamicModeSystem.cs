@@ -6,11 +6,15 @@ using Content.Pirate.Server.GameTicking.Rules.Components;
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.Bed.Cryostorage;
+using Content.Server.Cloning.Components;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Rules;
 using Content.Server.Preferences.Managers;
 using Content.Server.RoundEnd;
+using Content.Server.Station.Systems;
+using Content.Server.StationEvents;
 using Content.Server.StationEvents.Components;
+using Content.Shared.Antag;
 using Content.Shared.Bed.Cryostorage;
 using Content.Shared.Destructible.Thresholds;
 using Content.Shared.EntityTable;
@@ -19,6 +23,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mindshield.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Preferences;
@@ -28,6 +33,7 @@ using Content.Shared.Roles.Jobs;
 using Content.Shared.Whitelist;
 using Robust.Server.Player;
 using Robust.Shared.Enums;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -38,6 +44,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
 {
     [Dependency] private AntagSelectionSystem _antag = default!;
     [Dependency] private CryostorageSystem _cryostorage = default!;
+    [Dependency] private EventManagerSystem _events = default!;
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IServerPreferencesManager _prefs = default!;
@@ -46,6 +53,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
     [Dependency] private SharedJobSystem _jobs = default!;
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
+    [Dependency] private StationJobsSystem _stationJobs = default!;
 
     private static readonly ProtoId<DepartmentPrototype> SecurityDepartment = "Security";
     private static readonly ProtoId<DepartmentPrototype> MedicalDepartment = "Medical";
@@ -56,7 +64,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         base.Initialize();
 
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
-        SubscribeLocalEvent<MindShieldComponent, ComponentInit>(OnMindshieldInit);
+        InitializeMindshield();
     }
 
     // Maps and added rules can load before the lobby countdown ends, so the draft waits for Started to see the final ready list.
@@ -72,12 +80,22 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
             return;
 
         var ready = GetReadySessions();
-        var crew = CountCrew(ready.Count, GetPreferredJobs(ready));
+        var jobs = ForecastJobs(ready);
+        var crew = CountCrew(ready.Count, jobs.Values.ToList());
         component.Budget = DynamicModeMath.StartingBudget(component, crew);
 
-        var picks = TryStartTeam(component, crew, ready, out var team)
+        // Drafted players lose access to security and command jobs, so the staff that the draft relies on stays out of it.
+        var reserved = _antag.GetPreSelectedAntagSessions();
+        reserved.UnionWith(ready.Where(s => jobs.TryGetValue(s.UserId, out var job)
+                                            && (IsInDepartment(SecurityDepartment, job) || IsInDepartment(CommandDepartment, job))));
+        var draftable = ready.Where(s => !reserved.Contains(s)).ToList();
+        var leaders = ready.Where(s => jobs.TryGetValue(s.UserId, out var job)
+                                       && IsInDepartment(CommandDepartment, job)
+                                       && _proto.Index(job).CanBeAntag).ToList();
+
+        var picks = TryStartTeam(component, crew, draftable, out var team)
             ? $"{team.Id} (team)"
-            : DraftAntags(component, crew, ready);
+            : DraftAntags(component, crew, draftable, leaders);
 
         var message = $"Dynamic: {crew.Players} ready, {crew.Security} security, {crew.Medical} medical, "
                       + $"{crew.Command} command, budget {component.Budget:0}: {picks}";
@@ -109,6 +127,8 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         var living = GetLivingCrew(out var jobs);
         var crew = CountCrew(living.Count, jobs);
 
+        ReleaseEmptyRules(component);
+
         if (purchase)
             TryPurchase(component, crew, living);
         if (medium)
@@ -131,7 +151,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
 
     #region Roundstart
 
-    private bool TryStartTeam(DynamicModeComponent mode, DynamicCrew crew, List<ICommonSession> ready, out EntProtoId team)
+    private bool TryStartTeam(DynamicModeComponent mode, DynamicCrew crew, List<ICommonSession> draftable, out EntProtoId team)
     {
         team = default;
         if (!RobustRandom.Prob(mode.TeamChance))
@@ -141,28 +161,112 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
             .Where(t => crew.Players >= t.MinPlayers
                         && crew.Security >= t.MinSecurity
                         && crew.Command >= t.MinCommand
-                        && CountCandidates(t.Rule, ready) >= t.MinCandidates)
+                        && CanStaffTeam(t, draftable))
             .ToDictionary(t => t.Rule, t => t.Weight);
         if (options.Count == 0)
             return false;
 
         team = RobustRandom.Pick(options);
-        mode.TeamRound = true;
-        GameTicker.StartGameRule(AddModeRule(team));
+        var rule = AddModeRule(team);
+        mode.TeamRule = rule;
+        if (TryComp<AntagSelectionComponent>(rule, out var selection))
+            PreselectTeam((rule, selection), draftable, crew.Players);
+
+        GameTicker.StartGameRule(rule);
         return true;
     }
 
-    private string DraftAntags(DynamicModeComponent mode, DynamicCrew crew, List<ICommonSession> ready)
+    private bool CanStaffTeam(DynamicTeamEntry team, List<ICommonSession> sessions)
+    {
+        var definitions = GetSelection(team.Rule)?.Definitions;
+        return definitions is { Count: > 0 }
+               && sessions.Count(s => definitions.Any(d => _antag.ValidAntagPreference(s, d.PrefRoles))) >= team.MinCandidates
+               && StaffTeam(definitions, sessions) != null;
+    }
+
+    // Finds a separate player for every mandatory place. Fallback roles do not count: assignment only accepts preferred ones.
+    private Dictionary<ICommonSession, int>? StaffTeam(List<AntagSelectionDefinition> definitions, List<ICommonSession> sessions)
+    {
+        var staffed = new Dictionary<ICommonSession, int>();
+        for (var i = 0; i < definitions.Count; i++)
+        {
+            for (var place = 0; place < definitions[i].Min; place++)
+            {
+                if (!TryStaff(i, new HashSet<ICommonSession>()))
+                    return null;
+            }
+        }
+
+        return staffed;
+
+        bool TryStaff(int index, HashSet<ICommonSession> visited)
+        {
+            foreach (var session in sessions)
+            {
+                if (!_antag.ValidAntagPreference(session, definitions[index].PrefRoles) || !visited.Add(session))
+                    continue;
+
+                if (staffed.TryGetValue(session, out var other) && !TryStaff(other, visited))
+                    continue;
+
+                staffed[session] = index;
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    private void PreselectTeam(Entity<AntagSelectionComponent> rule, List<ICommonSession> draftable, int players)
+    {
+        var definitions = rule.Comp.Definitions;
+        var sessions = ShuffleWeighted(draftable);
+        if (StaffTeam(definitions, sessions) is not { } staffed)
+            return;
+
+        var targets = definitions.Select(d => _antag.GetTargetAntagCount(rule, players, d)).ToList();
+        for (var i = 0; i < definitions.Count; i++)
+        {
+            var def = definitions[i];
+            var picked = staffed.Where(p => p.Value == i).Select(p => p.Key).ToHashSet();
+            foreach (var session in sessions)
+            {
+                if (picked.Count >= targets[i])
+                    break;
+
+                if (_antag.ValidAntagPreference(session, def.PrefRoles) && staffed.TryAdd(session, i))
+                    picked.Add(session);
+            }
+
+            // Otherwise the rule would fill the missing places from the reserved staff.
+            if (picked.Count < targets[i] || !def.LateJoinAdditional)
+                def.Min = def.Max = picked.Count;
+
+            definitions[i] = def;
+            Preselect(rule.Comp, def, picked);
+        }
+    }
+
+    private static void Preselect(AntagSelectionComponent selection, AntagSelectionDefinition def, HashSet<ICommonSession> sessions)
+    {
+        selection.PreSelectedSessions[def] = sessions;
+        if (selection.SelectionTime == AntagSelectionTime.PostPlayerSpawn)
+            selection.SelectionTime = AntagSelectionTime.IntraPlayerSpawn;
+    }
+
+    private string DraftAntags(DynamicModeComponent mode,
+        DynamicCrew crew,
+        List<ICommonSession> draftable,
+        List<ICommonSession> leaders)
     {
         var cap = DynamicModeMath.AntagCap(mode, crew.Players);
         var typeCount = RollTypeCount(mode);
         var remaining = mode.Budget;
         var counts = new Dictionary<DynamicAntagEntry, int>();
-        var pool = mode.Antags
-            .Where(a => crew.Players >= a.MinPlayers
-                        && crew.Security >= a.MinSecurity
-                        && CountCandidates(a.Rule, ready) > 0)
-            .ToDictionary(a => a, a => a.Weight);
+        var candidates = mode.Antags
+            .Where(a => crew.Players >= a.MinPlayers && crew.Security >= a.MinSecurity)
+            .ToDictionary(a => a, a => GetCandidates(a.Rule, a.AllowMindshield ? leaders : draftable));
+        var pool = candidates.Where(c => c.Value.Count > 0).ToDictionary(c => c.Key, c => c.Key.Weight);
 
         while (counts.Count < typeCount && counts.Count < cap)
         {
@@ -179,7 +283,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         while (counts.Values.Sum() < cap)
         {
             var affordable = counts
-                .Where(c => c.Key.Cost <= remaining && c.Value < c.Key.Max)
+                .Where(c => c.Key.Cost <= remaining && c.Value < Math.Min(c.Key.Max, candidates[c.Key].Count))
                 .ToDictionary(c => c.Key, c => c.Key.PurchaseWeight);
             if (affordable.Count == 0)
                 break;
@@ -189,30 +293,45 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
             remaining -= pick.Cost;
         }
 
+        var taken = new HashSet<ICommonSession>();
+        var started = new List<string>();
         foreach (var (entry, count) in counts)
         {
-            StartDraftedAntag(mode, entry, count);
+            var free = candidates[entry].Where(s => !taken.Contains(s)).ToList();
+            var picked = ShuffleWeighted(free).Take(count).ToHashSet();
+            if (picked.Count == 0)
+                continue;
+
+            taken.UnionWith(picked);
+            var rule = AddDraftedRule(mode, entry, picked.Count);
+            // Agents are chosen among heads of staff after they spawn.
+            if (!entry.AllowMindshield && TryComp<AntagSelectionComponent>(rule, out var selection))
+                Preselect(selection, selection.Definitions[0], picked);
+
+            GameTicker.StartGameRule(rule);
+            started.Add($"{entry.Rule.Id} x{picked.Count}");
         }
 
-        return counts.Count == 0
-            ? "none"
-            : string.Join(", ", counts.Select(c => $"{c.Key.Rule.Id} x{c.Value}"));
+        mode.DraftLater = typeCount > 0 && started.Count == 0;
+        return started.Count == 0 ? "none" : string.Join(", ", started);
     }
 
-    private void StartDraftedAntag(DynamicModeComponent mode, DynamicAntagEntry entry, int count)
+    private EntityUid AddDraftedRule(DynamicModeComponent mode, DynamicAntagEntry entry, int count)
     {
         var rule = AddModeRule(entry.Rule, entry.AllowMindshield);
-        if (TryComp<AntagSelectionComponent>(rule, out var selection) && selection.Definitions.Count > 0)
-        {
-            var def = selection.Definitions[0];
-            def.Min = def.Max = count;
-            // Unfilled slots return to the budget and are bought again later, so late joins must not fill them too.
-            def.LateJoinAdditional = false;
-            selection.Definitions[0] = def;
-            mode.Drafted[rule] = entry;
-        }
+        if (!TryComp<AntagSelectionComponent>(rule, out var selection) || selection.Definitions.Count == 0)
+            return rule;
 
-        GameTicker.StartGameRule(rule);
+        var def = selection.Definitions[0];
+        def.Min = def.Max = count;
+        // Unfilled slots return to the budget and are bought again later, so late joins must not fill them too.
+        def.LateJoinAdditional = false;
+        selection.Definitions[0] = def;
+        mode.Drafted[rule] = entry;
+        if (entry.RemovedByMindshield)
+            EnsureComp<DynamicRoleGrantsComponent>(rule);
+
+        return rule;
     }
 
     private EntityUid AddModeRule(EntProtoId rule, bool allowMindshield = false)
@@ -254,14 +373,32 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         return weights.Count == 0 ? 0 : RobustRandom.Pick(weights);
     }
 
-    private int CountCandidates(EntProtoId rule, List<ICommonSession> sessions)
+    private AntagSelectionComponent? GetSelection(EntProtoId rule)
     {
-        if (!_proto.TryIndex(rule, out var proto)
-            || !proto.TryComp<AntagSelectionComponent>(out var selection, EntityManager.ComponentFactory))
-            return 0;
+        return _proto.TryIndex(rule, out var proto)
+               && proto.TryComp<AntagSelectionComponent>(out var selection, EntityManager.ComponentFactory)
+            ? selection
+            : null;
+    }
 
-        return sessions.Count(s => selection.Definitions.Any(d =>
-            _antag.ValidAntagPreference(s, d.PrefRoles) || _antag.ValidAntagPreference(s, d.FallbackRoles)));
+    private List<ICommonSession> GetCandidates(EntProtoId rule, List<ICommonSession> sessions)
+    {
+        var definitions = GetSelection(rule)?.Definitions;
+        return definitions is { Count: > 0 }
+            ? sessions.Where(s => _antag.ValidAntagPreference(s, definitions[0].PrefRoles)).ToList()
+            : new List<ICommonSession>();
+    }
+
+    private List<ICommonSession> ShuffleWeighted(List<ICommonSession> sessions)
+    {
+        var weights = _antag.ToWeightsDict(sessions);
+        var shuffled = new List<ICommonSession>();
+        while (weights.Count > 0)
+        {
+            shuffled.Add(RobustRandom.PickAndTake(weights));
+        }
+
+        return shuffled;
     }
 
     private List<ICommonSession> GetReadySessions()
@@ -276,18 +413,26 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         return ready;
     }
 
-    private List<ProtoId<JobPrototype>> GetPreferredJobs(List<ICommonSession> sessions)
+    // Runs the real job assignment without applying it, so several applicants for one place count once.
+    private Dictionary<NetUserId, ProtoId<JobPrototype>> ForecastJobs(List<ICommonSession> sessions)
     {
-        var jobs = new List<ProtoId<JobPrototype>>();
+        var jobs = new Dictionary<NetUserId, ProtoId<JobPrototype>>();
+        var stations = GameTicker.GetSpawnableStations();
+        if (stations.Count == 0)
+            return jobs;
+
+        var profiles = new Dictionary<NetUserId, HumanoidCharacterProfile>();
         foreach (var session in sessions)
         {
-            if (!_prefs.TryGetCachedPreferences(session.UserId, out var prefs)
-                || prefs.SelectedCharacter is not HumanoidCharacterProfile profile)
-                continue;
+            if (_prefs.TryGetCachedPreferences(session.UserId, out var prefs)
+                && prefs.SelectedCharacter is HumanoidCharacterProfile profile)
+                profiles[session.UserId] = profile;
+        }
 
-            var wanted = profile.JobPriorities.Where(p => p.Value > JobPriority.Never).ToList();
-            if (wanted.Count > 0)
-                jobs.Add(wanted.MaxBy(p => (p.Value, _proto.Index(p.Key).Weight)).Key);
+        foreach (var (user, (job, _)) in _stationJobs.AssignJobs(profiles, stations))
+        {
+            if (job is { } jobId)
+                jobs[user] = jobId;
         }
 
         return jobs;
@@ -297,12 +442,42 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
 
     #region Midround
 
+    // A team or heavy threat that nobody received must not block the rest of the round.
+    private void ReleaseEmptyRules(DynamicModeComponent mode)
+    {
+        if (mode.TeamRule is { } team && FoundNobody(team))
+        {
+            mode.TeamRule = null;
+            mode.DraftLater = true;
+        }
+
+        if (mode.HeavyRule is { } heavy && FoundNobody(heavy))
+            mode.HeavyRule = null;
+    }
+
+    private bool FoundNobody(EntityUid rule)
+    {
+        return TryComp<AntagSelectionComponent>(rule, out var selection)
+               && selection.AssignmentComplete
+               && selection.AssignedMinds.Count == 0
+               && selection.Definitions.All(d => d.SpawnerPrototype == null);
+    }
+
     private void TryPurchase(DynamicModeComponent mode, DynamicCrew crew, List<ICommonSession> living)
     {
-        if (mode.TeamRound || mode.Drafted.Count == 0)
+        if (mode.TeamRule != null)
             return;
 
-        var budget = mode.Budget - CountCryosleepers();
+        if (mode.DraftLater)
+        {
+            TryDraftLater(mode, crew, living);
+            return;
+        }
+
+        if (mode.Drafted.Count == 0)
+            return;
+
+        var budget = mode.Budget - CountDeparted();
         var antags = 0;
         var options = new Dictionary<EntityUid, float>();
         var counts = new Dictionary<EntityUid, int>();
@@ -338,15 +513,46 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         }
     }
 
+    private void TryDraftLater(DynamicModeComponent mode, DynamicCrew crew, List<ICommonSession> living)
+    {
+        var budget = mode.Budget - CountDeparted();
+        var options = mode.Antags
+            .Where(a => crew.Players >= a.MinPlayers
+                        && crew.Security >= a.MinSecurity
+                        && a.Cost <= budget
+                        && GetSelection(a.Rule) is { Definitions.Count: > 0 } selection
+                        && living.Any(s => IsEligible(s, selection, selection.Definitions[0], a.AllowMindshield)))
+            .ToDictionary(a => a, a => a.Weight);
+        if (options.Count == 0)
+            return;
+
+        var entry = RobustRandom.Pick(options);
+        var rule = AddDraftedRule(mode, entry, 1);
+        if (TryComp<GameRuleComponent>(rule, out var gameRule))
+            gameRule.Delay = null;
+        // The mode assigns the role itself.
+        if (TryComp<AntagSelectionComponent>(rule, out var ruleSelection))
+            ruleSelection.AssignmentComplete = true;
+
+        GameTicker.StartGameRule(rule);
+        if (!TryAssign(rule, living))
+        {
+            mode.Drafted.Remove(rule);
+            GameTicker.EndGameRule(rule);
+            return;
+        }
+
+        mode.DraftLater = false;
+        Log.Info($"Dynamic drafted {entry.Rule.Id} mid-round, {budget - entry.Cost:0} budget left");
+    }
+
     private bool TryAssign(EntityUid rule, List<ICommonSession> living)
     {
         if (!TryComp<AntagSelectionComponent>(rule, out var selection) || selection.Definitions.Count == 0)
             return false;
 
         var def = selection.Definitions[0];
-        // Job blacklists are only enforced while roundstart jobs are assigned.
-        var candidates = living.Where(s => !IsJobBlacklisted(s, def)).ToList();
-        var pool = _antag.GetPlayerPool((rule, selection), candidates, def);
+        var pool = _antag.GetPlayerPool((rule, selection), living.Where(IsInOwnBody).ToList(), def);
         while (pool.TryPickAndTake(RobustRandom, out var session))
         {
             if (_antag.TryMakeAntag((rule, selection), session, def))
@@ -356,13 +562,25 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         return false;
     }
 
-    private bool IsJobBlacklisted(ICommonSession session, AntagSelectionDefinition def)
+    private bool IsEligible(ICommonSession session,
+        AntagSelectionComponent selection,
+        AntagSelectionDefinition def,
+        bool allowMindshield = false)
     {
-        return def.JobBlacklist is { } blacklist
-               && _mind.TryGetMind(session, out var mind, out _)
-               && _jobs.MindTryGetJobId(mind, out var job)
-               && job is { } jobId
-               && blacklist.Contains(jobId);
+        return session.Status == SessionStatus.InGame
+               && IsInOwnBody(session)
+               && (allowMindshield || !HasComp<MindShieldComponent>(session.AttachedEntity))
+               && _antag.ValidAntagPreference(session, def.PrefRoles)
+               && _antag.IsSessionValid((EntityUid.Invalid, selection), session, def)
+               && _antag.IsEntityValid(session.AttachedEntity, def);
+    }
+
+    // Making a visitor (such as an arena avatar) an antagonist would detach the player from their real body.
+    private bool IsInOwnBody(ICommonSession session)
+    {
+        return session.AttachedEntity is { } body
+               && _mind.TryGetMind(session, out _, out var mind)
+               && mind.OwnedEntity == body;
     }
 
     private int CountAssigned(EntityUid rule)
@@ -370,22 +588,42 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         return _antag.GetAntagMinds(rule).Count(mind => !LeftThroughCryo(mind));
     }
 
-    // Frees the place only once the body is stored and its mind has left, so nobody can come back over the cap.
+    // Frees the place only once nobody can come back over the cap: the body is stored, its mind has left and no clone waits.
     private bool LeftThroughCryo(Entity<MindComponent> mind)
     {
-        return CompOrNull<MindLastMobComponent>(mind)?.LastMob is { } body
+        return GetStoredBody(mind) is { } body
                && mind.Comp.OwnedEntity != body
-               && HasComp<CryostorageContainedComponent>(body)
-               && _cryostorage.IsInPausedMap(body);
+               && !HasPendingClone(mind);
     }
 
-    private int CountCryosleepers()
+    private EntityUid? GetStoredBody(Entity<MindComponent> mind)
+    {
+        return CompOrNull<MindLastMobComponent>(mind)?.LastMob is { } body
+               && HasComp<CryostorageContainedComponent>(body)
+               && _cryostorage.IsInPausedMap(body)
+            ? body
+            : null;
+    }
+
+    private bool HasPendingClone(Entity<MindComponent> mind)
+    {
+        var query = AllEntityQuery<BeingClonedComponent, MindContainerComponent>();
+        while (query.MoveNext(out _, out var clone, out var container))
+        {
+            if (clone.Mind == mind.Comp && !container.HasMind)
+                return true;
+        }
+
+        return false;
+    }
+
+    private int CountDeparted()
     {
         var count = 0;
-        var query = AllEntityQuery<CryostorageContainedComponent>();
-        while (query.MoveNext(out var uid, out var contained))
+        var query = AllEntityQuery<MindComponent>();
+        while (query.MoveNext(out var uid, out var mind))
         {
-            if (contained.UserId != null && _cryostorage.IsInPausedMap(uid))
+            if (GetStoredBody((uid, mind)) != null && !HasPendingClone((uid, mind)))
                 count++;
         }
 
@@ -404,7 +642,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
 
     private void TryHeavyThreat(DynamicModeComponent mode, DynamicCrew crew)
     {
-        if (mode.TeamRound || mode.HeavyUsed || crew.Security < mode.HeavyMinSecurity)
+        if (mode.TeamRule != null || mode.HeavyRule != null || crew.Security < mode.HeavyMinSecurity)
             return;
 
         var weights = GetThreatWeights(mode, mode.HeavyThreats, crew);
@@ -415,8 +653,7 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         if (!RobustRandom.Prob(Math.Clamp(mode.HeavyChance * staffing, 0f, 1f)))
             return;
 
-        mode.HeavyUsed = true;
-        RunThreat(mode, RobustRandom.Pick(weights));
+        mode.HeavyRule = RunThreat(mode, RobustRandom.Pick(weights));
     }
 
     private Dictionary<DynamicThreatEntry, float> GetThreatWeights(DynamicModeComponent mode,
@@ -430,7 +667,8 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
             .Where(t => !mode.UsedThreats.Contains(t.Rule)
                         && elapsed >= t.Earliest
                         && ghosts >= t.Ghosts
-                        && ConditionsMet(t))
+                        && ConditionsMet(t)
+                        && CanRunThreat(t.Rule))
             .ToDictionary(t => t, t => DynamicModeMath.ThreatWeight(mode, t, crew, antags));
     }
 
@@ -441,13 +679,33 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         return threat.Conditions.All(c => c.Evaluate(root, EntityManager, _proto, ctx));
     }
 
-    private void RunThreat(DynamicModeComponent mode, DynamicThreatEntry threat)
+    private bool CanRunThreat(EntProtoId rule)
+    {
+        if (!_proto.TryIndex(rule, out var proto) || GameTicker.IsGameRuleActive(rule.Id))
+            return false;
+
+        if (proto.TryComp<StationEventComponent>(out var station, EntityManager.ComponentFactory)
+            && (!_events.EventsEnabled
+                || station.MaxOccurrences is { } max
+                && GameTicker.AllPreviousGameRules.Count(r => r.Item2 == rule.Id) >= max))
+            return false;
+
+        // Without a ghost role to fall back to, the rule needs somebody on board to pick.
+        return GetSelection(rule) is not { } selection
+               || selection.Definitions.All(d => !d.PickPlayer
+                                                 || d.SpawnerPrototype != null
+                                                 || _players.Sessions.Any(s => IsEligible(s, selection, d)));
+    }
+
+    private EntityUid RunThreat(DynamicModeComponent mode, DynamicThreatEntry threat)
     {
         mode.UsedThreats.Add(threat.Rule);
         var rule = AddModeRule(threat.Rule);
         // Station events start themselves after their own announcement delay.
         if (!HasComp<StationEventComponent>(rule))
             GameTicker.StartGameRule(rule);
+
+        return rule;
     }
 
     private List<ICommonSession> GetLivingCrew(out List<ProtoId<JobPrototype>> jobs)
@@ -456,10 +714,8 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         var living = new List<ICommonSession>();
         foreach (var session in _players.Sessions)
         {
-            if (session.Status != SessionStatus.InGame
-                || session.AttachedEntity is not { } body
-                || !_mobState.IsAlive(body)
-                || !_mind.TryGetMind(session, out var mind, out _)
+            if (!TryGetLivingMind(session, out var mind)
+                || _mind.IsCharacterDeadIc(mind)
                 || !_jobs.MindTryGetJobId(mind, out var job)
                 || job is not { } jobId)
                 continue;
@@ -471,18 +727,30 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
         return living;
     }
 
+    // Uses the owned body, because the attached one can be an arena avatar or another visited entity.
+    private bool TryGetLivingMind(ICommonSession session, out Entity<MindComponent> mind)
+    {
+        mind = default;
+        if (session.Status != SessionStatus.InGame
+            || !_mind.TryGetMind(session, out var mindId, out var mindComp)
+            || mindComp.OwnedEntity is not { } body
+            || !_mobState.IsAlive(body))
+            return false;
+
+        mind = (mindId, mindComp);
+        return true;
+    }
+
     private int CountGhosts()
     {
-        return _players.Sessions.Count(s => s.Status == SessionStatus.InGame && HasComp<GhostComponent>(s.AttachedEntity));
+        return _players.Sessions.Count(s => s.Status == SessionStatus.InGame
+                                            && TryComp<GhostComponent>(s.AttachedEntity, out var ghost)
+                                            && ghost.CanTakeGhostRoles);
     }
 
     private int CountLivingAntags()
     {
-        return _players.Sessions.Count(s => s.Status == SessionStatus.InGame
-                                            && s.AttachedEntity is { } body
-                                            && _mobState.IsAlive(body)
-                                            && _mind.TryGetMind(s, out var mind, out _)
-                                            && _roles.MindIsAntagonist(mind));
+        return _players.Sessions.Count(s => TryGetLivingMind(s, out var mind) && _roles.MindIsAntagonist(mind));
     }
 
     #endregion
@@ -497,8 +765,12 @@ public sealed partial class DynamicModeSystem : GameRuleSystem<DynamicModeCompon
 
     private int CountDepartment(ProtoId<DepartmentPrototype> department, List<ProtoId<JobPrototype>> jobs)
     {
-        var roles = _proto.Index(department).Roles;
-        return jobs.Count(job => roles.Contains(job));
+        return jobs.Count(job => IsInDepartment(department, job));
+    }
+
+    private bool IsInDepartment(ProtoId<DepartmentPrototype> department, ProtoId<JobPrototype> job)
+    {
+        return _proto.Index(department).Roles.Contains(job);
     }
 
     private TimeSpan RollMinutes(MinMax minutes)

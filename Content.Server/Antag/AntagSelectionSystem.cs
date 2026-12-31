@@ -671,6 +671,11 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
                 }
         }
 
+        // Pirate: antag job blacklist - players picked after jobs are assigned must respect it too.
+        if (def.JobBlacklist is { } jobBlacklist &&
+            _jobs.MindTryGetJobId(mind, out var jobId) && jobId is { } job && jobBlacklist.Contains(job))
+            return false;
+
         // todo: expand this to allow for more fine antag-selection logic for game rules.
         // Pirate: a station AI may malfunction, but must remain ineligible for ordinary antagonist roles.
         var malfAi = def.PrefRoles.Count == 1 && def.PrefRoles[0] == "MalfunctioningAI" &&

@@ -126,7 +126,6 @@ public sealed partial class SpyRuleSystem
         Dirty(pda, uplink);
     }
 
-    /// <returns>Whether unclaimed rewards remain on the uplink.</returns>
     public bool ReleaseUplink(SpyRoleComponent role)
     {
         if (role.OwnedUplink is not { } uid || !TryComp<SpyUplinkComponent>(uid, out var uplink))
