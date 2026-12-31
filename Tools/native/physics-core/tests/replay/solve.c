@@ -13,7 +13,7 @@ typedef struct {
     int slices;
     Slice jobs[16];
     Args arg[16];
-    size_t size;
+    size_t size, outputs;
     unsigned char *input, *work, *gold;
 } Frame;
 typedef struct {
@@ -21,7 +21,7 @@ typedef struct {
     int (*solve)(Args *);
     int (*trap)(void);
 } Image;
-static int n, calls, contacts, islands, bodies, two;
+static int hot, n, calls, contacts, islands, bodies, two;
 static Frame frame[4096];
 static void load(char *path) {
     FILE *fp=fopen(path,"rb");
@@ -38,9 +38,11 @@ static void load(char *path) {
         assert(args.u[8] && args.u[9] && !args.u[5]);
         islands+=args.u[8]; bodies+=args.u[9]; contacts+=args.u[10];
         long offset[65]={0};
+        int sizes[64]={0};
         for (int i=0;i<64;i++) {
             int bytes;
             assert(fread(&bytes,4,1,fp)==1 && bytes>=-1 && bytes<10000000);
+            sizes[i]=bytes;
             if (bytes<0) { offset[i]=-1; continue; }
             offset[i]=f->size;
             f->size+=(bytes+127u)&~63u;
@@ -58,6 +60,15 @@ static void load(char *path) {
         memset(f->input+len,0xcc,f->size-len);
         f->work=aligned_alloc(64,f->size);
         f->gold=malloc(f->size);
+        f->outputs=len;
+        memcpy(f->gold,f->input,f->size);
+        unsigned char scalar[112];
+        assert(fread(scalar,112,1,fp)==1 && !memcmp(scalar,args.f,112));
+        for (int i=0;i<64;i++) {
+            int bytes;
+            assert(fread(&bytes,4,1,fp)==1 && bytes==sizes[i]);
+            if (bytes>0) assert(fread(f->gold+offset[i],bytes,1,fp)==1);
+        }
         for (int i=0;i<64;i++) if (offset[i]>=0) args.mem[i]=f->work+offset[i];
         for (int i=0;i<count;i++) {
             args.u[6]=f->jobs[i].start;
@@ -90,8 +101,10 @@ static void verify(Image img,int baseline) {
         Frame *f=frame+i;
         reset(i);
         runframe(img,f);
-        if (baseline) memcpy(f->gold,f->work,f->size);
-        else if (memcmp(f->gold,f->work,f->size)) {
+        if (baseline) memcpy(f->gold+f->outputs,f->work+f->outputs,f->size-f->outputs);
+        if (memcmp(f->gold,f->work,f->size)) {
+            size_t b=0;while(b<f->size && f->gold[b]==f->work[b]) b++;
+            fprintf(stderr,"first diff %zu of %zu: %x/%x ",b,f->size,f->gold[b],f->work[b]);
             fprintf(stderr,"mismatch %s frame=%d\n",img.name,i);
             abort();
         }
@@ -105,6 +118,15 @@ static uint64_t ns(void) {
 static double measure(Image img) {
     uint64_t duration=0;
     for (int repeat=0;repeat<4;repeat++) {
+        if (hot) {
+            for (int i=0;i<n;i++) {
+                reset(i);
+                uint64_t start=ns();
+                runframe(img,frame+i);
+                duration+=ns()-start;
+            }
+            continue;
+        }
         for (int i=0;i<n;i++) reset(i);
         uint64_t start=ns();
         for (int i=0;i<n;i++) runframe(img,frame+i);
@@ -114,6 +136,7 @@ static double measure(Image img) {
 }
 int main(int argc,char **argv) {
     assert(argc>3);setvbuf(stdout,NULL,_IOLBF,0);
+    hot=getenv("FRESH")!=NULL;
     load(argv[1]);
     int m=argc-2;
     Image images[m];
