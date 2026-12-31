@@ -253,7 +253,11 @@ def check_direct_packet(lib, meta, chunks, contents):
     # Counts are unsigned words. Even the largest value must fail cleanly when
     # its payload is missing, including in a later session of a valid batch.
     chunk_count = len(batch) - 4 - 8 * len(session["chunk_inputs"])
-    for offset in (24, 40, chunk_count):
+    # Session count, chain count, the length of its first chain, and the
+    # recursive node count of the first group in the second session.
+    session_count = len(build_pack([])) - 4
+    assert struct.unpack_from("<I", batch, second + 80)[0] == len(session["expand_groups"][0][1])
+    for offset in (24, 40, session_count, second + 20, second + 24, second + 80, chunk_count):
         broken = batch.copy()
         struct.pack_into("<I", broken, offset, 0xffffffff)
         assert call(lib, meta, chunks, contents, [data, data], broken, len(both))[0] == -1, offset
