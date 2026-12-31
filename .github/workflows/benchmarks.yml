@@ -13,9 +13,9 @@ on:
         type: string
         required: false
       compare_engine:
-        description: Compare the pinned engine and engine_sha on one runner (requires native)
+        description: Compare engine revisions or replay Delta LINDA batches (requires native)
         type: choice
-        options: [none, pvs, physics]
+        options: [none, pvs, physics, linda]
         default: none
   schedule:
     - cron: '0 8 * * *'
@@ -35,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
         with:
+          fetch-depth: ${{ inputs.compare_engine == 'linda' && 6 || 1 }}
           submodules: recursive
           persist-credentials: false
       - name: Select engine revision
@@ -42,6 +43,9 @@ jobs:
           ENGINE_SHA: ${{ inputs.engine_sha }}
           COMPARE_ENGINE: ${{ inputs.compare_engine }}
         run: |
+          if [[ "$COMPARE_ENGINE" == linda ]]; then
+            [[ -z "$ENGINE_SHA" && "$(git -C RobustToolbox rev-parse HEAD)" == "$(git rev-parse HEAD:RobustToolbox)" ]] || exit 1
+          fi
           if [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]]; then
             [[ -n "$ENGINE_SHA" && "$ENGINE_SHA" != "$(git rev-parse HEAD:RobustToolbox)" ]] || exit 1
           fi
@@ -58,10 +62,42 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Build Release benchmarks and Blood libraries
+      - name: Build Blood libraries
+        run: Tools/native/build_native.sh --rid linux-x64
+      # Pirate experiment: two consecutive solver commits, each independently applicable.
+      - name: Build Delta LINDA variants
+        if: inputs.compare_engine == 'linda'
         run: |
-          Tools/native/build_native.sh --rid linux-x64
-          dotnet build Content.Benchmarks --configuration Release
+          set -euo pipefail
+          core=Tools/native/atmos-core
+          both=$(git log -1 --format=%H -- "$core/solver.blood")
+          [[ "$(git rev-parse "$both~2")" == 882e89c3e16ddc356e235aa7a2dad052e70c9629 ]]
+          git log -3 --oneline "$both"
+          for variant in baseline pressure gases; do
+            dir="$RUNNER_TEMP/$variant"
+            mkdir "$dir"
+            source_rev="$both~2"
+            if [[ "$variant" == pressure ]]; then source_rev="$both^"; fi
+            git archive "$source_rev:$core" | tar -x -C "$dir"
+            if [[ "$variant" == gases ]]; then
+              git diff "$both^" "$both" -- "$core/solver.blood" | (cd "$dir" && patch --batch --fuzz=0 -p4)
+            fi
+            (cd "$dir" && blood build . --release --opt 3 --emit cdylib --rt-prefix atmos_core --emit-header atmos_core.h -o libatmos_core.so)
+          done
+      - name: Build Release benchmarks
+        run: dotnet build Content.Benchmarks --configuration Release
+      - name: Capture Delta once and replay all four LINDA libraries
+        if: inputs.compare_engine == 'linda'
+        run: |
+          set -euo pipefail
+          libs=("$RUNNER_TEMP"/{baseline,pressure,gases}/libatmos_core.so "$PWD/Tools/native/dist/linux-x64/libatmos_core.so")
+          sha256sum "${libs[@]}" bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+          export ATMOS_CORE_LIB="${libs[0]}" ATMOS_NATIVE=2 ATMOS_ITERS=200 ATMOS_STRESS_ITERS=120
+          export LINDA_CAPTURE="$RUNNER_TEMP/linda-batches.dat"
+          : > "$LINDA_CAPTURE"
+          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-atmos delta
+          cpu=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
+          taskset -c "$cpu" python3 Tools/native/atmos-core/tests/replay_linda.py "$LINDA_CAPTURE" "${libs[@]}"
       # Pirate: alternate both builds on the same CPU and the same Blood libraries.
       - name: Compare engine revisions
         if: inputs.compare_engine == 'pvs' || inputs.compare_engine == 'physics'
@@ -95,7 +131,7 @@ jobs:
             done
           done
       - name: Compare C# and native execution
-        if: inputs.compare_engine != 'pvs' && inputs.compare_engine != 'physics'
+        if: inputs.compare_engine == 'none'
         run: |
           export POWER_COMPARE=1 PATH_COMPARE=1 ATMOS_COMPARE=1 PHYSICS_COMPARE=1
           export PVS_BENCH_SERIALIZE=1 PVS_ITERS=20
