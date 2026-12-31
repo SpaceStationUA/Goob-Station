@@ -9,8 +9,8 @@ blood = Path('Tools/native/pvs-core/direct.blood')
 for name, n in [('linear',1), ('four',4)]:
     rows = [f'''
 // Runner-only marker, separated from the read-only planning ABI.
-@export("bench_commit_{name}")
-pub fn bench_commit_{name}(data_ptr: u64, slots: u32, ids_ptr: u64, count: u32, tick: u32) -> i32 {{
+@export("pvs_core_bench_commit_{name}")
+pub fn pvs_core_bench_commit_{name}(data_ptr: u64, slots: u32, ids_ptr: u64, count: u32, tick: u32) -> i32 {{
     if count == 0u32 {{
         return 0i32
     }}
@@ -145,8 +145,8 @@ helpers = '''
             Marshal.OffsetOf<PvsData>(nameof(PvsData.LastSeen)) != IntPtr.Zero)
             throw new InvalidOperationException("Unexpected history layout");
         var lib = NativeLibrary.Load(Environment.GetEnvironmentVariable("PVS_CORE_LIB")!);
-        _benchLinear = (delegate* unmanaged[Cdecl]<ulong,uint,ulong,uint,uint,int>)NativeLibrary.GetExport(lib,"bench_commit_linear");
-        _benchFour = (delegate* unmanaged[Cdecl]<ulong,uint,ulong,uint,uint,int>)NativeLibrary.GetExport(lib,"bench_commit_four");
+        _benchLinear = (delegate* unmanaged[Cdecl]<ulong,uint,ulong,uint,uint,int>)NativeLibrary.GetExport(lib,"pvs_core_bench_commit_linear");
+        _benchFour = (delegate* unmanaged[Cdecl]<ulong,uint,ulong,uint,uint,int>)NativeLibrary.GetExport(lib,"pvs_core_bench_commit_four");
         var rng = new Random(20);
         var count = 0;
         foreach (var size in new[] { 0,1,2,3,4,5,7,8,9,15,16,17,63,64,129,1024,5000,65000 })
