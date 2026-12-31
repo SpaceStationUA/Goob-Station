@@ -1059,96 +1059,88 @@ public static class PhysicsQuickBench
 
         private void RunIslands(NativeCompareCounters counters, IRobustRandom rng)
         {
-            var check = int.TryParse(Environment.GetEnvironmentVariable("VERIFY_MODE"), out var verifyMode);
-            var cpus = Environment.ProcessorCount;
-            var rounds = int.Parse(Environment.GetEnvironmentVariable("ISLAND_ROUNDS") ?? "8");
-            var workers = 6;
-            if (check)
+            const int rounds=48;
+            const int end=12;
+            const int recordSize=17+3*end;
+            var recording = new int[rounds*2*_measureTicks*recordSize];
+            var cursor=0;
+            var w = SharedPhysicsSystem.PirateW;
+            var m = SharedPhysicsSystem.PirateM;
+            var p = SharedPhysicsSystem.PirateP;
+            SharedPhysicsSystem.PirateClock=()=>CpuNanos(3);
+            SharedPhysicsSystem.PirateProcess=()=>CpuNanos(2);
+            if (Stopwatch.Frequency != 1_000_000_000L)
+                throw new InvalidOperationException("Linux nanosecond stopwatch expected");
+            ConfigureThreads(6,45);
+            ValidateConfig(6,1,45);
+            Console.WriteLine($"TAIL_CONFIG rounds={rounds} frames={_measureTicks} warm={_warmupTicks} words={recordSize} hz=45 min={TargetMinTickrate} substeps={_harness.GetSubsteps()} cores={Environment.ProcessorCount} workers={_parallel.ParallelProcessCount}");
+            for (var round=-4;round<rounds;round++)
             {
-                var cluster = _trackedBodies.Where(b => b.IsCluster).Take(6).ToArray();
-                for (var i=0; i<cluster.Length; i+=2)
-                    _entMan.System<SharedJointSystem>().CreateDistanceJoint(cluster[i].Uid,cluster[i+1].Uid,id: $"proof-{i}");
-            }
-            SharedPhysicsSystem.PirateClock = () => CpuNanos(3);
-            SharedPhysicsSystem.PirateProcess = () => CpuNanos(2);
-            foreach (var spec in new[]
-            {
-                new ConfigSpec(1, "20 Hz", 20, workers, 1f/20f, 1),
-                new ConfigSpec(2, "30 Hz", 30, workers, 1f/30f, 1),
-                new ConfigSpec(3, "45 Hz", 45, workers, 1f/45f, 1)
-            })
-            {
-                ConfigureThreads(spec.Threads, spec.TickRate);
-                ValidateConfig(spec.Threads, 1, spec.TickRate);
-                Console.WriteLine($"IslandSetup hz={spec.TickRate} min={TargetMinTickrate} steps={_harness.GetSubsteps()} cores={cpus} requested={workers} parallel={_parallel.ParallelProcessCount}");
-                if (check)
+                // Independent AB and BA pairs with both coarse and detailed probes.
+                var detailed = ((round >> 1) & 1) != 0;
+                var backend = round < -2 ? 1 : 2;
+                _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative,backend);
+                _cfg.SetCVar(PhysicsNativeCVars.SolverNative,backend);
+                for (var k=0;k<2;k++)
                 {
-                    SharedPhysicsSystem.PirateIslandMode = verifyMode;
-                    SharedPhysicsSystem.PirateManifoldMode = 2;
-                    foreach (var mode in new [] { 0, 1, 2 })
-                    {
-                        using var w = new BinaryWriter(File.Create($"{Environment.GetEnvironmentVariable("RECORD_DIR")}/scene.{verifyMode}.{spec.TickRate}.{mode}"));
-                        SharedPhysicsSystem.PirateWriter = w;
-                        SharedPhysicsSystem.PirateSolveBytes=SharedPhysicsSystem.PirateContactBytes=SharedPhysicsSystem.PirateProofs=0;
-                        Array.Clear(SharedPhysicsSystem.PirateShapes);
-                        SharedPhysicsSystem.PirateStarts=SharedPhysicsSystem.PirateEnds=SharedPhysicsSystem.PirateWakes=SharedPhysicsSystem.PirateTouched=0;
-                        SharedPhysicsSystem.PirateGrid=SharedPhysicsSystem.PirateGrand=SharedPhysicsSystem.PirateChecked=SharedPhysicsSystem.PirateZero=0;
-                        SharedPhysicsSystem.PirateTotalBodies = SharedPhysicsSystem.PirateLone = SharedPhysicsSystem.PirateMulti = 0;
-                        SharedPhysicsSystem.PirateJoints = SharedPhysicsSystem.PirateContacts = 0;
-                        rng.SetSeed(DefaultSeed);
-                        MeasureNativePhases(spec, (mode,mode), counters);
-                        counters.AssertBackend(spec.Label,mode,mode);
-                        SharedPhysicsSystem.PirateWriter = null;
-                        if (SharedPhysicsSystem.PirateProofs != _warmupTicks+_measureTicks ||
-                            SharedPhysicsSystem.PirateContactBytes<=0 || SharedPhysicsSystem.PirateSolveBytes<=0 ||
-                            SharedPhysicsSystem.PirateMulti<=0 || SharedPhysicsSystem.PirateJoints<=0)
-                            throw new InvalidOperationException($"Missing parity coverage {SharedPhysicsSystem.PirateProofs} {SharedPhysicsSystem.PirateMulti} {SharedPhysicsSystem.PirateJoints}");
-                        Console.WriteLine($"PROOF_EXACT variant={verifyMode} hz={spec.TickRate} mode={mode} paired={SharedPhysicsSystem.PirateProofs} solverBytes={SharedPhysicsSystem.PirateSolveBytes} contactBytes={SharedPhysicsSystem.PirateContactBytes}");
-                        Console.WriteLine($"MANIFOLD_SHAPES variant={verifyMode} hz={spec.TickRate} mode={mode} starts={SharedPhysicsSystem.PirateStarts} ends={SharedPhysicsSystem.PirateEnds} wakes={SharedPhysicsSystem.PirateWakes} touching={SharedPhysicsSystem.PirateTouched} checked={SharedPhysicsSystem.PirateChecked} unrotated={SharedPhysicsSystem.PirateZero} grid={SharedPhysicsSystem.PirateGrid} nested={SharedPhysicsSystem.PirateGrand} {SharedPhysicsSystem.PirateShapeStats()}");
-                        Console.WriteLine($"ISLAND_CHECK variant={verifyMode} hz={spec.TickRate} mode={mode} bodies={SharedPhysicsSystem.PirateTotalBodies} lone={SharedPhysicsSystem.PirateLone} multi={SharedPhysicsSystem.PirateMulti} joints={SharedPhysicsSystem.PirateJoints} contacts={SharedPhysicsSystem.PirateContacts}");
-                    }
-                    continue;
-                }
-                foreach (var id in new[] { 0, 1, 2, 3 })
-                {
-                    SharedPhysicsSystem.PirateIslandMode = id;
-                    SharedPhysicsSystem.PirateManifoldMode = id & 2;
+                    int variant = (round+k)&1;
+                    SharedPhysicsSystem.PirateIslandMode = variant == 0 ? 0 : 3;
+                    SharedPhysicsSystem.PirateManifoldMode = variant == 0 ? 0 : 2;
+                    SharedPhysicsSystem.PirateTraced = detailed;
                     rng.SetSeed(DefaultSeed);
-                    MeasureNativePhases(spec,(1,1),counters);
-                    counters.AssertBackend(spec.Label,1,1);
-                    SharedPhysicsSystem.PirateWriter = null;
-                }
-                var series = new [] {new List<double>(),new List<double>(),new List<double>(),new List<double>()};
-                var currentRounds=spec.TickRate==45 ? rounds*2 : rounds;
-                for (var step = -1; step < currentRounds; step++)
-                {
-                    for (var k=0;k<4;k++)
+                    ResetScene(_trackedBodies, _xformSys, _physics);
+                    for (var t=-_warmupTicks;t<_measureTicks;t++)
                     {
-                        var id=(step + 4 + (((step & 4) != 0) ? 3-k : k))%4;
-                        SharedPhysicsSystem.PirateIslandMode = id;
-                        SharedPhysicsSystem.PirateManifoldMode = id & 2;
-                        rng.SetSeed(DefaultSeed);
-                        var run = MeasureNativePhases(spec,(2,2),counters);
-                        counters.AssertBackend(spec.Label,2,2);
-                        if (step >= 0)
-                            series[id].AddRange(_latestWall);
-                        var wall = new BenchStats("Wall",_latestWall,0);
-                        var scale=1000.0 * _measureTicks;
-                        Console.WriteLine($"ISLAND_BENCH hz={spec.TickRate} round={step} k={k} id={id} " +
-                            $"jobs={SharedPhysicsSystem.PirateJobs/(double)_measureTicks:F2} active={SharedPhysicsSystem.PirateCount/(double)_measureTicks:F2} workerCpu={SharedPhysicsSystem.PirateProcessWork/scale:F3} workerMain={SharedPhysicsSystem.PirateMain/scale:F3} workerWall={SharedPhysicsSystem.PirateWall/scale:F3} " +
-                            $"build={SharedPhysicsSystem.PirateBuild/scale:F3} cleanup={SharedPhysicsSystem.PirateReturn/scale:F3} " +
-                            $"cpu={_lastCpu/scale:F3} main={_lastMain/scale:F3} alloc={_lastAlloc/(double)_measureTicks:F0} " +
-                            $"wall={wall.Mean:F3} p50={wall.P50:F3} p95={wall.P95:F3} p99={wall.P99:F3} " +
-                            $"awake={run.AwakeAvg:F1} contacts={run.ContactAvg:F1} " +
-                            $"queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
+                        if (t==0) counters.Reset();
+                        _timing.CurTick = new GameTick(_timing.CurTick.Value+1);
+                        PrepareTick(_trackedBodies, _physics, _xformSys,t+_warmupTicks);
+                        var oldCount=SharedPhysicsSystem.PirateCount;
+                        var oldJobs=SharedPhysicsSystem.PirateJobs;
+                        var oldMoves=_harness.MoveBuffer.Count;
+                        var gc0=GC.CollectionCount(0);
+                        var gc1=GC.CollectionCount(1);
+                        var gc2=GC.CollectionCount(2);
+                        var pauses=GC.GetTotalPauseDuration().Ticks;
+                        var alloc=GC.GetAllocatedBytesForCurrentThread();
+                        SharedPhysicsSystem.PirateMark(0);
+                        _harness.ControlUpdate(1f/45f);
+                        SharedPhysicsSystem.PirateMark(end);
+                        if (t<0 || round<0) continue;
+                        recording[cursor++]=round;
+                        recording[cursor++]=variant;
+                        recording[cursor++]=k;
+                        recording[cursor++]=t;
+                        recording[cursor++]=_physics.AwakeBodies.Count;
+                        recording[cursor++]=_harness.GetContactCount();
+                        recording[cursor++]=(int)(SharedPhysicsSystem.PirateCount-oldCount);
+                        recording[cursor++]=(int)(SharedPhysicsSystem.PirateJobs-oldJobs);
+                        recording[cursor++]=oldMoves;
+                        recording[cursor++]=GC.CollectionCount(0)-gc0;
+                        recording[cursor++]=GC.CollectionCount(1)-gc1;
+                        recording[cursor++]=GC.CollectionCount(2)-gc2;
+                        recording[cursor++]=(int)((GC.GetTotalPauseDuration().Ticks-pauses)*100L);
+                        recording[cursor++]=(int)(GC.GetAllocatedBytesForCurrentThread()-alloc);
+                        recording[cursor++]=(int)(w[end]-w[0]);
+                        recording[cursor++]=(int)(m[end]-m[0]);
+                        recording[cursor++]=(int)(p[end]-p[0]);
+                        for (var j=1;j<=end;j++)
+                        {
+                            if (detailed && w[j]<w[j-1])
+                                throw new InvalidOperationException($"Missing phase {j} or previous phase {round} {k} {t}");
+                            recording[cursor++]=detailed ? (int)(w[j]-w[j-1]) : 0;
+                            recording[cursor++]=detailed ? (int)(m[j]-m[j-1]) : 0;
+                            recording[cursor++]=detailed ? (int)(p[j]-p[j-1]) : 0;
+                        }
                     }
-                }
-                for (var v=0;v<4;v++)
-                {
-                    var pooled = new BenchStats("Pooled updates",series[v].ToArray(),0);
-                    Console.WriteLine($"PHYSICS_POOLED hz={spec.TickRate} id={v} samples={series[v].Count} mean={pooled.Mean:F3} p50={pooled.P50:F3} p95={pooled.P95:F3} p99={pooled.P99:F3}");
+                    counters.AssertBackend("45 Hz paired",backend,backend);
+                    Console.WriteLine($"TAIL_BLOCK round={round} order={k} id={variant} trace={detailed} queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
                 }
             }
+            if (cursor!=recording.Length)
+                throw new InvalidOperationException("Incomplete recording");
+            using var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RECORD_DIR")!,"tail.bin"));
+            output.Write(MemoryMarshal.AsBytes(recording.AsSpan()));
+            Console.WriteLine($"TAIL_RECORDED frames={rounds*2*_measureTicks} words={cursor}");
         }
 
         private ConfigResult MeasureNativePhases(
