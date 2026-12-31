@@ -332,6 +332,7 @@ public static class PvsQuickBench
                         if (measured.Length != size || skipped != 0) throw new InvalidOperationException("Changed population");
                     }
                     if (moves != size * rounds) throw new InvalidOperationException("Run did not finish");
+                    Content.Server.NPC.Pathfinding.PathfindingSystem.CheckPairedRoutes();
                 }
                 catch (Exception ex)
                 {

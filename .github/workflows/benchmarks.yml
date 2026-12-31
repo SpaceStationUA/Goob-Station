@@ -27,7 +27,7 @@ jobs:
   native:
     if: inputs.native
     runs-on: ubuntu-latest
-    timeout-minutes: 85
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -44,71 +44,50 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Build the candidate and the published revision on this runner
+      - name: Prepare paired path solvers and a diagnostic for fallback branches
         env:
-          ROUND_MAP: ${{ matrix.map }}
-          ENGINE_HEAD: 816d6659c47783a9d186848639f5632946aedec0
           RELEASE: 849fe12b113769136ffaeb8ac0ff3a65e418f331
         run: |
           set -euo pipefail
-          lscpu
-          df -h .
-          git rev-parse HEAD HEAD~1 HEAD~1^{tree}
+          test "$(git rev-parse HEAD:RobustToolbox)" = 816d6659c47783a9d186848639f5632946aedec0
           git fetch --depth 1 --no-tags origin "$RELEASE"
-          for variant in B A; do
-            echo "::group::Build $variant"
-            if [ "$variant" = B ]; then
-              sha="$ENGINE_HEAD"
-            else
-              # Keep map, resources and harness identical. Only swap measured code.
-              sha=$(git rev-parse "$RELEASE:RobustToolbox")
-              unset POWER_CORE_LIB PATH_CORE_LIB ATMOS_CORE_LIB PHYSICS_CORE_LIB PVS_CORE_LIB
-              git restore --source="$RELEASE" --worktree -- Content.Server Content.Shared Content.Tests Content.IntegrationTests Content.Benchmarks/PhysicsQuickBench.cs Tools/native
-              git diff --exit-code "$RELEASE" -- Content.Server Content.Shared Content.Tests Content.IntegrationTests Content.Benchmarks/PhysicsQuickBench.cs Tools/native
-              git -C RobustToolbox restore --source=HEAD --worktree -- Robust.Server/BaseServer.cs Robust.Shared/GameObjects/EntitySystemManager.cs Robust.UnitTesting/RobustIntegrationTest.cs Robust.Server/Physics/PhysicsNativeBroadphase.cs Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs
-            fi
-            echo "Engine $variant $sha"
-            git -C RobustToolbox fetch --no-tags --depth 1 origin "$sha"
-            git -C RobustToolbox checkout --detach "$sha"
-            git -C RobustToolbox submodule update --init --recursive
-            sed -i 's/private sealed class NativeCompareCounters/internal sealed class NativeCompareCounters/' Content.Benchmarks/PhysicsQuickBench.cs
-            python3 Content.Benchmarks/duration.py RobustToolbox
-            Tools/native/build_native.sh --rid linux-x64
-            dotnet build Content.Benchmarks --configuration Release --no-incremental -clp:ErrorsOnly
-            if [ "$variant" = B ]; then
-              for core in power path atmos physics pvs; do
-                export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
-              done
-              BLOOD_DURATION=1 PVS_PARALLEL=6 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 \
-                ROUND_HZ=20 WHOLE_BLOCKS=1 timeout --kill-after=10s 235s \
-                dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 32
-              echo 'WholeSmokePassed'
-            fi
-            mv Tools/native/dist/linux-x64 "$RUNNER_TEMP/native-$variant"
-            mv bin/Content.Benchmarks "bin/whole-$variant"
-            sha256sum "bin/whole-$variant"/{Content.Server,Content.Shared,Robust.Shared,Robust.Server}.dll "$RUNNER_TEMP/native-$variant/"*.so
-            echo "::endgroup::"
+          Tools/native/build_native.sh --rid linux-x64
+          mkdir "$RUNNER_TEMP/prior" "$RUNNER_TEMP/reasons"
+          git archive "$RELEASE" Tools/native/path-core | tar x -C "$RUNNER_TEMP/prior"
+          git archive HEAD Tools/native/path-core | tar x -C "$RUNNER_TEMP/reasons"
+          cd "$RUNNER_TEMP/reasons/Tools/native/path-core"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("solver.blood")
+          lines=p.read_text().splitlines(keepends=True)
+          for i,ln in enumerate(lines,1):
+              if 'return STATUS_FALLBACK' in ln:
+                  lines[i-1]=ln.replace('return STATUS_FALLBACK',f'return {i}i32')
+                  print('RouteBranch',i,lines[i-2].strip())
+          p.write_text(''.join(lines))
+          PY
+          for variant in prior reasons; do
+            cd "$RUNNER_TEMP/$variant/Tools/native/path-core"
+            blood build . --release --opt 3 --emit cdylib --rt-prefix path_core --emit-header path_core.h -o "libpath_core.so"
+            cp libpath_core.so "$RUNNER_TEMP/$variant.so"
           done
-          for library in Robust.Shared Robust.Server Content.Server Content.Shared; do
-            ! cmp -s "bin/whole-A/$library.dll" "bin/whole-B/$library.dll" || exit 1
-          done
-          for lib in pvs physics atmos path; do
-            ! cmp -s "$RUNNER_TEMP/native-A/lib${lib}_core.so" "$RUNNER_TEMP/native-B/lib${lib}_core.so" || exit 1
-          done
-          df -h .
-      - name: Compare four independent 45 minute rounds with 32 moving players and async updates
+          cd "$GITHUB_WORKSPACE"
+          test "$(sha256sum Tools/native/dist/linux-x64/libpath_core.so "$RUNNER_TEMP/prior.so" "$RUNNER_TEMP/reasons.so" | cut -d' ' -f1 | sort -u | wc -l)" -eq 3
+          sed -i 's/private sealed class NativeCompareCounters/internal sealed class NativeCompareCounters/' Content.Benchmarks/PhysicsQuickBench.cs
+          python3 Content.Benchmarks/duration.py RobustToolbox
+          dotnet build Content.Benchmarks -c Release -clp:ErrorsOnly
+      - name: Validate the same paths and costs on simulated stations
         env:
           ROUND_MAP: ${{ matrix.map }}
         run: |
           set -euo pipefail
+          for core in power path atmos physics pvs; do
+            export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
+          done
+          export PATH_PRIOR_LIB="$RUNNER_TEMP/prior.so" PATH_REASONS_LIB="$RUNNER_TEMP/reasons.so"
           export BLOOD_DURATION=1 PVS_PARALLEL=6 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
-          for variant in A B B A; do
-            for core in power path atmos physics pvs; do
-              export "${core^^}_CORE_LIB=$RUNNER_TEMP/native-$variant/lib${core}_core.so"
-            done
-            export ROUND_HZ=20 WHOLE_BLOCKS=150
-            echo "WholeRevision $variant $ROUND_MAP $ROUND_HZ"
-            mv "bin/whole-$variant" bin/Content.Benchmarks
-            timeout --kill-after=15s 1090s dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 32
-            mv bin/Content.Benchmarks "bin/whole-$variant"
+          export ROUND_HZ=20 WHOLE_BLOCKS=150
+          for iteration in 1 2; do
+            echo "Verify $iteration $ROUND_MAP"
+            timeout --kill-after=15s 1200s dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 32
           done

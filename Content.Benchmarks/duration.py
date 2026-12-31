@@ -77,6 +77,10 @@ for name in ['AStar','Bfs']:
     part=s[i:j]
     assert 'if (_readTrap?.Invoke() is > 0)' in part
     part=part.replace('if (_readTrap?.Invoke() is > 0)','var trapped = _readTrap?.Invoke() is > 0; if (trapped)')
+    label='true' if name=='Bfs' else 'false'
+    before='        if (status != PathNativeConstants.StatusPath'
+    assert part.count(before)==1
+    part=part.replace(before,'        RouteProbe.Compare('+label+', nativeQuery, status);\n'+before)
     s=s[:i]+part+'            Robust.Shared.GameObjects.RunnerProbe.CountDrop(trapped ? "'+name+'Trap" : "'+name+'Status"+status);\n'+s[j:]
 p.write_text(s)
 for where,file,token in [
