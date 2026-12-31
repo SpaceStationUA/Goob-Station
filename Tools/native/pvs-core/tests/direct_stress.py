@@ -215,6 +215,68 @@ def decode_plan(out):
     return result
 
 
+def check_direct_packet(lib, meta, chunks, contents):
+    # Check exact bytes independently of the planner, including two failed chains,
+    # a failed DFS child, overrides, distant LOD, duplicates and unchanged entities.
+    session = dict(
+        vis_mask=1, from_tick=99, requested_full=0, new_limit=0, enter_limit=0,
+        forced_chains=[[10, N, 11], [13]], expand_mask=1, expand_flat=[[12, 13]],
+        expand_groups=[([N], [(14, 0)]), ([15], [(16, 0), (N, 1), (17, 2), (18, 1), (19, 0)])],
+        session_overrides=[([], [(20, 0), (21, 1)])], chunk_inputs=[(CHUNKS, 1.0), (0, 64.0)],
+    )
+    packet = build_pack([session])
+    initial = struct.pack("<IIII", 99, 0, 99, 0) * N
+    data = (ctypes.c_ubyte * len(initial)).from_buffer_copy(initial)
+    indices = [3, 4, 5, 10, 13, 12, 15, 16, 19, 6, 7, 8, 20, 21, 0, 1, 2]
+    states = [idx for idx in indices if idx % 13]
+    expected = struct.pack(f"<II{len(indices)}II", 1, len(indices), *indices, len(states))
+    expected += b"".join(struct.pack("<III", idx, 3, 99) for idx in states)
+    assert call(lib, meta, chunks, contents, [data], packet, len(expected)) == (len(expected), expected)
+    assert call(lib, meta, chunks, contents, [data], packet, len(expected) - 1)[0] == -2
+
+    # All partial packets must fail without producing partial output or committing history.
+    for end in range(len(packet)):
+        assert call(lib, meta, chunks, contents, [data], packet[:end], 16)[0] == -1, end
+    assert bytes(data) == initial
+    print("direct packet exact bytes and all truncations OK")
+
+
+def check_steady_chunk(lib, chunks, contents):
+    # The same chunk twice must still yield one index per eligible entity, even
+    # when the index-only entries share seen words with pending updates.
+    session = dict(
+        vis_mask=1, from_tick=99, requested_full=0, new_limit=1, enter_limit=1,
+        forced_chains=[], expand_mask=1, expand_flat=[], expand_groups=[],
+        session_overrides=[], chunk_inputs=[(1, 1.0), (1, 1.0)],
+    )
+    metadata = bytearray(struct.pack("<IIHBBI", 0, 99, 1, 0, 0, 0) * N)
+    history = bytearray(struct.pack("<IIII", 99, 0, 99, 0) * N)
+    struct.pack_into("<I", metadata, 101 * 16 + 4, 100)  # modified since the last tick
+    struct.pack_into("<I", history, 102 * 16 + 8, 98)  # older acknowledgement
+    struct.pack_into("<I", history, 103 * 16 + 4, 99)  # left view since the last tick
+    struct.pack_into("<III", history, 104 * 16, 98, 0, 0)  # consumes the entry budget
+    struct.pack_into("<I", history, 105 * 16, 98)  # no entry budget left
+    metadata[106 * 16 + 10] = 4  # terminating
+    struct.pack_into("<I", history, 107 * 16, 100)  # already seen
+    struct.pack_into("<H", metadata, 108 * 16 + 8, 3)  # invisible
+    meta = (ctypes.c_ubyte * META_BYTES).from_buffer_copy(metadata)
+    data = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(history)
+    indices = [3, 4, 5, 6, 7, 8, 2, 1, *range(100, 105), *range(109, 200)]
+    states = [(101, 3, 99), (102, 2, 98), (103, 2, 99), (104, 2, 0)]
+    expected = struct.pack(f"<II{len(indices)}II", 1, len(indices), *indices, len(states))
+    expected += b"".join(struct.pack("<III", *state) for state in states)
+    result = call(lib, meta, chunks, contents, [data], build_pack([session]), len(expected))
+    assert result == (len(expected), expected)
+
+    # Empty index and state blocks must not shift the following session.
+    empty = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(struct.pack("<IIII", 100, 0, 99, 0) * N)
+    quiet = dict(session, chunk_inputs=[])
+    expected = struct.pack("<11I", 2, 0, 0, 6, 3, 4, 5, 6, 7, 8, 0)
+    result = call(lib, meta, chunks, contents, [empty, data], build_pack([session, quiet]), len(expected))
+    assert result == (len(expected), expected)
+    assert bytes(meta) == metadata and bytes(data) == history
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("lib", nargs="?", default=os.environ.get("PVS_CORE_LIB", "libpvs_core.dylib"))
@@ -266,6 +328,8 @@ def main():
     meta = (ctypes.c_ubyte * len(meta_buf)).from_buffer_copy(meta_buf)
     chunks = (ctypes.c_ubyte * len(chunks_buf)).from_buffer_copy(chunks_buf)
     contents = (ctypes.c_uint32 * len(contents_values))(*contents_values)
+    check_direct_packet(lib, meta, chunks, contents)
+    check_steady_chunk(lib, chunks, contents)
 
     initial = initial_data()
     initial_buf = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(initial)

@@ -93,6 +93,8 @@ pub struct RawFragSlice {
 
 extern service RawMem {
     fn memcpy(@ptr mut dst: [u8], src: std.ffi.Ptr<u8>, n: std.ffi.CSize) -> std.ffi.MutPtr<u8> = "memcpy";
+    fn copy_indices(@ptr mut dst: [u8], @ptr src: [u32], n: std.ffi.CSize) -> std.ffi.MutPtr<u8> = "memcpy";
+    fn copy_states(@ptr mut dst: [u8], @ptr src: [PlanEntry], n: std.ffi.CSize) -> std.ffi.MutPtr<u8> = "memcpy";
 }
 
 fn varint32_len(value: u32) -> u64 {

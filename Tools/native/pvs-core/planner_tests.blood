@@ -39,8 +39,10 @@ test "compact direct plan encoding separates toSend indices and non-zero state e
     let plans = Vec.with_capacity<DirectPlan>(1)
     plans.push(DirectPlan { indices, states })
     let encoded = std.bytes.Bytes.zeroed(64u64)
-    let written = encode_plan_direct(plans, mut encoded.slice_mut(0u64, encoded.len()))
-    assert written == 64i64
+    provide { RawMem } {
+        let written = encode_plan_direct(plans, mut encoded.slice_mut(0u64, encoded.len()))
+        assert written == 64i64
+    }
     let r = std.bytes.Reader.new(encoded.view_of())
     assert (r.u32_le() ?? 0u32) == 1u32
     assert (r.u32_le() ?? 0u32) == 4u32
