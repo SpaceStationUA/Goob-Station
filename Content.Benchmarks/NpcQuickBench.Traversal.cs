@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Content.Server.NPC;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
@@ -20,6 +21,23 @@ namespace Content.Benchmarks;
 
 public static partial class NpcQuickBench
 {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BenchClock
+    {
+        public long Sec;
+        public long Nanos;
+    }
+
+    [DllImport("libc", EntryPoint = "clock_gettime")]
+    private static extern int ReadBenchClock(int clock, out BenchClock value);
+
+    private static long ReadNanos(int id)
+    {
+        if (ReadBenchClock(id, out var v) != 0)
+            throw new InvalidOperationException("clock");
+        return v.Sec * 1000000000L + v.Nanos;
+    }
+
     private static void RunTraversalStudy(string map, IEntityManager entities, IGameTiming timing,
         AnchorSet anchors, List<EntityUid> spawned, SteeringAccess steeringAccess)
     {
@@ -49,6 +67,8 @@ public static partial class NpcQuickBench
             var units = new long[2];
             var alloc = new long[2];
             var means = new double[2, blocks];
+            var costs = new double[2, blocks];
+            var maincosts = new double[2, blocks];
             var rounds = Enumerable.Range(0, blocks).Select(i => i % 2).ToArray();
             new System.Random(DefaultSeed).Shuffle<int>(rounds.AsSpan());
 
@@ -57,15 +77,21 @@ public static partial class NpcQuickBench
                 before();
                 Mode(mode);
                 var startAlloc = GC.GetAllocatedBytesForCurrentThread();
+                var cpu = ReadNanos(2);
+                var thread = ReadNanos(3);
                 var start = Stopwatch.GetTimestamp();
                 run();
                 var elapsed = Stopwatch.GetTimestamp() - start;
+                var runThread = ReadNanos(3) - thread;
+                var runCpu = ReadNanos(2) - cpu;
                 var allocated = GC.GetAllocatedBytesForCurrentThread() - startAlloc;
                 Mode(0);
                 if (block >= 0)
                 {
                     values[mode].Add(TicksToUs(elapsed));
                     units[mode] += work();
+                    costs[mode, block] += runCpu / (2000.0 * size);
+                    maincosts[mode, block] += runThread / (2000.0 * size);
                     alloc[mode] += allocated;
                     means[mode, block] += TicksToUs(elapsed) / (2 * size);
                 }
@@ -106,6 +132,8 @@ public static partial class NpcQuickBench
                 var n = sorted.Length;
                 Console.WriteLine($"TREE map={map} scenario={label} mode={mode} n={n} work={units[mode]/(double)n:F3} mean={sorted.Average():F3} p50={Percentile(sorted,0.5):F3} p95={Percentile(sorted,0.95):F3} p99={Percentile(sorted,0.99):F3} alloc={alloc[mode]/(double)n:F2}");
                 Console.WriteLine($"BLOCKS map={map} scenario={label} mode={mode} us={string.Join(',', Enumerable.Range(0,blocks).Select(i => means[mode,i].ToString("F4", System.Globalization.CultureInfo.InvariantCulture)))}");
+                Console.WriteLine($"CPUALL map={map} scenario={label} mode={mode} us={string.Join(',', Enumerable.Range(0,blocks).Select(i => costs[mode,i].ToString("F4", System.Globalization.CultureInfo.InvariantCulture)))}");
+                Console.WriteLine($"CPUMAIN map={map} scenario={label} mode={mode} us={string.Join(',', Enumerable.Range(0,blocks).Select(i => maincosts[mode,i].ToString("F4", System.Globalization.CultureInfo.InvariantCulture)))}");
             }
 
             var native = counters.GetBpLong("NativeSingleQueries");

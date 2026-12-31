@@ -1,11 +1,13 @@
 --- a/Robust.Shared/Physics/B2DynamicTree.cs
 +++ b/Robust.Shared/Physics/B2DynamicTree.cs
-@@ -2106,0 +2107,4 @@
+@@ -30,0 +31 @@
++using System.Runtime.Intrinsics;
+@@ -2106,0 +2108,4 @@
 +        // Pirate scratch only. Compare on one warmed-up process and shadow pointer order outside timed samples.
 +        public static int BenchMode;
 +        public static long BenchChecks;
 +
-@@ -2107,0 +2112,66 @@
+@@ -2107,0 +2113,68 @@
 +        {
 +            if (BenchMode == 2)
 +                BenchCheckOrder(aabb);
@@ -41,6 +43,8 @@
 +        private void QueryCandidate<TState>(ref TState state, QueryCallback<TState> callback, in Box2 aabb)
 +        {
 +            var stack = new GrowableStack<Proxy>(stackalloc Proxy[256]);
++            var flip = Vector128.Create(0f, 0f, -0f, -0f);
++            var limits = Vector128.Create(aabb.Right, aabb.Top, -aabb.Left, -aabb.Bottom);
 +            var nodeId = _root;
 +            ref var baseRef = ref _nodes[0];
 +
@@ -49,7 +53,7 @@
 +                if (nodeId != Proxy.Free)
 +                {
 +                    ref var node = ref Unsafe.Add(ref baseRef, nodeId);
-+                    if (node.Aabb.Intersects(aabb))
++                    if (Vector128.LessThanOrEqualAll(Vector128.Xor(node.Aabb.AsVector4.AsVector128(), flip), limits))
 +                    {
 +                        if (!node.IsLeaf)
 +                        {
