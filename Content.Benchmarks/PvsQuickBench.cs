@@ -224,14 +224,12 @@ public static class PvsQuickBench
                     .Select(t => new System.Numerics.Vector2(MathF.Cos(MathF.Tau * t / 240), MathF.Sin(MathF.Tau * t / 240)) * 6f)
                     .ToArray();
                 Console.WriteLine($"PlannerSetup cpus={Environment.ProcessorCount} players={actors.Length} total={dirtyTargets.Length} dirty={subset.Length}");
-                pvsType.GetMethod("BenchProve", flags)!.Invoke(pvs, null);
                 var reader = pvsType.GetField("_benchReader", flags)!;
-                var stages = (long[])pvsType.GetField("_benchStages", flags)!.GetValue(pvs)!;
                 try
                 {
                     {
                         // Rotate the readers over identical movement paths and the same Blood library.
-                        const string order = "ABCDDCBABCDAADCBCDABBADCDABCCBADABCDDCBABCDAADCBCDABBADCDABCCBAD";
+                        const string order = "ABBABAABBAABABBAABBABAABBAABABBAABBABAABBAABABBAABBABAABBAABABBA";
                         foreach (var (scene, movers, ticks) in new[] { ("static", 0, 120),
                                      ("walk8", 8, 240), ("walk40", playerCount, 240), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 12) })
                         {
@@ -260,13 +258,10 @@ public static class PvsQuickBench
                             {
                                 var choice = order[block < 0 ? block + 8 : block];
                                 reader.SetValue(pvs, choice - 'A');
-                                Array.Clear(stages);
                                 var result = Measure(pair, players, subset, entMan, false, ticks, pvs, Prepare);
                                 ValidateBackend(nativeMode, true, result.Backend, ticks, playerCount, true, true, scene);
                                 if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 || result.Backend.CutoverFallbacks != 0)
                                     throw new InvalidOperationException("Expected native cutover and no fallback");
-                                if (block >= 0)
-                                    Console.WriteLine($"PhaseCPU {scene} {block} {choice} {ticks} {string.Join(',', stages)}");
                                 if (block >= 0)
                                     Console.WriteLine($"TotalPVS {scene} {block} {choice} {result.MsPerTick:F5} {result.CpuMsPerTick:F5} {result.P50:F5} {result.P95:F5} {result.BytesPerTick:F0} {result.Backend.WireAssembledSessions}");
                             }

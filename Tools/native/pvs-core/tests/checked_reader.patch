@@ -1,0 +1,65 @@
+diff --git a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+index 0be241ef0..19c88cfcc 100644
+--- a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
++++ b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+@@ -629,0 +630,3 @@ internal sealed partial class PvsSystem
++            // Pirate: only an acknowledged entity from the previous non-zero tick can omit its state.
++            var previousTick = new GameTick(unchecked(curTick.Value - 1u));
++            var continuing = !requestedFull && fromTick != GameTick.Zero && previousTick != GameTick.Zero;
+@@ -646 +649 @@ internal sealed partial class PvsSystem
+-                if (data.LastSeen == curTick || metadata.LifeStage >= EntityLifeStage.Terminating)
++                if (metadata.LifeStage >= EntityLifeStage.Terminating)
+@@ -651 +654,2 @@ internal sealed partial class PvsSystem
+-                if (requestedFull)
++                if (continuing && data.LastSeen == previousTick &&
++                    data.EntityLastAcked >= fromTick && data.LastLeftView < fromTick)
+@@ -653,2 +657,5 @@ internal sealed partial class PvsSystem
+-                    expectedAction = 1;
+-                    expectedBase = 0;
++                    if (metadata.LastModifiedTick <= fromTick)
++                        continue;
++
++                    expectedAction = 3;
++                    expectedBase = fromTick.Value;
+@@ -658,26 +665 @@ internal sealed partial class PvsSystem
+-                    var entered = fromTick == GameTick.Zero
+-                                  || data.LastSeen == GameTick.Zero
+-                                  || data.LastSeen != curTick - 1
+-                                  || data.EntityLastAcked == GameTick.Zero
+-                                  || data.EntityLastAcked < fromTick
+-                                  || data.LastLeftView >= fromTick;
+-                    if (entered)
+-                    {
+-                        expectedAction = 2;
+-                        expectedBase = data.EntityLastAcked.Value;
+-                    }
+-                    else if (metadata.LastModifiedTick > fromTick)
+-                    {
+-                        expectedAction = 3;
+-                        expectedBase = fromTick.Value;
+-                    }
+-                    else
+-                    {
+-                        expectedAction = 0;
+-                        expectedBase = 0;
+-                    }
+-                }
+-
+-                if (expectedAction != 0)
+-                {
+-                    if (stateIndex >= states.Length)
++                    if (data.LastSeen == curTick)
+@@ -686,3 +668,2 @@ internal sealed partial class PvsSystem
+-                    var entry = states[stateIndex++];
+-                    if (entry.Index != index || entry.Action != expectedAction || entry.BaseTick != expectedBase)
+-                        return false;
++                    expectedAction = requestedFull ? 1u : 2u;
++                    expectedBase = requestedFull ? 0u : data.EntityLastAcked.Value;
+@@ -689,0 +671,7 @@ internal sealed partial class PvsSystem
++
++                if (stateIndex >= states.Length)
++                    return false;
++
++                var entry = states[stateIndex++];
++                if (entry.Index != index || entry.Action != expectedAction || entry.BaseTick != expectedBase)
++                    return false;
