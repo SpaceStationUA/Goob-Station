@@ -1,0 +1,128 @@
+diff --git a/Robust.Server/GameStates/PvsSystem.DataStorage.cs b/Robust.Server/GameStates/PvsSystem.DataStorage.cs
+index 8a0019617..129ab58ec 100644
+--- a/Robust.Server/GameStates/PvsSystem.DataStorage.cs
++++ b/Robust.Server/GameStates/PvsSystem.DataStorage.cs
+@@ -144,0 +145 @@ internal sealed partial class PvsSystem
++        _nativeIndexEntities = Array.Empty<Entity<MetaDataComponent>>(); // Pirate: release native lookup references on flush.
+@@ -291,0 +293,4 @@ internal sealed partial class PvsSystem
++        // Pirate: release managed metadata immediately, before the slot can be recycled.
++        if ((uint)ptr.Index < (uint)_nativeIndexEntities.Length)
++            _nativeIndexEntities[ptr.Index] = default;
++
+diff --git a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+index 4f943c5dc..a68f7d7ed 100644
+--- a/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
++++ b/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
+@@ -6,0 +7 @@ using System.Runtime.CompilerServices;
++using System.Runtime.ExceptionServices;
+@@ -16,0 +18 @@ using Robust.Shared.Player;
++using Robust.Shared.Threading;
+@@ -89,0 +92,3 @@ internal sealed partial class PvsSystem
++    // Pirate: indexed by PVS slot and populated lazily for changed entities only.
++    private Entity<MetaDataComponent>[] _nativeIndexEntities = Array.Empty<Entity<MetaDataComponent>>();
++
+@@ -96,0 +102,9 @@ internal sealed partial class PvsSystem
++        ref var cached = ref _nativeIndexEntities[index];
++        if (cached.Comp is { } hit && hit.NetEntity == pvsMeta.NetEntity &&
++            hit.PvsData.Index == index && !hit.EntityDeleted)
++        {
++            uid = cached.Owner;
++            meta = hit;
++            return true;
++        }
++
+@@ -105,0 +120 @@ internal sealed partial class PvsSystem
++        cached = (uid, meta);
+@@ -1258,0 +1274,56 @@ internal sealed partial class PvsSystem
++    // Pirate: reuse the engine workers without allocating parallel-loop tasks every tick.
++    private NativeVisibilityJob? _nativeVisibilityJob;
++
++    private sealed class NativeVisibilityJob(PvsSystem owner) : IParallelBulkRobustJob
++    {
++        public int BatchSize { get; private set; }
++        public int MinimumBatchParallel => 1;
++        private ExceptionDispatchInfo? _failure;
++
++        public void Run(int sessions, int workers)
++        {
++            BatchSize = (sessions + workers - 1) / workers;
++            owner._parallelManager.ProcessNow(this, sessions);
++            var failure = _failure;
++            _failure = null;
++            failure?.Throw();
++        }
++
++        public void ExecuteRange(int startIndex, int endIndex)
++        {
++            try
++            {
++                for (var si = startIndex; si < endIndex; si++)
++                    owner.CommitNativeVisibility(si);
++            }
++            catch (Exception e)
++            {
++                // ParallelManager normally logs job failures. A partially committed tick must propagate.
++                Interlocked.CompareExchange(ref _failure, ExceptionDispatchInfo.Capture(e), null);
++            }
++        }
++    }
++
++    // Pirate: only publish each session's private history once every serializer has succeeded.
++    private void CommitNativeVisibility(int si)
++    {
++        var session = _sessions[si];
++        var curTick = _gameTiming.CurTick;
++        var visible = CollectionsMarshal.AsSpan(session.ToSend);
++        var history = session.DataMemory.GetSpan();
++        foreach (var index in visible)
++            history[index.Index].LastSeen = curTick;
++
++        // Pirate: identical index lists cannot have any leaves. Still publish history for ACKs.
++        if (session.LastSent is { } last && last.ToTick == curTick &&
++            last.PreviouslySent.Count == visible.Length &&
++            MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(last.PreviouslySent))
++                .SequenceEqual(MemoryMarshal.AsBytes(visible)))
++        {
++            session.LastSent = null;
++        }
++
++        StoreSendHistory(session);
++        session.ClearState();
++    }
++
+@@ -1293,0 +1365,2 @@ internal sealed partial class PvsSystem
++            if (_nativeIndexEntities.Length < _metadataMemory.CurrentSize)
++                Array.Resize(ref _nativeIndexEntities, _metadataMemory.CurrentSize);
+@@ -1297,0 +1371 @@ internal sealed partial class PvsSystem
++            long visibleCount = 0;
+@@ -1301,0 +1376 @@ internal sealed partial class PvsSystem
++                visibleCount += session.ToSend!.Count;
+@@ -1520,2 +1595,2 @@ internal sealed partial class PvsSystem
+-            var curTick = _gameTiming.CurTick;
+-            foreach (var session in sessions)
++            // Pirate: avoid another parallel dispatch for small views or budget-limited full refreshes.
++            if (parallelSessions && visibleCount >= 65_536)
+@@ -1523,16 +1598,7 @@ internal sealed partial class PvsSystem
+-                var visible = CollectionsMarshal.AsSpan(session.ToSend);
+-                var history = session.DataMemory.GetSpan();
+-                foreach (var index in visible)
+-                    history[index.Index].LastSeen = curTick;
+-
+-                // Pirate: identical index lists cannot have any leaves. Still publish history for ACKs.
+-                if (session.LastSent is { } last && last.ToTick == curTick &&
+-                    last.PreviouslySent.Count == visible.Length &&
+-                    MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(last.PreviouslySent))
+-                        .SequenceEqual(MemoryMarshal.AsBytes(visible)))
+-                {
+-                    session.LastSent = null;
+-                }
+-
+-                StoreSendHistory(session);
+-                session.ClearState();
++                _nativeVisibilityJob ??= new NativeVisibilityJob(this);
++                _nativeVisibilityJob.Run(sessions.Length, opts.MaxDegreeOfParallelism);
++            }
++            else
++            {
++                for (var si = 0; si < sessions.Length; si++)
++                    CommitNativeVisibility(si);
