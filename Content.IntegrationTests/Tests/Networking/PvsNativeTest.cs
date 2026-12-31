@@ -7,6 +7,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -48,6 +49,7 @@ public sealed class PvsNativeTest
     private const int StubValidFull = 10;
     private const int StubEnteringMissingState = 11;
     private const int StubEnteringWithDelta = 12;
+    private const int StubDuplicateIndex = 13;
     private const int StubAssembleFailure = 1;
 
     private int _stubIndex;
@@ -220,6 +222,7 @@ public sealed class PvsNativeTest
     [TestCase(StubValidFull)]
     [TestCase(StubEnteringMissingState)]
     [TestCase(StubEnteringWithDelta)]
+    [TestCase(StubDuplicateIndex)]
     public async Task TestNativeFailureRetriesBothSessionsBeforeUpdatingHistory(int mode)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
@@ -322,6 +325,18 @@ public sealed class PvsNativeTest
             }
 
             wireHook.SetValue(pvs, null);
+            if (mode == StubDuplicateIndex && GetNativeLibPath() is { } libPath)
+            {
+                // Pirate: use the real planner on the next tick, reusing the failed session's mask.
+                ResetNativeStub(pvs, pvsType);
+                await server.WaitPost(() => server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath));
+                var ticks = pvsType.GetField("_nativeCutoverTicks", Flags)!;
+                var ticksBefore = (int)ticks.GetValue(pvs)!;
+                server.PvsTick(players);
+                Assert.That((int)ticks.GetValue(pvs)!, Is.EqualTo(ticksBefore + 1));
+                Assert.That((int)fallbacks.GetValue(pvs)!, Is.EqualTo(before + 1));
+            }
+
             await server.WaitPost(() => server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 0));
             server.PvsTick(players);
         }
@@ -718,6 +733,7 @@ public sealed class PvsNativeTest
         var ticks = pvsType.GetField("_nativeCutoverTicks", Flags)!;
         var before = (int)ticks.GetValue(pvs)!;
         var sent = new ConcurrentDictionary<ICommonSession, HashSet<NetEntity>>();
+        var forced = new HashSet<NetEntity>();
         NetEntity parentNet = default;
         NetEntity childNet = default;
 
@@ -742,6 +758,14 @@ public sealed class PvsNativeTest
             var overrides = server.System<PvsOverrideSystem>();
             overrides.AddForceSend(parent, players[0]);
             overrides.AddSessionOverride(parent, players[1]);
+
+            // Pirate: force more than one 64-bit word of distinct indices for a single recipient.
+            for (var i = 0; i < 65; i++)
+            {
+                var uid = server.EntMan.SpawnAtPosition(null, far);
+                overrides.AddForceSend(uid, players[0]);
+                forced.Add(server.EntMan.GetNetEntity(uid));
+            }
         });
 
         hook.SetValue(pvs, (Action<ICommonSession, GameState>)Capture);
@@ -753,7 +777,12 @@ public sealed class PvsNativeTest
             {
                 Assert.That(sent[players[i]].Contains(parentNet), Is.EqualTo(i < 2));
                 Assert.That(sent[players[i]].Contains(childNet), Is.EqualTo(i == 1));
+                Assert.That(sent[players[i]].Count(forced.Contains), Is.EqualTo(i == 0 ? 65 : 0));
             }
+
+            // Pirate: the same indices must be legal again on the next tick.
+            server.PvsTick(players);
+            Assert.That((int)ticks.GetValue(pvs)!, Is.EqualTo(before + 2));
         }
         finally
         {
@@ -1174,6 +1203,17 @@ public sealed class PvsNativeTest
             }
 
             // Only the second session changes. Keep each block structurally well-formed.
+            if (mode == StubDuplicateIndex)
+            {
+                // Pirate: matching states for both entries leave the duplicate as the only error.
+                int[] second = [2, _stubIndex, _stubIndex, 2, _stubIndex, 2, 0, _stubIndex, 2, 0];
+                var end = 28 + second.Length * sizeof(int);
+                if (outLen < (nuint)end)
+                    return -2;
+
+                Marshal.Copy(second, 0, outPtr + 28, second.Length);
+                return end;
+            }
             if (mode is StubFullMissingState or StubEnteringMissingState)
             {
                 Marshal.WriteInt32(outPtr, 36, 0);
