@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Release variants for the Blood planner, isolated from the pinned runtime."""
+from pathlib import Path
+import shutil, sys
+
+src = Path(__file__).resolve().parent.parent
+base = (src / 'direct.blood').read_text()
+output = Path(sys.argv[1])
+def save(name, body):
+    if len(sys.argv) > 2 and name not in sys.argv[2:]:
+        return
+    dst = output/name
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(".blood", "libpvs_core.so", "pvs_core.h"))
+    (dst/'direct.blood').write_text(body)
+
+def replace(code, target, new):
+    assert target in code, target
+    return code.replace(target, new, 1)
+
+def hot(code):
+    target = '    let entered_since_last_sent = run.from_tick == 0'
+    return replace(code,target,'''    // Pirate: the stable case needs only the visibility index.
+    if !run.requested_full && d.last_seen != 0 && d.last_seen == run.cur_tick - 1
+        && d.entity_last_acked >= run.from_tick && d.last_left_view < run.from_tick
+        && meta.last_modified <= run.from_tick {
+        run.seen_bits[w] = run.seen_bits[w] | bit
+        run.indices.push(idx)
+        return true
+    }
+
+''' + target)
+
+def split(code):
+    start = code.index('    let entering = entered_since_last_sent')
+    end = code.index('    if entered_since_last_sent',start)
+    code = code[:start]+code[end:]
+    start = code.index('    let action = if run.requested_full')
+    end = code.index('    true\n}', start)
+    return code[:start]+'''    // Pirate: when from_tick is zero all admitted slots are entering.
+    run.seen_bits[w] = run.seen_bits[w] | bit
+    run.indices.push(idx)
+    if run.requested_full {
+        run.states.push(PlanEntry { index: idx, action: 1u32, base_tick: 0u32 })
+    } else if entered_since_last_sent || d.entity_last_acked < run.from_tick || d.last_left_view >= run.from_tick {
+        run.states.push(PlanEntry { index: idx, action: 2u32, base_tick: d.entity_last_acked })
+    } else if meta.last_modified > run.from_tick {
+        run.states.push(PlanEntry { index: idx, action: 3u32, base_tick: run.from_tick })
+    }
+''' + code[end:]
+
+def early(code):
+    target = '    while chi < chunk_inputs.len() {'
+    return replace(code,target,target+'''
+        // Pirate: from tick zero every new slot must pass both limits.
+        // Previously admitted slots cannot append a second entry.
+        if from_tick == 0u32 && (run.budget.new_count >= new_limit || run.budget.enter_count >= enter_limit) {
+            break
+        }
+''')
+
+def loaded(code, n, inline=False):
+    # Stage loads of independent candidates together, then apply the original budget in order.
+    start = code.index('fn direct_add_entity_with_meta(')
+    body = code.index('    if d.last_seen == run.cur_tick', start)
+    end = code.index('fn direct_add_entity(mut run:', body)
+    sig = code[start:body].split('    let data_ptr = ')[0]
+    dcode = sig.replace('fn direct_add_entity_with_meta(', 'fn direct_add_loaded(').replace('    i: u64,\n','').replace('    meta: RawMeta,','    meta: RawMeta,\n    d: RawPvsData,')
+    code = code[:body]+'''    direct_add_loaded(mut run, idx, w, bit, meta, d)
+}
+
+''' + ('@inline\n' if inline else '')+dcode+code[body:end]+'''@inline
+fn direct_visible(
+    mut run: DirectRun,
+    idx: u32,
+    mask: u32,
+    meta: RawMeta,
+    d: RawPvsData,
+) needs { std.Unsafe } {
+    let w = idx.to_u64() >> 6u64
+    let bit = 1u64 << (idx.to_u64() & 63u64)
+    let vm = meta.vis_mask.to_u32()
+    if (run.seen_bits[w] & bit) == 0u64 && (mask & vm) == vm {
+        let _ = direct_add_loaded(mut run, idx, w, bit, meta, d)
+    }
+}
+
+''' + code[end:]
+    target = '    let contents_ptr = std.ffi.Ptr.from_raw<u32>(contents_addr)'
+    code = replace(code,target,target+'\n    let data_ptr = std.ffi.Ptr.from_raw<RawPvsData>(data_addr)')
+    text='        let offset = 0u64\n        while offset + %du64 <= count {\n'%n
+    for i in range(n):
+        text+=f"            let id{i} = contents_ptr.read_at(start + offset + {i}u64)\n"
+    text+="            if "+" || ".join(f"id{i}.to_u64() >= run.meta_len" for i in range(n))+" {\n                break\n            }\n"
+    for i in range(n):
+        text+=f"            let m{i} = meta_ptr.read_at(id{i}.to_u64())\n            let d{i} = data_ptr.read_at(id{i}.to_u64())\n"
+    for i in range(n):
+        text+=f"            direct_visible(mut run, id{i}, vis_mask, m{i}, d{i})\n"
+    text+=f"            offset += {n}u64\n        }}\n        for ci in offset..count {{"
+    return replace(code, '        for ci in 0..count {', text)
+
+def fast_chunk(code):
+    target = '    let contents_ptr = std.ffi.Ptr.from_raw<u32>(contents_addr)'
+    code = replace(code,target,target+'\n    let data_ptr = std.ffi.Ptr.from_raw<RawPvsData>(data_addr)')
+    target = '                    let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)\n                }\n            }\n        }\n        chi'
+    return replace(code,target,'''                    let d = data_ptr.read_at(i)
+                    if (meta.flags & 0x7fu8) < 4 && !requested_full && d.last_seen != 0 && d.last_seen == cur_tick - 1
+                        && d.entity_last_acked >= from_tick && d.last_left_view < from_tick && meta.last_modified <= from_tick {
+                        run.seen_bits[w] = run.seen_bits[w] | bit
+                        run.indices.push(idx)
+                    } else {
+                        let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
+                    }
+                }
+            }
+        }
+        chi''')
+
+save('budget', early(base))
+save('hot', hot(base))
+save('split', split(base))
+save('chunk', fast_chunk(base))
+save('load', loaded(base,1))
+save('pair', loaded(base,2))
+save('four', loaded(base,4))
+save('duo', loaded(base,2,True))
