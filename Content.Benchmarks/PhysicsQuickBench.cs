@@ -1057,122 +1057,76 @@ public static class PhysicsQuickBench
         private long _lastCpu, _lastMain, _lastAlloc;
         private double[] _latestWall = Array.Empty<double>();
 
-        private void ValidateGridPoints()
-        {
-            var mapSys = _entMan.System<SharedMapSystem>();
-            var map = mapSys.CreateMap(out var mapId);
-            var checkedBefore=PirateFrame.Probes;
-            var hitsBefore=PirateFrame.Hits;
-            PirateFrame.Verify=true;
-            if (mapSys.TryFindGridAt(map,Vector2.Zero,out _,out _))
-                throw new InvalidOperationException("Unexpected grid on an empty map");
-            var a = mapSys.CreateGridEntity(mapId);
-            var b = mapSys.CreateGridEntity(mapId);
-            var tile = new Robust.Shared.Map.Tile(1);
-            foreach (var origin in new[]{-32,-17,-16,-1,0,15,16,31,32})
-            foreach (var row in new[]{-17,-16,-1,0,15,16,31})
-            {
-                mapSys.SetTile(a, new Vector2i(origin,row), tile);
-                mapSys.SetTile(b, new Vector2i(origin,row), tile);
-            }
-            var rng=new Random(DefaultSeed);
-            foreach (var radians in new[]{0.0, Math.PI/2,-Math.PI/2, Math.PI, -Math.PI, .418273, -1.963489})
-            {
-                var shift=radians==0.0? Vector2.Zero : new Vector2(11.125f,-24.875f);
-                _xformSys.SetLocalPositionRotation(a.Owner,shift,new Angle(radians));
-                _xformSys.SetLocalPositionRotation(b.Owner,-shift,new Angle(-radians));
-                foreach (var grid in new[]{a,b})
-                {
-                    var matrix = _xformSys.GetWorldMatrix(grid.Owner);
-                    foreach (var i in new[]{-32,-17,-16,-1,0,15,16,31,32})
-                    foreach (var j in new[]{-17,-16,-1,0,15,16,31})
-                    foreach (var x in new[]{-0.201f,-0.001f,0f,0.001f,.201f,.5f,.999f,1f})
-                    foreach (var y in new[]{-0.201f,-0.001f,0f,0.001f,.201f,.5f,.999f,1f})
-                    {
-                        var point=Vector2.Transform(new Vector2(i+x,j+y),matrix);
-                        mapSys.TryFindGridAt(map,point,out _,out _);
-                    }
-                }
-                for(var i=0;i<4000;i++)
-                    mapSys.TryFindGridAt(map, new Vector2(rng.NextSingle()*120-60,rng.NextSingle()*120-60),out _,out _);
-            }
-            var tests=PirateFrame.Probes-checkedBefore;
-            var hits=PirateFrame.Hits-hitsBefore;
-            if (tests<80000 || hits<1000 || (tests-hits)<1000)
-                throw new InvalidOperationException($"Insufficient coverage {tests} / {hits}");
-            Console.WriteLine($"GRID_EDGE probes={tests} hits={hits} misses={tests-hits}");
-            PirateFrame.Verify=false;
-            mapSys.DeleteMap(mapId);
-        }
-
         private void RunIslands(NativeCompareCounters counters, IRobustRandom rng)
         {
-            if (Stopwatch.Frequency != 1_000_000_000L)
-                throw new InvalidOperationException("Linux nanosecond stopwatch expected");
-            PirateFrame.Clock=()=>CpuNanos(3);
-            const int rounds=20;
-            const int words=13;
-            var dense=Environment.GetEnvironmentVariable("DENSE")=="1" ? 1 : 0;
-            var record = new int[3*rounds*_measureTicks*words];
-            var cursor=0;
-            foreach (var hz in new[]{45,30,20})
+            ConfigureThreads(6,45);
+            ValidateConfig(6,1,45);
+            _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative,2);
+            _cfg.SetCVar(PhysicsNativeCVars.SolverNative,2);
+            var created=new HashSet<EntityUid>();
+            var stacks=new Dictionary<EntityUid,string>();
+            void Created(Entity<MetaDataComponent> ent)
             {
-                ConfigureThreads(6,hz);
-                ValidateConfig(6,1,hz);
-                Console.WriteLine($"GRID_CONFIG dense={dense} frames={_measureTicks} warm={_warmupTicks} hz={hz} min={TargetMinTickrate} substeps={_harness.GetSubsteps()} cores={Environment.ProcessorCount} workers={_parallel.ParallelProcessCount}");
-                for (var round=-2;round<rounds;round++)
-                {
-                    var backend = round == -2 ? 1 : 2;
-                    _cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative,backend);
-                    _cfg.SetCVar(PhysicsNativeCVars.SolverNative,backend);
-                    rng.SetSeed(DefaultSeed);
-                    PirateFrame.Probes=PirateFrame.Hits=0;
-                    PirateFrame.Verify=round<0;
-                    ResetScene(_trackedBodies, _xformSys, _physics);
-                    for (var t=-_warmupTicks;t<_measureTicks;t++)
-                    {
-                        if (t==0) counters.Reset();
-                        _timing.CurTick = new GameTick(_timing.CurTick.Value+1);
-                        PrepareTick(_trackedBodies, _physics, _xformSys,t+_warmupTicks);
-                        var id=(t^(t>>1)^round^(round>>1))&1;
-                        PirateFrame.Candidate=id==1;
-                        PirateFrame.ApplyMain=PirateFrame.ApplyWall=0;
-                        var gc=GC.CollectionCount(0);
-                        var allocated=GC.GetAllocatedBytesForCurrentThread();
-                        var process=CpuNanos(2);
-                        var main=CpuNanos(3);
-                        var wall=Stopwatch.GetTimestamp();
-                        _harness.ControlUpdate(1f/hz);
-                        wall=Stopwatch.GetTimestamp()-wall;
-                        main=CpuNanos(3)-main;
-                        process=CpuNanos(2)-process;
-                        if(t<0 || round<0) continue;
-                        record[cursor++]=hz;
-                        record[cursor++]=round;
-                        record[cursor++]=t;
-                        record[cursor++]=id;
-                        record[cursor++]=(int)PirateFrame.ApplyMain;
-                        record[cursor++]=(int)PirateFrame.ApplyWall;
-                        record[cursor++]=(int)main;
-                        record[cursor++]=(int)process;
-                        record[cursor++]=(int)wall;
-                        record[cursor++]=GC.CollectionCount(0)-gc;
-                        record[cursor++]=(int)(GC.GetAllocatedBytesForCurrentThread()-allocated);
-                        record[cursor++]=_physics.AwakeBodies.Count;
-                        record[cursor++]=_harness.GetContactCount();
-                    }
-                    counters.AssertBackend("grid comparison",backend,backend);
-                    if(round<0 && (PirateFrame.Probes<=0 || PirateFrame.Hits<=0))
-                        throw new InvalidOperationException("Missing real grid parity");
-                    Console.WriteLine($"GRID_BLOCK dense={dense} hz={hz} round={round} checks={PirateFrame.Probes} hits={PirateFrame.Hits} queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
-                }
+                created.Add(ent.Owner);
+                if (stacks.Count<125)
+                    stacks[ent.Owner]=string.Join(" ",new StackTrace().GetFrames().Take(17).Select(f=>f.GetMethod()?.DeclaringType?.Name+"."+f.GetMethod()?.Name));
             }
-            if(cursor!=record.Length)
-                throw new InvalidOperationException("Missing samples");
-            using(var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RECORD_DIR")!,$"grid-{dense}.bin")))
-                output.Write(MemoryMarshal.AsBytes(record.AsSpan()));
-            ValidateGridPoints();
-            Console.WriteLine($"GRID_RECORDED dense={dense} frames={cursor/words}");
+            string Name(EntityUid uid)
+            {
+                if(!_entMan.TryGetComponent<MetaDataComponent>(uid,out var meta)) return "deleted";
+                return meta.EntityPrototype?.ID ?? string.Join("+",_entMan.GetComponents(uid).Select(c=>c.GetType().Name.Replace("Component","")).Order());
+            }
+            EntityUid Parent(EntityUid uid)=>_entMan.TryGetComponent<TransformComponent>(uid,out var x)? x.ParentUid : EntityUid.Invalid;
+            void Probe(int round)
+            {
+                int live=0;
+                var query=_entMan.EntityQueryEnumerator<BroadphaseComponent>();
+                while(query.MoveNext(out var uid,out var bp))
+                {
+                    if(bp.DynamicTree.Count<100 && bp.SundriesTree.Height<30 && bp.StaticSundriesTree.Height<30)
+                        continue;
+                    Console.WriteLine($"TREE_AUDIT round={round} uid={uid} {bp.DynamicTree.Tree.PirateStats("dynamic")} {bp.StaticTree.Tree.PirateStats("static")} {bp.SundriesTree._b2Tree.PirateStats("other")} {bp.StaticSundriesTree._b2Tree.PirateStats("fixed")}");
+                    foreach(var tree in new[]{bp.SundriesTree._b2Tree,bp.StaticSundriesTree._b2Tree})
+                    {
+                        var leaves = tree.PirateLeaves().OrderByDescending(pair=>pair.depth).ToList();
+                        var fresh=leaves.Where(pair=>created.Contains(pair.entity)).ToList();
+                        if(fresh.Count==0 && tree.Height<35) continue;
+                        live+=fresh.Count;
+                        var top=string.Join(" ",leaves.Take(16).Select(pair=>$"{pair.entity}:{Name(pair.entity)}@{Parent(pair.entity)}:{pair.depth}"));
+                        var parents=string.Join(" ",leaves.GroupBy(p=>Parent(p.entity)).Where(g=>g.Key!=uid).OrderByDescending(g=>g.Count()).Take(6).Select(g=>$"{g.Key}:{Name(g.Key)}={g.Count()}"));
+                        var freshNames=string.Join(" ",fresh.GroupBy(p=>Name(p.entity)).OrderByDescending(g=>g.Count()).Take(8).Select(g=>$"{g.Key}={g.Count()}"));
+                        var identical=leaves.GroupBy(p=>p.bounds).OrderByDescending(g=>g.Count()).First();
+                        Console.WriteLine($"TREE_ITEMS round={round} uid={uid} ht={tree.Height} fresh={fresh.Count} maxSame={identical.Count()} bounds={identical.Key} parents={parents} names={freshNames}");
+                        Console.WriteLine($"TREE_TOP round={round} uid={uid} ht={tree.Height} {top}");
+                        if(round<4)
+                        {
+                            foreach(var group in fresh.Where(p=>stacks.ContainsKey(p.entity)).GroupBy(p=>Name(p.entity)).Take(6))
+                            {
+                                var first=group.First();
+                                Console.WriteLine($"TREE_SOURCE {Name(first.entity)} {stacks[first.entity]}");
+                            }
+                        }
+                    }
+                }
+                Console.WriteLine($"TREE_BIRTH round={round} created={created.Count} inOther={live}");
+            }
+            Probe(-1);
+            _entMan.EntityAdded+=Created;
+            for(int round=0;round<40;round++)
+            {
+                rng.SetSeed(DefaultSeed);
+                ResetScene(_trackedBodies, _xformSys, _physics);
+                counters.Reset();
+                for(var t=0;t<480;t++)
+                {
+                    _timing.CurTick = new GameTick(_timing.CurTick.Value+1);
+                    PrepareTick(_trackedBodies,_physics,_xformSys,t);
+                    _harness.ControlUpdate(1f/45f);
+                }
+                counters.AssertBackend("dense tree audit",2,2);
+                if(round<4 || round%4==3) Probe(round);
+            }
+            _entMan.EntityAdded-=Created;
         }
 
         private ConfigResult MeasureNativePhases(
