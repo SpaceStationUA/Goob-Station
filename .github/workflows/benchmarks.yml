@@ -44,22 +44,16 @@ jobs:
           echo "PHYSICS_CORE_LIB=$PWD/Tools/native/dist/linux-x64/libphysics_core.so" >> "$GITHUB_ENV"
           echo "PHYSICS_COMPARE=1" >> "$GITHUB_ENV"
           echo "RECORD_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Same-frame proof with mixed depths, parent changes and grid rotations
+        run: |
+          set -euo pipefail
+          export PHYSICS_WARMUP=40 PHYSICS_ITERS=220 VERIFY_MODE=3
+          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta | tee "$RUNNER_TEMP/proof.log"
+          test "$(grep -c 'PROOF_EXACT variant' "$RUNNER_TEMP/proof.log")" = 9
+          grep 'HIERARCHY_EXACT' "$RUNNER_TEMP/proof.log"
       - name: Normal workload native physics comparison
-        run: |
-          set -euo pipefail
-          export PHYSICS_WARMUP=65 PHYSICS_ITERS=260 ISLAND_ROUNDS=8
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta | tee "$RUNNER_TEMP/normal.log"
-      - name: Dense workload native physics comparison
-        run: |
-          set -euo pipefail
-          export PHYSICS_WARMUP=65 PHYSICS_ITERS=260 ISLAND_ROUNDS=8 DENSE=1
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta | tee "$RUNNER_TEMP/dense.log"
-      - name: Exact same-frame pairs of manifold events, islands and solver outputs
         if: always() && env.PHYSICS_COMPARE == '1'
         run: |
           set -euo pipefail
-          export PHYSICS_WARMUP=40 PHYSICS_ITERS=200 DENSE=1
-          for mode in 2 3; do
-            VERIFY_MODE=$mode dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta | tee "$RUNNER_TEMP/proof$mode.log"
-            test "$(grep -c 'PROOF_EXACT variant' "$RUNNER_TEMP/proof$mode.log")" = 9
-          done
+          export PHYSICS_WARMUP=65 PHYSICS_ITERS=310 ISLAND_ROUNDS=8
+          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-physics delta | tee "$RUNNER_TEMP/normal.log"

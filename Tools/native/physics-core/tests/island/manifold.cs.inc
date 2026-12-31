@@ -29,6 +29,17 @@
         return text.ToString();
     }
 
+    public void PirateProbeTransforms(EntityUid[] ids)
+    {
+        var cache = new ManifoldParent();
+        foreach (var id in ids)
+        {
+            var xf = XformQuery.GetComponent(id);
+            ValidateTransform(id, xf, ref cache);
+            ValidateTransform(id, null, ref cache);
+        }
+    }
+
     private Transform ValidateTransform(EntityUid uid, TransformComponent? xf, ref ManifoldParent cache)
     {
         var expected = GetPhysicsTransform(uid,xf);

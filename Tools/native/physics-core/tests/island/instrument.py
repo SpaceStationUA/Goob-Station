@@ -12,6 +12,8 @@ apply("index.patch")
 index=shared.read_text()
 apply("return.patch")
 both=shared.read_text()
+apply("extra.patch")
+extra=shared.read_text()
 server_final=server.read_text()
 def method(s,signature):
     start=s.index('    '+signature)
@@ -35,15 +37,15 @@ def rewrite(s, signature, args, bodies):
 build='private void BuildIslands('
 ret='private void ReturnIsland('
 cleanup='protected virtual void Cleanup('
-setless=method(initial,build)
-setless='\n'.join(x for x in setless.split('\n') if '_islandSet.' not in x)
-reset=method(both,ret).split('            var body = bodyEnt.Comp1;\n')[1].split('            if (body.IslandFastId')[0]
-retset=method(initial,ret).replace('            var body = bodyEnt.Comp1;\n','            var body = bodyEnt.Comp1;\n'+reset)
+def reordered(src):
+    return src.replace('IsLoneBody(', 'IsLoneBodyContactsFirst(')
 s=initial
-s=rewrite(s,build,'prediction',[method(initial,build),method(index,build),setless,method(both,build)])
-s=rewrite(s,ret,'in island',[method(initial,ret),method(index,ret),retset,method(both,ret)])
-s=rewrite(s,cleanup,'frameTime',[method(initial,cleanup),method(index,cleanup),method(both,cleanup),method(both,cleanup)])
-s=s.replace('if (body.BodyType != BodyType.Static && body.IslandFastId == islandIndex)','if (body.IslandFastId == islandIndex && ((PirateIslandMode & 1) != 0 || body.BodyType != BodyType.Static))')
+helpers='    [MethodImpl(MethodImplOptions.AggressiveInlining)]\n'+method(extra,'private static void StoreIslandIndex(')+'\n\n'+reordered(method(extra,'private bool IsLoneBody('))
+s=s.replace('    private void BuildIslands(',helpers+'\n\n    private void BuildIslands(')
+s=rewrite(s,build,'prediction',[method(both,build),method(extra,build),reordered(method(both,build)),reordered(method(extra,build)),method(initial,build)])
+s=rewrite(s,ret,'in island',[method(both,ret)]*4+[method(initial,ret)])
+s=rewrite(s,cleanup,'frameTime',[method(both,cleanup)]*4+[method(initial,cleanup)])
+s=s.replace('if (body.BodyType != BodyType.Static && body.IslandFastId == islandIndex)','if (body.IslandFastId == islandIndex && (PirateIslandMode != 4 || body.BodyType != BodyType.Static))')
 solve=method(s,'private void Solve(')
 new=solve.replace('            BuildIslands(prediction);','''            var start = PirateClock();
             BuildIslands(prediction);
@@ -65,7 +67,7 @@ a=method(server_initial,pack)
 b=method(server_final,pack)
 dispatch='''    private bool PackIslandRange(int startIndex, int endIndex, bool validateInputs)
     {
-        return (PirateIslandMode & 1) == 0
+        return PirateIslandMode == 4
             ? PackIslandRangeBaseline(startIndex, endIndex, validateInputs)
             : PackIslandRangeIndexed(startIndex, endIndex, validateInputs);
     }

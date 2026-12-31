@@ -1057,6 +1057,45 @@ public static class PhysicsQuickBench
         private long _lastCpu, _lastMain, _lastAlloc;
         private double[] _latestWall = Array.Empty<double>();
 
+        private void VerifyTransformHierarchy()
+        {
+            var map = _entMan.GetComponent<TransformComponent>(_trackedBodies[0].Uid).MapUid!.Value;
+            EntityUid Child(EntityUid parent, float x, float y) =>
+                _entMan.SpawnAttachedTo(null,new EntityCoordinates(parent, new Vector2(x,y)));
+            var first = Child(map, 4096.5f,-5000.75f);
+            var second = Child(map, -2048.25f,512.75f);
+            var a = Child(first, 11.125f,-3.75f);
+            var b = Child(first, -9.03125f,0f);
+            var c = Child(second, -3.5f,7.25f);
+            var grand = Child(a, -1.25f, 0.125f);
+            var great = Child(grand, 0.03125f, -0.02f);
+            var ids = new [] {first,a,b,c,second,c,a,grand,great,b,a,c,grand};
+            var angles = new double[] {0.0,-0.0,1e-15,-1e-9,Math.PI/2,Math.PI,-Math.PI,Math.Tau,0.3285,-2.079,3000.125,-1e5};
+            var axf = _entMan.GetComponent<TransformComponent>(a);
+            var bxf = _entMan.GetComponent<TransformComponent>(b);
+            var cxf = _entMan.GetComponent<TransformComponent>(c);
+            var fxf = _entMan.GetComponent<TransformComponent>(first);
+            var sxf = _entMan.GetComponent<TransformComponent>(second);
+            SharedPhysicsSystem.PirateGrid=SharedPhysicsSystem.PirateGrand=SharedPhysicsSystem.PirateChecked=SharedPhysicsSystem.PirateZero=0;
+            for (var i=0; i<angles.Length; i++)
+            {
+                _xformSys.SetCoordinates(b, new EntityCoordinates(i%2==0 ? first : second, new Vector2(-i, 0.125f*i)));
+                fxf._localRotation=new Angle(angles[i]);
+                sxf._localRotation=new Angle(-angles[i]);
+                foreach (var angle in angles)
+                {
+                    axf._localRotation=new Angle(angle);
+                    bxf._localRotation=new Angle(-angle);
+                    cxf._localRotation=new Angle(0.0);
+                    _physics.PirateProbeTransforms(ids);
+                }
+            }
+            if (SharedPhysicsSystem.PirateChecked!=angles.Length*angles.Length*ids.Length*2 ||
+                SharedPhysicsSystem.PirateGrid==0 || SharedPhysicsSystem.PirateGrand==0 || SharedPhysicsSystem.PirateZero==0)
+                throw new InvalidOperationException("Missing map or nested transform checks");
+            Console.WriteLine($"HIERARCHY_EXACT checks={SharedPhysicsSystem.PirateChecked} unrotated={SharedPhysicsSystem.PirateZero} grid={SharedPhysicsSystem.PirateGrid} nested={SharedPhysicsSystem.PirateGrand}");
+        }
+
         private void RunIslands(NativeCompareCounters counters, IRobustRandom rng)
         {
             var check = int.TryParse(Environment.GetEnvironmentVariable("VERIFY_MODE"), out var verifyMode);
@@ -1065,6 +1104,7 @@ public static class PhysicsQuickBench
             var workers = 6;
             if (check)
             {
+                VerifyTransformHierarchy();
                 var cluster = _trackedBodies.Where(b => b.IsCluster).Take(6).ToArray();
                 for (var i=0; i<cluster.Length; i+=2)
                     _entMan.System<SharedJointSystem>().CreateDistanceJoint(cluster[i].Uid,cluster[i+1].Uid,id: $"proof-{i}");
@@ -1084,7 +1124,7 @@ public static class PhysicsQuickBench
                 if (check)
                 {
                     SharedPhysicsSystem.PirateIslandMode = 3;
-                    SharedPhysicsSystem.PirateManifoldMode = verifyMode;
+                    SharedPhysicsSystem.PirateManifoldMode = 2;
                     foreach (var mode in new [] { 0, 1, 2 })
                     {
                         using var w = new BinaryWriter(File.Create($"{Environment.GetEnvironmentVariable("RECORD_DIR")}/scene.{verifyMode}.{spec.TickRate}.{mode}"));
@@ -1111,7 +1151,7 @@ public static class PhysicsQuickBench
                 }
                 foreach (var id in new[] { 0, 1, 2, 3 })
                 {
-                    SharedPhysicsSystem.PirateManifoldMode = id;
+                    SharedPhysicsSystem.PirateIslandMode = id;
                     rng.SetSeed(DefaultSeed);
                     MeasureNativePhases(spec,(1,1),counters);
                     counters.AssertBackend(spec.Label,1,1);
@@ -1122,7 +1162,7 @@ public static class PhysicsQuickBench
                     for (var k=0;k<4;k++)
                     {
                         var id=(step + 4 + (((step & 4) != 0) ? 3-k : k))%4;
-                        SharedPhysicsSystem.PirateManifoldMode = id;
+                        SharedPhysicsSystem.PirateIslandMode = id;
                         rng.SetSeed(DefaultSeed);
                         var run = MeasureNativePhases(spec,(2,2),counters);
                         counters.AssertBackend(spec.Label,2,2);

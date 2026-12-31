@@ -26,7 +26,7 @@
         var output = PirateWriter!;
         var target = PirateIslandMode;
         PirateWriter = lw;
-        PirateIslandMode = 0;
+        PirateIslandMode = 4;
         _pirateReplay = true;
         BuildIslands(prediction);
         _pirateSeeds = _awakeBodyList.ToArray();

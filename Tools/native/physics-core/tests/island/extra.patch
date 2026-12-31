@@ -1,0 +1,55 @@
+diff --git a/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs b/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
+index a460134b3..60b766d5e 100644
+--- a/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
++++ b/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
+@@ -51 +51 @@ public sealed partial class PhysicsComponent : Component, IComponentDelta
+-    ///     Pirate: island id to body index for static bodies shared by several islands.
++    ///     Pirate: additional island indices when a static body is shared across islands.
+@@ -57 +57 @@ public sealed partial class PhysicsComponent : Component, IComponentDelta
+-    /// The island id and index of a non-static body for the current solve.
++    /// The first island id and body index for the current solve.
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+index 3f4b6b3b6..fa9a8695c 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+@@ -446,2 +446 @@ public abstract partial class SharedPhysicsSystem
+-                seed.IslandFastId = loneIsland.Index;
+-                seed.IslandFastIndex = loneIdx;
++                StoreIslandIndex(seed, loneIsland.Index, loneIdx);
+@@ -611,2 +610 @@ public abstract partial class SharedPhysicsSystem
+-                loneBodyEnt.Comp1.IslandFastId = loneIsland.Index;
+-                loneBodyEnt.Comp1.IslandFastIndex = loneIdx;
++                StoreIslandIndex(loneBodyEnt.Comp1, loneIsland.Index, loneIdx);
+@@ -641 +638,0 @@ public abstract partial class SharedPhysicsSystem
+-                {
+@@ -643,3 +639,0 @@ public abstract partial class SharedPhysicsSystem
+-                    body.IslandIndex[idx] = i;
+-                    continue;
+-                }
+@@ -647,2 +641 @@ public abstract partial class SharedPhysicsSystem
+-                body.IslandFastId = idx;
+-                body.IslandFastIndex = i;
++                StoreIslandIndex(body, idx, i);
+@@ -666,0 +660,14 @@ public abstract partial class SharedPhysicsSystem
++    // Pirate: most static bodies also participate in only one island.
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
++    private static void StoreIslandIndex(PhysicsComponent body, int islandIndex, int index)
++    {
++        if (body.IslandFastId == -1)
++        {
++            body.IslandFastId = islandIndex;
++            body.IslandFastIndex = index;
++            return;
++        }
++
++        body.IslandIndex[islandIndex] = index;
++    }
++
+@@ -680,3 +686,0 @@ public abstract partial class SharedPhysicsSystem
+-        if (RelayTargetQuery.HasComp(seedUid) || JointQuery.HasComp(seedUid))
+-            return false;
+-
+@@ -702 +706,2 @@ public abstract partial class SharedPhysicsSystem
+-        return true;
++        // Pirate: a hard contact already guarantees a full joint lookup in BuildIslands.
++        return !RelayTargetQuery.HasComp(seedUid) && !JointQuery.HasComp(seedUid);
