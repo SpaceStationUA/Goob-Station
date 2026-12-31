@@ -48,6 +48,7 @@ public sealed class PvsNativeTest
     private const int StubValidFull = 10;
     private const int StubEnteringMissingState = 11;
     private const int StubEnteringWithDelta = 12;
+    private const int StubDuplicateIndex = 13;
     private const int StubAssembleFailure = 1;
 
     private int _stubIndex;
@@ -220,6 +221,7 @@ public sealed class PvsNativeTest
     [TestCase(StubValidFull)]
     [TestCase(StubEnteringMissingState)]
     [TestCase(StubEnteringWithDelta)]
+    [TestCase(StubDuplicateIndex)]
     public async Task TestNativeFailureRetriesBothSessionsBeforeUpdatingHistory(int mode)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
@@ -1174,6 +1176,17 @@ public sealed class PvsNativeTest
             }
 
             // Only the second session changes. Keep each block structurally well-formed.
+            if (mode == StubDuplicateIndex)
+            {
+                // Pirate: matching states for both entries leave the duplicate as the only error.
+                int[] second = [2, _stubIndex, _stubIndex, 2, _stubIndex, 2, 0, _stubIndex, 2, 0];
+                var end = 28 + second.Length * sizeof(int);
+                if (outLen < (nuint)end)
+                    return -2;
+
+                Marshal.Copy(second, 0, outPtr + 28, second.Length);
+                return end;
+            }
             if (mode is StubFullMissingState or StubEnteringMissingState)
             {
                 Marshal.WriteInt32(outPtr, 36, 0);
