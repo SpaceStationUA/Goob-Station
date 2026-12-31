@@ -325,6 +325,18 @@ public sealed class PvsNativeTest
             }
 
             wireHook.SetValue(pvs, null);
+            if (mode == StubDuplicateIndex && GetNativeLibPath() is { } libPath)
+            {
+                // Pirate: use the real planner on the next tick, reusing the failed session's mask.
+                ResetNativeStub(pvs, pvsType);
+                await server.WaitPost(() => server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath));
+                var ticks = pvsType.GetField("_nativeCutoverTicks", Flags)!;
+                var ticksBefore = (int)ticks.GetValue(pvs)!;
+                server.PvsTick(players);
+                Assert.That((int)ticks.GetValue(pvs)!, Is.EqualTo(ticksBefore + 1));
+                Assert.That((int)fallbacks.GetValue(pvs)!, Is.EqualTo(before + 1));
+            }
+
             await server.WaitPost(() => server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 0));
             server.PvsTick(players);
         }
