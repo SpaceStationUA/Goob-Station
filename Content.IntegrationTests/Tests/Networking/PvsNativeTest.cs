@@ -353,7 +353,8 @@ public sealed class PvsNativeTest
     [Test]
     public async Task TestNativeOutputBufferGrowsPast64KiB()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        // Pirate: the growth assertion requires cold buffers, even after a large view reused the pool.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true, Fresh = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
         var players = await SetupDummyPlayers(server, map, 4);
@@ -722,17 +723,19 @@ public sealed class PvsNativeTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task NativeLeaveAfterUnchangedVisibility()
+    [TestCase(1, 0)]
+    [TestCase(16, 4096)]
+    public async Task NativeLeaveAfterUnchangedVisibility(int playerCount, int forced)
     {
         var libPath = GetNativeLibPath();
         if (libPath == null)
             Assert.Ignore("Set PVS_CORE_LIB to run the native leave test.");
 
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        // Pirate: clear forced entities before the next test reuses this server.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true, Dirty = forced > 0 });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
-        var players = await SetupDummyPlayers(server, map, 1);
+        var players = await SetupDummyPlayers(server, map, playerCount);
         var (pvs, type) = GetPvs(server);
         var ticks = type.GetField("_nativeCutoverTicks", Flags)!;
         var before = (int)ticks.GetValue(pvs)!;
@@ -745,9 +748,19 @@ public sealed class PvsNativeTest
             server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
             leaving = server.EntMan.SpawnAttachedTo("Crowbar", map.GridCoords);
             entering = server.EntMan.SpawnAttachedTo("Crowbar", far);
+
+            // Pirate: exercise a large shared view even when no entity states need building.
+            var overrides = server.System<PvsOverrideSystem>();
+            for (var i = 0; i < forced; i++)
+                overrides.AddForceSend(server.EntMan.SpawnAtPosition(null, far));
         });
 
         // Pirate: the initial view can span multiple ticks due to the new-entity budget.
+        // Pirate: fill the history and reuse returned lists on the parallel path.
+        var warmup = forced > 0 ? 20 : 0;
+        for (var i = 0; i < warmup; i++)
+            server.PvsTick(players);
+
         var unchanged = server.Timing.CurTick;
         server.PvsTick(players);
         var sessions = (IDictionary)type.GetField("PlayerData", Flags)!.GetValue(pvs)!;
@@ -757,17 +770,26 @@ public sealed class PvsNativeTest
         var previous = GetSentIndices(session, unchanged);
         var sentTicks = 1;
         IList earlier;
+        GameTick earlierTick;
         do
         {
             Assert.That(sentTicks, Is.LessThan(8), "The initial visibility list never stabilized.");
             earlier = previous;
+            earlierTick = unchanged;
             unchanged = server.Timing.CurTick;
             server.PvsTick(players);
             sentTicks++;
             previous = GetSentIndices(session, unchanged);
         } while (!previous.Contains(index) || !earlier.Cast<object>().SequenceEqual(previous.Cast<object>()));
 
-        Assert.That(session.GetType().GetField("LastSent", Flags)!.GetValue(session), Is.Null);
+        foreach (var player in players)
+        {
+            var view = sessions[player]!;
+            var sent = GetSentIndices(view, unchanged);
+            Assert.That(sent.Count, Is.GreaterThanOrEqualTo(forced));
+            Assert.That(sent, Is.Not.SameAs(GetSentIndices(view, earlierTick)));
+            Assert.That(view.GetType().GetField("LastSent", Flags)!.GetValue(view), Is.Null);
+        }
 
         // Pirate: same number of visible entities, but one of the indices has changed.
         await server.WaitPost(() =>
@@ -778,16 +800,30 @@ public sealed class PvsNativeTest
         });
         var swapped = server.Timing.CurTick;
         server.PvsTick(players);
-        Assert.That((int)ticks.GetValue(pvs)! - before, Is.EqualTo(sentTicks + 1));
+        Assert.That((int)ticks.GetValue(pvs)! - before, Is.EqualTo(warmup + sentTicks + 1));
 
-        var current = GetSentIndices(session, swapped);
-        Assert.That(current.Count, Is.EqualTo(previous.Count));
-        Assert.That(previous.Contains(index), Is.True);
-        Assert.That(current.Contains(index), Is.False);
-        var data = GetVisibilityData(session, index);
-        Assert.That(data.GetType().GetField("LastSeen", Flags)!.GetValue(data), Is.EqualTo(unchanged));
-        Assert.That(data.GetType().GetField("EntityLastAcked", Flags)!.GetValue(data), Is.EqualTo(unchanged));
-        Assert.That(data.GetType().GetField("LastLeftView", Flags)!.GetValue(data), Is.EqualTo(swapped));
+        foreach (var player in players)
+        {
+            var view = sessions[player]!;
+            var prior = GetSentIndices(view, unchanged);
+            var current = GetSentIndices(view, swapped);
+            Assert.That(current.Count, Is.EqualTo(prior.Count));
+            Assert.That(prior.Contains(index), Is.True);
+            Assert.That(current.Contains(index), Is.False);
+            var data = GetVisibilityData(view, index);
+            Assert.That(data.GetType().GetField("LastSeen", Flags)!.GetValue(data), Is.EqualTo(unchanged));
+            Assert.That(data.GetType().GetField("EntityLastAcked", Flags)!.GetValue(data), Is.EqualTo(unchanged));
+            Assert.That(data.GetType().GetField("LastLeftView", Flags)!.GetValue(data), Is.EqualTo(swapped));
+            AssertSessionCleaned(view);
+        }
+
+        // Pirate: a deleted entity must not be retained until a future slot reuse.
+        var slot = (int)index.GetType().GetProperty("Index")!.GetValue(index)!;
+        var cached = (Entity<MetaDataComponent>[])type.GetField("_nativeIndexEntities", Flags)!.GetValue(pvs)!;
+        Assert.That(cached[slot].Owner, Is.EqualTo(leaving));
+        Assert.That(cached[slot].Comp, Is.SameAs(meta));
+        await server.WaitPost(() => server.EntMan.DeleteEntity(leaving));
+        Assert.That(cached[slot].Comp, Is.Null);
         await pair.CleanReturnAsync();
     }
 
