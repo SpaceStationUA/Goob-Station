@@ -75,6 +75,8 @@ jobs:
           git -C RobustToolbox rev-parse HEAD
           dotnet build Content.Benchmarks --configuration Release
           mv bin/Content.Benchmarks bin/bench-baseline
+          if cmp -s bin/bench-{candidate,baseline}/Robust.Server.dll; then echo "Engine images must differ"; exit 1; fi
+          export PVS_NATIVE_OVERRIDES=1 PVS_SESSION_HASH=1
           export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
           export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=60
@@ -88,6 +90,8 @@ jobs:
             for revision in baseline candidate candidate baseline; do
               echo "::group::$SCENE $mode $revision"
               mv "bin/bench-$revision" bin/Content.Benchmarks
+              export PVS_MOTION="$revision"
+              export PVS_SERVER_HASH="$(sha256sum bin/Content.Benchmarks/Robust.Server.dll | cut -d' ' -f1)"
               sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll
               "${prefix[@]}" dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
               mv bin/Content.Benchmarks "bin/bench-$revision"
