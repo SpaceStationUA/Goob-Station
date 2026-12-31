@@ -1004,6 +1004,33 @@ fn eq_neighbor(
     nb
 }
 
+// Pirate: fast_done is scratch for this zone only. A nonzero value still means
+// processed in the fast pass. Bit 7 marks the low four bits as verified
+// reciprocal edges, including the case where all four directions are closed.
+const EQ_NEIGHBORS_READY: u8 = 128u8
+
+@inline
+fn eq_connections(
+    adj_bits: std.ffi.Ptr<u8>,
+    adj_slots: std.ffi.Ptr<u32>,
+    slot: u64,
+    fast_done: std.ffi.MutPtr<u8>,
+) -> u8 needs { std.Unsafe } {
+    let mask = std.ffi.Ptr.as_const<u8>(fast_done).read_at(slot)
+    if (mask & EQ_NEIGHBORS_READY) != 0u8 {
+        return mask
+    }
+
+    mask = EQ_NEIGHBORS_READY
+    for k in 0..4u64 {
+        if eq_neighbor(adj_bits, adj_slots, slot, k) != INVALID_SLOT {
+            mask = mask | (1u8 << k.to_u8())
+        }
+    }
+    fast_done.write_at(slot, mask)
+    mask
+}
+
 fn transfer_moles_inplace(
     moles: std.ffi.MutPtr<f32>,
     temp: std.ffi.MutPtr<f32>,
@@ -1257,6 +1284,7 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
             if !(d > 0.0f32) {
                 continue
             }
+            let neighbors = EQ_NEIGHBORS_READY
             let eligible_mask: u8 = 0u8
             let eligible_cnt = 0i32
             for dir_idx in 0..4u64 {
@@ -1264,12 +1292,14 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                 if nb_u32 == INVALID_SLOT {
                     continue
                 }
+                neighbors = neighbors | (1u8 << dir_idx.to_u8())
                 if fd_ro.read_at(nb_u32.to_u64()) != 0u8 {
                     continue
                 }
                 eligible_mask = eligible_mask | (1u8 << dir_idx.to_u8())
                 eligible_cnt = eligible_cnt + 1i32
             }
+            fast_done.write_at(slot, neighbors)
             if eligible_cnt <= 0i32 {
                 continue
             }
@@ -1300,7 +1330,8 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
         }
     }
 
-    // Slow-pass BFS from the smaller side.
+    // Slow-pass BFS from the smaller side. The source is stamped before
+    // enqueuing its neighbors, so its remaining delta can stay local.
     let slow_gen = 0i32
     if giver_len < taker_len {
         for j in 0..giver_len {
@@ -1312,21 +1343,20 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
             queue_buf.write_at(qlen, giver.to_u32())
             qlen = qlen + 1u64
             slow_cycle.write_at(giver, slow_gen)
+            let remaining = md_ro.read_at(giver)
             let qi = 0u64
             while qi < qlen {
-                if md_ro.read_at(giver) <= 0.0f32 {
+                if remaining <= 0.0f32 {
                     break
                 }
                 let cur = q_ro.read_at(qi).to_u64()
                 qi = qi + 1u64
+                let mask = eq_connections(adj_bits, adj_slots, cur, fast_done)
                 for k in 0..4u64 {
-                    if md_ro.read_at(giver) <= 0.0f32 {
-                        break
-                    }
-                    let nb_u32 = eq_neighbor(adj_bits, adj_slots, cur, k)
-                    if nb_u32 == INVALID_SLOT {
+                    if (mask & (1u8 << k.to_u8())) == 0u8 {
                         continue
                     }
+                    let nb_u32 = adj_slots.read_at(cur * 4u64 + k)
                     let nb = nb_u32.to_u64()
                     if sc_ro.read_at(nb) == slow_gen {
                         continue
@@ -1338,19 +1368,22 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                     cur_amt.write_at(nb, 0.0f32)
                     let nd = md_ro.read_at(nb)
                     if nd < 0.0f32 {
-                        let gd = md_ro.read_at(giver)
-                        if -nd > gd {
-                            cur_amt.write_at(nb, -gd)
-                            mole_delta.write_at(nb, nd + gd)
-                            mole_delta.write_at(giver, 0.0f32)
+                        if -nd > remaining {
+                            cur_amt.write_at(nb, -remaining)
+                            mole_delta.write_at(nb, nd + remaining)
+                            remaining = 0.0f32
                         } else {
                             cur_amt.write_at(nb, nd)
-                            mole_delta.write_at(giver, gd + nd)
+                            remaining = remaining + nd
                             mole_delta.write_at(nb, 0.0f32)
+                        }
+                        if remaining <= 0.0f32 {
+                            break
                         }
                     }
                 }
             }
+            mole_delta.write_at(giver, remaining)
             let back = qlen
             while back > 0u64 {
                 back = back - 1u64
@@ -1360,8 +1393,9 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                 if db == 0u8 || amt == 0.0f32 {
                     continue
                 }
+                // Pirate: cur_dir records the reverse of an already verified edge.
                 let dir_idx = dir_bit_to_idx(db)
-                let nb_u32 = eq_neighbor(adj_bits, adj_slots, t, dir_idx)
+                let nb_u32 = adj_slots.read_at(t * 4u64 + dir_idx)
                 if nb_u32 != INVALID_SLOT {
                     let nb = nb_u32.to_u64()
                     adjust_eq_movement(transfer_dirs, t, nb, dir_idx, amt)
@@ -1380,23 +1414,22 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
             queue_buf.write_at(qlen, taker.to_u32())
             qlen = qlen + 1u64
             slow_cycle.write_at(taker, slow_gen)
+            let remaining = md_ro.read_at(taker)
             let qi = 0u64
             while qi < qlen {
-                if md_ro.read_at(taker) >= 0.0f32 {
+                if remaining >= 0.0f32 {
                     break
                 }
                 let cur = q_ro.read_at(qi).to_u64()
                 qi = qi + 1u64
+                let mask = eq_connections(adj_bits, adj_slots, cur, fast_done)
                 for k in 0..4u64 {
-                    if md_ro.read_at(taker) >= 0.0f32 {
-                        break
-                    }
-                    let nb_u32 = eq_neighbor(adj_bits, adj_slots, cur, k)
-                    if nb_u32 == INVALID_SLOT {
+                    if (mask & (1u8 << k.to_u8())) == 0u8 {
                         continue
                     }
+                    let nb_u32 = adj_slots.read_at(cur * 4u64 + k)
                     let nb = nb_u32.to_u64()
-                    if adj_bits.read_at(nb) == 0u8 || sc_ro.read_at(nb) == slow_gen {
+                    if sc_ro.read_at(nb) == slow_gen {
                         continue
                     }
                     queue_buf.write_at(qlen, nb_u32)
@@ -1406,19 +1439,22 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                     cur_amt.write_at(nb, 0.0f32)
                     let nd = md_ro.read_at(nb)
                     if nd > 0.0f32 {
-                        let td = md_ro.read_at(taker)
-                        if nd > -td {
-                            cur_amt.write_at(nb, -td)
-                            mole_delta.write_at(nb, nd + td)
-                            mole_delta.write_at(taker, 0.0f32)
+                        if nd > -remaining {
+                            cur_amt.write_at(nb, -remaining)
+                            mole_delta.write_at(nb, nd + remaining)
+                            remaining = 0.0f32
                         } else {
                             cur_amt.write_at(nb, nd)
-                            mole_delta.write_at(taker, td + nd)
+                            remaining = remaining + nd
                             mole_delta.write_at(nb, 0.0f32)
+                        }
+                        if remaining >= 0.0f32 {
+                            break
                         }
                     }
                 }
             }
+            mole_delta.write_at(taker, remaining)
             let back = qlen
             while back > 0u64 {
                 back = back - 1u64
@@ -1428,8 +1464,9 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
                 if db == 0u8 || amt == 0.0f32 {
                     continue
                 }
+                // Pirate: cur_dir records the reverse of an already verified edge.
                 let dir_idx = dir_bit_to_idx(db)
-                let nb_u32 = eq_neighbor(adj_bits, adj_slots, t, dir_idx)
+                let nb_u32 = adj_slots.read_at(t * 4u64 + dir_idx)
                 if nb_u32 != INVALID_SLOT {
                     let nb = nb_u32.to_u64()
                     adjust_eq_movement(transfer_dirs, t, nb, dir_idx, amt)
@@ -1452,6 +1489,8 @@ pub fn equalize_zone_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
     let modified = 0u32
     let hp = 0u32
     for i in 0..tc {
+        // Pirate: preserve the caller-visible fast-pass flags.
+        fast_done.write_at(i, if did_sort { 1u8 } else { 0u8 })
         if (tf_ro.read_at(i) & TILE_MODIFIED) != 0u8 {
             modified = modified + 1u32
         }
