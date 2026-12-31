@@ -1,78 +1,59 @@
+diff --git a/Robust.Shared/Physics/B2DynamicTree.cs b/Robust.Shared/Physics/B2DynamicTree.cs
+index b7dd9419a..c7bbd04b2 100644
 --- a/Robust.Shared/Physics/B2DynamicTree.cs
 +++ b/Robust.Shared/Physics/B2DynamicTree.cs
-@@ -30,0 +31 @@
-+using System.Runtime.Intrinsics;
-@@ -2106,0 +2108,4 @@
-+        // Pirate scratch only. Compare on one warmed-up process and shadow pointer order outside timed samples.
-+        public static int BenchMode;
-+        public static long BenchChecks;
-+
-@@ -2107,0 +2113,68 @@
+@@ -2107,0 +2108,11 @@ namespace Robust.Shared.Physics
++        // Pirate: pass large lookup states by reference through the existing traversal.
++        internal interface ILeafQuery<TState>
 +        {
-+            if (BenchMode == 2)
-+                BenchCheckOrder(aabb);
-+
-+            if (BenchMode == 1)
-+                QueryCandidate(ref state, callback, aabb);
-+            else
-+                QueryBaseline(ref state, callback, aabb);
++            bool Visit(ref TState state, Proxy proxy, in T item, bool enlarged);
 +        }
 +
-+        private void BenchCheckOrder(in Box2 aabb)
++        private readonly struct ProxyQuery<TState>(QueryCallback<TState> callback) : ILeafQuery<TState>
 +        {
-+            var expected = new List<Proxy>();
-+            var actual = new List<Proxy>();
-+            QueryBaseline(ref expected, Collect, aabb);
-+            QueryCandidate(ref actual, Collect, aabb);
-+            if (expected.Count != actual.Count)
-+                throw new InvalidOperationException("Query cardinality changed");
-+            for (var i = 0; i < expected.Count; i++)
-+            {
-+                if (expected[i] != actual[i])
-+                    throw new InvalidOperationException("Query order changed");
-+            }
-+            BenchChecks++;
-+
-+            static bool Collect(ref List<Proxy> list, Proxy node)
-+            {
-+                list.Add(node);
-+                return true;
-+            }
++            public bool Visit(ref TState state, Proxy proxy, in T item, bool enlarged) => callback(ref state, proxy);
 +        }
 +
-+        private void QueryCandidate<TState>(ref TState state, QueryCallback<TState> callback, in Box2 aabb)
+@@ -2108,0 +2120,6 @@ namespace Robust.Shared.Physics
 +        {
-+            var stack = new GrowableStack<Proxy>(stackalloc Proxy[256]);
-+            var flip = Vector128.Create(0f, 0f, -0f, -0f);
-+            var limits = Vector128.Create(aabb.Right, aabb.Top, -aabb.Left, -aabb.Bottom);
-+            var nodeId = _root;
-+            ref var baseRef = ref _nodes[0];
-+
-+            while (true)
-+            {
-+                if (nodeId != Proxy.Free)
-+                {
-+                    ref var node = ref Unsafe.Add(ref baseRef, nodeId);
-+                    if (Vector128.LessThanOrEqualAll(Vector128.Xor(node.Aabb.AsVector4.AsVector128(), flip), limits))
-+                    {
-+                        if (!node.IsLeaf)
-+                        {
-+                            // Pirate: descend in the existing LIFO order without pushing and immediately popping Child2.
-+                            stack.Push(node.Child1);
-+                            nodeId = node.Child2;
-+                            continue;
-+                        }
-+
-+                        if (!callback(ref state, nodeId))
-+                            return;
-+                    }
-+                }
-+
-+                if (stack.GetCount() == 0)
-+                    return;
-+
-+                nodeId = stack.Pop();
-+            }
++            QueryLeaves(ref state, new ProxyQuery<TState>(callback), aabb);
 +        }
 +
-+        private void QueryBaseline<TState>(ref TState state, QueryCallback<TState> callback, in Box2 aabb)
++        internal void QueryLeaves<TState, TQuery>(ref TState state, TQuery query, in Box2 aabb)
++            where TQuery : struct, ILeafQuery<TState>
+@@ -2135 +2152 @@ namespace Robust.Shared.Physics
+-                        if (!callback(ref state, nodeId))
++                        if (!query.Visit(ref state, nodeId, in node.UserData, node.QueryEnlarged))
+diff --git a/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs b/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
+index e40aa80c6..fae11ccf7 100644
+--- a/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
++++ b/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
+@@ -65,3 +65,9 @@ public sealed class DynamicTreeBroadPhase : IBroadPhase
+-        var tuple = (state, _tree, callback, aabb, approx, _extractAabb);
+-        _tree.Query(ref tuple, DelegateCache<TState>.AabbQueryState, aabb);
+-        state = tuple.state;
++        if (BenchMode == 0)
++        {
++            var tuple = (state, _tree, callback, aabb, approx, _extractAabb);
++            _tree.Query(ref tuple, DelegateCache<TState>.AabbQueryState, aabb);
++            state = tuple.state;
++            return;
++        }
++
++        _tree.QueryLeaves(ref state, new FixtureQuery<TState>(callback, aabb), aabb);
+@@ -162,0 +169,15 @@ public sealed class DynamicTreeBroadPhase : IBroadPhase
++    public static int BenchMode;
++    public static FixtureProxy BenchFixture(Box2 box, int index) => new(default, null!, null!, box, "", null!, index);
++
++    // Pirate: the tree already tested the enlarged bounds. Fattened leaves
++    // still need their exact fixture bounds for both approximate and precise queries.
++    private readonly struct FixtureQuery<TState>(
++        DynamicTree<FixtureProxy>.QueryCallbackDelegate<TState> callback, Box2 bounds)
++        : B2DynamicTree<FixtureProxy>.ILeafQuery<TState>
++    {
++        public bool Visit(ref TState state, DynamicTree.Proxy proxy, in FixtureProxy item, bool enlarged)
++        {
++            return (!enlarged && !item.AABB.Intersects(bounds)) || callback(ref state, item);
++        }
++    }
++

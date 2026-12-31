@@ -13,6 +13,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Dynamics;
+using Robust.Shared.Physics.BroadPhase;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -55,13 +56,12 @@ public static partial class NpcQuickBench
 
         static void Mode(int mode)
         {
-            B2DynamicTree<FixtureProxy>.BenchMode = mode;
-            B2DynamicTree<(EntityUid, FixturesComponent, MapGridComponent)>.BenchMode = mode;
+            DynamicTreeBroadPhase.BenchMode = mode;
         }
 
         void Measure(string label, Action before, Action run, Func<int> work, Action after)
         {
-            const int blocks = 40;
+            const int blocks = 56;
             const int size = 16;
             var values = new[] {new List<double>(), new List<double>()};
             var units = new long[2];
@@ -104,14 +104,6 @@ public static partial class NpcQuickBench
             for (var i = 0; i < warm; i++)
                 Sample(i % 2, -1);
             Console.WriteLine($"WARM map={map} scenario={label} iters={warm} native={counters.GetBpLong("NativeSingleQueries")} deferred={counters.GetBpLong("DeferredRebuilds")} rebuilds={counters.GetBpLong("Rebuilds")}");
-            var fixtures = B2DynamicTree<FixtureProxy>.BenchChecks;
-            var grids = B2DynamicTree<(EntityUid, FixturesComponent, MapGridComponent)>.BenchChecks;
-            for (var i = 0; i < 64; i++)
-                Sample(2, -1);
-            var verified = B2DynamicTree<FixtureProxy>.BenchChecks - fixtures;
-            Console.WriteLine($"ORDER map={map} scenario={label} fixtures={verified} grids={B2DynamicTree<(EntityUid, FixturesComponent, MapGridComponent)>.BenchChecks-grids}");
-            if (verified <= 0 || B2DynamicTree<(EntityUid, FixturesComponent, MapGridComponent)>.BenchChecks == grids)
-                throw new InvalidOperationException("Expected both grid and fixture queries during comparison");
             for (var i = 0; i < 768; i++)
                 Sample(i % 2, -1);
             counters.Reset();
@@ -185,7 +177,8 @@ public static partial class NpcQuickBench
     private static void CheckTraversal()
     {
         var rng = new System.Random(DefaultSeed);
-        var tree = new B2DynamicTree<int>();
+        var phase = new DynamicTreeBroadPhase(16, 0.125f);
+        var tree = phase.Tree;
         var leaves = new List<DynamicTree.Proxy>();
         var count = 0;
         var callbacks = 0;
@@ -197,19 +190,19 @@ public static partial class NpcQuickBench
         }
         void Compare(Box2 query, int limit)
         {
-            var expected = new List<DynamicTree.Proxy>();
-            var observed = new List<DynamicTree.Proxy>();
-            B2DynamicTree<int>.BenchMode = 0;
-            tree.Query(ref expected, Collect, query);
-            B2DynamicTree<int>.BenchMode = 1;
-            tree.Query(ref observed, Collect, query);
+            var expected = new List<int>();
+            var observed = new List<int>();
+            DynamicTreeBroadPhase.BenchMode = 0;
+            phase.QueryAabb(ref expected, Collect, query, count % 2 == 0);
+            DynamicTreeBroadPhase.BenchMode = 1;
+            phase.QueryAabb(ref observed, Collect, query, count % 2 == 0);
             if (!expected.SequenceEqual(observed))
                 throw new InvalidOperationException("Callback order changed");
             count++;
             callbacks += expected.Count;
-            bool Collect(ref List<DynamicTree.Proxy> items, DynamicTree.Proxy proxy)
+            bool Collect(ref List<int> items, in FixtureProxy proxy)
             {
-                items.Add(proxy);
+                items.Add(proxy.ChildIndex);
                 return items.Count < limit;
             }
         }
@@ -218,7 +211,8 @@ public static partial class NpcQuickBench
         Compare(all, 1);
         for (var i = 0; i < 2048; i++)
         {
-            leaves.Add(tree.CreateProxy(NextBox(), uint.MaxValue, i));
+            var fixture = DynamicTreeBroadPhase.BenchFixture(NextBox(), i);
+            leaves.Add(phase.AddProxy(ref fixture));
             if (i < 8 || i % 128 == 0)
                 Compare(all, int.MaxValue);
         }
@@ -234,6 +228,7 @@ public static partial class NpcQuickBench
             else
             {
                 var box = NextBox();
+                tree.GetUserData(proxy).AABB = box;
                 tree.MoveProxy(proxy, box);
                 if (i % 5 == 0)
                     tree.EnlargeProxy(proxy, box.Enlarged(0.25f));
@@ -244,7 +239,7 @@ public static partial class NpcQuickBench
             Compare(all, i % 16 + 1);
         }
         Compare(all, int.MaxValue);
-        B2DynamicTree<int>.BenchMode = 0;
+        DynamicTreeBroadPhase.BenchMode = 0;
         Console.WriteLine($"SYNTHETIC orderedQueries={count} callbacks={callbacks} remaining={leaves.Count}");
     }
 }

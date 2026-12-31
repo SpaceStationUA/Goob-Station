@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
       - name: Select engine revision
         env:
-          ENGINE_SHA: ${{ inputs.engine_sha }}
+          ENGINE_SHA: 2cb7649203cea197ca93b42e15925193a398b814
           COMPARE_ENGINE: ${{ inputs.compare_engine }}
         run: |
           if [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]]; then
@@ -61,10 +61,11 @@ jobs:
       - name: Apply isolated traversal experiment to pinned engine
         run: |
           set -euo pipefail
-          test "$(git -C RobustToolbox rev-parse HEAD)" = "d953f9ccdd11a59ef8336423e5f4c916d3fecd80"
+          test "$(git -C RobustToolbox rev-parse HEAD)" = "2cb7649203cea197ca93b42e15925193a398b814"
           git -C RobustToolbox apply --unidiff-zero ../Content.Benchmarks/SteeringTraversal.patch
           git -C RobustToolbox diff --check
           git -C RobustToolbox diff --stat
+          dotnet test RobustToolbox/Robust.Shared.Tests/Robust.Shared.Tests.csproj -c Release --filter "FullyQualifiedName~Physics" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0
       - name: Build Release benchmarks and Blood libraries
         run: |
           Tools/native/build_native.sh --rid linux-x64
