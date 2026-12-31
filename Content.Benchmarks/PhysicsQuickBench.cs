@@ -1096,6 +1096,52 @@ public static class PhysicsQuickBench
                 }
                 foreach(var h in handles) tree.DestroyProxy(h);
             }
+            var rotation=0;
+            foreach(var capacity in new[]{16,17,32,33,64,65,256,257})
+            {
+                foreach(var kind in new[]{"zeros","nan","infinity","rotate","loose","shift"})
+                {
+                    var t=new B2DynamicTree<EntityUid>(0f,capacity);
+                    var leaves=new List<DynamicTree.Proxy>();
+                    for(var i=0;i<capacity+1;i++)
+                    {
+                        var x=(i%3)==0 ? -0f : (i%3)==1 ? +0f : i/7f;
+                        var y=(i%5)==0 ? -0f : (i%5)==1 ? +0f : -i/5f;
+                        var box=new Box2(x,y,x,y);
+                        leaves.Add(t.CreateProxy(box,1u<<(i&31),new EntityUid(i+1)));
+                    }
+                    switch(kind)
+                    {
+                        case "nan":
+                            t.MoveProxy(leaves[^1],new Box2(float.NaN,1f,3f,2f));
+                            t.MoveProxy(leaves[0],new Box2(-3f,float.NaN,2f,0f));
+                            break;
+                        case "infinity":
+                            t.MoveProxy(leaves[^1],new Box2(float.NegativeInfinity,-1f,3f,2f));
+                            break;
+                        case "rotate":
+                            if(t.PirateRotateBelowRoot()) rotation++;
+                            break;
+                        case "loose":
+                            t.EnlargeProxy(leaves[0],new Box2(420,30,422,34));
+                            t.EnlargeProxy(leaves[^1],new Box2(-900,-10,-890,20));
+                            break;
+                        case "shift":
+                            t.ShiftOrigin(new Vector2(-1.125f,11.3125f));
+                            break;
+                    }
+                    for(var i=0;i<leaves.Count;i++)
+                    {
+                        var pt=new Vector2((i%3==0?-1f:1f)*i,i%2==0?-0f:0f);
+                        t.MoveProxy(leaves[i],new Box2(pt,pt));
+                    }
+                    for(var i=leaves.Count-1;i>=0;i--)
+                        t.DestroyProxy(leaves[i]);
+                }
+            }
+            if(rotation!=8 || PirateFrame.Probes!=PirateFrame.Hits)
+                throw new Exception("Incomplete edge coverage");
+            Console.WriteLine($"TREE_EDGES rotate={rotation} nan=8 infinity=8 zero=8 loose=8 shift=8 capacities=8");
             Console.WriteLine($"GRID_EDGE probes={PirateFrame.Probes} hits={PirateFrame.Hits}");
             PirateFrame.Verify=false;
         }
@@ -1105,6 +1151,23 @@ public static class PhysicsQuickBench
             if (Stopwatch.Frequency != 1_000_000_000L)
                 throw new InvalidOperationException("Linux nanosecond stopwatch expected");
             PirateFrame.Clock=()=>CpuNanos(3);
+            var expiry=_entMan.System<Robust.Server.Spawners.TimedDespawnSystem>();
+            var loads=_entMan.System<Content.Server.Electrocution.ElectrocutionSystem>();
+            var history=_entMan.System<Content.Server.Movement.Systems.LagCompensationSystem>();
+            var processDeletes=typeof(EntityManager).GetMethod("ProcessQueueudDeletions", BindingFlags.Instance | BindingFlags.NonPublic)!.CreateDelegate<Action>(_entMan);
+            var target=_trackedBodies[0].InitialCoords.EntityId;
+            var bp=_entMan.GetComponent<BroadphaseComponent>(target);
+            if(!_timing.IsFirstTimePredicted) throw new InvalidOperationException("Expiry disabled");
+            void Cleanup(float dt)
+            {
+                history.Update(dt);
+                loads.Update(dt);
+                expiry.Update(dt);
+                processDeletes();
+                _entMan.CullRemovedComponents();
+            }
+            ValidateTreeMutations();
+            PirateFrame.Every=101;
             const int rounds=20;
             const int words=13;
             var dense=Environment.GetEnvironmentVariable("DENSE")=="1" ? 1 : 0;
@@ -1141,6 +1204,9 @@ public static class PhysicsQuickBench
                         wall=Stopwatch.GetTimestamp()-wall;
                         main=CpuNanos(3)-main;
                         process=CpuNanos(2)-process;
+                        var gcDelta=GC.CollectionCount(0)-gc;
+                        var allocDelta=GC.GetAllocatedBytesForCurrentThread()-allocated;
+                        Cleanup(1f/hz);
                         if(t<0 || round<0) continue;
                         record[cursor++]=hz;
                         record[cursor++]=round;
@@ -1151,17 +1217,15 @@ public static class PhysicsQuickBench
                         record[cursor++]=(int)main;
                         record[cursor++]=(int)process;
                         record[cursor++]=(int)wall;
-                        record[cursor++]=GC.CollectionCount(0)-gc;
-                        record[cursor++]=(int)(GC.GetAllocatedBytesForCurrentThread()-allocated);
+                        record[cursor++]=gcDelta;
+                        record[cursor++]=(int)allocDelta;
                         record[cursor++]=_physics.AwakeBodies.Count;
                         record[cursor++]=_harness.GetContactCount();
                     }
                     counters.AssertBackend("tree comparison",backend,backend);
                     if(round<0 && (PirateFrame.Probes<=0 || PirateFrame.Hits<=0))
                         throw new InvalidOperationException("Missing real tree parity");
-                    var grid = _entMan.GetComponent<TransformComponent>(_trackedBodies[0].Uid).GridUid;
-                    if (grid is { } gridUid && _entMan.TryGetComponent<BroadphaseComponent>(gridUid,out var tree))
-                        Console.WriteLine($"TREE_HEIGHT dense={dense} hz={hz} round={round} dynamic={tree.DynamicTree.Tree.Height} other={tree.SundriesTree.Height} count={tree.SundriesTree.Count}");
+                    Console.WriteLine($"TREE_HEIGHT dense={dense} hz={hz} round={round} uid={target} audio={_entMan.Count<Robust.Shared.Audio.Components.AudioComponent>()} loads={_entMan.Count<Content.Server.Electrocution.ElectrocutionComponent>()} {bp.DynamicTree.Tree.PiratePath("dynamic")} {bp.SundriesTree._b2Tree.PiratePath("other")} {bp.StaticTree.Tree.PiratePath("static")} {bp.StaticSundriesTree._b2Tree.PiratePath("fixed")}");
                     Console.WriteLine($"GRID_BLOCK dense={dense} hz={hz} round={round} checks={PirateFrame.Probes} hits={PirateFrame.Hits} queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
                 }
             }
@@ -1169,7 +1233,6 @@ public static class PhysicsQuickBench
                 throw new InvalidOperationException("Missing samples");
             using(var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RECORD_DIR")!,$"grid-{dense}.bin")))
                 output.Write(MemoryMarshal.AsBytes(record.AsSpan()));
-            ValidateTreeMutations();
             Console.WriteLine($"GRID_RECORDED dense={dense} frames={cursor/words}");
         }
 

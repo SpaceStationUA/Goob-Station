@@ -34,7 +34,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Check every node of sampled managed tree mutations
+      - name: Validate tree metadata with normal timed cleanup
         run: |
           sha=2cb7649203cea197ca93b42e15925193a398b814
           git -C RobustToolbox fetch --no-tags --depth 1 origin "$sha"
@@ -48,7 +48,7 @@ jobs:
           echo "PHYSICS_CORE_LIB=$PWD/Tools/native/dist/linux-x64/libphysics_core.so" >> "$GITHUB_ENV"
           echo "PHYSICS_COMPARE=1" >> "$GITHUB_ENV"
           echo "RECORD_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - name: Compare paired Delta at 20, 30 and 45 Hz
+      - name: Compare every tick after timed despawn, electrocution expiry and queued deletion
         run: |
           set -euo pipefail
           export PHYSICS_WARMUP=64 PHYSICS_ITERS=320

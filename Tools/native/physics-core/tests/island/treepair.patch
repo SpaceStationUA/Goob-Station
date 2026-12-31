@@ -1,8 +1,24 @@
 diff --git a/Robust.Shared/Physics/B2DynamicTree.cs b/Robust.Shared/Physics/B2DynamicTree.cs
-index b7dd9419a..d648ff119 100644
+index b7dd9419a..90cd31f93 100644
 --- a/Robust.Shared/Physics/B2DynamicTree.cs
 +++ b/Robust.Shared/Physics/B2DynamicTree.cs
-@@ -1023,0 +1024,9 @@ namespace Robust.Shared.Physics
+@@ -184,0 +185,4 @@ namespace Robust.Shared.Physics
++        // Pirate: loose bounds, nonfinite input and standalone rotations may leave ancestors
++        // that need a full refit even when a lower node has not changed.
++        private bool _refitToRoot;
++
+@@ -357,0 +362 @@ namespace Robust.Shared.Physics
++            _refitToRoot = false;
+@@ -608,0 +614,6 @@ namespace Robust.Shared.Physics
++        {
++            _refitToRoot = true;
++            RotateNodesInternal(iA);
++        }
++
++        private void RotateNodesInternal(Proxy iA)
+@@ -984,0 +996 @@ namespace Robust.Shared.Physics
++            _refitToRoot = true;
+@@ -1023,0 +1036,9 @@ namespace Robust.Shared.Physics
 +        // Pirate: an unchanged child aggregate cannot affect an exact ancestor. Compare bits
 +        // as well as heights so equal floating-point values with different signs still propagate.
 +        [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -12,11 +28,10 @@ index b7dd9419a..d648ff119 100644
 +                   Vector128.EqualsAll(node.Aabb.AsVector4.AsVector128().AsInt32(), bounds.AsVector4.AsVector128().AsInt32());
 +        }
 +
-@@ -1061 +1070,2 @@ namespace Robust.Shared.Physics
+@@ -1061 +1082 @@ namespace Robust.Shared.Physics
 -                // Adjust ancestor bounds.
-+                // EnlargeProxy can leave loose bounds above an unchanged child.
-+                var exact = !nodes[_root].Enlarged;
-@@ -1069,11 +1079,5 @@ namespace Robust.Shared.Physics
++                var exact = !_refitToRoot;
+@@ -1069,11 +1090,5 @@ namespace Robust.Shared.Physics
 -                    // Fast union using SSE
 -                    //__m128 aabb1 = _mm_load_ps(&child1->aabb.lowerBound.x);
 -                    //__m128 aabb2 = _mm_load_ps(&child2->aabb.lowerBound.x);
@@ -33,27 +48,34 @@ index b7dd9419a..d648ff119 100644
 +                    var height = (short)(1 + Math.Max(child1.Height, child2.Height));
 +                    if (exact && SameAggregate(in node, in bounds, height, categories))
 +                        break;
-@@ -1080,0 +1085,3 @@ namespace Robust.Shared.Physics
+@@ -1080,0 +1096,3 @@ namespace Robust.Shared.Physics
 +                    node.Aabb = bounds;
 +                    node.CategoryBits = categories;
 +                    node.Height = height;
-@@ -1113 +1120,3 @@ namespace Robust.Shared.Physics
+@@ -1093,0 +1112,3 @@ namespace Robust.Shared.Physics
++            if (!_nodes[leaf].Aabb.IsValid())
++                _refitToRoot = true;
++
+@@ -1113 +1134,3 @@ namespace Robust.Shared.Physics
 -            node.Aabb = leafAABB.Union(nodes[sibling].Aabb);
 +            // Pirate: initialize in final child order, avoiding a second merge of this same pair.
 +            node.Aabb = nodes[sibling].Aabb.Union(leafAABB);
 +            node.Enlarged = nodes[sibling].Enlarged || nodes[leaf].Enlarged;
-@@ -1144,3 +1153,7 @@ namespace Robust.Shared.Physics
+@@ -1115 +1138 @@ namespace Robust.Shared.Physics
+-            node.Height = (short)(nodes[sibling].Height + 1);
++            node.Height = (short)(1 + Math.Max(nodes[sibling].Height, nodes[leaf].Height));
+@@ -1144,3 +1167,7 @@ namespace Robust.Shared.Physics
 -	        // Stage 3: walk back up the tree fixing heights and AABBs
 -	        var index = nodes[leaf].Parent;
 -	        while (index != Proxy.Free)
 +            // Rotations may still improve the cost of an unchanged ancestor.
 +            if (shouldRotate)
-+                RotateNodes(newParent);
++                RotateNodesInternal(newParent);
 +
-+            var exact = !shouldRotate && !nodes[_root].Enlarged;
++            var exact = !shouldRotate && !_refitToRoot;
 +            var index = node.Parent;
 +            while (index != Proxy.Free)
-@@ -1159,4 +1172,6 @@ namespace Robust.Shared.Physics
+@@ -1159,4 +1186,11 @@ namespace Robust.Shared.Physics
 -                indexNode.Aabb = childNode1.Aabb.Union(childNode2.Aabb);
 -                indexNode.CategoryBits = childNode1.CategoryBits | childNode2.CategoryBits;
 -                indexNode.Height = (short)(1 + Math.Max(childNode1.Height, childNode2.Height));
@@ -64,18 +86,21 @@ index b7dd9419a..d648ff119 100644
 +                var enlarged = childNode1.Enlarged || childNode2.Enlarged;
 +                if (exact && enlarged == indexNode.Enlarged && SameAggregate(in indexNode, in bounds, height, categories))
 +                    break;
-@@ -1164,4 +1179,7 @@ namespace Robust.Shared.Physics
--		        if (shouldRotate)
--		        {
--			        RotateNodes(index);
--		        }
++
 +                indexNode.Aabb = bounds;
 +                indexNode.CategoryBits = categories;
 +                indexNode.Height = height;
 +                indexNode.Enlarged = enlarged;
-+
+@@ -1164,4 +1198,2 @@ namespace Robust.Shared.Physics
+-		        if (shouldRotate)
+-		        {
+-			        RotateNodes(index);
+-		        }
 +                if (shouldRotate)
-+                    RotateNodes(index);
-@@ -1169 +1187 @@ namespace Robust.Shared.Physics
++                    RotateNodesInternal(index);
+@@ -1169 +1201 @@ namespace Robust.Shared.Physics
 -		        index = indexNode.Parent;
 +                index = indexNode.Parent;
+@@ -1486,0 +1519,2 @@ namespace Robust.Shared.Physics
++                if (!node.IsFree && !node.Aabb.IsValid())
++                    _refitToRoot = true;
