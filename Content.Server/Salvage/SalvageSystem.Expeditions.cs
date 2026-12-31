@@ -75,9 +75,12 @@ public sealed partial class SalvageSystem
 
         // First wipe any disks referencing us
         var disks = AllEntityQuery<ShuttleDestinationCoordinatesComponent>();
-        while (disks.MoveNext(out var disk, out var diskComp)
-               && diskComp.Destination == uid)
+        while (disks.MoveNext(out var disk, out var diskComp))
         {
+            // Pirate: unrelated disks must not leave later disks pointing at a deleted map.
+            if (diskComp.Destination != uid)
+                continue;
+
             diskComp.Destination = null;
             Dirty(disk, diskComp);
         }
