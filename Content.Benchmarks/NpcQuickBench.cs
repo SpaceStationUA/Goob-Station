@@ -49,7 +49,7 @@ namespace Content.Benchmarks;
 /// Headless Phase 0 profiler for the NPC triad:
 /// NPCSystem/HTNSystem, NPCSteeringSystem, and PathfindingSystem.
 /// </summary>
-public static class NpcQuickBench
+public static partial class NpcQuickBench
 {
     private const int DefaultWarmupTicks = 40;
     private const int DefaultMeasureTicks = 120;
@@ -1220,6 +1220,8 @@ public static class NpcQuickBench
                 pair.Server.CfgMan.SetCVar(GoobCVars.DisablePathfinding, false);
                 pair.Server.CfgMan.SetCVar(CCVars.NPCMaxUpdates, DefaultProdNpcMaxUpdates);
                 pair.Server.ResolveDependency<IRobustRandom>().SetSeed(DefaultSeed);
+                pair.Server.CfgMan.SetCVar(Robust.Server.Physics.PhysicsNativeCVars.BroadphaseNative, 2);
+                pair.Server.CfgMan.SetCVar(PathfindingNativeCVars.PathNative, 2);
 
                 EntityUid mainGrid = default;
                 await pair.Server.WaitPost(() =>
@@ -1263,6 +1265,12 @@ public static class NpcQuickBench
 
                 if (anchors.Coords.Count == 0)
                     throw new Exception($"Could not discover any valid walkable anchors on {mapPath} (warps={anchors.WarpsSeen}, tiles={anchors.TilesSeen}, polyHits={anchors.PolyHits}, free={anchors.FreePolyHits}, gridChunks={anchors.GridChunks})");
+
+                if (Environment.GetEnvironmentVariable("UI_RAY_BENCH") == "1")
+                {
+                    await pair.Server.WaitPost(() => RunUiRay(mapArg, entMan, anchors, timing));
+                    return;
+                }
 
                 var npcMaxUpdates = pair.Server.CfgMan.GetCVar(CCVars.NPCMaxUpdates);
                 var parallelCount = pair.Server.ResolveDependency<IParallelManager>().ParallelProcessCount;

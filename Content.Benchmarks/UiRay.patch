@@ -1,0 +1,102 @@
+--- a/Robust.Shared/Physics/IBroadPhase.cs
++++ b/Robust.Shared/Physics/IBroadPhase.cs
+@@ -51,0 +52,3 @@
++
++    void QueryRayLimited(DynamicTree<FixtureProxy>.RayQueryCallbackDelegate callback, in Ray ray, float maxLength)
++        => QueryRay(callback, ray);
+--- a/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
++++ b/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
+@@ -177,0 +178,26 @@
++    // Pirate benchmark only: keep the earlier traversal intact for an in-process comparison.
++    public static volatile int BenchMode;
++    public static long BenchRays;
++    public static long BenchClipped;
++
++    public void QueryRayLimited(DynamicTree<FixtureProxy>.RayQueryCallbackDelegate callback, in Ray ray, float maxLength)
++    {
++        var mode = BenchMode;
++        if (mode == 2)
++            System.Threading.Interlocked.Increment(ref BenchRays);
++
++        // Exact axis hits on a slab boundary can produce NaN from 0 * infinity.
++        // Preserve the full original walk whenever either reciprocal could overflow.
++        if (mode == 0 || !float.IsNormal(ray.Direction.X) || !float.IsNormal(ray.Direction.Y))
++        {
++            QueryRay(callback, ray);
++            return;
++        }
++
++        if (mode == 2)
++            System.Threading.Interlocked.Increment(ref BenchClipped);
++
++        var tuple = (callback, RayQueryDelegateCallbackInst, _tree, _extractAabb, ray);
++        _tree.RayCastLimited(ref tuple, DelegateCache<DynamicTree<FixtureProxy>.RayQueryCallbackDelegate>.RayQueryState, ray, maxLength);
++    }
++
+--- a/Robust.Shared/Physics/B2DynamicTree.cs
++++ b/Robust.Shared/Physics/B2DynamicTree.cs
+@@ -2416,0 +2417,49 @@
++        internal void RayCastLimited<TState>(ref TState state, RayQueryCallback<TState> callback, in Ray input, float maxLength)
++        {
++            // Pirate: use the same entry parameter as the leaf callback; preserve endpoint hits.
++
++            var stack = new GrowableStack<Proxy>(stackalloc Proxy[256]);
++
++            stack.Push(_root);
++
++            ref var baseRef = ref _nodes[0];
++            while (stack.GetCount() > 0)
++            {
++                var proxy = stack.Pop();
++
++                if (proxy == Proxy.Free)
++                {
++                    continue;
++                }
++
++                ref var node = ref Unsafe.Add(ref baseRef, proxy);
++
++                if (!input.Intersects(node.Aabb, out var dist, out var hit) || dist > maxLength)
++                {
++                    continue;
++                }
++
++                if (node.IsLeaf)
++                {
++                    var carryOn = callback(ref state, proxy, hit, dist);
++
++                    if (!carryOn)
++                    {
++                        return;
++                    }
++                }
++                else
++                {
++                    if (node.Child1 != Proxy.Free)
++                    {
++                        stack.Push(node.Child1);
++                    }
++
++                    if (node.Child2 != Proxy.Free)
++                    {
++                        stack.Push(node.Child2);
++                    }
++                }
++            }
++        }
++
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
+@@ -307 +307 @@
+-                    broadphase.Comp.StaticTree.QueryRay(
++                    broadphase.Comp.StaticTree.QueryRayLimited(
+@@ -341,3 +341,3 @@
+-                        gridRay);
+-
+-                    broadphase.Comp.DynamicTree.QueryRay(
++                        gridRay, maxLength);
++
++                    broadphase.Comp.DynamicTree.QueryRayLimited(
+@@ -377 +377 @@
+-                        gridRay);
++                        gridRay, maxLength);
