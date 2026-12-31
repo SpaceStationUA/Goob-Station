@@ -1,0 +1,38 @@
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+index ee05968cc..3f4b6b3b6 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+@@ -184 +183,0 @@ public abstract partial class SharedPhysicsSystem
+-    private readonly HashSet<Entity<PhysicsComponent, TransformComponent>> _islandSet = new(64);
+@@ -397 +395,0 @@ public abstract partial class SharedPhysicsSystem
+-        _islandSet.EnsureCapacity(AwakeBodies.Count);
+@@ -444 +441,0 @@ public abstract partial class SharedPhysicsSystem
+-                _islandSet.Add(ent);
+@@ -476,2 +472,0 @@ public abstract partial class SharedPhysicsSystem
+-                _islandSet.Add(bodyEnt);
+-
+@@ -714,0 +710,7 @@ public abstract partial class SharedPhysicsSystem
++            // Pirate: each live non-static body is already visited exactly once on return.
++            if (body.Island && !body.Deleted)
++            {
++                body.Island = false;
++                DebugTools.Assert(body.BodyType != BodyType.Static);
++            }
++
+@@ -748,16 +749,0 @@ public abstract partial class SharedPhysicsSystem
+-        foreach (var bodyEnt in _islandSet)
+-        {
+-            var body = bodyEnt.Comp1;
+-
+-            if (!body.Island || body.Deleted)
+-            {
+-                continue;
+-            }
+-
+-            body.Island = false;
+-            DebugTools.Assert(body.BodyType != BodyType.Static);
+-
+-            // So Box2D would update broadphase here buutttt we'll just wait until MoveEvent queue is used.
+-        }
+-
+-        _islandSet.Clear();

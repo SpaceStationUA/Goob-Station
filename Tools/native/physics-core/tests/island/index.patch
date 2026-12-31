@@ -1,0 +1,51 @@
+diff --git a/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs b/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs
+index afacbaad3..40967d892 100644
+--- a/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs
++++ b/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs
+@@ -638,2 +638,3 @@ public sealed partial class PhysicsSystem
+-                var indexA = bodyA.IslandIndex[island.Index];
+-                var indexB = bodyB.IslandIndex[island.Index];
++                // Pirate: use the same single-island lookup as the managed solver.
++                var indexA = GetIslandIndex(bodyA, island.Index);
++                var indexB = GetIslandIndex(bodyB, island.Index);
+diff --git a/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs b/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
+index 4d5ecc701..a460134b3 100644
+--- a/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
++++ b/Robust.Shared/Physics/Components/PhysicsComponent.Physics.cs
+@@ -51,2 +51 @@ public sealed partial class PhysicsComponent : Component, IComponentDelta
+-    ///     Store the body's index within the island so we can lookup its data.
+-    ///     Key is Island's ID and value is our index.
++    ///     Pirate: island id to body index for static bodies shared by several islands.
+@@ -58 +57 @@ public sealed partial class PhysicsComponent : Component, IComponentDelta
+-    /// Fast-path cache of the body's index inside its sole non-static island.
++    /// The island id and index of a non-static body for the current solve.
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+index 6429bd74c..ee05968cc 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Island.cs
+@@ -237,2 +237,2 @@ public abstract partial class SharedPhysicsSystem
+-        // Non-static bodies belong to exactly one island per solve and can skip the dictionary.
+-        if (body.BodyType != BodyType.Static && body.IslandFastId == islandIndex)
++        // Pirate: the stored island id stays valid even if the body type changes during the solve.
++        if (body.IslandFastId == islandIndex)
+@@ -449 +448,0 @@ public abstract partial class SharedPhysicsSystem
+-                seed.IslandIndex[loneIsland.Index] = loneIdx;
+@@ -617 +615,0 @@ public abstract partial class SharedPhysicsSystem
+-                loneBodyEnt.Comp1.IslandIndex[loneIsland.Index] = loneIdx;
+@@ -646 +644 @@ public abstract partial class SharedPhysicsSystem
+-                // Static bodies can participate in other islands
++                // Pirate: only static bodies can participate in multiple islands.
+@@ -649,0 +648,2 @@ public abstract partial class SharedPhysicsSystem
++                    body.IslandIndex[idx] = i;
++                    continue;
+@@ -652 +651,0 @@ public abstract partial class SharedPhysicsSystem
+-                body.IslandIndex[idx] = i;
+@@ -716,2 +714,0 @@ public abstract partial class SharedPhysicsSystem
+-            DebugTools.Assert(body.IslandIndex.ContainsKey(island.Index));
+-            body.IslandIndex.Remove(island.Index);
+@@ -722,0 +720,5 @@ public abstract partial class SharedPhysicsSystem
++            else
++            {
++                var removed = body.IslandIndex.Remove(island.Index);
++                DebugTools.Assert(removed);
++            }
