@@ -45,7 +45,7 @@ jobs:
           Tools/native/build_native.sh --rid linux-x64
           src=Tools/native/pvs-core
           lib=libpvs_core.so
-          variants="packets medium reserve small both borrow"
+          variants="borrow stream streamcap listcap cut lists"
           echo "PVS_PLANNERS=$variants" >> "$GITHUB_ENV"
           python3 "$src/tests/candidates.py" "$RUNNER_TEMP" $variants
           lscpu | grep -E 'Model name|L[123][di]? cache'
@@ -65,5 +65,5 @@ jobs:
         run: |
           set -euo pipefail
           export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so" PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
-          export PVS_END_TO_END=0 PVS_NATIVE_OVERRIDES=1 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
+          export PVS_END_TO_END=1 PVS_NATIVE_OVERRIDES=1 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
           dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40

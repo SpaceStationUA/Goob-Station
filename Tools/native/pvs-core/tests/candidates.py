@@ -44,9 +44,27 @@ def lists(s):
     return s.replace('force_list: Vec<u32>', 'force_list: [u8]').replace('global_overrides: Vec<u32>', 'global_overrides: [u8]').replace('force_list[fl]', 'std.bytes.load_u32_le(force_list, fl)').replace('global_overrides[gi]', 'std.bytes.load_u32_le(global_overrides, gi)').replace('        fl += 1\n','        fl += 4u64\n').replace('        gi += 1\n    }\n\n    let si', '        gi += 4u64\n    }\n\n    let si')
 def rough(s):
     return s.replace('indices: Vec.with_capacity<u32>(256),','''indices: Vec.with_capacity<u32>(if from_tick == 0u32 || chunk_inputs.len() < 4u64 { 256u64 } else { 4096u64 }),''').replace('states: Vec.new<PlanEntry>(),','states: Vec.with_capacity<PlanEntry>(64),')
-save('packets',packets(base))
-save('medium',sized(base,2048))
-save('reserve',sized(base,8192))
-save('small',rough(base))
-save('both',packets(sized(base,8192)))
-save('borrow',lists(packets(base)))
+def streamed(s):
+    reader=(src/'tests'/'reader-template.txt').read_text()
+    a=s.index('struct DirectSessionInput')
+    b=s.index('fn direct_add_entity_with_meta(')
+    c=s.index('fn direct_apply_chain(')
+    front=s[:a]+s[b:c]
+    start=s.index('    let threshold =')
+    stop=s.index('    DirectPlan { indices: run.indices')
+    decoder=reader[:reader.index('    let threshold =')]+s[start:stop]+reader[reader.index('    .Some(DirectPlan { indices:'):]
+    return front+decoder+s[s.index('// The ABI accepts'):]
+def sized_sparse(s):
+    return s.replace('indices: Vec.with_capacity<u32>(256),','''indices: Vec.with_capacity<u32>(
+            if from_tick == 0u32 || contents_len < 1024u32 { 256u64 }
+            else if contents_len >= 8192u32 { 8192u64 }
+            else { contents_len.to_u64() },
+        ),''').replace('states: Vec.new<PlanEntry>(),','states: Vec.with_capacity<PlanEntry>(64),')
+borrow=lists(packets(base))
+stream=streamed(borrow)
+save('borrow',borrow)
+save('stream',stream)
+save('streamcap',sized_sparse(stream))
+save('listcap',sized_sparse(borrow))
+save('cut',sized(stream,4096))
+save('lists',lists(base))
