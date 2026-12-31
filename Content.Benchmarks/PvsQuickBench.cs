@@ -266,9 +266,10 @@ public static class PvsQuickBench
                     if (Environment.GetEnvironmentVariable("PVS_END_TO_END") == "1")
                     {
                         // Swapping the function pointer completely removes the comparison hook.
-                        const string order = "ABCDDCBABCDAADCBCDABBADCDABCCBADABCDDCBABCDAADCBCDABBADCDABCCBAD";
+                        const string order = "ABCDDCBABCDAADCBCDABBADCDABCCBADABCDDCBABCDAADCBCDABBADCDABCCBADABCDDCBABCDAADCBCDABBADCDABCCBAD";
                         foreach (var (scene, movers, ticks) in new[] { ("static", 0, 120),
-                                     ("walk8", 8, 240), ("walk40", playerCount, 240), ("burst", 0, 6), ("warp", playerCount, 40), ("refresh", 0, 12) })
+                                     ("warp", playerCount, 80), ("burst", 0, 12), ("walk8", 8, 240),
+                                     ("walk40", playerCount, 240), ("refresh", 0, 24) })
                         {
                             void Prepare(int tick)
                             {
@@ -291,9 +292,9 @@ public static class PvsQuickBench
                                             entMan.Dirty(uid, comp);
                                     }).Wait();
                             }
-                            for (var block = -8; block < order.Length; block++)
+                            for (var block = -12; block < order.Length; block++)
                             {
-                                var choice = order[block < 0 ? block + 8 : block];
+                                var choice = order[block < 0 ? block + 12 : block];
                                 DirectCompare.Select(pvs, choice - 'A');
                                 var result = Measure(pair, players, subset, entMan, false, ticks, pvs, Prepare);
                                 ValidateBackend(nativeMode, true, result.Backend, ticks, playerCount, true, true, scene);

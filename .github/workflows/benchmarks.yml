@@ -42,10 +42,13 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C RobustToolbox rev-parse HEAD)" = "d953f9ccdd11a59ef8336423e5f4c916d3fecd80"
+          git -C RobustToolbox fetch --no-tags --depth 1 origin 2cb7649203cea197ca93b42e15925193a398b814
+          git -C RobustToolbox checkout --detach 2cb7649203cea197ca93b42e15925193a398b814
+          git -C RobustToolbox submodule update --init --recursive
           Tools/native/build_native.sh --rid linux-x64
           src=Tools/native/pvs-core
           lib=libpvs_core.so
-          variants="listcap budget early flat pairs split reader"
+          variants="listcap budget limited"
           echo "PVS_PLANNERS=$variants" >> "$GITHUB_ENV"
           python3 "$src/tests/candidates.py" "$RUNNER_TEMP" $variants
           lscpu | grep -E 'Model name|L[123][di]? cache'
