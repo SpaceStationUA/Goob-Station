@@ -242,10 +242,39 @@ public static class PvsQuickBench
                 var alternative = Environment.GetEnvironmentVariable("PVS_CANDIDATE_LIB") ?? throw new InvalidOperationException();
                 if (string.IsNullOrWhiteSpace(original) || original == alternative)
                     throw new InvalidOperationException("Two distinct PVS images required.");
-                const string order = "ABBABAABBAABABBAABBABAABBAABABBA";
+                // Compare exact ticks of two independent runs, plus the ends of consecutive laps within each run.
+                var trace = Environment.GetEnvironmentVariable("PVS_TRACE") ?? throw new InvalidOperationException();
+                using var views = new BinaryWriter(File.Create(trace + ".views"));
+                using var ends = new BinaryWriter(File.Create(trace + ".ends"));
+                const BindingFlags flagsForProof = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                var sessionMap = (IDictionary)pvs.GetType().GetField("PlayerData", flagsForProof)!.GetValue(pvs)!;
+                var history = players.Select(player =>
+                {
+                    var session = sessionMap[player]!;
+                    return session.GetType().GetField("PreviouslySent", flagsForProof)!.GetValue(session)!;
+                }).ToArray();
+                var query = history[0].GetType().GetMethods(flagsForProof)
+                    .First(m => m.Name == "TryGetValue" && m.GetParameters().Length == 2);
+                Action<object, BinaryWriter, BinaryWriter?>? save = null;
+                var recorded = 0;
+                void Capture(int tick)
+                {
+                    object?[] args = {new Robust.Shared.Timing.GameTick(pair.Server.Timing.CurTick.Value - 1), null};
+                    foreach (var previous in history)
+                    {
+                        if (!(bool)query.Invoke(previous, args)! || args[1] is not { } indices)
+                            throw new InvalidOperationException("Missing visibility history");
+                        save ??= typeof(PvsQuickBench).GetMethod(nameof(WriteHistory), BindingFlags.Static | BindingFlags.NonPublic)!
+                            .MakeGenericMethod(indices.GetType().GetGenericArguments()[0])
+                            .CreateDelegate<Action<object, BinaryWriter, BinaryWriter?>>();
+                        save(indices, views, tick == lap - 1 ? ends : null);
+                        recorded++;
+                    }
+                }
+                var order = new string(revision.Single(), 32);
                 for (var block = -4; block < order.Length; block++)
                 {
-                    var choice = block < 0 ? block < -2 ? 'A' : 'B' : order[block];
+                    var choice = order[0];
                     var path = choice == 'A' ? original : alternative;
                     reader.SetValue(pvs, choice == 'A' ? 0 : 2);
                     if (pair.Server.CfgMan.GetCVar(PvsNativeCVars.NetPvsNativeLib) != path)
@@ -254,9 +283,9 @@ public static class PvsQuickBench
                         if (ReadBackendSignal(pvs, "_nativeAvailable") != 0)
                             throw new InvalidOperationException("Failed to switch Blood libraries.");
                     }
-                    var warm = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
+                    var warm = Measure(pair, players, subset, entMan, false, lap, pvs, Move, Capture);
                     ValidateBackend(nativeMode, true, warm.Backend, lap, playerCount, benchSerialize, nativeWire, "warm");
-                    var sample = Measure(pair, players, subset, entMan, false, lap, pvs, Move);
+                    var sample = Measure(pair, players, subset, entMan, false, lap, pvs, Move, Capture);
                     ValidateBackend(nativeMode, true, sample.Backend, lap, playerCount, benchSerialize, nativeWire, "motion");
                     if (ReadBackendSignal(pvs, "_nativeAvailable") == 0 ||
                         sample.Backend.CutoverFallbacks != 0 || sample.Backend.WireFallbacks != 0 ||
@@ -267,6 +296,9 @@ public static class PvsQuickBench
                     if (block >= order.Length - 2)
                         PrintOverlapStats(pair, players);
                 }
+                Console.WriteLine($"Captured {recorded} individual visibility lists for {revision}");
+                if (recorded != 691200)
+                    throw new InvalidOperationException("Incomplete replay");
                 return;
             }
 
@@ -351,6 +383,22 @@ public static class PvsQuickBench
         }
     }
 
+
+    private static void WriteHistory<T>(object sent, BinaryWriter views, BinaryWriter? ends) where T : struct
+    {
+        var indices = System.Runtime.InteropServices.CollectionsMarshal.AsSpan((List<T>)sent);
+        var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(indices);
+        if (bytes.Length != sizeof(int) * indices.Length || indices.IsEmpty)
+            throw new InvalidOperationException("Invalid PvsIndex list");
+        Span<byte> digest = stackalloc byte[32];
+        System.Security.Cryptography.SHA256.HashData(bytes, digest);
+        views.Write(digest);
+        if (ends != null)
+        {
+            ends.Write(indices.Length);
+            ends.Write(bytes);
+        }
+    }
 
     private static void PrintOverlapStats(TestPair pair, ICommonSession[] players)
     {
@@ -599,7 +647,8 @@ public static class PvsQuickBench
         bool dirty,
         int iterations,
         object? pvs,
-        Action<int>? prepare = null)
+        Action<int>? prepare = null,
+        Action<int>? after = null)
     {
         var sw = new Stopwatch();
         long allocTotal = 0;
@@ -626,6 +675,7 @@ public static class PvsQuickBench
             cpuTotal += process.TotalProcessorTime - cpuStart;
             allocTotal += GC.GetTotalAllocatedBytes(true) - allocStart;
             gen0Total += GC.CollectionCount(0) - gen0Start;
+            after?.Invoke(i);
         }
 
         var backendAfter = ReadBackendCounters(pvs);

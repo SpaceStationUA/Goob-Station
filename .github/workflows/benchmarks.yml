@@ -75,16 +75,51 @@ jobs:
           SCENE: ${{ inputs.compare_engine }}
         run: |
           set -euo pipefail
-          export PVS_NATIVE_OVERRIDES=1 PVS_SESSION_HASH=1 PVS_MOTION=paired
+          export PVS_NATIVE_OVERRIDES=1 PVS_SESSION_HASH=1
           export PVS_SERVER_HASH="$(sha256sum bin/Content.Benchmarks/Robust.Server.dll | cut -d' ' -f1)"
           export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
           export PVS_CANDIDATE_LIB="$RUNNER_TEMP/Tools/native/pvs-core/libpvs_core.so"
           export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
           sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll "$PVS_CORE_LIB" "$PVS_CANDIDATE_LIB"
-          cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
-          taskset -c "$cpus" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
+          for revision in A B; do
+            export PVS_MOTION="$revision" PVS_TRACE="$RUNNER_TEMP/$revision"
+            dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
+          done
+          cd "$RUNNER_TEMP"
+          sha256sum A.views B.views A.ends B.ends
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct, hashlib
+          def read(name):
+              digests = Path(name + '.views').read_bytes()
+              assert len(digests) == 72*240*40*32
+              with open(name + '.ends','rb') as f:
+                  laps = []
+                  for lap in range(72):
+                      views = []
+                      for player in range(40):
+                          count, = struct.unpack('<i', f.read(4))
+                          data = f.read(4*count)
+                          at = (((lap+1)*240 - 1)*40 + player)*32
+                          assert hashlib.sha256(data).digest() == digests[at:at+32]
+                          views.append(struct.unpack(f'<{count}i', data))
+                      laps.append(views)
+                  assert not f.read(1)
+              return digests, laps
+          baseline, a = read('A')
+          candidate, b = read('B')
+          for name, laps in [('A',a),('B',b)]:
+              changed = [i for i,(x,y) in enumerate(zip(laps[-3], laps[-1])) if x!=y]
+              sets = [i for i in changed if sorted(laps[-3][i])!=sorted(laps[-1][i])]
+              print('Within',name,'lap 70 vs lap 72 order or membership changed for',changed,'different contents',sets)
+              for i in changed[:2]:
+                  x,y = laps[-3][i],laps[-1][i]
+                  print('  session',i,'first differences',[(j,l,r) for j,(l,r) in enumerate(zip(x,y)) if l!=r][:8], 'lost',list(set(x)-set(y))[:10], 'gained',list(set(y)-set(x))[:10])
+          diff = [(i//1280+1,(i//32)%40) for i in range(0,len(baseline),32) if baseline[i:i+32]!=candidate[i:i+32]]
+          print('Cross-build differences over 691200 ordered session lists at identical ticks:',len(diff), 'first',diff[:10])
+          assert a==b and baseline==candidate
+          PY
       - name: Compare C# and native execution
         if: inputs.compare_engine != 'pvs' && inputs.compare_engine != 'physics'
         run: |
