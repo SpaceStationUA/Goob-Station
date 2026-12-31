@@ -1242,8 +1242,8 @@ fn solve_island(
                     }
                 }
 
-                if stable
-                    && prior.point0_normal_impulse.to_bits() == mut_sc.point0_normal_impulse.to_bits()
+                // Pirate: skip identical writes even when an earlier contact changed this pass.
+                if prior.point0_normal_impulse.to_bits() == mut_sc.point0_normal_impulse.to_bits()
                     && prior.point0_tangent_impulse.to_bits() == mut_sc.point0_tangent_impulse.to_bits()
                     && prior.point1_normal_impulse.to_bits() == mut_sc.point1_normal_impulse.to_bits()
                     && prior.point1_tangent_impulse.to_bits() == mut_sc.point1_tangent_impulse.to_bits()

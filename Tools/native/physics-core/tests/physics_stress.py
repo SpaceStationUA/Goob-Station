@@ -518,6 +518,19 @@ def test_bvh(lib):
     assert empty_buf.out_node_count.value == 0
     assert lib.physics_core_bvh_build(None) == STATUS_INVALID_ARGS
 
+    # Pirate: a corner hit is inclusive, and either direction of the layer/mask test suffices.
+    scene = BvhScene(1)
+    scene.min_x = scene.min_y = [-0.0]
+    scene.max_x = scene.max_y = [1.0]
+    scene.layer, scene.mask = [1 << 31], [2]
+    buf = BvhBuffers(scene)
+    assert lib.physics_core_bvh_build(ctypes.byref(buf.build_args())) == STATUS_OK
+    for x, y in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        for layer, mask, hits in ((0, 1 << 31, 1), (2, 0, 1), (1 << 31, 2, 0)):
+            args = make_query_args(buf, x, y, x, y, layer, mask, 0, BVH_FILTER_SHOULD_COLLIDE)
+            assert lib.physics_core_bvh_query_aabb(ctypes.byref(args)) == STATUS_OK
+            assert buf.out_count.value == hits
+
     # Equal-cost splits keep the earliest boundary. Traversal order also determines
     # which hits a caller receives before reporting the full count on overflow.
     for positions, right, order in (
@@ -2139,21 +2152,23 @@ def make_multi_island_world(n_islands, bodies_per_island, contacts_per_island, c
 def test_solver_late_impulse(lib):
     # The first body rests against a wall. A second contact pushes it into that
     # wall later in the pass, so the first constraint must be revisited.
-    world = make_multi_island_world(1, 3, 2)
-    world['body_pos_x'] = [0.0, 1.0, 2.0]
-    world['body_pos_y'] = world['body_lin_vel_y'] = world['body_ang_vel'] = [0.0] * 3
+    # Pirate: an unchanged last contact must not hide the earlier velocity change.
+    world = make_multi_island_world(1, 4, 3)
+    world['body_pos_x'] = [0.0, 1.0, 2.0, -1.0]
+    world['body_pos_y'] = world['body_lin_vel_y'] = world['body_ang_vel'] = [0.0] * 4
     world['c_index_b'][1] = 1
     world['c_inv_mass_b'][1] = world['body_inv_mass'][1]
     world['c_inv_i_b'][1] = world['body_inv_i'][1]
-    world['c_restitution'] = [0.0, 0.0]
+    world['c_restitution'] = [0.0] * 3
     for speed in (1.0, 1e-6):
-        world['body_lin_vel_x'] = [0.0, 0.0, f32(-speed)]
+        world['body_lin_vel_x'] = [0.0, 0.0, f32(-speed), 0.0]
         for iterations in (1, 2, 8, 32):
             world['cfg']['velocity_iterations'] = iterations
             got, ref = solver_run_parity(lib, f"late-impulse-{speed}-{iterations}", world)
             impulse = got['c_point0_normal_impulse'][0]
             assert (impulse > 0) == (iterations > 1)
             assert abs(impulse - ref['c_point0_normal_impulse'][0]) <= speed * 1e-5
+            assert got['c_point0_normal_impulse'][2] == 0.0
     print("solver late and small impulses OK")
 
 
