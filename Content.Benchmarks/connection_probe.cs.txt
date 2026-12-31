@@ -1,0 +1,64 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using Robust.Server.GameStates;
+using Robust.Shared.Player;
+
+namespace Robust.UnitTesting.Server.GameStates;
+
+public sealed class SessionDrainProbe : RobustIntegrationTest
+{
+    [Test]
+    public async Task ProfileRepeatedDisconnects()
+    {
+        var server = StartServer(new() { Pool = false });
+        await server.WaitIdleAsync();
+        var pvs = server.System<PvsSystem>();
+        var pending = (List<ICommonSession>) typeof(PvsSystem).GetField("_disconnected", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pvs)!;
+        var live = await server.AddDummySessions(30);
+        await server.WaitPost(() => pvs.CacheSessionData(live));
+        var state = Environment.GetEnvironmentVariable("MEASURE_STATE")!;
+        var path = Environment.GetEnvironmentVariable("DRAIN_LOG")!;
+        var exits = 0;
+        foreach (var n in new [] {0, 10, 50, 100, 500, 1000, 3000})
+        {
+            while (exits < n)
+            {
+                var s = await server.AddDummySession("rejoin");
+                if ((exits & 3) == 0)
+                    await server.WaitPost(() => pvs.CacheSessionData([..live, s]));
+                await server.RemoveDummySession(s);
+                await server.WaitPost(pvs.ProcessDisconnections);
+                exits++;
+            }
+
+            await server.WaitPost(() =>
+            {
+                pvs.CacheSessionData(live);
+                Assert.That(pvs.PlayerData, Has.Count.EqualTo(30));
+                Assert.That(pending.Count, Is.EqualTo(state == "before" ? n : 0));
+                var runs = Math.Clamp(1500000 / Math.Max(1, n), 400, 30000);
+                var times = new List<double>();
+                for (var b=0; b<27; b++)
+                {
+                    var start = Stopwatch.GetTimestamp();
+                    for (var i=0; i<runs; i++)
+                        pvs.ProcessDisconnections();
+                    var elapsed = Stopwatch.GetTimestamp()-start;
+                    if (b>=6)
+                        times.Add(elapsed*1e9/Stopwatch.Frequency/runs);
+                }
+                times.Sort();
+                File.AppendAllText(path, FormattableString.Invariant($"Drain {state} exits={n} pending={pending.Count} live={pvs.PlayerData.Count} samples={times.Count} runs={runs} p50_ns={times[10]:F1} p95_ns={times[19]:F1}\n"));
+            });
+        }
+        await server.RemoveAllDummySessions();
+        await server.WaitPost(pvs.ProcessDisconnections);
+        Assert.That(pvs.PlayerData, Is.Empty);
+    }
+}
