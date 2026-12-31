@@ -14,6 +14,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Goobstation.Shared.Virology;
+using Content.Pirate.Shared.AlertLevel;
 using Content.Server.Mind;
 using Content.Shared.Power;
 using Content.Shared.Warps;
@@ -642,6 +643,82 @@ public sealed class PvsNativeTest
         Assert.That((long)wireChecksField.GetValue(pvs)!, Is.GreaterThan(0));
         Assert.That((long)wireMismatchesField.GetValue(pvs)!, Is.Zero);
 
+        await pair.CleanReturnAsync();
+    }
+
+    // Pirate: reusing a Blood task slot must never reuse a recipient's component list.
+    [Test]
+    public async Task NativeOwnerChangesAfterComponentRemoval()
+    {
+        var libPath = GetNativeLibPath();
+        if (libPath == null)
+            Assert.Ignore("Set PVS_CORE_LIB to run the native owner test.");
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, DummyTicker = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var players = await SetupDummyPlayers(server, map, 2);
+        var target = players[0].AttachedEntity!.Value;
+        var net = server.EntMan.GetNetEntity(target);
+        var id = server.EntMan.ComponentFactory.GetRegistration<StationAlertLevelCacheComponent>().NetID!.Value;
+        var (pvs, type) = GetPvs(server);
+        var hook = type.GetField("GameStateTestHook", Flags)!;
+        var ticks = type.GetField("_nativeCutoverTicks", Flags)!;
+        var before = (int)ticks.GetValue(pvs)!;
+        var changes = new ConcurrentQueue<ICommonSession>();
+        var lists = new ConcurrentQueue<(ICommonSession, bool)>();
+
+        void Capture(ICommonSession viewer, GameState state)
+        {
+            if (state.EntityStates.Value is not { } states)
+                return;
+            foreach (var item in states)
+            {
+                if (item.NetEntity != net)
+                    continue;
+                if (item.ComponentChanges.Value?.Any(c => c.NetID == id) == true)
+                    changes.Enqueue(viewer);
+                if (item.NetComponents is { } ids)
+                    lists.Enqueue((viewer, ids.Contains(id)));
+            }
+        }
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeLib, libPath!);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative, 2);
+            server.EntMan.EnsureComponent<StationAlertLevelCacheComponent>(target);
+            server.EntMan.EnsureComponent<WarpPointComponent>(target);
+        });
+        hook.SetValue(pvs, (Action<ICommonSession, GameState>)Capture);
+        try
+        {
+            server.PvsTick(players);
+            server.PvsTick(players);
+            Assert.That(changes, Is.EquivalentTo(new[] { players[0] }));
+            changes.Clear();
+            lists.Clear();
+
+            // The private component is unchanged but its ID belongs only in the owner's rebuilt set.
+            await server.WaitPost(() => server.EntMan.RemoveComponent<WarpPointComponent>(target));
+            server.PvsTick([players[1], players[0]]);
+            Assert.That(changes, Is.Empty);
+            Assert.That(lists, Is.EquivalentTo(new[] { (players[0], true), (players[1], false) }));
+
+            await server.WaitPost(() =>
+            {
+                var other = server.EntMan.SpawnAtPosition("MobHuman", map.GridCoords);
+                server.PlayerMan.SetAttachedEntity(players[0], other);
+                server.PlayerMan.SetAttachedEntity(players[1], target);
+            });
+            server.PvsTick(players);
+            Assert.That(changes, Is.EquivalentTo(new[] { players[1] }));
+            Assert.That((int)ticks.GetValue(pvs)!, Is.EqualTo(before + 4));
+        }
+        finally
+        {
+            hook.SetValue(pvs, null);
+        }
         await pair.CleanReturnAsync();
     }
 

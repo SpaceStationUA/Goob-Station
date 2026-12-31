@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           git ls-tree HEAD RobustToolbox
-          test "$(git rev-parse HEAD:RobustToolbox)" = d953f9ccdd11a59ef8336423e5f4c916d3fecd80
+          test "$(git rev-parse HEAD:RobustToolbox)" = 2cb7649203cea197ca93b42e15925193a398b814
           test "$(git config -f .gitmodules submodule.RobustToolbox.path)" = RobustToolbox
           test "$(git config -f .gitmodules submodule.RobustToolbox.url)" = https://github.com/SpaceStationUA/RobustToolbox.git
           test "$(git config -f .gitmodules submodule.RobustToolbox.branch)" = pirate/server-297.0.4
