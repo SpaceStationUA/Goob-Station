@@ -58,18 +58,30 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Apply isolated ray benchmark to pinned engine
+      - name: Verify the exact production tree and run physics tests
         run: |
           set -euo pipefail
-          test "$(git -C RobustToolbox rev-parse HEAD)" = "d953f9ccdd11a59ef8336423e5f4c916d3fecd80"
-          git -C RobustToolbox apply --unidiff-zero ../Content.Benchmarks/UiRay.patch
-          git -C RobustToolbox diff --check
-          git -C RobustToolbox diff --stat
-      - name: Build Release benchmarks and Blood libraries
+          test "$(git -C RobustToolbox rev-parse HEAD)" = "070f52cc0ccf1deb6dcb1363703b1cdfb194131d"
+          git -C RobustToolbox apply --index --unidiff-zero ../Content.Benchmarks/UiRay.patch
+          git -C RobustToolbox diff --cached --check
+          git -C RobustToolbox diff --cached --stat
+          git -C RobustToolbox write-tree
+          test "$(git -C RobustToolbox write-tree)" = "a060921bd4903b06eec8a7fc93159525fc85994d"
+          cd RobustToolbox
+          dotnet test Robust.Shared.Tests/Robust.Shared.Tests.csproj -c Release --filter "FullyQualifiedName~B2DynamicTree_Test|FullyQualifiedName~DynamicTree_Test" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0
+      - name: Build candidate and baseline on the same runner
         run: |
+          set -euo pipefail
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release
-      - name: Compare paired UI range checks and ray order
+          mv bin/Content.Benchmarks bin/bench-candidate
+          git -C RobustToolbox apply -R --index --unidiff-zero ../Content.Benchmarks/UiRay.patch
+          test "$(git -C RobustToolbox write-tree)" = "$(git -C RobustToolbox rev-parse HEAD^{tree})"
+          git -C RobustToolbox diff --quiet
+          dotnet build Content.Benchmarks --configuration Release
+          mv bin/Content.Benchmarks bin/bench-baseline
+          ! cmp -s bin/bench-baseline/Robust.Shared.dll bin/bench-candidate/Robust.Shared.dll || exit 1
+      - name: Compare independent release binaries and check ray order
         run: |
           set -euo pipefail
           export UI_RAY_BENCH=1
@@ -77,5 +89,14 @@ jobs:
             export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
           done
           for map in box delta; do
-            dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-npc "$map"
+            order=(baseline candidate candidate baseline)
+            if [[ "$map" == delta ]]; then order=(candidate baseline baseline candidate); fi
+            for revision in "${order[@]}"; do
+              echo "::group::$map $revision"
+              mv "bin/bench-$revision" bin/Content.Benchmarks
+              sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+              UI_RAY_VARIANT="$revision" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-npc "$map"
+              mv bin/Content.Benchmarks "bin/bench-$revision"
+              echo "::endgroup::"
+            done
           done

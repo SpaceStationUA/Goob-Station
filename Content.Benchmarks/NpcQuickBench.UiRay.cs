@@ -11,7 +11,9 @@ using Content.Shared.Interaction;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
-using Robust.Shared.Physics.BroadPhase;
+using Robust.Shared.Physics.Dynamics;
+using Robust.Shared.Maths;
+using System.Reflection;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -38,6 +40,13 @@ public static partial class NpcQuickBench
 
     private static void RunUiRay(string map, IEntityManager entities, AnchorSet anchors, IGameTiming timing)
     {
+        var mode = Environment.GetEnvironmentVariable("UI_RAY_VARIANT") switch
+        {
+            "baseline" => 0,
+            "candidate" => 1,
+            _ => throw new InvalidOperationException("Unknown variant")
+        };
+        Console.WriteLine($"UI_VARIANT map={map} mode={mode} module={typeof(SharedPhysicsSystem).Module.ModuleVersionId}");
         var ui = entities.System<SharedUserInterfaceSystem>();
         var interaction = entities.System<SharedInteractionSystem>();
         var transform = entities.System<SharedTransformSystem>();
@@ -79,7 +88,7 @@ public static partial class NpcQuickBench
             throw new InvalidOperationException($"Insufficient UI pairs: {opened.Count}/24");
 
         // Normal application side for direct ray range checks. Compare every predicate call and the exact hit order.
-        CompareRayResults(map, anchors, transform, physics);
+        CompareRayResults(map, anchors, transform, physics, entities.System<SharedBroadphaseSystem>());
         foreach (var item in opened)
             ui.CloseUi(item.Ui, key, item.User);
 
@@ -88,9 +97,8 @@ public static partial class NpcQuickBench
         ui.SetUi(far, key, new InterfaceData("HolopadBoundUserInterface", 2f, false));
         blocked.Add((far, opened[0].User));
         var candidates = opened.Concat(blocked).ToArray();
-        bool[] CheckUi(int mode)
+        bool[] CheckUi()
         {
-            DynamicTreeBroadPhase.BenchMode = mode;
             foreach (var pair in candidates)
                 if (!ui.TryOpenUi(pair.Ui, key, pair.User))
                     throw new InvalidOperationException("Unable to open a UI during parity check");
@@ -98,16 +106,15 @@ public static partial class NpcQuickBench
             return candidates.Select(p => ui.IsUiOpen(p.Ui, key, p.User)).ToArray();
         }
 
-        var orig = CheckUi(0);
-        var candidate = CheckUi(1);
+        var orig = CheckUi();
+        var candidate = CheckUi();
         if (!orig.SequenceEqual(candidate) || orig.Take(24).Any(v => !v) || orig.Skip(24).Any(v => v))
             throw new InvalidOperationException("UI range or closure parity failed");
         Console.WriteLine($"UI_PARITY map={map} kept={opened.Count} bodies={fixtures} closed={blocked.Count}");
-        // Give both traversal methods and parallel dispatch time to reach their hot JIT tiers.
+        // Warm the unmodified engine DLL and parallel dispatch before measuring it.
         var warmStart = Stopwatch.GetTimestamp();
         for (var i = 0; i < 30000; i++)
         {
-            DynamicTreeBroadPhase.BenchMode = i % 2;
             timing.CurTick = new GameTick(timing.CurTick.Value + 1);
             ui.Update(dt);
         }
@@ -118,7 +125,6 @@ public static partial class NpcQuickBench
         var previous = 0;
         foreach (var count in new[] {1, 4, 12, 24})
         {
-            DynamicTreeBroadPhase.BenchMode = 0;
             for (var i = previous; i < count; i++)
             {
                 var item = opened[i];
@@ -127,13 +133,7 @@ public static partial class NpcQuickBench
             }
             previous = count;
 
-            DynamicTreeBroadPhase.BenchRays = DynamicTreeBroadPhase.BenchClipped = 0;
-            DynamicTreeBroadPhase.BenchMode = 2;
             ui.Update(dt);
-            Console.WriteLine($"UI_EXERCISE map={map} users={count} trees={DynamicTreeBroadPhase.BenchRays} limited={DynamicTreeBroadPhase.BenchClipped}");
-            if (DynamicTreeBroadPhase.BenchRays <= 0 || DynamicTreeBroadPhase.BenchClipped <= 0)
-                throw new InvalidOperationException("Expected UI range checks in the limited traversal");
-
             void CheckStillOpen()
             {
                 for (var i = 0; i < opened.Count; i++)
@@ -146,26 +146,21 @@ public static partial class NpcQuickBench
 
             const int blocks = 32;
             const int size = 64;
-            var orientation = Enumerable.Range(0, blocks).Select(i => i % 2).ToArray();
-            new System.Random(DefaultSeed).Shuffle<int>(orientation.AsSpan());
-            var wall = new[] {new List<double>(), new List<double>()};
-            var wallBlocks = new double[2,blocks];
-            var cpuBlocks = new double[2,blocks];
-            var mainBlocks = new double[2,blocks];
+            var wall = new List<double>();
+            var wallBlocks = new double[blocks];
+            var cpuBlocks = new double[blocks];
+            var mainBlocks = new double[blocks];
 
             for (var i = 0; i < 3000; i++)
             {
-                DynamicTreeBroadPhase.BenchMode = i % 2;
                 timing.CurTick = new GameTick(timing.CurTick.Value + 1);
                 ui.Update(dt);
             }
             CheckStillOpen();
             for (var block = 0; block < blocks; block++)
             {
-                for (var slot = 0; slot < 4; slot++)
+                for (var slot = 0; slot < 2; slot++)
                 {
-                    var mode = slot is 0 or 3 ? orientation[block] : 1 - orientation[block];
-                    DynamicTreeBroadPhase.BenchMode = mode;
                     var samples = new double[size];
                     var processStart = CpuNs(2);
                     var mainStart = CpuNs(3);
@@ -178,25 +173,23 @@ public static partial class NpcQuickBench
                     }
                     var mainNs = CpuNs(3) - mainStart;
                     var processNs = CpuNs(2) - processStart;
-                    wall[mode].AddRange(samples);
-                    wallBlocks[mode,block] += samples.Sum()/(2 * size);
-                    cpuBlocks[mode,block] += processNs/(2_000.0 * size);
-                    mainBlocks[mode,block] += mainNs/(2_000.0 * size);
+                    wall.AddRange(samples);
+                    wallBlocks[block] += samples.Sum()/(2 * size);
+                    cpuBlocks[block] += processNs/(2_000.0 * size);
+                    mainBlocks[block] += mainNs/(2_000.0 * size);
                     CheckStillOpen();
                 }
             }
 
-            for (var mode = 0; mode < 2; mode++)
             {
-                var sorted = wall[mode].Order().ToArray();
-                string Print(double[,] data) => string.Join(',', Enumerable.Range(0,blocks).Select(i => data[mode,i].ToString("F5",CultureInfo.InvariantCulture)));
+                var sorted = wall.Order().ToArray();
+                string Print(double[] data) => string.Join(',', Enumerable.Range(0,blocks).Select(i => data[i].ToString("F5",CultureInfo.InvariantCulture)));
                 Console.WriteLine($"UI_WALL map={map} users={count} mode={mode} n={sorted.Length} mean={sorted.Average():F3} p50={Percentile(sorted,.5):F3} p95={Percentile(sorted,.95):F3} p99={Percentile(sorted,.99):F3}");
                 Console.WriteLine($"UI_BLOCK map={map} users={count} mode={mode} metric=wall us={Print(wallBlocks)}");
                 Console.WriteLine($"UI_BLOCK map={map} users={count} mode={mode} metric=cpu us={Print(cpuBlocks)}");
                 Console.WriteLine($"UI_BLOCK map={map} users={count} mode={mode} metric=main us={Print(mainBlocks)}");
             }
         }
-        DynamicTreeBroadPhase.BenchMode = 0;
         foreach (var item in opened)
             ui.CloseUi(item.Ui, key, item.User);
         entities.DeleteEntity(far);
@@ -204,8 +197,14 @@ public static partial class NpcQuickBench
             entities.DeleteEntity(target);
     }
 
-    private static void CompareRayResults(string map, AnchorSet anchors, SharedTransformSystem transform, SharedPhysicsSystem physics)
+    private static void CompareRayResults(string map, AnchorSet anchors, SharedTransformSystem transform, SharedPhysicsSystem physics, SharedBroadphaseSystem broadphase)
     {
+        // Outside the measured region. Use the real grid enumerator and the public, unbounded
+        // API to reproduce the old traversal independently for each process and its actual map.
+        var getBroadphases = typeof(SharedBroadphaseSystem)
+            .GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(m => m.Name == "GetBroadphases" && !m.IsGenericMethod && m.GetParameters().Length == 3);
+        var callbackType = getBroadphases.GetParameters()[2].ParameterType;
         var cases = 0;
         var calls = 0;
         var allHits = 0;
@@ -231,18 +230,40 @@ public static partial class NpcQuickBench
             var ray = new CollisionRay(origin, dir, -1);
             RayCastResults[] Compare(float length, bool first)
             {
-                RayCastResults[] Cast(int mode, List<EntityUid> visited)
+                expectedPredicates.Clear();
+                actualPredicates.Clear();
+                var expected = new List<RayCastResults>();
+                var end = ray.Position + ray.Direction.Normalized() * length;
+                var rayBox = new Box2(Vector2.Min(ray.Position, end), Vector2.Max(ray.Position, end));
+                void Visit(Entity<BroadphaseComponent> component)
                 {
-                    DynamicTreeBroadPhase.BenchMode = mode;
-                    visited.Clear();
-                    return physics.IntersectRayWithPredicate(pos.MapId, ray, length, uid =>
+                    var (_, rot, matrix, invMatrix) = transform.GetWorldPositionRotationMatrixWithInv(component.Owner);
+                    var gridRay = new CollisionRay(Vector2.Transform(ray.Position, invMatrix),
+                        new Angle(-rot.Theta).RotateVec(ray.Direction), ray.CollisionMask);
+                    bool Check(in FixtureProxy proxy, in Vector2 point, float distance)
                     {
-                        visited.Add(uid);
-                        return visited.Count % 3 == 0;
-                    }, first).ToArray();
+                        if ((first && expected.Count > 0) || distance > length ||
+                            (proxy.Fixture.CollisionLayer & ray.CollisionMask) == 0 || !proxy.Fixture.Hard)
+                            return true;
+                        expectedPredicates.Add(proxy.Entity);
+                        if (expectedPredicates.Count % 3 != 0)
+                            expected.Add(new RayCastResults(distance, Vector2.Transform(point, matrix), proxy.Entity));
+                        return true;
+                    }
+                    component.Comp.StaticTree.QueryRay(Check, gridRay);
+                    component.Comp.DynamicTree.QueryRay(Check, gridRay);
                 }
-                var a = Cast(0, expectedPredicates);
-                var b = Cast(1, actualPredicates);
+
+                Action<Entity<BroadphaseComponent>> visitor = Visit;
+                var callback = visitor.Method.CreateDelegate(callbackType, visitor.Target);
+                getBroadphases.Invoke(broadphase, new object[] { pos.MapId, rayBox, callback });
+                expected.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+                var a = expected.ToArray();
+                var b = physics.IntersectRayWithPredicate(pos.MapId, ray, length, uid =>
+                {
+                    actualPredicates.Add(uid);
+                    return actualPredicates.Count % 3 == 0;
+                }, first).ToArray();
                 if (a.Length != b.Length || !expectedPredicates.SequenceEqual(actualPredicates))
                     throw new InvalidOperationException($"Ray count/order mismatch {i} {length} {first}");
                 for (var j = 0; j < a.Length; j++)
@@ -274,6 +295,5 @@ public static partial class NpcQuickBench
         if (allHits == 0 || endpoint == 0)
             throw new InvalidOperationException("Insufficient parity coverage");
         Console.WriteLine($"UI_RAY_PARITY map={map} cases={cases} predicateCalls={calls} hits={allHits} endpoints={endpoint}");
-        DynamicTreeBroadPhase.BenchMode = 0;
     }
 }

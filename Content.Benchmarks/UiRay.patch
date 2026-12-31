@@ -1,102 +1,146 @@
---- a/Robust.Shared/Physics/IBroadPhase.cs
-+++ b/Robust.Shared/Physics/IBroadPhase.cs
-@@ -51,0 +52,3 @@
-+
-+    void QueryRayLimited(DynamicTree<FixtureProxy>.RayQueryCallbackDelegate callback, in Ray ray, float maxLength)
-+        => QueryRay(callback, ray);
---- a/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
-+++ b/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
-@@ -177,0 +178,26 @@
-+    // Pirate benchmark only: keep the earlier traversal intact for an in-process comparison.
-+    public static volatile int BenchMode;
-+    public static long BenchRays;
-+    public static long BenchClipped;
-+
-+    public void QueryRayLimited(DynamicTree<FixtureProxy>.RayQueryCallbackDelegate callback, in Ray ray, float maxLength)
-+    {
-+        var mode = BenchMode;
-+        if (mode == 2)
-+            System.Threading.Interlocked.Increment(ref BenchRays);
-+
-+        // Exact axis hits on a slab boundary can produce NaN from 0 * infinity.
-+        // Preserve the full original walk whenever either reciprocal could overflow.
-+        if (mode == 0 || !float.IsNormal(ray.Direction.X) || !float.IsNormal(ray.Direction.Y))
+diff --git a/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs b/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs
+index 5658d72dd..97b86bdf4 100644
+--- a/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs
++++ b/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs
+@@ -4,0 +5,2 @@ using Robust.Shared.Physics;
++using Robust.Shared.Physics.BroadPhase;
++using Robust.Shared.Physics.Dynamics;
+@@ -34,0 +37,76 @@ namespace Robust.Shared.Tests.Physics
++        // Pirate: compare the bounded walk with filtering the original callback sequence.
++        [TestCase(0f)]
++        [TestCase(0.5f)]
++        public void LimitedRayPreservesHitOrderAndEndpoint(float extension)
 +        {
-+            QueryRay(callback, ray);
-+            return;
-+        }
-+
-+        if (mode == 2)
-+            System.Threading.Interlocked.Increment(ref BenchClipped);
-+
-+        var tuple = (callback, RayQueryDelegateCallbackInst, _tree, _extractAabb, ray);
-+        _tree.RayCastLimited(ref tuple, DelegateCache<DynamicTree<FixtureProxy>.RayQueryCallbackDelegate>.RayQueryState, ray, maxLength);
-+    }
-+
---- a/Robust.Shared/Physics/B2DynamicTree.cs
-+++ b/Robust.Shared/Physics/B2DynamicTree.cs
-@@ -2416,0 +2417,49 @@
-+        internal void RayCastLimited<TState>(ref TState state, RayQueryCallback<TState> callback, in Ray input, float maxLength)
-+        {
-+            // Pirate: use the same entry parameter as the leaf callback; preserve endpoint hits.
-+
-+            var stack = new GrowableStack<Proxy>(stackalloc Proxy[256]);
-+
-+            stack.Push(_root);
-+
-+            ref var baseRef = ref _nodes[0];
-+            while (stack.GetCount() > 0)
++            IBroadPhase tree = new DynamicTreeBroadPhase(extension);
++            DynamicTree.Proxy Add(int index, Box2 bounds)
 +            {
-+                var proxy = stack.Pop();
++                var proxy = new FixtureProxy(default, null!, null!, bounds, "", null!, index);
++                return tree.AddProxy(ref proxy);
++            }
 +
-+                if (proxy == Proxy.Free)
++            var endpoint = new Box2(2, 2, 3, 3);
++            Add(0, Box2.UnitCentered);
++            Add(1, endpoint);
++            Add(2, new Box2(7, 7, 8, 8));
++            Add(3, new Box2(2.25f, 2.25f, 3, 3));
++            Add(4, endpoint);
++            var enlarged = Add(5, new Box2(9, 9, 10, 10));
++            tree.Tree.EnlargeProxy(enlarged, new Box2(1, 1, 11, 11));
++            tree.Rebuild(true);
++
++            var ray = new Ray(Vector2.Zero, Vector2.Normalize(Vector2.One));
++            Assert.That(ray.Intersects(endpoint, out var end, out _), Is.True);
++            foreach (var limit in new[] { 0f, MathF.BitDecrement(end), end, float.PositiveInfinity })
++            {
++                var expected = new List<(int, Vector2, float)>();
++                var actual = new List<(int, Vector2, float)>();
++                tree.QueryRay((in FixtureProxy proxy, in Vector2 point, float distance) =>
 +                {
-+                    continue;
-+                }
-+
-+                ref var node = ref Unsafe.Add(ref baseRef, proxy);
-+
-+                if (!input.Intersects(node.Aabb, out var dist, out var hit) || dist > maxLength)
++                    if (distance <= limit)
++                        expected.Add((proxy.ChildIndex, point, distance));
++                    return true;
++                }, ray);
++                DynamicTreeBroadPhase.QueryRayLimited(tree, (in FixtureProxy proxy, in Vector2 point, float distance) =>
 +                {
-+                    continue;
-+                }
-+
-+                if (node.IsLeaf)
-+                {
-+                    var carryOn = callback(ref state, proxy, hit, dist);
-+
-+                    if (!carryOn)
-+                    {
-+                        return;
-+                    }
-+                }
-+                else
-+                {
-+                    if (node.Child1 != Proxy.Free)
-+                    {
-+                        stack.Push(node.Child1);
-+                    }
-+
-+                    if (node.Child2 != Proxy.Free)
-+                    {
-+                        stack.Push(node.Child2);
-+                    }
-+                }
++                    if (float.IsFinite(limit))
++                        Assert.That(proxy.ChildIndex, Is.Not.EqualTo(2), "Far proxy should have been pruned");
++                    if (distance <= limit)
++                        actual.Add((proxy.ChildIndex, point, distance));
++                    return true;
++                }, ray, limit);
++                Assert.That(actual, Is.EqualTo(expected));
++                if (limit == end)
++                    Assert.That(actual.Select(hit => hit.Item1), Is.EquivalentTo(new[] { 0, 1, 4, 5 }));
 +            }
 +        }
 +
++        [TestCase(0f)]
++        [TestCase(float.Epsilon)]
++        public void LimitedRayPreservesSlabBoundaryHits(float x)
++        {
++            var tree = new B2DynamicTree<int>(aabbExtendSize: 0f);
++            tree.CreateProxy(new Box2(0, 5, 1, 6), uint.MaxValue, 0);
++            tree.CreateProxy(new Box2(-1, 5, 0, 6), uint.MaxValue, 1);
++            var ray = new Ray(Vector2.Zero, new Vector2(x, 1));
++            const float limit = 1f;
++
++            // Both boxes are past the limit, but a boundary hit can have a NaN entry distance.
++            static bool Visit(ref List<float> hits, DynamicTree.Proxy proxy, in Vector2 point, float distance)
++            {
++                if (distance > limit)
++                    return true;
++
++                hits.Add(distance);
++                return true;
++            }
++
++            var expected = new List<float>();
++            var actual = new List<float>();
++            tree.RayCast(ref expected, Visit, ray);
++            tree.RayCast(ref actual, Visit, ray, limit);
++            Assert.That(expected.Any(float.IsNaN), Is.True);
++            Assert.That(actual, Is.EqualTo(expected));
++        }
++
+diff --git a/Robust.Shared/Physics/B2DynamicTree.cs b/Robust.Shared/Physics/B2DynamicTree.cs
+index 3d6da9951..9e4367970 100644
+--- a/Robust.Shared/Physics/B2DynamicTree.cs
++++ b/Robust.Shared/Physics/B2DynamicTree.cs
+@@ -2419 +2419,10 @@ namespace Robust.Shared.Physics
+-            // NOTE: This is not Box2D's normal ray cast function, since our rays have infinite length.
++            RayCast(ref state, callback, input, float.PositiveInfinity);
++        }
++
++        // Pirate: reject a subtree only when its entry is beyond the caller's inclusive limit.
++        internal void RayCast<TState>(ref TState state, RayQueryCallback<TState> callback, in Ray input, float maxLength)
++        {
++            // On a slab boundary, 0 * infinity can give a child a NaN distance even when its
++            // parent has a finite entry distance. Preserve the original walk for those rays.
++            if (!float.IsNormal(input.Direction.X) || !float.IsNormal(input.Direction.Y))
++                maxLength = float.PositiveInfinity;
+@@ -2437 +2446 @@ namespace Robust.Shared.Physics
+-                if (!input.Intersects(node.Aabb, out var dist, out var hit))
++                if (!input.Intersects(node.Aabb, out var dist, out var hit) || dist > maxLength)
+diff --git a/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs b/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
+index 470a376b1..e40aa80c6 100644
+--- a/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
++++ b/Robust.Shared/Physics/BroadPhase/DynamicTreeBroadPhase.cs
+@@ -129,0 +130,16 @@ public sealed class DynamicTreeBroadPhase : IBroadPhase
++    {
++        QueryRayCore(ref state, callback, ray, float.PositiveInfinity);
++    }
++
++    // Pirate: preserve the public unbounded query and leave final distance checks to the caller.
++    internal static void QueryRayLimited(IBroadPhase broadphase,
++        DynamicTree<FixtureProxy>.RayQueryCallbackDelegate callback, in Ray ray, float maxLength)
++    {
++        if (broadphase is DynamicTreeBroadPhase tree)
++            tree.QueryRayCore(ref callback, RayQueryDelegateCallbackInst, ray, maxLength);
++        else
++            broadphase.QueryRay(callback, ray);
++    }
++
++    private void QueryRayCore<TState>(ref TState state,
++        DynamicTree<FixtureProxy>.RayQueryCallbackDelegate<TState> callback, in Ray ray, float maxLength)
+@@ -133 +149 @@ public sealed class DynamicTreeBroadPhase : IBroadPhase
+-        _tree.RayCast(ref tuple, DelegateCache<TState>.RayQueryState, ray);
++        _tree.RayCast(ref tuple, DelegateCache<TState>.RayQueryState, ray, maxLength);
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
+index 0e5dca771..12264f0e3 100644
 --- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
 +++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
-@@ -307 +307 @@
+@@ -10,0 +11 @@ using Robust.Shared.Network;
++using Robust.Shared.Physics.BroadPhase;
+@@ -307 +308,2 @@ namespace Robust.Shared.Physics.Systems
 -                    broadphase.Comp.StaticTree.QueryRay(
-+                    broadphase.Comp.StaticTree.QueryRayLimited(
-@@ -341,3 +341,3 @@
++                    // Pirate: prune distant branches, retaining the exact leaf checks for fat proxies.
++                    DynamicTreeBroadPhase.QueryRayLimited(broadphase.Comp.StaticTree,
+@@ -341 +343 @@ namespace Robust.Shared.Physics.Systems
 -                        gridRay);
--
--                    broadphase.Comp.DynamicTree.QueryRay(
 +                        gridRay, maxLength);
-+
-+                    broadphase.Comp.DynamicTree.QueryRayLimited(
-@@ -377 +377 @@
+@@ -343 +345 @@ namespace Robust.Shared.Physics.Systems
+-                    broadphase.Comp.DynamicTree.QueryRay(
++                    DynamicTreeBroadPhase.QueryRayLimited(broadphase.Comp.DynamicTree,
+@@ -377 +379 @@ namespace Robust.Shared.Physics.Systems
 -                        gridRay);
 +                        gridRay, maxLength);
