@@ -210,6 +210,71 @@ public static class PvsQuickBench
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
             }
 
+            // Pirate manual measurement: fixed 8-second laps at 30 Hz with the same content for both builds.
+            if (Environment.GetEnvironmentVariable("PVS_MOTION") is { } revision)
+            {
+                if (pvs == null || nativeMode != 2 || !nativeWire || !benchSerialize)
+                    throw new InvalidOperationException("Expected native cutover and wire assembly.");
+                var assembly = pvs.GetType().Assembly.Location;
+                var binary = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(assembly)));
+                if (!string.Equals(binary, Environment.GetEnvironmentVariable("PVS_SERVER_HASH"), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"Unexpected engine {assembly} {binary}");
+                var subset = dirtyTargets.Where((_, index) => index % 100 == 0).ToArray();
+                var actors = players.Select(player => player.AttachedEntity!.Value).ToArray();
+                var centers = actors.Select(uid => entMan.GetComponent<TransformComponent>(uid).Coordinates).ToArray();
+                const int lap = 120;
+                var offsets = Enumerable.Range(0, lap)
+                    .Select(t => new System.Numerics.Vector2(MathF.Cos(MathF.Tau * t / lap), MathF.Sin(MathF.Tau * t / lap)) * 6f)
+                    .ToArray();
+                pair.Server.CfgMan.SetCVar(CVars.NetPvsAsync, true);
+                var drain = pvs.GetType().GetMethod("ProcessDisconnections", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .CreateDelegate<Action>(pvs);
+                var moving = 0;
+                void Move(int tick)
+                {
+                    pair.Server.WaitPost(() =>
+                    {
+                        for (var index = 0; index < moving; index++)
+                            transformSys.SetCoordinates(actors[index], centers[index].Offset(offsets[(tick + index * 17) % lap]));
+                        foreach (var (uid, comp) in subset)
+                            entMan.Dirty(uid, comp);
+                    }).Wait();
+                }
+                Console.WriteLine($"MotionSetup {revision} processors={Environment.ProcessorCount} engine={binary} actors={actors.Length} dirty={subset.Length}");
+                var f = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+                var modeField = pvs.GetType().GetField("ProbeGuardMode", f)!;
+                var timeField = pvs.GetType().GetField("ProbeGuardTime", f)!;
+                var itemField = pvs.GetType().GetField("ProbeGuardItems", f)!;
+                foreach (var count in new[] { 0, 8, 40 })
+                {
+                    moving = count;
+                    for (var r = -3; r < 12; r++)
+                    {
+                        for (var j = 0; j < 4; j++)
+                        {
+                            var mode = (r+4+j)%4;
+                            if ((r & 1) != 0)
+                                mode = 3-mode;
+                            modeField.SetValue(pvs, mode);
+                            timeField.SetValue(pvs, 0L);
+                            itemField.SetValue(pvs, 0L);
+                            var sample = Measure(pair, players, subset, entMan, false, lap, pvs, Move, drain);
+                            ValidateBackend(nativeMode, true, sample.Backend, lap, playerCount, benchSerialize, nativeWire, "motion");
+                            var items = (long)itemField.GetValue(pvs)!;
+                            var ticks = (long)timeField.GetValue(pvs)!;
+                            if (sample.Backend.CutoverFallbacks != 0 || sample.Backend.WireFallbacks != 0 ||
+                                sample.Backend.WireAssembledSessions != playerCount * lap || items < 1000 || ticks <= 0)
+                                throw new InvalidOperationException("Guard failed");
+                            if (r >= 0)
+                                Console.WriteLine($"GuardPVS cores={Environment.ProcessorCount} mode={mode} motion={moving} r={r} wall={sample.MsPerTick:F3} cpu={sample.CpuMsPerTick:F3} p95={sample.P95:F3} auditNs={ticks * 1e9 / Stopwatch.Frequency / items:F3} items={items} sent={sample.Backend.WireAssembledSessions}");
+                        }
+                    }
+                    PrintOverlapStats(pair, players);
+                }
+                pair.Server.CfgMan.SetCVar(CVars.NetPvsAsync, false);
+                return;
+            }
+
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);
@@ -538,7 +603,9 @@ public static class PvsQuickBench
         IEntityManager entMan,
         bool dirty,
         int iterations,
-        object? pvs)
+        object? pvs,
+        Action<int>? prepare = null,
+        Action? drain = null)
     {
         var sw = new Stopwatch();
         long allocTotal = 0;
@@ -550,6 +617,7 @@ public static class PvsQuickBench
 
         for (var i = 0; i < iterations; i++)
         {
+            prepare?.Invoke(i);
             if (dirty)
                 Dirty(pair, entMan, targets);
 
@@ -559,6 +627,7 @@ public static class PvsQuickBench
             var previous = sw.ElapsedTicks;
             sw.Start();
             pair.Server.PvsTick(players);
+            drain?.Invoke();
             sw.Stop();
             samples[i] = (sw.ElapsedTicks - previous) * 1000d / Stopwatch.Frequency;
             cpuTotal += process.TotalProcessorTime - cpuStart;
