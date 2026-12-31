@@ -109,6 +109,7 @@ jobs:
       - name: Differential checks and repeated CPU measurements
         run: |
           cd Tools/native/physics-core
+          set -euo pipefail
           cpuid=$(python3 -c 'import os;print(min(os.sched_getaffinity(0)))')
           images=()
           for candidate in $variants; do images+=("$RUNNER_TEMP/$candidate/libphysics_core.so"); done

@@ -41,7 +41,11 @@ public static class BvhReplayCapture
 '''
 engine.write_text(source)
 phys=Path('RobustToolbox/Robust.Server/GameObjects/EntitySystems/PhysicsSystem.Native.cs')
-code=phys.read_text()
+code=phys.read_text().replace("if (job.Mode != 1 && !PackIslandRange(", "if (job.Mode != 1 && !(job.Mode == 2 && BvhReplayCapture.Writer != null) && !PackIslandRange(")
+assert "BvhReplayCapture.Writer != null" in code
+code=code.replace("        _nativeParallel.ProcessNow(job, sliceCount);", """        _nativeParallel.ProcessNow(job, sliceCount);
+        if (mode==2 && BvhReplayCapture.Writer is {} output)
+            BvhReplayCapture.WriteSolver(output, ref job.BaseArgs);""")
 where=code.index('        _nativeParallel.ProcessNow(job, sliceCount);')
 phys.write_text(code[:where]+'''
         if (mode==2 && BvhReplayCapture.Writer is {} w)
@@ -50,6 +54,8 @@ phys.write_text(code[:where]+'''
             for (var i=0; i<sliceCount; i++)
             {
                 var slice = _solverSlices[i];
+                if (!PackIslandRange(slice.Start, slice.End, false))
+                    throw new InvalidOperationException("Unexpected solver capture failure");
                 w.Write(slice.Start);
                 w.Write(slice.End);
                 w.Write((int)slice.Contacts.Capacity);
