@@ -53,3 +53,63 @@ jobs:
           path: ${{ runner.temp }}/query.*
           if-no-files-found: error
           retention-days: 1
+  replay:
+    if: inputs.native && inputs.compare_engine == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          sparse-checkout: |
+            .github/actions
+            Tools/native
+          persist-credentials: false
+      - uses: ./.github/actions/setup-blood
+      - name: Compile release variants
+        run: |
+          lscpu
+          cd Tools/native/physics-core
+          echo "variants=orig four maskfirst maskfour maskonly fourmask fused control" >> "$GITHUB_ENV"
+      - name: Build the comparisons
+        run: |
+          cd Tools/native/physics-core
+          python3 tests/replay/variants.py "$RUNNER_TEMP" $variants
+          for candidate in $variants; do
+            (
+              cd "$RUNNER_TEMP/$candidate"
+              echo "::group::$candidate"
+              blood build . --release --opt 3 --emit cdylib --rt-prefix physics_core --emit-header physics_core.h -o libphysics_core.so
+              sha256sum libphysics_core.so
+              echo "::endgroup::"
+            )
+          done
+          gcc -O3 -Wall -o "$RUNNER_TEMP/bench" tests/replay/bench.c -ldl -lm
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.engine_sha }}
+          name: queries
+          path: ${{ runner.temp }}/record
+      - name: Differential checks and repeated CPU measurements
+        run: |
+          cd Tools/native/physics-core
+          cpuid=$(python3 -c 'import os;print(min(os.sched_getaffinity(0)))')
+          images=()
+          for candidate in $variants; do images+=("$RUNNER_TEMP/$candidate/libphysics_core.so"); done
+          for hz in 20 30 45; do
+            taskset -c "$cpuid" "$RUNNER_TEMP/bench" "$RUNNER_TEMP/record/query.$hz" "${images[@]}" | tee "$hz.log"
+            python3 tests/replay/summary.py "$hz.log" $variants
+          done
+      - name: Stress all changed variants including batches
+        run: |
+          cd Tools/native/physics-core
+          for candidate in $variants; do
+            if [[ "$candidate" != control ]]; then
+              echo "::group::$candidate"
+              python3 tests/physics_stress.py "$RUNNER_TEMP/$candidate/libphysics_core.so"
+              echo "::endgroup::"
+            fi
+          done
