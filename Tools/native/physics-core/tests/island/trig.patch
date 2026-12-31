@@ -1,0 +1,27 @@
+diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
+index 699f06186..54267a4c9 100644
+--- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
++++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Contacts.cs
+@@ -735,0 +736,2 @@ public abstract partial class SharedPhysicsSystem
++        public double Cos;
++        public double Sin;
+@@ -754,0 +757,5 @@ public abstract partial class SharedPhysicsSystem
++                if (cache.Simple && cache.Rotation.Theta != 0)
++                {
++                    cache.Cos = Math.Cos(cache.Rotation.Theta);
++                    cache.Sin = Math.Sin(cache.Rotation.Theta);
++                }
+@@ -761 +768,9 @@ public abstract partial class SharedPhysicsSystem
+-            pos = cache.Rotation.RotateVec(pos) + cache.Position;
++            // Pirate: match Angle.RotateVec, including its double intermediates and zero shortcut.
++            if (cache.Rotation.Theta != 0)
++            {
++                pos = new Vector2(
++                    (float) (cache.Cos * pos.X - cache.Sin * pos.Y),
++                    (float) (cache.Sin * pos.X + cache.Cos * pos.Y));
++            }
++
++            pos += cache.Position;
+@@ -762,0 +778,2 @@ public abstract partial class SharedPhysicsSystem
++            if (rot.Theta != 0 && rot.Theta == cache.Rotation.Theta)
++                return new Transform(pos, new Quaternion2D((float) cache.Cos, (float) cache.Sin));

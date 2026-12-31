@@ -58,9 +58,9 @@ public static class PhysicsQuickBench
     private const int TargetMinTickrate = 20;
     private const int ControlTicks = 60;
 
-    private const int MobCount = 110;
-    private const int LooseItemCount = 160;
-    private const int ClusterCount = 3;
+    private static readonly int MobCount = Environment.GetEnvironmentVariable("DENSE") == "1" ? 220 : 110;
+    private static readonly int LooseItemCount = Environment.GetEnvironmentVariable("DENSE") == "1" ? 320 : 160;
+    private static readonly int ClusterCount = Environment.GetEnvironmentVariable("DENSE") == "1" ? 12 : 3;
     private const int ClusterBodies = 8;
 
     private const int UntypedQueriesPerTick = 40;
@@ -1083,7 +1083,8 @@ public static class PhysicsQuickBench
                 Console.WriteLine($"IslandSetup hz={spec.TickRate} min={TargetMinTickrate} steps={_harness.GetSubsteps()} cores={cpus} requested={workers} parallel={_parallel.ParallelProcessCount}");
                 if (check)
                 {
-                    SharedPhysicsSystem.PirateIslandMode = verifyMode;
+                    SharedPhysicsSystem.PirateIslandMode = 3;
+                    SharedPhysicsSystem.PirateManifoldMode = verifyMode;
                     foreach (var mode in new [] { 0, 1, 2 })
                     {
                         using var w = new BinaryWriter(File.Create($"{Environment.GetEnvironmentVariable("RECORD_DIR")}/scene.{verifyMode}.{spec.TickRate}.{mode}"));
@@ -1110,9 +1111,7 @@ public static class PhysicsQuickBench
                 }
                 foreach (var id in new[] { 0, 1, 2, 3 })
                 {
-                    SharedPhysicsSystem.PirateIslandMode = id;
-                    using var writer = new BinaryWriter(Stream.Null);
-                    SharedPhysicsSystem.PirateWriter = writer;
+                    SharedPhysicsSystem.PirateManifoldMode = id;
                     rng.SetSeed(DefaultSeed);
                     MeasureNativePhases(spec,(1,1),counters);
                     counters.AssertBackend(spec.Label,1,1);
@@ -1123,7 +1122,7 @@ public static class PhysicsQuickBench
                     for (var k=0;k<4;k++)
                     {
                         var id=(step + 4 + (((step & 4) != 0) ? 3-k : k))%4;
-                        SharedPhysicsSystem.PirateIslandMode = id;
+                        SharedPhysicsSystem.PirateManifoldMode = id;
                         rng.SetSeed(DefaultSeed);
                         var run = MeasureNativePhases(spec,(2,2),counters);
                         counters.AssertBackend(spec.Label,2,2);
