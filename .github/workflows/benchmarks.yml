@@ -13,10 +13,14 @@ on:
         type: string
         required: false
       compare_engine:
-        description: Compare the pinned engine and engine_sha on one runner (requires native)
+        description: Compare the engine or a Blood library on one runner (requires native)
         type: choice
         options: [none, pvs, physics]
         default: none
+      blood_sha:
+        description: Optional game commit with a candidate Blood core, instead of engine_sha
+        type: string
+        required: false
   schedule:
     - cron: '0 8 * * *'
 
@@ -40,9 +44,16 @@ jobs:
       - name: Select engine revision
         env:
           ENGINE_SHA: ${{ inputs.engine_sha }}
+          BLOOD_SHA: ${{ inputs.blood_sha }}
           COMPARE_ENGINE: ${{ inputs.compare_engine }}
         run: |
-          if [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]]; then
+          if [[ -n "$BLOOD_SHA" ]]; then
+            [[ -z "$ENGINE_SHA" && "$BLOOD_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]] || exit 1
+            git fetch --no-tags --depth 1 origin "$BLOOD_SHA"
+            git archive "$BLOOD_SHA" "Tools/native/$COMPARE_ENGINE-core" | tar -x -C "$RUNNER_TEMP"
+            git rev-parse "HEAD:Tools/native/$COMPARE_ENGINE-core" "$BLOOD_SHA:Tools/native/$COMPARE_ENGINE-core"
+          elif [[ "$COMPARE_ENGINE" == pvs || "$COMPARE_ENGINE" == physics ]]; then
             [[ -n "$ENGINE_SHA" && "$ENGINE_SHA" != "$(git rev-parse HEAD:RobustToolbox)" ]] || exit 1
           fi
           if [[ -n "$ENGINE_SHA" ]]; then
@@ -58,23 +69,49 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Build Release benchmarks and Blood libraries
-        run: |
-          Tools/native/build_native.sh --rid linux-x64
-          dotnet build Content.Benchmarks --configuration Release
-      # Pirate: alternate both builds on the same CPU and the same Blood libraries.
-      - name: Compare engine revisions
-        if: inputs.compare_engine == 'pvs' || inputs.compare_engine == 'physics'
+      - name: Build Blood libraries
+        run: Tools/native/build_native.sh --rid linux-x64
+      # Pirate: build and check the candidate before spending time on the game build.
+      - name: Compare Blood cores
+        if: inputs.blood_sha != ''
         env:
           SCENE: ${{ inputs.compare_engine }}
         run: |
           set -euo pipefail
-          mv bin/Content.Benchmarks bin/bench-candidate
-          git -C RobustToolbox checkout --detach "$(git rev-parse HEAD:RobustToolbox)"
-          git -C RobustToolbox submodule update --init --recursive
-          git -C RobustToolbox rev-parse HEAD
-          dotnet build Content.Benchmarks --configuration Release
-          mv bin/Content.Benchmarks bin/bench-baseline
+          lib="lib${SCENE}_core.so"
+          extra=()
+          if [[ "$SCENE" == physics ]]; then extra=(--rt-prefix physics_core); fi
+          candidate="$RUNNER_TEMP/Tools/native/$SCENE-core"
+          (cd "$candidate" && blood build . --release --opt 3 --emit cdylib "${extra[@]}" --emit-header "${SCENE}_core.h" -o "$lib")
+          if [[ "$SCENE" == pvs ]]; then
+            first=3ece870dc7acdc053a8ba34f72c049a600eec03d
+            git fetch --no-tags --depth 1 origin "$first"
+            mkdir "$RUNNER_TEMP/first-pvs"
+            git archive "$first:Tools/native/pvs-core" | tar -x -C "$RUNNER_TEMP/first-pvs"
+            (cd "$RUNNER_TEMP/first-pvs" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
+            echo "Original vs first"
+            python3 Tools/native/pvs-core/tests/compare_direct.py "$PWD/Tools/native/dist/linux-x64/$lib" "$RUNNER_TEMP/first-pvs/$lib"
+            echo "Original vs second"
+            python3 Tools/native/pvs-core/tests/compare_direct.py "$PWD/Tools/native/dist/linux-x64/$lib" "$candidate/$lib"
+          fi
+      - name: Build Release benchmarks
+        run: dotnet build Content.Benchmarks --configuration Release
+      # Pirate: alternate revisions, changing either the engine or a single library.
+      - name: Compare engine revisions
+        if: inputs.compare_engine == 'pvs' || inputs.compare_engine == 'physics'
+        env:
+          SCENE: ${{ inputs.compare_engine }}
+          BLOOD_SHA: ${{ inputs.blood_sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BLOOD_SHA" ]]; then
+            mv bin/Content.Benchmarks bin/bench-candidate
+            git -C RobustToolbox checkout --detach "$(git rev-parse HEAD:RobustToolbox)"
+            git -C RobustToolbox submodule update --init --recursive
+            git -C RobustToolbox rev-parse HEAD
+            dotnet build Content.Benchmarks --configuration Release
+            mv bin/Content.Benchmarks bin/bench-baseline
+          fi
           export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
           export PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
           export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=60
@@ -85,12 +122,26 @@ jobs:
           for mode in full limited; do
             prefix=()
             if [[ "$mode" == limited ]]; then prefix=(taskset -c "$cpus"); fi
+            if [[ -n "$BLOOD_SHA" && "$SCENE" == pvs ]]; then
+              export PVS_CANDIDATE_LIB="$RUNNER_TEMP/Tools/native/pvs-core/libpvs_core.so"
+              export PVS_FIRST_LIB="$RUNNER_TEMP/first-pvs/libpvs_core.so"
+              sha256sum "$PVS_CORE_LIB" "$PVS_FIRST_LIB" "$PVS_CANDIDATE_LIB" bin/Content.Benchmarks/Robust.{Server,Shared}.dll
+              "${prefix[@]}" dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
+              continue
+            fi
             for revision in baseline candidate candidate baseline; do
               echo "::group::$SCENE $mode $revision"
-              mv "bin/bench-$revision" bin/Content.Benchmarks
+              if [[ -z "$BLOOD_SHA" ]]; then
+                mv "bin/bench-$revision" bin/Content.Benchmarks
+              else
+                dir="$PWD/Tools/native/dist/linux-x64"
+                if [[ "$revision" == candidate ]]; then dir="$RUNNER_TEMP/Tools/native/$SCENE-core"; fi
+                export "${SCENE^^}_CORE_LIB=$dir/lib${SCENE}_core.so"
+                sha256sum "$dir/lib${SCENE}_core.so"
+              fi
               sha256sum bin/Content.Benchmarks/Robust.{Server,Shared}.dll
               "${prefix[@]}" dotnet run -c Release --no-build --project Content.Benchmarks -- "${args[@]}"
-              mv bin/Content.Benchmarks "bin/bench-$revision"
+              if [[ -z "$BLOOD_SHA" ]]; then mv bin/Content.Benchmarks "bin/bench-$revision"; fi
               echo "::endgroup::"
             done
           done
