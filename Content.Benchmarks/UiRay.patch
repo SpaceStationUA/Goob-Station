@@ -1,3 +1,53 @@
+diff --git a/Robust.Shared.IntegrationTests/Physics/RayCast_Test.cs b/Robust.Shared.IntegrationTests/Physics/RayCast_Test.cs
+index 9517a9583..1fd6ef124 100644
+--- a/Robust.Shared.IntegrationTests/Physics/RayCast_Test.cs
++++ b/Robust.Shared.IntegrationTests/Physics/RayCast_Test.cs
+@@ -1,0 +2 @@ using System;
++using System.Collections.Generic;
+@@ -238,0 +240,43 @@ internal sealed class RayCast_Test
++    // Pirate: IntersectRay returns the first accepted fixture in traversal order, even when
++    // a closer hit lives in the next tree or on a grid. Only the all-hits result is sorted.
++    [Test]
++    public void IntersectRayPreservesFirstAcceptedHitAcrossTrees()
++    {
++        var sim = RobustServerSimulation.NewSimulation().InitializeInstance();
++        var entities = sim.Resolve<IEntityManager>();
++        var maps = entities.System<SharedMapSystem>();
++        var fixtures = entities.System<FixtureSystem>();
++        var physics = entities.System<SharedPhysicsSystem>();
++        var map = maps.CreateMap(out var mapId);
++        var far = SpawnCastTarget(entities, fixtures, physics, map, new Vector2(0.75f, 2.25f), true);
++        var middle = SpawnCastTarget(entities, fixtures, physics, map, new Vector2(0.5f, 1.5f), true);
++        physics.SetBodyType(middle, BodyType.Dynamic);
++        var grid = maps.CreateGridEntity(mapId);
++        maps.SetTile(grid, Vector2i.Zero, new Tile(1));
++        var near = SpawnCastTarget(entities, fixtures, physics, grid.Owner, new Vector2(0.25f, 0.75f), true);
++
++        var ray = new CollisionRay(Vector2.Zero, Vector2.Normalize(new Vector2(1, 3)), 1);
++        var visited = new List<EntityUid>();
++        var skip = 0;
++        bool Ignore(EntityUid entity)
++        {
++            visited.Add(entity);
++            return visited.Count <= skip;
++        }
++
++        var order = new[] { far, middle, near };
++        for (; skip <= order.Length; skip++)
++        {
++            visited.Clear();
++            var hits = physics.IntersectRayWithPredicate(mapId, ray, 4f, Ignore, true);
++            Assert.That(hits.Select(hit => hit.HitEntity), Is.EqualTo(order.Skip(skip).Take(1)));
++            Assert.That(visited, Is.EqualTo(order.Take(skip + 1)));
++        }
++
++        visited.Clear();
++        skip = 0;
++        var all = physics.IntersectRayWithPredicate(mapId, ray, 4f, Ignore, false);
++        Assert.That(all.Select(hit => hit.HitEntity), Is.EqualTo(new[] { near, middle, far }));
++        Assert.That(visited, Is.EqualTo(order));
++    }
++
 diff --git a/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs b/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs
 index 5658d72dd..97b86bdf4 100644
 --- a/Robust.Shared.Tests/Physics/B2DynamicTree_Test.cs
@@ -126,21 +176,67 @@ index 470a376b1..e40aa80c6 100644
 -        _tree.RayCast(ref tuple, DelegateCache<TState>.RayQueryState, ray);
 +        _tree.RayCast(ref tuple, DelegateCache<TState>.RayQueryState, ray, maxLength);
 diff --git a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
-index 0e5dca771..12264f0e3 100644
+index 0e5dca771..6ea7e7cab 100644
 --- a/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
 +++ b/Robust.Shared/Physics/Systems/SharedPhysicsSystem.Queries.cs
 @@ -10,0 +11 @@ using Robust.Shared.Network;
 +using Robust.Shared.Physics.BroadPhase;
-@@ -307 +308,2 @@ namespace Robust.Shared.Physics.Systems
+@@ -297,0 +299,4 @@ namespace Robust.Shared.Physics.Systems
++                    // Pirate: once accepted, the first hit is final even on subsequent grids.
++                    if (returnOnFirstHit && results.Count != 0)
++                        return;
++
+@@ -307 +312,2 @@ namespace Robust.Shared.Physics.Systems
 -                    broadphase.Comp.StaticTree.QueryRay(
 +                    // Pirate: prune distant branches, retaining the exact leaf checks for fat proxies.
-+                    DynamicTreeBroadPhase.QueryRayLimited(broadphase.Comp.StaticTree,
-@@ -341 +343 @@ namespace Robust.Shared.Physics.Systems
++                    DynamicTree<FixtureProxy>.RayQueryCallbackDelegate visit =
+@@ -310,3 +315,0 @@ namespace Robust.Shared.Physics.Systems
+-                            if (returnOnFirstHit && results.Count > 0)
+-                                return true;
+-
+@@ -339,9 +342,2 @@ namespace Robust.Shared.Physics.Systems
+-                            return true;
+-                        },
 -                        gridRay);
-+                        gridRay, maxLength);
-@@ -343 +345 @@ namespace Robust.Shared.Physics.Systems
+-
 -                    broadphase.Comp.DynamicTree.QueryRay(
-+                    DynamicTreeBroadPhase.QueryRayLimited(broadphase.Comp.DynamicTree,
-@@ -377 +379 @@ namespace Robust.Shared.Physics.Systems
+-                        (in FixtureProxy proxy, in Vector2 point, float distFromOrigin) =>
+-                        {
+-                            if (returnOnFirstHit && results.Count > 0)
+-                                return true;
++                            return !returnOnFirstHit;
++                        };
+@@ -349,2 +345 @@ namespace Robust.Shared.Physics.Systems
+-                            if (distFromOrigin > maxLength)
+-                                return true;
++                    DynamicTreeBroadPhase.QueryRayLimited(broadphase.Comp.StaticTree, visit, gridRay, maxLength);
+@@ -352,2 +347,2 @@ namespace Robust.Shared.Physics.Systems
+-                            if ((proxy.Fixture.CollisionLayer & ray.CollisionMask) == 0x0)
+-                                return true;
++                    if (returnOnFirstHit && results.Count != 0)
++                        return;
+@@ -355,23 +350 @@ namespace Robust.Shared.Physics.Systems
+-                            if (!proxy.Fixture.Hard)
+-                                return true;
+-
+-                            if (predicate.Invoke(proxy.Entity, state) == true)
+-                                return true;
+-
+-                            // TODO: Shape raycast here
+-
+-                            // Need to convert it back to world-space.
+-                            var result = new RayCastResults(distFromOrigin,
+-                                Vector2.Transform(point, matrix),
+-                                proxy.Entity);
+-                            results.Add(result);
+-#if DEBUG
+-                            _sharedDebugRaySystem.ReceiveLocalRayFromAnyThread(new(ray,
+-                                maxLength,
+-                                result,
+-                                _netMan.IsServer,
+-                                mapId));
+-#endif
+-                            return true;
+-                        },
 -                        gridRay);
-+                        gridRay, maxLength);
++                    DynamicTreeBroadPhase.QueryRayLimited(broadphase.Comp.DynamicTree, visit, gridRay, maxLength);

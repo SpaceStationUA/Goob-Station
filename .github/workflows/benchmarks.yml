@@ -66,7 +66,8 @@ jobs:
           git -C RobustToolbox diff --cached --check
           git -C RobustToolbox diff --cached --stat
           git -C RobustToolbox write-tree
-          test "$(git -C RobustToolbox write-tree)" = "a060921bd4903b06eec8a7fc93159525fc85994d"
+          test "$(git -C RobustToolbox write-tree)" = "674baa54f1dbaf4ad0734934de31312f82cadfa4"
+          (cd RobustToolbox && dotnet test Robust.Shared.IntegrationTests/Robust.Shared.IntegrationTests.csproj -c Release --filter "FullyQualifiedName~RayCast_Test" --logger "console;verbosity=normal" -- NUnit.ConsoleOut=0)
           git -C RobustToolbox apply --unidiff-zero ../Content.Benchmarks/UiRay.First.patch
           git -C RobustToolbox diff --check
           git -C RobustToolbox diff --stat
@@ -74,7 +75,7 @@ jobs:
         run: |
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release
-      - name: Compare exact first hit with the bounded baseline
+      - name: Compare bounded baseline, shared callback, early stop, and both
         run: |
           set -euo pipefail
           export UI_RAY_BENCH=1

@@ -58,8 +58,10 @@ public static partial class NpcQuickBench
             ("all8", 8f, -1), ("miss8", 8f, 0), ("interaction2", 2f, (int)CollisionGroup.InteractImpassable)
         };
         var rays = new (MapId Map, CollisionRay Ray)[size];
-        Func<EntityUid, int, bool> predicate = static (_, _) => false;
-        var orientation = Enumerable.Range(0, blocks).Select(i => i % 2).ToArray();
+        // Mirror the reference-state overload used by SharedInteractionSystem.
+        Func<EntityUid, bool> ignored = static _ => false;
+        Func<EntityUid, Func<EntityUid, bool>, bool> predicate = static (uid, check) => check(uid);
+        var orientation = Enumerable.Range(0, blocks).Select(i => i % 4).ToArray();
         new System.Random(DefaultSeed).Shuffle<int>(orientation.AsSpan());
         int Run(int mode, bool first, float length)
         {
@@ -67,9 +69,13 @@ public static partial class NpcQuickBench
             for (var i = 0; i < size; i++)
             {
                 var pair = rays[i];
-                var results = mode == 0
-                    ? physics.IntersectRayWithPredicate(pair.Map, pair.Ray, 0, predicate, length, first)
-                    : physics.IntersectRayWithPredicateEarly(pair.Map, pair.Ray, 0, predicate, length, first);
+                var results = mode switch
+                {
+                    0 => physics.IntersectRayWithPredicateBaseline(pair.Map, pair.Ray, ignored, predicate, length, first),
+                    1 => physics.IntersectRayWithPredicateShared(pair.Map, pair.Ray, ignored, predicate, length, first),
+                    2 => physics.IntersectRayWithPredicateEarly(pair.Map, pair.Ray, ignored, predicate, length, first),
+                    _ => physics.IntersectRayWithPredicate(pair.Map, pair.Ray, ignored, predicate, length, first)
+                };
                 hits += ((List<RayCastResults>) results).Count;
             }
             return hits;
@@ -82,8 +88,8 @@ public static partial class NpcQuickBench
             var dir = new Vector2(MathF.Cos(.432f*i), MathF.Sin(.432f*i));
             rays[i] = (pos.MapId, new CollisionRay(pos.Position, dir, i%2 == 0 ? opaque : -1));
         }
-        for (var i = 0; i < 400; i++)
-            Run(i % 2, i%4 < 2, i%8 < 4 ? 2f : 20f);
+        for (var i = 0; i < 800; i++)
+            Run(i % 4, i%8 < 4, i%16 < 8 ? 2f : 20f);
 
         foreach (var scenario in scenarios)
         {
@@ -97,17 +103,17 @@ public static partial class NpcQuickBench
             {
                 var length = scenario.Length;
                 var expected = Run(0, first, length);
-                for (var i = 0; i < 16; i++)
-                    if (Run(i % 2, first, length) != expected)
+                for (var i = 0; i < 32; i++)
+                    if (Run(i % 4, first, length) != expected)
                         throw new InvalidOperationException("Unexpected hit count");
-                var wall = new double[2,blocks];
-                var cpu = new double[2,blocks];
-                var alloc = new double[2,blocks];
+                var wall = new double[4,blocks];
+                var cpu = new double[4,blocks];
+                var alloc = new double[4,blocks];
                 for (var block = 0; block < blocks; block++)
                 {
-                    for (var slot = 0; slot < 4; slot++)
+                    for (var slot = 0; slot < 8; slot++)
                     {
-                        var mode = slot is 0 or 3 ? orientation[block] : 1 - orientation[block];
+                        var mode = (orientation[block] + (slot < 4 ? slot : 7 - slot)) % 4;
                         var before = GC.GetAllocatedBytesForCurrentThread();
                         var cpuStart = CpuNs(3);
                         var start = Stopwatch.GetTimestamp();
@@ -122,7 +128,7 @@ public static partial class NpcQuickBench
                         alloc[mode,block] += bytes/(2d*size);
                     }
                 }
-                for (var mode = 0; mode < 2; mode++)
+                for (var mode = 0; mode < 4; mode++)
                 {
                     string Print(double[,] data) => string.Join(',', Enumerable.Range(0,blocks).Select(i => data[mode,i].ToString("F5",CultureInfo.InvariantCulture)));
                     var label = $"map={map} scenario={scenario.Name} first={(first ? 1 : 0)} mode={mode} rays={size} hits={expected}";
@@ -175,15 +181,24 @@ public static partial class NpcQuickBench
                         _ => visited.Count < 3
                     };
                 }
-                var a = physics.IntersectRayWithPredicate(pos.MapId, ray, expectedPredicates, Ignore, length, first).ToArray();
-                var b = physics.IntersectRayWithPredicateEarly(pos.MapId, ray, actualPredicates, Ignore, length, first).ToArray();
-                if (a.Length != b.Length || !expectedPredicates.SequenceEqual(actualPredicates))
-                    throw new InvalidOperationException($"Ray count/order mismatch {i} {length} {first}");
-                for (var j = 0; j < a.Length; j++)
+                var a = physics.IntersectRayWithPredicateBaseline(pos.MapId, ray, expectedPredicates, Ignore, length, first).ToArray();
+                for (var mode = 1; mode <= 3; mode++)
                 {
-                    if (a[j].HitEntity != b[j].HitEntity || Bits(a[j].Distance) != Bits(b[j].Distance) ||
-                        Bits(a[j].HitPos.X) != Bits(b[j].HitPos.X) || Bits(a[j].HitPos.Y) != Bits(b[j].HitPos.Y))
-                        throw new InvalidOperationException($"Ray result mismatch {i} {length} {first} {j}");
+                    actualPredicates.Clear();
+                    var b = (mode switch
+                    {
+                        1 => physics.IntersectRayWithPredicateShared(pos.MapId, ray, actualPredicates, Ignore, length, first),
+                        2 => physics.IntersectRayWithPredicateEarly(pos.MapId, ray, actualPredicates, Ignore, length, first),
+                        _ => physics.IntersectRayWithPredicate(pos.MapId, ray, actualPredicates, Ignore, length, first)
+                    }).ToArray();
+                    if (a.Length != b.Length || !expectedPredicates.SequenceEqual(actualPredicates))
+                        throw new InvalidOperationException($"Ray count/order mismatch {mode} {i} {length} {first}");
+                    for (var j = 0; j < a.Length; j++)
+                    {
+                        if (a[j].HitEntity != b[j].HitEntity || Bits(a[j].Distance) != Bits(b[j].Distance) ||
+                            Bits(a[j].HitPos.X) != Bits(b[j].HitPos.X) || Bits(a[j].HitPos.Y) != Bits(b[j].HitPos.Y))
+                            throw new InvalidOperationException($"Ray result mismatch {mode} {i} {length} {first} {j}");
+                    }
                 }
                 cases++;
                 allHits += a.Length;
