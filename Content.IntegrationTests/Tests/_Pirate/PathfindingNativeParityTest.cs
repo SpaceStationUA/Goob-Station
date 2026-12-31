@@ -182,6 +182,44 @@ public sealed class PathfindingNativeParityTest
     }
 
     [Test]
+    public async Task GetPolyUsesTheTileJustBelowNegativeBoundaries()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var maps = server.System<SharedMapSystem>();
+        var paths = server.System<PathfindingSystem>();
+        var (grid, comp) = await CreateTiledGrid(pair, 1, 1);
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(GoobCVars.DisablePathfinding, false);
+            maps.SetTile(grid, comp, new Vector2i(-1, 0), new Tile(1));
+            maps.SetTile(grid, comp, new Vector2i(0, -1), new Tile(1));
+            maps.SetTile(grid, comp, new Vector2i(-1, -1), new Tile(1));
+            maps.SetTile(grid, comp, new Vector2i(-2, 0), new Tile(1));
+        });
+        await WaitGridSettle(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            void Check(float x, float y, int tileX, int tileY)
+            {
+                var expected = paths.GetPoly(TileCenter(grid, tileX, tileY));
+                Assert.That(expected, Is.Not.Null);
+                var actual = paths.GetPoly(new EntityCoordinates(grid, new Vector2(x, y)));
+                Assert.That(actual, Is.SameAs(expected), $"Position ({x}, {y})");
+            }
+
+            Check(-1e-7f, 0.5f, -1, 0);
+            Check(0.5f, -1e-7f, 0, -1);
+            Check(-1e-7f, -1e-7f, -1, -1);
+            Check(MathF.BitDecrement(-1f), 0.5f, -2, 0);
+            Check(-1f, 0.5f, -1, 0);
+            Check(0f, 0f, 0, 0);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task TestModesParityOnWallsDoorsLongPathsAndBfs()
     {
         var libPath = RequirePathCoreLib();
