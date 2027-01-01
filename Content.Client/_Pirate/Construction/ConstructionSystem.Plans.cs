@@ -14,7 +14,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Client.Construction;
 
 // The plan already contains an entire grid of structures. Never repeat it per tile of a selection.
-public sealed class PiratePlanPlacementMode(PlacementManager manager) : SnapgridCenter(manager)
+public sealed class PiratePlanPlacementMode(PlacementSystem manager) : SnapgridCenter(manager)
 {
     public override bool HasGridMode => false;
     public override bool HasLineMode => false;
@@ -126,7 +126,7 @@ public sealed partial class ConstructionSystem
         private readonly HashSet<EntityCoordinates> _occupied = [];
         private readonly Dictionary<string, bool> _allowed = [];
 
-        public override void StartHijack(PlacementManager manager)
+        public override void StartHijack(PlacementSystem manager)
         {
             base.StartHijack(manager);
             manager.CurrentTextures = [];

@@ -98,8 +98,8 @@ public sealed partial class CrewMonitoringNavMapControl : NavMapControl
             _parallel);
 
         WallColor = new Color(192, 122, 196);
-        TileColor = new Color(71, 42, 72);
-        BackgroundColor = Color.FromSrgb(TileColor.WithAlpha(BackgroundOpacity));
+        TileColor = new(16, 6, 17);
+        BackgroundColor = TileColor.WithAlpha(BackgroundOpacity);
         WorldMinRange = 16f;
         WorldMaxRange = 256f;
         WorldRange = 48f;
@@ -301,7 +301,7 @@ public sealed partial class CrewMonitoringNavMapControl : NavMapControl
             Math.Clamp(Color.ToHsv(wall).Y * 0.55f, 0.15f, 0.7f),
             Math.Clamp(Color.ToHsv(wall).Z * 1.15f, 0.75f, 0.98f),
             1f));
-        BackgroundColor = Color.FromSrgb(tile.WithAlpha(BackgroundOpacity));
+        BackgroundColor = tile.WithAlpha(BackgroundOpacity);
         if (neighborGrid is { } n)
             NeighborGridColor = n;
 

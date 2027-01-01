@@ -1488,6 +1488,9 @@
   - type: Fixtures
     fixtures:
       fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
         density: 500
         mask:
         - ItemMask

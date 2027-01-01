@@ -55,7 +55,7 @@ public sealed class TacticalPlanningMapControl : NavMapControl
         MinSize = new Vector2(400f, 400f);
         WallColor = Color.FromHex("#68DCEB");
         TileColor = Color.FromHex("#173540");
-        BackgroundColor = Color.FromSrgb(TileColor.WithAlpha(BackgroundOpacity));
+        BackgroundColor = TileColor.WithAlpha(BackgroundOpacity);
     }
 
     /// <summary>Recolors the cached map for the syndicate console variant.</summary>
@@ -67,7 +67,7 @@ public sealed class TacticalPlanningMapControl : NavMapControl
         _syndicatePalette = syndicate;
         WallColor = Color.FromHex(syndicate ? "#EF6B64" : "#68DCEB");
         TileColor = Color.FromHex(syndicate ? "#23343A" : "#173540");
-        BackgroundColor = Color.FromSrgb(TileColor.WithAlpha(BackgroundOpacity));
+        BackgroundColor = TileColor.WithAlpha(BackgroundOpacity);
         // Floor geometry caches its tint; rebuild it once when the palette changes.
         ForceNavMapUpdate();
     }

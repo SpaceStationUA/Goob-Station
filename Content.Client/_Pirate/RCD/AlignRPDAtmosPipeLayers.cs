@@ -19,7 +19,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using System.Numerics;
-using static Robust.Client.Placement.PlacementManager;
+using static Robust.Client.Placement.PlacementSystem;
 
 namespace Content.Client._Pirate.RCD;
 
@@ -55,7 +55,7 @@ public sealed class AlignRPDAtmosPipeLayers : PlacementMode
     private AtmosPipeLayer? _lastLayerSynced;
     private readonly Color _guideColor = new(0, 0, 0.5785f);
 
-    public AlignRPDAtmosPipeLayers(PlacementManager pMan) : base(pMan)
+    public AlignRPDAtmosPipeLayers(PlacementSystem pMan) : base(pMan)
     {
         IoCManager.InjectDependencies(this);
         _mapSystem = _entityManager.System<SharedMapSystem>();

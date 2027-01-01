@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Numerics;
 using Content.Shared._Pirate.CustomMarkings; // Pirate
 using Content.Client.DisplacementMap;
-using Content.Shared.CCVar;
 using Content.Shared.CCVar;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences;
-using Content.Shared.Sprite; // Pirate
 using Robust.Client.GameObjects;
 using Robust.Client.Player; // Pirate ckey for restricted players
 using Robust.Shared.Configuration;
@@ -60,26 +57,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         var humanoidAppearance = entity.Comp1;
         var sprite = entity.Comp2;
 
-        // begin Goobstation: port EE height/width sliders
-        var speciesPrototype = _prototypeManager.Index<SpeciesPrototype>(humanoidAppearance.Species);
-
-        // Pirate start - port Floofstation custom layers
-        //var height = Math.Clamp(humanoidAppearance.Height, speciesPrototype.MinHeight, speciesPrototype.MaxHeight);
-        //var width = Math.Clamp(humanoidAppearance.Width, speciesPrototype.MinWidth, speciesPrototype.MaxWidth);
-        var height = humanoidAppearance.Height != 0
-            ? Math.Clamp(humanoidAppearance.Height, speciesPrototype.MinHeight, speciesPrototype.MaxHeight)
-            : speciesPrototype.MinHeight;
-        var width = humanoidAppearance.Width != 0
-            ? Math.Clamp(humanoidAppearance.Width, speciesPrototype.MinWidth, speciesPrototype.MaxWidth)
-            : speciesPrototype.MinWidth;
-        // Pirate end - port Floofstation custom layers
-        humanoidAppearance.Height = height;
-        humanoidAppearance.Width = width;
-
-        // Pirate: keep profile scaling disabled until RobustToolbox#7129, but leave explicit scales to ScaleVisuals.
-        if (!HasComp<ScaleVisualsComponent>(entity.Owner))
-            _sprite.SetScale((entity, sprite), Vector2.One);
-        // end Goobstation: port EE height/width sliders
+        UpdateScale(entity); // Goobstation: port EE height/width sliders
 
         sprite[_sprite.LayerMapReserve((entity.Owner, sprite), HumanoidVisualLayers.Eyes)].Color = humanoidAppearance.EyeColor;
         UpdateExperimentEyes(entity); // Pirate: source eyes always glow.

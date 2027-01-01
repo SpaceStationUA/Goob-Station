@@ -41,7 +41,7 @@ public sealed class SpawnEffectTest
 
             void Place(EntityUid item, NetUserId? user, PlacementEventAction action = PlacementEventAction.Create)
             {
-                em.EventBus.RaiseEvent(EventSource.Local, new PlacementEntityEvent(item, map.GridCoords, action, user));
+                em.EventBus.RaiseEvent(EventSource.Local, new PlacementEntityEvent([new(item, map.GridCoords)], action, user));
             }
 
             try
@@ -65,7 +65,12 @@ public sealed class SpawnEffectTest
                 Place(item, session.UserId, PlacementEventAction.Erase);
                 Assert.That(Count(blue), Is.Zero);
 
-                Place(item, session.UserId);
+                var second = em.SpawnAttachedTo("Paper", map.GridCoords);
+                em.EventBus.RaiseEvent(EventSource.Local, new PlacementEntityEvent(
+                    [new(removed, map.GridCoords), new(item, map.GridCoords), new(second, map.GridCoords)],
+                    PlacementEventAction.Create,
+                    session.UserId));
+                Assert.That(Count(blue), Is.EqualTo(1));
                 Place(item, session.UserId);
                 Assert.That(Count(blue), Is.EqualTo(1));
 

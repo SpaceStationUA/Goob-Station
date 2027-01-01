@@ -19,7 +19,7 @@ namespace Content.Client.Construction;
 public sealed partial class ConstructionSystem
 {
     [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPlacementManager _placement = default!;
+    [Dependency] private readonly PlacementSystem _placement = default!;
     [Dependency] private readonly HandsSystem _hands = default!;
     [Dependency] private readonly EntityWhitelistSystem _whitelists = default!;
 

@@ -1010,8 +1010,16 @@ public sealed class PvsNativeTest
         var expectedBytes = new ConcurrentDictionary<ICommonSession, byte[]>();
         var actualBytes = new ConcurrentDictionary<ICommonSession, byte[]>();
 
+        // Pirate: only this session knows about the distant entity, even after the slots are reversed.
+        var recipient = players[0];
+        NetEntity victimNet = default;
+        var deletionRecipients = new ConcurrentQueue<ICommonSession>();
+
         void OnGameState(ICommonSession session, GameState state)
         {
+            if (state.EntityDeletions.Value!.Contains(victimNet))
+                deletionRecipients.Enqueue(session);
+
             using var ms = new MemoryStream();
             serializer.SerializeDirect(ms, state);
             expectedBytes[session] = ms.ToArray();
@@ -1037,7 +1045,9 @@ public sealed class PvsNativeTest
             {
                 uiTarget = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords);
                 SetupUiTarget(server, uiTarget, player0Actor);
-                victim = server.EntMan.SpawnAtPosition("MobHuman", map.GridCoords);
+                victim = server.EntMan.SpawnAtPosition("Crowbar", map.GridCoords.Offset(new Vector2(250f, 0f)));
+                victimNet = server.EntMan.GetNetEntity(victim);
+                server.System<PvsOverrideSystem>().AddForceSend(victim, recipient);
             });
 
             // Pirate: exercise automatic-sized worker counts without changing the process thread pool.
@@ -1049,6 +1059,7 @@ public sealed class PvsNativeTest
             actualBytes.Clear();
             server.PvsTick(players);
             AssertWireMatches(players, expectedBytes, actualBytes, serializer, "tick 1");
+            Assert.That(deletionRecipients, Is.Empty);
             Assert.That(options.MaxDegreeOfParallelism, Is.EqualTo(Math.Min(parallel.ParallelProcessCount, Environment.ProcessorCount)));
 
             // Pirate: force one native -2 retry. Other slots keep their larger previous payloads.
@@ -1071,6 +1082,7 @@ public sealed class PvsNativeTest
             Array.Reverse(players);
             server.PvsTick(players);
             AssertWireMatches(players, expectedBytes, actualBytes, serializer, "tick 2");
+            Assert.That(deletionRecipients, Is.EqualTo(new[] { recipient }));
             Assert.That(((byte[])buffer.GetValue(slot)!).Length, Is.GreaterThan(1));
 
             Assert.That((int)assembledField.GetValue(pvs)! - assembledBefore, Is.EqualTo(players.Length * 2));
@@ -1272,6 +1284,7 @@ public sealed class PvsNativeTest
         var playerStates = (ICollection)pvsSession.GetType().GetField("PlayerStates", Flags)!.GetValue(pvsSession)!;
         Assert.That(states.Count, Is.Zero);
         Assert.That(playerStates.Count, Is.Zero);
+        Assert.That((ICollection)pvsSession.GetType().GetField("Deletions", Flags)!.GetValue(pvsSession)!, Is.Empty);
     }
 
     private static void ResetNativeStub(object pvs, Type pvsType)

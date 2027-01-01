@@ -154,7 +154,7 @@ public sealed partial class XenoArtifactGraphControl : BoxContainer
                     }
 
                     // render circle and text with node id inside
-                    handle.DrawCircle(pos, NodeRadius, Color.ToSrgb(color), false);
+                    handle.DrawCircle(pos, NodeRadius, color, false);
 
                     var text = _artifactSystem.GetNodeId(node);
                     var dimensions = handle.GetDimensions(_font, text, 1);
@@ -210,4 +210,3 @@ public sealed partial class XenoArtifactGraphControl : BoxContainer
         return (NodeDiameter * num) + MinXSpacing * (num - 1);
     }
 }
-
