@@ -2,8 +2,6 @@
 
 #nullable enable
 using System.IO;
-using BenchCounter = Robust.Shared.GameObjects.RunnerProbe;
-using CpuClock = System.Diagnostics.Stopwatch;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Content.Server._Pirate.Native;
@@ -670,7 +668,7 @@ public sealed partial class AtmosphereSystem
         }
     }
 
-    private void PackOriginalBatch(
+    private void PackLindaBatch(
         LindaSoABuffers buf,
         GridAtmosphereComponent atmosphere,
         out int tileCount,
@@ -797,161 +795,6 @@ public sealed partial class AtmosphereSystem
                 if (nb == null)
                     continue;
                 buf.AdjSlots[ab + d] = (uint)AssignSlot(nb);
-            }
-        }
-
-        tileCount = localTileCount;
-        initialGroupCount = localGroupCount;
-        maxGroups = initialGroupCount + tileCount;
-        buf.EnsureGroupCapacity(Math.Max(1, maxGroups));
-        EnsureLindaGroupObjCapacity(Math.Max(1, maxGroups));
-
-        for (var g = 0; g < initialGroupCount; g++)
-        {
-            buf.GroupParent[g] = g;
-            buf.GroupSize[g] = _lindaSlotGroups[g]!.Tiles.Count;
-            buf.GroupFlags[g] = 0;
-        }
-    }
-
-    private void PackLindaBatch(
-        LindaSoABuffers buf,
-        GridAtmosphereComponent atmosphere,
-        out int tileCount,
-        out int activeCount,
-        out int initialGroupCount,
-        out int maxGroups)
-    {
-        var stamp = NextTilePackStamp();
-        activeCount = Math.Min(atmosphere.CurrentRunTiles.Count, LagCheckIterations + 1);
-        var localTileCount = 0;
-        var localGroupCount = 0;
-        _lindaGroupMap.Clear();
-
-        // AssignSlot only visits active tiles and their immediate neighbors.
-        var maxTiles = activeCount * (1 + Atmospherics.Directions);
-        buf.EnsureTileCapacity(maxTiles);
-        EnsureLindaTileObjCapacity(maxTiles);
-
-        var fireCount = atmosphere.UpdateCounter;
-        // Pirate: shadow follows the full reaction graph. Without Monstermos even
-        // untouched neighbours may carry pressure updates during scatter.
-        var compact = MonstermosEqualization && !ReferenceEquals(buf, _shadowLindaBuffers);
-
-        int AssignSlot(TileAtmosphere t, bool active)
-        {
-            if (t.NativeStamp == stamp)
-                return t.NativeSlot;
-
-            // Keep group IDs in first-encounter order even for skipped neighbours.
-            // Group merges are replayed in ID order after Blood finishes.
-            var gid = -1;
-            var eg = t.ExcitedGroup;
-            if (eg != null && !eg.Disposed && !_lindaGroupMap.TryGetValue(eg, out gid))
-            {
-                gid = localGroupCount++;
-                _lindaGroupMap[eg] = gid;
-                EnsureLindaGroupObjCapacity(localGroupCount);
-                _lindaSlotGroups[gid] = eg;
-            }
-
-            t.NativeStamp = stamp;
-            // LINDA counts all open directions but never exchanges gas with a tile
-            // already processed this cycle. Leave AdjBits intact for the divisor.
-            if (compact && !active && t.CurrentCycle >= fireCount)
-                return t.NativeSlot = -1;
-
-            var s = localTileCount++;
-            t.NativeSlot = s;
-            buf.GroupId[s] = gid;
-            _lindaSlotTiles[s] = t;
-
-            var air = t.Air;
-            byte flags = 0;
-            if (t.Space)
-                flags |= AtmosSoAFlags.TileSpace;
-            if (t.Excited)
-                flags |= AtmosSoAFlags.TileExcited;
-
-            // Pirate: transfer the complete Blood row, including both padding lanes.
-            var mBase = s * AtmosSoAFlags.GasStride;
-            if (air != null)
-            {
-                flags |= AtmosSoAFlags.TileHasAir;
-                if (air.Immutable)
-                    flags |= AtmosSoAFlags.TileImmutable;
-
-                air.Moles.AsSpan(0, AtmosSoAFlags.GasStride).CopyTo(buf.Moles.AsSpan(mBase, AtmosSoAFlags.GasStride));
-                buf.Temp[s] = air.Temperature;
-                buf.Vol[s] = air.Volume;
-
-                // Both solvers archive neighbours before use. Only an active tile
-                // already archived this cycle can need the existing snapshot.
-                if (active && t.ArchivedCycle >= fireCount)
-                {
-                    var arch = t.AirArchived;
-                    if (arch != null)
-                    {
-                        arch.Moles.AsSpan(0, AtmosSoAFlags.GasStride).CopyTo(buf.ArchivedMoles.AsSpan(mBase, AtmosSoAFlags.GasStride));
-                        buf.ArchivedTemp[s] = arch.Temperature;
-                    }
-                    else
-                    {
-                        buf.ArchivedMoles.AsSpan(mBase, AtmosSoAFlags.GasStride).Clear();
-                        buf.ArchivedTemp[s] = Atmospherics.TCMB;
-                    }
-                }
-            }
-            else
-            {
-                buf.Moles.AsSpan(mBase, AtmosSoAFlags.GasStride).Clear();
-                buf.ArchivedMoles.AsSpan(mBase, AtmosSoAFlags.GasStride).Clear();
-                buf.Temp[s] = Atmospherics.TCMB;
-                buf.ArchivedTemp[s] = Atmospherics.TCMB;
-                buf.Vol[s] = Atmospherics.CellVolume;
-            }
-
-            buf.TileFlags[s] = flags;
-            buf.AdjBits[s] = (byte)((int)t.AdjacentBits & 0x0F); // Clear the activation result bits.
-            buf.CurrentCycle[s] = t.CurrentCycle;
-            buf.ArchivedCycle[s] = t.ArchivedCycle;
-            buf.LastShare[s] = t.LastShare;
-            buf.PressureDiff[s] = t.PressureDifference;
-            buf.PressureDir[s] = (byte)t.PressureDirection;
-
-            var ab = s * 4;
-            buf.AdjSlots[ab + 0] = AtmosSoAFlags.InvalidSlot;
-            buf.AdjSlots[ab + 1] = AtmosSoAFlags.InvalidSlot;
-            buf.AdjSlots[ab + 2] = AtmosSoAFlags.InvalidSlot;
-            buf.AdjSlots[ab + 3] = AtmosSoAFlags.InvalidSlot;
-            return s;
-        }
-
-        // First assign active tiles so their slots are dense at 0..activeCount-1.
-        var aIdx = 0;
-        foreach (var tile in atmosphere.CurrentRunTiles)
-        {
-            var slot = AssignSlot(tile, active: true);
-            buf.ActiveSlots[aIdx++] = (uint)slot;
-            if (aIdx == activeCount)
-                break;
-        }
-
-        // Assign neighbors for every active tile (slot indices 0..activeCount-1).
-        for (var i = 0; i < activeCount; i++)
-        {
-            var slot = (int)buf.ActiveSlots[i];
-            var tile = _lindaSlotTiles[slot];
-            var adjBits = (byte)tile.AdjacentBits;
-            var ab = slot * 4;
-            for (var d = 0; d < 4; d++)
-            {
-                if ((adjBits & (1 << d)) == 0)
-                    continue;
-                var nb = tile.AdjacentTiles[d];
-                if (nb == null)
-                    continue;
-                buf.AdjSlots[ab + d] = unchecked((uint)AssignSlot(nb, active: false));
             }
         }
 
@@ -1105,76 +948,6 @@ public sealed partial class AtmosphereSystem
 
     // Keep the original queue intact until a whole batch commits. On failure the baseline
     // can finish the remaining work without replaying any earlier callbacks.
-    private int _originalCount;
-    private int _originalActive;
-    private int _originalGroups;
-    private readonly TileAtmosphere[] _originalTiles = new TileAtmosphere[256];
-    private readonly ExcitedGroup?[] _originalExcited = new ExcitedGroup?[256];
-
-    private void PrepareReference(GridAtmosphereComponent atmosphere)
-    {
-        var a = _shadowLindaBuffers;
-        PackOriginalBatch(a, atmosphere, out _originalCount, out _originalActive, out _originalGroups, out var max);
-        Array.Copy(_lindaSlotTiles, _originalTiles, _originalCount);
-        Array.Copy(_lindaSlotGroups, _originalExcited, _originalGroups);
-        Array.Clear(_lindaSlotTiles, 0, _originalCount);
-        Array.Clear(_lindaSlotGroups, 0, max);
-        var args = a.BuildArgs(_originalCount, _originalActive, _originalGroups, max, _reactionCount,
-            atmosphere.UpdateCounter, MonstermosEqualization, ExcitedGroups, Superconduction, validateIndices: true);
-        Array.Fill(a.OutCounts, uint.MaxValue);
-        args.Flags |= AtmosSoAFlags.TickLindaActivations;
-        if (_nativeLindaStep!(ref args) != 0 || _readTrap?.Invoke() is > 0 ||
-            !ValidLindaOutput(a, _originalCount, _originalActive, _originalGroups, max))
-            throw new InvalidOperationException("Reference LINDA failed");
-    }
-
-    private void VerifyBatch(LindaSoABuffers b, int count, int active, int groups, int fireCount)
-    {
-        var a = _shadowLindaBuffers;
-        if (active != _originalActive || groups != _originalGroups || !a.OutCounts.AsSpan().SequenceEqual(b.OutCounts)
-            || !a.OutReactTiles.AsSpan(0, (int)a.OutCounts[1]).SequenceEqual(b.OutReactTiles.AsSpan(0, (int)b.OutCounts[1])))
-            throw new InvalidOperationException("Batch counts, reactions or order changed");
-        for (var g = 0; g < groups + (int)a.OutCounts[2]; g++)
-        {
-            if (g < groups && !ReferenceEquals(_originalExcited[g], _lindaSlotGroups[g]) ||
-                a.GroupFlags[g] != b.GroupFlags[g] || a.GroupParent[g] != b.GroupParent[g] || a.GroupSize[g] != b.GroupSize[g])
-                throw new InvalidOperationException("Group changed");
-        }
-        var j = 0;
-        for (var i = 0; i < _originalCount; i++)
-        {
-            if (j >= count || !ReferenceEquals(_originalTiles[i], _lindaSlotTiles[j]))
-            {
-                if (!MonstermosEqualization || i < active || a.CurrentCycle[i] < fireCount ||
-                    (a.TileFlags[i] & (AtmosSoAFlags.TileModified | AtmosSoAFlags.TileActivated | AtmosSoAFlags.TileNeedsReact)) != 0)
-                    throw new InvalidOperationException("Dropped live slot");
-                continue;
-            }
-            if (a.GroupId[i] != b.GroupId[j] || a.CurrentCycle[i] != b.CurrentCycle[j] ||
-                a.ArchivedCycle[i] != b.ArchivedCycle[j] || a.TileFlags[i] != b.TileFlags[j] ||
-                a.AdjBits[i] != b.AdjBits[j] || a.PressureDir[i] != b.PressureDir[j] ||
-                !Equal(a.PressureDiff[i],b.PressureDiff[j]) || !Equal(a.Temp[i],b.Temp[j]) ||
-                !Equal(a.LastShare[i],b.LastShare[j]) || !Row(a.Moles, i, b.Moles, j))
-                throw new InvalidOperationException("Slot state changed");
-            if ((a.TileFlags[i] & AtmosSoAFlags.TileModified) != 0 &&
-                (!Row(a.ArchivedMoles, i, b.ArchivedMoles, j) || !Equal(a.ArchivedTemp[i],b.ArchivedTemp[j])))
-                throw new InvalidOperationException("Archived gas changed");
-            for (var d = 0; d < 4 && i < active; d++)
-            {
-                if ((a.AdjBits[i] & (16 << d)) != 0 && !ReferenceEquals(_originalTiles[a.AdjSlots[4*i+d]], _lindaSlotTiles[b.AdjSlots[4*j+d]]))
-                    throw new InvalidOperationException("Activation order changed");
-            }
-            j++;
-        }
-        if (j != count) throw new InvalidOperationException("Added new slots");
-        BenchCounter.Marks[70]++;
-        BenchCounter.Marks[71] += _originalCount;
-        BenchCounter.Marks[72] += _originalCount - count;
-        static bool Equal(float x, float y) => BitConverter.SingleToInt32Bits(x) == BitConverter.SingleToInt32Bits(y);
-        static bool Row(float[] x, int i, float[] y, int j) =>
-            MemoryMarshal.AsBytes(x.AsSpan(16*i,16)).SequenceEqual(MemoryMarshal.AsBytes(y.AsSpan(16*j,16)));
-    }
-
     private bool ProcessLindaBatches(
         Entity<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent> ent,
         int mode)
@@ -1184,19 +957,7 @@ public sealed partial class AtmosphereSystem
         var buf = mode == 1 ? _shadowLindaBuffers : _lindaBuffers;
         while (queue.Count > 0)
         {
-            int tileCount, activeCount, initialGroupCount, maxGroups;
-            if (BenchCounter.VerifyGas && mode == 2)
-                PrepareReference(atmosphere);
-            var beforePack = CpuClock.GetTimestamp();
-            if (BenchCounter.FastGas)
-                PackLindaBatch(buf, atmosphere, out tileCount, out activeCount, out initialGroupCount, out maxGroups);
-            else
-                PackOriginalBatch(buf, atmosphere, out tileCount, out activeCount, out initialGroupCount, out maxGroups);
-            BenchCounter.Marks[51] += CpuClock.GetTimestamp() - beforePack;
-            BenchCounter.Marks[42]++;
-            BenchCounter.Marks[43] += activeCount;
-            BenchCounter.Marks[44] += tileCount;
-            BenchCounter.Marks[45] += initialGroupCount;
+            PackLindaBatch(buf, atmosphere, out var tileCount, out var activeCount, out var initialGroupCount, out var maxGroups);
             var completed = true;
             try
             {
@@ -1250,9 +1011,7 @@ public sealed partial class AtmosphereSystem
                 validateIndices: true);
             Array.Fill(buf.OutCounts, uint.MaxValue);
             args.Flags |= AtmosSoAFlags.TickLindaActivations;
-            var beforeBlood = CpuClock.GetTimestamp();
             var rc = _nativeLindaStep!(ref args);
-            var afterBlood = CpuClock.GetTimestamp();
             if (_readTrap?.Invoke() is > 0 || (rc == 0 && !ValidLindaOutput(buf, tileCount, activeCount, initialGroupCount, maxGroups)))
                 rc = -1;
             if (rc != 0)
@@ -1265,11 +1024,6 @@ public sealed partial class AtmosphereSystem
                 }
                 return false;
             }
-            BenchCounter.Marks[53] += CpuClock.GetTimestamp() - afterBlood;
-            BenchCounter.Marks[52] += afterBlood - beforeBlood;
-            BenchCounter.Marks[47] += buf.OutCounts[0];
-            if (BenchCounter.VerifyGas)
-                VerifyBatch(buf, tileCount, activeCount, initialGroupCount, fireCount);
             _nativeLindaRuns++;
         }
         else
@@ -1288,7 +1042,6 @@ public sealed partial class AtmosphereSystem
             _csharpSoALindaRuns++;
         }
 
-        var beforeScatter = CpuClock.GetTimestamp();
         var pendingActivations = 0;
         var newGroups = (int)buf.OutCounts[2];
         var totalGroups = initialGroupCount + newGroups;
@@ -1345,7 +1098,6 @@ public sealed partial class AtmosphereSystem
             }
         }
 
-        var afterScatter = CpuClock.GetTimestamp();
         // 2. Sync excited groups (create new, merge existing, assign tiles, apply cooldown resets).
         if (ExcitedGroups)
         {
@@ -1412,7 +1164,6 @@ public sealed partial class AtmosphereSystem
             }
         }
 
-        var beforeReplay = CpuClock.GetTimestamp();
         // Replay ProcessCell in queue order. Adding all neighbours up front lets them
         // occupy different free slots in ActiveTiles, changing next cycle's gas exchange.
         for (var s = 0; s < activeCount; s++)
@@ -1460,9 +1211,6 @@ public sealed partial class AtmosphereSystem
             }
         }
 
-        BenchCounter.Marks[56] += CpuClock.GetTimestamp() - beforeReplay;
-        BenchCounter.Marks[55] += beforeReplay - afterScatter;
-        BenchCounter.Marks[54] += afterScatter - beforeScatter;
         return true;
     }
 
