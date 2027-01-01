@@ -60,7 +60,7 @@
     DeforestOintment: 4
     Bloodpack: 5
     # Pirate: shared NanoMed Plus supplies
-    IVBloodPackFull: 3
+    IVBagBlood: 3
     Tourniquet: 2
     ChemistryBottleEpinephrine: 3
     ChemistryBottleBicaridine: 1

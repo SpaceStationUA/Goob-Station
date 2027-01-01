@@ -598,6 +598,8 @@
           groups:
             Brute: -0.5
             Burn: -0.5
+      - !type:AdjustHeartRate # Goobstation
+        restartChance: 0.03
       - !type:SuppressPain
         conditions:
         - !type:MobStateCondition
@@ -795,6 +797,9 @@
         damage:
           types:
             Asphyxiation: -2
+      - !type:AdjustHeartRate # Goobstation
+        amount: -6
+        floor: 80
       - !type:HealthChange
         conditions:
           # they gotta be in crit first
@@ -2187,6 +2192,8 @@
       - !type:AdjustOrganIntegrity # Pirate - mannitol now actually heals brain damage
         slotId: brain
         amount: 1
+      - !type:AdjustConcussion # Goobstation
+        amount: -0.03
       - !type:PopupMessage
         conditions:
         - !type:ReagentCondition

@@ -56,7 +56,7 @@
     GoldOintment: 4
     Bloodpack: 4
     # Pirate: shared NanoMed Plus supplies
-    IVBloodPackFull: 3
+    IVBagBlood: 3
     Tourniquet: 1
     ChemistryBottleEpinephrine: 2
     ChemistryBottleBicaridine: 1

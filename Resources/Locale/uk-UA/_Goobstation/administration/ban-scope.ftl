@@ -1,0 +1,11 @@
+ban-scope-panel-label = Область дії
+ban-scope-panel-all = Усі сервери
+ban-scope-panel-selected = Вибрані сервери або теги
+ban-scope-panel-tags = Теги
+ban-scope-panel-servers = Сервери
+ban-scope-only = Діє лише для {$scope}
+ban-scope-message = Цей бан діє лише для {$scope}
+ban-scope-hint = [tag:name,server:name]
+ban-scope-error-empty = Виберіть принаймні один сервер або тег. Щоб заблокувати на всіх серверах, не вказуйте область дії.
+ban-scope-error-unknown = Невідомий сервер або тег «{$scope}». Бан не застосовано.
+ban-scope-error-format = Хибна область дії «{$scope}». Скористайтеся форматом tag:name або server:name. Бан не застосовано.

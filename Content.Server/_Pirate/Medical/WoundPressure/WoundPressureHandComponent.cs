@@ -7,5 +7,5 @@ namespace Content.Server._Pirate.Medical.WoundPressure;
 public sealed partial class WoundPressureHandComponent : Component
 {
     [DataField]
-    public EntityUid Patient;
+    public EntityUid Target;
 }

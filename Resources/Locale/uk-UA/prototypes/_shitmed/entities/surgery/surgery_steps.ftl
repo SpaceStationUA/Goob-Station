@@ -41,3 +41,6 @@ ent-SurgeryStepSealRibcage = Закрити грудну клітку
 ent-SurgeryStepSealSkull = Закрити череп
 ent-SurgeryStepSealTendWound = Закрити рану
 ent-SurgeryStepSealWounds = Закрити рани
+
+ent-SurgeryStepRepairArtery = Зашити артерію
+ent-SurgeryStepRepairLung = Розправити легеню

@@ -60389,7 +60389,7 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 2348
-- proto: IVBloodPackFull
+- proto: IVBagBlood
   entities:
   - uid: 938
     components:
@@ -60419,18 +60419,16 @@ entities:
       parent: 2243
     - type: Physics
       canCollide: False
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 1060
     components:
     - type: Transform
       parent: 1
       pos: 10.5,14.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 1061
           showEnts: False
           occludes: True
@@ -60439,11 +60437,9 @@ entities:
     - type: Transform
       parent: 1
       pos: 15.5,11.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 2244
           showEnts: False
           occludes: True

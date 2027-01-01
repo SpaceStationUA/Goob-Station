@@ -2,6 +2,7 @@
 
 using System.Collections.Concurrent;
 using System.Numerics;
+using Content.Goobstation.Common.CCVar;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Movement.Components;
@@ -64,6 +65,10 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
     private bool _pathfindingEnabled = true;
     private float _maxRayLength;
 
+    // Pirate: Robust accepts a single occlusion override. Combine ringing with the
+    // existing per-source smoothing, AI listener and door-aware paths.
+    public float ExtraOcclusion { get; set; }
+
     private const float OcclusionSmoothingTau = 0.12f;
     private const float OcclusionStaleSeconds = 2f;
     private readonly ConcurrentDictionary<EntityUid, (float Value, TimeSpan LastSeen)> _smoothedOcclusion = new();
@@ -96,17 +101,21 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
 
         _audio.GetOcclusionOverride += OnOcclusion;
 
-        Subs.CVar(_cfg, PirateVars.AudioMufflePathfinding, enabled =>
-        {
-            if (_pathfindingEnabled == enabled)
-                return;
-
-            _pathfindingEnabled = enabled;
-            ClearDicts();
-            if (enabled && ResolvePlayer() is { } player)
-                PlayerMoved(player, _xform.GetMapCoordinates(player));
-        }, true);
+        Subs.CVar(_cfg, PirateVars.AudioMufflePathfinding, OnPathfindingChanged, true);
+        Subs.CVar(_cfg, GoobCVars.SoundPropagation, OnPathfindingChanged, true);
         Subs.CVar(_cfg, CVars.AudioRaycastLength, value => _maxRayLength = value, true);
+    }
+
+    private void OnPathfindingChanged(bool _)
+    {
+        var enabled = _cfg.GetCVar(PirateVars.AudioMufflePathfinding) && _cfg.GetCVar(GoobCVars.SoundPropagation);
+        if (_pathfindingEnabled == enabled)
+            return;
+
+        _pathfindingEnabled = enabled;
+        ClearDicts();
+        if (enabled && ResolvePlayer() is { } player)
+            PlayerMoved(player, _xform.GetMapCoordinates(player));
     }
 
     public override void Shutdown()
@@ -461,6 +470,9 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
     }
 
     private float OnOcclusion(MapCoordinates listener, Vector2 delta, float distance, EntityUid? ignoredEnt)
+        => GetOcclusion(listener, delta, distance, ignoredEnt) + ExtraOcclusion;
+
+    private float GetOcclusion(MapCoordinates listener, Vector2 delta, float distance, EntityUid? ignoredEnt)
     {
         // Parallel streams share the camera picked on the main thread for this frame.
         var camera = _frameAiListener is { } ai && Exists(ai) ? _frameAiListener : null;

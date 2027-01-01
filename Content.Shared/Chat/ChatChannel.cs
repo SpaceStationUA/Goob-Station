@@ -106,12 +106,14 @@ namespace Content.Shared.Chat
         CentComChat = 1 << 19,
         #endregion
 
+        Mentor = 1 << 20, // Pirate: keep Goob mentor tickets separate from staff chat.
+
         /// <summary>
         ///     Channels considered to be IC.
         /// </summary>
         IC = Local | Whisper | Radio | Dead | Emotes | Damage | Visual | Telepathic | CollectiveMind | Notifications, // Goobstation - Starlight collective mind port
 
-        AdminRelated = Admin | AdminAlert | AdminChat | MentorChat | EventChat | CentComChat, // Pirate: staff chats
+        AdminRelated = Admin | AdminAlert | AdminChat | MentorChat | EventChat | CentComChat | Mentor, // Pirate: exclude private chats from ordinary replays.
     }
 
     /// <summary>

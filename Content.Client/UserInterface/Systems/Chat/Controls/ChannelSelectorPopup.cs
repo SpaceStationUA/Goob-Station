@@ -16,11 +16,12 @@ public sealed class ChannelSelectorPopup : Popup
         ChatSelectChannel.Emotes,
         ChatSelectChannel.Radio,
         ChatSelectChannel.Telepathic, //Nyano - Summary: determines the order in which telepathic shows.
+        ChatSelectChannel.Mentor, // Goob
         ChatSelectChannel.LOOC,
         ChatSelectChannel.OOC,
         ChatSelectChannel.Dead,
         ChatSelectChannel.Admin,
-        ChatSelectChannel.Mentor, // Pirate: staff chats
+        ChatSelectChannel.MentorChat, // Pirate: staff chats
         ChatSelectChannel.Event, // Pirate: staff chats
         ChatSelectChannel.CentCom, // Pirate: staff chats
         // NOTE: Console is not in there and it can never be permanently selected.

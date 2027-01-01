@@ -1,119 +1,74 @@
+using Content.Server._Pirate.Medical.WoundPressure;
+using Content.Server._Shitmed.Medical.Tourniquet;
 using Content.Server.Body.Systems;
-using Content.Shared._Shitmed.Medical.Surgery.Traumas;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas; // Pirate
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
-using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems; // Pirate: trauma bloodloss lifecycle
-using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems; // Pirate: trauma bloodloss lifecycle
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems; // Pirate
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
-using Content.Shared.Rejuvenate; // Pirate: trauma bloodloss lifecycle
+using Content.Shared.Rejuvenate; // Pirate
+using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Shitmed.Medical.Trauma;
 
-public sealed class TraumaBloodlossSystem : EntitySystem
+public sealed partial class TraumaBloodlossSystem : EntitySystem
 {
-    [Dependency] private readonly BloodstreamSystem _blood = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly TraumaSystem _trauma = default!; // Pirate: trauma bloodloss lifecycle
-    [Dependency] private readonly WoundSystem _wounds = default!; // Pirate: trauma bloodloss lifecycle
+    [Dependency] private BloodstreamSystem _blood = default!;
+    [Dependency] private BodySystem _body = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
 
+    [Dependency] private readonly TraumaSystem _trauma = default!; // Pirate
+
+    private const string TourniquetContainerId = "Tourniquet";
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
+
+    private readonly Dictionary<EntityUid, float> _totals = new();
+    private readonly List<EntityUid> _stopped = new();
     private TimeSpan _nextUpdate;
 
+    // Pirate: surgery must see a bleed source immediately, even between the tourniquet checks.
     public override void Initialize()
     {
         base.Initialize();
-
         SubscribeLocalEvent<TraumaBloodlossComponent, TraumaInducedEvent>(OnInduced);
         SubscribeLocalEvent<TraumaBloodlossComponent, TraumaBeingRemovedEvent>(OnRemoved);
-        SubscribeLocalEvent<BloodstreamComponent, BodyPartAddedEvent>(OnBodyPartAdded); // Pirate: trauma bloodloss lifecycle
-        SubscribeLocalEvent<BloodstreamComponent, BodyPartRemovedEvent>(OnBodyPartRemoved); // Pirate: trauma bloodloss lifecycle
-        SubscribeLocalEvent<ConstantBleedComponent, RejuvenateEvent>(OnRejuvenate); // Pirate: trauma bloodloss lifecycle
+        SubscribeLocalEvent<ConstantBleedComponent, RejuvenateEvent>(OnRejuvenate);
     }
 
-    #region Pirate: trauma bloodloss lifecycle
-
-    private void OnBodyPartAdded(Entity<BloodstreamComponent> ent, ref BodyPartAddedEvent args)
+    private void OnInduced(Entity<TraumaBloodlossComponent> ent, ref TraumaInducedEvent args)
     {
-        AdjustConstantBleed(ent, GetTraumaBloodloss(args.Part));
+        if (TryComp<BodyPartComponent>(args.Trauma.Comp.HoldingWoundable, out var part)
+            && part.Body is { } body && HasComp<BloodstreamComponent>(body))
+            EnsureComp<ConstantBleedComponent>(body);
     }
 
-    private void OnBodyPartRemoved(Entity<BloodstreamComponent> ent, ref BodyPartRemovedEvent args)
+    private void OnRemoved(Entity<TraumaBloodlossComponent> ent, ref TraumaBeingRemovedEvent args)
     {
-        AdjustConstantBleed(ent, -GetTraumaBloodloss(args.Part));
+        if (!TryComp<BodyPartComponent>(args.Trauma.Comp.HoldingWoundable, out var part)
+            || part.Body is not { } body
+            || !TryComp<ConstantBleedComponent>(body, out var bleed))
+            return;
+
+        if (_trauma.TryGetBodyTraumas(body, out var remaining))
+        {
+            foreach (var trauma in remaining)
+            {
+                if (HasComp<TraumaBloodlossComponent>(trauma))
+                    return;
+            }
+        }
+
+        if (TryComp<BloodstreamComponent>(body, out var bloodstream))
+            _blood.ReduceConstantBleed((body, bloodstream), bleed.Amount);
+
+        RemComp<ConstantBleedComponent>(body);
     }
 
     private void OnRejuvenate(Entity<ConstantBleedComponent> ent, ref RejuvenateEvent args)
     {
         RemComp<ConstantBleedComponent>(ent);
-    }
-
-    private float GetTraumaBloodloss(EntityUid rootPart)
-    {
-        var amount = 0f;
-
-        foreach (var woundable in _wounds.GetAllWoundableChildren(rootPart))
-        {
-            if (!_trauma.TryGetWoundableTrauma(woundable, out var traumas, woundableComp: woundable.Comp))
-                continue;
-
-            foreach (var trauma in traumas)
-            {
-                if (TryComp<TraumaBloodlossComponent>(trauma, out var bloodloss))
-                    amount += bloodloss.Amount;
-            }
-        }
-
-        return amount;
-    }
-
-    private void AdjustConstantBleed(EntityUid body, float adjustment)
-    {
-        if (adjustment == 0f)
-            return;
-
-        if (adjustment > 0f)
-        {
-            EnsureComp<ConstantBleedComponent>(body).Amount += adjustment;
-            return;
-        }
-
-        if (!TryComp<ConstantBleedComponent>(body, out var bleed))
-            return;
-
-        bleed.Amount += adjustment;
-        if (bleed.Amount <= 0f)
-            RemComp<ConstantBleedComponent>(body);
-    }
-
-    #endregion
-
-    private void OnInduced(Entity<TraumaBloodlossComponent> ent, ref TraumaInducedEvent args)
-    {
-        if (!TryGetBody(args.Trauma.Comp.HoldingWoundable, out var body))
-            return;
-
-        AdjustConstantBleed(body, ent.Comp.Amount); // Pirate: trauma bloodloss lifecycle
-    }
-
-    private void OnRemoved(Entity<TraumaBloodlossComponent> ent, ref TraumaBeingRemovedEvent args)
-    {
-        if (!TryGetBody(args.Trauma.Comp.HoldingWoundable, out var body))
-            return;
-
-        AdjustConstantBleed(body, -ent.Comp.Amount); // Pirate: trauma bloodloss lifecycle
-    }
-
-    private bool TryGetBody(EntityUid? woundable, out EntityUid body)
-    {
-        body = default;
-        if (woundable == null
-            || !TryComp<BodyPartComponent>(woundable, out var part)
-            || part.Body == null)
-            return false;
-
-        body = part.Body.Value;
-        return true;
     }
 
     public override void Update(float frameTime)
@@ -125,12 +80,76 @@ public sealed class TraumaBloodlossSystem : EntitySystem
 
         _nextUpdate = _timing.CurTime + UpdateInterval;
 
+        CollectTotals();
+
+        foreach (var body in _totals.Keys)
+        {
+            EnsureComp<ConstantBleedComponent>(body);
+        }
+
+        _stopped.Clear();
         var query = EntityQueryEnumerator<ConstantBleedComponent, BloodstreamComponent>();
         while (query.MoveNext(out var uid, out var bleed, out var bloodstream))
         {
-            var deficit = bleed.Amount - bloodstream.BleedAmountNotFromWounds;
-            if (deficit > 0)
-                _blood.TryModifyBleedAmount((uid, bloodstream), deficit);
+            var amount = _totals.GetValueOrDefault(uid);
+            // Pirate: clotting can reduce the previous trauma floor. Any excess belongs to other sources.
+            var previous = MathF.Min(bleed.Amount, bloodstream.BleedAmountNotFromWounds);
+            if (amount < previous)
+                _blood.ReduceConstantBleed((uid, bloodstream), previous - amount);
+            else if (amount > previous)
+                _blood.TryModifyBleedAmount((uid, bloodstream), amount - previous);
+
+            bleed.Amount = amount;
+            if (amount <= 0f)
+                _stopped.Add(uid);
         }
+
+        foreach (var uid in _stopped)
+        {
+            RemComp<ConstantBleedComponent>(uid);
+        }
+    }
+
+    private void CollectTotals()
+    {
+        _totals.Clear();
+        var query = EntityQueryEnumerator<TraumaBloodlossComponent, TraumaComponent>();
+        while (query.MoveNext(out var uid, out var bloodloss, out var trauma))
+        {
+            if (HasComp<WoundPressureComponent>(uid) // Pirate: suppress only while the artery is held.
+                || EntityManager.IsQueuedForDeletion(uid) // Pirate: surgery already removed this trauma.
+                || trauma.HoldingWoundable is not { } woundable
+                || !TryComp<BodyPartComponent>(woundable, out var part)
+                || part.Body is not { } body
+                || TerminatingOrDeleted(body)
+                || !HasComp<BloodstreamComponent>(body) // Pirate: no constant bleed on bloodless bodies.
+                || IsTourniqueted(body, woundable))
+                continue;
+
+            _totals[body] = _totals.GetValueOrDefault(body) + bloodloss.Amount;
+        }
+    }
+
+    private bool IsTourniqueted(EntityUid body, EntityUid part)
+    {
+        if (!_container.TryGetContainer(body, TourniquetContainerId, out var container))
+            return false;
+
+        foreach (var item in container.ContainedEntities)
+        {
+            if (!TryComp<TourniquetComponent>(item, out var tourniquet) || tourniquet.BodyPartTorniqueted is not { } tied)
+                continue;
+
+            EntityUid? current = part;
+            while (current is { } uid)
+            {
+                if (uid == tied)
+                    return true;
+
+                current = _body.GetParentPartOrNull(uid);
+            }
+        }
+
+        return false;
     }
 }

@@ -64,8 +64,9 @@ namespace Content.Shared.Chat
         /// </summary>
         Telepathic = ChatChannel.Telepathic,
 
+        Mentor = ChatChannel.Mentor, // Goob
         #region Pirate: staff chats
-        Mentor = ChatChannel.MentorChat,
+        MentorChat = ChatChannel.MentorChat,
         Event = ChatChannel.EventChat,
         CentCom = ChatChannel.CentComChat,
         #endregion

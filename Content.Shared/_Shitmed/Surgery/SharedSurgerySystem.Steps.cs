@@ -587,11 +587,10 @@ public abstract partial class SharedSurgerySystem
                 }
             }
         }
-        else if (traumaType == TraumaSystem.FaceMutilation)
+        else if (_trauma.TryGetWoundableTrauma(args.Part, out var otherTraumas, traumaType))
         {
-            if (_trauma.TryGetWoundableTrauma(args.Part, out var traumas, TraumaSystem.FaceMutilation))
-                foreach (var trauma in traumas)
-                    _trauma.RemoveTrauma(trauma);
+            foreach (var trauma in otherTraumas)
+                _trauma.RemoveTrauma(trauma);
         }
     }
 

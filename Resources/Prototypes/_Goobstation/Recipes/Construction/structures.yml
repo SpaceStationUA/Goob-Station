@@ -95,3 +95,16 @@
   practical:
     WallsKnowledge: 2
     MetalworkingKnowledge: 4
+
+- type: construction
+  id: IVStand
+  graph: IVStand
+  startNode: start
+  targetNode: stand
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: false
+  canBuildInImpassable: false
+  conditions:
+  - !type:TileNotBlocked

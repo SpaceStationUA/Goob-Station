@@ -55,3 +55,6 @@ ent-SurgeryTendWoundsBurn = Обробити опіки
 
 ent-SurgeryInsertTongue = Пересадити язик
 ent-SurgeryRemoveTongue = Видалити язик
+
+ent-SurgeryRepairArtery = Відновити розірвану артерію
+ent-SurgeryRepairLung = Усунути колапс легені

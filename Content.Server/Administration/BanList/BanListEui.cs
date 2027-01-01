@@ -108,7 +108,8 @@ public sealed class BanListEui : BaseEui
                     ? null
                     : (await _playerLocator.LookupIdAsync(ban.BanningAdmin.Value))?.Username,
                 unban,
-                ban.Roles
+                ban.Roles,
+                ban.Scopes.ToArray() // Goob
             ));
         }
     }

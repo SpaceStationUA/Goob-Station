@@ -155,6 +155,7 @@ public abstract class CreateBanInfo
     internal NoteSeverity? Severity;
     internal string Reason;
     internal NetUserId? BanningAdmin;
+    internal readonly HashSet<BanScopeDef> Scopes = []; // Goob
 
     protected CreateBanInfo(string reason)
     {
@@ -347,6 +348,15 @@ public abstract class CreateBanInfo
     public CreateBanInfo WithBanningAdmin(NetUserId? banningAdmin)
     {
         BanningAdmin = banningAdmin;
+        return this;
+    }
+
+    internal IReadOnlyCollection<BanScopeDef> GetScopes() => Scopes; // Pirate: check local erase eligibility.
+
+    // Goob
+    public CreateBanInfo WithScopes(IEnumerable<BanScopeDef> scopes)
+    {
+        Scopes.UnionWith(scopes);
         return this;
     }
 }

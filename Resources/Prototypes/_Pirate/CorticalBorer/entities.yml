@@ -104,6 +104,7 @@
     understands:
     - TauCetiBasic
   - type: HealthAnalyzer
+    advanced: true # Pirate: preserve CheckBlood for the host.
     scanningEndSound:
       path: /Audio/Voice/Slime/slime_squish.ogg
     maxScanRange: 0.5

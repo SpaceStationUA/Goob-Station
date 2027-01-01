@@ -50,6 +50,7 @@
       - MindRolePirate
       startingGear: PirateGear
       components:
+      - type: SiteInfectionImmune
       - type: RandomMetadata
         nameSegments:
         - NamesDeathCommando

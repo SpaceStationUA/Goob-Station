@@ -1,0 +1,14 @@
+cmd-addtrauma-desc = Завдає істоті травми вибраної кінцівки або органа.
+cmd-addtrauma-help = Використання — addtrauma <ціль> <кінцівка/орган> <травма> [тяжкість]
+cmd-addtrauma-hint-target = Істота
+cmd-addtrauma-hint-location = Кінцівка або орган
+cmd-addtrauma-hint-trauma = Травма
+cmd-addtrauma-hint-severity = Тяжкість (типово { $default })
+cmd-addtrauma-hint-limb = Кінцівка
+cmd-addtrauma-hint-organ = Орган
+cmd-addtrauma-bad-location = У { $target } немає кінцівки чи органа «{ $location }». Доступні варіанти — { $valid }.
+cmd-addtrauma-bad-trauma = Невідома травма «{ $trauma }». Доступні варіанти — { $valid }.
+cmd-addtrauma-wrong-location = Травму «{ $trauma }» неможливо завдати в ділянці «{ $location }». Доступні варіанти — { $valid }.
+cmd-addtrauma-bad-severity = Тяжкість «{ $severity }» має бути числом, більшим за 0.
+cmd-addtrauma-success = Ціль { $target } отримала травму «{ $trauma }» ({ $location }, тяжкість { $severity }).
+cmd-addtrauma-failure = Не вдалося завдати цілі { $target } травми «{ $trauma }» ({ $location }). Можливо, досягнуто межі травм або кінцівка роботизована.

@@ -9816,7 +9816,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 0.5,0.5
-- proto: IVBloodPackFull
+- proto: IVBagBlood
   entities:
   - uid: 543
     components:
@@ -9834,18 +9834,16 @@ entities:
     - type: Transform
       parent: 1
       pos: 9.177536,-4.387986
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 542
     components:
     - type: Transform
       parent: 1
       pos: 9.5,-2.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 543
           showEnts: False
           occludes: True

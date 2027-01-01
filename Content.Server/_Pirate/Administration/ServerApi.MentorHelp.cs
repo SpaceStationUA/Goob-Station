@@ -29,7 +29,7 @@ public sealed partial class ServerApi
                 return;
             }
 
-            _entitySystemManager.GetEntitySystem<MentorHelpSystem>().OnWebhookMessage(player, body);
+            _entitySystemManager.GetEntitySystem<MentorHelpRelaySystem>().OnWebhookMessage(player, body);
             await RespondOk(context);
         });
     }

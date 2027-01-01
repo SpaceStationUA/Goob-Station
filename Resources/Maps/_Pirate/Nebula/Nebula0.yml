@@ -143464,7 +143464,7 @@ entities:
       pos: 68.5,-47.5
     - type: Fixtures
       fixtures: {}
-- proto: IVBloodPack
+- proto: IVBag
   entities:
   - uid: 13611
     components:
@@ -143472,7 +143472,7 @@ entities:
       parent: 13610
     - type: Physics
       canCollide: False
-- proto: IVBloodPackFull
+- proto: IVBagBlood
   entities:
   - uid: 10235
     components:
@@ -143516,18 +143516,16 @@ entities:
       parent: 29230
     - type: Physics
       canCollide: False
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 10312
     components:
     - type: Transform
       parent: 2
       pos: -29.5,30.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 10313
           showEnts: False
           occludes: True
@@ -143536,11 +143534,9 @@ entities:
     - type: Transform
       parent: 2
       pos: -29.5,38.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 10315
           showEnts: False
           occludes: True
@@ -143549,11 +143545,9 @@ entities:
     - type: Transform
       parent: 2
       pos: -24.5,45.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 13611
           showEnts: False
           occludes: True
@@ -143562,11 +143556,9 @@ entities:
     - type: Transform
       parent: 2
       pos: 29.5,-23.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 29231
           showEnts: False
           occludes: True

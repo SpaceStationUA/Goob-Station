@@ -594,6 +594,9 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
         return true;
     }
 
+    // Pirate: the server tracks how much of the remaining bleeding came from embedded trauma.
+    protected virtual void BeforeBleedIncrease(EntityUid uid, float remaining) { }
+
     /// <summary>
     /// Tries to make an entity bleed more or less.
     /// </summary>
@@ -601,6 +604,9 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
     {
         if (!Resolve(ent, ref ent.Comp, logMissing: false))
             return false;
+
+        if (amount > 0f) // Pirate
+            BeforeBleedIncrease(ent.Owner, ent.Comp.BleedAmountNotFromWounds);
 
         // Goobstation start
         ent.Comp.BleedAmountNotFromWounds += amount;

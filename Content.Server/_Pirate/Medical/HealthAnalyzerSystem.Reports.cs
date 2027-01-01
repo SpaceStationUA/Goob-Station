@@ -47,7 +47,7 @@ public sealed partial class HealthAnalyzerSystem
     private void CaptureReport(Entity<HealthAnalyzerComponent> scanner, EntityUid user, EntityUid patient)
     {
         // PDAs, implants and the MOD attachment also use the analyzer UI.
-        if (Prototype(scanner.Owner)?.ID != HealthAnalyzerReport.Handheld.Id || !scanner.Comp.IsAnalyzerActive ||
+        if (!HealthAnalyzerReport.CanPrint(Prototype(scanner.Owner)?.ID) || !scanner.Comp.IsAnalyzerActive ||
             !_uiSystem.IsUiOpen(scanner.Owner, HealthAnalyzerUiKey.Key, user) ||
             !_hands.IsHolding(user, scanner.Owner) ||
             !TryComp<ActorComponent>(user, out var actor) ||
@@ -56,7 +56,7 @@ public sealed partial class HealthAnalyzerSystem
             !TryComp<DamageableComponent>(patient, out var damage))
             return;
 
-        var text = BuildReport(patient, body, state, damage);
+        var text = BuildReport(patient, body, state, damage, scanner.Comp.Advanced);
         var report = EnsureComp<HealthAnalyzerReportComponent>(scanner.Owner);
         report.Examiner = user;
         report.User = actor.PlayerSession.UserId;
@@ -75,7 +75,7 @@ public sealed partial class HealthAnalyzerSystem
 
     private void OnPrintReport(Entity<HealthAnalyzerComponent> scanner, ref HealthAnalyzerPrintReportMessage args)
     {
-        if (Prototype(scanner.Owner)?.ID != HealthAnalyzerReport.Handheld.Id)
+        if (!HealthAnalyzerReport.CanPrint(Prototype(scanner.Owner)?.ID))
             return;
 
         if (!TryComp<HealthAnalyzerReportComponent>(scanner.Owner, out var report) ||
@@ -130,7 +130,7 @@ public sealed partial class HealthAnalyzerSystem
         _paper.SetContent(sheet, scanner.Comp.Text);
     }
 
-    private string BuildReport(EntityUid patient, BodyComponent body, MobStateComponent state, DamageableComponent damage)
+    private string BuildReport(EntityUid patient, BodyComponent body, MobStateComponent state, DamageableComponent damage, bool advanced)
     {
         var status = state.CurrentState switch
         {
@@ -153,7 +153,7 @@ public sealed partial class HealthAnalyzerSystem
         if (TryComp<BloodstreamComponent>(patient, out var blood))
         {
             var level = _bloodstreamSystem.GetBloodLevel((patient, blood));
-            if (float.IsFinite(level))
+            if (advanced && float.IsFinite(level))
                 text.AppendLine($"{Loc.GetString("health-analyzer-window-entity-blood-level-text")} {level * 100:F1} %");
             if (level < blood.BloodlossThreshold)
                 text.AppendLine(Loc.GetString("condition-body-low-blood", ("entity", name)));
@@ -173,6 +173,9 @@ public sealed partial class HealthAnalyzerSystem
             if (amount > 0 && ProtoMan.TryIndex<DamageGroupPrototype>(group, out var prototype))
                 text.AppendLine($" • {prototype.LocalizedName}  {amount}");
         }
+
+        if (!advanced)
+            return text.ToString();
 
         foreach (var solution in FetchChemicalData(patient).Values)
         {

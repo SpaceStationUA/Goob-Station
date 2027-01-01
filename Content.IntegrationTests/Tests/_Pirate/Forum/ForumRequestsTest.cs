@@ -1,23 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Goobstation.Shared.Medical.PatientCare;
 using Content.Server._Pirate.Traits;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Atmos.Rotting;
 using Content.Server.Lathe;
 using Content.Server.Power.Components;
 using Content.Shared._Pirate.Cassette;
-using Content.Shared._Pirate.Medical.IV;
 using Content.Shared._Pirate.Ninja;
 using Content.Shared._Pirate.Traits;
 using Content.Shared.Actions;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Rotting;
+using Content.Shared.Buckle;
 using Content.Shared.Communications;
 using Content.Shared.Construction.Components;
 using Content.Shared.CriminalRecords.Systems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DragDrop;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
@@ -30,6 +32,7 @@ using Content.Shared.Research.Prototypes;
 using Content.Shared.Research.Systems;
 using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Physics;
 
 namespace Content.IntegrationTests.Tests._Pirate.Forum;
 
@@ -146,6 +149,40 @@ public sealed class ForumRequestsTest
     }
 
     [Test]
+    public async Task MultipleIvStandsCanFollowTheSameRollerBed()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var bed = entities.SpawnAttachedTo("RollerBed", map.GridCoords);
+            Assert.That(server.System<SharedBuckleSystem>().TryBuckle(patient, patient, bed), Is.True);
+
+            var first = entities.SpawnAttachedTo("IVStand", map.GridCoords);
+            var second = entities.SpawnAttachedTo("IVStand", map.GridCoords);
+            foreach (var stand in new[] { first, second })
+            {
+                var connect = new DragDropDraggedEvent(patient, patient);
+                entities.EventBus.RaiseLocalEvent(stand, ref connect);
+                Assert.That(entities.GetComponent<PatientLineComponent>(stand).Hitch, Is.EqualTo(bed));
+            }
+
+            var joints = entities.GetComponent<JointComponent>(bed).GetJoints;
+            Assert.That(joints, Has.Count.EqualTo(2));
+            entities.DeleteEntity(first);
+            Assert.That(joints, Has.Count.EqualTo(1));
+            Assert.That(joints.Values.Single(), Is.SameAs(entities.GetComponent<JointComponent>(second).GetJoints.Values.Single()));
+            entities.DeleteEntity(second);
+            entities.DeleteEntity(patient);
+            entities.DeleteEntity(bed);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task MedicalTechFabPrintsDeployableIvStand()
     {
         await using var pair = await PoolManager.GetServerClient();
@@ -169,7 +206,7 @@ public sealed class ForumRequestsTest
         await server.WaitAssertion(() =>
         {
             var lookup = server.System<EntityLookupSystem>();
-            var pack = lookup.GetEntitiesInRange<FlatpackComponent>(map.GridCoords, 3f).Single(p => p.Comp.Entity?.Id == "IVDrip");
+            var pack = lookup.GetEntitiesInRange<FlatpackComponent>(map.GridCoords, 3f).Single(p => p.Comp.Entity?.Id == "IVStand");
             var user = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var tool = entities.SpawnAttachedTo("Multitool", map.GridCoords);
             var use = new InteractUsingEvent(user, tool, pack.Owner, map.GridCoords);

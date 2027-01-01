@@ -25,6 +25,9 @@ public sealed partial class PirateVars
     /// </summary>
     public static readonly CVarDef<int> GraphicsQualityAutoMinFps =
         CVarDef.Create("graphics.quality_auto_min_fps", 40, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<bool> RenderingPresetInitialized =
+        CVarDef.Create("graphics.rendering_preset_initialized", false, CVar.CLIENTONLY | CVar.ARCHIVE);
+
     // Last manual profile. Keep the values typed and archived so changing presets survives a restart.
     public static readonly CVarDef<float> CustomLightResolution =
         CVarDef.Create("graphics.custom_light_resolution", 0.5f, CVar.CLIENTONLY | CVar.ARCHIVE);
@@ -46,6 +49,24 @@ public sealed partial class PirateVars
         CVarDef.Create("graphics.custom_lamp_glow", true, CVar.CLIENTONLY | CVar.ARCHIVE);
     public static readonly CVarDef<bool> CustomLampGlowCone =
         CVarDef.Create("graphics.custom_lamp_glow_cone", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<bool> CustomSoftLight =
+        CVarDef.Create("graphics.custom_soft_light", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<bool> CustomBounceLight =
+        CVarDef.Create("graphics.custom_bounce_light", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<bool> CustomBounceDetail =
+        CVarDef.Create("graphics.custom_bounce_detail", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<int> CustomBounceRays =
+        CVarDef.Create("graphics.custom_bounce_rays", 8, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<float> CustomBounceResolution =
+        CVarDef.Create("graphics.custom_bounce_resolution", 0.5f, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<bool> CustomDustMotes =
+        CVarDef.Create("graphics.custom_dust_motes", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<bool> CustomAreaTints =
+        CVarDef.Create("graphics.custom_area_tints", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<bool> CustomVignette =
+        CVarDef.Create("graphics.custom_vignette", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<bool> CustomFilmGrain =
+        CVarDef.Create("graphics.custom_film_grain", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 }
 
 /// <summary>

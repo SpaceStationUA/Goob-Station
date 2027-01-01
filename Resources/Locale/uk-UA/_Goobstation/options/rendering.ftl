@@ -1,0 +1,11 @@
+ui-options-effects-label = Ефекти
+ui-options-soft-light = М’яке світло
+ui-options-bounce-light = Відбите світло
+ui-options-dust-motes = Порошинки
+ui-options-area-tints = Відтінки зон
+ui-options-vignette = Затемнення країв
+ui-options-vignette-strength = Сила затемнення
+ui-options-film-grain = Зернистість плівки
+ui-options-film-grain-strength = Рівень зернистості
+ui-options-hit-color-split = Розщеплення кольорів при ударі
+ui-options-radiation-grain = Шум під час опромінення

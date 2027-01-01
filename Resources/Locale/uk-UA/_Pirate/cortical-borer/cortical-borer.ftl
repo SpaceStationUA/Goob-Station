@@ -1,5 +1,6 @@
 ## Зараження
 
+entity-effect-status-effect-CorticalBorerProtection = захист від кортикального бурильника
 cortical-borer-has-host = У вас уже є носій.
 cortical-borer-host-already-infested = {$target} уже заражений кортикальним бурильником.
 cortical-borer-invalid-host = {$target} не підходить як носій.

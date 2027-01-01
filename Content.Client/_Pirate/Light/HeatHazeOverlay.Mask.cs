@@ -6,6 +6,7 @@ using System.Numerics;
 using Content.Client.Atmos.Components;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
+using Content.Shared.CCVar;
 using Robust.Client.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -35,6 +36,13 @@ public sealed partial class HeatHazeOverlay
     private static readonly float[] _fireStateHeat = [0.5f, 0.75f, 1f];
 
     private const float BurningHeat = 0.8f;
+
+    // Pirate: draw hot gas in the existing quarter-resolution fire mask, with one batch
+    // per heat level instead of a second full-resolution render target and tile scan.
+    private const float MinDistortionTemp = 300f;
+    private const float MaxDistortionTemp = 2000f;
+    private const int GasHeatSteps = 32;
+    private readonly List<Vector2>?[] _gasSpots = new List<Vector2>?[GasHeatSteps];
 
     /// <summary>
     /// Most vertices sent in one heat draw. The engine copies each draw onto the stack, so it stays small.
@@ -73,6 +81,7 @@ public sealed partial class HeatHazeOverlay
         var matrix = res.Heat.GetWorldToLocalMatrix(viewport.Eye!, viewport.RenderScale * (size / (Vector2) viewport.Size));
         var handle = args.WorldHandle;
 
+        var strength = _cfg.GetCVar(CCVars.DisableHeatDistortion) ? 0.25f : 1f;
         handle.RenderInRenderTarget(res.Heat,
             () =>
             {
@@ -80,9 +89,18 @@ public sealed partial class HeatHazeOverlay
                 handle.SetTransform(matrix);
                 for (var level = 0; level < _heatSpots.Length; level++)
                 {
-                    var heat = level < _fireStateHeat.Length ? _fireStateHeat[level] : BurningHeat;
+                    var heat = (level < _fireStateHeat.Length ? _fireStateHeat[level] : BurningHeat) * strength;
                     var radius = level < _fireStateHeat.Length ? FireHeatRadius : BurningHeatRadius;
                     DrawHeatSpots(handle, _heatSpots[level], radius, new Color(heat, heat, heat));
+                }
+
+                for (var level = 0; level < _gasSpots.Length; level++)
+                {
+                    if (_gasSpots[level] is not { Count: > 0 } spots)
+                        continue;
+
+                    var heat = (level + 0.5f) / GasHeatSteps * strength;
+                    DrawHeatSpots(handle, spots, FireHeatRadius, new Color(heat, heat, heat));
                 }
             }, Color.Black);
 
@@ -101,6 +119,9 @@ public sealed partial class HeatHazeOverlay
         {
             spots.Clear();
         }
+
+        foreach (var spots in _gasSpots)
+            spots?.Clear();
 
         _heatGrids.Clear();
         _map.FindGridsIntersecting(mapId, area, ref _heatGrids);
@@ -123,17 +144,26 @@ public sealed partial class HeatHazeOverlay
                 var enumerator = new GasChunkEnumerator(chunk);
                 while (enumerator.MoveNext(out var gas))
                 {
-                    if (gas.FireState == 0)
-                        continue;
+                    List<Vector2> spots;
+                    if (gas.FireState > 0)
+                        spots = _heatSpots[Math.Min(gas.FireState - 1, _fireStateHeat.Length - 1)];
+                    else
+                    {
+                        if (!gas.ByteGasTemperature.TryGetTemperature(out var temp) || temp <= MinDistortionTemp)
+                            continue;
+
+                        var strength = (temp - MinDistortionTemp) / (MaxDistortionTemp - MinDistortionTemp);
+                        var level = Math.Min((int) (strength * GasHeatSteps), GasHeatSteps - 1);
+                        spots = _gasSpots[level] ??= new List<Vector2>();
+                    }
 
                     var index = chunk.Origin + new Vector2i(enumerator.X, enumerator.Y);
                     var centre = (index + new Vector2(0.5f)) * tileSize;
                     if (!local.Contains(centre))
                         continue;
 
-                    var level = Math.Clamp(gas.FireState - 1, 0, _fireStateHeat.Length - 1);
                     var position = Vector2.Transform(centre, worldMatrix);
-                    _heatSpots[level].Add(position);
+                    spots.Add(position);
                     IncludeBounds(new Box2(position, position).Enlarged(FireHeatRadius));
                     found = true;
                 }

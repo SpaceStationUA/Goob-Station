@@ -17,6 +17,7 @@ using Content.Shared._Shitmed.Medical.Surgery.Wounds;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems;
 using Content.Shared._Shitmed.Targeting;
+using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage.Components;
@@ -159,6 +160,51 @@ public sealed class SurgeryRegressionTest
             Assert.That(trauma.HasWoundableTrauma(foot, "Shrapnel"), Is.False);
             Assert.That(entities.HasComponent<ConstantBleedComponent>(patient), Is.False);
             Assert.That(surgery.GetNextStep(patient, foot, procedure, patient), Is.Null);
+            entities.DeleteEntity(patient);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RemovingShrapnelPreservesOtherBleedingAfterHealing(bool fullyHealed)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid patient = default;
+        await server.WaitAssertion(() =>
+        {
+            patient = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var foot = server.System<SharedBodySystem>()
+                .GetBodyChildrenOfType(patient, BodyPartType.Foot, symmetry: BodyPartSymmetry.Left).Single().Id;
+            var woundable = entities.GetComponent<WoundableComponent>(foot);
+            server.System<SharedBloodstreamSystem>().TryModifyBleedAmount(patient, 2f);
+            Assert.That(server.System<TraumaSystem>().TryInflictTrauma((foot, woundable), "Shrapnel", 40), Is.True);
+        });
+
+        // Wait for the trauma tick (1 s) before natural clotting starts (3 s).
+        await pair.RunTicksSync(server.Timing.TickRate + 2);
+        await server.WaitAssertion(() =>
+        {
+            var blood = entities.GetComponent<BloodstreamComponent>(patient);
+            var trauma = server.System<TraumaSystem>();
+            Assert.That(trauma.TryGetBodyTraumas(patient, out var fragments, "Shrapnel"), Is.True);
+            var fragment = fragments!.Single();
+            var amount = entities.GetComponent<TraumaBloodlossComponent>(fragment.Owner).Amount;
+            Assert.That(blood.BleedAmountNotFromWounds, Is.EqualTo(2f + amount).Within(0.001f));
+            var system = server.System<SharedBloodstreamSystem>();
+            if (fullyHealed)
+            {
+                system.TryModifyBleedAmount(patient, -blood.BleedAmountNotFromWounds);
+                system.TryModifyBleedAmount(patient, 0.5f);
+            }
+            else
+                system.TryModifyBleedAmount(patient, -0.5f);
+
+            trauma.RemoveTrauma(fragment);
+            Assert.That(blood.BleedAmountNotFromWounds, Is.EqualTo(fullyHealed ? 0.5f : 1.5f).Within(0.001f));
             entities.DeleteEntity(patient);
         });
         await pair.CleanReturnAsync();

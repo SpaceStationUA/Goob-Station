@@ -1745,3 +1745,37 @@
   name: loadout-group-jobtrinkets
   loadouts:
   - LizardPlushieShaftMiner
+
+# Surgeon
+
+- type: loadoutGroup
+  id: SurgeonHead
+  name: loadout-group-surgeon-head
+  minLimit: 0
+  loadouts:
+  - GreenSurgeryCap
+  - BlueSurgeryCap
+  - PurpleSurgeryCap
+  - MedicalBeret
+  - MedicalHeadMirror
+
+- type: loadoutGroup
+  id: SurgeonJumpsuit
+  name: loadout-group-surgeon-jumpsuit
+  loadouts:
+  - SurgeonScrubs
+  - SurgeonScrubsNavy
+  - MedicalBlueScrubs
+  - MedicalGreenScrubs
+  - MedicalPurpleScrubs
+
+- type: loadoutGroup
+  id: SurgeonOuterClothing
+  name: loadout-group-surgeon-outerclothing
+  minLimit: 0
+  loadouts:
+  - SurgeonApron
+  - RegularLabCoat
+  - MedicalDoctorWintercoat
+
+# Pirate: SurgeonGear supplies the PDA without a loadout group.

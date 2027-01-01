@@ -87016,7 +87016,7 @@ entities:
       pos: -36.5,22.5
     - type: Fixtures
       fixtures: {}
-- proto: IVBloodPackFull
+- proto: IVBagBlood
   entities:
   - uid: 12853
     components:
@@ -87028,7 +87028,7 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5927296,31.505499
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 12855
     components:

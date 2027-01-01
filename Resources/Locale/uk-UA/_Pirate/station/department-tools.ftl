@@ -41,3 +41,4 @@ highlights-wardenhelper = Помічник наглядача, Наглядач,
 highlights-magistrate = Магістрат, Суд, Суддя, Судове засідання
 
 ent-BulletReagentSlimeBase = плювок реагентом
+    .desc = { ent-BaseBullet.desc }

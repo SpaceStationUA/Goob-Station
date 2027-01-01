@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Goobstation.Shared.Medical.Heart;
 using Content.Server.Atmos.Rotting;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems; // Pirate
@@ -51,7 +52,7 @@ public sealed class CPRSystem : EntitySystem
     {
         if (performer.Owner == args.Target || // Pirate: no self-CPR in softcrit
             !args.CanInteract || !args.CanAccess || !TryComp<MobStateComponent>(args.Target, out var targetState)
-            || targetState.CurrentState == MobState.Alive)
+            || targetState.CurrentState == MobState.Alive && !HasComp<CardiacArrestComponent>(args.Target))
             return;
 
         var target = args.Target;
@@ -126,6 +127,9 @@ public sealed class CPRSystem : EntitySystem
                 (EntityUid)args.Target, performer.Comp.DoAfterDuration * performer.Comp.RotReductionMultiplier);
 
         _respirator.AssistBreathing(args.Target.Value); // Pirate: Trauma softcrit
+        var cprEv = new CprPerformedEvent(performer);
+        RaiseLocalEvent(args.Target.Value, ref cprEv);
+
         if (_mobStateSystem.IsDead(args.Target.Value) // Pirate: resuscitation must never put a conscious patient into critical.
             && _robustRandom.Prob(performer.Comp.ResuscitationChance)
             && _mobThreshold.TryGetThresholdForState((EntityUid)args.Target, MobState.Dead, out var threshold)
@@ -135,7 +139,7 @@ public sealed class CPRSystem : EntitySystem
             && _mobThreshold.CheckVitalDamage(args.Target.Value, damageableComponent) < threshold) // GoobStation
             _mobStateSystem.ChangeMobState(args.Target.Value, MobState.Critical, state, performer);
 
-        var isAlive = _mobStateSystem.IsAlive(args.Target.Value);
+        var isAlive = _mobStateSystem.IsAlive(args.Target.Value) && !HasComp<CardiacArrestComponent>(args.Target.Value);
         args.Repeat = !isAlive;
         if (isAlive)
             performer.Comp.CPRPlayingStream = _audio.Stop(performer.Comp.CPRPlayingStream);

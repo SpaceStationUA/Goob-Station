@@ -148460,7 +148460,7 @@ entities:
       pos: -44.5,31.5
     - type: Fixtures
       fixtures: {}
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 2218
     components:

@@ -14,6 +14,7 @@
   cost: 10000
   recipeUnlocks:
   - DefibrillatorBeltCompact # Pirate - belt defib researched instead of compact
+  - AdvancedHealthAnalyzer # Goob
   - OmnimedTool # Shitmed
   - SurgicalBoard # Pirate
   - EnergyScalpel # Shitmed

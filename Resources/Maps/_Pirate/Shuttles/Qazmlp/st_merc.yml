@@ -8944,7 +8944,7 @@ entities:
     - type: Transform
       parent: 2
       pos: -13.461987,2.5781317
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 273
     components:

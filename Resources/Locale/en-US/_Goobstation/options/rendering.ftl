@@ -1,0 +1,11 @@
+ui-options-effects-label = Effects
+ui-options-soft-light = Soft light
+ui-options-bounce-light = Bounce light
+ui-options-dust-motes = Dust motes
+ui-options-area-tints = Area tints
+ui-options-vignette = Vignette
+ui-options-vignette-strength = Vignette strength:
+ui-options-film-grain = Film grain
+ui-options-film-grain-strength = Film grain strength:
+ui-options-hit-color-split = Colour split when hit
+ui-options-radiation-grain = Radiation grain

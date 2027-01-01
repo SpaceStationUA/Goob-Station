@@ -301,11 +301,7 @@ ui-options-function-loadoutshift9 = Сторінка панелі Shift+9
 ui-options-function-loadoutshift0 = Сторінка панелі Shift+0
 ui-options-speech-bubble-text-opacity = Непрозорість тексту бульбашки мовлення
 ui-options-speech-bubble-speaker-opacity = Непрозорість імені мовця в бульбашці
-ui-options-speech-bubble-background-opacity = Непрозорість фону бульбашки мовлення
-
-## Меню адміна
-
-## Зміна Shitmed
+ui-options-speech-bubble-background-opacity = Непрозорість тла бульбашок чату
 ui-options-function-target-chest = Ціль: груди
 ui-options-function-target-groin = Ціль: пахвина
 ui-options-function-target-left-hand = Ціль: ліва кисть
@@ -386,3 +382,7 @@ ui-options-accessability-header-content = Вміст
 ui-options-censor-nudity = Цензурувати оголеність персонажів
 ui-options-hold-to-attack-melee = Утримувати для атаки (ближній бій)
 ui-options-hold-to-attack-ranged = Утримувати для атаки (дальній бій)
+ui-options-sharpness = Різкість
+ui-options-disable-heat-distortion = Зменшити мерехтіння від жару
+ui-options-disable-heat-distortion-tooltip = Послаблює коливання зображення від гарячого повітря.
+ui-options-vacuum-overlay-intensity = Сила знебарвлення у вакуумі

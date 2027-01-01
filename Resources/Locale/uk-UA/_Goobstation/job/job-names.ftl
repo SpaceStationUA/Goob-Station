@@ -51,3 +51,5 @@ JobVirologist = Вірусолог
 job-name-radiohost = Радіоведучий
 JobRadioHost = Радіоведучий
 job-name-outercommander = Зовнішній командир
+job-name-surgeon = Хірург
+JobSurgeon = Хірург

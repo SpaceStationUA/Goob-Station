@@ -29565,7 +29565,7 @@ entities:
       pos: 16.5,3.5
     - type: Fixtures
       fixtures: {}
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 6308
     components:

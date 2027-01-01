@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Numerics;
+using Content.Shared.CCVar;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Graphics;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -20,6 +22,7 @@ namespace Content.Client.Viewport
         [Dependency] private readonly IClyde _clyde = default!;
         [Dependency] private readonly IEntityManager _entityManager = default!;
         [Dependency] private readonly IInputManager _inputManager = default!;
+        [Dependency] private IPrototypeManager _prototypeManager = default!;
 
         // Internal viewport creation is deferred.
         private IClydeViewport? _viewport;
@@ -32,6 +35,9 @@ namespace Content.Client.Viewport
         private int _fixedRenderScale = 1;
 
         private readonly List<CopyPixelsDelegate<Rgba32>> _queuedScreenshots = new();
+
+        private ShaderInstance? _sharpnessShader;
+        private const string SharpnessShader = "Sharpness";
 
         public int CurrentRenderScale => _curRenderScale;
 
@@ -169,9 +175,31 @@ namespace Content.Client.Viewport
             _viewport!.RenderScreenOverlaysBelow(handle, this, drawBoxGlobal); // Pirate: multiz
             // Pirate: camera viewport transform - overlays clear it, so restore before drawing.
             handle.DrawingHandleScreen.SetTransform(uiTransform); // Pirate: camera viewport transform
+
+            // Pirate: don't keep transient camera viewports alive via a CVar subscription.
+            var sharpness = _cfg.GetCVar(CCVars.ViewportSharpnessStrength) / 10f;
+            if (sharpness > 0)
+                ApplySharpnessShader(handle, sharpness);
+
             handle.DrawingHandleScreen.DrawTextureRect(_viewport.RenderTarget.Texture, drawBox);
+
+            if (sharpness > 0)
+                handle.DrawingHandleScreen.UseShader(null);
+
             _viewport.RenderScreenOverlaysAbove(handle, this, drawBoxGlobal);
             handle.DrawingHandleScreen.SetTransform(uiTransform); // Pirate: camera viewport transform
+        }
+
+        private void ApplySharpnessShader(IRenderHandle handle, float sharpness)
+        {
+            _sharpnessShader ??= _prototypeManager.Index<ShaderPrototype>(SharpnessShader).InstanceUnique();
+
+            var texture = _viewport!.RenderTarget.Texture;
+            var size = texture.Size;
+            _sharpnessShader.SetParameter("PixelSize", new Vector2(1f / size.X, 1f / size.Y));
+            _sharpnessShader.SetParameter("Strength", sharpness);
+
+            handle.DrawingHandleScreen.UseShader(_sharpnessShader);
         }
 
         public void Screenshot(CopyPixelsDelegate<Rgba32> callback)
