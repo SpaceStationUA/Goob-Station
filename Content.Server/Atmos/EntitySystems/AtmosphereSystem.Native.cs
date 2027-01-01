@@ -687,14 +687,37 @@ public sealed partial class AtmosphereSystem
         buf.EnsureTileCapacity(maxTiles);
         EnsureLindaTileObjCapacity(maxTiles);
 
-        int AssignSlot(TileAtmosphere t)
+        var fireCount = atmosphere.UpdateCounter;
+        // Pirate: shadow follows the full reaction graph. Without Monstermos even
+        // untouched neighbours may carry pressure updates during scatter.
+        var compact = MonstermosEqualization && !ReferenceEquals(buf, _shadowLindaBuffers);
+
+        int AssignSlot(TileAtmosphere t, bool active)
         {
             if (t.NativeStamp == stamp)
                 return t.NativeSlot;
 
-            var s = localTileCount++;
+            // Keep group IDs in first-encounter order even for skipped neighbours.
+            // Group merges are replayed in ID order after Blood finishes.
+            var gid = -1;
+            var eg = t.ExcitedGroup;
+            if (eg != null && !eg.Disposed && !_lindaGroupMap.TryGetValue(eg, out gid))
+            {
+                gid = localGroupCount++;
+                _lindaGroupMap[eg] = gid;
+                EnsureLindaGroupObjCapacity(localGroupCount);
+                _lindaSlotGroups[gid] = eg;
+            }
+
             t.NativeStamp = stamp;
+            // LINDA counts all open directions but never exchanges gas with a tile
+            // already processed this cycle. Leave AdjBits intact for the divisor.
+            if (compact && !active && t.CurrentCycle >= fireCount)
+                return t.NativeSlot = -1;
+
+            var s = localTileCount++;
             t.NativeSlot = s;
+            buf.GroupId[s] = gid;
             _lindaSlotTiles[s] = t;
 
             var air = t.Air;
@@ -745,23 +768,6 @@ public sealed partial class AtmosphereSystem
             buf.PressureDiff[s] = t.PressureDifference;
             buf.PressureDir[s] = (byte)t.PressureDirection;
 
-            var eg = t.ExcitedGroup;
-            if (eg != null && !eg.Disposed)
-            {
-                if (!_lindaGroupMap.TryGetValue(eg, out var gid))
-                {
-                    gid = localGroupCount++;
-                    _lindaGroupMap[eg] = gid;
-                    EnsureLindaGroupObjCapacity(localGroupCount);
-                    _lindaSlotGroups[gid] = eg;
-                }
-                buf.GroupId[s] = gid;
-            }
-            else
-            {
-                buf.GroupId[s] = -1;
-            }
-
             var ab = s * 4;
             buf.AdjSlots[ab + 0] = AtmosSoAFlags.InvalidSlot;
             buf.AdjSlots[ab + 1] = AtmosSoAFlags.InvalidSlot;
@@ -774,7 +780,7 @@ public sealed partial class AtmosphereSystem
         var aIdx = 0;
         foreach (var tile in atmosphere.CurrentRunTiles)
         {
-            var slot = AssignSlot(tile);
+            var slot = AssignSlot(tile, active: true);
             buf.ActiveSlots[aIdx++] = (uint)slot;
             if (aIdx == activeCount)
                 break;
@@ -794,7 +800,7 @@ public sealed partial class AtmosphereSystem
                 var nb = tile.AdjacentTiles[d];
                 if (nb == null)
                     continue;
-                buf.AdjSlots[ab + d] = (uint)AssignSlot(nb);
+                buf.AdjSlots[ab + d] = unchecked((uint)AssignSlot(nb, active: false));
             }
         }
 
