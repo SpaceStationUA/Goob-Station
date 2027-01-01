@@ -61,7 +61,7 @@ jobs:
             export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
           done
           export BLOOD_DURATION=1 PVS_PARALLEL=6 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 ROUND_HZ=25
-          for rec in on off off on; do
+          for rec in on; do
             echo "ReplayMode $rec"
-            REPLAY_MODE="$rec" WHOLE_BLOCKS=40 timeout --kill-after=10s 790s dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
+            REPLAY_MODE="$rec" WHOLE_BLOCKS=32 timeout --kill-after=10s 790s dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
           done

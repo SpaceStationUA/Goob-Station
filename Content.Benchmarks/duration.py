@@ -130,9 +130,11 @@ edit(rp,'                using var stream = entry.Open();\n                strea
 edit(rp,'            task.AsTask().Wait();','''            var tick = RunnerProbe.Start();
             task.AsTask().Wait();
             RunnerProbe.Sum(ref RunnerProbe.ReplayWait,tick);''')
+edit('Robust.Server/Replays/ReplayRecordingManager.cs','''        _pvs.ClearSessionState(_pvsSession);
+        _pvsSession.LastReceivedAck''','''        tick = RunnerProbe.Start();
+        _pvs.ClearSessionState(_pvsSession);
+        RunnerProbe.Sum(ref RunnerProbe.PrepareReplay, tick);
+        _pvsSession.LastReceivedAck''')
 rp='Robust.Server/GameStates/PvsSystem.GetStates.cs'
-edit(rp, '        var toSend = _uidSetPool.Get();','''        var single = RunnerProbe.Fast && session == null && fromTick != GameTick.Zero && toTick.Value - fromTick.Value == 1;
-        var toSend = single ? null : _uidSetPool.Get();''')
-edit(rp,'DebugTools.Assert(toSend.Count == 0);','DebugTools.Assert(toSend == null || toSend.Count == 0);')
-edit(rp,'if (!toSend.Add(uid) || !_metaQuery.TryGetComponent(uid, out var md))','if ((toSend != null && !toSend.Add(uid)) || !_metaQuery.TryGetComponent(uid, out var md))',2)
-edit(rp,'        _uidSetPool.Return(toSend);','        if (toSend != null) _uidSetPool.Return(toSend);')
+edit(rp,'if (pvsSession.ReplayChanges','if (RunnerProbe.Fast && pvsSession.ReplayChanges')
+edit('Robust.Server/GameStates/PvsSystem.Pooling.cs','var replay = session.FromTick','var replay = !RunnerProbe.Fast || session.FromTick')
