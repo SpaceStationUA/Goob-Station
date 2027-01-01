@@ -698,7 +698,8 @@ fn solve_position_constraints(
                 c: qa_c,
                 s: qa_s,
             }
-            let qb = rotation_components(angle_b)
+            // Pirate: coincident angles share the exact rotation pair, including signed zero.
+            let qb = if angle_a.to_bits() == angle_b.to_bits() { qa } else { rotation_components(angle_b) }
             let qb_c = qb.0
             let qb_s = qb.1
             let lc_rot_b = rotate_vec(qb_c, qb_s, local_center_b)
@@ -731,10 +732,16 @@ fn solve_position_constraints(
                 0.0f32 - a.max_linear_correction,
                 0.0f32,
             )
-            let rn_a = cross_vv(r_a, normal)
-            let rn_b = cross_vv(r_b, normal)
-            let k_val = m_a + m_b + i_a * rn_a * rn_a + i_b * rn_b * rn_b
-            let impulse = if k_val > 0.0f32 { (0.0f32 - c_val) / k_val } else { 0.0f32 }
+            // Pirate: zero correction yields +0 impulse for every effective mass.
+            // Keep the impulse application below to preserve signed zeros.
+            let impulse = if c_val == 0.0f32 {
+                0.0f32
+            } else {
+                let rn_a = cross_vv(r_a, normal)
+                let rn_b = cross_vv(r_b, normal)
+                let k_val = m_a + m_b + i_a * rn_a * rn_a + i_b * rn_b * rn_b
+                if k_val > 0.0f32 { (0.0f32 - c_val) / k_val } else { 0.0f32 }
+            }
             let p = v_mul(normal, impulse)
             center_a_x = center_a_x - p.x * m_a
             center_a_y = center_a_y - p.y * m_a

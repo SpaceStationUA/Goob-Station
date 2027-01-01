@@ -1842,6 +1842,15 @@ def test_solver_parity(lib):
     assert got['out_sleep_status'] == [1]
     assert got['body_sleep_time'][0] == f32(0.000001)
 
+    # Pirate: even zero correction applies (-0, +0) along this rotated face.
+    w_zero = make_face_world(MANIFOLD_FACE_A, 1, warm=0)
+    w_zero['cfg'].update(velocity_iterations=0, baumgarte=0.0)
+    w_zero['body_angle'] = [0.25, 0.25]
+    w_zero['body_ang_vel'][0] = 0.0
+    w_zero['body_pos_x'][1] = w_zero['body_pos_y'][1] = -0.0
+    got, _ = solver_run_parity(lib, 'zero-correction-signed-zeros', w_zero)
+    assert struct.pack('ff', got['body_pos_x'][1], got['body_pos_y'][1]) == struct.pack('ff', -0.0, 0.0)
+
     # Circles + warm starting + restitution + tangent speed.
     w_warm = make_circle_contact_world(restitution=0.6, warm=1, seed=4)
     w_warm['cfg']['velocity_iterations'] = 1
