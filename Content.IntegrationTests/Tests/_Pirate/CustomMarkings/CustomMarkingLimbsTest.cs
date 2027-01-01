@@ -194,7 +194,7 @@ public sealed class CustomMarkingLimbsTest
 
             CustomMarkingArt Read(RSI rsi)
             {
-                Assert.That(resources.TryGetPng(rsi.Path.FilenameWithoutExtension, out var png), Is.True);
+                Assert.That(resources.TryGetPng(rsi, out var png), Is.True);
                 var read = CustomMarkingPng.Read(png);
                 Assert.That(read, Is.Not.Null);
                 return read;
@@ -317,7 +317,7 @@ public sealed class CustomMarkingLimbsTest
             {
                 Assert.That(sprites.LayerMapTryGet((sprite.Owner, sprite.Comp), CustomMarkingSystem.LayerKey(0), out var index, false), Is.True);
                 var rsi = ((SpriteComponent.Layer) sprite.Comp[index]).ActualRsi;
-                Assert.That(resources.TryGetPng(rsi.Path.FilenameWithoutExtension, out var png), Is.True);
+                Assert.That(resources.TryGetPng(rsi, out var png), Is.True);
                 return CustomMarkingPng.Read(png);
             }
 

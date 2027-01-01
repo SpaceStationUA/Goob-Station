@@ -335,10 +335,10 @@ public sealed partial class CustomMarkingCanvas : Control
     /// <summary>The frame of an animated sprite to show now, as a sprite in a round would run through them.</summary>
     private int FrameNow(RSI.State state)
     {
-        if (!state.IsAnimated || state.AnimationLength <= 0)
+        if (!state.IsAnimated || state.TotalDelay <= 0)
             return 0;
 
-        var time = (float) (_timing.RealTime.TotalSeconds % state.AnimationLength);
+        var time = (float) (_timing.RealTime.TotalSeconds % state.TotalDelay);
         for (var frame = 0; frame < state.DelayCount; frame++)
         {
             time -= state.GetDelay(frame);

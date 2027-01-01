@@ -49,6 +49,15 @@ namespace Content.Client.Clickable
             }
         }
 
+        // Pirate: player art uses the original PNG layout instead of the template atlas.
+        public void RegisterMarking(RSI rsi, Image<Rgba32> image, Vector2i[][] offsets)
+        {
+            _rsiMaps[rsi] = new RsiClickMapData(ClickMap.FromImage(image, Threshold),
+                new Dictionary<RSI.StateId, Vector2i[][]> { [_Pirate.CustomMarkings.CustomMarkingResources.State] = offsets });
+        }
+
+        public void RemoveMarking(RSI rsi) => _rsiMaps.Remove(rsi);
+
         private void OnRawTextureLoaded(TextureLoadedEventArgs obj)
         {
             if (obj.Image is Image<Rgba32> rgba)
@@ -226,6 +235,10 @@ namespace Content.Client.Clickable
 
     public interface IClickMapManager
     {
+        // Pirate: custom marking atlases.
+        void RegisterMarking(RSI rsi, Image<Rgba32> image, Vector2i[][] offsets);
+        void RemoveMarking(RSI rsi);
+
         public bool IsOccluding(Texture texture, Vector2i pos);
 
         public bool IsOccluding(RSI rsi, RSI.StateId state, RsiDirection dir, int frame, Vector2i pos);

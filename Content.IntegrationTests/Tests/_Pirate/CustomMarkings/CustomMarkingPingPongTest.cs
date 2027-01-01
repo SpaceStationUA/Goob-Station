@@ -46,6 +46,9 @@ public sealed class CustomMarkingPingPongTest
             Assert.Multiple(() =>
             {
                 Assert.That(state!.DelayCount, Is.EqualTo(4), "three frames there and one on the way back");
+                Assert.That(state.TotalDelay, Is.EqualTo(0.8f).Within(0.001f));
+                Assert.That(state.Icons[0][3].SubRegion, Is.EqualTo(state.Icons[0][1].SubRegion));
+                Assert.That(state.Icons[1][0].SubRegion, Is.Not.EqualTo(state.Icons[0][0].SubRegion));
                 Assert.That(state.GetDelay(3), Is.EqualTo(0.2f).Within(0.001f), "the way back keeps the frames' times");
             });
 

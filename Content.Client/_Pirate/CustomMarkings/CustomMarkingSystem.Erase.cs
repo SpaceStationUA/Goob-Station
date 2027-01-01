@@ -6,7 +6,6 @@ using Content.Shared._Pirate.CustomMarkings;
 using Content.Shared.Humanoid;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
-using Robust.Client.ResourceManagement;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client._Pirate.CustomMarkings;
@@ -240,7 +239,7 @@ public sealed partial class CustomMarkingSystem
 
         try
         {
-            return _eraseSprites[name] = _resCache.GetResource<RSIResource>(CustomMarkingResources.PathFor(name), false).RSI;
+            return _eraseSprites[name] = _resources.GetSprite(name);
         }
         catch (Exception e)
         {

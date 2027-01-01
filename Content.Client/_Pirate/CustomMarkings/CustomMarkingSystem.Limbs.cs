@@ -8,7 +8,6 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
-using Robust.Client.ResourceManagement;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Utility;
 
@@ -329,7 +328,7 @@ public sealed partial class CustomMarkingSystem
 
         try
         {
-            return new Shown(_resCache.GetResource<RSIResource>(CustomMarkingResources.PathFor(name), false).RSI, cut.Solid());
+            return new Shown(_resources.GetSprite(name), cut.Solid());
         }
         catch (Exception e)
         {
