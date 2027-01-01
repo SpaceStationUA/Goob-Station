@@ -23,7 +23,7 @@ public sealed partial class DelayedKnockdownOnHitSystem : EntitySystem
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private UseDelaySystem _delay = default!;
     [Dependency] private ChampionStanceSystem _champion = default!;
-    [Dependency] private readonly INetManager _net = default!; // Pirate
+    [Dependency] private INetManager _net = default!; // Pirate
 
     public override void Initialize()
     {
