@@ -43,7 +43,7 @@ public sealed class BitrunningTest
     {
         var domains = PirateQuantumConsoleDomainState.Domains;
         var paths = domains.Select(d => new ResPath($"/Maps/_Pirate/VirtualDomains/{d.Id}.yml")).ToHashSet();
-        Assert.That(domains.Count, Is.EqualTo(25));
+        Assert.That(domains.Count, Is.EqualTo(23));
         Assert.That(paths, Has.Count.EqualTo(domains.Count), "Domain IDs must be unique.");
         return paths;
     }

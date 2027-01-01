@@ -82,7 +82,16 @@
   - type: PirateBitrunningHuntTarget
     ritualValue: 1
   - type: Loadout
-    prototypes: [ PirateBitrunningCrewGear ]
+    prototypes:
+    - PirateBitrunningCrewGear
+    - PirateBitrunningCrewEngineerGear
+    - PirateBitrunningCrewMedicGear
+    - PirateBitrunningCrewCargoGear
+    - PirateBitrunningCrewScientistGear
+    - PirateBitrunningCrewChefGear
+    - PirateBitrunningCrewBartenderGear
+    - PirateBitrunningCrewJanitorGear
+    - PirateBitrunningCrewBotanistGear
 
 - type: entity
   parent: PirateBitrunningCrew
@@ -113,6 +122,72 @@
     shoes: ClothingShoesColorBlack
   inhand:
   - ToolboxMechanical
+
+- type: startingGear
+  id: PirateBitrunningCrewEngineerGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitEngineering
+    shoes: ClothingShoesBootsWork
+    belt: ClothingBeltUtilityEngineering
+  inhand:
+  - ToolboxElectricalFilled
+
+- type: startingGear
+  id: PirateBitrunningCrewMedicGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMedicalDoctor
+    shoes: ClothingShoesColorWhite
+    belt: ClothingBeltMedicalFilled
+  inhand:
+  - MedkitFilled
+
+- type: startingGear
+  id: PirateBitrunningCrewCargoGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCargo
+    shoes: ClothingShoesColorBlack
+  inhand:
+  - AppraisalTool
+
+- type: startingGear
+  id: PirateBitrunningCrewScientistGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitScientist
+    shoes: ClothingShoesColorWhite
+  inhand:
+  - Beaker
+
+- type: startingGear
+  id: PirateBitrunningCrewChefGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitChef
+    shoes: ClothingShoesColorBlack
+  inhand:
+  - KitchenKnife
+
+- type: startingGear
+  id: PirateBitrunningCrewBartenderGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitBartender
+    shoes: ClothingShoesColorBlack
+  inhand:
+  - DrinkShaker
+
+- type: startingGear
+  id: PirateBitrunningCrewJanitorGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitJanitor
+    shoes: ClothingShoesColorBlack
+  inhand:
+  - MopItem
+
+- type: startingGear
+  id: PirateBitrunningCrewBotanistGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitHydroponics
+    shoes: ClothingShoesColorBrown
+  inhand:
+  - PlantBag
 
 - type: startingGear
   id: PirateBitrunningGuardGear

@@ -58,6 +58,14 @@
 
 - type: entity
   parent: PirateBitrunningSpawnBase
+  id: PirateBitrunningSpawnCrew
+  name: virtual crew spawner
+  components:
+  - type: RandomSpawner
+    prototypes: [ PirateBitrunningCrew ]
+
+- type: entity
+  parent: PirateBitrunningSpawnBase
   id: PirateBitrunningSpawnHivebots
   name: virtual hivebot spawner
   components:

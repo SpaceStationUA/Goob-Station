@@ -47,9 +47,6 @@ public sealed partial class PirateBitrunningSystem
     {
         switch (domain)
         {
-            case "stairs_and_cliffs":
-                _secondaryLoot.AddRange(["ClothingShoesSkates", "ClothingShoesSkates", "ClothingHeadHatUshanka"]);
-                break;
             case "fredingtonfastingbear":
                 _secondaryLoot.Add("CassetteTape");
                 break;

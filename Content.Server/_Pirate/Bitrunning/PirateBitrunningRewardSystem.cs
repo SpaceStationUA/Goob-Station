@@ -146,18 +146,11 @@ public sealed class PirateBitrunningRewardSystem : EntitySystem
             case "beach_bar":
                 SpawnAttachedTo("BeachBall", coords);
                 break;
-            case "clown_planet":
-                SpawnAttachedTo("BikeHorn", coords);
-                break;
             case "xeno_nest":
                 SpawnAttachedTo("PlushieXeno", coords);
                 break;
             case "pipedream":
                 SpawnAttachedTo("Plunger", coords);
-                break;
-            case "stairs_and_cliffs":
-                SpawnAttachedTo("ClothingOuterWinterCoat", coords);
-                SpawnAttachedTo("ClothingOuterWinterCoat", coords);
                 break;
             case "abductor_ship":
                 SpawnAttachedTo("PlushieAbductor", coords);

@@ -66,7 +66,7 @@ public sealed partial class PirateBitrunningSystem
                 continue;
 
             players++;
-            if (domain.Difficulty > 0 && domain.Id != "stairs_and_cliffs" && !_injured.Contains(session.Mind))
+            if (domain.Difficulty > 0 && !_injured.Contains(session.Mind))
                 unhurt++;
         }
 
