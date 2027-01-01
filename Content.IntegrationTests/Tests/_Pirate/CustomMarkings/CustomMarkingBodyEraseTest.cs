@@ -163,7 +163,7 @@ public sealed class CustomMarkingBodyEraseTest
             });
 
             // Its sheet holds the mask: the patch, in the south facing's cell, and nothing else.
-            Assert.That(resources.TryGetPng(mask.ActualRsi!.Path.FilenameWithoutExtension, out var png), Is.True);
+            Assert.That(resources.TryGetPng(mask.ActualRsi!, out var png), Is.True);
             using (var sheet = Image.Load<Rgba32>(png))
             {
                 var opaque = 0;
