@@ -1921,6 +1921,7 @@
   id: FloorAstroSnow
   parent: [ BaseStationTile, FloorSnow ]
   name: tiles-astro-snow
+  weather: false # Pirate: artificial snow is indoor flooring, including on the mining shuttle.
   isSubfloor: false
   deconstructTools: [ Prying, Digging ] # Pirate: snowballs
   itemDrop: FloorTileItemAstroSnow

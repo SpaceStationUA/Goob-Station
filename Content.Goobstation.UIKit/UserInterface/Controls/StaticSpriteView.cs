@@ -209,6 +209,24 @@ public class StaticSpriteView : Control
         NetEnt = EntMan.GetNetEntity(uid);
         RealEntity = uid;
     }
+
+    // Pirate: chat draws the hidden view manually, bypassing normal layout and Stretch.
+    // Include offsets and all visible layers, even when the first is a 1x1 placeholder.
+    internal void FitInlineSprite()
+    {
+        SpriteOffset = true;
+        Scale = Vector2.One;
+        UpdateSize();
+        if (_spriteSize.X <= 0 || _spriteSize.Y <= 0)
+        {
+            Scale = Vector2.Zero;
+            return;
+        }
+
+        var scale = MathF.Min(SetWidth / _spriteSize.X, SetHeight / _spriteSize.Y);
+        Scale = float.IsFinite(scale) && scale > 0 ? new Vector2(scale) : Vector2.Zero;
+    }
+
     protected override Vector2 MeasureOverride(Vector2 availableSize)
     {
         // TODO Make this get called when sprite bounds/properties update?
@@ -221,7 +239,8 @@ public class StaticSpriteView : Control
         if (ResolveEntity() is not {} ent)
             return;
 
-        var spriteBox = ent.Comp.CalculateRotatedBoundingBox(default,  _worldRotation ?? Angle.Zero, _eyeRotation)
+        SpriteSystem ??= EntMan.System<SpriteSystem>();
+        var spriteBox = SpriteSystem.CalculateBounds(ent, default, _worldRotation ?? Angle.Zero, _eyeRotation)
             .CalcBoundingBox();
 
         if (!SpriteOffset)
