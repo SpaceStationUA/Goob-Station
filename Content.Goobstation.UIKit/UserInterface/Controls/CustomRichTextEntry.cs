@@ -377,12 +377,8 @@ public struct CustomRichTextEntry
             {
                 LayoutContainer.SetPosition(control, pos);
 
-                // Pirate: a snapshot may reference a slot texture owned by the original entity.
-                if (staticSprite is { IsVisible: true, Entity: { } sprite } &&
-                    staticSprite.Scale != Vector2.Zero &&
-                    !sprite.Comp.Deleted &&
-                    !_entManager.Deleted(sprite.Owner) &&
-                    !_entManager.Deleted(staticSprite.RealEntity))
+                // Pirate: draw the fitted snapshot, including after the original leaves the game.
+                if (staticSprite?.GetInlineSprite() is { } sprite && !_entManager.Deleted(sprite.Owner))
                 {
                     var spritePos = pos + staticSprite.SetSize / 2;
                     screenHandle.DrawEntity(sprite.Owner, spritePos * uiScale, staticSprite.Scale * uiScale,

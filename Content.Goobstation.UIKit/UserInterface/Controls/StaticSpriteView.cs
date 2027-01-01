@@ -18,6 +18,7 @@ public class StaticSpriteView : Control
     protected readonly IEntityManager EntMan;
 
     private SpriteComponent? _cachedSprite;
+    private List<(IComponent Owner, SpriteComponent.Layer Layer)>? _temporaryLayers; // Pirate
     private readonly Angle _cachedWorldRotation = Angle.Zero;
 
     [ViewVariables]
@@ -182,6 +183,7 @@ public class StaticSpriteView : Control
 
     public void Reset()
     {
+        _temporaryLayers = null; // Pirate
         EntMan.DeleteEntity(Entity?.Owner);
         Entity = null;
         RealEntity = null;
@@ -225,6 +227,34 @@ public class StaticSpriteView : Control
 
         var scale = MathF.Min(SetWidth / _spriteSize.X, SetHeight / _spriteSize.Y);
         Scale = float.IsFinite(scale) && scale > 0 ? new Vector2(scale) : Vector2.Zero;
+
+        if (RealEntity is { } source && Sprite is { } snapshot)
+        {
+            var ev = new CollectInlineSpriteLayersEvent(snapshot);
+            EntMan.EventBus.RaiseLocalEvent(source, ref ev);
+            _temporaryLayers = ev.TemporaryLayers;
+        }
+    }
+
+    // Pirate: discard released render targets without losing the rest of the icon in chat history.
+    public Entity<SpriteComponent>? GetInlineSprite()
+    {
+        if (!IsVisible || Scale == Vector2.Zero || Entity is not { } sprite || sprite.Comp.Deleted)
+            return null;
+
+        if (_temporaryLayers is { } layers)
+        {
+            for (var i = layers.Count - 1; i >= 0; i--)
+            {
+                if (!layers[i].Owner.Deleted)
+                    continue;
+
+                SpriteSystem!.LayerSetTexture(layers[i].Layer, Texture.Transparent);
+                layers.RemoveAt(i);
+            }
+        }
+
+        return sprite;
     }
 
     protected override Vector2 MeasureOverride(Vector2 availableSize)

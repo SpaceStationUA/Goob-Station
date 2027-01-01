@@ -30,10 +30,15 @@ public sealed class ExamineSpriteTest
             var node = message.Single(n => n.Name == "enttex" && !n.Closing);
             var tag = client.ResolveDependency<MarkupTagManager>().GetMarkupTagHandler("enttex")!;
 
-            void CheckScale(float expected)
+            StaticSpriteView CreateView()
             {
                 Assert.That(tag.TryCreateControl(node, out var control), Is.True);
-                using var view = (StaticSpriteView) control!;
+                return (StaticSpriteView) control!;
+            }
+
+            void CheckScale(float expected)
+            {
+                using var view = CreateView();
                 Assert.That(view.SetSize, Is.EqualTo(new Vector2(28)));
                 Assert.That(view.Scale, Is.EqualTo(new Vector2(expected)));
             }
@@ -41,7 +46,10 @@ public sealed class ExamineSpriteTest
             CheckScale(28f / 32f);
             sprites.LayerSetTexture(bag, 0, Texture.Transparent);
             CheckScale(28f / 32f);
+            using var empty = CreateView();
             sprites.LayerSetTexture(bag, 0, slot.Texture);
+            using var filled = CreateView();
+            Assert.That(filled.GetInlineSprite()!.Value.Comp.LayerData[0].Texture, Is.SameAs(slot.Texture));
             CheckScale(28f / 32f);
 
             // Both axes must scale equally and the outermost edge must fit around the origin.
@@ -54,6 +62,12 @@ public sealed class ExamineSpriteTest
             CheckScale(0);
             client.EntMan.DeleteEntity(bag);
             CheckScale(0);
+
+            Assert.That(empty.GetInlineSprite(), Is.Not.Null);
+            var layers = filled.GetInlineSprite()!.Value.Comp.LayerData;
+            Assert.That(layers[0].Texture, Is.Not.SameAs(slot.Texture));
+            Assert.That(layers[0].Texture?.Size, Is.EqualTo(Texture.Transparent.Size));
+            Assert.That(layers[1].Visible, Is.True);
         });
         await pair.CleanReturnAsync();
     }
