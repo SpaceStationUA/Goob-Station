@@ -229,6 +229,23 @@ public sealed class SuicideCommandTests
         await pair.CleanReturnAsync();
     }
 
+    // Pirate: a random round-start species or loadout may leave the active hand unavailable.
+    private static (EntityUid Player, MindComponent Mind, HandsComponent Hands) SpawnHeldItemTestPlayer(
+        IEntityManager entities, IPlayerManager players)
+    {
+        var session = players.Sessions.First();
+        var minds = entities.System<SharedMindSystem>();
+        Assert.That(minds.TryGetMind(session, out var mindId, out var mind), Is.True);
+        var coords = entities.System<TransformSystem>().GetMapCoordinates(session.AttachedEntity!.Value);
+        var player = entities.SpawnEntity("MobHuman", coords);
+        minds.TransferTo(mindId, player, mind: mind);
+        Assert.That(session.AttachedEntity, Is.EqualTo(player));
+
+        var hands = entities.GetComponent<HandsComponent>(player);
+        Assert.That(hands.ActiveHandId, Is.Not.Null);
+        Assert.That(entities.System<SharedHandsSystem>().HandIsEmpty((player, hands), hands.ActiveHandId!), Is.True);
+        return (player, mind!, hands);
+    }
 
     /// <summary>
     /// Run the suicide command while the player is holding an execution-capable weapon
@@ -248,29 +265,23 @@ public sealed class SuicideCommandTests
         var playerMan = server.ResolveDependency<IPlayerManager>();
 
         var handsSystem = entManager.System<SharedHandsSystem>();
-        var mindSystem = entManager.System<SharedMindSystem>();
         var mobStateSystem = entManager.System<MobStateSystem>();
         var transformSystem = entManager.System<TransformSystem>();
         var damageableSystem = entManager.System<DamageableSystem>();
 
-        // We need to know the player and whether they can be hurt, killed, and whether they have a mind
-        var player = playerMan.Sessions.First().AttachedEntity!.Value;
-        var mind = mindSystem.GetMind(player);
-
+        EntityUid player = default;
         MindComponent mindComponent = default;
         MobStateComponent mobStateComp = default;
         MobThresholdsComponent mobThresholdsComp = default;
         DamageableComponent damageableComp = default;
         HandsComponent handsComponent = default;
-        await server.WaitPost(() =>
+        await server.WaitAssertion(() =>
         {
-            if (mind != null)
-                mindComponent = entManager.GetComponent<MindComponent>(mind.Value);
+            (player, mindComponent, handsComponent) = SpawnHeldItemTestPlayer(entManager, playerMan);
 
             mobStateComp = entManager.GetComponent<MobStateComponent>(player);
             mobThresholdsComp = entManager.GetComponent<MobThresholdsComponent>(player);
             damageableComp = entManager.GetComponent<DamageableComponent>(player);
-            handsComponent = entManager.GetComponent<HandsComponent>(player);
         });
 
         // Spawn the weapon of choice and put it in the player's hands
@@ -323,29 +334,23 @@ public sealed class SuicideCommandTests
         var playerMan = server.ResolveDependency<IPlayerManager>();
 
         var handsSystem = entManager.System<SharedHandsSystem>();
-        var mindSystem = entManager.System<SharedMindSystem>();
         var mobStateSystem = entManager.System<MobStateSystem>();
         var transformSystem = entManager.System<TransformSystem>();
         var damageableSystem = entManager.System<DamageableSystem>();
 
-        // We need to know the player and whether they can be hurt, killed, and whether they have a mind
-        var player = playerMan.Sessions.First().AttachedEntity!.Value;
-        var mind = mindSystem.GetMind(player);
-
+        EntityUid player = default;
         MindComponent mindComponent = default;
         MobStateComponent mobStateComp = default;
         MobThresholdsComponent mobThresholdsComp = default;
         DamageableComponent damageableComp = default;
         HandsComponent handsComponent = default;
-        await server.WaitPost(() =>
+        await server.WaitAssertion(() =>
         {
-            if (mind != null)
-                mindComponent = entManager.GetComponent<MindComponent>(mind.Value);
+            (player, mindComponent, handsComponent) = SpawnHeldItemTestPlayer(entManager, playerMan);
 
             mobStateComp = entManager.GetComponent<MobStateComponent>(player);
             mobThresholdsComp = entManager.GetComponent<MobThresholdsComponent>(player);
             damageableComp = entManager.GetComponent<DamageableComponent>(player);
-            handsComponent = entManager.GetComponent<HandsComponent>(player);
         });
 
         // Spawn the weapon of choice and put it in the player's hands
