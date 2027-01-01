@@ -5,7 +5,7 @@ on:
       engine_sha:
         type: string
         required: true
-        default: 4d399edf9eeef37c3162d0296423e2881c64e67c
+        default: 2d241abcc677fdbcb6a674a8901d6bfa52b2159a
 permissions:
   contents: read
 jobs:
@@ -39,10 +39,29 @@ jobs:
           set -euo pipefail
           cp ../Content.Benchmarks/DeltaTiming.cs.txt Robust.Server.IntegrationTests/GameStates/DeltaTiming.cs
           f=Robust.Server/GameStates/PvsSystem.GetStates.cs
-          sed -i "s/if (pvsSession.ReplayChanges/if (OptimizedProbe \&\& pvsSession.ReplayChanges/" "$f"
-          sed -i "s/var replay = session.FromTick/var replay = !OptimizedProbe || session.FromTick/" Robust.Server/GameStates/PvsSystem.Pooling.cs
+          sed -i 's/var singleReplayTick = /var singleReplayTick = OptimizedProbe \&\& /' "$f"
           sed -i '/private void GetAllEntityStates/i\    internal bool OptimizedProbe;' "$f"
           export MEASURE_OUTPUT="$RUNNER_TEMP/result.txt"
           dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Release --filter 'FullyQualifiedName~DeltaTiming' --logger 'console;verbosity=detailed' -- NUnit.ConsoleOut=0
           cat "$MEASURE_OUTPUT"
           test "$(wc -l < "$MEASURE_OUTPUT")" -eq 12
+      - name: Reproduce a missing initial state with the old acknowledgement order
+        working-directory: engine
+        run: |
+          set -euo pipefail
+          git restore Robust.Server/GameStates/{PvsSystem.GetStates.cs,PvsSystem.Pooling.cs}
+          rm Robust.Server.IntegrationTests/GameStates/DeltaTiming.cs
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('Robust.Server/Replays/ReplayRecordingManager.cs')
+          s = path.read_text()
+          k = '        _pvsSession.LastReceivedAck = Timing.CurTick;'
+          c = '        _pvs.ClearSessionState(_pvsSession);'
+          assert s.count(k)==1
+          path.write_text(s.replace(k+'\n','').replace(c,c+'\n'+k,1))
+          PY
+          if dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Debug --no-restore --filter "FullyQualifiedName~ReplayAfterTimeLimitStartsWithFullState" --logger 'console;verbosity=normal' -- NUnit.ConsoleOut=0 > "$RUNNER_TEMP/old.log" 2>&1; then
+            echo 'Previous version also passed'
+            exit 1
+          fi
+          grep -F 'The second replay must include the unchanged entity.' "$RUNNER_TEMP/old.log" || { tail -60 "$RUNNER_TEMP/old.log"; exit 1; }
