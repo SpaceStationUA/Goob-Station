@@ -63,7 +63,12 @@ public sealed class RescueActivitiesTest
             RaiseLocalEvent(hand.Id, ref fracture);
             Assert.That(fracture.Cancelled, Is.False);
 
-            Assert.That(_trauma.TryInflictTrauma((hand.Id, woundable), TraumaSystem.Dismemberment, severity), Is.True);
+            var dismemberment = new BeforeTraumaInducedEvent(severity, woundable.ParentWoundable!.Value, TraumaSystem.Dismemberment);
+            RaiseLocalEvent(hand.Id, ref dismemberment);
+            Assert.That(dismemberment.Cancelled, Is.True);
+
+            // TryInflictTrauma now reports cancellation even when the host wound was created.
+            Assert.That(_trauma.TryInflictTrauma((hand.Id, woundable), TraumaSystem.Dismemberment, severity), Is.False);
             Assert.That(hand.Component.Body, Is.EqualTo(ent.Owner));
         }
     }
