@@ -3,40 +3,38 @@
 using Content.Server.Ghost;
 using Content.Server.Hands.Systems;
 using Content.Shared.Administration.Logs;
+using Content.Shared.Chat;
+using Content.Shared.Damage.Components;
 using Content.Shared.Database;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Item;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Popups;
 using Content.Shared.Tag;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Content.Shared._White.Xenomorphs.Infection;
+using Content.Shared._EinsteinEngines.Silicon.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Consciousness.Components; // Shitmed Change
 
 namespace Content.Server.Chat;
 
-public sealed class SuicideSystem : EntitySystem
+public sealed partial class SuicideSystem : EntitySystem
 {
     [Dependency] private readonly EntityLookupSystem _entityLookupSystem = default!;
     [Dependency] private readonly ISharedAdminLogManager _adminLogger = default!;
     [Dependency] private readonly HandsSystem _hands = default!;
     [Dependency] private readonly TagSystem _tagSystem = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
+    [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly GhostSystem _ghostSystem = default!;
+    [Dependency] private readonly SharedSuicideSystem _suicide = default!;
 
     private static readonly ProtoId<TagPrototype> CannotSuicideTag = "CannotSuicide";
-
-    public override void Initialize()
-    {
-        base.Initialize();
-
-        // Pirate: PirateSuicideFallbackSystem applies default damage after environmental handlers.
-        SubscribeLocalEvent<MobStateComponent, SuicideEvent>(OnEnvironmentalSuicide);
-        SubscribeLocalEvent<MindContainerComponent, SuicideGhostEvent>(OnSuicideGhost);
-    }
 
     /// <summary>
     /// Calling this function will attempt to kill the user by suiciding on objects in the surrounding area
@@ -88,6 +86,7 @@ public sealed class SuicideSystem : EntitySystem
     /// Event subscription created to handle the ghosting aspect relating to suicides
     /// Mainly useful when you can raise an event in Shared and can't call Suicide() directly
     /// </summary>
+    [SubscribeLocalEvent]
     private void OnSuicideGhost(Entity<MindContainerComponent> victim, ref SuicideGhostEvent args)
     {
         if (args.Handled)
@@ -107,6 +106,16 @@ public sealed class SuicideSystem : EntitySystem
 
         if (_ghostSystem.OnGhostAttempt(victim.Comp.Mind.Value, args.CanReturnToBody, mind: mindComponent))
             args.Handled = true;
+    }
+
+    [SubscribeLocalEvent]
+    private void OnSuicide(Entity<MobStateComponent> victim, ref SuicideEvent args)
+    {
+        // Previously we subbed to damageable but it always required mobstate anyway and this removes the ordered event bug too.
+        OnEnvironmentalSuicide(victim, ref args);
+
+        if (!args.Handled && TryComp<DamageableComponent>(victim, out var damageable))
+            OnDamageableSuicide((victim, damageable), ref args);
     }
 
     /// <summary>
@@ -148,4 +157,35 @@ public sealed class SuicideSystem : EntitySystem
         }
     }
 
+    /// <summary>
+    /// Default suicide behavior for any kind of entity that can take damage
+    /// </summary>
+    private void OnDamageableSuicide(Entity<DamageableComponent> victim, ref SuicideEvent args)
+    {
+        if (args.Handled
+            || HasComp<XenomorphPreventSuicideComponent>(victim)) // Goob station - Xenomorphs
+            return;
+
+        var othersMessage = Loc.GetString("suicide-command-default-text-others", ("name", Identity.Entity(victim, EntityManager)));
+        _popup.PopupEntity(othersMessage, victim, Filter.PvsExcept(victim), true);
+
+        var selfMessage = Loc.GetString("suicide-command-default-text-self");
+        _popup.PopupEntity(selfMessage, victim, victim);
+
+        if (args.DamageSpecifier != null)
+        {
+            _suicide.ApplyLethalDamage(victim, args.DamageSpecifier);
+            args.Handled = true;
+            return;
+        }
+
+        if (HasComp<SiliconComponent>(victim)) // Goobstation
+            args.DamageType ??= "Shock";
+        else
+            args.DamageType ??= "Slash";
+
+        _suicide.ApplyLethalDamage(victim, args.DamageType);
+
+        args.Handled = true;
+    }
 }

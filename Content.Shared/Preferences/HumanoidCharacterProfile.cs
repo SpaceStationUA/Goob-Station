@@ -50,6 +50,7 @@
 //
 
 using System.Linq;
+using System.Numerics; // Goob
 using System.Text.RegularExpressions;
 using Content.Pirate.Common.AlternativeJobs; // Pirate - Alternative Jobs
 using Content.Shared.CCVar;
@@ -306,12 +307,15 @@ namespace Content.Shared.Preferences
         public static HumanoidCharacterProfile DefaultWithSpecies(string? species = null)
         {
             species ??= SharedHumanoidAppearanceSystem.DefaultSpecies;
+            IoCManager.Resolve<IPrototypeManager>().TryIndex<SpeciesPrototype>(species, out var speciesPrototype); // Goob
 
             return new()
             {
                 Species = species,
                 Citizenship = SharedHumanoidAppearanceSystem.DefaultCitizenship, // Pirate - Origin
                 Employer = SharedHumanoidAppearanceSystem.DefaultEmployer, // Pirate - Origin
+                Height = speciesPrototype?.DefaultHeight ?? 1f, // Goob
+                Width = speciesPrototype?.DefaultWidth ?? 1f, // Goob
                 Appearance = HumanoidCharacterAppearance.DefaultWithSpecies(species),
             };
         }
@@ -348,6 +352,7 @@ namespace Content.Shared.Preferences
                 age = random.Next(speciesPrototype.MinAge, speciesPrototype.OldAge); // people don't look and keep making 119 year old characters with zero rp, cap it at middle aged
                 height = random.NextFloat(speciesPrototype.MinHeight, speciesPrototype.MaxHeight); // Goobstation: port EE height/width sliders
                 width = random.NextFloat(speciesPrototype.MinWidth, speciesPrototype.MaxWidth); // Goobstation: port EE height/width sliders
+                width = SharedHumanoidAppearanceSystem.GetValidSize(speciesPrototype, new Vector2(width, height)).X; // Goob
             }
 
             // Goob Station - Barks Start
@@ -711,13 +716,9 @@ namespace Content.Shared.Preferences
             }
 
             // begin Goobstation: port EE height/width sliders
-            var height = Height;
-            if (speciesPrototype != null)
-                height = Math.Clamp(Height, speciesPrototype.MinHeight, speciesPrototype.MaxHeight);
-
-            var width = Width;
-            if (speciesPrototype != null)
-                width = Math.Clamp(Width, speciesPrototype.MinWidth, speciesPrototype.MaxWidth);
+            var size = SharedHumanoidAppearanceSystem.GetValidSize(speciesPrototype, new Vector2(Width, Height));
+            var height = size.Y;
+            var width = size.X;
             // end Goobstation: port EE height/width sliders
 
             var appearance = HumanoidCharacterAppearance.EnsureValid(Appearance, Species, Sex);

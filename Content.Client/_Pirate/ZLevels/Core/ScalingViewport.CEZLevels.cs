@@ -27,7 +27,6 @@ public sealed partial class ScalingViewport
     private SharedMapSystem _mapManager => _mapSystem ??= _entityManager.System<SharedMapSystem>();
     [Dependency] private readonly IPlayerManager _player = default!;
     [Dependency] private readonly IOverlayManager _overlayManager = default!; // Pirate: multiz
-    [Dependency] private readonly IPlacementManager _placement = default!;
     [Dependency] private readonly IConfigurationManager _cfg = default!;
 
     private CEClientZLevelsSystem? _zLevels;
@@ -50,8 +49,8 @@ public sealed partial class ScalingViewport
 
     public EntityUid? CEZLevelViewEntity { get; set; }
 
-    // Cached reference to the engine's PlacementOverlay, found by type name. Pirate: multiz
-    private Overlay? _cachedPlacementOverlay; // Pirate: multiz
+    // PlacementSystem owns the overlay and replaces it when the systems reload.
+    private Type? _placementOverlayType;
     // Only the deepest pass draws space backgrounds; resolve the meteor overlay by name because it lives in another assembly.
     private const string MeteorParallaxOverlayName = "Content.Goobstation.Client.Parallax.MeteorParallaxOverlay";
     private Type? _meteorParallaxOverlayType;
@@ -291,10 +290,13 @@ public sealed partial class ScalingViewport
             EnsureZLevelApertureOverlay();
         }
 
-        // Find the engine's PlacementOverlay once and cache it. Pirate: multiz
-        // Hide it on secondary passes to avoid duplicate previews. Pirate: multiz
-        _cachedPlacementOverlay ??= _overlayManager.AllOverlays // Pirate: multiz
-            .FirstOrDefault(o => o.GetType().FullName == "Robust.Client.Placement.PlacementManager+PlacementOverlay"); // Pirate: multiz
+        // Hide the preview on secondary passes to avoid duplicates.
+        _placementOverlayType ??= _overlayManager.AllOverlays
+            .FirstOrDefault(o => o.GetType().FullName == "Robust.Client.Placement.PlacementSystem+PlacementOverlay")?.GetType();
+        Overlay? placementOverlay = null;
+        if (_placementOverlayType != null)
+            _overlayManager.TryGetOverlay(_placementOverlayType, out placementOverlay);
+
         _meteorParallaxOverlayType ??= _overlayManager.AllOverlays
             .FirstOrDefault(o => o.GetType().FullName == MeteorParallaxOverlayName)?.GetType();
 
@@ -372,10 +374,10 @@ public sealed partial class ScalingViewport
 
                 #region Pirate: multiz
                 // Hide duplicate previews, plus unsafe mid-z-move placement snaps.
-                var hidePlacement = _cachedPlacementOverlay != null
+                var hidePlacement = placementOverlay != null
                     && (depth != 0 || PlacementOverlayWouldDesync(renderedMapUid));
                 if (hidePlacement)
-                    _overlayManager.RemoveOverlay(_cachedPlacementOverlay!);
+                    _overlayManager.RemoveOverlay(placementOverlay!);
 
                 // A higher deck's space background would cover the already composited lower decks.
                 _hiddenBackgroundOverlays.Clear();
@@ -401,7 +403,7 @@ public sealed partial class ScalingViewport
                     _hiddenBackgroundOverlays.Clear();
 
                     if (hidePlacement)
-                        _overlayManager.AddOverlay(_cachedPlacementOverlay!);
+                        _overlayManager.AddOverlay(placementOverlay!);
                 }
                 #endregion Pirate: multiz
             }
@@ -442,7 +444,8 @@ public sealed partial class ScalingViewport
     // True when an active placement preview targets a map other than the one being rendered.
     private bool PlacementOverlayWouldDesync(EntityUid renderedMapUid)
     {
-        if (!_placement.IsActive || _placement.CurrentMode is not { } mode)
+        var placement = _entityManager.System<PlacementSystem>();
+        if (!placement.IsActive || placement.CurrentMode is not { } mode)
             return false;
         if (_xformQuery is not { } query || !query.TryComp(mode.MouseCoords.EntityId, out var coordsXform))
             return false;

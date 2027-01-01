@@ -69,7 +69,7 @@ public partial class NavMapControl : MapGridControl
 
     // Default colors
     public Color WallColor = new(102, 217, 102);
-    public Color TileColor = new(30, 67, 30);
+    public Color TileColor = new(3, 14, 3);
     public Color WindowColor = new(102, 217, 102);  // Pirate: New Monitor
 
     // Constants
@@ -91,7 +91,6 @@ public partial class NavMapControl : MapGridControl
     private Vector2 _lastCullOffset;
     private float _lastCullRange = -1f;
     // Pirate: End
-    private Dictionary<Color, Color> _sRGBLookUp = new();
     protected Color BackgroundColor;
     protected float BackgroundOpacity = 0.9f;
     private int _targetFontsize = 8;
@@ -148,7 +147,7 @@ public partial class NavMapControl : MapGridControl
         _transformSystem = EntManager.System<SharedTransformSystem>();
         _navMapSystem = EntManager.System<SharedNavMapSystem>();
 
-        BackgroundColor = Color.FromSrgb(TileColor.WithAlpha(BackgroundOpacity));
+        BackgroundColor = TileColor.WithAlpha(BackgroundOpacity);
 
         RectClipContent = true;
         HorizontalExpand = true;
@@ -399,13 +398,6 @@ public partial class NavMapControl : MapGridControl
 
         var offsetVec = new Vector2(offset.X, -offset.Y);
 
-        // Wall sRGB
-        if (!_sRGBLookUp.TryGetValue(WallColor, out var wallsRGB))
-        {
-            wallsRGB = Color.ToSrgb(WallColor);
-            _sRGBLookUp[WallColor] = wallsRGB;
-        }
-
         // Draw floor tiles
         if (TilePolygons.Any())
         {
@@ -454,18 +446,12 @@ public partial class NavMapControl : MapGridControl
             }
 
             if (lines.Count > 0)
-                handle.DrawPrimitives(DrawPrimitiveTopology.LineList, lines.Span, wallsRGB);
+                handle.DrawPrimitives(DrawPrimitiveTopology.LineList, lines.Span, WallColor);
         }
 
         // Pirate: Start - New Monitor: Hollow window outlines (merged across adjacent glass tiles)
         if (WindowLines.Count > 0)
         {
-            if (!_sRGBLookUp.TryGetValue(WindowColor, out var windowRGB))
-            {
-                windowRGB = Color.ToSrgb(WindowColor);
-                _sRGBLookUp[WindowColor] = windowRGB;
-            }
-
             var windowVerts = new ValueList<Vector2>(WindowLines.Count * 2);
             foreach (var (o, t) in WindowLines)
             {
@@ -474,7 +460,7 @@ public partial class NavMapControl : MapGridControl
             }
 
             if (windowVerts.Count > 0)
-                handle.DrawPrimitives(DrawPrimitiveTopology.LineList, windowVerts.Span, windowRGB);
+                handle.DrawPrimitives(DrawPrimitiveTopology.LineList, windowVerts.Span, WindowColor);
         }
         // Pirate: End
 
@@ -502,7 +488,7 @@ public partial class NavMapControl : MapGridControl
             }
 
             if (rects.Count > 0)
-                handle.DrawPrimitives(DrawPrimitiveTopology.LineList, rects.Span, wallsRGB);
+                handle.DrawPrimitives(DrawPrimitiveTopology.LineList, rects.Span, WallColor);
         }
 
         // Invoke post wall drawing action

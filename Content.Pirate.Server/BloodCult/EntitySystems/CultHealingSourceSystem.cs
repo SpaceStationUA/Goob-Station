@@ -424,8 +424,8 @@ public sealed partial class CultHealingSourceSystem : EntitySystem
 					// Blood recovery per update = (bloodMaxVolume / 240.0) * time
 					var bloodRecovery = (bloodMaxVolume / 240.0f) * time;
 					
-					// Restore blood
-					if (_bloodstreamSystem.TryModifyBloodLevel((uid, bloodstream), bloodRecovery) &&
+					// Recovery is based on the already scaled blood volume.
+					if (_bloodstreamSystem.TryRegulateBloodLevel((uid, bloodstream), bloodRecovery) &&
 						bloodstream.BloodSolution is { } bloodSolution)
 					{
 						_solutionContainer.UpdateChemicals(bloodSolution, false);

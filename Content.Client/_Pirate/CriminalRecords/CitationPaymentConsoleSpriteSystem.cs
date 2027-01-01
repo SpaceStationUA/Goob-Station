@@ -15,7 +15,7 @@ public sealed class CitationPaymentConsoleSpriteSystem : EntitySystem
     [Dependency] private readonly SpriteSystem _sprite = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly IEyeManager _eye = default!;
-    [Dependency] private readonly IPlacementManager _placement = default!;
+    [Dependency] private readonly PlacementSystem _placement = default!;
 
     public override void FrameUpdate(float frameTime)
     {
@@ -29,7 +29,7 @@ public sealed class CitationPaymentConsoleSpriteSystem : EntitySystem
                 && mode.pManager.CurrentPlacementOverlayEntity == uid)
             {
                 // The placement renderer supplies its own angle; the nullspace ghost's transform stays unchanged.
-                var coordinates = mode.pManager.PlacementType == PlacementManager.PlacementTypes.None
+                var coordinates = mode.pManager.PlacementType == PlacementSystem.PlacementTypes.None
                     ? mode.MouseCoords
                     : mode.pManager.StartPoint;
                 worldRotation = _placement.Direction.ToAngle();

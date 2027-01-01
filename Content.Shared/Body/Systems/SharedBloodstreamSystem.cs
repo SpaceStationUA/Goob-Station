@@ -91,10 +91,11 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
 
             if (!_mobStateSystem.IsDead(uid))
             {
-                // Pirate: raise event so other systems can modify or cancel blood regeneration
+                // Pirate: apply regeneration modifiers before TryModifyBloodLevel scales the signed amount.
                 var regenEv = new BloodRegenerationModifierEvent((float) bloodstream.BloodRefreshAmount);
                 RaiseLocalEvent(uid, ref regenEv);
                 TryModifyBloodLevel(uid, FixedPoint2.New(regenEv.Amount));
+
                 TickBleed((uid, bloodstream));
 
                 // deal bloodloss damage if their blood level is below a threshold.
@@ -163,7 +164,7 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
                 }
             }
 
-            var missingBlood = bloodstream.BloodReferenceSolution.Volume - bloodstream.BloodSolution.Value.Comp.Solution.Volume;
+            var missingBlood = (bloodstream.BloodReferenceSolution.Volume - bloodstream.BloodSolution.Value.Comp.Solution.Volume) / bloodstream.VolumeScale; // Goob
 
             bloodstream.BleedAmountFromWounds = (float) total; // why was it ever divided by 4? Goobstation
 
@@ -380,7 +381,7 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
         if (SolutionContainer.ResolveSolution(ent.Owner, ent.Comp.BloodSolutionName, ref ent.Comp.BloodSolution))
         {
             SolutionContainer.RemoveAllSolution(ent.Comp.BloodSolution.Value);
-            TryModifyBloodLevel(ent.AsNullable(), ent.Comp.BloodReferenceSolution.Volume);
+            TryRegulateBloodLevel(ent.AsNullable(), ent.Comp.BloodReferenceSolution.Volume); // Goob
         }
     }
 
@@ -479,6 +480,13 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
     /// </summary>
     public bool TryModifyBloodLevel(Entity<BloodstreamComponent?> ent, FixedPoint2 amount)
     {
+        // Goob edit start
+        if (!Resolve(ent, ref ent.Comp, logMissing: false))
+            return false;
+
+        amount *= ent.Comp.VolumeScale;
+        // Goob edit end
+
         var reference = 1f;
 
         if (amount < 0)
@@ -559,14 +567,14 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
             return false;
         }
 
-        var leakedBlood = SolutionContainer.SplitSolution(ent.Comp.BloodSolution.Value, amount);
+        var leakedBlood = SolutionContainer.SplitSolution(ent.Comp.BloodSolution.Value, amount * ent.Comp.VolumeScale); // Goob
 
         if (!SolutionContainer.ResolveSolution(ent.Owner, ent.Comp.BloodTemporarySolutionName, ref ent.Comp.TemporarySolution, out var tempSolution))
             return true;
 
         tempSolution.AddSolution(leakedBlood, PrototypeManager);
 
-        if (tempSolution.Volume > ent.Comp.BleedPuddleThreshold)
+        if (tempSolution.Volume > ent.Comp.BleedPuddleThreshold * ent.Comp.VolumeScale) // Goob
         {
             // Pass some of the chemstream into the spilled blood.
             if (SolutionContainer.ResolveSolution(ent.Owner, ent.Comp.BloodSolutionName, ref ent.Comp.BloodSolution))

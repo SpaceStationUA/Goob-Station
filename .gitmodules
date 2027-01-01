@@ -1,4 +1,4 @@
 [submodule "RobustToolbox"]
 	path = RobustToolbox
 	url = https://github.com/SpaceStationUA/RobustToolbox.git
-	branch = pirate/server-297.0.4
+	branch = pirate/server-300.0.4

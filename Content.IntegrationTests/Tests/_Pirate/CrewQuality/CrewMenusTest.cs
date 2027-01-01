@@ -99,7 +99,7 @@ public sealed class CrewPlanPlacementTest : InteractionTest
     {
         await Client.WaitAssertion(() =>
         {
-            var placement = (PlacementManager) Client.ResolveDependency<IPlacementManager>();
+            var placement = Client.System<PlacementSystem>();
             var plan = new ConstructionPlan();
             plan.Entries.Add(new("PirateGlassDryingRack", Vector2.Zero, Direction.East));
             var origin = CEntMan.GetComponent<TransformComponent>(CPlayer).Coordinates;

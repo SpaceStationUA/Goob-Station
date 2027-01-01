@@ -74,14 +74,19 @@ public sealed class SpawnEffectSystem : EntitySystem
         if (ev.PlacementEventAction != PlacementEventAction.Create ||
             ev.PlacerNetUserId is not { } user ||
             !_effects.TryGetValue(user, out var effect) ||
-            _timing.CurTime < effect.NextFlash ||
-            TerminatingOrDeleted(ev.EditedEntity) ||
-            EntityManager.IsQueuedForDeletion(ev.EditedEntity))
+            _timing.CurTime < effect.NextFlash)
             return;
 
-        // The placement brush can create many entities in one tick.
-        _effects[user] = (effect.Prototype, _timing.CurTime + FlashInterval);
-        SpawnAtPosition(effect.Prototype, ev.Coordinates);
+        // Flash once at the first valid placement in the brush stroke.
+        foreach (var (entity, coordinates) in ev.Entities)
+        {
+            if (TerminatingOrDeleted(entity) || EntityManager.IsQueuedForDeletion(entity))
+                continue;
+
+            _effects[user] = (effect.Prototype, _timing.CurTime + FlashInterval);
+            SpawnAtPosition(effect.Prototype, coordinates);
+            return;
+        }
     }
 
     private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)

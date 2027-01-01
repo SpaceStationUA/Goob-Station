@@ -18,7 +18,7 @@ namespace Content.Client.BloodCult;
 public sealed class CultConstructionMenuSystem : EntitySystem
 {
     [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPlacementManager _placement = default!;
+    [Dependency] private readonly PlacementSystem _placement = default!;
     [Dependency] private readonly IPrototypeManager _prototype = default!;
 
     [Dependency] private readonly ConstructionSystem _construction = default!;
