@@ -51,7 +51,6 @@ job-name-gladiator = Гладіатор
 job-name-guard = Тюремний охоронець
 job-name-martialartist = Майстер бойових мистецтв
 job-name-prosecutor = Прокурор
-job-name-surgeon = Хірург
 species-name-allulalo = Аллулало
 species-name-kitsune = Кіцуне
 species-name-ovinia = Овінія

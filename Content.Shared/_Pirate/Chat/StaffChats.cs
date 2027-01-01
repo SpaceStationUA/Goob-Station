@@ -22,7 +22,7 @@ public static class StaffChats
 
     public static readonly StaffChatDefinition Mentor = new(
         ChatChannel.MentorChat,
-        ChatSelectChannel.Mentor,
+        ChatSelectChannel.MentorChat,
         AdminFlags.MentorChat,
         '{',
         "msay",

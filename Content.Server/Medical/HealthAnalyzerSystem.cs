@@ -353,6 +353,14 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         var vitalDamage = FixedPoint2.Zero;
         if (TryComp<DamageableComponent>(target, out var damageableComponent))
             vitalDamage = _threshold.CheckVitalDamage(target, damageableComponent);
+
+        var advanced = analyzerComp.Advanced;
+        if (!advanced)
+        {
+            bloodAmount = float.NaN;
+            if (mode == HealthAnalyzerMode.Chemicals)
+                mode = HealthAnalyzerMode.Body;
+        }
         // Goobstation end
 
         switch (mode)
@@ -362,6 +370,8 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                 FetchBodyData(target, body, out var traumas, out var pain, out bleeding);
                 if (TryComp<UnrevivableComponent>(target, out var unrevivableComp) && unrevivableComp.Analyzable)
                     unrevivable = true;
+
+                var abnormal = !advanced && (HideAdvancedTraumas(traumas) || HasAbnormalVitals(target)); // Goob
 
                 _uiSystem.ServerSendUiMessage(healthAnalyzer, HealthAnalyzerUiKey.Key, new HealthAnalyzerBodyMessage(
                     GetNetEntity(target),
@@ -376,12 +386,13 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     pain,
                     bloodLow, // Goobstation
                     part != null ? GetNetEntity(part) : null
-                ) { Decay = decay, Robot = robot }); // Pirate
+                ) { Decay = decay, Robot = robot, Advanced = advanced, Abnormal = abnormal }); // Pirate
                 break;
 
             case HealthAnalyzerMode.Organs:
                 bleeding = FetchBleedData(body);
-                var organs = FetchOrganData(target);
+                var organs = FetchOrganData(target, advanced); // Pirate: only collect data this scanner can display.
+
                 _uiSystem.ServerSendUiMessage(healthAnalyzer, HealthAnalyzerUiKey.Key, new HealthAnalyzerOrgansMessage(
                     GetNetEntity(target),
                     bodyTemperature,
@@ -392,7 +403,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     bodyStatus,
                     organs,
                     _organChips.GetScannedChips(target) // Pirate: skill chips
-                ) { Decay = decay, Robot = robot }); // Pirate
+                ) { Decay = decay, Robot = robot, Advanced = advanced }); // Pirate
                 break;
 
             case HealthAnalyzerMode.Chemicals:
@@ -407,7 +418,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     vitalDamage, // Goobstation
                     bodyStatus,
                     chemicals
-                ) { Decay = decay, Robot = robot }); // Pirate
+                ) { Decay = decay, Robot = robot, Advanced = advanced }); // Pirate
                 break;
         }
     }
@@ -470,7 +481,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                 }
 
                 traumasList.Add(new WoundableTraumaData(ToPrettyString(trauma),
-                        trauma.Comp.TraumaType.ToString(), trauma.Comp.TraumaSeverity, targetType: trauma.Comp.TargetType));
+                        trauma.Comp.TraumaType.ToString(), trauma.Comp.TraumaSeverity, GetInjuryStage(trauma, target), trauma.Comp.TargetType)); // Goob
             }
         }
 
@@ -488,7 +499,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         return nerve.PainFeels;
     }
 
-    private Dictionary<NetEntity, OrganTraumaData> FetchOrganData(EntityUid target)
+    private Dictionary<NetEntity, OrganTraumaData> FetchOrganData(EntityUid target, bool advanced)
     {
         var organs = new Dictionary<NetEntity, OrganTraumaData>();
         if (!TryComp<BodyComponent>(target, out var body))
@@ -496,12 +507,11 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 
         foreach (var (organId, organComp) in _bodySystem.GetBodyOrgans(target))
         {
-            organs.Add(GetNetEntity(organId), new OrganTraumaData(organComp.OrganIntegrity,
+            organs.Add(GetNetEntity(organId), new OrganTraumaData(
+                advanced ? organComp.OrganIntegrity : FixedPoint2.Zero,
                 organComp.IntegrityCap,
                 organComp.OrganSeverity,
-                organComp.IntegrityModifiers
-                    .Select(x => (x.Key.Item1, x.Value))
-                    .ToList()));
+                advanced ? organComp.IntegrityModifiers.Select(x => (x.Key.Item1, x.Value)).ToList() : new()));
         }
 
         return organs;

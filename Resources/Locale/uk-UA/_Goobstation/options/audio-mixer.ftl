@@ -1,0 +1,15 @@
+ui-options-effects-volume = Гучність інших ефектів:
+ui-options-footsteps-volume = Гучність кроків:
+ui-options-handling-volume = Звуки предметів
+ui-options-combat-volume = Звуки бою
+ui-options-voices-volume = Голоси й звуки тварин
+ui-options-station-hum-volume = Гул станції
+ui-options-environment-volume = Скрип і шипіння
+ui-options-ear-ring-volume = Дзвін у вухах
+ui-options-heartbeat-volume = Серцебиття
+ui-options-audio-device = Пристрій виведення
+ui-options-audio-device-default = Системний
+ui-options-audio-hrtf = Об’ємний звук у навушниках (потрібен перезапуск)
+ui-options-mute-unfocused = Вимикати звук, коли вікно неактивне
+ui-options-sound-propagation = Поширення звуку в обхід стін
+ui-options-room-echo = Відлуння у великих приміщеннях

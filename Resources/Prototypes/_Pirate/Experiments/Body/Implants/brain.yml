@@ -14,6 +14,7 @@
     onAdd:
     - type: HealthSelfAnalyzer
     - type: HealthAnalyzer
+      advanced: true # Pirate: retain full implant diagnostics.
       maxScanRange: 0
       scanningBeginSound: !type:SoundPathSpecifier
         path: /Audio/_Pirate/Experiments/Effects/Experiment/woundon.ogg

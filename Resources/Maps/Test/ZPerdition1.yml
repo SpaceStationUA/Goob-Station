@@ -41275,7 +41275,7 @@ entities:
       pos: -12.5,-10.5
     - type: Fixtures
       fixtures: {}
-- proto: IVBloodPackFull
+- proto: IVBagBlood
   entities:
   - uid: 5128
     components:
@@ -41290,18 +41290,16 @@ entities:
       parent: 5129
     - type: Physics
       canCollide: False
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 5129
     components:
     - type: Transform
       parent: 2
       pos: 9.5,8.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 5130
           showEnts: False
           occludes: True

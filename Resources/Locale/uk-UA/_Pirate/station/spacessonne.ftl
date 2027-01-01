@@ -39,6 +39,7 @@ ent-CarcTileStart = стартова плитка
     .desc = Почніть партію з цієї плитки. Її легко впізнати за темним зворотом.
     .suffix = Стартова, CRFR
 ent-CarcTileSpawner = випадкова ігрова плитка
+    .desc = { ent-CarcTileBase.desc }
 ent-CarcTileCCCCLS = ігрова плитка
     .desc = { ent-CarcTileBase.desc }
     .suffix = Місто зі щитом, CCCCLS

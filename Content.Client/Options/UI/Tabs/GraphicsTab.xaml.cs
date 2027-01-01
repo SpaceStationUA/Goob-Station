@@ -37,6 +37,13 @@ public sealed partial class GraphicsTab : Control
         Control.AddOption(new CEImmediateOptionSliderIntCVar(Control, _cfg, CCVars.CEZLevelsVisibleBelow, ZLevelsBelowSlider, 0, CESharedZLevelsSystem.MaxZLevelsBelowRendering)); // Pirate: multiz
         Control.AddOption(new CEImmediateOptionSliderIntCVar(Control, _cfg, CVars.MaxShadowcastingLights, ShadowcastingLightsSlider, 128, 320, step: 64)); // Pirate: light-flicker
 
+        Control.AddOptionSlider(
+            CCVars.ViewportSharpnessStrength,
+            SharpnessSlider,
+            0,
+            20,
+            (_, value) => Loc.GetString("ui-options-value-percent", ("value", value / 10f)));
+
         Control.AddOptionDropDown(
             CVars.DisplayUIScale,
             DropDownUIScale,
@@ -83,6 +90,7 @@ public sealed partial class GraphicsTab : Control
         Control.AddOptionCheckBox(CCVars.ViewportScaleRender, ViewportLowResCheckBox, invert: true);
         Control.AddOptionCheckBox(CCVars.ParallaxLowQuality, ParallaxLowQualityCheckBox);
         Control.AddOptionCheckBox(CCVars.HudFpsCounterVisible, FpsCounterCheckBox);
+        AddGoobOptions(); // Goob
 
         InitializeCharacterPreviewBackgroundOption(); // Pirate: character preview background
         AddGraphicsPresetOption(); // Pirate: apply the preset after individual settings.

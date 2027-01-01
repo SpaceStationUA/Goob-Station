@@ -269,6 +269,7 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(CrewKeyFunctions.NanoChatNavigateUpUnread); // Pirate
             AddButton(CrewKeyFunctions.NanoChatNavigateDownUnread); // Pirate
             AddButton(ContentKeyFunctions.OpenAHelp);
+            AddButton(ContentKeyFunctions.OpenMentorHelp); // Goob
             AddButton(ContentKeyFunctions.OpenActionsMenu);
             AddButton(ContentKeyFunctions.OpenEmotesMenu);
             AddButton(ContentKeyFunctions.ToggleRoundEndSummaryWindow);

@@ -59,6 +59,20 @@ public static class GraphicsQualityPresets
     private static Entry<T> E<T>(CVarDef<T> cvar, CVarDef<T> custom, T low, T medium, T high, T ultra) where T : notnull
         => new(cvar, custom, low, medium, high, ultra);
 
+    // Pirate: one adaptive manager for the existing profile and the new Goob effects.
+    internal static readonly IReadOnlyList<IEntry> RenderingEntries =
+    [
+        E(GoobCVars.SoftLight, PirateVars.CustomSoftLight, false, true, true, true),
+        E(GoobCVars.BounceLight, PirateVars.CustomBounceLight, false, false, true, true),
+        E(GoobCVars.BounceLightDetail, PirateVars.CustomBounceDetail, false, false, true, true),
+        E(GoobCVars.BounceLightRays, PirateVars.CustomBounceRays, 4, 6, 8, 12),
+        E(GoobCVars.BounceLightResolution, PirateVars.CustomBounceResolution, 0.25f, 0.25f, 0.5f, 0.5f),
+        E(GoobCVars.DustMotes, PirateVars.CustomDustMotes, false, false, true, true),
+        E(GoobCVars.AreaTints, PirateVars.CustomAreaTints, false, true, true, true),
+        E(GoobCVars.Vignette, PirateVars.CustomVignette, false, true, true, true),
+        E(GoobCVars.FilmGrain, PirateVars.CustomFilmGrain, false, false, true, true),
+    ];
+
     public static readonly IReadOnlyList<IEntry> Entries =
     [
         E(CVars.LightResolutionScale, PirateVars.CustomLightResolution, 0.5f, 0.5f, 0.5f, 1f),
@@ -73,6 +87,7 @@ public static class GraphicsQualityPresets
         E(PirateVars.HeatHaze, PirateVars.CustomHeatHaze, false, true, true, true),
         E(CCVars.PirateLampGlow, PirateVars.CustomLampGlow, false, false, true, true),
         E(CCVars.PirateLampGlowCone, PirateVars.CustomLampGlowCone, false, false, true, true),
+        .. RenderingEntries,
     ];
 
     internal static GraphicsQualityLevel AutoStart(IConfigurationManager cfg, GraphicsQualityLevel current, int cores)

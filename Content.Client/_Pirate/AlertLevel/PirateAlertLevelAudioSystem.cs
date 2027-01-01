@@ -41,8 +41,11 @@ public sealed class PirateAlertLevelAudioSystem : EntitySystem
 
     private void Play(ResolvedSoundSpecifier specifier, AudioParams audioParams)
     {
-        var volume = SharedAudioSystem.GainToVolume(_cfg.GetCVar(PirateVars.AnnouncementVolume));
-
-        _audio.PlayGlobal(specifier, Filter.Local(), false, audioParams.AddVolume(volume));
+        // The mixer owns gain, including for legacy sounds shared with other categories.
+        if (_audio.PlayGlobal(specifier, Filter.Local(), false, audioParams) is { } stream)
+            EnsureComp<PirateAnnouncementAudioComponent>(stream.Entity);
     }
 }
+
+[RegisterComponent]
+public sealed partial class PirateAnnouncementAudioComponent : Component;

@@ -2,6 +2,8 @@
 
 using System.Linq;
 using Content.Client.UserInterface.Systems.Chat;
+using Content.Goobstation.Server.MentorHelp;
+using Content.Goobstation.Shared.MentorHelp;
 using Content.Server._Pirate.Chat.Systems;
 using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
@@ -15,7 +17,7 @@ using Content.Shared.PDA;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using ClientBwoink = Content.Client.Administration.Systems.BwoinkSystem;
-using ClientMentorHelp = Content.Client._Pirate.Administration.MentorHelp.MentorHelpSystem;
+using ClientMentorHelp = Content.Goobstation.Client.MentorHelp.MentorHelpSystem;
 
 namespace Content.IntegrationTests.Tests._Pirate.Newbies;
 
@@ -140,27 +142,43 @@ public sealed class PirateChatFilterTest
     }
 
     [Test]
+    public void MentorHistorySeparatesPrivateReplies()
+    {
+        var ticket = new MentorTicket(1, default, "Player", TimeSpan.Zero);
+        var question = new MentorTicketMessage("Player", "Question", MentorMessageKind.Player);
+        var staff = new MentorTicketMessage("Mentor", "Private note", MentorMessageKind.Mentor, ResponderOnly: true);
+        var direct = new MentorTicketMessage("Discord", "Direct reply", MentorMessageKind.Mentor, UserOnly: true);
+        ticket.Messages.AddRange([question, staff, direct]);
+
+        Assert.That(ticket.GetState(false, owner: true).Messages, Is.EqualTo(new[] { question, direct }));
+        Assert.That(ticket.GetState(false, owner: false).Messages, Is.EqualTo(new[] { question, staff }));
+    }
+
+    [Test]
     public async Task HelpChannelsStillDeliverQuotesContainingBlockedLetters()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var client = pair.Client;
         const string quote = "Цитата порушення: ъ ы э Ъ Ы Э";
         var ahelpReceived = false;
-        var mhelpReceived = false;
         await client.WaitAssertion(() =>
         {
             var ahelp = client.System<ClientBwoink>();
             var mhelp = client.System<ClientMentorHelp>();
+            var chat = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
+            Assert.That(chat.SplitInputContents("~question").chatChannel, Is.EqualTo(ChatSelectChannel.Mentor));
+            Assert.That(chat.SplitInputContents("{staff").chatChannel, Is.EqualTo(ChatSelectChannel.MentorChat));
             ahelp.OnBwoinkTextMessageRecieved += (_, message) => ahelpReceived |= message.Text.Contains(quote);
-            mhelp.MessageReceived += message => mhelpReceived |= message.Text.Contains(quote);
             ahelp.Send(pair.Player!.UserId, quote, false, false);
-            mhelp.Send(pair.Player.UserId, quote, false);
+            mhelp.SendMessage(null, quote);
         });
         await pair.RunTicksSync(30);
         await client.WaitAssertion(() =>
         {
             Assert.That(ahelpReceived, Is.True, "AHelp must remain available for quoting chat violations.");
-            Assert.That(mhelpReceived, Is.True, "MHelp must remain available for quoting chat violations.");
+            var tickets = client.System<ClientMentorHelp>().Tickets.Values;
+            Assert.That(tickets.Any(ticket => ticket.Messages.Any(message => message.Text == quote)), Is.True,
+                "MHelp must remain available for quoting chat violations.");
         });
         await pair.CleanReturnAsync();
     }

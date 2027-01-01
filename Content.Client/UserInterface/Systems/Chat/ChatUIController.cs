@@ -94,7 +94,8 @@ public sealed partial class ChatUIController : UIController
         {SharedChatSystem.RadioCommonPrefix, ChatSelectChannel.Radio},
         {SharedChatSystem.DeadPrefix, ChatSelectChannel.Dead},
         {SharedChatSystem.TelepathicPrefix, ChatSelectChannel.Telepathic}, //Nyano - Summary: adds the telepathic prefix =.
-        {SharedChatSystem.CollectiveMindPrefix, ChatSelectChannel.CollectiveMind} // Goobstation - Starlight collective mind port
+        {SharedChatSystem.CollectiveMindPrefix, ChatSelectChannel.CollectiveMind}, // Goobstation - Starlight collective mind port
+        {SharedChatSystem.MentorPrefix, ChatSelectChannel.Mentor}, // Goob
     };
 
     public static readonly Dictionary<ChatSelectChannel, char> ChannelPrefixes = new()
@@ -109,7 +110,8 @@ public sealed partial class ChatUIController : UIController
         {ChatSelectChannel.Radio, SharedChatSystem.RadioCommonPrefix},
         {ChatSelectChannel.Dead, SharedChatSystem.DeadPrefix},
         {ChatSelectChannel.Telepathic, SharedChatSystem.TelepathicPrefix }, //Nyano - Summary: associates telepathic with =.
-        {ChatSelectChannel.CollectiveMind, SharedChatSystem.CollectiveMindPrefix} // Goobstation - Starlight collective mind port
+        {ChatSelectChannel.CollectiveMind, SharedChatSystem.CollectiveMindPrefix}, // Goobstation - Starlight collective mind port
+        {ChatSelectChannel.Mentor, SharedChatSystem.MentorPrefix}, // Goob
     };
 
     /// <summary>
@@ -627,6 +629,8 @@ public sealed partial class ChatUIController : UIController
             CanSendChannels |= ChatSelectChannel.CollectiveMind;
         }
 
+        AddExtraChannels(); // Goob
+
         SelectableChannels = CanSendChannels;
 
         // Necessary so that we always have a channel to fall back to.
@@ -834,7 +838,7 @@ public sealed partial class ChatUIController : UIController
         else
             chatChannel = PrefixToChannel.GetValueOrDefault(text[0]);
 
-        if ((CanSendChannels & chatChannel) == 0)
+        if ((CanSendChannels & chatChannel) == 0 && !IsPrivateChannel(chatChannel)) // Pirate: no fallback for private channels.
             return (ChatSelectChannel.None, text, null, null); // Goobstation - Starlight collective mind port
 
         if (chatChannel == ChatSelectChannel.Radio)
@@ -857,17 +861,17 @@ public sealed partial class ChatUIController : UIController
 
     public void SendMessage(ChatBox box, ChatSelectChannel channel)
     {
-        _typingIndicator?.ClientSubmittedChatText();
+        var (prefixChannel, text, _, _) = SplitInputContents(box.ChatInput.Input.Text);
+        if (!CanSubmitPrivateMessage(box, prefixChannel == ChatSelectChannel.None ? channel : prefixChannel)) // Pirate
+            return;
 
-        var text = box.ChatInput.Input.Text;
+        _typingIndicator?.ClientSubmittedChatText();
         box.ChatInput.Input.Clear();
         box.ChatInput.Input.ReleaseKeyboardFocus();
         UpdateSelectedChannel(box);
 
         if (string.IsNullOrWhiteSpace(text))
             return;
-
-        (var prefixChannel, text, var _, var _) = SplitInputContents(text); // Goobstation - Starlight collective mind port
 
         // Check if message is longer than the character limit
         if (text.Length > MaxMessageLength)
@@ -1022,6 +1026,10 @@ public sealed partial class ChatUIController : UIController
         switch (msg.Channel)
         {
             case ChatChannel.Local:
+                AddSpeechBubble(msg, SpeechBubble.SpeechType.Say);
+                break;
+
+            case ChatChannel.Mentor: // Goob
                 AddSpeechBubble(msg, SpeechBubble.SpeechType.Say);
                 break;
 

@@ -469,6 +469,12 @@
           - Cyclorite
         reagent: HeartbreakerToxin
         amount: 0.25
+      - !type:AdjustHeartRate # Goobstation
+        conditions:
+        - !type:MetabolizerTypeCondition
+          type: [ Yowie ]
+          inverted: true
+        amount: 12
   plantMetabolism:
   - !type:PlantAdjustToxins
     amount: 10

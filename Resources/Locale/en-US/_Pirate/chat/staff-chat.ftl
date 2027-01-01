@@ -3,7 +3,7 @@ staff-chat-channel-name-mentor = MENTOR
 staff-chat-channel-name-event = EVENT
 staff-chat-channel-name-centcom = CENTCOM
 
-hud-chatbox-select-channel-Mentor = Mentor
+hud-chatbox-select-channel-MentorChat = Mentor chat
 hud-chatbox-select-channel-Event = Event
 hud-chatbox-select-channel-CentCom = CentCom
 

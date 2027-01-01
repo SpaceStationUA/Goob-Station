@@ -109,10 +109,13 @@ guide-entry-enchanting = Зачарування
 guide-entry-sop-shaft-miner = Шахтар
 # - Командування
 guide-entry-infectioncontrol = Інфекційний контроль
-
 guide-entry-antag-revealing-conditions = Умови розкриття для антагоністів
 guide-entry-corporate-agents = Корпоративні агенти
 guide-entry-gang-wars = Війни банд
 guide-entry-changeling-abilities = Здібності ченджлінгів
 guide-entry-devil-clauses = Умови диявольських угод
 guide-entry-xenobiology = Ксенобіологія
+guide-entry-heartproblems = Проблеми із серцем
+guide-entry-injuries = Травми
+guide-entry-diagnosis = Як установити діагноз
+guide-entry-patientcare = Обладнання для догляду за пацієнтами

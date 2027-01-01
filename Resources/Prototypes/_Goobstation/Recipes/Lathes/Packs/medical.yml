@@ -26,6 +26,18 @@
   - BoneGel
   - MedicalStitches
   - Bonesetter
+  - Splint
+  - PlasterCast
+  - RibWrap
+  - NeckBrace
+  - MedicalTweezers
+  - ChestSeal
+  - Penlight
+  - BloodScanner
+  - SurgeryTray
+  - IVBag
+  - VitalsMonitor
+  - TriageTag
 
 - type: latheRecipePack
   id: MedicalVehiclesStatic
@@ -67,6 +79,7 @@
   - SyringeGun
   - HandheldCrewMonitor
   # Pirate - DefibrillatorCompact removed, belt defib recipes moved to _Pirate packs (DefibrillatorBeltsPirate)
+  - AdvancedHealthAnalyzer
   - ClothingHandsGlovesSurgical
   - ClothingHandsGlovesEnviroglovesSurgical
 

@@ -140708,7 +140708,7 @@ entities:
       pos: -26.5,-28.5
     - type: Fixtures
       fixtures: {}
-- proto: IVBloodPackFull
+- proto: IVBagBlood
   entities:
   - uid: 455
     components:
@@ -140764,18 +140764,16 @@ entities:
       parent: 1714
     - type: Physics
       canCollide: False
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 1347
     components:
     - type: Transform
       parent: 2
       pos: 33.246243,-28.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 1357
           showEnts: False
           occludes: True
@@ -140784,11 +140782,9 @@ entities:
     - type: Transform
       parent: 2
       pos: 29.72541,-28.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 1468
           showEnts: False
           occludes: True
@@ -140797,11 +140793,9 @@ entities:
     - type: Transform
       parent: 2
       pos: 28.754545,-35.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 1560
           showEnts: False
           occludes: True
@@ -140810,11 +140804,9 @@ entities:
     - type: Transform
       parent: 2
       pos: 31.754547,-35.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 1562
           showEnts: False
           occludes: True
@@ -140823,11 +140815,9 @@ entities:
     - type: Transform
       parent: 2
       pos: 10.755676,25.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           ent: 1715
           showEnts: False
           occludes: True

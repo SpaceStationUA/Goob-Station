@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared.FixedPoint;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Body.Systems;
+using Content.Shared._Shitmed.Medical.Surgery.Bandages;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
@@ -58,10 +59,19 @@ public sealed class NeocyteFirstAidTest : InteractionTest
 
         await Server.WaitAssertion(() =>
         {
+            if (item == "Gauze")
+            {
+                // Pirate: gauze dresses the bleeding limb without directly treating slash damage.
+                var chest = SEntMan.System<SharedBodySystem>().GetBodyChildrenOfType(STarget!.Value, BodyPartType.Chest).Single().Id;
+                Assert.That(SEntMan.HasComponent<BandagedLimbComponent>(chest), Is.True);
+                Assert.That(Comp<BloodstreamComponent>().BleedAmountNotFromWounds, Is.Zero);
+                return;
+            }
+
             Assert.That(Comp<DamageableComponent>().TotalDamage, Is.LessThan(FixedPoint2.New(5)));
             if (item == "Bloodpack")
                 Assert.That(SEntMan.System<BloodstreamSystem>().GetBloodLevel(STarget!.Value), Is.GreaterThan(bloodBefore));
-            if (item is "Gauze" or "MedicatedSuture")
+            if (item == "MedicatedSuture")
                 Assert.That(Comp<BloodstreamComponent>().BleedAmount, Is.Zero);
         });
     }

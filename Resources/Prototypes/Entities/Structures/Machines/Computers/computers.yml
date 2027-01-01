@@ -702,6 +702,7 @@
   - type: BodyScanner
   - type: HealthAnalyzer
     hasSpeaker: true
+    advanced: true # Goobstation
   - type: ActivatableUI
     key: enum.HealthAnalyzerUiKey.Key
   - type: UserInterface

@@ -64906,7 +64906,7 @@ entities:
       pos: 14.5,16.5
     - type: Fixtures
       fixtures: {}
-- proto: IVBloodPack
+- proto: IVBag
   entities:
   - uid: 9484
     components:
@@ -64923,29 +64923,23 @@ entities:
     - type: Transform
       parent: 2
       pos: -20.487518,-21.528809
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 9487
     components:
     - type: Transform
       parent: 2
       pos: -15.5,-23.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
   - uid: 9488
     components:
     - type: Transform
       parent: 2
       pos: -17.5,-23.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
   - uid: 9489
     components:
     - type: Transform
       parent: 2
       pos: -20.5,-21.5
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
 - proto: JanitorialTrolley
   entities:
   - uid: 9490

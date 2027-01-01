@@ -15,6 +15,7 @@ using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._Pirate.Medical;
 
@@ -22,11 +23,12 @@ public sealed class AnalyzerInterfaceTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobHuman";
 
-    [Test]
-    public async Task HandheldReportSurvivesPatientLeavingAndLimitsCopies()
+    [TestCase("HandheldHealthAnalyzer", false)]
+    [TestCase("AdvancedHealthAnalyzer", true)]
+    public async Task HandheldReportSurvivesPatientLeavingAndLimitsCopies(string prototype, bool advanced)
     {
         var target = await SpawnTarget("MobHuman");
-        var scanner = await PlaceInHands("HandheldHealthAnalyzer", enableToggleable: false);
+        var scanner = await PlaceInHands(prototype, enableToggleable: false);
         await Interact();
         await RunSeconds(1.2f);
         await Client.WaitAssertion(() =>
@@ -39,6 +41,7 @@ public sealed class AnalyzerInterfaceTest : InteractionTest
             var patient = ToServer(target);
             snapshot = SEntMan.GetComponent<HealthAnalyzerReportComponent>(ToServer(scanner)).Text;
             Assert.That(snapshot, Does.Contain(Identity.Name(patient, SEntMan)));
+            Assert.That(snapshot.Contains(Loc.GetString("health-analyzer-window-entity-blood-level-text")), Is.EqualTo(advanced));
             Transform.SetCoordinates(patient, SEntMan.GetCoordinates(TargetCoords).Offset(new Vector2(5, 0)));
         });
         await RunSeconds(1.2f);

@@ -80181,7 +80181,7 @@ entities:
       parent: 2
     - type: Fixtures
       fixtures: {}
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 17822
     components:

@@ -516,5 +516,7 @@ public enum LogType
     SiliconLaws = 10005, // Goobstation
 
     Paint = 10006, // Goobstation
+
+    MentorHelp = 10007, // Goobstation
     Genetics = 11000, // Pirate: genetics console and injector interactions.
 }

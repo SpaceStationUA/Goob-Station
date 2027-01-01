@@ -55877,7 +55877,7 @@ entities:
       parent: 2
     - type: Fixtures
       fixtures: {}
-- proto: IVBloodPackFull
+- proto: IVBagBlood
   entities:
   - uid: 5104
     components:
@@ -55916,18 +55916,16 @@ entities:
     - type: Transform
       pos: 19.225168,-8.088752
       parent: 2
-- proto: IVDrip
+- proto: IVStand
   entities:
   - uid: 10607
     components:
     - type: Transform
       pos: 6.5,-11.5
       parent: 2
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           showEnts: False
           occludes: True
           ent: 10608
@@ -55936,11 +55934,9 @@ entities:
     - type: Transform
       pos: 6.5,-7.5
       parent: 2
-    - type: IVDrip
-      fillColor: '#FFFFFFFF'
     - type: ContainerContainer
       containers:
-        pack: !type:ContainerSlot
+        bag: !type:ContainerSlot
           showEnts: False
           occludes: True
           ent: 10623

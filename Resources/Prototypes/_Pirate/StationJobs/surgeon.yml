@@ -3,6 +3,7 @@
   name: job-name-surgeon
   description: job-description-surgeon
   playTimeTracker: JobSurgeon
+  spawnPointJob: MedicalDoctor
   requirements:
     - !type:DepartmentTimeRequirement
       department: Medical
@@ -40,7 +41,6 @@
   equipment:
     ears: ClothingHeadsetMedical
     belt: ClothingBeltSurgicalBoardFilled
-    id: SurgeonPDA
 
 - type: chameleonOutfit
   id: SurgeonChameleonOutfit

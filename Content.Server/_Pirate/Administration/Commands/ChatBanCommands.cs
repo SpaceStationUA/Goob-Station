@@ -148,7 +148,7 @@ public sealed class ChatBanListCommand : LocalizedCommands
                 ("channel", BanManager.GetChatBanChannelName(ban.Type)),
                 ("status", status),
                 ("expiry", expiryText),
-                ("reason", ban.Reason)));
+                ("reason", ban.Reason)) + BanManager.FormatScopeSuffix(ban));
         }
     }
 }

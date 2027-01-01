@@ -28,7 +28,7 @@ namespace Content.Client.HealthAnalyzer.UI
             _window.OnBodyPartSelected += SendBodyPartMessage; // Shitmed Change
             _window.OnModeChanged += SendModeMessage;
             // Pirate: show the action whenever the handheld UI opens, even after a scan has ended.
-            if (EntMan.GetComponent<MetaDataComponent>(Owner).EntityPrototype?.ID == HealthAnalyzerReport.Handheld.Id)
+            if (HealthAnalyzerReport.CanPrint(EntMan.GetComponent<MetaDataComponent>(Owner).EntityPrototype?.ID))
             {
                 _window.PrintReport.Text = HealthAnalyzerReport.PrintLabel;
                 _window.PrintReport.Visible = true;

@@ -8,6 +8,12 @@
     mode: SnapgridCenter
   components:
   - type: TogglePower # Pirate
+  - type: AmbientOnPowered # Goob
+  - type: AmbientSound # Goob
+    range: 2
+    volume: -21
+    sound:
+      path: /Audio/_Goobstation/Ambience/Machines/computer_hum.ogg
   - type: Animateable
   - type: MeleeSound
     soundGroups:

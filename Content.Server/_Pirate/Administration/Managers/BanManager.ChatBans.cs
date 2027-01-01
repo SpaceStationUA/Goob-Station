@@ -34,6 +34,7 @@ public sealed partial class BanManager
         if (!_chatBanLoadVersions.TryGetValue(player, out var currentVersion) || currentVersion != version)
             return;
 
+        bans.RemoveAll(ban => !_banScope.AppliesHere(ban));
         _cachedChatBans[player] = bans;
     }
 
@@ -95,7 +96,7 @@ public sealed partial class BanManager
             ("targets", targets),
             ("channel", GetChatBanChannelName(banInfo.Type)),
             ("reason", banInfo.Reason),
-            ("expiry", expiry)));
+            ("expiry", expiry)) + FormatScopeSuffix(banDef));
     }
 
     public bool TryGetActiveChatBan(ICommonSession player, BanType type, [NotNullWhen(true)] out BanDef? ban)
@@ -147,6 +148,7 @@ public sealed partial class BanManager
         if (!_chatBanLoadVersions.TryGetValue(player, out var currentVersion) || currentVersion != version)
             return;
 
+        bans.RemoveAll(ban => !_banScope.AppliesHere(ban));
         _cachedChatBans[player] = bans;
     }
 

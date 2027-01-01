@@ -61,6 +61,20 @@ public sealed partial class GraphicsQualityManager
     {
         _sawmill = _log.GetSawmill("graphics.quality");
 
+        // Pirate: migrate only the new options. Otherwise old Low/Medium profiles become
+        // Custom on launch and silently turn on expensive rendering passes.
+        if (!_cfg.GetCVar(PirateVars.RenderingPresetInitialized))
+        {
+            var level = Level;
+            if (level != GraphicsQualityLevel.Custom)
+            {
+                foreach (var entry in GraphicsQualityPresets.RenderingEntries)
+                    entry.Apply(_cfg, level, saveCustom: false);
+            }
+
+            _cfg.SetCVar(PirateVars.RenderingPresetInitialized, true);
+        }
+
         foreach (var entry in GraphicsQualityPresets.Entries)
         {
             entry.Subscribe(_cfg, OnPresetOptionChanged);

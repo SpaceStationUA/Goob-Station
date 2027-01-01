@@ -82,7 +82,8 @@ public partial class ChatBox : UIWidget
             return;
         }
 
-        if (msg is { Read: false, AudioPath: { } })
+        if (msg is { Read: false, AudioPath: { } }
+            && (msg.Channel != ChatChannel.Mentor || _cfg.GetCVar(Content.Shared._Pirate.CCVars.PirateVars.MentorHelpSoundEnabled))) // Pirate
             _entManager.System<AudioSystem>().PlayGlobal(msg.AudioPath, Filter.Local(), false, AudioParams.Default.WithVolume(msg.AudioVolume));
 
         msg.Read = true;

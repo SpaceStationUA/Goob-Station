@@ -23,5 +23,6 @@ namespace Content.Shared.Eye
         Ethereal = 1 << 10, // pirate from Einstein Engines
         TargetingGhost = 1 << 11, // Pirate - для ghost targeting system
         StationAiNetwork = 1 << 12, // Pirate - Cyberdeck traces and projections
+        MentorHologram = 1 << 9, // Pirate: bit 8 is used for psionic invisibility.
     }
 }

@@ -49,7 +49,6 @@ public sealed partial class BwoinkPanel
         _ => "pirate-ahelp-category-other",
     });
 
-    // MentorHelp shares BwoinkPanel but has separate routing and no categories.
     public void EnableAHelp(bool admin)
     {
         SearchRow.Visible = true;

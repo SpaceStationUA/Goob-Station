@@ -63,3 +63,5 @@ hud-chatbox-highlights-tooltip = Вводьте кожне слово чи фр�
 hud-chatbox-highlights-placeholder = @McHands
                                      "Суддя"
                                      Медичний
+hud-chatbox-select-channel-Mentor = Заявка
+hud-chatbox-channel-Mentor = Допомога ментора

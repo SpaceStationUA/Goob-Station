@@ -103,7 +103,7 @@
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
   product: CrateVendingMachineRestockMedicalFilled
-  cost: 5100 # Goobstation - stocked medical vendors. Pirate: IV blood packs and medical vendor variants.
+  cost: 5100 # Goobstation - stocked medical vendors. Pirate: medical vendor variants.
   category: cargoproduct-category-name-medical
   group: market
 

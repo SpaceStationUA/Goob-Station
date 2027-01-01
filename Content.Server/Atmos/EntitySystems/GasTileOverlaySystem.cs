@@ -7,7 +7,6 @@ using System.Runtime.Intrinsics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Content.Server.Atmos.Components;
-using Content.Shared._Pirate.Atmos; // Pirate: thermal vision
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.EntitySystems;
@@ -33,7 +32,7 @@ using Robust.Shared.Utility;
 namespace Content.Server.Atmos.EntitySystems
 {
     [UsedImplicitly]
-    public sealed class GasTileOverlaySystem : SharedGasTileOverlaySystem
+    public sealed partial class GasTileOverlaySystem : SharedGasTileOverlaySystem
     {
         [Robust.Shared.IoC.Dependency] private readonly IGameTiming _gameTiming = default!;
         [Robust.Shared.IoC.Dependency] private readonly IPlayerManager _playerManager = default!;
@@ -191,7 +190,6 @@ namespace Content.Server.Atmos.EntitySystems
 
         public GasOverlayData GetOverlayData(GasMixture? mixture)
         {
-            #region Pirate: thermal vision
             ThermalByte byteTemp;
             if (mixture == null)
             {
@@ -200,9 +198,8 @@ namespace Content.Server.Atmos.EntitySystems
             }
             else
                 byteTemp = new(mixture.Temperature);
-            #endregion Pirate: thermal vision
 
-            var data = new GasOverlayData(0, new byte[VisibleGasId.Length], byteTemp); // Pirate: thermal vision
+            var data = new GasOverlayData(0, new byte[VisibleGasId.Length], byteTemp);
 
             for (var i = 0; i < VisibleGasId.Length; i++)
             {
@@ -245,29 +242,34 @@ namespace Content.Server.Atmos.EntitySystems
 
             var changed = false;
 
-            #region Pirate: thermal vision
             ThermalByte newByteTemp = new();
-
+            byte airThinness = 0;
             if (tile.Hotspot.Valid)
                 newByteTemp.SetTemperature(tile.Hotspot.Temperature);
-            else if (!tile.Space && tile.Air?.TotalMoles <= 5f)
-                newByteTemp.SetVacuum();
             else if (!tile.Space && tile.Air != null)
-                newByteTemp = new(tile.Air.Temperature);
+            {
+                // Pirate: sum the gas mixture only once for both overlays.
+                var moles = tile.Air.TotalMoles;
+                airThinness = GetAirThinness(moles, oldData.AirThinness);
+                if (moles <= ThermalByte.MinimalPressureThreshold)
+                    newByteTemp.SetVacuum();
+                else
+                    newByteTemp.SetTemperature(tile.Air.Temperature);
+            }
 
             if (oldData.Equals(default))
             {
                 changed = true;
-                oldData = new GasOverlayData(tile.Hotspot.State, new byte[VisibleGasId.Length], newByteTemp);
+                oldData = new GasOverlayData(tile.Hotspot.State, new byte[VisibleGasId.Length], newByteTemp, airThinness); // Goob
             }
             else if (oldData.FireState != tile.Hotspot.State ||
-                     Math.Abs(oldData.ByteGasTemperature.Value - newByteTemp.Value) > 1 || // Pirate: thermal vision
-                     (oldData.ByteGasTemperature.Value != newByteTemp.Value && newByteTemp.Value > ThermalByte.TempResolution)) // Pirate: thermal vision
+                     oldData.AirThinness != airThinness || // Goob
+                     Math.Abs(oldData.ByteGasTemperature.Value - newByteTemp.Value) > 1 || // Dirty Temperature when there is more then 1 byte difference. That should measure up to minimum 4 degreese difference, 6 degreese on average.
+                     oldData.ByteGasTemperature.Value != newByteTemp.Value && newByteTemp.Value > ThermalByte.TempResolution) // change of special ThermalByte value
             {
                 changed = true;
-                oldData = new GasOverlayData(tile.Hotspot.State, oldData.Opacity, newByteTemp);
+                oldData = new GasOverlayData(tile.Hotspot.State, oldData.Opacity, newByteTemp, airThinness); // Goob
             }
-            #endregion Pirate: thermal vision
 
             if (tile is {Air: not null, NoGridTile: false})
             {

@@ -7,7 +7,10 @@ namespace Content.Shared._Pirate.Medical;
 
 public static class HealthAnalyzerReport
 {
-    public static readonly EntProtoId Handheld = "HandheldHealthAnalyzer";
+    private static readonly EntProtoId Handheld = "HandheldHealthAnalyzer";
+    private static readonly EntProtoId Advanced = "AdvancedHealthAnalyzer";
+
+    public static bool CanPrint(string? prototype) => prototype == Handheld.Id || prototype == Advanced.Id;
 
     public static string PrintLabel => Loc.TryGetString("analyzer-print-last-report", out var text)
         ? text

@@ -1,0 +1,9 @@
+chat-filter-no-character = без персонажа
+chat-filter-admin-alert = Фільтр чату виявив «{$match}» у повідомленні {$username} ({$character}) в каналі {$channel} — {$message}
+chat-filter-discord-title = Фільтр чату
+chat-filter-discord-username = Ім’я користувача
+chat-filter-discord-character = Персонаж
+chat-filter-discord-channel = Канал
+chat-filter-discord-match = Збіг
+chat-filter-discord-time = Час
+chat-filter-discord-footer = {$server} | Раунд {$round}

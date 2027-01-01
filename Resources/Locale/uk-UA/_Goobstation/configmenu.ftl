@@ -6,3 +6,4 @@ ui-config-menu-language = Меню мови
 ui-config-menu-admin = Меню адміна
 ui-config-menu-ahelp = Адмін-допомога
 ui-config-menu-sandbox = Меню пісочниці
+ui-config-menu-mentor-help = Допомога ментора
