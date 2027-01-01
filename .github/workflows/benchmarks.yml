@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Pirate: temporary package verification only on bench/sandbox-client-jan01.
 name: Benchmarks
-run-name: Client sandbox 297.0.7 · Publish ${{ inputs.publish_run }}
+run-name: Client sandbox 297.0.7 · ${{ inputs.content_sha || inputs.publish_run }}
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +10,11 @@ on:
         type: string
         required: true
         default: '53032972135'
+      content_sha:
+        description: Optional full content SHA to package from source instead of downloading a Publish artifact
+        type: string
+        required: false
+        default: ''
 
 permissions:
   actions: read
@@ -20,7 +25,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Validate the source revision
+        if: inputs.content_sha != ''
+        env:
+          CONTENT_SHA: ${{ inputs.content_sha }}
+        run: '[[ "$CONTENT_SHA" =~ ^[0-9a-f]{40}$ ]]'
       - name: Identify the published build
+        if: inputs.content_sha == ''
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISH_RUN: ${{ inputs.publish_run }}
@@ -33,19 +44,42 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: space-wizards/RobustToolbox
+          path: engine
           ref: bd0f853f3ce8aa714293cdedefd117fdae3127c3
           submodules: recursive
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Check out the candidate content
+        if: inputs.content_sha != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.content_sha }}
+          path: game
+          submodules: recursive
+          persist-credentials: false
+      - name: Package the release client
+        if: inputs.content_sha != ''
+        working-directory: game
+        env:
+          CONTENT_SHA: ${{ inputs.content_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CONTENT_SHA"
+          git -C RobustToolbox rev-parse HEAD
+          dotnet run --project Content.Packaging --configuration Release -- client
+          mkdir -p "$RUNNER_TEMP/published"
+          mv release/SS14.Client.zip "$RUNNER_TEMP/published/"
       - uses: actions/download-artifact@v4
+        if: inputs.content_sha == ''
         with:
           name: pirate-release
           path: ${{ runner.temp }}/published
           github-token: ${{ github.token }}
           run-id: ${{ inputs.publish_run }}
       - name: Check every packaged client module with the engine's sandbox
+        working-directory: engine
         env:
           CLIENT_ZIP: ${{ runner.temp }}/published/SS14.Client.zip
         run: |
