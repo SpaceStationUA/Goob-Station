@@ -272,7 +272,7 @@ public sealed partial class MentorHelpSystem : EntitySystem
         _adminLog.Add(LogType.MentorHelp, LogImpact.Low,
             $"Discord user {body.Username} wrote in mentor ticket {ticket.Id} ({GetParticipants(ticket):participants}): {text}");
 
-        if (body.WebhookUpdate)
+        if (body.WebhookUpdate && !body.UserOnly) // Pirate: a private bot notice must never go back to Discord.
             _relay.QueueRelay(ticket.Player, body.Username, text, true, true, false, true, GetViewers(ticket));
     }
 

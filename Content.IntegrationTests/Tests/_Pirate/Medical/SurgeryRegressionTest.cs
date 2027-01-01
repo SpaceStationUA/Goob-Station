@@ -165,8 +165,9 @@ public sealed class SurgeryRegressionTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task RemovingShrapnelPreservesOtherBleedingAfterPartialHealing()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RemovingShrapnelPreservesOtherBleedingAfterHealing(bool fullyHealed)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -193,9 +194,17 @@ public sealed class SurgeryRegressionTest
             var fragment = fragments!.Single();
             var amount = entities.GetComponent<TraumaBloodlossComponent>(fragment.Owner).Amount;
             Assert.That(blood.BleedAmountNotFromWounds, Is.EqualTo(2f + amount).Within(0.001f));
-            server.System<SharedBloodstreamSystem>().TryModifyBleedAmount(patient, -0.5f);
+            var system = server.System<SharedBloodstreamSystem>();
+            if (fullyHealed)
+            {
+                system.TryModifyBleedAmount(patient, -blood.BleedAmountNotFromWounds);
+                system.TryModifyBleedAmount(patient, 0.5f);
+            }
+            else
+                system.TryModifyBleedAmount(patient, -0.5f);
+
             trauma.RemoveTrauma(fragment);
-            Assert.That(blood.BleedAmountNotFromWounds, Is.EqualTo(1.5f).Within(0.001f));
+            Assert.That(blood.BleedAmountNotFromWounds, Is.EqualTo(fullyHealed ? 0.5f : 1.5f).Within(0.001f));
             entities.DeleteEntity(patient);
         });
         await pair.CleanReturnAsync();

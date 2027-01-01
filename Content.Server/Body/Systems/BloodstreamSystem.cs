@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Shitmed.Medical.Trauma;
 using Content.Shared.EntityEffects.Effects;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
@@ -20,6 +21,13 @@ public sealed class BloodstreamSystem : SharedBloodstreamSystem
 
     private EntityQuery<BloodstreamComponent> _bloodstreamQuery;
     private readonly List<EntityUid> _pendingStagger = new();
+
+    // Pirate: healing and a new bleed can both occur between two trauma ticks.
+    protected override void BeforeBleedIncrease(EntityUid uid, float remaining)
+    {
+        if (TryComp<ConstantBleedComponent>(uid, out var bleed))
+            bleed.Amount = MathF.Min(bleed.Amount, remaining);
+    }
 
     public override void Initialize()
     {
