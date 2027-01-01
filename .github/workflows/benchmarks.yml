@@ -56,22 +56,13 @@ jobs:
           using NUnit.Framework;
           using Robust.Shared.ContentPack;
           using Robust.Shared.Log;
-          using Serilog.Events;
+          using Moq;
 
           namespace Robust.Client.IntegrationTests;
 
           [TestFixture]
           public sealed class PiratePackageSandbox
           {
-              private sealed class Handler : ILogHandler
-              {
-                  public void Log(string sawmillName, LogEvent message)
-                  {
-                      if (message.Level >= LogEventLevel.Warning)
-                          TestContext.Progress.WriteLine(message.RenderMessage());
-                  }
-              }
-
               [Test]
               public void CheckPublishedModules()
               {
@@ -92,9 +83,10 @@ jobs:
                   Assert.That(modules.Keys, Does.Contain("Content.Client"));
                   Assert.That(modules.Keys, Does.Contain("Content.Pirate.Client"));
                   Assert.That(modules.Keys, Does.Contain("Content.Shared"));
-                  using var logs = new LogManager();
-                  logs.RootSawmill.AddHandler(new Handler());
-                  var checker = new AssemblyTypeChecker(logs.GetSawmill("res.typecheck"));
+                  var log = new Mock<ISawmill>();
+                  log.Setup(l => l.Error(It.IsAny<string>()))
+                      .Callback<string>(error => TestContext.Progress.WriteLine(error));
+                  var checker = new AssemblyTypeChecker(log.Object);
                   using var resolver = checker.CreateResolver(modules);
                   var failed = new List<string>();
                   foreach (var (name, bytes) in modules.OrderBy(kv => kv.Key))
@@ -115,4 +107,8 @@ jobs:
             -c Release --filter 'FullyQualifiedName~PiratePackageSandbox' \
             --logger 'console;verbosity=detailed' --logger 'trx;LogFileName=sandbox.trx' \
             --results-directory "$RUNNER_TEMP/results"
-          grep -q 'testName="CheckPublishedModules".*outcome="Passed"' "$RUNNER_TEMP/results/sandbox.trx"
+          python3 - "$RUNNER_TEMP/results/sandbox.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          records = list(ET.parse(sys.argv[1]).iterfind('.//{*}UnitTestResult'))
+          assert len(records) == 1 and records[0].get('outcome') == 'Passed', records
+          PY
