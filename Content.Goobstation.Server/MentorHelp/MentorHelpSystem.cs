@@ -222,7 +222,7 @@ public sealed partial class MentorHelpSystem : EntitySystem
 
         var kind = isResponder ? MentorMessageKind.Mentor : MentorMessageKind.Player;
         AddMessage(ticket, new MentorTicketMessage(sender.Name, text, kind, responderOnly), sender, playSound);
-        _relay.QueueRelay(ticket.Player, sender.Name, text, isResponder, playSound, responderOnly, false, GetOnlineMentors()); // Pirate
+        _relay.QueueRelay(ticket.Player, sender.Name, text, isResponder, playSound, responderOnly, false, GetViewers(ticket)); // Pirate
 
         _adminLog.Add(LogType.MentorHelp, LogImpact.Low,
             $"{sender:actor} wrote in mentor ticket {ticket.Id} ({GetParticipants(ticket):participants}): {text}");
@@ -273,7 +273,7 @@ public sealed partial class MentorHelpSystem : EntitySystem
             $"Discord user {body.Username} wrote in mentor ticket {ticket.Id} ({GetParticipants(ticket):participants}): {text}");
 
         if (body.WebhookUpdate)
-            _relay.QueueRelay(ticket.Player, body.Username, text, true, true, false, true, GetOnlineMentors());
+            _relay.QueueRelay(ticket.Player, body.Username, text, true, true, false, true, GetViewers(ticket));
     }
 
     [SubscribeNetworkEvent]
@@ -447,7 +447,7 @@ public sealed partial class MentorHelpSystem : EntitySystem
         LogTicket(ticket, actor, "closed");
         AddSystemMessage(ticket, message);
 
-        var viewers = _player.Sessions.Where(session => CanView(session, ticket)).ToArray();
+        var viewers = GetViewers(ticket).ToArray(); // Pirate
         ticket.Status = MentorTicketStatus.Closed;
         _tickets.Remove(ticket.Id);
 
@@ -489,6 +489,12 @@ public sealed partial class MentorHelpSystem : EntitySystem
     private static bool IsParticipant(ICommonSession session, MentorTicket ticket)
     {
         return ticket.Player == session.UserId || ticket.Mentor == session.UserId;
+    }
+
+    // Pirate: only viewers can answer a claimed ticket. The Discord relay excludes its owner and AFK viewers.
+    private IEnumerable<ICommonSession> GetViewers(MentorTicket ticket)
+    {
+        return _player.Sessions.Where(session => CanView(session, ticket));
     }
 
     private bool CanView(ICommonSession session, MentorTicket ticket)

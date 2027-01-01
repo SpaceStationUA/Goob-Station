@@ -630,7 +630,8 @@ public sealed partial class VoiceChatSystem : EntitySystem
     {
         foreach (var session in _privateAudience)
         {
-            if (!_voice.Receives(session.UserId)
+            if (!_voice.CanUseVoice(session) // Pirate: holograms follow the same permissions as other speakers.
+                || !_voice.Receives(session.UserId)
                 || session == speakerSession && !_voice.HearsSelf(session.UserId)
                 || _voice.IsSpeakerMuted(session.UserId, speaker.Id))
                 continue;

@@ -191,7 +191,12 @@ public sealed partial class MentorHelpRelaySystem : EntitySystem
     {
         try
         {
-            await SendQueueCore(userId, lines);
+            var hadReceivers = lines.Last().HadReceivers;
+            while (lines.Count > 0)
+            {
+                if (!await SendBatch(userId, lines, hadReceivers))
+                    break;
+            }
         }
         catch (Exception e)
         {
@@ -204,26 +209,33 @@ public sealed partial class MentorHelpRelaySystem : EntitySystem
         }
     }
 
-    private async Task SendQueueCore(NetUserId userId, Queue<RelayedLine> lines)
+    private async Task<bool> SendBatch(NetUserId userId, Queue<RelayedLine> lines, bool hadReceivers)
     {
-        var exists = _relayed.TryGetValue(userId, out var ticket);
-        var tooLong = exists
-                      && lines.Sum(l => Math.Min(l.Text.Length, MessageLengthCap) + 1) + ticket!.Description.Length > DescriptionMax;
+        _relayed.TryGetValue(userId, out var ticket);
+        var transition = ticket != null && ticket.LastRunLevel != _ticker.RunLevel
+            ? _ticker.RunLevel switch
+            {
+                GameRunLevel.PreRoundLobby => "\n\n:arrow_forward: _**Pre-round lobby started**_\n",
+                GameRunLevel.InRound => "\n\n:arrow_forward: _**Round started**_\n",
+                GameRunLevel.PostRound => "\n\n:stop_button: _**Post-round started**_\n",
+                _ => string.Empty,
+            }
+            : string.Empty;
 
-        if (!exists || tooLong)
+        if (ticket == null || ticket.Description.Length + transition.Length + lines.Peek().Length > DescriptionMax)
         {
             var lookup = await _locator.LookupIdAsync(userId);
             if (lookup == null)
             {
                 Log.Error($"Could not find player {userId} for the mentorhelp Discord relay.");
                 _relayed.Remove(userId);
-                return;
+                return false;
             }
 
             var link = string.Empty;
             if (_webhookData is { GuildId: { } guildId, ChannelId: { } channelId })
             {
-                if (tooLong && ticket?.Id != null)
+                if (ticket?.Id != null)
                     link = $"**[Go to previous embed of this round](https://discord.com/channels/{guildId}/{channelId}/{ticket.Id})**\n";
                 else if (_previousRoundIds.TryGetValue(userId, out var oldId))
                     link = $"**[Go to last round's conversation with this player](https://discord.com/channels/{guildId}/{channelId}/{oldId})**\n";
@@ -233,35 +245,26 @@ public sealed partial class MentorHelpRelaySystem : EntitySystem
             {
                 Username = lookup.Username,
                 CharacterName = _minds.GetCharacterName(userId),
-                Description = link,
-                LastRunLevel = _ticker.RunLevel,
+                // Always fit at least one line, even if a webhook supplied malformed IDs.
+                Description = link.Length + lines.Peek().Length <= DescriptionMax ? link : string.Empty,
             };
             _relayed[userId] = ticket;
+            transition = string.Empty;
         }
 
-        if (ticket!.LastRunLevel != _ticker.RunLevel)
+        ticket.LastRunLevel = _ticker.RunLevel;
+        var description = new StringBuilder(ticket.Description).Append(transition);
+        // A slow webhook can leave several embeds' worth of replies in one queue.
+        while (lines.TryPeek(out var line) && description.Length + line.Length <= DescriptionMax)
         {
-            ticket.Description += _ticker.RunLevel switch
-            {
-                GameRunLevel.PreRoundLobby => "\n\n:arrow_forward: _**Pre-round lobby started**_\n",
-                GameRunLevel.InRound => "\n\n:arrow_forward: _**Round started**_\n",
-                GameRunLevel.PostRound => "\n\n:stop_button: _**Post-round started**_\n",
-                _ => string.Empty,
-            };
-            ticket.LastRunLevel = _ticker.RunLevel;
-        }
-
-        var hadReceivers = lines.Last().HadReceivers;
-        var onCall = !hadReceivers && !ticket.OnCall;
-
-        while (lines.TryDequeue(out var line))
-        {
+            lines.Dequeue();
             var text = line.Text.Length > MessageLengthCap
                 ? line.Text[..(MessageLengthCap - TooLongText.Length)] + TooLongText
                 : line.Text;
-            ticket.Description += $"\n{text}";
+            description.Append('\n').Append(text);
         }
 
+        ticket.Description = description.ToString();
         var payload = Payload(ticket.Description, ticket.Username, userId, ticket.CharacterName, hadReceivers);
 
         if (ticket.Id == null)
@@ -272,7 +275,7 @@ public sealed partial class MentorHelpRelaySystem : EntitySystem
             {
                 Log.Error($"Discord returned {response.StatusCode} posting a mentorhelp message: {content}");
                 _relayed.Remove(userId);
-                return;
+                return false;
             }
 
             var id = JsonNode.Parse(content)?["id"]?.ToString();
@@ -280,7 +283,7 @@ public sealed partial class MentorHelpRelaySystem : EntitySystem
             {
                 Log.Error($"No message id in Discord's reply to a mentorhelp post: {content}");
                 _relayed.Remove(userId);
-                return;
+                return false;
             }
 
             ticket.Id = id;
@@ -293,14 +296,17 @@ public sealed partial class MentorHelpRelaySystem : EntitySystem
                 var content = await response.Content.ReadAsStringAsync();
                 Log.Error($"Discord returned {response.StatusCode} editing a mentorhelp message: {content}");
                 _relayed.Remove(userId);
-                return;
+                return false;
             }
         }
 
-        if (onCall)
+        // Ping only once, linking the last embed in the queue.
+        if (lines.Count == 0 && !hadReceivers && !ticket.OnCall)
             await PingOnCall(userId, ticket);
         else if (hadReceivers)
             ticket.OnCall = false;
+
+        return true;
     }
 
     private async Task PingOnCall(NetUserId userId, RelayedTicket ticket)
@@ -370,7 +376,10 @@ public sealed partial class MentorHelpRelaySystem : EntitySystem
         return new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
     }
 
-    private readonly record struct RelayedLine(string Text, bool HadReceivers);
+    private readonly record struct RelayedLine(string Text, bool HadReceivers)
+    {
+        public int Length => 1 + Math.Min(Text.Length, MessageLengthCap); // Leading newline.
+    }
 
     private sealed class RelayedTicket
     {

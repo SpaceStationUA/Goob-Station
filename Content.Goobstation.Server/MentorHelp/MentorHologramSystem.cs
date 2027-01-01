@@ -222,9 +222,11 @@ public sealed partial class MentorHologramSystem : EntitySystem
 
     private void End(Entity<MentorProjectionComponent> ent, string reason, bool restore)
     {
-        if (!_projections.Remove(ent.Comp.Mentor))
+        // Pirate: queued deletion of a previous hologram can run after a new projection starts.
+        if (!_projections.TryGetValue(ent.Comp.Mentor, out var current) || current != ent.Owner)
             return;
 
+        _projections.Remove(ent.Comp.Mentor);
         var coordinates = Transform(ent).Coordinates;
         var position = _transform.GetMapCoordinates(ent.Owner);
 
