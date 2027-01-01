@@ -24,7 +24,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Robust.Shared.Audio.Systems;
 using Content.Shared.StatusEffect;
-using Robust.Shared.Utility;
+using Content.Shared.Utility;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -367,8 +367,14 @@ public sealed class LegionCoreUseSystem : EntitySystem
             var candidates = new List<EntityUid>();
             foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(origin, corrupted.Range))
             {
-                if (mob.Owner != uid && !_mobState.IsDead(mob.Owner) && !corrupted.Replaced.Contains(mob.Owner))
-                    candidates.Add(mob.Owner);
+                if (mob.Owner == uid || _mobState.IsDead(mob.Owner) || corrupted.Replaced.Contains(mob.Owner))
+                    continue;
+
+                if (!Transform(mob.Owner).Coordinates.TryDistance(EntityManager, origin, out var dist)
+                    || dist * dist > rangeSq)
+                    continue;
+
+                candidates.Add(mob.Owner);
             }
 
             if (corrupted.ReplaceTarget == 0 && candidates.Count > 0)
