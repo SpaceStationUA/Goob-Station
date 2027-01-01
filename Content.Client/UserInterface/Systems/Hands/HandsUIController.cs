@@ -423,10 +423,6 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
     {
         if (!_handLookup.TryGetValue(handName, out handButton))
             return false;
-        if (handButton.Parent is HandsContainer handContainer)
-        {
-            handContainer.RemoveButton(handButton);
-        }
 
         if (_statusHandLeft == handButton)
             _statusHandLeft = null;
@@ -434,7 +430,13 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
             _statusHandRight = null;
 
         _handLookup.Remove(handName);
-        handButton.Orphan();
+
+        // Pirate: the button is a child of the grid inside the hands container.
+        if (handButton.Parent?.Parent is HandsContainer handContainer)
+            handContainer.RemoveButton(handButton);
+        else
+            handButton.Orphan();
+
         UpdateVisibleStatusPanels();
         return true;
     }

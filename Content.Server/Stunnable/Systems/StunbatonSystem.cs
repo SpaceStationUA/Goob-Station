@@ -5,15 +5,12 @@ using Content.Server.Power.Components;
 using Content.Server.Power.Events;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Chemistry.EntitySystems;
-using Content.Shared.Damage.Events;
 using Content.Shared.Emp;
 using Content.Shared.Examine;
-using Content.Shared.Item.ItemToggle;
 using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Popups;
 using Content.Shared.Power;
 using Content.Shared.Power.Components;
-using Content.Shared.Power.EntitySystems;
 using Content.Shared.Stunnable;
 
 namespace Content.Server.Stunnable.Systems
@@ -22,8 +19,6 @@ namespace Content.Server.Stunnable.Systems
     {
         [Dependency] private readonly RiggableSystem _riggableSystem = default!;
         [Dependency] private readonly SharedPopupSystem _popup = default!;
-        [Dependency] private readonly SharedBatterySystem _battery = default!;
-        [Dependency] private readonly ItemToggleSystem _itemToggle = default!;
 
         public override void Initialize()
         {
@@ -31,7 +26,6 @@ namespace Content.Server.Stunnable.Systems
 
             SubscribeLocalEvent<StunbatonComponent, ExaminedEvent>(OnExamined);
             SubscribeLocalEvent<StunbatonComponent, SolutionContainerChangedEvent>(OnSolutionChange);
-            SubscribeLocalEvent<StunbatonComponent, StaminaDamageOnHitAttemptEvent>(OnStaminaHitAttempt);
             SubscribeLocalEvent<StunbatonComponent, ChargeChangedEvent>(OnChargeChanged);
 
             SubscribeLocalEvent<StunbatonComponent, EmpPulseEvent>(OnEmp); // Goobstation
@@ -42,22 +36,6 @@ namespace Content.Server.Stunnable.Systems
             args.Affected = true;
             args.Disabled = true;
             _itemToggle.TryDeactivate(ent.Owner);
-        }
-
-        private void OnStaminaHitAttempt(Entity<StunbatonComponent> entity, ref StaminaDamageOnHitAttemptEvent args)
-        {
-            // Goob edit start
-            var energy = entity.Comp.EnergyPerUse;
-            if (args.LightAttack)
-                energy *= entity.Comp.LightAttackEnergyMultiplier;
-
-
-            if (!_itemToggle.IsActivated(entity.Owner) ||
-            !TryComp<BatteryComponent>(entity.Owner, out var battery) || !_battery.TryUseCharge((entity.Owner, battery),
-                energy)) // Goob edit
-            {
-                args.Cancelled = true;
-            }
         }
 
         private void OnExamined(Entity<StunbatonComponent> entity, ref ExaminedEvent args)

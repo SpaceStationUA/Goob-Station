@@ -13,6 +13,7 @@ using Content.Shared.Inventory;
 using Content.Shared.StatusEffect;
 using Content.Shared.Stunnable;
 using Content.Shared.Timing;
+using Robust.Shared.Network;
 
 namespace Content.Goobstation.Shared.Weapons.DelayedKnockdown;
 
@@ -22,6 +23,7 @@ public sealed partial class DelayedKnockdownOnHitSystem : EntitySystem
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private UseDelaySystem _delay = default!;
     [Dependency] private ChampionStanceSystem _champion = default!;
+    [Dependency] private readonly INetManager _net = default!; // Pirate
 
     public override void Initialize()
     {
@@ -131,6 +133,10 @@ public sealed partial class DelayedKnockdownOnHitSystem : EntitySystem
 
         if (TryComp(uid, out UseDelayComponent? delay))
             _delay.TryResetDelay((uid, delay), id: comp.UseDelay);
+
+        // Pirate: predict the weapon cooldown only. Replayed ticks would advance the non-networked timer again.
+        if (_net.IsClient)
+            return;
 
         foreach (var (hit, _) in args.HitEntities)
         {
