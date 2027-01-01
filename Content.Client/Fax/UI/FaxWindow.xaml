@@ -87,7 +87,13 @@
 
         </PanelContainer>
 
-        <!-- Pirate: ui fixes (legacy style migration; prefer upstream on conflict) -->
+        <!-- Pirate: portable fax tray -->
+        <BoxContainer Name="OutputPanel" Orientation="Vertical" Visible="False" SeparationOverride="2">
+            <Label Name="OutputCountLabel" />
+            <BoxContainer Name="OutputList" Orientation="Vertical" SeparationOverride="2" />
+            <Button Name="ReminderButton" />
+        </BoxContainer>
+
         <PanelContainer StyleClasses="PanelDark"
             HorizontalExpand="True" Margin="0 10 0 0"
             VerticalExpand="True" VerticalAlignment="Bottom">

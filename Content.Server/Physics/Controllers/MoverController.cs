@@ -28,7 +28,9 @@ public sealed class MoverController : SharedMoverController
     [Dependency] private readonly PilotingSkillSystem _piloting = default!; // Pirate: piloting skill
     [Dependency] private readonly Content.Server._Pirate.Newbies.NovicePilotSpeedSystem _novicePilots = default!; // Pirate
 
-    private Dictionary<EntityUid, (ShuttleComponent, List<(EntityUid, PilotComponent, InputMoverComponent, TransformComponent)>)> _shuttlePilots = new();
+    private readonly Dictionary<EntityUid, (ShuttleComponent Shuttle, List<(EntityUid PilotUid, PilotComponent Pilot, InputMoverComponent Mover, TransformComponent ConsoleXform)> Pilots)> _shuttlePilots = new();
+    private readonly HashSet<EntityUid> _seenShuttlePilots = [];
+    private readonly List<EntityUid> _staleShuttlePilots = [];
 
     private EntityQuery<ActiveInputMoverComponent> _activeQuery;
     private EntityQuery<DroneConsoleComponent> _droneQuery;
@@ -376,7 +378,9 @@ public sealed class MoverController : SharedMoverController
 
     private void HandleShuttleMovement(float frameTime)
     {
-        var newPilots = new Dictionary<EntityUid, (ShuttleComponent Shuttle, List<(EntityUid PilotUid, PilotComponent Pilot, InputMoverComponent Mover, TransformComponent ConsoleXform)>)>();
+        _seenShuttlePilots.Clear();
+        foreach (var entry in _shuttlePilots)
+            entry.Value.Pilots.Clear();
 
         // We just mark off their movement and the shuttle itself does its own movement
         var activePilotQuery = EntityQueryEnumerator<PilotComponent, InputMoverComponent>();
@@ -408,25 +412,37 @@ public sealed class MoverController : SharedMoverController
                 !shuttleComponent.Enabled)
                 continue;
 
-            if (!newPilots.TryGetValue(gridId.Value, out var pilots))
+            if (!_shuttlePilots.TryGetValue(gridId.Value, out var pilots))
             {
-                pilots = (shuttleComponent, new List<(EntityUid, PilotComponent, InputMoverComponent, TransformComponent)>());
-                newPilots[gridId.Value] = pilots;
+                pilots = (shuttleComponent, new List<(EntityUid PilotUid, PilotComponent Pilot, InputMoverComponent Mover, TransformComponent ConsoleXform)>());
+                _shuttlePilots[gridId.Value] = pilots;
+            }
+            else if (pilots.Shuttle != shuttleComponent)
+            {
+                pilots.Shuttle = shuttleComponent;
+                _shuttlePilots[gridId.Value] = pilots;
             }
 
-            pilots.Item2.Add((uid, pilot, mover, xform));
+            pilots.Pilots.Add((uid, pilot, mover, xform));
+            _seenShuttlePilots.Add(gridId.Value);
         }
 
         // Reset inputs for non-piloted shuttles.
+        _staleShuttlePilots.Clear();
         foreach (var (shuttleUid, (shuttle, _)) in _shuttlePilots)
         {
-            if (newPilots.ContainsKey(shuttleUid) || CanPilot(shuttleUid))
+            if (_seenShuttlePilots.Contains(shuttleUid))
                 continue;
 
+            if (CanPilot(shuttleUid))
+                continue;
+
+            _staleShuttlePilots.Add(shuttleUid);
             _thruster.DisableLinearThrusters(shuttle);
         }
 
-        _shuttlePilots = newPilots;
+        foreach (var shuttleUid in _staleShuttlePilots)
+            _shuttlePilots.Remove(shuttleUid);
 
         // Collate all of the linear / angular velocites for a shuttle
         // then do the movement input once for it.

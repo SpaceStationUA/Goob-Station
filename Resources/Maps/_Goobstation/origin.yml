@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 04/27/2026 05:51:21
-  entityCount: 32511
+  entityCount: 32520
 maps:
 - 1
 grids:
@@ -14199,6 +14199,9 @@ entities:
       rot: 3.141592653589793 rad
       pos: -13.5,75.5
       parent: 2
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 371
     components:
     - type: Transform
@@ -168273,6 +168276,70 @@ entities:
     - type: Transform
       pos: 5.5,-49.5
       parent: 2
+- proto: EncryptionKeyLegal
+  entities:
+  - uid: 35004
+    components:
+    - type: Transform
+      parent: 14847
+    - type: Physics
+      canCollide: False
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 35009
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,17.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 35010
+    components:
+    - type: Transform
+      parent: 2
+      pos: -13.5,75.5
+- proto: CarcBoxClassic
+  entities:
+  - uid: 35011
+    components:
+    - type: Transform
+      parent: 2
+      pos: 52.5,6.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 35012
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,17.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 35008
+    components:
+    - type: Transform
+      parent: 2
+      pos: 8.5,16.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 35007
+    components:
+    - type: Transform
+      parent: 2
+      pos: 38.5,-4.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 35006
+    components:
+    - type: Transform
+      parent: 2
+      pos: 22.5,21.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 35005
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,-74.5
 - proto: SpawnPointAtmos
   entities:
   - uid: 24963
@@ -168372,11 +168439,11 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 35004
+  - uid: 35013
     components:
     - type: Transform
-      pos: -45.5,15.5
       parent: 2
+      pos: -45.5,15.5
 - proto: SpawnPointCargoTechnician
   entities:
   - uid: 24976
@@ -177194,6 +177261,7 @@ entities:
           occludes: True
           ents:
           - 14848
+          - 35004
         machine_board: !type:Container
           showEnts: False
           occludes: True

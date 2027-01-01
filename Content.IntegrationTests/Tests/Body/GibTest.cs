@@ -2,6 +2,7 @@
 
 #nullable enable
 using Content.Server.Body.Systems;
+using Robust.Server.GameStates; // Pirate
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests.Body;
@@ -21,6 +22,13 @@ public sealed class GibTest
 
         await server.WaitAssertion(() => target1 = server.EntMan.Spawn("MobHuman", map.MapCoords));
         await server.WaitAssertion(() => target2 = server.EntMan.Spawn("MobHuman", map.MapCoords));
+        // Pirate: this client observes the bodies without controlling either of them.
+        await server.WaitPost(() =>
+        {
+            var pvs = server.System<PvsOverrideSystem>();
+            pvs.AddSessionOverride(target1, pair.Player!);
+            pvs.AddSessionOverride(target2, pair.Player!);
+        });
         await pair.WaitCommand($"setoutfit {server.EntMan.GetNetEntity(target1)} CaptainGear");
         await pair.WaitCommand($"setoutfit {server.EntMan.GetNetEntity(target2)} CaptainGear");
 

@@ -88,7 +88,37 @@ public sealed partial class NPCSteeringComponent : Component
     /// <summary>
     /// Current path we're following to our coordinates.
     /// </summary>
-    [ViewVariables] public Queue<PathPoly> CurrentPath = new();
+    [ViewVariables]
+    public Queue<PathPoly> CurrentPath
+    {
+        get => _currentPath;
+        set
+        {
+            _currentPath = value;
+            RefreshLastPathPoly();
+        }
+    }
+
+    private Queue<PathPoly> _currentPath = new();
+
+    /// <summary>
+    /// Cached last poly of <see cref="CurrentPath"/> so steering does not have to enumerate the queue.
+    /// </summary>
+    internal PathPoly? LastPathPoly;
+
+    /// <summary>
+    /// Recomputes <see cref="LastPathPoly"/> from the current queue contents.
+    /// </summary>
+    internal void RefreshLastPathPoly()
+    {
+        PathPoly? last = null;
+        foreach (var poly in _currentPath)
+        {
+            last = poly;
+        }
+
+        LastPathPoly = last;
+    }
 
     /// <summary>
     /// End target that we're trying to move to.

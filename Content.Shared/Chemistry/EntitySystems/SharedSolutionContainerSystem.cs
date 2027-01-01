@@ -188,7 +188,7 @@ public abstract partial class SharedSolutionContainerSystem : EntitySystem
         if (name is null)
             uid = container;
         else if (
-            ContainerSystem.TryGetContainer(container, $"solution@{name}", out var solutionContainer) &&
+            ContainerSystem.TryGetContainer(container, GetSolutionSlotId(name), out var solutionContainer) &&
             solutionContainer is ContainerSlot solutionSlot &&
             solutionSlot.ContainedEntity is { } containedSolution
         )
@@ -225,6 +225,14 @@ public abstract partial class SharedSolutionContainerSystem : EntitySystem
         entity = (uid, comp);
         return true;
     }
+
+    // Pirate: NPCs repeatedly look up the same two slot names when evaluating nearby items.
+    private static string GetSolutionSlotId(string name) => name switch
+    {
+        "food" => "solution@food",
+        "drink" => "solution@drink",
+        _ => $"solution@{name}",
+    };
 
     /// <summary>
     /// Version of TryGetSolution that doesn't take or return an entity.

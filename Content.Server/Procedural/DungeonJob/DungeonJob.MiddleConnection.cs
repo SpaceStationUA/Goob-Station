@@ -27,6 +27,10 @@ public sealed partial class DungeonJob
 
             foreach (var index in room.Tiles)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+
                 for (var x = -1; x <= 1; x++)
                 {
                     for (var y = -1; y <= 1; y++)
@@ -68,6 +72,10 @@ public sealed partial class DungeonJob
 
             foreach (var (otherRoom, otherBorders) in roomBorders)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+
                 if (room.Equals(otherRoom) ||
                     conns.Contains(otherRoom))
                 {

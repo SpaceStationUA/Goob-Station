@@ -1,0 +1,108 @@
+- type: entity
+  parent: BaseItem
+  id: WeaponGrapplingGunHunter
+  name: "STU \"Grappler\""
+  description: >-
+    A Nanotrasen service capture device: a two-handed U-frame with webbing net. Fires a tethered line that cinches targets for
+    safe detainment. Most effective at short range; non-lethal and rough on dignity.
+  components:
+    - type: AmmoCounter
+    - type: GrapplingGunHunter
+      maxRange: 12
+      reelStopDistance: 3
+      requireWieldedHands: true
+    - type: Gun
+      soundGunshot: /Audio/Weapons/Guns/Gunshots/harpoon.ogg
+      fireRate: 0.3
+      clumsyProof: true
+    - type: Wieldable
+      unwieldOnUse: false
+    - type: GunRequiresWield
+    - type: BasicEntityAmmoProvider
+      proto: GrapplingHookHunter
+      capacity: 1
+    - type: Sprite
+      sprite: _Pirate/Objects/Weapons/Guns/Launchers/grappling_gun.rsi
+      layers:
+        - state: base
+        - state: base-unshaded
+          map: [ "unshaded" ]
+          visible: true
+    - type: UseDelay
+      delay: 2
+    - type: Appearance
+    - type: GenericVisualizer
+      visuals:
+        enum.TetherVisualsStatus.Key:
+          unshaded:
+            True: { state: base-unshaded }
+            False: { state: base-unshaded-off }
+    - type: PacifismAllowedGun
+
+- type: entity
+  id: GrapplingHookHunter
+  name: Grappler Capture Head
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: EmbeddableProjectile
+      deleteOnRemove: true
+      removalTime: 3
+    - type: Clickable
+    - type: InteractionOutline
+    - type: Sprite
+      noRot: false
+      sprite: _Pirate/Objects/Weapons/Guns/Launchers/grappling_gun.rsi
+      layers:
+        - state: hook
+    - type: Physics
+      bodyType: Dynamic
+      linearDamping: 0
+      angularDamping: 0
+    - type: Projectile
+      deleteOnCollide: false
+      damage:
+        types:
+          Blunt: 0
+    - type: Fixtures
+      fixtures:
+        projectile:
+          shape:
+            !type:PhysShapeAabb
+            bounds: "-0.1,-0.1,0.1,0.1"
+          hard: false
+          mask:
+            - Impassable
+            - HighImpassable
+            - BulletImpassable
+    - type: GrapplingHookHunter
+
+- type: latheRecipe
+  parent: BaseWeaponRecipeLong
+  id: WeaponGrapplingGunHunter
+  result: WeaponGrapplingGunHunter
+  materials:
+    Steel: 1800
+    Glass: 500
+    Plastic: 800
+    Gold: 300
+    Plasma: 200
+
+- type: latheRecipePack
+  id: SecurityCaptureDevicePack
+  recipes:
+  - WeaponGrapplingGunHunter
+
+- type: technology
+  id: SecurityCaptureDevice
+  name: research-technology-capture-device
+  icon:
+    sprite: _Pirate/Objects/Weapons/Guns/Launchers/grappling_gun.rsi
+    state: lathe
+  discipline: Arsenal
+  tier: 2
+  cost: 10000
+  recipeUnlocks:
+  - WeaponGrapplingGunHunter
+  technologyPrerequisites:
+  - RestraintTechnology
+  position: 2,1 # Pirate: 3,1 is occupied by reactor research.

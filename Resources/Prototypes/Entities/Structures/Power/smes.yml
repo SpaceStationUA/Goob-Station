@@ -3,7 +3,7 @@
 - type: entity
   abstract: true
   id: BaseSMES
-  parent: [ BaseMachine, ConstructibleMachine ]
+  parent: [BaseOverTemperatureDisabled, BaseMachine, ConstructibleMachine] # Pirate
   name: SMES
   description: A high-capacity superconducting magnetic energy storage (SMES) unit.
   placement:

@@ -6,6 +6,10 @@
   description: job-description-hos
   playTimeTracker: JobHeadOfSecurity
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:RoleTimeRequirement
       role: JobWarden
       time: 10h # Pirate

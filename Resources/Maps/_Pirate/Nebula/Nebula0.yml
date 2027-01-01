@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 12:44:59
-  entityCount: 29462
+  entityCount: 29469
 maps:
 - 3
 grids:
@@ -170336,6 +170336,65 @@ entities:
     - type: Transform
       parent: 2
       pos: 28.5,-0.5
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 29482
+    components:
+    - type: Transform
+      parent: 2
+      pos: 24.5,-12.5
+- proto: AirlockExternalGlassShuttleLocked
+  entities:
+  - uid: 2224
+    components:
+    - type: Transform
+      parent: 2
+      pos: -36.5,-26.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
+- proto: AtmosDeviceFanTiny
+  entities:
+  - uid: 29483
+    components:
+    - type: Transform
+      parent: 2
+      pos: -36.5,-26.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 29484
+    components:
+    - type: Transform
+      parent: 2
+      pos: -36.5,-26.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 29485
+    components:
+    - type: Transform
+      parent: 2
+      pos: 23.5,-15.5
+- proto: BoxPlaysetEvacPod
+  entities:
+  - uid: 29486
+    components:
+    - type: Transform
+      parent: 2
+      pos: 5.5,12.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 29481
+    components:
+    - type: Transform
+      parent: 2
+      pos: 23.5,-14.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 29480
+    components:
+    - type: Transform
+      parent: 2
+      pos: 20.5,-13.5
 - proto: SpawnPointAdminAssistant
   entities:
   - uid: 21659
@@ -183588,11 +183647,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -35.5,-26.5
-  - uid: 2224
-    components:
-    - type: Transform
-      parent: 2
-      pos: -36.5,-26.5
   - uid: 2225
     components:
     - type: Transform

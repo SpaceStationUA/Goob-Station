@@ -138,6 +138,7 @@
   - EmergencyWaterVapor # Delta-V
   - EmergencySilicon
   - EmergencySynth # Pirate: synth survival kit
+  - LoadoutSpeciesAbductorTranslator # Pirate
 
 # nitrogen or oxygen tank, depending on what your species needs
 - type: loadoutGroup
@@ -721,6 +722,7 @@
   - EmergencyWaterVaporClown # Delta-V
   - EmergencySilicon
   - EmergencySynth # Pirate: synth survival kit
+  - LoadoutSpeciesAbductorTranslator # Pirate
 
 - type: loadoutGroup
   id: ClownJobTrinkets
@@ -803,6 +805,7 @@
   - EmergencyWaterVaporMime # Delta-V
   - EmergencySilicon
   - EmergencySynth # Pirate: synth survival kit
+  - LoadoutSpeciesAbductorTranslator # Pirate
 
 - type: loadoutGroup
   id: MimeJobTrinkets
@@ -1248,6 +1251,7 @@
   - EmergencyWaterVaporExtended # Delta-V
   - EmergencySilicon
   - EmergencySynth # Pirate: synth survival kit
+  - LoadoutSpeciesAbductorTranslator # Pirate
 
 # Science
 - type: loadoutGroup
@@ -1467,6 +1471,8 @@
   loadouts:
   - WardenHead
   - WardenBeret
+  - WardenCap # Pirate
+  - WardenHeadAlt # Pirate
 
 - type: loadoutGroup
   id: WardenJumpsuit
@@ -1652,6 +1658,7 @@
   - EmergencyWaterVaporSecurity # Delta-V
   - EmergencySilicon
   - EmergencySynth # Pirate: synth survival kit
+  - LoadoutSpeciesAbductorTranslator # Pirate
 
 # Medical
 - type: loadoutGroup
@@ -1921,6 +1928,7 @@
   - EmergencyWaterVaporMedical # Delta-V
   - EmergencySilicon
   - EmergencySynth # Pirate: synth survival kit
+  - LoadoutSpeciesAbductorTranslator # Pirate
 
 # Wildcards
 - type: loadoutGroup
@@ -1971,6 +1979,7 @@
   - EmergencyWaterVaporSyndicate # Delta-V
   - EmergencySilicon
   - EmergencySynth # Pirate: synth survival kit
+  - LoadoutSpeciesAbductorTranslator # Pirate
 
 - type: loadoutGroup
   id: SurvivalMilitaryDouble

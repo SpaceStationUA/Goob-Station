@@ -70,6 +70,7 @@
   - OffsetCane
   - OffsetCaneWood
   - JetInjector
+  - ShoeCovers # Pirate
 
 - type: latheRecipePack
   id: RollerBedsStatic
@@ -127,6 +128,7 @@
   #- MiniSyringe # Goob i think  we dont have these
   - AdvancedJetInjector
   - MedkitCombat #goob - Move combat kit to research
+  - FillableMedipen # Pirate
   - VialBluespace # goob edit - bluespace vials
   - CryostasisCigarette # goob - cryo cig
 
@@ -136,5 +138,6 @@
   - StasisBedMachineCircuitboard
   - CryoPodMachineCircuitboard
   - BiomassReclaimerMachineCircuitboard
+  - MachineMedipenRefillerCircuitboard # Pirate
   - StasisOperatingTableCircuitboard # Corvax-Goob-StasisOperatingTable
   - EnergyChemDispenserMachineCircuitboard #Goob

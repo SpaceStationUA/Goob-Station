@@ -2,8 +2,10 @@
 
 using Content.Shared.CharacterInfo;
 using Content.Shared.Objectives;
+using Content.Shared.Roles;
 using Robust.Client.Player;
 using Robust.Client.UserInterface;
+using Robust.Shared.Prototypes;
 
 namespace Content.Client.CharacterInfo;
 
@@ -42,7 +44,7 @@ public sealed class CharacterInfoSystem : EntitySystem
         if (!TryGetEntity(msg.NetEntity, out var entity))
             return;
 
-        var data = new CharacterData(entity.Value, msg.JobTitle, msg.Objectives, msg.Briefing, msg.DetailExaminable, Name(entity.Value), msg.Memory); // Pirate banking
+        var data = new CharacterData(entity.Value, msg.JobTitle, msg.Objectives, msg.Briefing, msg.DetailExaminable, Name(entity.Value), msg.Memory) { JobId = msg.JobId }; // Pirate banking
 
         OnCharacterUpdate?.Invoke(data);
     }
@@ -62,7 +64,10 @@ public sealed class CharacterInfoSystem : EntitySystem
         string? DetailExaminable, // Pirate: allow editing the round description in-game.
         string EntityName,
         Dictionary<string, string> Memory //Pirate Banking
-    );
+    )
+    {
+        public ProtoId<JobPrototype>? JobId { get; init; } // Pirate: chat highlights
+    }
 
     /// <summary>
     /// Event raised to get additional controls to display in the character info menu.

@@ -91,6 +91,7 @@
   - APECircuitboard
   - ArtifactAnalyzerMachineCircuitboard
   - ArtifactCrusherMachineCircuitboard
+  - QuantumTelepadMachineCircuitboard # Pirate
   - AdvancedNodeScannerMachineCircuitboard # Pirate
 
 - type: latheRecipePack
@@ -119,6 +120,8 @@
   id: ShuttleBoards
   recipes:
   - ShuttleConsoleCircuitboard
+  - ShuttleRemoteControlSystemCircuitboard # Pirate
+  - ComputerIFFCircuitboard # Pirate
   - RadarConsoleCircuitboard
   - ThrusterMachineCircuitboard
   - GyroscopeMachineCircuitboard

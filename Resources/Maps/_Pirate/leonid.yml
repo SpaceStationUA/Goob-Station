@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/19/2026 13:58:32
-  entityCount: 36078
+  entityCount: 36088
 maps:
 - 1
 grids:
@@ -14725,6 +14725,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 14
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 36113
+    components:
+    - type: Transform
+      parent: 2
+      pos: 0.5,-3.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 36112
+    components:
+    - type: Transform
+      parent: 2
+      pos: 0.5,-1.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 16
@@ -17437,6 +17454,9 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: -133.5,17.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 270
     components:
     - type: Transform
@@ -42699,6 +42719,13 @@ entities:
         components:
         - Armor
         - ClothingSpeedModifier
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 36114
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,0.5
 - proto: BoxShotgunIncendiary
   entities:
   - uid: 4979
@@ -163703,6 +163730,13 @@ entities:
     - type: Physics
       linearDamping: 0
       angularDamping: 0
+- proto: PokerTable
+  entities:
+  - uid: 30907
+    components:
+    - type: Transform
+      parent: 2
+      pos: 3.5,-5.5
 - proto: PollBooth
   entities:
   - uid: 25144
@@ -180777,21 +180811,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -76.5,6.5
-  - uid: 28258
-    components:
-    - type: Transform
-      parent: 2
-      pos: -81.5,9.5
-  - uid: 28259
-    components:
-    - type: Transform
-      parent: 2
-      pos: -80.5,9.5
-  - uid: 28260
-    components:
-    - type: Transform
-      parent: 2
-      pos: -82.5,9.5
   - uid: 28261
     components:
     - type: Transform
@@ -183027,6 +183046,26 @@ entities:
     - type: Transform
       parent: 2
       pos: 36.5,-41.5
+- proto: WindowOneWay
+  entities:
+  - uid: 28258
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      parent: 2
+      pos: -81.5,9.5
+  - uid: 28259
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      parent: 2
+      pos: -80.5,9.5
+  - uid: 28260
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      parent: 2
+      pos: -82.5,9.5
 - proto: RemoteSignaller
   entities:
   - uid: 28708
@@ -191709,6 +191748,55 @@ entities:
     - type: Transform
       parent: 2
       pos: -55.5,-7.5
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 36119
+    components:
+    - type: Transform
+      parent: 2
+      pos: -74.5,24.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 36120
+    components:
+    - type: Transform
+      parent: 2
+      pos: -133.5,17.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 36121
+    components:
+    - type: Transform
+      parent: 2
+      pos: -74.5,25.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 36118
+    components:
+    - type: Transform
+      parent: 2
+      pos: -75.5,23.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 36117
+    components:
+    - type: Transform
+      parent: 2
+      pos: -57.5,10.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 36116
+    components:
+    - type: Transform
+      parent: 2
+      pos: -72.5,18.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 36115
+    components:
+    - type: Transform
+      parent: 2
+      pos: -67.5,-26.5
 - proto: SpawnPointAtmos
   entities:
   - uid: 29979
@@ -191811,7 +191899,7 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 36112
+  - uid: 36122
     components:
     - type: Transform
       parent: 2
@@ -197440,11 +197528,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 6.5,-3.5
-  - uid: 30907
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-5.5
   - uid: 30908
     components:
     - type: Transform

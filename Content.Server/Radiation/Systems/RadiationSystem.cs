@@ -3,6 +3,7 @@
 using Content.Server.Radiation.Components;
 using Content.Shared.Radiation.Components;
 using Content.Shared.Radiation.Events;
+using Content.Shared.Singularity.Components;
 using Content.Shared.Stacks;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
@@ -21,6 +22,9 @@ public sealed partial class RadiationSystem : EntitySystem
     private EntityQuery<RadiationGridResistanceComponent> _resistanceQuery;
     private EntityQuery<MapGridComponent> _gridQuery;
     private EntityQuery<StackComponent> _stackQuery;
+    private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<MetaDataComponent> _metaQuery;
+    private EntityQuery<EventHorizonComponent> _horizonQuery;
 
     private float _accumulator;
     private List<SourceData> _sources = new();
@@ -35,6 +39,9 @@ public sealed partial class RadiationSystem : EntitySystem
         _resistanceQuery = GetEntityQuery<RadiationGridResistanceComponent>();
         _gridQuery = GetEntityQuery<MapGridComponent>();
         _stackQuery = GetEntityQuery<StackComponent>();
+        _xformQuery = GetEntityQuery<TransformComponent>();
+        _metaQuery = GetEntityQuery<MetaDataComponent>();
+        _horizonQuery = GetEntityQuery<EventHorizonComponent>();
     }
 
     public override void Update(float frameTime)

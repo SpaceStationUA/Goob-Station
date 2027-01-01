@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 04/27/2026 05:25:29
-  entityCount: 38475
+  entityCount: 38487
 maps:
 - 113
 grids:
@@ -34416,6 +34416,15 @@ entities:
       parent: 2
 - proto: AirlockExternalGlassShuttleLocked
   entities:
+  - uid: 32710
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 53.5,33.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 335
     components:
     - type: Transform
@@ -205628,11 +205637,6 @@ entities:
     - type: Transform
       pos: 54.5,-2.5
       parent: 2
-  - uid: 28181
-    components:
-    - type: Transform
-      pos: 49.5,-3.5
-      parent: 2
   - uid: 28182
     components:
     - type: Transform
@@ -209828,11 +209832,6 @@ entities:
     - type: Transform
       pos: 6.5,-28.5
       parent: 2
-  - uid: 29046
-    components:
-    - type: Transform
-      pos: 49.5,-2.5
-      parent: 2
   - uid: 29047
     components:
     - type: Transform
@@ -210213,11 +210212,6 @@ entities:
     - type: Transform
       pos: 63.5,31.5
       parent: 2
-  - uid: 29124
-    components:
-    - type: Transform
-      pos: 49.5,-4.5
-      parent: 2
   - uid: 29125
     components:
     - type: Transform
@@ -210282,6 +210276,26 @@ entities:
     components:
     - type: Transform
       pos: -75.5,-31.5
+      parent: 2
+- proto: WindowOneWay
+  entities:
+  - uid: 28181
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 49.5,-3.5
+      parent: 2
+  - uid: 29046
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 49.5,-2.5
+      parent: 2
+  - uid: 29124
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 49.5,-4.5
       parent: 2
 - proto: RemoteSignaller
   entities:
@@ -218637,6 +218651,91 @@ entities:
     - type: Transform
       pos: 7.5,-29.5
       parent: 2
+- proto: EncryptionKeyLegal
+  entities:
+  - uid: 38612
+    components:
+    - type: Transform
+      parent: 18021
+    - type: Physics
+      canCollide: False
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 38617
+    components:
+    - type: Transform
+      parent: 2
+      pos: 53.5,12.5
+- proto: AtmosDeviceFanTiny
+  entities:
+  - uid: 38618
+    components:
+    - type: Transform
+      parent: 2
+      pos: 53.5,33.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 38619
+    components:
+    - type: Transform
+      parent: 2
+      pos: 53.5,33.5
+- proto: CarcBoxClassic
+  entities:
+  - uid: 38620
+    components:
+    - type: Transform
+      parent: 2
+      pos: -32.5,-13.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 38621
+    components:
+    - type: Transform
+      parent: 2
+      pos: 55.5,11.5
+- proto: BoxPlaysetEvacPod
+  entities:
+  - uid: 38622
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,-12.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 38623
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,-37.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 38616
+    components:
+    - type: Transform
+      parent: 2
+      pos: 54.5,11.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 38615
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.5,1.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 38614
+    components:
+    - type: Transform
+      parent: 2
+      pos: 51.5,8.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 38613
+    components:
+    - type: Transform
+      parent: 2
+      pos: 4.5,-49.5
 - proto: SpawnPointAtmos
   entities:
   - uid: 30265
@@ -218746,11 +218845,11 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 38612
+  - uid: 38624
     components:
     - type: Transform
-      pos: 9.5,33.5
       parent: 2
+      pos: 9.5,33.5
 - proto: SpawnPointCargoTechnician
   entities:
   - uid: 30283
@@ -229733,6 +229832,7 @@ entities:
           occludes: True
           ents:
           - 18022
+          - 38612
         machine_board: !type:Container
           showEnts: False
           occludes: True
@@ -233878,11 +233978,6 @@ entities:
     components:
     - type: Transform
       pos: 55.5,33.5
-      parent: 2
-  - uid: 32710
-    components:
-    - type: Transform
-      pos: 53.5,33.5
       parent: 2
   - uid: 32711
     components:

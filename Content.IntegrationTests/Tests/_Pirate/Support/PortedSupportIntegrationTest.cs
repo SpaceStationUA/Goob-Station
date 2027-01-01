@@ -155,6 +155,7 @@ public sealed class PortedSupportIntegrationTest
             user = entMan.SpawnEntity("MobHuman", map.GridCoords);
             target = entMan.SpawnEntity("MobHuman", map.GridCoords);
             pamphlet = entMan.SpawnEntity(PropagandaId, map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, user);
             entMan.EnsureComponent<HeadRevolutionaryComponent>(user);
             entMan.EnsureComponent<TestListenerComponent>(user);
             entMan.EnsureComponent<TestListenerComponent>(pamphlet);

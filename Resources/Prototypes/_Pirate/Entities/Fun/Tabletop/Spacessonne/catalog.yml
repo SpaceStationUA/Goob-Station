@@ -1,0 +1,23 @@
+- type: Tag
+  id: CarcTile
+
+- type: cargoProduct
+  id: FunCarc3
+  icon:
+    sprite: _Pirate/Objects/Fun/Tabletop/Spacessonne/boxes.rsi
+    state: classic
+  product: CrateFunCarc3
+  cost: 3000
+  category: cargoproduct-category-name-fun
+  group: market
+
+- type: entity
+  id: CrateFunCarc3
+  parent: CrateGenericSteel
+  name: "\"Spacessonne\" crate"
+  description: Big crate with 3 Spacessonne copies in price of 2.
+  components:
+  - type: StorageFill
+    contents:
+      - id: CarcBoxClassic
+        amount: 3

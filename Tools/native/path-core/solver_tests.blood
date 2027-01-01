@@ -1,0 +1,66 @@
+namespace path_core
+
+fn approx_eq(a: f32, b: f32, eps: f32) -> bool {
+    f32_abs(a - b) <= eps
+}
+
+test "abi version is 1" {
+    assert abi_version() == 1u32
+    assert ABI_VERSION == 1u32
+}
+
+test "octile distance matches axis and diagonal minimum cost" {
+    assert octile_distance(0.0f32, 0.0f32, 0.0f32, 0.0f32) == 0.0f32
+    assert approx_eq(octile_distance(0.0f32, 0.0f32, 1.0f32, 0.0f32), 1.0f32, 0.0001f32)
+    assert approx_eq(octile_distance(0.0f32, 0.0f32, 1.0f32, 1.0f32), 1.41f32, 0.0001f32)
+    assert approx_eq(octile_distance(0.0f32, 0.0f32, -3.0f32, 4.0f32), 5.23f32, 0.0001f32)
+}
+
+test "tile modifier mirrors GetTileCost branch order" {
+    // Space rejects all costs.
+    assert tile_modifier(FLAG_SPACE | FLAG_DOOR, 1i32, 1i32, 50.0f32, 1i32, 1i32, REQ_INTERACT) == 0.0f32
+
+    // No collision mask overlap keeps base modifier.
+    assert tile_modifier(0u16, 2i32, 4i32, 0.0f32, 1i32, 1i32, 0u32) == 1.0f32
+
+    // Door without access requires Interact.
+    assert approx_eq(
+        tile_modifier(FLAG_DOOR, 1i32, 1i32, 0.0f32, 1i32, 0i32, REQ_INTERACT),
+        1.5f32,
+        0.0001f32,
+    )
+    assert tile_modifier(FLAG_DOOR, 1i32, 1i32, 0.0f32, 1i32, 0i32, 0u32) == 0.0f32
+
+    // Door with access requires Prying.
+    assert tile_modifier(FLAG_DOOR | FLAG_ACCESS, 1i32, 1i32, 0.0f32, 1i32, 0i32, REQ_PRYING) == 11.0f32
+    assert tile_modifier(FLAG_DOOR | FLAG_ACCESS, 1i32, 1i32, 0.0f32, 1i32, 0i32, REQ_INTERACT) == 0.0f32
+
+    // Smashing adds 10 + damage / 100.
+    assert approx_eq(
+        tile_modifier(0u16, 1i32, 1i32, 50.0f32, 1i32, 0i32, REQ_SMASHING),
+        11.5f32,
+        0.0001f32,
+    )
+    assert tile_modifier(0u16, 1i32, 1i32, 0.0f32, 1i32, 0i32, REQ_SMASHING) == 0.0f32
+
+    // Climb adds 0.5.
+    assert approx_eq(
+        tile_modifier(FLAG_CLIMB, 1i32, 1i32, 0.0f32, 1i32, 0i32, REQ_CLIMBING),
+        1.5f32,
+        0.0001f32,
+    )
+
+    // Secondary collision check uses request mask & end layer.
+    assert approx_eq(
+        tile_modifier(FLAG_CLIMB, 2i32, 0i32, 0.0f32, 0i32, 2i32, REQ_CLIMBING),
+        1.5f32,
+        0.0001f32,
+    )
+}
+
+test "entry points reject null args pointer" {
+    let r1 = provide { std.Unsafe } { astar_impl(0u64) }
+    let r2 = provide { std.Unsafe } { bfs_impl(0u64) }
+    assert r1 == -1i32
+    assert r2 == -1i32
+}

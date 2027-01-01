@@ -1,0 +1,147 @@
+- type: loadout
+  id: MagistrateJumpsuit
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMagistrate
+
+- type: loadout
+  id: MagistrateJumpskirt
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtMagistrate
+
+- type: loadout
+  id: MagistrateJumpsuitFormal
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMagistrateFormal
+
+- type: loadout
+  id: MagistrateOuterClothingRobe
+  equipment:
+    outerClothing: ClothingOuterRobesMagistrate
+
+- type: loadout
+  id: MagistrateOuterClothingRobeAlt
+  equipment:
+    outerClothing: ClothingOuterRobesMagistrateAlt
+
+- type: loadout
+  id: MagistrateOuterClothingRobeFancy
+  equipment:
+    outerClothing: ClothingOuterRobesMagistrateFancy
+
+- type: loadout
+  id: MagistrateOuterClothingRobeRed
+  equipment:
+    outerClothing: ClothingOuterRobesMagistrateRed
+
+- type: loadout
+  id: MagistrateHeadPwig
+  equipment:
+    head: ClothingHeadHatPwig
+
+- type: loadout
+  id: MagistrateHeadPwigFancy
+  equipment:
+    head: ClothingHeadHatPwigFancy
+
+- type: loadoutEffectGroup
+  id: SeniorSurgeon
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobSurgeon
+      time: 187200 # 52 hrs
+
+- type: loadout
+  id: SurgeonScalpelLaser
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: SeniorSurgeon
+  storage:
+    back:
+    - ScalpelLaser
+
+- type: loadout
+  id: JumpsuitPilot
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitPilot
+
+- type: loadout
+  id: JumpskirtPilot
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtPilot
+
+- type: loadout
+  id: SecurityPilotBeret
+  equipment:
+    head: ClothingHeadHatBeretSecurityPilot
+
+- type: loadout
+  id: OuterWinterPilot
+  equipment:
+    outerClothing: ClothingOuterWinterPilot
+
+- type: loadout
+  id: WardenCap
+  equipment:
+    head: ClothingHeadHatWardenHelper
+
+- type: loadout
+  id: WardenHeadAlt
+  equipment:
+    head: ClothingHeadHatCapWardenAlt
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: SeniorWardenHat
+
+- type: loadoutEffectGroup
+  id: SeniorWardenHat
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobWarden
+      time: 187200 # 52 hours
+
+- type: loadout
+  id: WardenBackpackAlt
+  equipment:
+    back: ClothingBackpackWarden
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: SeniorWardenBackpack
+
+- type: loadout
+  id: WardenDuffelAlt
+  equipment:
+    back: ClothingBackpackDuffelWarden
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: SeniorWardenBackpack
+
+- type: loadout
+  id: WardenSatchelAlt
+  equipment:
+    back: ClothingBackpackSatchelWarden
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: SeniorWardenBackpack
+
+- type: loadoutEffectGroup
+  id: SeniorWardenBackpack
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobWarden
+      time: 187200 # 52 hours
+
+- type: loadout
+  id: SurgeonSterileMask
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Vox
+    inverted: true
+  equipment:
+    mask: ClothingMaskSterile

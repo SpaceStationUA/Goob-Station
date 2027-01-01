@@ -6,6 +6,10 @@
   description: job-description-hop
   playTimeTracker: JobHeadOfPersonnel
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:DepartmentTimeRequirement
       department: Engineering
       time: 4h # Goobstation

@@ -34,7 +34,10 @@ namespace Content.Server.Power.Components
             get => _needsPower;
             set
             {
+                if (_needsPower == value)
+                    return;
                 _needsPower = value;
+                NetworkLoad.MarkDirty();
             }
         }
 

@@ -31,6 +31,7 @@ public sealed class ChameleonProjectorTest
         await server.WaitPost(() =>
         {
             user = server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, user);
             source = server.EntMan.SpawnEntity(prototype, map.GridCoords);
             projector = server.EntMan.SpawnEntity("ChameleonProjectorNoBattery", map.GridCoords);
         });

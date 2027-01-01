@@ -1,0 +1,324 @@
+- type: entity
+  id: BluespaceChemistryVialOmnizine
+  name: mini bluespace vial
+  parent: BluespaceChemistryVial
+  suffix: omnizine
+  components:
+  - type: Label
+    currentLabel: reagent-name-omnizine
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+          - ReagentId: Omnizine
+            Quantity: 50
+
+- type: entity
+  id: BluespaceChemistryVialProcenylLazide
+  name: mini bluespace vial
+  parent: BluespaceChemistryVial
+  suffix: procenyl lazide
+  components:
+  - type: Label
+    currentLabel: reagent-name-procenyl-lazide
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+          - ReagentId: ProcenylLazide
+            Quantity: 50
+
+- type: entity
+  id: BluespaceChemistryVialSyriniver
+  name: mini bluespace vial
+  parent: BluespaceChemistryVial
+  suffix: syriniver
+  components:
+  - type: Label
+    currentLabel: reagent-name-syriniver
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+          - ReagentId: Syriniver
+            Quantity: 50
+
+- type: entity
+  id: BluespaceChemistryVialEbifin
+  name: mini bluespace vial
+  parent: BluespaceChemistryVial
+  suffix: ebifin
+  components:
+  - type: Label
+    currentLabel: reagent-name-ebifin
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+          - ReagentId: Ebifin
+            Quantity: 50
+
+- type: entity
+  id: BluespaceChemistryVialStimulants
+  name: mini bluespace vial
+  parent: BluespaceChemistryVial
+  suffix: stimulants
+  components:
+  - type: Label
+    currentLabel: reagent-name-stimulants
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+          - ReagentId: Stimulants
+            Quantity: 50
+
+- type: entity
+  id: BluespaceChemistryVialIchor
+  name: mini bluespace vial
+  parent: BluespaceChemistryVial
+  suffix: ichor
+  components:
+  - type: Label
+    currentLabel: reagent-name-ichor
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+          - ReagentId: Ichor
+            Quantity: 50
+
+- type: entity
+  id: BluespaceChemistryVialWeh
+  name: mini bluespace vial
+  parent: BluespaceChemistryVial
+  suffix: weh
+  components:
+  - type: Label
+    currentLabel: reagent-name-weh
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+          - ReagentId: JuiceThatMakesYouWeh
+            Quantity: 50
+
+- type: entity
+  id: BluespaceChemistryVialHew
+  name: mini bluespace vial
+  parent: BluespaceChemistryVial
+  suffix: hew
+  components:
+  - type: Label
+    currentLabel: reagent-name-hew
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+        reagents:
+          - ReagentId: JuiceThatMakesYouHew
+            Quantity: 50
+
+- type: entity
+  name: bluespace mini hypospray
+  parent: BaseHypospray
+  description: A smaller version of the hyposprey with a faster dispensing mechanism, but with a reduced capacity.
+  id: BluespaceMiniHypospray
+  components:
+  - type: Sprite
+    sprite: _Pirate/Objects/Specific/Medical/bluespacminihypo.rsi
+    state: hypo
+  - type: Item
+    sprite: _Pirate/Objects/Specific/Medical/bluespacminihypo.rsi
+    size: Tiny
+  - type: SolutionContainerManager
+    solutions:
+      hypospray:
+        maxVol: 2
+  - type: RefillableSolution
+
+- type: entity
+  parent: SprayPainter
+  id: BorgSprayPainterRecharging
+  name: experimental spray painter
+  description: A spray painter that passively generates its own paint cartridges.
+  suffix: AutoRecharge
+  components:
+  - type: LimitedCharges
+    maxCharges: 15
+  - type: AutoRecharge
+    rechargeDuration: 5
+
+
+- type: entity
+  parent: MonkeyCube
+  id: OniCube
+  name: oni cube
+  components:
+  - type: Rehydratable
+    possibleSpawns:
+    - MobOniRandom
+
+- type: entity
+  parent: MonkeyCube
+  id: HydrakinCube
+  name: hydrakin cube
+  components:
+  - type: Rehydratable
+    possibleSpawns:
+    - MobHydrakinRandom
+
+- type: entity
+  parent: MonkeyCube
+  id: ShadowCube
+  name: shadow cube
+  description: Drymate brand shadow cube. Just add water!
+  components:
+  - type: Rehydratable
+    possibleSpawns:
+    - MobShadowRandom
+
+- type: entity
+  parent: MobShadow
+  id: MobShadowRandom
+  name: Urist McShadow
+  suffix: Random Appearance
+  components:
+  - type: RandomHumanoidAppearance
+  - type: RandomMetadata
+    nameSegments:
+    - NamesShadowkin
+    nameFormat: random-metadata-name-format-default
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: ZookeeperTranslatorImplant
+  name: zookeeper translator implant
+  description: An implant giving the ability to understand animals.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TranslatorImplant
+    understood:
+      - Cat
+      - Dog
+      - Fox
+      - Xeno
+      - Monkey
+      - Mouse
+      - Chicken
+      - Duck
+      - Cow
+      - Sheep
+      - Kangaroo
+      - Pig
+      - Crab
+      - Kobold
+      - Hissing
+      - Penguin
+      - Deer
+      - Bingle
+      - Cheval
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: HydraspeakTranslatorImplant
+  name: hydraspeak translator implant
+  description: A translator implant giving the ability to speak with Hydrakin.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TranslatorImplant
+    understood:
+    - Hydraspeak
+    spoken:
+    - Hydraspeak
+    requires:
+    - TauCetiBasic
+
+- type: entity
+  id: ZookeeperTranslatorImplanter
+  parent: [ BaseTranslatorImplanter ]
+  suffix: Zookeeper
+  components:
+  - type: Implanter
+    implant: ZookeeperTranslatorImplant
+
+- type: entity
+  id: HydraspeakTranslatorImplanter
+  parent: BaseTranslatorImplanter
+  suffix: Hydraspeak
+  components:
+  - type: Implanter
+    implant: HydraspeakTranslatorImplant
+
+- type: entity
+  parent: ResearchDisk
+  id: ResearchDiskBluespace
+  name: bluespace research point disk
+  description: A disk for the R&D server containing 500000 points.
+  components:
+  - type: ResearchDisk
+    points: 500000
+  - type: Sprite
+    sprite: _Pirate/Objects/Specific/Research/researchdisk.rsi
+    state: icon
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: TricordrazineCellImplant
+  name: tricordrazine cell implant
+  description: This implant gives the user a mild boost to regeneration by infusion of cells with tricordrazine.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StypticStimulatorImplant
+    executionDelay: 1
+    bleedingModifier: 0
+    damageModifier:
+      types:
+        Asphyxiation: 0
+        Bloodloss: 0
+        Blunt: -0.3
+        Slash: -0.3
+        Piercing: -0.3
+        Heat: -0.5
+        Cold: -0.5
+        Shock: -0.5
+
+- type: entity
+  name: Expansion
+  parent: WeaponRifleLecter
+  id: WeaponRifleExpansion
+  description: An experimental DMR developed by NanoTrasen. Equipped with a laser sight that uses a lens made of bluespace crystals.Feeds from .20 Rifle magazines.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Rifles/estoc.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-0
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: Gun
+    fireRate: 1
+    projectileSpeed: 60
+  - type: ChamberMagazineAmmoProvider
+    autoCycle: false
+    canRack: true
+    soundRack:
+      path: /Audio/Weapons/Guns/Cock/ltrifle_cock.ogg
+  - type: CursorOffsetRequiresWield
+  - type: LaserPointer
+    targetedColor: "#1df5ad"
+    defaultColor: "#662eff"
+  - type: EyeCursorOffset
+    maxOffset: 4
+    pvsIncrease: 0.4
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true

@@ -133,5 +133,12 @@ namespace Content.Server.Atmos.Components
 
         [ViewVariables]
         public AtmosphereProcessingState State { get; set; } = AtmosphereProcessingState.Revalidate;
+
+        // Pirate: a paused stage must finish its original work queue before switching backend.
+        internal int ProcessingMode;
+        internal bool ApplyingDeltaPressureDamage;
+        internal int DeltaPressureCachedBatchSize;
+        internal bool DeltaPressureCacheDirty = true;
+        internal object? DeltaPressureCache;
     }
 }

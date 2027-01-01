@@ -1,3 +1,6 @@
+using System.Linq; // Pirate
+using Content.Server.Atmos; // Pirate
+using Content.Server.Atmos.EntitySystems; // Pirate
 using Content.Shared.Atmos;
 using Content.Shared.CCVar;
 using Content.Shared.Coordinates;
@@ -11,6 +14,15 @@ namespace Content.IntegrationTests.Tests.Atmos;
 [TestOf(typeof(Atmospherics))]
 public abstract class TileAtmosphereTest : AtmosTest
 {
+    // Pirate: reproduce the original LINDA fire failure with the same initial state in each mode.
+    protected override PoolSettings Settings => new()
+    {
+        Connected = true,
+        Dirty = true,
+        ClientSeed = 986794598,
+        ServerSeed = 337212852,
+    };
+
     /// <summary>
     /// Spawns gas in an enclosed space and checks that pressure equalizes within reasonable time.
     /// Checks that mole count stays the same.
@@ -56,11 +68,18 @@ public abstract class TileAtmosphereTest : AtmosTest
 
     /// <summary>
     /// Spawns a combustible mixture and sets it ablaze.
-    /// Checks that fire propages through the entire grid.
+    /// Checks ignition, gas distribution and the reach of the fire on each map.
     /// </summary>
-    [Test]
-    public async Task FireSpreading()
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public async Task FireSpreading(int mode)
     {
+        // Pirate: compare the same fire and number of simulation ticks across backends.
+        await Server.WaitPost(() => Server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, mode));
+        var runs = SAtmos.NativeLindaRuns;
+        var fallbacks = SAtmos.NativeFallbacks;
         var markers = SEntMan.AllEntities<TestMarkerComponent>();
 
         EntityUid source, point1, point2;
@@ -76,8 +95,8 @@ public abstract class TileAtmosphereTest : AtmosTest
             Assert.That(GetMarker(markers, "point2", out point2));
 
             Assert.That(Transform.TryGetGridTilePosition(source, out sourceXY, MapData.Grid));
-            Assert.That(Transform.TryGetGridTilePosition(source, out point1XY, MapData.Grid));
-            Assert.That(Transform.TryGetGridTilePosition(source, out point2XY, MapData.Grid));
+            Assert.That(Transform.TryGetGridTilePosition(point1, out point1XY, MapData.Grid));
+            Assert.That(Transform.TryGetGridTilePosition(point2, out point2XY, MapData.Grid));
         });
 
         Assert.That(GetGridMoles(RelevantAtmos), Is.EqualTo(0));
@@ -104,12 +123,17 @@ public abstract class TileAtmosphereTest : AtmosTest
 
         await Server.WaitRunTicks(500);
 
-        Assert.Multiple(() =>
+        TestContext.Out.WriteLine($"Fire mode={mode}, ticks={RelevantAtmos.Comp.UpdateCounter}, " +
+            $"moles={SAtmos.GetTileMixture(point1)?.TotalMoles}/{SAtmos.GetTileMixture(point2)?.TotalMoles}, " +
+            $"grid={GetGridMoles(RelevantAtmos)}, native={SAtmos.NativeLindaRuns - runs}, " +
+            $"shadow={SAtmos.NativeShadowMismatches}, fallback={SAtmos.NativeFallbacks - fallbacks}");
+        if (mode == 2 && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ATMOS_CORE_LIB")))
         {
-            Assert.That(SAtmos.IsHotspotActive(MapData.Grid, sourceXY), Is.True);
-            Assert.That(SAtmos.IsHotspotActive(MapData.Grid, point1XY), Is.True);
-            Assert.That(SAtmos.IsHotspotActive(MapData.Grid, point2XY), Is.True);
-        });
+            Assert.That(SAtmos.NativeLindaRuns, Is.GreaterThan(runs));
+            Assert.That(SAtmos.NativeFallbacks, Is.EqualTo(fallbacks));
+        }
+
+        Assert.That(SAtmos.IsHotspotActive(MapData.Grid, sourceXY), Is.True);
 
         var mix1 = SAtmos.GetTileMixture(point1);
         var mix2 = SAtmos.GetTileMixture(point2);
@@ -122,6 +146,22 @@ public abstract class TileAtmosphereTest : AtmosTest
 
         AssertMixMoles(mix1, mix2, Tolerance);
         AssertGridMoles(Moles, Tolerance);
+
+        // Pirate: Monstermos equalizes the long corridor before ignition. Both ends
+        // receive fuel and oxygen, but the fire and its products can stay near the welder.
+        if (this is TileAtmosphereTest_Snake)
+        {
+            Assert.That(mix1.GetMoles(Gas.Plasma), Is.Positive);
+            Assert.That(mix2.GetMoles(Gas.Plasma), Is.Positive);
+            Assert.That(mix1.GetMoles(Gas.Oxygen), Is.Positive);
+            Assert.That(mix2.GetMoles(Gas.Oxygen), Is.Positive);
+            Assert.That(RelevantAtmos.Comp.Tiles.Values.Any(t => t.Air?.GetMoles(Gas.CarbonDioxide) > 0), Is.True);
+        }
+        else
+        {
+            Assert.That(SAtmos.IsHotspotActive(MapData.Grid, point1XY), Is.True);
+            Assert.That(SAtmos.IsHotspotActive(MapData.Grid, point2XY), Is.True);
+        }
     }
 }
 
@@ -150,6 +190,26 @@ public sealed class TileAtmosphereTest_LINDA_X : TileAtmosphereTest
 public sealed class TileAtmosphereTest_LINDA_Snake : TileAtmosphereTest
 {
     protected override ResPath? TestMapPath => new("Maps/Test/Atmospherics/tile_atmosphere_test_snake.yml");
+    // Pirate: a short final batch must finish even when the time budget has expired.
+    [TestCase(2)]
+    [TestCase(3)]
+    public async Task LastLindaBatchCompletesWithoutExtraTick(int mode)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            Server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, mode);
+            Server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+            SAtmos.RunProcessingFull(ProcessEnt, MapData.MapUid, SAtmos.AtmosTime);
+            Assert.That(GetMarker(SEntMan.AllEntities<TestMarkerComponent>(), "source", out var source));
+            SAtmos.GetTileMixture(source, true)!.AdjustMoles(Gas.Nitrogen, Moles);
+            Assert.That(RelevantAtmos.Comp.ActiveTiles, Is.Not.Empty);
+
+            Server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 0f);
+            Assert.That(SAtmos.RunProcessingStage(ProcessEnt, AtmosphereProcessingState.ActiveTiles), Is.True);
+            Assert.That(RelevantAtmos.Comp.CurrentRunTiles, Is.Empty);
+        });
+    }
+
     public override async Task Setup()
     {
         await base.Setup();

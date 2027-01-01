@@ -15,7 +15,7 @@ public sealed partial class PathfindingSystem
     /// </summary>
     private const int NodeLimit = 512;
 
-    private sealed class PathComparer : IComparer<ValueTuple<float, PathPoly>>
+    internal sealed class PathComparer : IComparer<ValueTuple<float, PathPoly>>
     {
         public int Compare((float, PathPoly) x, (float, PathPoly) y)
         {
@@ -23,7 +23,7 @@ public sealed partial class PathfindingSystem
         }
     }
 
-    private static readonly PathComparer PathPolyComparer = new();
+    internal static readonly PathComparer PathPolyComparer = new();
 
     private List<PathPoly> ReconstructPath(Dictionary<PathPoly, PathPoly> path, PathPoly currentNodeRef)
     {

@@ -2,18 +2,22 @@
   id: SignalShuttleConsole1
   name: signal-port-name-shuttle-1
   description: signal-port-description-shuttle-1
+  defaultLinks: [] # Pirate: allow the remote's other ports to link by default.
 
 - type: sourcePort
   id: SignalShuttleConsole2
   name: signal-port-name-shuttle-2
   description: signal-port-description-shuttle-2
+  defaultLinks: [] # Pirate: allow the remote's other ports to link by default.
 
 - type: sourcePort
   id: SignalShuttleConsole3
   name: signal-port-name-shuttle-3
   description: signal-port-description-shuttle-3
+  defaultLinks: [] # Pirate: allow the remote's other ports to link by default.
 
 - type: sourcePort
   id: SignalShuttleConsole4
   name: signal-port-name-shuttle-4
   description: signal-port-description-shuttle-4
+  defaultLinks: [] # Pirate: allow the remote's other ports to link by default.

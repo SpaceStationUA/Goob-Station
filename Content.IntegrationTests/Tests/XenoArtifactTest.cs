@@ -132,6 +132,17 @@ public sealed class XenoArtifactTest
             // Assert that predecessors and direct predecessors are counted correctly for node 3.
             Assert.That(artifactSystem.GetDirectPredecessorNodes(artifactEnt, node3!.Value), Has.Count.EqualTo(1));
             Assert.That(artifactSystem.GetPredecessorNodes(artifactEnt, node3!.Value), Has.Count.EqualTo(2));
+
+            // Pirate: both incoming edges must be unlocked. Only the final node stops listening.
+            Assert.That(artifactSystem.AddEdge(artifactEnt, node1.Value, node3.Value, false), Is.True);
+            Assert.That(artifactSystem.CanUnlockNode(node1.Value), Is.True);
+            artifactSystem.SetNodeUnlocked(node1.Value);
+            Assert.That(artifactSystem.CanUnlockNode(node1.Value), Is.True);
+            Assert.That(artifactSystem.CanUnlockNode(node3.Value), Is.False);
+            artifactSystem.SetNodeUnlocked(node2.Value);
+            Assert.That(artifactSystem.CanUnlockNode(node3.Value), Is.True);
+            artifactSystem.SetNodeUnlocked(node3.Value);
+            Assert.That(artifactSystem.CanUnlockNode(node3.Value), Is.False);
         });
         await server.WaitRunTicks(1);
 

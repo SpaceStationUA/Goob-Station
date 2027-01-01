@@ -40,6 +40,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="MobHydrakin" Caption="Гідракін"/>
     <GuideEntityEmbed Entity="MobThaven" Caption="Тавен"/>
     <GuideEntityEmbed Entity="MobSynth" Caption="Синт"/> <!-- Goob - Afterlight -->
+    <GuideEntityEmbed Entity="MobAbductor" Caption="Сірий"/> <!-- Pirate -->
   </Box>
 
 </Document>

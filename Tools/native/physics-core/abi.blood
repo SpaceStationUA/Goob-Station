@@ -1,0 +1,293 @@
+namespace physics_core
+
+/// Version of the C ABI contract. Bump whenever the layout of any exported struct or function changes.
+pub const ABI_VERSION: u32 = 1u32
+
+// Solver/BVH return status codes (i32).
+pub const STATUS_OK: i32 = 0i32
+pub const STATUS_OVERFLOW: i32 = 1i32
+pub const STATUS_FALLBACK: i32 = 2i32
+pub const STATUS_INVALID_ARGS: i32 = -1i32
+
+// BvhNode tag bits (u32).
+pub const TAG_LEAF: u32 = 1u32
+pub const TAG_HAS_HARD: u32 = 2u32
+
+// BVH filter modes (u32).
+pub const BVH_FILTER_NONE: u32 = 0u32
+pub const BVH_FILTER_SHOULD_COLLIDE: u32 = 1u32
+pub const BVH_FILTER_HARD_ONLY: u32 = 2u32
+
+// leaf_flags bit (u8).
+pub const LEAF_FLAG_HARD: u8 = 1u8
+
+// Fixed stack capacity for iterative BVH traversal.
+pub const QUERY_STACK_CAP: u32 = 64u32
+
+// Maximum split depth before the builder falls back to a balanced median split.
+// Keeps every emitted tree shallower than QUERY_STACK_CAP for any u32 leaf_count.
+pub const BUILD_MAX_DEPTH: u32 = 30u32
+
+// BodyType enum values from RobustToolbox/Robust.Shared/Physics/BodyType.cs.
+pub const BODY_TYPE_KINEMATIC: u8 = 0u8
+pub const BODY_TYPE_KINEMATIC_CONTROLLER: u8 = 2u8
+pub const BODY_TYPE_STATIC: u8 = 4u8
+pub const BODY_TYPE_DYNAMIC: u8 = 8u8
+
+// body_flags bits (u8).
+pub const BODY_FLAG_IGNORE_GRAVITY: u8 = 1u8
+pub const BODY_FLAG_SLEEPING_ALLOWED: u8 = 2u8
+
+// island_flags bits (u32).
+pub const ISLAND_LONE: u32 = 1u32
+
+// ManifoldType enum values from RobustToolbox/Robust.Shared/Physics/Collision/Manifold.cs.
+pub const MANIFOLD_TYPE_INVALID: u8 = 0u8
+pub const MANIFOLD_TYPE_CIRCLES: u8 = 1u8
+pub const MANIFOLD_TYPE_FACE_A: u8 = 2u8
+pub const MANIFOLD_TYPE_FACE_B: u8 = 3u8
+
+// PhysicsConstants.LinearSlop and the block solver condition limit.
+pub const LINEAR_SLOP: f32 = 0.005f32
+pub const K_MAX_CONDITION_NUMBER: f32 = 1000.0f32
+
+/// L1-dense BVH node (32 bytes, align 4, two nodes per 64-byte cache line).
+/// Internal nodes: left child is node_idx + 1, right child is right_or_leaf.
+/// Leaf nodes: right_or_leaf is the caller payload_id, tag bit 0 is set.
+@repr(C) @derive(Copy)
+pub struct BvhNode {
+    pub min_x: f32
+    pub min_y: f32
+    pub max_x: f32
+    pub max_y: f32
+    pub right_or_leaf: u32
+    pub tag: u32
+    pub layer: u32
+    pub mask: u32
+}
+
+/// Argument block for physics_core_bvh_build (112 bytes).
+@repr(C) @derive(Copy)
+pub struct RawBvhBuildArgs {
+    pub leaf_min_x_ptr: u64
+    pub leaf_min_y_ptr: u64
+    pub leaf_max_x_ptr: u64
+    pub leaf_max_y_ptr: u64
+    pub leaf_payload_ids_ptr: u64
+    pub leaf_layers_ptr: u64
+    pub leaf_masks_ptr: u64
+    pub leaf_flags_ptr: u64
+    pub scratch_indices_ptr: u64
+    pub scratch_centroids_x_ptr: u64
+    pub scratch_centroids_y_ptr: u64
+    pub out_nodes_ptr: u64
+    pub out_node_count_ptr: u64
+
+    pub leaf_count: u32
+    pub node_cap: u32
+}
+
+/// Argument block for physics_core_bvh_query_aabb (72 bytes).
+@repr(C) @derive(Copy)
+pub struct RawBvhQueryArgs {
+    pub nodes_ptr: u64
+    pub leaf_entity_ids_ptr: u64
+    pub out_payload_ids_ptr: u64
+    pub out_count_ptr: u64
+
+    pub q_min_x: f32
+    pub q_min_y: f32
+    pub q_max_x: f32
+    pub q_max_y: f32
+    pub q_layer: u32
+    pub q_mask: u32
+    pub q_entity_id: u32
+    pub filter_mode: u32
+    pub node_count: u32
+    pub out_cap: u32
+}
+
+/// Argument block for physics_core_bvh_query_batch (120 bytes).
+@repr(C) @derive(Copy)
+pub struct RawBvhBatchQueryArgs {
+    pub nodes_ptr: u64
+    pub leaf_entity_ids_ptr: u64
+    pub q_min_x_ptr: u64
+    pub q_min_y_ptr: u64
+    pub q_max_x_ptr: u64
+    pub q_max_y_ptr: u64
+    pub q_layers_ptr: u64
+    pub q_masks_ptr: u64
+    pub q_entity_ids_ptr: u64
+    pub out_query_indices_ptr: u64
+    pub out_payload_ids_ptr: u64
+    pub out_pair_count_ptr: u64
+
+    pub query_count: u32
+    pub query_start: u32
+    pub query_end: u32
+    pub node_count: u32
+    pub filter_mode: u32
+    pub out_cap: u32
+}
+
+/// Per-contact scratch slot for the island solver (152 bytes, align 4).
+/// Caller supplies scratch_contacts_ptr = RawContactScratch[scratch_contact_cap].
+@repr(C) @derive(Copy)
+pub struct RawContactScratch {
+    pub normal_x: f32
+    pub normal_y: f32
+    pub friction: f32
+    pub tangent_speed: f32
+    pub inv_mass_a: f32
+    pub inv_mass_b: f32
+    pub inv_i_a: f32
+    pub inv_i_b: f32
+    pub point0_rel_a_x: f32
+    pub point0_rel_a_y: f32
+    pub point0_rel_b_x: f32
+    pub point0_rel_b_y: f32
+    pub point0_normal_mass: f32
+    pub point0_tangent_mass: f32
+    pub point0_velocity_bias: f32
+    pub point0_normal_impulse: f32
+    pub point0_tangent_impulse: f32
+    pub point1_rel_a_x: f32
+    pub point1_rel_a_y: f32
+    pub point1_rel_b_x: f32
+    pub point1_rel_b_y: f32
+    pub point1_normal_mass: f32
+    pub point1_tangent_mass: f32
+    pub point1_velocity_bias: f32
+    pub point1_normal_impulse: f32
+    pub point1_tangent_impulse: f32
+    pub k_x: f32
+    pub k_y: f32
+    pub k_z: f32
+    pub k_w: f32
+    pub normal_mass_x: f32
+    pub normal_mass_y: f32
+    pub normal_mass_z: f32
+    pub normal_mass_w: f32
+    pub index_a: u32
+    pub index_b: u32
+    pub effective_point_count: u32
+    pub _pad0: u32
+}
+
+/// Argument block for physics_core_solve_islands (632 bytes, align 8).
+/// All pointer fields are u64 addresses (0 = null). Scalars are 4 bytes.
+@repr(C) @derive(Copy)
+pub struct RawIslandSolveArgs {
+    // Island descriptor SoA.
+    pub island_body_offsets_ptr: u64
+    pub island_body_counts_ptr: u64
+    pub island_contact_offsets_ptr: u64
+    pub island_contact_counts_ptr: u64
+    pub island_flags_ptr: u64
+    pub out_island_pos_solved_ptr: u64
+
+    // Body SoA base arrays.
+    pub body_pos_x_ptr: u64
+    pub body_pos_y_ptr: u64
+    pub body_angle_ptr: u64
+    pub body_lin_vel_x_ptr: u64
+    pub body_lin_vel_y_ptr: u64
+    pub body_ang_vel_ptr: u64
+    pub body_local_center_x_ptr: u64
+    pub body_local_center_y_ptr: u64
+    pub body_force_x_ptr: u64
+    pub body_force_y_ptr: u64
+    pub body_torque_ptr: u64
+    pub body_inv_mass_ptr: u64
+    pub body_inv_i_ptr: u64
+    pub body_lin_damp_ptr: u64
+    pub body_ang_damp_ptr: u64
+    pub body_sleep_time_ptr: u64
+    pub body_type_ptr: u64
+    pub body_flags_ptr: u64
+    pub out_sleep_status_ptr: u64
+
+    // Optional finalise inputs/outputs (required when do_finalise != 0).
+    pub body_parent_rot_ptr: u64
+    pub body_parent_inv_m11_ptr: u64
+    pub body_parent_inv_m12_ptr: u64
+    pub body_parent_inv_m21_ptr: u64
+    pub body_parent_inv_m22_ptr: u64
+    pub body_parent_inv_m31_ptr: u64
+    pub body_parent_inv_m32_ptr: u64
+    pub body_orig_local_pos_x_ptr: u64
+    pub body_orig_local_pos_y_ptr: u64
+    pub body_orig_local_rot_ptr: u64
+    pub body_has_parent_ptr: u64
+    pub out_solved_pos_x_ptr: u64
+    pub out_solved_pos_y_ptr: u64
+    pub out_solved_angle_ptr: u64
+
+    // Contact SoA base arrays.
+    pub c_index_a_ptr: u64
+    pub c_index_b_ptr: u64
+    pub c_inv_mass_a_ptr: u64
+    pub c_inv_mass_b_ptr: u64
+    pub c_inv_i_a_ptr: u64
+    pub c_inv_i_b_ptr: u64
+    pub c_friction_ptr: u64
+    pub c_restitution_ptr: u64
+    pub c_tangent_speed_ptr: u64
+    pub c_radius_a_ptr: u64
+    pub c_radius_b_ptr: u64
+    pub c_local_normal_x_ptr: u64
+    pub c_local_normal_y_ptr: u64
+    pub c_local_point_x_ptr: u64
+    pub c_local_point_y_ptr: u64
+    pub c_point0_local_x_ptr: u64
+    pub c_point0_local_y_ptr: u64
+    pub c_point1_local_x_ptr: u64
+    pub c_point1_local_y_ptr: u64
+    pub c_point0_normal_impulse_ptr: u64
+    pub c_point0_tangent_impulse_ptr: u64
+    pub c_point1_normal_impulse_ptr: u64
+    pub c_point1_tangent_impulse_ptr: u64
+    pub c_manifold_type_ptr: u64
+    pub c_point_count_ptr: u64
+
+    // Per-worker scratch contact constraint slots (RawContactScratch[scratch_contact_cap]).
+    pub scratch_contacts_ptr: u64
+
+    // Scalar solver config.
+    pub gravity_x: f32
+    pub gravity_y: f32
+    pub frame_time: f32
+    pub dt_ratio: f32
+    pub inv_dt: f32
+    pub max_linear_correction: f32
+    pub max_angular_correction: f32
+    pub max_translation: f32
+    pub max_rotation: f32
+    pub velocity_threshold: f32
+    pub baumgarte: f32
+    pub linear_slop: f32
+    pub linear_tol_sqr: f32
+    pub angular_tol_sqr: f32
+    pub time_to_sleep: f32
+
+    pub velocity_iterations: u32
+    pub position_iterations: u32
+    pub warm_starting: u32
+    pub sleep_allowed: u32
+    pub prediction: u32
+    pub do_finalise: u32
+    pub island_start: u32
+    pub island_end: u32
+    pub total_islands: u32
+    pub total_bodies: u32
+    pub total_contacts: u32
+    pub scratch_contact_cap: u32
+    pub _pad0: u32
+}
+
+/// Returns the version of the C ABI implemented by this library.
+@export("physics_core_abi_version")
+pub fn abi_version() -> u32 {
+    ABI_VERSION
+}

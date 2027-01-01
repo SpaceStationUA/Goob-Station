@@ -1,0 +1,48 @@
+- type: entity
+  id: SpawnPointPilot
+  parent: SpawnPointJobBase
+  name: pilot
+  components:
+  - type: SpawnPoint
+    job_id: Pilot
+  - type: Sprite
+    layers:
+    - state: green
+    - state: seniorofficer
+
+- type: entity
+  id: SpawnPointSurgeon
+  parent: SpawnPointJobBase
+  name: surgeon
+  components:
+  - type: SpawnPoint
+    job_id: Surgeon
+  - type: Sprite
+    layers:
+    - sprite: _Pirate/StationJobs/Markers/jobs.rsi
+      state: surgeon
+
+- type: entity
+  id: SpawnPointWardenHelper
+  parent: SpawnPointJobBase
+  name: warden assistant
+  components:
+  - type: SpawnPoint
+    job_id: WardenHelper
+  - type: Sprite
+    layers:
+      - state: green
+      - sprite: _Pirate/StationJobs/Markers/jobs.rsi
+        state: wardenhelper
+
+- type: entity
+  id: SpawnPointMagistrate
+  parent: SpawnPointJobBase
+  name: Magistrate
+  components:
+  - type: SpawnPoint
+    job_id: Magistrate
+  - type: Sprite
+    layers:
+      - state: green
+      - state: lawyer

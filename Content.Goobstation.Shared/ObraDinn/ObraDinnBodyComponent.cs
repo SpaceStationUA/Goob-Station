@@ -1,11 +1,16 @@
+using Content.Shared._Pirate.CustomMarkings;
+using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Mobs;
+using Robust.Shared.Enums;
 using Robust.Shared.GameStates;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 
 namespace Content.Goobstation.Shared.ObraDinn;
 
-[RegisterComponent, NetworkedComponent,AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class ObraDinnBodyComponent : Component
 {
 
@@ -15,11 +20,9 @@ public sealed partial class ObraDinnBodyComponent : Component
     [DataField]
     public float WitnessRange = 4f;
 
-    /// <summary>
-    /// witnesses data stored
-    /// </summary>
-    [DataField]
-    public List<ObraDinnWitness> Witnesses = new List<ObraDinnWitness>();
+    // Pirate: witness data and exact time belong to the current round, not saved grids.
+    public readonly List<ObraDinnWitness> Witnesses = new();
+    public TimeSpan TimeOfDeath;
 
     /// <summary>
     /// Where it happened
@@ -35,24 +38,63 @@ public sealed partial class ObraDinnBodyComponent : Component
     public MapId? Map;
 }
 
-/// <summary>
-/// data for anyone around a player dying
-/// </summary>
-/// <param name="entity">uid</param>
-/// <param name="location"> location</param>
-/// <param name="name"> Indentity name</param>
-/// <param name="mobState"> mobstate comp</param>
-public struct ObraDinnWitness(EntityUid entity, EntityCoordinates location, string name, MobState mobState, MarkingSet marks)
+// Pirate: position and facing are relative to the same grid, even on a rotating shuttle.
+public readonly record struct ObraDinnWitness(
+    EntProtoId Prototype,
+    EntityCoordinates Loc,
+    Angle Rotation,
+    string Name,
+    MobState MobState,
+    Angle? HorizontalRotation,
+    ObraDinnAppearance? Appearance);
+
+// Pirate: capture only visual data. The witness may change appearance or disappear before playback.
+public sealed class ObraDinnAppearance(HumanoidAppearanceComponent source)
 {
+    private readonly ProtoId<SpeciesPrototype> _species = source.Species;
+    private readonly Sex _sex = source.Sex;
+    private readonly Gender _gender = source.Gender;
+    private readonly int _age = source.Age;
+    private readonly float _height = source.Height;
+    private readonly float _width = source.Width;
+    private readonly Color _skin = source.SkinColor;
+    private readonly Color _eyes = source.EyeColor;
+    private readonly MarkingSet _markings = new(source.MarkingSet);
+    private readonly Dictionary<HumanoidVisualLayers, CustomBaseLayerInfo>? _layers =
+        source.CustomBaseLayers.Count == 0 ? null : new(source.CustomBaseLayers);
+    private readonly List<CustomMarking>? _custom = VisibleMarkings(source);
+    private readonly HashSet<HumanoidVisualLayers>? _hidden =
+        source.PermanentlyHidden.Count == 0 ? null : new(source.PermanentlyHidden);
 
-    public readonly EntityUid Uid = entity;
-    public readonly EntityCoordinates Loc = location;
-    public readonly string Name = name;
-    public readonly MobState MobState = mobState;
-    public readonly MarkingSet Markings = marks;
-
-    public ObraDinnWitness Copy()
+    // The wearer can hide artwork without removing it from CustomMarkings.
+    private static List<CustomMarking>? VisibleMarkings(HumanoidAppearanceComponent source)
     {
-        return new ObraDinnWitness(Uid, Loc, Name, MobState, Markings);
+        List<CustomMarking>? visible = null;
+        foreach (var marking in source.CustomMarkings)
+        {
+            if (!source.HiddenCustomMarkings.Contains(marking))
+                (visible ??= new()).Add(marking);
+        }
+
+        return visible;
     }
-} // Quote: "Can i be a witness to my own death? I should think so, i was there".
+
+    public void ApplyTo(HumanoidAppearanceComponent echo)
+    {
+        echo.Species = _species;
+        echo.Sex = _sex;
+        echo.Gender = _gender;
+        echo.Age = _age;
+        echo.Height = _height;
+        echo.Width = _width;
+        echo.SkinColor = _skin;
+        echo.EyeColor = _eyes;
+        echo.MarkingSet = new(_markings);
+        if (_layers != null)
+            echo.CustomBaseLayers = new(_layers);
+        if (_custom != null)
+            echo.CustomMarkings = new(_custom);
+        if (_hidden != null)
+            echo.PermanentlyHidden = new(_hidden);
+    }
+}

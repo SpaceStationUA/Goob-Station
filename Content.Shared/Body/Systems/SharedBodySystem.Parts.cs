@@ -711,22 +711,39 @@ public partial class SharedBodySystem
 
         yield return (partId, part);
 
+        // Pirate: yield leaves directly, without allocating an iterator for each hand, foot, etc.
+        if (part.Children.Count == 0)
+            yield break;
+
+        foreach (var child in GetBodyPartDescendants(partId, part))
+            yield return child;
+    }
+
+    private IEnumerable<(EntityUid Id, BodyPartComponent Component)> GetBodyPartDescendants(
+        EntityUid partId,
+        BodyPartComponent part)
+    {
         foreach (var slotId in part.Children.Keys)
         {
             var containerSlotId = GetPartSlotContainerId(slotId);
 
-            if (Containers.TryGetContainer(partId, containerSlotId, out var container))
-            {
-                foreach (var containedEnt in container.ContainedEntities)
-                {
-                    if (!TryComp(containedEnt, out BodyPartComponent? childPart))
-                        continue;
+            if (!Containers.TryGetContainer(partId, containerSlotId, out var container))
+                continue;
 
-                    foreach (var value in GetBodyPartChildren(containedEnt, childPart))
-                    {
-                        yield return value;
-                    }
-                }
+            // Pirate: ContainerSlot exposes its cached array through IReadOnlyList.
+            var contents = container.ContainedEntities;
+            for (var i = 0; i < contents.Count; i++)
+            {
+                var containedEnt = contents[i];
+                if (!TryComp(containedEnt, out BodyPartComponent? childPart))
+                    continue;
+
+                yield return (containedEnt, childPart);
+                if (childPart.Children.Count == 0)
+                    continue;
+
+                foreach (var value in GetBodyPartDescendants(containedEnt, childPart))
+                    yield return value;
             }
         }
     }

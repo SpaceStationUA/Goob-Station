@@ -13,6 +13,7 @@
   components:
   - type: KnowledgeHolder # Pirate
   - type: Posing # Pirate: photo poses
+  - type: RMCPushup # Pirate
   - type: WeaponClass # Pirate
     class: Unarmed
     examinable: false

@@ -3,6 +3,8 @@
 using Content.Goobstation.Shared.Communications;
 using Content.Server.Power.Components;
 using Content.Server._Pirate.NanoChatMonitor;
+using Content.Shared._Pirate.StationAi;
+using Content.Shared.Silicons.StationAi;
 using Content.Shared._DV.NanoChat;
 using Content.Shared._Pirate.NanoChat;
 using Content.Shared._Pirate.NanoChatMonitor;
@@ -18,6 +20,7 @@ namespace Content.Server._Pirate.NanoChat;
 public sealed class NanoChatNetworkSystem : EntitySystem
 {
     [Dependency] private readonly CESharedZLevelsSystem _zLevels = default!;
+    [Dependency] private readonly SharedStationAiSystem _ai = default!;
 
     [Dependency] private readonly SharedNanoChatLogHostSystem _logHost = default!;
 
@@ -89,7 +92,13 @@ public sealed class NanoChatNetworkSystem : EntitySystem
         if (Deleted(uid))
             return false;
 
-        return topology.TryGetDomain(Transform(uid).MapID, out domain);
+        // Disconnect the personal PDA while the AI is on an Intellicard or outside a core.
+        var transform = Transform(uid);
+        if (HasComp<StationAiPdaComponent>(uid) &&
+            (!HasComp<StationAiHeldComponent>(transform.ParentUid) || !_ai.TryGetCore(transform.ParentUid, out _)))
+            return false;
+
+        return topology.TryGetDomain(transform.MapID, out domain);
     }
 
     public bool HasOrdinaryCoverage(NanoChatNetworkTopology topology, EntityUid uid)

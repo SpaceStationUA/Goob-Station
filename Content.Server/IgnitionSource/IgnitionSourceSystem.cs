@@ -10,14 +10,25 @@ public sealed partial class IgnitionSourceSystem : SharedIgnitionSourceSystem
     [Dependency] private readonly AtmosphereSystem _atmosphere = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
+    private EntityQuery<TransformComponent> _xformQuery;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        _xformQuery = GetEntityQuery<TransformComponent>();
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
-        var query = EntityQueryEnumerator<IgnitionSourceComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var comp, out var xform))
+        var query = EntityQueryEnumerator<IgnitionSourceComponent>();
+        while (query.MoveNext(out var uid, out var comp))
         {
             if (!comp.Ignited)
+                continue;
+
+            if (!_xformQuery.TryGetComponent(uid, out var xform))
                 continue;
 
             if (xform.GridUid is { } gridUid)

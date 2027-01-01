@@ -1,20 +1,34 @@
 # SPDX-License-Identifier: MIT
 
-name: No submodule update checker
+name: Pirate engine revision
 
 on:
   pull_request:
-    paths:
-      - 'RobustToolbox'
+  merge_group:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  this_aint_right:
-    name: Submodule update in pr found
+  check-engine:
+    name: Verify pinned Pirate RobustToolbox
     runs-on: ubuntu-latest
     steps:
-      - name: Fail
-        run: exit 1
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: .gitmodules
+          sparse-checkout-cone-mode: false
+      - name: Reject unexpected engine changes
+        # Pirate: check the merge result even when an upstream sync changes hundreds of paths.
+        run: |
+          set -euo pipefail
+          git ls-tree HEAD RobustToolbox
+          test "$(git rev-parse HEAD:RobustToolbox)" = 816d6659c47783a9d186848639f5632946aedec0
+          test "$(git config -f .gitmodules submodule.RobustToolbox.path)" = RobustToolbox
+          test "$(git config -f .gitmodules submodule.RobustToolbox.url)" = https://github.com/SpaceStationUA/RobustToolbox.git
+          test "$(git config -f .gitmodules submodule.RobustToolbox.branch)" = pirate/server-297.0.4

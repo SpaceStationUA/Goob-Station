@@ -24,6 +24,35 @@ namespace Content.IntegrationTests.Tests._Pirate.Damage;
 public sealed class BodyDamageIntegrationTest
 {
     [Test]
+    public async Task BodyTraversalKeepsSubtreeOrderAndSkipsDetachedParts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var mob = em.SpawnEntity("MobHuman", map.GridCoords);
+            var body = server.System<SharedBodySystem>();
+            var leg = body.GetBodyChildrenOfType(mob, BodyPartType.Leg, symmetry: BodyPartSymmetry.Right).Single().Id;
+            var foot = body.GetBodyChildrenOfType(mob, BodyPartType.Foot, symmetry: BodyPartSymmetry.Right).Single().Id;
+            var parts = body.GetBodyChildren(mob).Select(part => part.Id);
+            var original = parts.ToList();
+            Assert.That(original, Is.Unique);
+            Assert.That(original[original.IndexOf(leg) + 1], Is.EqualTo(foot));
+            Assert.That(body.GetBodyPartChildren(leg).Select(part => part.Id), Is.EqualTo(new[] { leg, foot }));
+            Assert.That(body.GetBodyPartChildren(foot).Single().Id, Is.EqualTo(foot));
+
+            Assert.That(body.TryDetachPart(leg), Is.True);
+            Assert.That(parts, Is.EqualTo(original.Where(id => id != leg && id != foot)));
+            em.DeleteEntity(leg);
+            em.DeleteEntity(mob);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task ShadowkinPassiveHealingUpdatesBodyDamage()
     {
         await using var pair = await PoolManager.GetServerClient();

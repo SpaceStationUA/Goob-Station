@@ -33,7 +33,7 @@ using Content.Shared.Tag; // Pirate banking - IgnoreBalanceChecks
 
 namespace Content.Server.VendingMachines
 {
-    public sealed class VendingMachineSystem : SharedVendingMachineSystem
+    public sealed partial class VendingMachineSystem : SharedVendingMachineSystem // Pirate Edit - made partial
     {
         [Dependency] private readonly IRobustRandom _random = default!;
         [Dependency] private readonly PricingSystem _pricing = default!;
@@ -66,7 +66,9 @@ namespace Content.Server.VendingMachines
             {
                 subs.Event<BoundUIOpenedEvent>(OnBoundUIOpened);
             });
-            SubscribeLocalEvent<VendingMachineComponent, InteractUsingEvent>(OnInteractUsing);
+            InitializeVendingReturn(); // Pirate
+            SubscribeLocalEvent<VendingMachineComponent, InteractUsingEvent>(OnInteractUsing,
+                after: [typeof(Content.Server.Wires.WiresSystem), typeof(Content.Shared.Construction.EntitySystems.AnchorableSystem)]);
             SubscribeLocalEvent<VendingMachineComponent, VendingMachineWithdrawMessage>(OnWithdrawMessage);
             // Pirate banking end
         }
@@ -83,7 +85,13 @@ namespace Content.Server.VendingMachines
                     continue;
                 }
 
-                price += entry.Amount * _pricing.GetEstimatedPrice(proto);
+                // Pirate Edit Start - Vending Return
+                var amount = entry.Amount - GetStoredReturnedItemCount(component, entry.ID, entry.Type);
+                if (amount <= 0)
+                    continue;
+
+                price += amount * _pricing.GetEstimatedPrice(proto);
+                // Pirate End
             }
 
             args.Price += price;
@@ -174,6 +182,18 @@ namespace Content.Server.VendingMachines
             if (!Resolve(uid, ref vendComponent))
                 return;
 
+            // Pirate: a hit must not overwrite an already paid, pending vend.
+            if (vendComponent.Ejecting)
+                return;
+
+            // Synchronize returned-item stock before random selection.
+            if (CleanupStaleReturnedInventory(vendComponent, updateInventory: true))
+            {
+                Dirty(uid, vendComponent);
+                UpdateUI((uid, vendComponent));
+            }
+            // Pirate End
+
             var availableItems = GetAvailableInventory(uid, vendComponent);
             if (availableItems.Count <= 0)
                 return;
@@ -183,11 +203,14 @@ namespace Content.Server.VendingMachines
             if (forceEject)
             {
                 vendComponent.NextItemToEject = item.ID;
+                vendComponent.NextItemInventory = item.Type; // Pirate
                 vendComponent.ThrowNextItem = throwItem;
                 var entry = GetEntry(uid, item.ID, item.Type, vendComponent);
                 if (entry != null)
                     entry.Amount--;
                 EjectItem(uid, vendComponent, forceEject);
+                Dirty(uid, vendComponent);
+                UpdateUI((uid, vendComponent));
             }
             else
             {
@@ -221,7 +244,11 @@ namespace Content.Server.VendingMachines
                 spawnCoordinates = spawnCoordinates.Offset(offset);
             }
 
-            var ent = Spawn(vendComponent.NextItemToEject, spawnCoordinates);
+            // Pirate Edit Start - Vending Return
+            var ent = TryTakeReturnedItemForVend(vendComponent, vendComponent.NextItemToEject, spawnCoordinates, out var returned)
+                ? returned
+                : Spawn(vendComponent.NextItemToEject, spawnCoordinates);
+            // Pirate End
 
             if (vendComponent.ThrowNextItem)
             {
@@ -315,6 +342,13 @@ namespace Content.Server.VendingMachines
                 return;
             }
 
+            // Pirate: discard missing returns before charging credits or a linked account.
+            if (CleanupReturnedInventoryBeforeVend(uid, component, itemId))
+            {
+                Dirty(uid, component);
+                UpdateVendingMachineInterfaceState(uid, component);
+            }
+
             var entry = GetEntry(uid, itemId, type, component);
             if (entry == null)
             {
@@ -357,8 +391,7 @@ namespace Content.Server.VendingMachines
                 }
             }
 
-            base.AuthorizedVend(uid, sender, type, itemId, component);
-            UpdateVendingMachineInterfaceState(uid, component);
+            base.AuthorizedVend(uid, sender, type, itemId, component); // Pirate: UpdateUI refreshes the balance.
         }
 
         private int? GetPaymentAccount(EntityUid user)
@@ -373,7 +406,17 @@ namespace Content.Server.VendingMachines
 
         private void OnInteractUsing(EntityUid uid, VendingMachineComponent component, InteractUsingEvent args)
         {
-            if (args.Handled || HasComp<CashCreditComponent>(uid)) // Pirate: one cash receptacle.
+            if (args.Handled)
+                return;
+
+            // Pirate: return actual stock without intercepting payments.
+            if (!HasComp<CurrencyComponent>(args.Used) && TryReturnItem((uid, component), args.User, args.Used))
+            {
+                args.Handled = true;
+                return;
+            }
+
+            if (HasComp<CashCreditComponent>(uid)) // Pirate: one cash receptacle.
                 return;
 
             if (component.Broken || !this.IsPowered(uid, EntityManager))

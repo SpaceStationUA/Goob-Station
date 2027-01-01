@@ -2,6 +2,7 @@
 
 using Robust.Shared.Serialization;
 using Robust.Shared.Audio;
+using Robust.Shared.GameStates;
 
 namespace Content.Shared.Paper;
 
@@ -35,25 +36,25 @@ public partial struct StampDisplayInfo
     public bool HasIcon = true; // goob
 };
 
-[RegisterComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState] // Pirate: configurable stamp
 public sealed partial class StampComponent : Component
 {
     /// <summary>
     ///     The loc string name that will be stamped to the piece of paper on examine.
     /// </summary>
-    [DataField("stampedName")]
+    [DataField("stampedName"), AutoNetworkedField]
     public string StampedName { get; set; } = "stamp-component-stamped-name-default";
 
     /// <summary>
     ///     The sprite state of the stamp to display on the paper from paper Sprite path.
     /// </summary>
-    [DataField("stampState")]
+    [DataField("stampState"), AutoNetworkedField]
     public string StampState { get; set; } = "paper_stamp-generic";
 
     /// <summary>
     /// The color of the ink used by the stamp in UIs
     /// </summary>
-    [DataField("stampedColor")]
+    [DataField("stampedColor"), AutoNetworkedField]
     public Color StampedColor = Color.FromHex("#BB3232"); // StyleNano.DangerousRedFore
 
     /// <summary>
@@ -65,7 +66,7 @@ public sealed partial class StampComponent : Component
     /// <summary>
     ///     The sprite state of the stamp to display on the paper when read from stamp Sprite path.
     /// </summary>
-    [DataField]
+    [DataField, AutoNetworkedField]
     public string? StampLargeIcon = null; // Goob Stamp
 
 }

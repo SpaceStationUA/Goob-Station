@@ -53,6 +53,13 @@ public sealed class GasPressurePumpSystem : SharedGasPressurePumpSystem
             var pressureDelta = ent.Comp.TargetPressure - outputStartingPressure;
             var transferMoles = (pressureDelta * outlet.Air.Volume) / (inlet.Air.Temperature * Atmospherics.R);
 
+            if (_atmosphereSystem.FastAtmos)
+            {
+                var moved = _atmosphereSystem.TransferMoles(inlet.Air, outlet.Air, transferMoles);
+                _ambientSoundSystem.SetAmbience(ent, moved > 0f);
+                return;
+            }
+
             var removed = inlet.Air.Remove(transferMoles);
             _atmosphereSystem.Merge(outlet.Air, removed);
             _ambientSoundSystem.SetAmbience(ent, removed.TotalMoles > 0f);

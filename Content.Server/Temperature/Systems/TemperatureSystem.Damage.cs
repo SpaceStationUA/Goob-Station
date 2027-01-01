@@ -92,6 +92,13 @@ public sealed partial class TemperatureSystem
     {
         entity.Comp.LastUpdate = _gameTiming.CurTime;
 
+        // Pirate - reset elapsed time while a machine is broken or protected.
+        if (!entity.Comp.Enabled)
+        {
+            entity.Comp.TakingDamage = false;
+            return;
+        }
+
         if (!HasComp<DamageableComponent>(entity) || !TemperatureQuery.TryComp(entity, out var temperature))
             return;
 
@@ -118,7 +125,7 @@ public sealed partial class TemperatureSystem
             var tempDamage = c / (1 + a * Math.Pow(Math.E, -heatK * diff)) - y;
             _damageable.TryChangeDamage(entity.Owner, entity.Comp.HeatDamage * tempDamage * deltaTime.TotalSeconds, ignoreResistances: true, interruptsDoAfters: false);
         }
-        else if (temperature.CurrentTemperature <= coldDamageThreshold)
+        else if (coldDamageThreshold > 0 && temperature.CurrentTemperature <= coldDamageThreshold) // Pirate - no cold damage at a zero threshold
         {
             if (!entity.Comp.TakingDamage)
             {

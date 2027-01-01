@@ -10,6 +10,8 @@ public sealed class IFFConsoleBoundUserInterfaceState : BoundUserInterfaceState
 {
     public IFFFlags AllowedFlags;
     public IFFFlags Flags;
+    public string? Name; // Pirate
+    public Color Color; // Pirate
 }
 
 [Serializable, NetSerializable]

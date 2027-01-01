@@ -113,18 +113,16 @@ public abstract partial class SharedXenoArtifactSystem
     /// <summary> Checks if all predecessor nodes are marked as 'unlocked'. </summary>
     public bool HasUnlockedPredecessor(Entity<XenoArtifactComponent> ent, EntityUid node)
     {
-        var predecessors = GetDirectPredecessorNodes((ent, ent), node);
-        if (predecessors.Count == 0)
-        {
+        // Pirate: triggers check this every update. Read the incoming edges without building two sets.
+        if (!TryGetIndex((ent, ent.Comp), node, out var index))
             return true;
-        }
 
-        foreach (var predecessor in predecessors)
+        for (var i = 0; i < ent.Comp.NodeAdjacencyMatrixRows; i++)
         {
-            if (predecessor.Comp.Locked)
-            {
+            if (ent.Comp.NodeAdjacencyMatrix[i][index.Value] &&
+                TryGetNode((ent, ent.Comp), i, out var predecessor) &&
+                predecessor.Value.Comp.Locked)
                 return false;
-            }
         }
 
         return true;

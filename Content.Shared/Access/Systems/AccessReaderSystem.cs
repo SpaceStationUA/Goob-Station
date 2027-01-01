@@ -208,6 +208,10 @@ public sealed class AccessReaderSystem : EntitySystem
     /// <param name="target">The entity to search for an access reader</param>
     /// <param name="reader">Optional reader from the target entity</param>
     public bool IsAllowed(EntityUid user, EntityUid target, AccessReaderComponent? reader = null)
+        => CheckAccess(user, target, true, reader);
+
+    // Pirate: revalidate an active session without logging a new access for every update.
+    public bool CheckAccess(EntityUid user, EntityUid target, bool logAccess, AccessReaderComponent? reader = null)
     {
         if (!Resolve(target, ref reader, false))
             return true;
@@ -236,7 +240,7 @@ public sealed class AccessReaderSystem : EntitySystem
         if (HasComp<MindOnlyAccessComponent>(user) && !_mindSystem.TryGetMind(user, out _, out _))
             return false;
 
-        if (!_tag.HasTag(user, PreventAccessLoggingTag))
+        if (logAccess && !_tag.HasTag(user, PreventAccessLoggingTag))
             LogAccess((target, reader), user);
 
         return true;

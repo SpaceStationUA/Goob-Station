@@ -4,6 +4,7 @@
     # ЦК
     CentralCommandOfficial: 1440
     NanotrasenRepresentative: 1080
+    Magistrate: 810
     BlueshieldOfficer: 810
     NanotrasenCareerTrainer: 810
     # Командування
@@ -19,6 +20,8 @@
     Warden: 600
     SecurityInstructor: 600
     SecurityOfficer: 540
+    Pilot: 540
+    WardenHelper: 540
     Brigmedic: 500
     Detective: 470
     SecurityCadet: 290
@@ -34,6 +37,7 @@
     # Мед відділ
     Paramedic: 470
     Chemist: 470
+    Surgeon: 470
     MedicalDoctor: 425
     Virologist: 425
     MedicalIntern: 270
@@ -45,11 +49,12 @@
     Geneticist: 470
     ForensicMantis: 450
     ResearchAssistant: 270
+    # Юридичний відділ
+    Lawyer: 400
     # Сервісний відділ
     Chef: 400
     Botanist: 330
     Bartender: 320
-    Lawyer: 400
     Chaplain: 270
     Janitor: 270
     RadioHost: 270

@@ -5,7 +5,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-species-name-abductor = прибулець
+species-name-abductor = Сірий
 abductors-weapon-restricted-1 = Ви натискаєте кнопку, але нічого не відбувається.
 abductors-weapon-restricted-2 = Здається, ви схопилися за лезо.
 abductors-weapon-restricted-3 = Ви гладите палицю, але нічого не відбувається.

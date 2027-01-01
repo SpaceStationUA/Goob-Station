@@ -114,6 +114,7 @@
   - Chemist
   - ChiefMedicalOfficer
   - MedicalDoctor
+  - Surgeon # Pirate
   - MedicalIntern
   - Psychologist
   - Paramedic
@@ -131,6 +132,8 @@
   - SecurityOfficer
   - Detective
   - Warden
+  - WardenHelper # Pirate
+  - Pilot # Pirate
   - Brigmedic # Goob
   - SecurityClown # event-restricted, Goob
   - RoleLaika # Pirate: HoS security dog.

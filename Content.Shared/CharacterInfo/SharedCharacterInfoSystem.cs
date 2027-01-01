@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 using Content.Shared.Objectives;
+using Content.Shared.Roles;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared.CharacterInfo;
@@ -21,6 +23,7 @@ public sealed class CharacterInfoEvent : EntityEventArgs
 {
     public readonly NetEntity NetEntity;
     public readonly string JobTitle;
+    public ProtoId<JobPrototype>? JobId { get; init; } // Pirate: chat highlights
     public readonly Dictionary<string, List<ObjectiveInfo>> Objectives;
     public readonly string? Briefing;
     public readonly string? DetailExaminable; // Pirate: allow editing the round description in-game.

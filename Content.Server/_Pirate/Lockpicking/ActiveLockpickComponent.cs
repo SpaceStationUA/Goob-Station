@@ -16,6 +16,13 @@ public sealed partial class ActiveLockpickComponent : Component
     [ViewVariables]
     public EntityUid Target;
 
+    public LockpickChallenge Challenge;
+
     [ViewVariables]
     public TimeSpan NextEffect;
 }
+
+/// <summary>
+/// Rechecked on completion so a replacement access board cannot turn an easy lock into a harder one mid-game.
+/// </summary>
+public readonly record struct LockpickChallenge(LockpickTier Tier, int Rounds, int Length, TimeSpan TimeLimit, bool Door = false);

@@ -2,7 +2,7 @@
 
 - type: entity
   id: MachineArtifactAnalyzer
-  parent: [ BaseMachinePowered, SmallConstructibleMachine ]
+  parent: [BaseOverTemperatureDisabled, BaseMachinePowered, SmallConstructibleMachine] # Pirate
   name: artifact analyzer
   description: A platform capable of performing analysis on various types of artifacts.
   components:
@@ -89,6 +89,8 @@
   name: artifact crusher
   description: Best not to let your fingers get stuck...
   components:
+  - type: TogglePower # Pirate
+    altMode: false
   - type: ArtifactCrusher
     crushingWhitelist:
       components:

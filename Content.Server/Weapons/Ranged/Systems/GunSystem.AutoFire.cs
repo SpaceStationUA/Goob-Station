@@ -16,29 +16,32 @@ public sealed partial class GunSystem
          * On server because client doesn't want to predict other's guns.
          */
 
-        // Automatic firing without stopping if the AutoShootGunComponent component is exist and enabled
-        var query = EntityQueryEnumerator<GunComponent>();
+        var curTime = Timing.CurTime;
 
-        while (query.MoveNext(out var uid, out var gun))
+        // Automatic firing without stopping if the AutoShootGunComponent component is exist and enabled
+        var autoQuery = EntityQueryEnumerator<AutoShootGunComponent, GunComponent>();
+        while (autoQuery.MoveNext(out var uid, out var autoShoot, out var gun))
         {
-            if (gun.NextFire > Timing.CurTime)
+            if (!autoShoot.Enabled || gun.NextFire > curTime)
                 continue;
 
-            if (TryComp(uid, out AutoShootGunComponent? autoShoot))
-            {
-                if (!autoShoot.Enabled)
-                    continue;
+            AttemptShoot((uid, gun));
+        }
 
+        var burstQuery = EntityQueryEnumerator<GunComponent>();
+        while (burstQuery.MoveNext(out var uid, out var gun))
+        {
+            if (!gun.BurstActivated || gun.NextFire > curTime)
+                continue;
+
+            if (_autoShootQuery.HasComp(uid))
+                continue;
+
+            var parent = TransformSystem.GetParentUid(uid);
+            if (_damageableQuery.HasComp(parent))
+                AttemptShoot(parent, (uid, gun), gun.ShootCoordinates ?? new EntityCoordinates(uid, gun.DefaultDirection));
+            else
                 AttemptShoot((uid, gun));
-            }
-            else if (gun.BurstActivated)
-            {
-                var parent = TransformSystem.GetParentUid(uid);
-                if (HasComp<DamageableComponent>(parent))
-                    AttemptShoot(parent, (uid, gun), gun.ShootCoordinates ?? new EntityCoordinates(uid, gun.DefaultDirection));
-                else
-                    AttemptShoot((uid, gun));
-            }
         }
     }
 }

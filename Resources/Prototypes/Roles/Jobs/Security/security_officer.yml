@@ -6,6 +6,10 @@
   description: job-description-security
   playTimeTracker: JobSecurityOfficer
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:DepartmentTimeRequirement
       department: Security
       time: 10h # Pirate

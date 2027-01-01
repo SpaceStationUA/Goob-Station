@@ -11,7 +11,9 @@ namespace Content.Shared.Atmos.EntitySystems
 {
     public abstract class SharedGasTileOverlaySystem : EntitySystem
     {
-        public const byte ChunkSize = 8;
+        // Pirate: one 8x8 chunk fits in a single invalidation mask.
+        private const int ChunkShift = 3;
+        public const byte ChunkSize = 1 << ChunkShift;
         protected float AccumulatedFrameTime;
         protected bool PvsEnabled;
 
@@ -64,7 +66,8 @@ namespace Content.Shared.Atmos.EntitySystems
 
         public static Vector2i GetGasChunkIndices(Vector2i indices)
         {
-            return new((int) MathF.Floor((float) indices.X / ChunkSize), (int) MathF.Floor((float) indices.Y / ChunkSize));
+            // Pirate: signed shifts round down for negative coordinates as well.
+            return new(indices.X >> ChunkShift, indices.Y >> ChunkShift);
         }
 
         [Serializable, NetSerializable]

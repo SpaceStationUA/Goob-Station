@@ -53,6 +53,7 @@
     #- id: NetworkConfigurator # Goobstation?
     - id: Binoculars
     - id: WardenGunCase # Pirate: Omu duty case
+    - id: SecApartmentTablet # Pirate
     - id: UndeterminedGlovesWarden # Goobstation - Martial Arts
     - id: BoxLethalInjection # Goobstation
     - id: ClothingHeadsetAltWarden # Goobstation
@@ -201,24 +202,17 @@
     - id: FlippoEngravedLighter
     - id: FlashlightSeclite
     - id: FlashlightUV # Goob
-    - id: ForensicScanner
+    - id: BriefcaseDetectiveFilled # Pirate: detective tools and evidence bags
     - id: LogProbeCartridge
     - id: RecordsCartridge # Pirate: records cartridge
-    - id: BoxForensicPad
     - id: DrinkDetFlask
     - id: ClothingHandsGlovesForensic
     - id: RubberStampDetective
-    - id: HoloprojectorSecurity
-    - id: BoxEvidenceMarkers
-    - id: HandLabeler
-    - id: BloodTrak # Goobstation
     - id: Betty # Goobstation
     - id: BoxTapeRecorder # DeltaV
-    - id: PhotoCameraFilled # Pirate: camera
     - id: PoliceBaton # Goobstation
     - id: NFWeaponLauncherGrenadeNfsd # Pirate: tracking dart kit
     - id: NFBoxDartsTracking # Pirate: tracking dart kit
-    #- id: ObraDinnClock # Goobstation # Pirate disable
 
 - type: entity
   id: ClosetBombFilled

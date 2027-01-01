@@ -53,6 +53,10 @@ public sealed partial class DungeonJob
 
         foreach (var pair in tree)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return Dungeon.Empty;
+
             var path = pathfinding.GetSplinePath(new PathfindingSystem.SplinePathArgs()
             {
                 Distance = gen.DivisionDistance,
@@ -120,6 +124,10 @@ public sealed partial class DungeonJob
 
             foreach (var node in path.Path)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return Dungeon.Empty;
+
                 if (reservedTiles.Contains(node))
                     continue;
 

@@ -1,0 +1,28 @@
+- type: entity
+  parent: [BaseLatheLube]
+  id: LatheDecorativesFlatpacker
+  name: decoration flatpacker 2000
+  description: Produces flat-packed scenery.
+  components:
+  - type: Transform
+    noRot: false
+  - type: Sprite
+    sprite: _Pirate/Structures/Machines/flatpacker_old.rsi
+    snapCardinals: true
+    layers:
+    - state: base
+    - state: panel
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: inserting
+      map: ["enum.MaterialStorageVisualLayers.Inserting"]
+    - state: packing
+      map: ["enum.LatheVisualLayers.IsRunning"]
+  - type: Machine
+    board: LatheDecorativesFlatpackerCircuitboard # Pirate: match the board used for assembly.
+  - type: Lathe
+    producingSound: /Audio/Items/rped.ogg
+    idleState: base
+    runningState: packing
+    staticPacks:
+    - Decoratives
+  - type: OreSiloClient

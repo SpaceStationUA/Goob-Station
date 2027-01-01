@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/24/2026 23:38:34
-  entityCount: 23112
+  entityCount: 23120
 maps:
 - 1
 grids:
@@ -15702,6 +15702,9 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -68.5,-32.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 311
     components:
     - type: MetaData
@@ -63622,6 +63625,62 @@ entities:
       pos: 1.5,29.5
       parent: 2
 # Pirate: preserve station spawns and equipment
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 23116
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,34.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 23117
+    components:
+    - type: Transform
+      parent: 2
+      pos: -68.5,-32.5
+- proto: CarcBoxClassic
+  entities:
+  - uid: 23118
+    components:
+    - type: Transform
+      parent: 2
+      pos: -56.5,-61.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 23119
+    components:
+    - type: Transform
+      parent: 2
+      pos: -5.5,29.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 23115
+    components:
+    - type: Transform
+      parent: 2
+      pos: -7.5,32.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 23114
+    components:
+    - type: Transform
+      parent: 2
+      pos: -49.5,-14.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 23113
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,24.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 23112
+    components:
+    - type: Transform
+      parent: 2
+      pos: 55.5,3.5
 - proto: SpawnPointGeneticist
   entities:
   - uid: 23110
@@ -125996,11 +126055,11 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 23112
+  - uid: 23120
     components:
     - type: Transform
-      pos: 28.5,18.5
       parent: 2
+      pos: 28.5,18.5
 - proto: SpawnPointCargoTechnician
   entities:
   - uid: 18169

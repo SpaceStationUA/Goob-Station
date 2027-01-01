@@ -71,6 +71,9 @@ namespace Content.Client.Input
             human.AddFunction(ContentKeyFunctions.SwapHands);
             human.AddFunction(ContentKeyFunctions.SwapHandsReverse);
             human.AddFunction(CrewKeyFunctions.InteractWithOtherHand); // Pirate
+            human.AddFunction(CrewKeyFunctions.RMCPushup); // Pirate
+            human.AddFunction(CrewKeyFunctions.RMCWeakPushup); // Pirate
+            human.AddFunction(CrewKeyFunctions.RMCPushupRoutine); // Pirate
             human.AddFunction(ContentKeyFunctions.Drop);
             human.AddFunction(ContentKeyFunctions.UseItemInHand);
             human.AddFunction(ContentKeyFunctions.AltUseItemInHand);

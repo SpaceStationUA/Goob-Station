@@ -242,6 +242,21 @@ public abstract class SharedDeviceLinkSystem : EntitySystem
         return links;
     }
 
+    // Pirate: resolve a single two-way-confirmed port link without cloning the output set every tick.
+    public EntityUid? GetSingleLinkedSink(EntityUid uid, ProtoId<SourcePortPrototype> output, ProtoId<SinkPortPrototype> input)
+    {
+        if (!TryComp<DeviceLinkSourceComponent>(uid, out var source) ||
+            !source.Outputs.TryGetValue(output, out var targets) || targets.Count != 1)
+            return null;
+
+        var target = targets.First();
+        if (!source.LinkedPorts.TryGetValue(target, out var ports) || !ports.Contains((output, input)) ||
+            !TryComp<DeviceLinkSinkComponent>(target, out var sink) || !sink.LinkedSources.Contains(uid))
+            return null;
+
+        return target;
+    }
+
     /// <summary>
     /// Gets the entities linked to a specific source port.
     /// </summary>
@@ -302,7 +317,9 @@ public abstract class SharedDeviceLinkSystem : EntitySystem
         var defaults = GetDefaults(sourcePorts);
         SaveLinks(userId, sourceUid, sinkUid, defaults, sourceComponent, sinkComponent);
 
-        if (userId != null)
+        // Pirate: don't confirm a refused connection or a failed out-of-range retry.
+        if (userId != null && InRange(sourceUid, sinkUid, sourceComponent.Range) &&
+            sourceComponent.LinkedPorts.TryGetValue(sinkUid, out var accepted) && accepted.Count > 0)
             _popupSystem.PopupCursor(Loc.GetString("signal-linking-verb-success", ("machine", sourceUid)), userId.Value);
     }
 
@@ -459,10 +476,9 @@ public abstract class SharedDeviceLinkSystem : EntitySystem
         if (!Resolve(sourceUid, ref sourceComponent) || !Resolve(sinkUid, ref sinkComponent))
             return false;
 
-        var outputs = sourceComponent.Outputs.GetOrNew(source);
-        var linkedPorts = sourceComponent.LinkedPorts.GetOrNew(sinkUid);
-
-        if (linkedPorts.Contains((source, sink)))
+        // Pirate: denied attempts must not leave a reference to a sink that never linked back.
+        if (sourceComponent.LinkedPorts.TryGetValue(sinkUid, out var linkedPorts) &&
+            linkedPorts.Contains((source, sink)))
         {
             if (userId != null)
                 _adminLogger.Add(LogType.DeviceLinking, LogImpact.Low, $"{ToPrettyString(userId.Value):actor} unlinked {ToPrettyString(sourceUid):source} {source} and {ToPrettyString(sinkUid):sink} {sink}");
@@ -472,7 +488,8 @@ public abstract class SharedDeviceLinkSystem : EntitySystem
             RaiseLocalEvent(sourceUid, new PortDisconnectedEvent(source, sinkUid)); // EE edit: added Uid field
             RaiseLocalEvent(sinkUid, new PortDisconnectedEvent(sink, sourceUid)); // EE edit: added Uid field
 
-            outputs.Remove(sinkUid);
+            if (sourceComponent.Outputs.TryGetValue(source, out var outputs))
+                outputs.Remove(sinkUid);
             linkedPorts.Remove((source, sink));
 
             if (linkedPorts.Count != 0)
@@ -490,8 +507,8 @@ public abstract class SharedDeviceLinkSystem : EntitySystem
             if (!CanLink(userId, sourceUid, sinkUid, source, sink, true, sourceComponent))
                 return false;
 
-            outputs.Add(sinkUid);
-            linkedPorts.Add((source, sink));
+            sourceComponent.Outputs.GetOrNew(source).Add(sinkUid);
+            sourceComponent.LinkedPorts.GetOrNew(sinkUid).Add((source, sink));
             sinkComponent.LinkedSources.Add(sourceUid);
 
             SendNewLinkEvent(userId, sourceUid, source, sinkUid, sink);

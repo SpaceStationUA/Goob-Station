@@ -53,13 +53,11 @@ public abstract partial class SharedXenoArtifactSystem
         if (artiComp.Suppressed)
             return false;
 
-        if (!HasUnlockedPredecessor((artifact.Value, artiComp), ent)
-            // unlocked final nodes should not listen for unlocking
-            || (!ent.Comp.Locked && GetSuccessorNodes((artifact.Value, artiComp), (ent.Owner, ent.Comp)).Count == 0)
-            )
+        if (!HasUnlockedPredecessor((artifact.Value, artiComp), ent))
             return false;
 
-        return true;
+        // Pirate: an unlocked node is final exactly when it has no outgoing edges.
+        return ent.Comp.Locked || artiComp.NodeAdjacencyMatrix[GetIndex((artifact.Value, artiComp), ent)].Contains(true);
     }
 
     /// <summary>

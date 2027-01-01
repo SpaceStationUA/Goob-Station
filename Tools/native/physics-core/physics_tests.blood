@@ -1,0 +1,136 @@
+namespace physics_core
+
+fn test_appr(a: f32, b: f32, eps: f32) -> bool {
+    f32_abs(a - b) <= eps
+}
+
+test "abi version and exact layout sizes" {
+    assert abi_version() == 1u32
+    assert ABI_VERSION == 1u32
+    assert std.mem.size_of<BvhNode>() == 32u64
+    assert std.mem.align_of<BvhNode>() == 4u64
+    assert std.mem.size_of<RawContactScratch>() == 152u64
+    assert std.mem.align_of<RawContactScratch>() == 4u64
+    assert std.mem.size_of<RawBvhBuildArgs>() == 112u64
+    assert std.mem.size_of<RawBvhQueryArgs>() == 72u64
+    assert std.mem.size_of<RawBvhBatchQueryArgs>() == 120u64
+    assert std.mem.size_of<RawIslandSolveArgs>() == 632u64
+    assert std.mem.align_of<RawIslandSolveArgs>() == 8u64
+}
+
+test "abi constants match RobustToolbox enums and PhysicsConstants" {
+    assert STATUS_OK == 0i32
+    assert STATUS_OVERFLOW == 1i32
+    assert STATUS_FALLBACK == 2i32
+    assert STATUS_INVALID_ARGS == -1i32
+    assert TAG_LEAF == 1u32
+    assert TAG_HAS_HARD == 2u32
+    assert BVH_FILTER_NONE == 0u32
+    assert BVH_FILTER_SHOULD_COLLIDE == 1u32
+    assert BVH_FILTER_HARD_ONLY == 2u32
+    assert BODY_TYPE_KINEMATIC == 0u8
+    assert BODY_TYPE_KINEMATIC_CONTROLLER == 2u8
+    assert BODY_TYPE_STATIC == 4u8
+    assert BODY_TYPE_DYNAMIC == 8u8
+    assert MANIFOLD_TYPE_INVALID == 0u8
+    assert MANIFOLD_TYPE_CIRCLES == 1u8
+    assert MANIFOLD_TYPE_FACE_A == 2u8
+    assert MANIFOLD_TYPE_FACE_B == 3u8
+    assert LINEAR_SLOP == 0.005f32
+    assert K_MAX_CONDITION_NUMBER == 1000.0f32
+}
+
+test "bvh helpers and binning" {
+    assert centroid_bin(0.0f32, 0.0f32, 8.0f32) == 0u32
+    assert centroid_bin(7.99f32, 0.0f32, 8.0f32) == 7u32
+    assert centroid_bin(8.0f32, 0.0f32, 8.0f32) == 7u32
+    assert centroid_bin(-1.0f32, 0.0f32, 8.0f32) == 0u32
+    assert bvh_f32_min(-2.0f32, 3.0f32) == -2.0f32
+    assert bvh_f32_max(-2.0f32, 3.0f32) == 3.0f32
+}
+
+test "vector and transform helpers match C# operation order" {
+    let a = Pv2 { x: 3.0f32, y: -4.0f32 }
+    let b = Pv2 { x: -1.0f32, y: 2.0f32 }
+    assert test_appr(cross_sv(2.0f32, a).x, 8.0f32, 0.00001f32)
+    assert test_appr(cross_sv(2.0f32, a).y, 6.0f32, 0.00001f32)
+    assert test_appr(cross_vs(a, 2.0f32).x, -8.0f32, 0.00001f32)
+    assert test_appr(cross_vs(a, 2.0f32).y, -6.0f32, 0.00001f32)
+    assert test_appr(cross_vv(a, b), 2.0f32, 0.00001f32)
+    assert test_appr(v_dot(a, b), -11.0f32, 0.00001f32)
+    let r = rotate_vec(1.0f32, 0.0f32, a)
+    assert test_appr(r.x, 3.0f32, 0.00001f32)
+    assert test_appr(r.y, -4.0f32, 0.00001f32)
+    let xf = Pxf { pos_x: 1.0f32, pos_y: 2.0f32, c: 1.0f32, s: 0.0f32 }
+    let p = xf_mul_point(xf, a)
+    assert test_appr(p.x, 4.0f32, 0.00001f32)
+    assert test_appr(p.y, -2.0f32, 0.00001f32)
+    let m = mat_mul(2.0f32, 1.0f32, -1.0f32, 3.0f32, a)
+    assert test_appr(m.x, 2.0f32, 0.00001f32)
+    assert test_appr(m.y, -15.0f32, 0.00001f32)
+    assert clamp_f32(-5.0f32, 0.0f32, 1.0f32) == 0.0f32
+    assert clamp_f32(0.5f32, 0.0f32, 1.0f32) == 0.5f32
+    assert clamp_f32(2.0f32, 0.0f32, 1.0f32) == 1.0f32
+}
+
+test "close_to_percent matches MathHelper epsilon" {
+    assert close_to_percent(0.0f32, 0.000001f32)
+    assert !close_to_percent(0.0f32, 0.1f32)
+    assert close_to_percent(100.0f32, 100.0005f32)
+    assert !close_to_percent(100.0f32, 100.01f32)
+}
+
+test "manifold initialization matches Box2D solver helpers" {
+    let xf_a = Pxf { pos_x: 0.0f32, pos_y: 0.0f32, c: 1.0f32, s: 0.0f32 }
+    let xf_b = Pxf { pos_x: 2.0f32, pos_y: 0.0f32, c: 1.0f32, s: 0.0f32 }
+    let z = Pv2 { x: 0.0f32, y: 0.0f32 }
+    let p0l = Pv2 { x: 0.5f32, y: 0.0f32 }
+    let c = initialize_manifold(
+        MANIFOLD_TYPE_CIRCLES, 1u32, xf_a, xf_b,
+        0.5f32, 0.5f32, z, z, p0l, z,
+    )
+    assert test_appr(c.0.x, 1.0f32, 0.00001f32)
+    assert test_appr(c.0.y, 0.0f32, 0.00001f32)
+    assert test_appr(c.1.x, 1.25f32, 0.00001f32)
+    assert test_appr(c.1.y, 0.0f32, 0.00001f32)
+
+    let n = Pv2 { x: 0.0f32, y: 1.0f32 }
+    let xf_up = Pxf { pos_x: 0.0f32, pos_y: 1.0f32, c: 1.0f32, s: 0.0f32 }
+    let f = initialize_manifold(
+        MANIFOLD_TYPE_FACE_A, 1u32, xf_a, xf_up,
+        0.0f32, 0.0f32, n, z, z, z,
+    )
+    assert test_appr(f.0.x, 0.0f32, 0.00001f32)
+    assert test_appr(f.0.y, 1.0f32, 0.00001f32)
+    assert test_appr(f.1.x, 0.0f32, 0.00001f32)
+    assert test_appr(f.1.y, 0.5f32, 0.00001f32)
+
+    let pm = position_solver_manifold_init(
+        MANIFOLD_TYPE_FACE_B, 0u32, xf_a, xf_up,
+        0.0f32, 0.0f32, n, z, z, z,
+    )
+    // FaceB uses xfB's rotation and negates the normal after separation.
+    assert test_appr(pm.0.x, 0.0f32, 0.00001f32)
+    assert test_appr(pm.0.y, -1.0f32, 0.00001f32)
+    assert test_appr(pm.2, -1.0f32, 0.00001f32)
+}
+
+test "scratch zero initializer is all zero" {
+    let sc = zero_contact_scratch()
+    assert sc.effective_point_count == 0u32
+    assert sc.normal_x == 0.0f32
+    assert sc.k_w == 0.0f32
+    assert sc.normal_mass_w == 0.0f32
+    assert sc.index_a == 0u32
+}
+
+test "entry points reject null args pointer" {
+    let r1 = provide { std.Unsafe } { bvh_build_impl(0u64) }
+    let r2 = provide { std.Unsafe } { bvh_query_aabb_impl(0u64) }
+    let r3 = provide { std.Unsafe } { bvh_query_batch_impl(0u64) }
+    let r4 = provide { std.Unsafe } { solve_islands_impl(0u64) }
+    assert r1 == STATUS_INVALID_ARGS
+    assert r2 == STATUS_INVALID_ARGS
+    assert r3 == STATUS_INVALID_ARGS
+    assert r4 == STATUS_INVALID_ARGS
+}

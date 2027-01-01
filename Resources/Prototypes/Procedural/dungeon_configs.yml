@@ -79,6 +79,9 @@
   id: Haunted
   layers:
   - !type:PrefabDunGen
+    roomWhitelist: # Pirate
+      tags:
+      - Haunted
     presets:
     - Bucket
     - Wow

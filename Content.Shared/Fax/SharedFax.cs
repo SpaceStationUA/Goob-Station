@@ -18,6 +18,8 @@ public sealed class FaxUiState : BoundUserInterfaceState
     public string? DestinationAddress { get; }
     public bool IsPaperInserted { get; }
     public bool CanSend { get; }
+    public string?[] OutputDocuments { get; } // Pirate
+    public bool ReminderEnabled { get; }
     public bool CanCopy { get; }
     public bool CanPrintFile { get; } // Pirate: camera
 
@@ -27,7 +29,9 @@ public sealed class FaxUiState : BoundUserInterfaceState
         bool canCopy,
         bool canPrintFile, // Pirate: camera
         bool isPaperInserted,
-        string? destAddress)
+        string? destAddress,
+        string?[] outputDocuments,
+        bool reminderEnabled)
     {
         DeviceName = deviceName;
         AvailablePeers = peers;
@@ -36,7 +40,22 @@ public sealed class FaxUiState : BoundUserInterfaceState
         CanCopy = canCopy;
         CanPrintFile = canPrintFile; // Pirate: camera
         DestinationAddress = destAddress;
+        OutputDocuments = outputDocuments;
+        ReminderEnabled = reminderEnabled;
     }
+}
+
+// Pirate: portable fax tray
+[Serializable, NetSerializable]
+public sealed class FaxEjectOutputMessage(int slot) : BoundUserInterfaceMessage
+{
+    public int Slot = slot;
+}
+
+[Serializable, NetSerializable]
+public sealed class FaxSetReminderMessage(bool enabled) : BoundUserInterfaceMessage
+{
+    public bool Enabled = enabled;
 }
 
 [Serializable, NetSerializable]

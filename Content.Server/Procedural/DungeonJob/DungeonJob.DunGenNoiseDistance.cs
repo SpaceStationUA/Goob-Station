@@ -43,11 +43,19 @@ public sealed partial class DungeonJob
         var roomTiles = new HashSet<Vector2i>();
         var width = (float) area.Width;
         var height = (float) area.Height;
+        var sliceCounter = 0;
 
         for (var x = area.Left; x <= area.Right; x++)
         {
             for (var y = area.Bottom; y <= area.Top; y++)
             {
+                if ((++sliceCounter & 31) == 0)
+                {
+                    await SuspendDungeon();
+                    if (!ValidateResume())
+                        return Dungeon.Empty;
+                }
+
                 var node = new Vector2i(x, y);
 
                 foreach (var layer in dungen.Layers)

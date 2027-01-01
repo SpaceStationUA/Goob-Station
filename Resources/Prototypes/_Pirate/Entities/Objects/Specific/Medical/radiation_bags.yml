@@ -1,0 +1,47 @@
+- type: entity
+  parent: BodyBag
+  id: BodyBagRadiation
+  name: radiation body bag
+  description: Plastic bag designed for storing and transporting radioactive corpses, preventing decomposition.
+  components:
+  - type: Item # Use the standard in-hand layers missing from this bag.
+    sprite: Objects/Specific/Medical/Morgue/bodybags.rsi
+  - type: Sprite
+    sprite: _Pirate/Objects/Specific/Medical/BodyBags/radiation.rsi
+    layers:
+    - state: radiationbag
+      map: ["unfoldedLayer", "enum.StorageVisualLayers.Base"]
+    - state: radiationbag_folded
+      map: ["foldedLayer"]
+      visible: false
+    - state: open_overlay
+      map: ["enum.StorageVisualLayers.Door"]
+    - state: paper
+      map: ["enum.PaperLabelVisuals.Layer"]
+  - type: Icon
+    sprite: _Pirate/Objects/Specific/Medical/BodyBags/radiation.rsi
+    state: radiationbag
+  - type: EntityStorage
+    capacity: 1
+  - type: RadiationBlockingContainer
+    resistance: 5
+
+- type: entity
+  parent: BodyBagRadiation
+  id: BodyBagRadiationFolded
+  suffix: Folded
+  components:
+  - type: Foldable
+    folded: true
+
+- type: entity
+  parent: BoxBodyBag
+  id: BoxBodyBagRadiation
+  name: radiation body bag box
+  description: Contains four radiation body bags.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase:
+        id: BodyBagRadiationFolded
+        amount: 4

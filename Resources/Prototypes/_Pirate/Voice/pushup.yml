@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2023-2026 RMC-14
+# SPDX-License-Identifier: MIT
+
+- type: emote
+  id: RMCPushupRoutine
+  name: rmc-emote-name-pushups
+  category: Hands
+  icon: { sprite: _Pirate/Actions/pushups.rsi, state: pushups }
+  whitelist:
+    components:
+    - RMCPushup
+  chatTriggers:
+  - pushup
+  - pushups
+  - push-up
+  - віджимання
+  - віджимається

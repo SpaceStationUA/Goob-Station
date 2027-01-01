@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: entity
-  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  parent: [BaseOverTemperatureThresholdOnly, BaseMachinePowered, ConstructibleMachine] # Pirate
   id: TelecomServer
   name: telecommunication server
   description: When powered and filled with encryption keys it allows radio headset communication.
@@ -220,6 +220,7 @@
       - EncryptionKeySecurity
       - EncryptionKeyService
       - EncryptionKeyCommand
+      - EncryptionKeyLegal # Pirate
 
 - type: entity
   parent: TelecomServer
@@ -300,3 +301,4 @@
     containers:
       key_slots:
       - EncryptionKeyCommand
+      - EncryptionKeyLegal # Pirate

@@ -68,6 +68,9 @@ public sealed partial class TemperatureDamageComponent : Component
     [DataField]
     public bool TakingDamage;
 
+    [DataField] // Pirate - machines can shut down without taking thermal damage.
+    public bool Enabled = true;
+
     /// <summary>
     /// The id of the alert thrown when the entity is too hot.
     /// </summary>

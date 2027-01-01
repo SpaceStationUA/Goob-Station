@@ -41,6 +41,7 @@
     - ActionOpenRemoteDevicesMenu # Corvax-Next-AiRemoteControl
     - ActionOpenCameraWarpMenu # Goobstation-Ai-Camera-Jumping
     - ActionAIRedPhone # Pirate-AI-RedPhone
+    - ActionOpenPDA # Pirate
   - type: CEZLevelEyeMover # Pirate: multiz
   - type: UserInterface
     interfaces:
@@ -450,6 +451,11 @@
   - type: ActionGrant
     actions:
     - ActionViewLaws
+  # Pirate: the personal PDA follows the brain when AIs switch cores.
+  - type: StationAiPdaOwner
+  - type: ContainerContainer
+    containers:
+      station_ai_pda: !type:ContainerSlot {}
   # Pirate: memory persists across transfers between cores.
   - type: Store
     name: pirate-ai-programs

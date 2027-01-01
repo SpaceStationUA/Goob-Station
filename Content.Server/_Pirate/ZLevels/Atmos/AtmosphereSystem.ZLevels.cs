@@ -14,6 +14,8 @@ public sealed partial class AtmosphereSystem
     private readonly HashSet<ZAtmosTilePair> _zAtmosVerticalSharePairs = new();
     private readonly HashSet<ZAtmosTilePair> _zAtmosVerticalTransferPairs = new();
     private readonly Dictionary<ZAtmosTileKey, int> _zAtmosVerticalTransferTileRefs = new();
+    // Number of distinct transfer tiles on each grid. A tile can have links both above and below.
+    private readonly Dictionary<EntityUid, int> _zAtmosTransferTileCounts = new();
 
     private readonly record struct ZAtmosTileKey(EntityUid GridUid, Vector2i Tile);
 
@@ -478,6 +480,8 @@ public sealed partial class AtmosphereSystem
     {
         _zAtmosVerticalTransferTileRefs.TryGetValue(key, out var count);
         _zAtmosVerticalTransferTileRefs[key] = count + 1;
+        if (count == 0)
+            _zAtmosTransferTileCounts[key.GridUid] = _zAtmosTransferTileCounts.GetValueOrDefault(key.GridUid) + 1;
     }
 
     private void DecrementZAtmosTransferTileRef(ZAtmosTileKey key)
@@ -488,6 +492,11 @@ public sealed partial class AtmosphereSystem
         if (count <= 1)
         {
             _zAtmosVerticalTransferTileRefs.Remove(key);
+            var remaining = _zAtmosTransferTileCounts[key.GridUid] - 1;
+            if (remaining == 0)
+                _zAtmosTransferTileCounts.Remove(key.GridUid);
+            else
+                _zAtmosTransferTileCounts[key.GridUid] = remaining;
             return;
         }
 

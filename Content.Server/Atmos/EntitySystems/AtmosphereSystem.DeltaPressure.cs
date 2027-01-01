@@ -78,8 +78,10 @@ public sealed partial class AtmosphereSystem
         // Load values into opposing pairs.
         for (var i = 0; i < DeltaPressurePairCount; i++)
         {
-            opposingGroupA[i] = pressures[i];
-            opposingGroupB[i] = pressures[i + DeltaPressurePairCount];
+            // Pirate: AtmosDirection stores opposite sides next to each other (N/S, E/W).
+            var side = 2 * i;
+            opposingGroupA[i] = pressures[side];
+            opposingGroupB[i] = pressures[side.ToOppositeIndex()];
         }
 
         // TODO ATMOS: Needs to be changed to batch operations so that more operations can actually be done in parallel.
@@ -236,7 +238,11 @@ public sealed partial class AtmosphereSystem
     public readonly record struct DeltaPressureDamageResult(
         Entity<DeltaPressureComponent> Ent,
         float Pressure,
-        float DeltaPressure);
+        float DeltaPressure)
+    {
+        // Pirate: capture the registration at enqueue time.
+        internal uint ProcessingVersion { get; } = Ent.Comp.ProcessingVersion;
+    }
 
     /// <summary>
     /// Does damage to an entity depending on the pressure experienced by it, based on the
@@ -251,8 +257,11 @@ public sealed partial class AtmosphereSystem
         var maxPressureCapped = Math.Min(maxPressure, ent.Comp.MaxEffectivePressure);
         var appliedDamage = ScaleDamage(ent, ent.Comp.BaseDamage, maxPressureCapped);
 
+        // Pirate: damage handlers may destroy the window synchronously.
+        var version = ent.Comp.ProcessingVersion;
         _damage.ChangeDamage(ent.Owner, appliedDamage, ignoreResistances: true, interruptsDoAfters: false);
-        SetIsTakingDamageState(ent, true);
+        if (ent.Comp.ProcessingVersion == version && !ent.Comp.Deleted)
+            SetIsTakingDamageState(ent, true);
     }
 
     /// <summary>

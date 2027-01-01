@@ -1,0 +1,131 @@
+- type: entity
+  id: ClothingBackpackSyndicateUnremoveable
+  parent: ClothingBackpackSyndicate
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingBeltSecurityWebbingContractorUnremoveable
+  parent: ClothingBeltSecurityWebbingContractor
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingEyesHudSyndicateUnremoveable
+  parent: ClothingEyesHudSyndicate
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingHandsTacticalMaidGlovesUnremoveable
+  parent: ClothingHandsTacticalMaidGloves
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingHeadsetAltSyndicateUnremoveable
+  parent: ClothingHeadsetAltSyndicate
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingMaskGasSyndicateUnremoveable
+  parent: ClothingMaskGasSyndicate
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingNeckSlayerCoatUnremoveable
+  parent: ClothingNeckSlayerCoat
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingOuterHardsuitContractorUnremoveable
+  parent: ClothingOuterHardsuitContractor
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingShoesBootsMagSyndieUnremoveable
+  parent: ClothingShoesBootsMagSyndie
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  id: ClothingUniformJumpsuitTacticoolUnremoveable
+  parent: ClothingUniformJumpsuitTacticool
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: entity
+  name: syndicate redspace raider
+  parent: MobSyndicateFootsoldierPilot
+  id: MobSyndicateRedspaceRaider
+  components:
+  - type: GhostRole
+    name: ghost-role-information-syndicate-redspace-raider-name
+    description: ghost-role-information-syndicate-redspace-raider-description
+    rules: ghost-role-information-antagonist-rules
+    mindRoles:
+    - MindRoleGhostRoleSoloAntagonistGoob
+    raffle:
+      settings: default
+  - type: GhostTakeoverAvailable
+  - type: Loadout
+    prototypes:
+    - SyndicateRedspaceRaiderGear
+  - type: AutoImplant
+    implants: [ RedspaceLifelineImplant ]
+
+- type: entity
+  id: SyndiOperativePDAUnremoveable
+  parent: SyndiOperativePDA
+  suffix: Unremoveable
+  components:
+  - type: Unremoveable
+
+- type: startingGear
+  id: SyndicateRedspaceRaiderGear
+  equipment:
+    eyes: ClothingEyesHudSyndicateUnremoveable
+    ears: ClothingHeadsetAltSyndicateUnremoveable
+    neck: ClothingNeckSlayerCoatUnremoveable
+    mask: ClothingMaskGasSyndicateUnremoveable
+    jumpsuit: ClothingUniformJumpsuitTacticoolUnremoveable
+    outerClothing: ClothingOuterHardsuitContractorUnremoveable
+    gloves: ClothingHandsTacticalMaidGlovesUnremoveable
+    shoes: ClothingShoesBootsMagSyndieUnremoveable
+    belt: ClothingBeltSecurityWebbingContractorUnremoveable
+    back: ClothingBackpackSyndicateUnremoveable
+    id: SyndiOperativePDAUnremoveable
+    pocket1: DoubleEmergencyOxygenTankFilled
+  inhand:
+  - CombatKnife
+  - WeaponPistolViper
+  storage:
+    back:
+    - WeaponLaserGun
+    - AllTraitorCodesPaper
+    - BoxSurvivalSlotsSyndicate
+    - EmpGrenade
+    - C4
+    - C4
+    - SyndicateJawsOfLife
+    - Ointment
+    - Gauze
+    - Bloodpack
+    - FoodSnackLollypopWrappedSyndicate
+    - SyndicateBusinessCard
+    - MagazinePistolHighCapacity
+    - MagazinePistolHighCapacity

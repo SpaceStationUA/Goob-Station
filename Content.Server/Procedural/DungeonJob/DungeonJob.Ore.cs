@@ -29,6 +29,10 @@ public sealed partial class DungeonJob
 
             foreach (var node in dungeon.AllTiles)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+
                 if (reservedTiles.Contains(node))
                     continue;
 
@@ -64,11 +68,6 @@ public sealed partial class DungeonJob
 
                 // Add it to valid nodes.
                 availableTiles.Add(node);
-
-                await SuspendDungeon();
-
-                if (!ValidateResume())
-                    return;
             }
 
             var remapping = new Dictionary<EntProtoId, EntProtoId>();
@@ -101,8 +100,16 @@ public sealed partial class DungeonJob
                     frontier.Add(startNode);
 
                     // This essentially may lead to a vein being split in multiple areas but the count matters more than position.
+                    var veinSteps = 0;
                     while (frontier.Count > 0 && groupSize > 0)
                     {
+                        if ((++veinSteps & 15) == 0)
+                        {
+                            await SuspendDungeon();
+                            if (!ValidateResume())
+                                return;
+                        }
+
                         // Need to pick a random index so we don't just get straight lines of ores.
                         var frontierIndex = random.Next(frontier.Count);
                         var node = frontier[frontierIndex];

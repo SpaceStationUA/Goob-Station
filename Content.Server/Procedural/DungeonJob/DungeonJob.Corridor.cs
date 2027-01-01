@@ -41,6 +41,10 @@ public sealed partial class DungeonJob
         {
             foreach (var tile in dungeon.RoomExteriorTiles)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+
                 for (var x = -expansion; x <= expansion; x++)
                 {
                     for (var y = -expansion; y <= expansion; y++)
@@ -62,6 +66,10 @@ public sealed partial class DungeonJob
 
         foreach (var room in dungeon.Rooms)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             foreach (var entrance in room.Entrances)
             {
                 // Just so we can still actually get in to the entrance we won't deter from a tile away from it.
@@ -91,7 +99,8 @@ public sealed partial class DungeonJob
             return mod;
         });
 
-        WidenCorridor(dungeon, gen.Width, corridorTiles);
+        if (!await WidenCorridor(dungeon, gen.Width, corridorTiles))
+            return;
 
         var setTiles = new List<(Vector2i, Tile)>();
         var tileDef = (ContentTileDefinition) _tileDefManager[gen.Tile];
@@ -107,6 +116,7 @@ public sealed partial class DungeonJob
         _maps.SetTiles(_gridUid, _grid, setTiles);
         dungeon.CorridorTiles.UnionWith(corridorTiles);
         dungeon.RefreshAllTiles();
-        BuildCorridorExterior(dungeon);
+        if (!await BuildCorridorExterior(dungeon))
+            return;
     }
 }

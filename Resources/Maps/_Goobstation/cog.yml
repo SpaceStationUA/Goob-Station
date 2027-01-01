@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/24/2026 23:51:18
-  entityCount: 31883
+  entityCount: 31892
 maps:
 - 1
 grids:
@@ -15620,6 +15620,9 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -47.5,2.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 423
     components:
     - type: Transform
@@ -81859,6 +81862,69 @@ entities:
       pos: -54.5,30.5
       parent: 2
 # Pirate: preserve station spawns and equipment
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 31887
+    components:
+    - type: Transform
+      parent: 2
+      pos: -41.5,40.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 31888
+    components:
+    - type: Transform
+      parent: 2
+      pos: -47.5,2.5
+- proto: CarcBoxClassic
+  entities:
+  - uid: 31889
+    components:
+    - type: Transform
+      parent: 2
+      pos: 23.5,40.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 31890
+    components:
+    - type: Transform
+      parent: 2
+      pos: -42.5,40.5
+- proto: BoxPlaysetEvacPod
+  entities:
+  - uid: 31891
+    components:
+    - type: Transform
+      parent: 2
+      pos: 40.5,36.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 31886
+    components:
+    - type: Transform
+      parent: 2
+      pos: -43.5,40.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 31885
+    components:
+    - type: Transform
+      parent: 2
+      pos: -24.5,-0.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 31884
+    components:
+    - type: Transform
+      parent: 2
+      pos: -51.5,31.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 31883
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,-38.5
 - proto: SpawnPointGeneticist
   entities:
   - uid: 31870
@@ -170179,11 +170245,11 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 31883
+  - uid: 31892
     components:
     - type: Transform
-      pos: 61.5,-24.5
       parent: 2
+      pos: 61.5,-24.5
 - proto: SpawnPointCargoTechnician
   entities:
   - uid: 26123
@@ -203486,21 +203552,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -13.5,52.5
-  - uid: 31784
-    components:
-    - type: Transform
-      parent: 2
-      pos: -39.5,47.5
-  - uid: 31785
-    components:
-    - type: Transform
-      parent: 2
-      pos: -40.5,47.5
-  - uid: 31786
-    components:
-    - type: Transform
-      parent: 2
-      pos: -41.5,47.5
   - uid: 31787
     components:
     - type: Transform
@@ -203722,6 +203773,23 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: -57.5,27.5
+- proto: WindowOneWayDirectional
+  entities:
+  - uid: 31784
+    components:
+    - type: Transform
+      parent: 2
+      pos: -39.5,47.5
+  - uid: 31785
+    components:
+    - type: Transform
+      parent: 2
+      pos: -40.5,47.5
+  - uid: 31786
+    components:
+    - type: Transform
+      parent: 2
+      pos: -41.5,47.5
 - proto: Wirecutter
   entities:
   - uid: 31825

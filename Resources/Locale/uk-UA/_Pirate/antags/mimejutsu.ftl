@@ -1,0 +1,12 @@
+ent-MimejutsuManual = посібник із мімдзюцу
+    .desc = Тоненький непримітний посібник. На його сторінках намальовано складні послідовності точних жестів і рухів.
+uplink-mimejutsu-name = Посібник із мімдзюцу
+uplink-mimejutsu-desc = Навчає одну людину мімдзюцу, а потім самознищується. Цей бойовий стиль дає змогу вивести супротивника з ладу точними ударами по больових точках. Ламайте кістки, обмежуйте рухи та позбавляйте ворога голосу.
+mimejutsu-success-learned = Ви опанували мімдзюцу. Посібник згорає у вас у руках…
+martial-arts-combo-MimejutsuSilentPunch = беззвучний удар
+martial-arts-combo-MimejutsuSilentExecution = тиха страта
+martial-arts-combo-MimejutsuMimechucks = мімчаки
+martial-arts-combo-MimejutsuSilencer = глушник
+martial-arts-combo-MimejutsuSilentPalm = беззвучна долоня
+guide-entry-mimejutsu = Мімдзюцу
+martial-art-Mimejutsu = Мімдзюцу

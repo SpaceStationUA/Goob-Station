@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Pirate.Dice; // Pirate
+using Robust.Shared.Network;
+using Robust.Shared.Random;
 using Content.Shared.Examine;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
@@ -11,6 +14,8 @@ namespace Content.Shared.Dice;
 
 public abstract class SharedDiceSystem : EntitySystem
 {
+    [Dependency] private INetManager _net = default!; // Pirate
+    [Dependency] private IRobustRandom _random = default!; // Pirate
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
@@ -35,7 +40,7 @@ public abstract class SharedDiceSystem : EntitySystem
 
     private void OnLand(Entity<DiceComponent> entity, ref LandEvent args)
     {
-        Roll(entity);
+        Roll(entity, thrower: args.User); // Pirate: retain thrower for dice of fate.
     }
 
     private void OnExamined(Entity<DiceComponent> entity, ref ExaminedEvent args)
@@ -72,21 +77,34 @@ public abstract class SharedDiceSystem : EntitySystem
         SetCurrentSide(entity, value / entity.Comp.Multiplier + entity.Comp.Offset);
     }
 
-    private void Roll(Entity<DiceComponent> entity, EntityUid? user = null)
+    private void Roll(Entity<DiceComponent> entity, EntityUid? user = null, EntityUid? thrower = null)
     {
-        var rand = new System.Random((int)_timing.CurTick.Value);
+        // Pirate: fate has permanent consequences. Only the server rolls it.
+        var fate = TryComp<DiceOfFateComponent>(entity, out var die);
+        if (fate && (_net.IsClient || die!.Used))
+            return;
 
-        var roll = rand.Next(1, entity.Comp.Sides + 1);
+        var roll = fate
+            ? _random.Next(1, entity.Comp.Sides + 1)
+            : new System.Random((int) _timing.CurTick.Value).Next(1, entity.Comp.Sides + 1);
         SetCurrentSide(entity, roll);
-
-        // Pirate: notify artifact triggers only on a real roll, not on initialization or value edits.
-        var rolled = new DiceRolledEvent();
-        RaiseLocalEvent(entity, ref rolled);
 
         var popupString = Loc.GetString("dice-component-on-roll-land",
             ("die", entity),
             ("currentSide", entity.Comp.CurrentValue));
-        _popup.PopupPredicted(popupString, entity, user);
-        _audio.PlayPredicted(entity.Comp.Sound, entity, user);
+        if (fate)
+        {
+            _popup.PopupEntity(popupString, entity);
+            _audio.PlayPvs(entity.Comp.Sound, entity.Owner);
+        }
+        else
+        {
+            _popup.PopupPredicted(popupString, entity, user);
+            _audio.PlayPredicted(entity.Comp.Sound, entity, user);
+        }
+
+        // A fate effect may immediately destroy the die or its holder.
+        var rolled = new DiceRolledEvent { User = user ?? thrower };
+        RaiseLocalEvent(entity, ref rolled);
     }
 }

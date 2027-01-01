@@ -24,6 +24,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Administration.Systems;
 using Content.Shared.Humanoid.Prototypes;
+using Robust.Server.GameStates; // Pirate
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -125,7 +126,12 @@ public sealed class BodySetupTest
 
         EntityUid target = default;
 
-        await server.WaitAssertion(() => target = server.EntMan.Spawn("MobHuman", map.MapCoords));
+        await server.WaitAssertion(() =>
+        {
+            target = server.EntMan.Spawn("MobHuman", map.MapCoords);
+            // Pirate: keep the observer in range without giving it control of the gib target.
+            server.System<PvsOverrideSystem>().AddSessionOverride(target, pair.Player!);
+        });
         await pair.WaitCommand($"setoutfit {server.EntMan.GetNetEntity(target)} CaptainGear");
 
         await pair.RunTicksSync(5);

@@ -25,15 +25,9 @@ public sealed class CustomMarkingPreviewIcon : Control
         Direction.South, Direction.East, Direction.West, Direction.North,
     };
 
-    // Populating a body part builds hundreds of these, each probing several sprites and directions,
-    // so the two managers are resolved once rather than per probe.
-    private static SpriteSystem? _spriteSystem;
-    private static IClickMapManager? _clickMaps;
-
+    // Each client owns its own sprite cache, including the player's custom sheets.
     private static SpriteSystem Sprites =>
-        _spriteSystem ??= IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
-
-    private static IClickMapManager ClickMaps => _clickMaps ??= IoCManager.Resolve<IClickMapManager>();
+        IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
 
     private readonly IReadOnlyList<SpriteSpecifier> _sprites;
     private readonly List<TextureRect> _layers = new();
@@ -122,12 +116,13 @@ public sealed class CustomMarkingPreviewIcon : Control
             return true;
 
         // Pirate: use the local exact pixel sampler instead of Wolfgate's click-map helper.
+        var clickMaps = IoCManager.Resolve<IClickMapManager>();
         var facing = direction.Convert(state.RsiDirections);
         for (var y = 0; y < state.RSI.Size.Y; y++)
         {
             for (var x = 0; x < state.RSI.Size.X; x++)
             {
-                if (ClickMaps.IsOpaque(state.RSI, state.StateId, facing, 0, new Vector2i(x, y)))
+                if (clickMaps.IsOpaque(state.RSI, state.StateId, facing, 0, new Vector2i(x, y)))
                     return true;
             }
         }

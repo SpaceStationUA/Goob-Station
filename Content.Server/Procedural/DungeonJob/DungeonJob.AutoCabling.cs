@@ -29,6 +29,10 @@ public sealed partial class DungeonJob
         // Gather existing nodes
         foreach (var tile in allTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             var anchored = _maps.GetAnchoredEntities(_gridUid, _grid, tile);
 
             while (anchored.MoveNext(out var anc))
@@ -62,8 +66,16 @@ public sealed partial class DungeonJob
         costSoFar[start] = 0f;
         lastDirection[start] = Direction.Invalid;
 
+        var pathSteps = 0;
         while (remaining.Count > 0)
         {
+            if ((++pathSteps & 7) == 0)
+            {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+            }
+
             if (frontier.Count == 0)
             {
                 var newStart = remaining.First();
@@ -132,6 +144,10 @@ public sealed partial class DungeonJob
 
         foreach (var tile in cableTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             if (reservedTiles.Contains(tile))
                 continue;
 

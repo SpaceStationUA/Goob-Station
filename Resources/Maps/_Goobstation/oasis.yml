@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/25/2026 01:06:23
-  entityCount: 30548
+  entityCount: 30556
 maps:
 - 1
 grids:
@@ -79989,6 +79989,63 @@ entities:
       pos: 25.5,16.5
       parent: 2
 # Pirate: preserve station spawns and equipment
+- proto: EncryptionKeyLegal
+  entities:
+  - uid: 30550
+    components:
+    - type: Transform
+      parent: 10698
+    - type: Physics
+      canCollide: False
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 30555
+    components:
+    - type: Transform
+      parent: 2
+      pos: 37.5,-33.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 30556
+    components:
+    - type: Transform
+      parent: 2
+      pos: 43.5,-26.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 30557
+    components:
+    - type: Transform
+      parent: 2
+      pos: 37.5,-32.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 30554
+    components:
+    - type: Transform
+      parent: 2
+      pos: 37.5,-31.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 30553
+    components:
+    - type: Transform
+      parent: 2
+      pos: 35.5,-6.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 30552
+    components:
+    - type: Transform
+      parent: 2
+      pos: 50.5,-10.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 30551
+    components:
+    - type: Transform
+      parent: 2
+      pos: -31.5,-28.5
 - proto: SpawnPointGeneticist
   entities:
   - uid: 30549
@@ -161586,7 +161643,7 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 30550
+  - uid: 30558
     components:
     - type: Transform
       parent: 2
@@ -168141,6 +168198,7 @@ entities:
         key_slots: !type:Container
           ents:
           - 10699
+          - 30550
           showEnts: False
           occludes: True
         machine_board: !type:Container

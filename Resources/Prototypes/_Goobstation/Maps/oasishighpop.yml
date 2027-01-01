@@ -43,6 +43,7 @@
             ChiefMedicalOfficer: [ 1, 1 ]
             Chemist: [ 3, 3 ]
             MedicalDoctor: [ 10, 10 ]
+            Surgeon: [ 1, 1 ] # Pirate
             Paramedic: [ 3, 3 ]
             MedicalIntern: [ -1, -1 ]
             Psychologist: [ 2, 2 ]
@@ -56,10 +57,13 @@
             #security
             HeadOfSecurity: [ 1, 1 ]
             Warden: [ 1, 1 ]
+            WardenHelper: [ 1, 1 ] # Pirate
             SecurityOfficer: [ 8, 8 ]
+            Pilot: [ 1, 1 ] # Pirate
             Detective: [ 1, 1 ]
             SecurityCadet: [ -1, -1 ]
             Lawyer: [ 3, 3 ]
+            Magistrate: [ 1, 1 ] # Pirate
             Brigmedic: [ 1, 1 ]
             #supply
             Quartermaster: [ 1, 1 ]

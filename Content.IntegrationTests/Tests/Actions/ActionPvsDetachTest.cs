@@ -22,7 +22,12 @@ public sealed class ActionPvsDetachTest
         // Spawn mob that has some actions
         EntityUid ent = default;
         var map = await pair.CreateTestMap();
-        await server.WaitPost(() => ent = server.EntMan.SpawnAtPosition("MobHuman", map.GridCoords));
+        await server.WaitPost(() =>
+        {
+            ent = server.EntMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            // Pirate: give the test client a viewpoint before testing visibility layers.
+            server.PlayerMan.SetAttachedEntity(pair.Player!, ent);
+        });
         await pair.RunTicksSync(5);
         var cEnt = pair.ToClientUid(ent);
 

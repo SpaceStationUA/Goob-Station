@@ -20,7 +20,21 @@ public sealed partial class PathfindingSystem
 
     public float OctileDistance(PathPoly start, PathPoly end)
     {
-        var (dx, dy) = GetDiff(start, end);
+        float dx;
+        float dy;
+
+        if (start.GraphUid == end.GraphUid)
+        {
+            var startPos = start.Box.Center;
+            var endPos = end.Box.Center;
+            dx = MathF.Abs(startPos.X - endPos.X);
+            dy = MathF.Abs(startPos.Y - endPos.Y);
+        }
+        else
+        {
+            (dx, dy) = GetDiff(start, end);
+        }
+
         return dx + dy + (1.41f - 2) * Math.Min(dx, dy);
     }
 

@@ -1,0 +1,12 @@
+map=Maps/_Goobstation/box.yml
+players=2
+cur_tick=28
+view_size=25
+chunk_size=16
+entities=8170
+chunks=9
+force_overrides=3
+global_overrides=0
+dirty_uids=51500,51627,3,28,95,96,596,703,704,705,778,783
+session_0: vis_mask=1 from_tick=27 chunks=9 forced=3 overrides=1 toSend=150 newLimit=50 enterLimit=200
+session_1: vis_mask=1 from_tick=27 chunks=9 forced=3 overrides=1 toSend=150 newLimit=50 enterLimit=200

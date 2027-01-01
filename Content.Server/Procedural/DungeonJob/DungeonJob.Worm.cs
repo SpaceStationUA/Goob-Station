@@ -49,6 +49,10 @@ public sealed partial class DungeonJob
 
         for (var i = 0; i < gen.Count; i++)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             // Find a random network to worm from.
             var startIndex = (i % networks.Count);
             var startPos = networks[startIndex].Start;
@@ -60,6 +64,13 @@ public sealed partial class DungeonJob
 
             for (var x = remainingLength; x >= 0; x--)
             {
+                if ((x & 31) == 0)
+                {
+                    await SuspendDungeon();
+                    if (!ValidateResume())
+                        return;
+                }
+
                 position += angle.ToVec();
                 angle += random.NextAngle(-gen.MaxAngleChange, gen.MaxAngleChange);
                 var roundedPos = position.Floored();
@@ -120,7 +131,12 @@ public sealed partial class DungeonJob
 
                 while (frontier.TryDequeue(out var node, out _) && count < gen.PathLimit)
                 {
-                    count++;
+                    if ((++count & 31) == 0)
+                    {
+                        await SuspendDungeon();
+                        if (!ValidateResume())
+                            return;
+                    }
 
                     // Found
                     if (main.Network.Contains(node))
@@ -177,20 +193,30 @@ public sealed partial class DungeonJob
             }
         }
 
-        WidenCorridor(dungeon, gen.Width, main.Network);
+        if (!await WidenCorridor(dungeon, gen.Width, main.Network))
+            return;
         dungeon.CorridorTiles.UnionWith(main.Network);
-        BuildCorridorExterior(dungeon);
+        if (!await BuildCorridorExterior(dungeon))
+            return;
         dungeon.RefreshAllTiles();
 
         var tiles = new List<(Vector2i Index, Tile Tile)>();
 
         foreach (var tile in dungeon.CorridorTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             tiles.Add((tile, _tile.GetVariantTile(tileDef, random)));
         }
 
         foreach (var tile in dungeon.CorridorExteriorTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             tiles.Add((tile, _tile.GetVariantTile(tileDef, random)));
         }
 

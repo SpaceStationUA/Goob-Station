@@ -40,6 +40,9 @@ public sealed partial class SurrenderSystem : EntitySystem
 
     public void StopSurrendering(Entity<SurrenderingComponent?> ent, bool popup = true)
     {
+        if (HasComp<Content.Shared._Pirate.Hostage.HostageComponent>(ent.Owner)) // Pirate: release via the hostage system.
+            return;
+
         if (!Resolve(ent, ref ent.Comp, false))
             return;
 

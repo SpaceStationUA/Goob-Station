@@ -111,8 +111,8 @@ public sealed class SpawnSalvageMissionJob : Job<bool>
 
         // Setup mission configs
         // As we go through the config the rating will deplete so we'll go for most important to least important.
-        var difficultyId = "Moderate";
-        var difficultyProto = _prototypeManager.Index<SalvageDifficultyPrototype>(difficultyId);
+
+        var difficultyProto = _prototypeManager.Index<SalvageDifficultyPrototype>(_missionParams.Difficulty); // Pirate
 
         var mission = _entManager.System<SharedSalvageSystem>()
             .GetMission(difficultyProto, _missionParams.Seed);
@@ -232,6 +232,9 @@ public sealed class SpawnSalvageMissionJob : Job<bool>
 
         foreach (var entry in faction.MobGroups)
         {
+            if (entry.Cost > mobBudget) // Pirate
+                continue;
+
             budgetEntries.Add(entry);
         }
 
@@ -265,6 +268,9 @@ public sealed class SpawnSalvageMissionJob : Job<bool>
 
                     foreach (var entry in randomLoot.Entries)
                     {
+                        if (entry.Cost > lootBudget) // Pirate
+                            continue;
+
                         budgetEntries.Add(entry);
                     }
 

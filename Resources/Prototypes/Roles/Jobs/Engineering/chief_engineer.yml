@@ -6,6 +6,10 @@
   description: job-description-ce
   playTimeTracker: JobChiefEngineer
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:RoleTimeRequirement
       role: JobAtmosphericTechnician
       time: 2.5h

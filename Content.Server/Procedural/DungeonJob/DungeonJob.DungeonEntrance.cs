@@ -23,6 +23,10 @@ public sealed partial class DungeonJob
 
         for (var i = 0; i < gen.Count; i++)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             var roomIndex = random.Next(rooms.Count);
             var room = rooms[roomIndex];
 
@@ -34,6 +38,10 @@ public sealed partial class DungeonJob
 
             foreach (var tile in roomTiles)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+
                 var isValid = false;
 
                 // Check if one side is dungeon and the other side is nothing.
@@ -103,6 +111,10 @@ public sealed partial class DungeonJob
                 if (isValid)
                     break;
             }
+
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
 
             roomTiles.Clear();
         }

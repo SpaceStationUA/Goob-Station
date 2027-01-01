@@ -21,6 +21,10 @@ public sealed partial class DungeonJob
         // N-wide junctions
         foreach (var tile in dungeon.CorridorTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             if (!_anchorable.TileFree(_grid, tile, DungeonSystem.CollisionLayer, DungeonSystem.CollisionMask))
                 continue;
 
@@ -84,8 +88,9 @@ public sealed partial class DungeonJob
                     continue;
 
                 // Check corners to see if either side opens up (if it's just a 1x wide corridor do nothing, needs to be a funnel.
-                foreach (var j in new [] {-exteriorWidth, exteriorWidth})
+                for (var side = 0; side < 2; side++)
                 {
+                    var j = side == 0 ? -exteriorWidth : exteriorWidth;
                     var freeCount = 0;
 
                     // Need at least 3 of 4 free

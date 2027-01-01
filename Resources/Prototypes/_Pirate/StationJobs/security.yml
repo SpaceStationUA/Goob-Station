@@ -1,0 +1,155 @@
+- type: entity
+  name: MK58
+  parent: WeaponPistolMk58
+  id: WeaponPistolMk58Empty
+  suffix: Empty
+  components:
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        startingItem: null
+        insertSound: /Audio/Weapons/Guns/MagIn/pistol_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/pistol_magout.ogg
+        priority: 2
+        whitelist:
+          tags:
+            - MagazinePistol
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        startingItem: null
+        priority: 1
+        whitelist:
+          tags:
+            - CartridgePistol
+      flashlight:
+        name: weapon-upgrade-slot-name-flashlight
+        priority: 1
+        insertDelay: 0.4
+        ejectDelay: 0.2
+        ejectOnBreak: true
+        occludesLight: false
+        whitelist:
+          components:
+          - GunUpgradeFlashlight
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true
+
+- type: entity
+  id: MagazinePistolRubber
+  name: pistol magazine (.35 auto rubber)
+  parent: BaseMagazinePistol
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgePistolRubber
+  - type: Sprite
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-1
+      map: ["enum.GunVisualLayers.Mag"]
+    - state: stripe
+      color: "#28b4d3"
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left-mag
+      - state: inhand-left-stripe
+        color: "#28b4d3"
+      right:
+      - state: inhand-right-mag
+      - state: inhand-right-stripe
+        color: "#28b4d3"
+
+- type: entity
+  id: LockerPilot
+  parent: LockerBaseSecure
+  name: pilot locker
+  components:
+  - type: Appearance
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Structures/Storage/closet.rsi
+    noRot: true
+    layers:
+    - state: pilot
+      map: ["enum.StorageVisualLayers.Base"]
+    - state: pilot_door
+      map: ["enum.StorageVisualLayers.Door"]
+    - state: locked
+      map: ["enum.LockVisualLayers.Lock"]
+      shader: unshaded
+    - state: welded
+      visible: false
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: paper
+      visible: false
+      sprite: Structures/Storage/closet_labels.rsi
+      offset: "-0.065,0"
+      map: ["enum.PaperLabelVisuals.Layer"]
+  - type: EntityStorageVisuals
+    stateBaseClosed: pilot
+    stateDoorOpen: pilot_open
+    stateDoorClosed: pilot_door
+  - type: AccessReader
+    access: [["Security"]]
+
+- type: entity
+  id: LockerPilotFilled
+  name: pilot locker
+  suffix: Filled
+  parent: LockerPilot
+  components:
+  - type: StorageFill
+    contents:
+      - id: FlashlightSeclite
+      - id: WeaponDisabler
+      - id: ClothingOuterArmorBasic
+      - id: ClothingBeltSecurityFilled
+      - id: ClothingEyesGlassesSecurity
+      - id: ClothingShoesBootsJack
+      - id: HoloprojectorSecurity
+      - id: ClothingBeltUtilityFilled
+      - id: ClothingOuterWinterPilot
+      - id: MedkitFilled
+      - id: MedkitOxygenFilled
+      - id: Binoculars
+      - id: WeaponLaserGun
+      - id: HandHeldMassScanner
+      - id: NetworkConfigurator
+
+- type: entity
+  id: LockerPilotFilledHardsuit
+  name: pilot locker
+  suffix: Filled, Hardsuit
+  parent: LockerPilot
+  components:
+  - type: StorageFill
+    contents:
+      - id: ClothingHeadHelmetHardsuitSecPilot
+      - id: ClothingOuterHardsuitSecPilotFilled
+      - id: FlashlightSeclite
+      - id: WeaponDisabler
+      - id: ClothingOuterArmorBasic
+      - id: ClothingBeltSecurityFilled
+      - id: ClothingEyesGlassesSecurity
+      - id: ClothingHeadsetSecurity
+      - id: ClothingShoesBootsJack
+      - id: HoloprojectorSecurity
+      - id: ThrusterFlatpack
+      - id: ClothingBeltUtilityFilled
+      - id: ClothingOuterWinterPilot
+      - id: MedkitFilled
+      - id: MedkitOxygenFilled
+      - id: Binoculars
+      - id: WeaponLaserGun
+      - id: HandHeldMassScanner
+      - id: NetworkConfigurator
+
+- type: entity
+  parent: DefaultStationBeaconSecurity
+  id: DefaultStationBeaconPatrol
+  suffix: Security patrol dock
+  components:
+  - type: NavMapBeacon
+    defaultText: station-beacon-patrol

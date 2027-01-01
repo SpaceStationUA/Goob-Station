@@ -6,6 +6,7 @@
   text: "/ServerInfo/Guidebook/Mobs/Species.xml"
   children:
     - Sawians # Pirate
+    - Abductor # Pirate
     - Arachnid
     - Diona
     - Dwarf

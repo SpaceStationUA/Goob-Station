@@ -24,6 +24,10 @@ public sealed partial class DungeonJob
 
         foreach (var room in dungeon.Rooms)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             foreach (var entrance in room.Entrances)
             {
                 for (var i = 0; i < 8; i++)
@@ -47,6 +51,10 @@ public sealed partial class DungeonJob
 
         foreach (var entrance in spawnPositions)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             _entManager.SpawnEntitiesAttachedTo(_maps.GridTileToLocal(_gridUid, _grid, entrance), _entTable.GetSpawns(contents, random));
         }
     }

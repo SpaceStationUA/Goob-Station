@@ -11,6 +11,7 @@ using Content.Shared.Hands;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Item;
+using Content.Shared.Shuttles.Components;
 using Content.Shared.Throwing;
 using Robust.Shared.Containers;
 using Robust.Shared.Map.Components;
@@ -107,7 +108,7 @@ public sealed partial class CEZLevelsSystem
 
     private void OnItemMoved(Entity<ItemComponent> ent, ref MoveEvent args)
     {
-        if (HasComp<CEZItemPhysicsComponent>(ent.Owner))
+        if (!HasAnyZGravityContext() || HasComp<CEZItemPhysicsComponent>(ent.Owner))
             return;
 
         TryAddItemZPhysics(ent.Owner, true);
@@ -350,7 +351,7 @@ public sealed partial class CEZLevelsSystem
 
     private bool CanItemExperienceZGravity(EntityUid item, TransformComponent xform)
     {
-        if (!IsItemRestingOnMapOrGrid(xform))
+        if (!HasAnyZGravityContext() || !IsItemRestingOnMapOrGrid(xform))
             return false;
 
         var worldPos = _transform.GetWorldPosition(item);
@@ -358,6 +359,15 @@ public sealed partial class CEZLevelsSystem
             return false;
 
         return HasGridGravityFromBelow(item, xform);
+    }
+
+    private bool HasAnyZGravityContext()
+    {
+        // TryFindSupportedLevelBelow can only resolve a level below through a z-network map
+        // (CEZLevelMapComponent), a linked grid (CEZLinkedGridComponent), or two FTL maps with adjacent depth.
+        return Count<CEZLevelMapComponent>() > 0 ||
+               Count<CEZLinkedGridComponent>() > 0 ||
+               Count<FTLMapComponent>() > 1;
     }
 
     private bool CanItemDescendFromCurrentTile(EntityUid item, TransformComponent xform)

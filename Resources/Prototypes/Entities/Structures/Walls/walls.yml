@@ -500,6 +500,10 @@
   id: WallPlastic
   name: plastic wall
   components:
+  - type: Paintable # Pirate
+    group: Walls
+  - type: SprayableWall # Pirate
+  - type: Appearance # Pirate
   - type: Sprite
     sprite: Structures/Walls/plastic.rsi
   - type: Icon

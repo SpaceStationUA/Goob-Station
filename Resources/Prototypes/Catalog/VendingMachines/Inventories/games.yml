@@ -7,6 +7,8 @@
     Paper: 8
     d6Dice: 8
     ChessBoard: 1
+    CarcBoxClassic: 1 # Pirate
+    BoxPlaysetEvacPod: 1 # Pirate
     BackgammonBoard: 1
     ParchisBoard: 1
     CheckerBoard: 1

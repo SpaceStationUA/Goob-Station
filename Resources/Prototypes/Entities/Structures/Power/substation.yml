@@ -75,7 +75,7 @@
 - type: entity
   abstract: true
   id: BaseSubstation
-  parent: [ CoreSubstation, BaseMachine, ConstructibleMachine ]
+  parent: [BaseOverTemperatureDisabled, CoreSubstation, BaseMachine, ConstructibleMachine] # Pirate
   name: substation
   description: Reduces the voltage of electricity put into it.
   placement:

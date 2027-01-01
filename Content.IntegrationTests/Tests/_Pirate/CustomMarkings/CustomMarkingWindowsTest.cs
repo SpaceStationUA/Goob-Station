@@ -529,7 +529,7 @@ public sealed class CustomMarkingWindowsTest
             Assert.That(Descendants(library).OfType<CustomMarkingCanvas>().Select(canvas => canvas.ArtState), Has.All.Not.Null);
             var thumbnail = Descendants(library).OfType<CustomMarkingCanvas>().First();
             var resources = CustomMarkingResources.For(client.ResolveDependency<IResourceCache>());
-            Assert.That(resources.TryGetPng(thumbnail.ArtState!.RSI.Path.FilenameWithoutExtension, out var clippedPng), Is.True);
+            Assert.That(resources.TryGetPng(thumbnail.ArtState!.RSI, out var clippedPng), Is.True);
             var clipped = CustomMarkingPng.Read(clippedPng)!;
             Assert.Multiple(() =>
             {

@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/09/2026 12:45:02
-  entityCount: 28603
+  entityCount: 28608
 maps:
 - 3
 grids:
@@ -22136,6 +22136,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 26621
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 28631
+    components:
+    - type: Transform
+      parent: 2
+      pos: -36.5,7.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 28630
+    components:
+    - type: Transform
+      parent: 2
+      pos: -34.5,6.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 6139
@@ -33127,6 +33144,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -11.530217,66.5245
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 28632
+    components:
+    - type: Transform
+      parent: 2
+      pos: -26.5,7.5
 - proto: BoxShellTranquilizer
   entities:
   - uid: 7996
@@ -140216,6 +140240,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -33.673485,42.067177
+- proto: PokerTable
+  entities:
+  - uid: 7035
+    components:
+    - type: Transform
+      parent: 2
+      pos: -54.5,-5.5
 - proto: PollBooth
   entities:
   - uid: 27700
@@ -158711,7 +158742,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: -54.5,-5.5
+      pos: -52.16,-8.73
 - proto: RandomPainting
   entities:
   - uid: 26467
@@ -169283,6 +169314,20 @@ entities:
     - type: Transform
       parent: 2
       pos: -6.5,25.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 28634
+    components:
+    - type: Transform
+      parent: 2
+      pos: 35.5,6.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 28633
+    components:
+    - type: Transform
+      parent: 2
+      pos: -29.5,43.5
 - proto: SpawnPointAtmos
   entities:
   - uid: 21015
@@ -169383,7 +169428,7 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 28630
+  - uid: 28635
     components:
     - type: Transform
       parent: 2
@@ -173773,12 +173818,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -10.5,12.5
-  - uid: 7035
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: -54.5,-5.5
   - uid: 7037
     components:
     - type: Transform

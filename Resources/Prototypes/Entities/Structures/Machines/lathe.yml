@@ -113,6 +113,7 @@
     materialUseMultiplier: 0.5
     timeMultiplier: 1.5
   - type: LatheHeatProducing
+    energyPerSecond: 3000 # Pirate
   - type: ReagentSpeed
     modifiers:
       SpaceLube: 0.8 # being faster means less heat so lube needs to be nerfed
@@ -209,12 +210,35 @@
 
 - type: entity
   id: AutolatheHyperConvection
-  parent: [Autolathe, BaseHyperlathe]
+  parent: [BaseOverTemperatureThresholdOnly, Autolathe, BaseHyperlathe] # Pirate
   name: hyper convection autolathe
   description: A highly-experimental autolathe that harnesses the power of extreme heat to slowly create objects more cost-effectively.
   components:
   - type: Sprite
-    sprite: Structures/Machines/autolathe_hypercon.rsi
+    sprite: _Pirate/Structures/Machines/autolathe_hypercon.rsi
+    # Pirate - overheating warning
+    snapCardinals: true
+    layers:
+    - state: icon
+      map: ["enum.LatheVisualLayers.IsRunning"]
+    - state: unlit
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+    - state: inserting
+      map: ["enum.MaterialStorageVisualLayers.Inserting"]
+    - state: panel
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: info
+      map: ["info"]
+      shader: unshaded
+      visible: false
+  - type: GenericVisualizer
+    visuals:
+      enum.OverTemperatureStatusInfo.Status:
+        info:
+          Over: { visible: true, color: "#ff0022"}
+          Crit: { visible: true, color: "#ff3c00" }
+          Okay: { visible: false }
   - type: Machine
     board: AutolatheHyperConvectionMachineCircuitboard
 
@@ -272,6 +296,7 @@
     # - ServiceWeapons
     - SpecOpsGoogles
     - MedicalMisc
+    - BodyBagsDynamic # Pirate
     - MedicalVehiclesAdvanced
     - UpgradeKits
     - ConstructionBagOfHolding
@@ -291,12 +316,35 @@
 
 - type: entity
   id: ProtolatheHyperConvection
-  parent: [Protolathe, BaseHyperlathe]
+  parent: [BaseOverTemperatureThresholdOnly, Protolathe, BaseHyperlathe] # Pirate
   name: hyper convection protolathe
   description: A highly-experimental protolathe that harnesses the power of extreme heat to slowly create objects more cost-effectively.
   components:
   - type: Sprite
-    sprite: Structures/Machines/protolathe_hypercon.rsi
+    sprite: _Pirate/Structures/Machines/protolathe_hypercon.rsi
+    # Pirate - overheating warning
+    snapCardinals: true
+    layers:
+    - state: icon
+      map: ["enum.LatheVisualLayers.IsRunning"]
+    - state: unlit
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+    - state: inserting
+      map: ["enum.MaterialStorageVisualLayers.Inserting"]
+    - state: panel
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: info
+      map: ["info"]
+      shader: unshaded
+      visible: false
+  - type: GenericVisualizer
+    visuals:
+      enum.OverTemperatureStatusInfo.Status:
+        info:
+          Over: { visible: true, color: "#ff0022"}
+          Crit: { visible: true, color: "#ff3c00" }
+          Okay: { visible: false }
   - type: Machine
     board: ProtolatheHyperConvectionMachineCircuitboard
 
@@ -349,6 +397,8 @@
     # Goobstation Packs
     - SharedBoards
     - ShuttleBoardsGoob
+    - BluespaceTechnologyBoards # Pirate
+    - BluespaceHarvesterBoards # Pirate
   - type: MaterialStorage
     whitelist: *StandardMaterialWhitelist
   - type: OreSiloClient
@@ -356,12 +406,33 @@
 
 - type: entity
   id: CircuitImprinterHyperConvection
-  parent: [CircuitImprinter, BaseHyperlathe]
+  parent: [BaseOverTemperatureThresholdOnly, CircuitImprinter, BaseHyperlathe] # Pirate
   name: hyper convection circuit imprinter
   description: A highly-experimental circuit imprinter that harnesses the power of extreme heat to slowly create objects more cost-effectively.
   components:
   - type: Sprite
-    sprite: Structures/Machines/circuit_imprinter_hypercon.rsi
+    sprite: _Pirate/Structures/Machines/circuit_imprinter_hypercon.rsi
+    # Pirate - overheating warning
+    snapCardinals: true
+    layers:
+    - state: icon
+      map: ["enum.LatheVisualLayers.IsRunning"]
+    - state: unlit
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+    - state: panel
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: info
+      map: ["info"]
+      shader: unshaded
+      visible: false
+  - type: GenericVisualizer
+    visuals:
+      enum.OverTemperatureStatusInfo.Status:
+        info:
+          Over: { visible: true, color: "#ff0022"}
+          Crit: { visible: true, color: "#ff3c00" }
+          Okay: { visible: false }
   - type: Machine
     board: CircuitImprinterHyperConvectionMachineCircuitboard
 
@@ -568,6 +639,7 @@
     - SecurityHardsuitsPirate # Pirate: K9 combat hardsuits.
     - SecurityAmmoPirate
     - SecurityUtilityPirate # Pirate: BR-40c energy dome generator.
+    - SecurityCaptureDevicePack # Pirate
     - ModesuitModuleSecReach # Pirate: Wega modular suit port.
     - ArmorPlates # Pirate: Monolith armor plates.
     - MantisCastersPirate # Pirate: mantis psionic caster frames (PsionicCountermeasures tech).
@@ -679,6 +751,7 @@
     - MedicalCybernetics
     - EnvirosuitExtinguisherRefill
     - MedicalMisc
+    - BodyBagsDynamic # Pirate
     - MedicalMiscRestricted
     - DefibrillatorBeltsPirate # Pirate - belt defibrillators
     - MedicalVehiclesAdvanced
@@ -867,7 +940,7 @@
     - type: AlmanacOreCounter # Goobstation
 
 - type: entity
-  parent: OreProcessor
+  parent: [BaseOverTemperatureThresholdOnly, OreProcessor] # Pirate
   id: OreProcessorIndustrial
   name: industrial ore processor
   description: An ore processor specifically designed for mass-producing metals in industrial applications.
@@ -876,6 +949,8 @@
     sprite: Structures/Machines/ore_processor_industrial.rsi
   - type: Machine
     board: OreProcessorIndustrialMachineCircuitboard
+  - type: LatheHeatProducing # Pirate
+    energyPerSecond: 10000
   - type: Lathe
     materialUseMultiplier: 0.75
     timeMultiplier: 0.5

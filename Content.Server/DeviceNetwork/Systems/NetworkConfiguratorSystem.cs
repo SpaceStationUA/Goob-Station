@@ -227,7 +227,8 @@ public sealed class NetworkConfiguratorSystem : SharedNetworkConfiguratorSystem
     private void TryLinkDefaults(EntityUid _, NetworkConfiguratorComponent configurator, EntityUid? targetUid, EntityUid user)
     {
         if (!configurator.LinkModeActive || !configurator.ActiveDeviceLink.HasValue
-            || !targetUid.HasValue || configurator.ActiveDeviceLink == targetUid)
+            || !targetUid.HasValue || configurator.ActiveDeviceLink == targetUid
+            || !CanEditRemoteLink(configurator.ActiveDeviceLink.Value, targetUid.Value, user, configurator)) // Pirate
             return;
 
         if (!HasComp<DeviceLinkSourceComponent>(targetUid) && !HasComp<DeviceLinkSinkComponent>(targetUid))
@@ -241,6 +242,15 @@ public sealed class NetworkConfiguratorSystem : SharedNetworkConfiguratorSystem
         {
             _deviceLinkSystem.LinkDefaults(user, targetUid.Value, configurator.ActiveDeviceLink.Value, targetSource, activeSink);
         }
+    }
+
+    // Pirate: SaveLinks clears the existing connection before issuing LinkAttemptEvent.
+    private bool CanEditRemoteLink(EntityUid first, EntityUid second, EntityUid user, NetworkConfiguratorComponent tool)
+    {
+        if (!HasComp<Shuttles.DroneConsoleComponent>(first) && !HasComp<Shuttles.DroneConsoleComponent>(second))
+            return true;
+
+        return AccessCheck(first, user, tool) && AccessCheck(second, user, tool);
     }
 
     private bool AccessCheck(EntityUid target, EntityUid? user, NetworkConfiguratorComponent component)
@@ -699,7 +709,8 @@ public sealed class NetworkConfiguratorSystem : SharedNetworkConfiguratorSystem
 
     private void OnClearLinks(EntityUid uid, NetworkConfiguratorComponent configurator, NetworkConfiguratorClearLinksMessage args)
     {
-        if (!configurator.ActiveDeviceLink.HasValue || !configurator.DeviceLinkTarget.HasValue)
+        if (!configurator.ActiveDeviceLink.HasValue || !configurator.DeviceLinkTarget.HasValue ||
+            !CanEditRemoteLink(configurator.ActiveDeviceLink.Value, configurator.DeviceLinkTarget.Value, args.Actor, configurator)) // Pirate
             return;
 
         _adminLogger.Add(LogType.DeviceLinking, LogImpact.Low,
@@ -735,7 +746,8 @@ public sealed class NetworkConfiguratorSystem : SharedNetworkConfiguratorSystem
 
     private void OnToggleLinks(EntityUid uid, NetworkConfiguratorComponent configurator, NetworkConfiguratorToggleLinkMessage args)
     {
-        if (!configurator.ActiveDeviceLink.HasValue || !configurator.DeviceLinkTarget.HasValue)
+        if (!configurator.ActiveDeviceLink.HasValue || !configurator.DeviceLinkTarget.HasValue ||
+            !CanEditRemoteLink(configurator.ActiveDeviceLink.Value, configurator.DeviceLinkTarget.Value, args.Actor, configurator)) // Pirate
             return;
 
         if (TryComp(configurator.ActiveDeviceLink, out DeviceLinkSourceComponent? activeSource) && TryComp(configurator.DeviceLinkTarget, out DeviceLinkSinkComponent? targetSink))
@@ -773,7 +785,8 @@ public sealed class NetworkConfiguratorSystem : SharedNetworkConfiguratorSystem
     /// </summary>
     private void OnSaveLinks(EntityUid uid, NetworkConfiguratorComponent configurator, NetworkConfiguratorLinksSaveMessage args)
     {
-        if (!configurator.ActiveDeviceLink.HasValue || !configurator.DeviceLinkTarget.HasValue)
+        if (!configurator.ActiveDeviceLink.HasValue || !configurator.DeviceLinkTarget.HasValue ||
+            !CanEditRemoteLink(configurator.ActiveDeviceLink.Value, configurator.DeviceLinkTarget.Value, args.Actor, configurator)) // Pirate
             return;
 
         if (TryComp(configurator.ActiveDeviceLink, out DeviceLinkSourceComponent? activeSource) && TryComp(configurator.DeviceLinkTarget, out DeviceLinkSinkComponent? targetSink))

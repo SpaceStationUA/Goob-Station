@@ -61,6 +61,8 @@ namespace Content.IntegrationTests.Tests.Networking
                 sMapSys.CreateMap(out var map);
                 serverEnt = sEntityManager.SpawnEntity(null, new MapCoordinates(new Vector2(0, 0), map));
                 serverComponent = sEntityManager.AddComponent<PredictionTestComponent>(serverEnt);
+                // Pirate: observe the dummy on its own map without changing the prediction tick sequence.
+                server.System<Robust.Server.GameStates.PvsOverrideSystem>().AddSessionOverride(serverEnt, pair.Player!);
             });
 
             // Run some ticks and ensure that the buffer has filled up.

@@ -14,6 +14,8 @@ using Content.Shared.Objectives;
 using Content.Shared.Objectives.Components;
 using Content.Shared.Objectives.Systems;
 using Content.Shared.Preferences;
+using Content.Shared.Roles; // Pirate
+using Robust.Shared.Prototypes;
 using Robust.Shared.Configuration;
 using Robust.Shared.Utility;
 
@@ -47,6 +49,7 @@ public sealed class CharacterInfoSystem : EntitySystem
         var entity = args.SenderSession.AttachedEntity.Value;
 
         var objectives = new Dictionary<string, List<ObjectiveInfo>>();
+        ProtoId<JobPrototype>? jobId = null; // Pirate: chat highlights
         var jobTitle = Loc.GetString("character-info-no-profession");
         var memories = new Dictionary<string, string>(); //Pirate banking
         string? briefing = null;
@@ -66,6 +69,7 @@ public sealed class CharacterInfoSystem : EntitySystem
                 objectives[issuer].Add(info.Value);
             }
 
+            _jobs.MindTryGetJobId(mindId, out jobId); // Pirate
             if (_jobs.MindTryGetJobName(mindId, out var jobName))
                 jobTitle = jobName;
 
@@ -84,7 +88,7 @@ public sealed class CharacterInfoSystem : EntitySystem
         var detailExaminable = _pirateCharacterInfo.GetPhysicalDescription(entity)
             ?? Loc.GetString("flavor-text-placeholder");
 
-        RaiseNetworkEvent(new CharacterInfoEvent(GetNetEntity(entity), jobTitle, objectives, briefing, detailExaminable, memories), args.SenderSession); //Pirate banking
+        RaiseNetworkEvent(new CharacterInfoEvent(GetNetEntity(entity), jobTitle, objectives, briefing, detailExaminable, memories) { JobId = jobId }, args.SenderSession); //Pirate banking
     }
 
     // Pirate: allow editing the round description in-game.

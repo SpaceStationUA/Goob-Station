@@ -68,7 +68,9 @@
 - type: entity
   abstract: true
   id: ConstructibleMachine
+  parent: BaseOverTemperatureDamageOnly # Pirate
   components:
+  - type: TogglePower # Pirate
   - type: Animateable
   - type: Machine
   - type: ContainerContainer

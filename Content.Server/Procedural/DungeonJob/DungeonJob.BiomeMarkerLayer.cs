@@ -47,6 +47,9 @@ public sealed partial class DungeonJob
             foreach (var tile in dungeon.RoomTiles)
             {
                 bounds = bounds.UnionTile(tile);
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
             }
 
             await SuspendDungeon();

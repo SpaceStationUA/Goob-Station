@@ -1,0 +1,560 @@
+namespace power_core
+
+fn f32_min(a: f32, b: f32) -> f32 {
+    if a < b { a } else { b }
+}
+
+fn f32_max(a: f32, b: f32) -> f32 {
+    if a > b { a } else { b }
+}
+
+fn f32_clamp(x: f32, lo: f32, hi: f32) -> f32 {
+    if x < lo {
+        lo
+    } else if x > hi {
+        hi
+    } else {
+        x
+    }
+}
+
+fn f32_abs(x: f32) -> f32 {
+    if x < 0.0f32 { -x } else { x }
+}
+
+/// Pure helper matching PowerSolverShared.UpdateRampPositions for supplies.
+pub fn update_supply_ramp(
+    mut s: RawSupply,
+    frame_time: f32,
+    scale_factor: f32,
+) -> RawSupply {
+    if (s.flags & SUPPLY_PAUSED) != 0u8 {
+        return s
+    }
+    if (s.flags & SUPPLY_ENABLED) == 0u8 {
+        s.ramp_position = 0.0f32
+        return s
+    }
+    let ramp_dev = s.ramp_target - s.ramp_position
+    if f32_abs(ramp_dev) > 0.001f32 {
+        let new_pos = if ramp_dev > 0.0f32 {
+            f32_min(s.ramp_target, s.ramp_position * scale_factor + s.ramp_rate * frame_time)
+        } else {
+            f32_max(s.ramp_target, s.ramp_position / scale_factor - s.ramp_rate * frame_time)
+        }
+        s.ramp_position = f32_clamp(new_pos, 0.0f32, s.max_supply)
+    } else {
+        s.ramp_position = s.ramp_target
+    }
+    s
+}
+
+/// Pure helper matching PowerSolverShared.UpdateRampPositions for batteries.
+pub fn update_battery_ramp(
+    mut b: RawBattery,
+    frame_time: f32,
+) -> RawBattery {
+    if (b.flags & BAT_PAUSED) != 0u8 {
+        return b
+    }
+    if (b.flags & BAT_ENABLED) == 0u8 {
+        b.ramp_position = 0.0f32
+        return b
+    }
+    let ramp_dev = b.ramp_target - b.ramp_position
+    if f32_abs(ramp_dev) > 0.001f32 {
+        let new_pos = if ramp_dev > 0.0f32 {
+            f32_min(b.ramp_target, b.ramp_position + b.ramp_rate * frame_time)
+        } else {
+            f32_max(b.ramp_target, b.ramp_position - b.ramp_rate * frame_time)
+        }
+        b.ramp_position = f32_clamp(new_pos, 0.0f32, b.max_supply)
+    } else {
+        b.ramp_position = b.ramp_target
+    }
+    b
+}
+
+/// Validate O(1) header pointers and frame_time before mutating any state.
+fn validate_header(a: RawPowerTickArgs) -> bool needs { std.Unsafe } {
+    if a.out_counts_ptr == 0u64 {
+        return false
+    }
+    if !(a.frame_time > 0.0f32) || !std.f32.is_finite(a.frame_time) {
+        return false
+    }
+
+    let need_loads = a.alive_loads_count > 0u32 || a.csr_loads_len > 0u32
+    if need_loads {
+        if a.load_desired_ptr == 0u64
+            || a.load_receiving_ptr == 0u64
+            || a.load_flags_ptr == 0u64
+            || a.load_prev_recv_ptr == 0u64 {
+            return false
+        }
+    }
+    if a.alive_loads_count > 0u32 {
+        if a.alive_loads_ptr == 0u64 || a.out_changed_loads_ptr == 0u64 {
+            return false
+        }
+    }
+
+    let need_supplies = a.alive_supplies_count > 0u32 || a.csr_supplies_len > 0u32
+    if need_supplies && a.supplies_ptr == 0u64 {
+        return false
+    }
+    if a.alive_supplies_count > 0u32 && a.alive_supplies_ptr == 0u64 {
+        return false
+    }
+
+    let need_bats = a.alive_batteries_count > 0u32 || a.csr_bat_loads_len > 0u32 || a.csr_bat_supplies_len > 0u32
+    if need_bats {
+        if a.batteries_ptr == 0u64 || a.bat_prev_supply_ptr == 0u64 {
+            return false
+        }
+    }
+    if a.alive_batteries_count > 0u32 {
+        if a.alive_batteries_ptr == 0u64 || a.out_changed_bat_supply_ptr == 0u64 {
+            return false
+        }
+    }
+
+    if a.active_nets_count > 0u32 {
+        if a.active_nets_ptr == 0u64 || a.net_stats_ptr == 0u64 {
+            return false
+        }
+    }
+    if a.csr_loads_len > 0u32 && a.csr_loads_ptr == 0u64 {
+        return false
+    }
+    if a.csr_bat_loads_len > 0u32 && a.csr_bat_loads_ptr == 0u64 {
+        return false
+    }
+    if a.csr_supplies_len > 0u32 && a.csr_supplies_ptr == 0u64 {
+        return false
+    }
+    if a.csr_bat_supplies_len > 0u32 && a.csr_bat_supplies_ptr == 0u64 {
+        return false
+    }
+
+    true
+}
+
+/// Validate alive lists, active network descriptors, and CSR index bounds.
+/// Only runs when TICK_FLAG_VALIDATE_INDICES is set (after allocation, alive-list, or topology changes).
+fn validate_indices(a: RawPowerTickArgs) -> bool needs { std.Unsafe } {
+    let load_cap = a.load_cap.to_u64()
+    let sup_cap = a.supply_cap.to_u64()
+    let bat_cap = a.battery_cap.to_u64()
+    let net_cap = a.net_cap.to_u64()
+
+    if a.alive_loads_count > 0u32 {
+        let alive_loads = std.ffi.Ptr.from_raw<u32>(a.alive_loads_ptr)
+        for i in 0..a.alive_loads_count.to_u64() {
+            if alive_loads.read_at(i).to_u64() >= load_cap {
+                return false
+            }
+        }
+    }
+
+    if a.alive_supplies_count > 0u32 {
+        let alive_sups = std.ffi.Ptr.from_raw<u32>(a.alive_supplies_ptr)
+        for i in 0..a.alive_supplies_count.to_u64() {
+            if alive_sups.read_at(i).to_u64() >= sup_cap {
+                return false
+            }
+        }
+    }
+
+    if a.alive_batteries_count > 0u32 {
+        let alive_bats = std.ffi.Ptr.from_raw<u32>(a.alive_batteries_ptr)
+        for i in 0..a.alive_batteries_count.to_u64() {
+            if alive_bats.read_at(i).to_u64() >= bat_cap {
+                return false
+            }
+        }
+    }
+
+    let csr_loads_len = a.csr_loads_len.to_u64()
+    let csr_bat_loads_len = a.csr_bat_loads_len.to_u64()
+    let csr_sups_len = a.csr_supplies_len.to_u64()
+    let csr_bat_sups_len = a.csr_bat_supplies_len.to_u64()
+
+    if a.active_nets_count > 0u32 {
+        let nets = std.ffi.Ptr.from_raw<RawActiveNet>(a.active_nets_ptr)
+        for i in 0..a.active_nets_count.to_u64() {
+            let net = nets.read_at(i)
+            if net.net_slot.to_u64() >= net_cap {
+                return false
+            }
+            if net.load_start.to_u64() + net.load_len.to_u64() > csr_loads_len {
+                return false
+            }
+            if net.bat_load_start.to_u64() + net.bat_load_len.to_u64() > csr_bat_loads_len {
+                return false
+            }
+            if net.sup_start.to_u64() + net.sup_len.to_u64() > csr_sups_len {
+                return false
+            }
+            if net.bat_sup_start.to_u64() + net.bat_sup_len.to_u64() > csr_bat_sups_len {
+                return false
+            }
+        }
+    }
+
+    if a.csr_loads_len > 0u32 {
+        let csr_loads = std.ffi.Ptr.from_raw<u32>(a.csr_loads_ptr)
+        for i in 0..csr_loads_len {
+            if csr_loads.read_at(i).to_u64() >= load_cap {
+                return false
+            }
+        }
+    }
+
+    if a.csr_bat_loads_len > 0u32 {
+        let csr_bat_loads = std.ffi.Ptr.from_raw<u32>(a.csr_bat_loads_ptr)
+        for i in 0..csr_bat_loads_len {
+            if csr_bat_loads.read_at(i).to_u64() >= bat_cap {
+                return false
+            }
+        }
+    }
+
+    if a.csr_supplies_len > 0u32 {
+        let csr_sups = std.ffi.Ptr.from_raw<u32>(a.csr_supplies_ptr)
+        for i in 0..csr_sups_len {
+            if csr_sups.read_at(i).to_u64() >= sup_cap {
+                return false
+            }
+        }
+    }
+
+    if a.csr_bat_supplies_len > 0u32 {
+        let csr_bat_sups = std.ffi.Ptr.from_raw<u32>(a.csr_bat_supplies_ptr)
+        for i in 0..csr_bat_sups_len {
+            if csr_bat_sups.read_at(i).to_u64() >= bat_cap {
+                return false
+            }
+        }
+    }
+
+    true
+}
+
+/// Retained SoA Pow3r solver tick.
+/// Returns 0 on success, -1 on invalid arguments/bounds (with zero mutations on error).
+pub fn power_tick_impl(args_ptr: u64) -> i32 needs { std.Unsafe } {
+    if args_ptr == 0u64 {
+        return -1i32
+    }
+    let a = std.ffi.Ptr.from_raw<RawPowerTickArgs>(args_ptr).read()
+    if !validate_header(a) {
+        return -1i32
+    }
+    if (a.flags & TICK_FLAG_VALIDATE_INDICES) != 0u32 && !validate_indices(a) {
+        return -1i32
+    }
+
+    let frame_time = a.frame_time
+    let load_desired = std.ffi.Ptr.from_raw<f32>(a.load_desired_ptr)
+    let load_receiving = std.ffi.MutPtr.from_raw<f32>(a.load_receiving_ptr)
+    let load_flags = std.ffi.Ptr.from_raw<u8>(a.load_flags_ptr)
+    let load_prev_recv = std.ffi.MutPtr.from_raw<f32>(a.load_prev_recv_ptr)
+    let alive_loads = std.ffi.Ptr.from_raw<u32>(a.alive_loads_ptr)
+
+    let supplies = std.ffi.MutPtr.from_raw<RawSupply>(a.supplies_ptr)
+    let alive_sups = std.ffi.Ptr.from_raw<u32>(a.alive_supplies_ptr)
+
+    let batteries = std.ffi.MutPtr.from_raw<RawBattery>(a.batteries_ptr)
+    let bat_prev_supply = std.ffi.MutPtr.from_raw<f32>(a.bat_prev_supply_ptr)
+    let alive_bats = std.ffi.Ptr.from_raw<u32>(a.alive_batteries_ptr)
+
+    let net_stats = std.ffi.MutPtr.from_raw<RawNetworkStats>(a.net_stats_ptr)
+    let active_nets = std.ffi.Ptr.from_raw<RawActiveNet>(a.active_nets_ptr)
+    let csr_loads = std.ffi.Ptr.from_raw<u32>(a.csr_loads_ptr)
+    let csr_bat_loads = std.ffi.Ptr.from_raw<u32>(a.csr_bat_loads_ptr)
+    let csr_sups = std.ffi.Ptr.from_raw<u32>(a.csr_supplies_ptr)
+    let csr_bat_sups = std.ffi.Ptr.from_raw<u32>(a.csr_bat_supplies_ptr)
+
+    let out_changed_loads = std.ffi.MutPtr.from_raw<u32>(a.out_changed_loads_ptr)
+    let out_changed_bat_sup = std.ffi.MutPtr.from_raw<u32>(a.out_changed_bat_supply_ptr)
+    let out_counts = std.ffi.MutPtr.from_raw<u32>(a.out_counts_ptr)
+
+    // Pass 1: Save previous values and clear unpaused loads/supplies.
+    for i in 0..a.alive_loads_count.to_u64() {
+        let slot = alive_loads.read_at(i).to_u64()
+        let prev = std.ffi.Ptr.as_const<f32>(load_receiving).read_at(slot)
+        load_prev_recv.write_at(slot, prev)
+        if (load_flags.read_at(slot) & LOAD_PAUSED) == 0u8 {
+            load_receiving.write_at(slot, 0.0f32)
+        }
+    }
+
+    for i in 0..a.alive_supplies_count.to_u64() {
+        let slot = alive_sups.read_at(i).to_u64()
+        let s = std.ffi.Ptr.as_const<RawSupply>(supplies).read_at(slot)
+        if (s.flags & SUPPLY_PAUSED) == 0u8 {
+            s.current_supply = 0.0f32
+            s.ramp_target = 0.0f32
+            supplies.write_at(slot, s)
+        }
+    }
+
+    for i in 0..a.alive_batteries_count.to_u64() {
+        let slot = alive_bats.read_at(i).to_u64()
+        let b = std.ffi.Ptr.as_const<RawBattery>(batteries).read_at(slot)
+        bat_prev_supply.write_at(slot, b.current_supply)
+    }
+
+    // Pass 2: Solve active networks in exact GroupedNets layer order.
+    let bat_ro = std.ffi.Ptr.as_const<RawBattery>(batteries)
+    let sup_ro = std.ffi.Ptr.as_const<RawSupply>(supplies)
+    let load_recv_ro = std.ffi.Ptr.as_const<f32>(load_receiving)
+    let clear_marks_mask: u8 = 0xffu8 ^ (BAT_SUP_MARKED | BAT_LOAD_MARKED)
+
+    for n in 0..a.active_nets_count.to_u64() {
+        let net = active_nets.read_at(n)
+        let l_start = net.load_start.to_u64()
+        let l_end = l_start + net.load_len.to_u64()
+        let bl_start = net.bat_load_start.to_u64()
+        let bl_end = bl_start + net.bat_load_len.to_u64()
+        let s_start = net.sup_start.to_u64()
+        let s_end = s_start + net.sup_len.to_u64()
+        let bs_start = net.bat_sup_start.to_u64()
+        let bs_end = bs_start + net.bat_sup_len.to_u64()
+
+        // 2.1 Add up demand from loads.
+        let demand = 0.0f32
+        for j in l_start..l_end {
+            let slot = csr_loads.read_at(j).to_u64()
+            let flags = load_flags.read_at(slot)
+            if (flags & LOAD_ENABLED) == 0u8 || (flags & LOAD_PAUSED) != 0u8 {
+                continue
+            }
+            demand = demand + load_desired.read_at(slot)
+        }
+
+        // 2.2 Add demand from charging batteries.
+        for j in bl_start..bl_end {
+            let slot = csr_bat_loads.read_at(j).to_u64()
+            let b = bat_ro.read_at(slot)
+            if (b.flags & BAT_ENABLED) == 0u8
+                || (b.flags & BAT_CAN_CHARGE) == 0u8
+                || (b.flags & BAT_PAUSED) != 0u8 {
+                continue
+            }
+            let battery_space = f32_max(0.0f32, (b.capacity - b.current_storage) * (1.0f32 / b.efficiency))
+            let scaled_space = battery_space / frame_time
+            let charge_rate = b.max_charge_rate + b.loading_network_demand / b.efficiency
+            b.desired_power = f32_min(charge_rate, scaled_space)
+            batteries.write_at(slot, b)
+            demand = demand + b.desired_power
+        }
+
+        // 2.3 Add up supply in network.
+        let total_supply = 0.0f32
+        let total_max_supply = 0.0f32
+        for j in s_start..s_end {
+            let slot = csr_sups.read_at(j).to_u64()
+            let s = sup_ro.read_at(slot)
+            if (s.flags & SUPPLY_ENABLED) == 0u8 || (s.flags & SUPPLY_PAUSED) != 0u8 {
+                continue
+            }
+            let ramp_max = s.ramp_position + s.ramp_tolerance
+            let effective_supply = f32_min(ramp_max, s.max_supply)
+            s.available_supply = effective_supply
+            supplies.write_at(slot, s)
+            total_supply = total_supply + effective_supply
+            total_max_supply = total_max_supply + s.max_supply
+        }
+
+        let unmet = f32_max(0.0f32, demand - total_supply)
+
+        // 2.4 Supplying batteries.
+        let total_battery_supply = 0.0f32
+        let total_max_battery_supply = 0.0f32
+        if unmet > 0.0f32 {
+            for j in bs_start..bs_end {
+                let slot = csr_bat_sups.read_at(j).to_u64()
+                let b = bat_ro.read_at(slot)
+                if (b.flags & BAT_ENABLED) == 0u8
+                    || (b.flags & BAT_CAN_DISCHARGE) == 0u8
+                    || (b.flags & BAT_PAUSED) != 0u8 {
+                    continue
+                }
+                let scaled_space = b.current_storage / frame_time
+                let supply_cap = f32_min(b.max_supply, b.ramp_position + b.ramp_tolerance)
+                let supply_and_passthrough = supply_cap + b.current_receiving * b.efficiency
+                b.available_supply = f32_min(scaled_space, supply_and_passthrough)
+                b.loading_network_demand = unmet
+                b.max_effective_supply = f32_min(
+                    b.current_storage / frame_time,
+                    b.max_supply + b.current_receiving * b.efficiency,
+                )
+                batteries.write_at(slot, b)
+                total_battery_supply = total_battery_supply + b.available_supply
+                total_max_battery_supply = total_max_battery_supply + b.max_effective_supply
+            }
+        }
+
+        let combined_supply = total_supply + total_battery_supply
+        let combined_max_supply = total_max_supply + total_max_battery_supply
+        net_stats.write_at(
+            net.net_slot.to_u64(),
+            RawNetworkStats {
+                last_combined_load: demand,
+                last_combined_supply: combined_supply,
+                last_combined_max_supply: combined_max_supply,
+            },
+        )
+
+        let met = f32_min(demand, combined_supply)
+        if met == 0.0f32 {
+            continue
+        }
+
+        let supply_ratio = met / demand
+
+        // 2.5 Distribute supply to loads.
+        for j in l_start..l_end {
+            let slot = csr_loads.read_at(j).to_u64()
+            let flags = load_flags.read_at(slot)
+            let desired = load_desired.read_at(slot)
+            if (flags & LOAD_ENABLED) == 0u8 || desired == 0.0f32 || (flags & LOAD_PAUSED) != 0u8 {
+                continue
+            }
+            load_receiving.write_at(slot, desired * supply_ratio)
+        }
+
+        // 2.6 Distribute supply to charging batteries.
+        for j in bl_start..bl_end {
+            let slot = csr_bat_loads.read_at(j).to_u64()
+            let b = bat_ro.read_at(slot)
+            if (b.flags & BAT_ENABLED) == 0u8
+                || b.desired_power == 0.0f32
+                || (b.flags & BAT_PAUSED) != 0u8
+                || (b.flags & BAT_CAN_CHARGE) == 0u8 {
+                continue
+            }
+            b.flags = b.flags | BAT_LOAD_MARKED
+            b.current_receiving = b.desired_power * supply_ratio
+            b.current_storage = f32_min(
+                b.current_storage + frame_time * b.current_receiving * b.efficiency,
+                b.capacity,
+            )
+            batteries.write_at(slot, b)
+        }
+
+        // 2.7 Apply load to supplies.
+        let met_supply = f32_min(demand, total_supply)
+        if met_supply > 0.0f32 {
+            let relative_supply_output = met_supply / total_supply
+            let target_relative_supply_output = f32_min(demand, total_max_supply) / total_max_supply
+            for j in s_start..s_end {
+                let slot = csr_sups.read_at(j).to_u64()
+                let s = sup_ro.read_at(slot)
+                if (s.flags & SUPPLY_ENABLED) == 0u8 || (s.flags & SUPPLY_PAUSED) != 0u8 {
+                    continue
+                }
+                s.current_supply = s.available_supply * relative_supply_output
+                s.ramp_target = s.max_supply * target_relative_supply_output
+                supplies.write_at(slot, s)
+            }
+        }
+
+        if unmet <= 0.0f32 || total_max_battery_supply <= 0.0f32 {
+            continue
+        }
+
+        // 2.8 Apply load to supplying batteries.
+        let relative_battery_output = f32_min(unmet, total_battery_supply) / total_battery_supply
+        let relative_target_battery_output = f32_min(unmet, total_max_battery_supply) / total_max_battery_supply
+        for j in bs_start..bs_end {
+            let slot = csr_bat_sups.read_at(j).to_u64()
+            let b = bat_ro.read_at(slot)
+            if (b.flags & BAT_ENABLED) == 0u8
+                || (b.flags & BAT_PAUSED) != 0u8
+                || (b.flags & BAT_CAN_DISCHARGE) == 0u8 {
+                continue
+            }
+            b.flags = b.flags | BAT_SUP_MARKED
+            b.current_supply = b.available_supply * relative_battery_output
+            b.current_storage = f32_max(0.0f32, b.current_storage - frame_time * b.current_supply)
+            b.ramp_target = b.max_effective_supply * relative_target_battery_output
+                - b.current_receiving * b.efficiency
+            batteries.write_at(slot, b)
+        }
+    }
+
+    // Pass 3: ClearBatteries + UpdateRampPositions + compact dirty ID lists.
+    let changed_bat_count = 0u64
+    let bat_prev_ro = std.ffi.Ptr.as_const<f32>(bat_prev_supply)
+    for i in 0..a.alive_batteries_count.to_u64() {
+        let slot_u32 = alive_bats.read_at(i)
+        let slot = slot_u32.to_u64()
+        let b = bat_ro.read_at(slot)
+        if (b.flags & BAT_PAUSED) == 0u8 {
+            if (b.flags & BAT_SUP_MARKED) == 0u8 {
+                b.current_supply = 0.0f32
+                b.ramp_target = 0.0f32
+                b.loading_network_demand = 0.0f32
+            }
+            if (b.flags & BAT_LOAD_MARKED) == 0u8 {
+                b.current_receiving = 0.0f32
+            }
+            b.flags = b.flags & clear_marks_mask
+            b = update_battery_ramp(mut b, frame_time)
+            batteries.write_at(slot, b)
+        }
+        if b.current_supply != bat_prev_ro.read_at(slot) {
+            out_changed_bat_sup.write_at(changed_bat_count, slot_u32)
+            changed_bat_count = changed_bat_count + 1u64
+        }
+    }
+
+    let has_cached_pow = false
+    let cached_scaling = 0.0f32
+    let cached_pow = 1.0f32
+    for i in 0..a.alive_supplies_count.to_u64() {
+        let slot = alive_sups.read_at(i).to_u64()
+        let s = sup_ro.read_at(slot)
+        if (s.flags & SUPPLY_PAUSED) == 0u8 {
+            if (s.flags & SUPPLY_ENABLED) == 0u8 {
+                s.ramp_position = 0.0f32
+                supplies.write_at(slot, s)
+            } else {
+                let ramp_dev = s.ramp_target - s.ramp_position
+                if f32_abs(ramp_dev) > 0.001f32 {
+                    let scale = if has_cached_pow && s.ramp_scaling == cached_scaling {
+                        cached_pow
+                    } else {
+                        let p = std.f32.pow(s.ramp_scaling, frame_time)
+                        has_cached_pow = true
+                        cached_scaling = s.ramp_scaling
+                        cached_pow = p
+                        p
+                    }
+                    s = update_supply_ramp(mut s, frame_time, scale)
+                } else {
+                    s.ramp_position = s.ramp_target
+                }
+                supplies.write_at(slot, s)
+            }
+        }
+    }
+
+    let changed_load_count = 0u64
+    let load_prev_ro = std.ffi.Ptr.as_const<f32>(load_prev_recv)
+    for i in 0..a.alive_loads_count.to_u64() {
+        let slot_u32 = alive_loads.read_at(i)
+        let slot = slot_u32.to_u64()
+        if load_recv_ro.read_at(slot) != load_prev_ro.read_at(slot) {
+            out_changed_loads.write_at(changed_load_count, slot_u32)
+            changed_load_count = changed_load_count + 1u64
+        }
+    }
+
+    out_counts.write_at(0u64, changed_load_count.to_u32())
+    out_counts.write_at(1u64, changed_bat_count.to_u32())
+    0i32
+}

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: localizedDataset
+  id: AbductorLastNames
+  values:
+    prefix: abductor-names-last-dataset-
+    count: 36

@@ -8,3 +8,8 @@
   setPreference: true
   objective: roles-antag-corporate-agent-description
   guides: [ CorporateAgents ]
+  requirements:
+  - !type:SpeciesRequirement # Pirate
+    inverted: true
+    species:
+    - Abductor

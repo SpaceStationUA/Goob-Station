@@ -6,6 +6,10 @@
   description: job-description-bso
   playTimeTracker: JobBlueshieldOfficer
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:DepartmentTimeRequirement
       department: Command
       time: 90000 # 25 hours

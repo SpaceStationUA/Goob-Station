@@ -1,0 +1,91 @@
+namespace pvs_core
+
+/// C ABI: input is a PVSFIX1 pack; output is the assembled GameState wire bytes.
+/// Returns bytes written, -1 on parse error, -2 if out is too small.
+@export("pvs_core_assemble_pack")
+pub fn assemble_pack_abi(pack: [u8], mut out: [u8]) -> i64 {
+    let bytes = match assemble_from_pack(pack) {
+        .Some(v) => v,
+        .None => return -1i64,
+    }
+    let view = bytes.view_of()
+    if view.len() > out.len() {
+        return -2i64
+    }
+    for i in 0..view.len() {
+        out[i] = view[i]
+    }
+    view.len().to_i64()
+}
+
+/// C ABI: input is a PVSPLAN1 pack; output is the encoded plan
+/// (u32 session_count, then per session u32 count + u32 indices).
+/// Returns bytes written, -1 on parse error, -2 if out is too small.
+@export("pvs_core_plan_pack")
+pub fn plan_pack_abi(pack: [u8], mut out: [u8]) -> i64 {
+    let parsed = match parse_and_plan(pack) {
+        .Some(v) => v.0,
+        .None => return -1i64,
+    }
+    let encoded = encode_plan(parsed)
+    let bytes = encoded.view_of()
+    if bytes.len() > out.len() {
+        return -2i64
+    }
+    for i in 0..bytes.len() {
+        out[i] = bytes[i]
+    }
+    bytes.len().to_i64()
+}
+
+/// C ABI: like pvs_core_plan_pack, but each entry is (index, action, base_tick).
+/// action: 0 = toSend only, 1 = full state, 2 = delta from EntityLastAcked, 3 = delta from FromTick.
+@export("pvs_core_plan_states")
+pub fn plan_states_abi(pack: [u8], mut out: [u8]) -> i64 {
+    let parsed = match parse_and_plan(pack) {
+        .Some(v) => v.0,
+        .None => return -1i64,
+    }
+    let encoded = encode_plan_states(parsed)
+    let bytes = encoded.view_of()
+    if bytes.len() > out.len() {
+        return -2i64
+    }
+    for i in 0..bytes.len() {
+        out[i] = bytes[i]
+    }
+    bytes.len().to_i64()
+}
+
+/// C ABI: zero-allocation GameState wire assembler from pre-serialized EntityState fragments.
+/// Returns bytes written, -1 on invalid input, -2 if out is too small.
+@export("pvs_core_assemble_direct")
+pub fn assemble_direct_abi(
+    from_tick: u32,
+    to_tick: u32,
+    last_input: u32,
+    force_reliable: u8,
+    deletions: [u8],
+    frags_ptr: u64,
+    frags_len: u32,
+    task_ids_ptr: u64,
+    task_id_count: u32,
+    player_states: [u8],
+    mut out: [u8],
+) -> i64 {
+    provide { std.Unsafe, RawMem } {
+        assemble_direct_into(
+            from_tick,
+            to_tick,
+            last_input,
+            force_reliable,
+            deletions,
+            frags_ptr,
+            frags_len,
+            task_ids_ptr,
+            task_id_count,
+            player_states,
+            mut out,
+        )
+    }
+}

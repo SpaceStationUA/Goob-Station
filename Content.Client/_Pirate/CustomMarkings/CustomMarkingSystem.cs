@@ -90,7 +90,7 @@ public sealed partial class CustomMarkingSystem : EntitySystem
         if (!CustomMarkingRules.IsValidHash(hash) || _unavailable.Contains(hash))
             return false;
 
-        // Pirate: the resource root survives reconnects, but approval belongs to this connection.
+        // Pirate: the resource cache survives reconnects, but approval belongs to this connection.
         if (_requested.TryAdd(hash, TimeSpan.MaxValue))
             _toRequest.Add(hash);
 
@@ -239,7 +239,7 @@ public sealed partial class CustomMarkingSystem : EntitySystem
     {
         try
         {
-            rsi = _resCache.GetResource<RSIResource>(CustomMarkingResources.PathFor(hash), false).RSI;
+            rsi = _resources.GetSprite(hash);
         }
         catch (Exception e)
         {

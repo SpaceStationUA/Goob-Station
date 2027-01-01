@@ -6,6 +6,10 @@
   description: job-description-ntr
   playTimeTracker: JobNanotrasenRepresentative
   requirements:
+    - !type:SpeciesRequirement # Pirate
+      inverted: true
+      species:
+      - Abductor
     - !type:DepartmentTimeRequirement
       department: Command
       time: 180000  #50 hours

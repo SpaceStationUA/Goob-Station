@@ -321,3 +321,6 @@ _Pirate/**
 /AGENTS.md
 /AGENTS.override.md
 /CLAUDE.local.md
+
+# Built Blood native core staging outputs
+Tools/native/dist/

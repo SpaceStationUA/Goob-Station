@@ -7,6 +7,7 @@ using Content.Shared.Mind.Components;
 using Content.Shared._Pirate.Knowledge;
 using Content.Shared._Pirate.Roles;
 using Content.Shared._Pirate.Traits.Assorted;
+using Content.Shared._Shitmed.Antags.Abductor;
 using Content.Shared.GameTicking;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Roles;
@@ -55,7 +56,8 @@ public sealed class KnowledgeProfileSystem : EntitySystem
             }
 
             TryComp<KnowledgeableComponent>(uid, out var knowledgeable);
-            _knowledge.ApplyProfile(uid, species.Knowledge, new KnowledgeProfile(),
+            var profile = GetBaseline(uid, species);
+            _knowledge.ApplyProfile(uid, profile, new KnowledgeProfile(),
                 knowledgeable?.BonusPoints ?? 0, knowledgeable?.MasteryGrants);
 
             // Restore grants lost when ApplyProfile rebuilds the store.
@@ -66,6 +68,10 @@ public sealed class KnowledgeProfileSystem : EntitySystem
         _pendingBaseline.Clear();
     }
 
+    // Grey civilians use the ordinary crew profile. Only abductor roles get the surgery baseline.
+    private ProtoId<KnowledgeProfilePrototype> GetBaseline(EntityUid uid, SpeciesPrototype species)
+        => species.ID == "Abductor" && HasComp<AbductorComponent>(uid) ? "Abductor" : species.Knowledge;
+
     private void OnPlayerSpawned(PlayerSpawnCompleteEvent args)
     {
         // Restore pre-spawn grants after the profile rebuild.
@@ -74,8 +80,8 @@ public sealed class KnowledgeProfileSystem : EntitySystem
         var masteryGrants = KnowledgeableComponent.GetMasteryGrants(_prototypes, args.Profile.TraitPreferences);
         // Job chips must be installed before profile pricing.
         var chipLevels = _knowledge.GetChipLevels(_chips.GetInstalledChipPrototypes(args.Mob));
-        _knowledge.ApplyProfile(args.Mob, species.Knowledge, args.Profile.Knowledge, pointsBonus, masteryGrants,
-            chipLevels);
+        _knowledge.ApplyProfile(args.Mob, GetBaseline(args.Mob, species), args.Profile.Knowledge,
+            pointsBonus, masteryGrants, chipLevels);
         // Pirate: skill chips start
         _knowledge.ReplayCompetency(args.Mob);
         _chips.ReconcileInstalledChipModifiers(args.Mob);

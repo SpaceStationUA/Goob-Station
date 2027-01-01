@@ -20,10 +20,12 @@
     Cargo: 75
     Civilian: 55
     Service: 55 # Pirate: service jobs are a separate department.
+    Legal: 55 # Pirate: retain the lawyer's rate after the department split.
   jobDepartments:
     Captain: Command
     BlueshieldOfficer: Command
     NanotrasenRepresentative: Command
+    Magistrate: Command # Pirate
     NanotrasenCareerTrainer: Command
     CommandMaid: Command
     RadioHost: Civilian

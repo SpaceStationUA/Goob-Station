@@ -6,6 +6,10 @@
   description: job-description-rd
   playTimeTracker: JobResearchDirector
   requirements:
+  - !type:SpeciesRequirement # Pirate
+    inverted: true
+    species:
+    - Abductor
   - !type:RoleTimeRequirement
     role: JobScientist
     time: 6h # Goobstation

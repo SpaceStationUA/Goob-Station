@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/24/2026 22:46:52
-  entityCount: 25124
+  entityCount: 25132
 maps:
 - 1
 grids:
@@ -12208,6 +12208,9 @@ entities:
         202:
         - - DoorStatus
           - DoorBolt
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 260
     components:
     - type: Transform
@@ -61954,6 +61957,63 @@ entities:
       pos: -28.5,-12.5
       parent: 2
 # Pirate: preserve station spawns and equipment
+- proto: EncryptionKeyLegal
+  entities:
+  - uid: 25124
+    components:
+    - type: Transform
+      parent: 10844
+    - type: Physics
+      canCollide: False
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 25129
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,-8.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 25130
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,-54.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 25131
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.5,-11.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 25128
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,-10.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 25127
+    components:
+    - type: Transform
+      parent: 2
+      pos: -50.5,-20.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 25126
+    components:
+    - type: Transform
+      parent: 2
+      pos: -28.5,-19.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 25125
+    components:
+    - type: Transform
+      parent: 2
+      pos: 47.5,-10.5
 - proto: SpawnPointGeneticist
   entities:
   - uid: 25123
@@ -131461,11 +131521,11 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 25124
+  - uid: 25132
     components:
     - type: Transform
-      pos: 44.5,7.5
       parent: 2
+      pos: 44.5,7.5
 - proto: SpawnPointCargoTechnician
   entities:
   - uid: 20014
@@ -137346,6 +137406,7 @@ entities:
         key_slots: !type:Container
           ents:
           - 10845
+          - 25124
           showEnts: False
           occludes: True
         machine_board: !type:Container

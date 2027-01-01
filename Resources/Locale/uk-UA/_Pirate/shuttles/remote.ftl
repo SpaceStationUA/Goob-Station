@@ -1,0 +1,20 @@
+ent-ComputerShuttleRemoteControlSystem = консоль дистанційного керування шатлом
+    .desc = Дає змогу пілотувати шатл на відстані. З’єднайте передавач із приймачем бортової консолі за допомогою конфігуратора мережі.
+ent-ComputerShuttleRemoteControlSystemSecurity = консоль дистанційного керування шатлом СБ
+    .desc = Дає змогу пілотувати шатл на відстані. З’єднайте передавач із приймачем бортової консолі за допомогою конфігуратора мережі. Потрібен доступ до обох консолей.
+    .suffix = СБ
+ent-ShuttleRemoteControlSystemCircuitboard = плата консолі дистанційного керування шатлом
+    .desc = Друкована плата для консолі дистанційного керування шатлом.
+
+shuttle-drone-transmitter-port-name = Передавач керування шатлом
+shuttle-drone-transmitter-port-description = Передає команди на бортову консоль шатла.
+shuttle-drone-receiver-port-name = Приймач керування шатлом
+shuttle-drone-receiver-port-description = Приймає команди з консолі дистанційного керування.
+shuttle-drone-unavailable = Немає зв’язку з бортовою консоллю шатла.
+shuttle-drone-no-access = Потрібен доступ до обох консолей.
+shuttle-drone-in-use = Шатлом уже керує інший пілот.
+iff-console-button-apply-settings = Застосувати
+iff-console-textbox-shuttle-name = Позивний шатла
+iff-console-label-radar-visualization = Колір і позивний на радарі
+iff-console-station-iff-error = Неможливо змінити налаштування IFF станції.
+iff-console-invalid-settings = Перевірте колір і позивний. Введіть від 1 до { $limit } символів без розмітки.

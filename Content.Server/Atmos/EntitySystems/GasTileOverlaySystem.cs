@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Content.Server.Atmos.Components;
@@ -85,6 +88,7 @@ namespace Content.Server.Atmos.EntitySystems
                 ChunkViewerPool = _chunkViewerPool,
                 LastSentChunks = _lastSentChunks,
                 GridQuery = _gridQuery,
+                OverlayQuery = _query,
             };
 
             _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
@@ -144,8 +148,15 @@ namespace Content.Server.Atmos.EntitySystems
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Invalidate(Entity<GasTileOverlayComponent?> grid, Vector2i index)
         {
-            if (_query.Resolve(grid.Owner, ref grid.Comp))
-                grid.Comp.InvalidTiles.Add(index);
+            if (!_query.Resolve(grid.Owner, ref grid.Comp))
+                return;
+
+            // Pirate: deduplicate updates in the same 8x8 chunk before looking up its overlay.
+            var key = GetGasChunkIndices(index);
+            const int mask = ChunkSize - 1;
+            var bit = (index.X & mask) + (index.Y & mask) * ChunkSize;
+            ref var tiles = ref CollectionsMarshal.GetValueRefOrAddDefault(grid.Comp.InvalidTileMasks, key, out _);
+            tiles |= 1UL << bit;
         }
 
         private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
@@ -217,9 +228,11 @@ namespace Content.Server.Atmos.EntitySystems
         /// <summary>
         ///     Updates the visuals for a tile on some grid chunk. Returns true if the visuals have changed.
         /// </summary>
-        private bool UpdateChunkTile(GridAtmosphereComponent gridAtmosphere, GasOverlayChunk chunk, Vector2i index)
+        private bool UpdateChunkTile(GridAtmosphereComponent gridAtmosphere, GasOverlayChunk chunk, int offset,
+            ReadOnlySpan<Vector256<float>> thresholds)
         {
-            ref var oldData = ref chunk.TileData[chunk.GetDataIndex(index)];
+            var index = chunk.Origin + new Vector2i(offset % ChunkSize, offset / ChunkSize);
+            ref var oldData = ref chunk.TileData[offset];
             if (!gridAtmosphere.Tiles.TryGetValue(index, out var tile))
             {
                 if (oldData.Equals(default))
@@ -258,6 +271,11 @@ namespace Content.Server.Atmos.EntitySystems
 
             if (tile is {Air: not null, NoGridTile: false})
             {
+                // Pirate: only skip a still-clear tile after checking temperature and fire.
+                if (!changed && !thresholds.IsEmpty && oldData.Opacity.Length == VisibleGasId.Length &&
+                    BelowVisibilityThresholds(tile.Air, thresholds) && !oldData.Opacity.AsSpan().ContainsAnyExcept((byte)0))
+                    return false;
+
                 for (var i = 0; i < VisibleGasId.Length; i++)
                 {
                     var id = VisibleGasId[i];
@@ -301,27 +319,53 @@ namespace Content.Server.Atmos.EntitySystems
             return true;
         }
 
+        // Pirate: equality, NaN and other layouts fall back to the regular opacity calculation.
+        private static bool BelowVisibilityThresholds(GasMixture air, ReadOnlySpan<Vector256<float>> thresholds)
+        {
+            var moles = AtmosphereSystem.GetMolesForOverlay(air);
+            if (moles.Length != thresholds.Length * Vector256<float>.Count)
+                return false;
+
+            var amounts = MemoryMarshal.Cast<float, Vector256<float>>(moles);
+            for (var i = 0; i < amounts.Length; i++)
+            {
+                if (!Vector256.LessThanAll(amounts[i], thresholds[i]))
+                    return false;
+            }
+
+            return true;
+        }
+
         private void UpdateOverlayData()
         {
-            // TODO parallelize?
+            // Pirate: read current prototype thresholds once per overlay update.
+            Span<float> levels = stackalloc float[Atmospherics.AdjustedNumberOfGases];
+            scoped ReadOnlySpan<Vector256<float>> thresholds = default;
+            if (Vector256.IsHardwareAccelerated && levels.Length % Vector256<float>.Count == 0)
+            {
+                levels.Fill(float.PositiveInfinity);
+                foreach (var id in VisibleGasId)
+                    levels[id] = _atmosphereSystem.GetGas(id).GasMolesVisible;
+                thresholds = MemoryMarshal.Cast<float, Vector256<float>>(levels);
+            }
+
             var query = AllEntityQuery<GasTileOverlayComponent, GridAtmosphereComponent, MetaDataComponent>();
             while (query.MoveNext(out var uid, out var overlay, out var gam, out var meta))
             {
                 var changed = false;
-                foreach (var index in overlay.InvalidTiles)
+                foreach (var (chunkIndex, mask) in overlay.InvalidTileMasks)
                 {
-                    var chunkIndex = GetGasChunkIndices(index);
-
                     if (!overlay.Chunks.TryGetValue(chunkIndex, out var chunk))
                         overlay.Chunks[chunkIndex] = chunk = new GasOverlayChunk(chunkIndex);
 
-                    changed |= UpdateChunkTile(gam, chunk, index);
+                    for (var bits = mask; bits != 0; bits &= bits - 1)
+                        changed |= UpdateChunkTile(gam, chunk, BitOperations.TrailingZeroCount(bits), thresholds);
                 }
 
                 if (changed)
                     Dirty(uid, overlay, meta);
 
-                overlay.InvalidTiles.Clear();
+                overlay.InvalidTileMasks.Clear();
             }
         }
 
@@ -411,6 +455,7 @@ namespace Content.Server.Atmos.EntitySystems
             public List<ICommonSession> Sessions;
 
             public EntityQuery<MapGridComponent> GridQuery;
+            public EntityQuery<GasTileOverlayComponent> OverlayQuery;
 
             public void Execute(int index)
             {
@@ -418,7 +463,6 @@ namespace Content.Server.Atmos.EntitySystems
                 var chunksInRange = ChunkingSys.GetChunksForSession(playerSession, ChunkSize, ChunkIndexPool, ChunkViewerPool);
                 var previouslySent = LastSentChunks[playerSession];
 
-                // Pirate: allocate and send an overlay event only for actual changes.
                 GasOverlayUpdateEvent? ev = null;
 
                 foreach (var (netGrid, oldIndices) in previouslySent)
@@ -457,7 +501,7 @@ namespace Content.Server.Atmos.EntitySystems
                 foreach (var (netGrid, gridChunks) in chunksInRange)
                 {
                     // Not all grids have atmospheres.
-                    if (!EntManager.TryGetEntity(netGrid, out var grid) || !EntManager.TryGetComponent(grid, out GasTileOverlayComponent? overlay))
+                    if (!EntManager.TryGetEntity(netGrid, out var grid) || !OverlayQuery.TryGetComponent(grid, out var overlay))
                     {
                         gridChunks.Clear();
                         ChunkIndexPool.Return(gridChunks);
@@ -487,7 +531,7 @@ namespace Content.Server.Atmos.EntitySystems
                     }
                 }
 
-                // Pirate: the retained sets now belong to previouslySent.
+                // Ownership of each kept HashSet moved into previouslySent; return only the outer dictionary.
                 chunksInRange.Clear();
                 ChunkViewerPool.Return(chunksInRange);
 

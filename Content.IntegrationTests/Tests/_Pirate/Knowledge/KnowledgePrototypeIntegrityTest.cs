@@ -72,7 +72,7 @@ public sealed class KnowledgePrototypeIntegrityTest
     private static readonly IReadOnlyDictionary<string, string> ExpectedSpeciesProfiles =
         new Dictionary<string, string>
         {
-            ["Abductor"] = "Abductor",
+            ["Abductor"] = "Human",
             ["Arachnid"] = "Arachnid",
             ["Asakim"] = "Human",
             ["Avali"] = "Human",

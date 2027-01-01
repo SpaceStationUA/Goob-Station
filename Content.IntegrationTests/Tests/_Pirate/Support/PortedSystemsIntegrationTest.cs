@@ -19,6 +19,7 @@ using Content.Shared.DeviceNetwork;
 using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
+using Content.Shared.PowerCell;
 using Content.Shared.Projectiles;
 using Content.Shared.TextScreen;
 using Content.Shared.Weapons.Reflect;
@@ -432,6 +433,94 @@ public sealed class PortedSystemsIntegrationTest
             }
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task BatteryAmmoStopsUpdatingAtBothLimitsAndResumesAfterUse()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var batteries = server.System<SharedBatterySystem>();
+        EntityUid gun = default;
+        EntityUid cell = default;
+        BatteryAmmoProviderComponent provider = default!;
+        BatterySelfRechargerComponent recharger = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            gun = em.SpawnEntity("PirateSystemsRemovableCellGun", map.GridCoords);
+            provider = em.GetComponent<BatteryAmmoProviderComponent>(gun);
+            Assert.That(server.System<PowerCellSystem>().TryGetBatteryFromSlot(gun, out var slot), Is.True);
+            cell = slot!.Value.Owner;
+            batteries.SetMaxCharge(cell, 2.5f * provider.FireCost);
+            batteries.SetCharge(cell, 0);
+            recharger = em.EnsureComponent<BatterySelfRechargerComponent>(cell);
+            recharger.NextAutoRecharge = null;
+            recharger.AutoRechargeRate = provider.FireCost * server.Timing.TickRate / 3;
+            batteries.RefreshChargeRate(cell);
+            Assert.That(provider.NextUpdate, Is.Not.Null);
+            var metadata = server.System<MetaDataSystem>();
+            metadata.SetEntityPaused(gun, true);
+            metadata.SetEntityPaused(cell, true);
+        });
+
+        // The original deadline passes while the paused gun is excluded from the entity query.
+        await server.WaitRunTicks(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(provider.Shots, Is.Zero);
+            var metadata = server.System<MetaDataSystem>();
+            metadata.SetEntityPaused(cell, false);
+            metadata.SetEntityPaused(gun, false);
+        });
+        await server.WaitRunTicks(5);
+        await server.WaitAssertion(() => Assert.That(provider.Shots, Is.EqualTo(1)));
+        await server.WaitRunTicks(5);
+        var lastUpdate = GameTick.Zero;
+        await server.WaitAssertion(() => lastUpdate = provider.LastModifiedTick);
+        await server.WaitRunTicks(6);
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(provider.ShotsFloat, Is.EqualTo(2.5f).Within(0.0001f));
+                Assert.That(provider.LastModifiedTick, Is.EqualTo(lastUpdate), "A full cell still dirtied the gun.");
+                Assert.That(provider.NextUpdate, Is.Null);
+            });
+
+            server.System<SharedGunSystem>().TakeCharge((gun, provider));
+            Assert.That(provider.ShotsFloat, Is.EqualTo(1.5f).Within(0.0001f));
+            Assert.That(provider.NextUpdate, Is.Not.Null);
+        });
+
+        await server.WaitRunTicks(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(provider.ShotsFloat, Is.EqualTo(2.5f).Within(0.0001f));
+            Assert.That(provider.NextUpdate, Is.Null);
+            recharger.AutoRechargeRate *= -1;
+            batteries.RefreshChargeRate(cell);
+            Assert.That(provider.NextUpdate, Is.Not.Null);
+        });
+
+        await server.WaitRunTicks(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(provider.ShotsFloat, Is.Zero);
+            Assert.That(provider.NextUpdate, Is.Null);
+            recharger.AutoRechargeRate *= -1;
+            batteries.RefreshChargeRate(cell);
+            Assert.That(provider.NextUpdate, Is.Not.Null);
+            var slots = server.System<ItemSlotsSystem>();
+            Assert.That(slots.TryEject(gun, "cell_slot", null, out _, doAfter: false), Is.True);
+            Assert.That(provider.NextUpdate, Is.Null);
+            Assert.That(provider.CapacityFloat, Is.EqualTo(2.5f).Within(0.0001f));
+            em.DeleteEntity(cell);
+            em.DeleteEntity(gun);
+        });
         await pair.CleanReturnAsync();
     }
 

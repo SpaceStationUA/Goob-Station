@@ -13,12 +13,19 @@ namespace Content.Server.Body.Systems;
 public sealed partial class ThermalRegulatorSystem : EntitySystem // Pirate: genetics regulation API
 {
     [Dependency] private readonly IGameTiming _gameTiming = default!;
+    [Dependency] private readonly MetabolizerSystem _metabolizer = default!;
     [Dependency] private readonly TemperatureSystem _tempSys = default!;
     [Dependency] private readonly ActionBlockerSystem _actionBlockerSys = default!;
+
+    private EntityQuery<TemperatureComponent> _tempQuery;
+    private EntityQuery<MobStateComponent> _mobStateQuery;
 
     public override void Initialize()
     {
         base.Initialize();
+
+        _tempQuery = GetEntityQuery<TemperatureComponent>();
+        _mobStateQuery = GetEntityQuery<MobStateComponent>();
 
         SubscribeLocalEvent<ThermalRegulatorComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<ThermalRegulatorComponent, EntityUnpausedEvent>(OnUnpaused);
@@ -26,7 +33,8 @@ public sealed partial class ThermalRegulatorSystem : EntitySystem // Pirate: gen
 
     private void OnMapInit(Entity<ThermalRegulatorComponent> ent, ref MapInitEvent args)
     {
-        ent.Comp.NextUpdate = _gameTiming.CurTime + ent.Comp.UpdateInterval;
+        var interval = ent.Comp.UpdateInterval;
+        ent.Comp.NextUpdate = _gameTiming.CurTime + interval - _metabolizer.GetBodyPhaseOffset(ent.Owner, interval);
     }
 
     private void OnUnpaused(Entity<ThermalRegulatorComponent> ent, ref EntityUnpausedEvent args)
@@ -36,10 +44,11 @@ public sealed partial class ThermalRegulatorSystem : EntitySystem // Pirate: gen
 
     public override void Update(float frameTime)
     {
+        var curTime = _gameTiming.CurTime;
         var query = EntityQueryEnumerator<ThermalRegulatorComponent>();
         while (query.MoveNext(out var uid, out var regulator))
         {
-            if (_gameTiming.CurTime < regulator.NextUpdate)
+            if (curTime < regulator.NextUpdate)
                 continue;
 
             regulator.NextUpdate += regulator.UpdateInterval;
@@ -52,15 +61,19 @@ public sealed partial class ThermalRegulatorSystem : EntitySystem // Pirate: gen
     /// </summary>
     private void ProcessThermalRegulation(Entity<ThermalRegulatorComponent, TemperatureComponent?> ent)
     {
-        if (!Resolve(ent, ref ent.Comp2, logMissing: false))
+        if (!_tempQuery.Resolve(ent, ref ent.Comp2, logMissing: false))
             return;
 
         // mono begin
-        if (ent.Comp1.ProcessWhileDead == false && TryComp<MobStateComponent>(ent, out var mobComp1) && mobComp1.CurrentState == MobState.Dead)
-            return;
+        if ((!ent.Comp1.ProcessWhileDead || !ent.Comp1.ProcessWhileCrit) &&
+            _mobStateQuery.TryComp(ent, out var mobComp))
+        {
+            if (!ent.Comp1.ProcessWhileDead && mobComp.CurrentState == MobState.Dead)
+                return;
 
-        if (ent.Comp1.ProcessWhileCrit == false && TryComp<MobStateComponent>(ent, out var mobComp2) && mobComp2.CurrentState == MobState.Critical)
-            return;
+            if (!ent.Comp1.ProcessWhileCrit && mobComp.CurrentState == MobState.Critical)
+                return;
+        }
         // mono end
 
         // TODO: Why do we have two datafields for this if they are only ever used once here?

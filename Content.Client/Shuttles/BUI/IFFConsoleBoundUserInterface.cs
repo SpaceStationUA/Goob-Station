@@ -24,6 +24,9 @@ public sealed class IFFConsoleBoundUserInterface : BoundUserInterface
 
         _window = this.CreateWindowCenteredLeft<IFFConsoleWindow>();
         _window.ShowIFF += SendIFFMessage;
+        // Pirate
+        _window.ApplyRadarSettings += (color, name) =>
+            SendMessage(new IFFApplyRadarSettingsMessage { Color = color, Name = name });
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

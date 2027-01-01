@@ -51,6 +51,11 @@ public sealed class StationBankingTest
             Check("AdministrativeAssistant", "Command", 400, 105);
             Check("SecurityInstructor", "Security", 600, 80);
             Check("Chef", "Service", 400, 55);
+            Check("Surgeon", "Medical", 470, 75);
+            Check("Pilot", "Security", 540, 80);
+            Check("WardenHelper", "Security", 540, 80);
+            Check("Magistrate", "Command", 810, 105);
+            Check("Lawyer", "Legal", 400, 55);
         });
         await pair.CleanReturnAsync();
     }

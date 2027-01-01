@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: "CI: Blood Native Cores"
+
+on:
+  push:
+    branches: [ master, staging, stable ]
+    paths:
+      - 'Tools/native/**'
+      - '.github/actions/setup-blood/**'
+      - '.github/workflows/blood-native.yml'
+  merge_group:
+  pull_request:
+    types: [ opened, reopened, synchronize, ready_for_review ]
+    branches: [ master, staging, stable ]
+    paths:
+      - 'Tools/native/**'
+      - '.github/actions/setup-blood/**'
+      - '.github/workflows/blood-native.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  blood-native:
+    name: Build, test, and stress Blood cores (linux-x64)
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: ./.github/actions/setup-blood
+
+      - name: Check, test, build, and stress all Blood cores
+        run: Tools/native/build_native.sh --rid linux-x64 --check --test --stress
+
+      - name: Verify staged shared libraries
+        run: |
+          set -euo pipefail
+          for lib in libpvs_core.so libpower_core.so libatmos_core.so libpath_core.so libphysics_core.so; do
+            path="Tools/native/dist/linux-x64/$lib"
+            test -f "$path"
+          done
+          ldd Tools/native/dist/linux-x64/lib*_core.so

@@ -1,0 +1,65 @@
+<!-- SPDX-FileCopyrightText: 2026 MirageExe (Ratgore PR #228), Pirate contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<controls:FancyWindow xmlns="https://spacestation14.io"
+                      xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+                      Title="{Loc 'poker-table-title'}" MinSize="800 530">
+  <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="6">
+    <BoxContainer Orientation="Horizontal" SeparationOverride="14">
+      <Label Name="PhaseLabel" StyleClasses="LabelHeading" />
+      <Label Name="PotLabel" FontColorOverride="#FFD565" />
+      <Control HorizontalExpand="True" />
+      <Label Name="BlindsLabel" StyleClasses="LabelSubText" />
+    </BoxContainer>
+    <BoxContainer Orientation="Horizontal" VerticalExpand="True" SeparationOverride="10">
+      <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="6">
+        <BoxContainer Orientation="Horizontal" HorizontalAlignment="Center" SeparationOverride="6">
+          <PanelContainer Name="Seat0" SetWidth="172" MinHeight="138" />
+          <PanelContainer Name="Seat1" SetWidth="172" MinHeight="138" />
+          <PanelContainer Name="Seat2" SetWidth="172" MinHeight="138" />
+        </BoxContainer>
+        <PanelContainer Name="TableFelt" VerticalExpand="True">
+          <BoxContainer Orientation="Vertical" VerticalAlignment="Center" SeparationOverride="5">
+            <Label Text="{Loc 'poker-label-community'}" HorizontalAlignment="Center" FontColorOverride="#9CDDB8" />
+            <BoxContainer Name="CommunityCardsContainer" Orientation="Horizontal" HorizontalAlignment="Center" SeparationOverride="4" />
+            <Label Name="TurnLabel" HorizontalAlignment="Center" FontColorOverride="#FFD565" ClipText="True" MaxWidth="490" />
+          </BoxContainer>
+        </PanelContainer>
+        <BoxContainer Orientation="Horizontal" HorizontalAlignment="Center" SeparationOverride="6">
+          <PanelContainer Name="Seat5" SetWidth="172" MinHeight="138" />
+          <PanelContainer Name="Seat4" SetWidth="172" MinHeight="138" />
+          <PanelContainer Name="Seat3" SetWidth="172" MinHeight="138" />
+        </BoxContainer>
+      </BoxContainer>
+      <BoxContainer Orientation="Vertical" SetWidth="220" SeparationOverride="6">
+        <PanelContainer Name="HandPanel">
+          <BoxContainer Orientation="Vertical" Margin="6">
+            <Label Text="{Loc 'poker-label-your-hand'}" HorizontalAlignment="Center" FontColorOverride="#9CDDB8" />
+            <BoxContainer Name="MyCardsContainer" Orientation="Horizontal" HorizontalAlignment="Center" />
+            <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+              <Label Name="MyStackLabel" FontColorOverride="#B9FFD0" />
+              <Control HorizontalExpand="True" />
+              <Label Name="MyBetLabel" FontColorOverride="#FFD565" />
+            </BoxContainer>
+          </BoxContainer>
+        </PanelContainer>
+        <RichTextLabel Name="Hint" />
+        <Button Name="JoinButton" Text="{Loc 'poker-btn-join'}" Visible="False" />
+        <Button Name="StartButton" Text="{Loc 'poker-btn-start'}" Visible="False" />
+        <BoxContainer Name="Actions" Orientation="Vertical" SeparationOverride="5" Visible="False">
+          <Button Name="CallButton" />
+          <BoxContainer Name="RaiseControls" Orientation="Vertical" SeparationOverride="4">
+            <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+              <Button Name="BetRaiseButton" HorizontalExpand="True" />
+              <SpinBox Name="BetAmountSpinBox" MinWidth="95" />
+            </BoxContainer>
+            <Slider Name="BetSlider" HorizontalExpand="True" />
+            <Button Name="AllInButton" />
+          </BoxContainer>
+          <Button Name="FoldButton" Text="{Loc 'poker-btn-fold'}" />
+        </BoxContainer>
+        <Control VerticalExpand="True" />
+        <Button Name="LeaveButton" Text="{Loc 'poker-btn-leave'}" Visible="False" />
+      </BoxContainer>
+    </BoxContainer>
+  </BoxContainer>
+</controls:FancyWindow>

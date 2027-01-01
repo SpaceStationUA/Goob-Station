@@ -1,0 +1,192 @@
+- type: entity
+  parent: BaseItem
+  id: MagistrateGavel
+  name: judge's gavel
+  description: Give a verdict.
+  components:
+    - type: Sprite
+      sprite: _Pirate/StationJobs/Objects/Weapons/Melee/hammer.rsi
+      state: icon
+    - type: Item
+      size: Small
+      sprite: _Pirate/StationJobs/Objects/Weapons/Melee/hammer.rsi
+    - type: Appearance
+    - type: DisarmMalus
+      malus: 0
+    - type: MeleeWeapon
+      attackRate: 3
+      soundHit:
+        path: /Audio/_Pirate/StationJobs/Weapons/knock.ogg
+        params:
+            variation: 0.03
+            volume: 3
+      soundNoDamage:
+        path: /Audio/_Pirate/StationJobs/Weapons/knock.ogg
+        params:
+            variation: 0.03
+            volume: 3
+      damage:
+        types:
+          Blunt: 1
+
+- type: entity
+  parent: BaseItem
+  id: GavelBlock
+  name: gavel block
+  description: Hammer here.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Objects/Misc/gavelblock.rsi
+    state: icon
+  - type: Physics
+    bodyType: Dynamic
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Metallic
+  - type: Item
+    size: Tiny
+
+- type: entity
+  name: magistrate's rubber stamp
+  parent: [RubberStampBase, BaseCommandContraband]
+  id: RubberStampMagistrate
+  categories: [ DoNotMap ]
+  components:
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-magistrate
+    stampedColor: "#eebe35"
+    stampState: "paper_stamp-qm"
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Objects/Misc/stamps.rsi
+    state: stamp-magistrate
+
+- type: entity
+  id: PortableScreenTimer
+  parent: BaseItem
+  name: portable timer
+  description: Cool wooden timer for counting time.
+  components:
+  - type: SignalTimer
+    canEditLabel: true
+  - type: TextScreenVisuals
+    color: Gold
+    textOffset: 0,0
+    timerOffset: 0,0
+    rowOffset: 5
+    rows: 1
+  - type: Appearance
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Objects/Devices/portable_screen_timer.rsi
+    state: signalscreen
+  - type: ActivatableUI
+    key: enum.SignalTimerUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.SignalTimerUiKey.Key:
+        type: SignalTimerBoundUserInterface
+  - type: Clickable
+  - type: InteractionOutline
+  - type: DeviceLinkSource
+    ports:
+      - Start
+      - Timer
+  - type: DeviceLinkSink
+    ports:
+      - Trigger
+  - type: Item
+    size: Normal
+
+- type: entity
+  name: legal department pen
+  parent: BaseAdvancedPen
+  id: PenLegal
+  description: Writes sentences and more.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Objects/Misc/pens.rsi
+    state: legal_pen
+  - type: Item
+    heldPrefix: legal_pen
+
+- type: entity
+  parent: [ClothingHeadset, BaseSecurityLawyerContraband]
+  id: ClothingHeadsetLawyer
+  name: lawyer headset
+  description: Thanks to this device, your lawyer will hear your screams from the interrogation room.
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyLegal
+      - EncryptionKeySecurity
+      - EncryptionKeyCommon
+  - type: Sprite
+    sprite: Clothing/Ears/Headsets/security.rsi
+  - type: Clothing
+    sprite: Clothing/Ears/Headsets/security.rsi
+
+- type: entity
+  parent: ClothingHeadset
+  id: ClothingHeadsetMagistrate
+  name: magistrate's headset
+  description: A headset for judge to hear the captain's last words.
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyIAA
+  - type: Sprite
+    sprite: Clothing/Ears/Headsets/command.rsi
+  - type: Clothing
+    sprite: Clothing/Ears/Headsets/command.rsi
+
+- type: entity
+  parent: EncryptionKey
+  id: EncryptionKeyIAA
+  name: iaa encryption key
+  description: An encryption key used by the most meticulous person.
+  components:
+    - type: EncryptionKey
+      channels:
+      - Common
+      - Command
+      - Security
+      - Legal
+      defaultChannel: Legal
+    - type: Sprite
+      layers:
+      - state: crypt_silver
+      - state: nano_label
+
+- type: entity
+  parent: EncryptionKey
+  id: EncryptionKeyLegal
+  name: legal department encryption key
+  description: An encryption key used by the most meticulous person.
+  components:
+    - type: EncryptionKey
+      channels:
+      - Legal
+      defaultChannel: Legal
+    - type: Sprite
+      layers:
+      - state: crypt_gray
+      - state: nano_label
+
+- type: entity
+  parent: TelecomServer
+  id: TelecomServerFilledLegal
+  suffix: Legal
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyLegal
+
+- type: radioChannel
+  id: Legal
+  name: chat-radio-legal
+  keycode: 'ю'
+  frequency: 1345 # Pirate: 1353 is reserved for Command.
+  color: "#755C48"
+  longRange: false

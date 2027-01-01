@@ -21,6 +21,10 @@ public sealed partial class DungeonJob
         {
             foreach (var node in dungeon.AllTiles)
             {
+                await SuspendDungeon();
+                if (!ValidateResume())
+                    return;
+
                 if (reservedTiles.Contains(node))
                     continue;
 
@@ -45,8 +49,6 @@ public sealed partial class DungeonJob
                     replacements.Add((node, tile));
                     break;
                 }
-
-                await SuspendDungeon();
             }
 
             _maps.SetTiles(_gridUid, _grid, replacements);

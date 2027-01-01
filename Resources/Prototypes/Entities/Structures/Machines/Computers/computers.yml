@@ -192,6 +192,9 @@
   name: shuttle console
   description: Used to pilot a shuttle.
   components:
+  - type: DeviceLinkSink # Pirate
+    ports:
+    - ShuttleDroneReceiver
   - type: Sprite
     layers:
     - map: ["computerLayerBody"]
@@ -213,6 +216,9 @@
   name: syndicate shuttle console
   description: Used to pilot a syndicate shuttle.
   components:
+  - type: DeviceLinkSink # Pirate
+    ports:
+    - ShuttleDroneReceiver
   - type: Sprite
     layers:
     - map: ["computerLayerBody"]

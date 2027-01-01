@@ -13,6 +13,7 @@ using Content.Shared.Mind;
 using Content.Shared.Movement.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.StatusEffectNew;
+using Content.Shared.Temperature.Components;
 using Content.Shared.Trigger.Systems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Wieldable;
@@ -141,6 +142,8 @@ public sealed class ArsenalAbilitiesTest
             musician = Guitarist(0);
             Guitarist(1);
             listener = SpawnAt(2);
+            // Vacuum cooling can apply a separate 10% slowdown during the wait for the guitar aura.
+            entities.RemoveComponent<TemperatureSpeedComponent>(listener);
             spectator = SpawnAt(3);
             distant = SpawnAt(7);
             foreach (var user in new[] { listener, distant })

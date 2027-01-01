@@ -4,6 +4,8 @@ using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
+using Content.Shared.CCVar; // Pirate
+using Content.Shared.Damage.Components; // Pirate
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Utility;
@@ -95,6 +97,54 @@ public sealed class DeltaPressureTest : AtmosTest
     // - Check for multi-tick damage (window with n damage threshold should take n ticks to destroy)
     // - Check that all maps do not explode into a million pieces on load due to dP
     // - Ensure that all tests work for a map that has an origin at a non zero coordinate
+
+    // Pirate: identical absolute pressures can produce opposite results depending on the sides.
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public async Task PressureComparesOppositeSides(int mode)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            Server.CfgMan.SetCVar(AtmosNativeCVars.AtmosNative, mode);
+            Server.CfgMan.SetCVar(CCVars.AtmosMaxProcessTime, 1000f);
+            var uid = SEntMan.SpawnAtPosition("DeltaPressureSolidTest", new EntityCoordinates(ProcessEnt.Owner, Vector2.Zero));
+            var damage = SEntMan.GetComponent<DamageableComponent>(uid);
+            var center = Transform.GetGridOrMapTilePosition(uid);
+            SAtmos.RunProcessingFull(ProcessEnt, MapData.MapUid, SAtmos.AtmosTime);
+            var runs = SAtmos.NativeDeltaPressureRuns;
+            var fallbacks = SAtmos.NativeFallbacks;
+            var mismatches = SAtmos.NativeShadowMismatches;
+
+            void SetPressure(AtmosDirection direction, float pressure)
+            {
+                var air = ProcessEnt.Comp1.Tiles[center.Offset(direction)].Air!;
+                air.Clear();
+                air.Temperature = Atmospherics.T20C;
+                air.SetMoles(Gas.Nitrogen, pressure * air.Volume / (Atmospherics.R * air.Temperature));
+            }
+
+            // Above the differential threshold (10,000 kPa) but below the absolute one (15,000).
+            SetPressure(AtmosDirection.North, 11000);
+            SetPressure(AtmosDirection.South, 11000);
+            SetPressure(AtmosDirection.East, 0);
+            SetPressure(AtmosDirection.West, 0);
+            Assert.That(SAtmos.RunProcessingStage(ProcessEnt, AtmosphereProcessingState.DeltaPressure), Is.True);
+            Assert.That(damage.TotalDamage.Float(), Is.Zero);
+
+            SetPressure(AtmosDirection.South, 0);
+            SetPressure(AtmosDirection.East, 11000);
+            Assert.That(SAtmos.RunProcessingStage(ProcessEnt, AtmosphereProcessingState.DeltaPressure), Is.True);
+            Assert.That(damage.TotalDamage.Float(), Is.Positive);
+            Assert.That(SAtmos.NativeShadowMismatches, Is.EqualTo(mismatches));
+            if (mode == 2 && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ATMOS_CORE_LIB")))
+            {
+                Assert.That(SAtmos.NativeDeltaPressureRuns, Is.GreaterThan(runs));
+                Assert.That(SAtmos.NativeFallbacks, Is.EqualTo(fallbacks));
+            }
+        });
+    }
 
     /// <summary>
     /// Asserts that an entity with a DeltaPressureComponent with autoJoinProcessingList

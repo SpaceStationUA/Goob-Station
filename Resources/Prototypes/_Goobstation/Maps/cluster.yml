@@ -33,6 +33,7 @@
             Chaplain: [ 1, 1 ]
             Librarian: [ 1, 1 ]
             Lawyer: [ 1, 1 ]
+            Magistrate: [ 1, 1 ] # Pirate
             ServiceWorker: [ 1, 1 ]
             #engineering
             ChiefEngineer: [ 1, 1 ]
@@ -43,6 +44,7 @@
             ChiefMedicalOfficer: [ 1, 1 ]
             Chemist: [ 1, 1 ]
             MedicalDoctor: [ 2, 2 ]
+            Surgeon: [ 1, 1 ] # Pirate
             MedicalIntern: [ 2, 2 ]
             Virologist: [ 1, 1 ]
             #science
@@ -54,8 +56,10 @@
             #security
             HeadOfSecurity: [ 1, 1 ]
             Warden: [ 1, 1 ]
+            WardenHelper: [ 1, 1 ] # Pirate
             Detective: [ 1, 1 ]
             SecurityOfficer: [ 3, 3 ]
+            Pilot: [ 1, 1 ] # Pirate
             SecurityCadet: [ 2, 2 ]
             Brigmedic: [ 1, 1 ]
             #supply

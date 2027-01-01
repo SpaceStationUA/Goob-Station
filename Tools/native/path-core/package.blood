@@ -1,0 +1,5 @@
+Package {
+    name: "path_core"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["path_core_*"] }
+}

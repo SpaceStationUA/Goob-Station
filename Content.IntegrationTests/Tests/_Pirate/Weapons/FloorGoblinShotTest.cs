@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server._Trauma.Projectiles;
+using Content.Server.NPC.HTN;
 using Content.Shared.Damage.Components;
 using Content.Shared.Weapons.Hitscan.Events;
 using Robust.Shared.GameObjects;
@@ -25,8 +26,8 @@ public sealed class FloorGoblinShotTest : InteractionTest
         await SetTile(Floor, covered, MapData.Grid);
         await SetTile(Plating, behind, MapData.Grid);
         var gun = await PlaceInHands(ammo == "RedLaser" ? "WeaponLaserCarbine" : "WeaponPistolMk58");
-        var goblin = await Spawn("MobFloorGoblin", covered);
-        var exposed = await Spawn("MobFloorGoblin", behind);
+        var goblin = await SpawnTarget(covered);
+        var exposed = await SpawnTarget(behind);
 
         await Fire();
         await Server.WaitAssertion(() =>
@@ -39,6 +40,20 @@ public sealed class FloorGoblinShotTest : InteractionTest
         await Fire();
         await Server.WaitAssertion(() => Assert.That(Damage(goblin), Is.Positive));
 
+        async Task<NetEntity> SpawnTarget(NetCoordinates coords)
+        {
+            // A roaming NPC can walk off the tile between the two fixed-direction shots.
+            NetEntity target = default;
+            await Server.WaitPost(() =>
+            {
+                var uid = SEntMan.SpawnAtPosition("MobFloorGoblin", ToServer(coords));
+                SEntMan.RemoveComponent<HTNComponent>(uid);
+                target = SEntMan.GetNetEntity(uid);
+            });
+            await RunTicks(5);
+            return target;
+        }
+
         float Damage(NetEntity mob) =>
             SEntMan.GetComponent<DamageableComponent>(ToServer(mob)).Damage.DamageDict.GetValueOrDefault(damageType).Float();
 
@@ -46,6 +61,8 @@ public sealed class FloorGoblinShotTest : InteractionTest
         {
             await Server.WaitAssertion(() =>
             {
+                Assert.That(Transform.GetWorldPosition(ToServer(goblin)),
+                    Is.EqualTo(Transform.ToMapCoordinates(ToServer(covered)).Position));
                 var shot = SEntMan.SpawnEntity(ammo, origin);
                 if (ammo == "RedLaser")
                 {

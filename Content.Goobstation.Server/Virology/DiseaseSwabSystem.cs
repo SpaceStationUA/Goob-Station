@@ -94,11 +94,8 @@ public sealed partial class DiseaseSwabSystem : EntitySystem
         if (diseaseUid == ent.Comp.DiseaseUid)
             return;
 
-        Dirty(ent, ent.Comp);
-
-        // delete the old disease
+        // Pirate: the sample is server-only and clearing it must also clear its old UID.
         QueueDel(ent.Comp.DiseaseUid);
-        if (diseaseUid != null)
-            ent.Comp.DiseaseUid = _disease.TryClone(diseaseUid.Value);
+        ent.Comp.DiseaseUid = diseaseUid is { } uid ? _disease.TryClone(uid) : null;
     }
 }

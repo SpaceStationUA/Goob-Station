@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: markingPoints # TODO: add more markings
+  id: MobAbductorMarkingLimits
+  points:
+    Special:
+      points: 1
+      required: false
+    Tail:
+      points: 1
+      required: false

@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 MirageExe (Ratgore PR #228), Pirate contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+- type: entity
+  id: PokerTable
+  name: poker table
+  description: A Texas hold'em table for two to six players. Bring cash to buy in.
+  parent: BaseStructure
+  components:
+  - type: Icon
+    sprite: Structures/Furniture/Tables/wood.rsi
+    state: full
+  - type: Sprite
+    sprite: Structures/Furniture/Tables/wood.rsi
+    layers:
+    - state: full
+    - sprite: EstacaoPirata/Objects/Misc/cards.rsi
+      state: deck_nanotrasen_full
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 1000
+        mask: [ TableMask ]
+        layer: [ TableLayer ]
+  - type: InteractionOutline
+  - type: PokerTable
+    bigBlind: 100
+    smallBlind: 50
+    maxPlayers: 6
+    minPlayers: 2
+    startingBuyIn: 2000
+  - type: UserInterface
+    interfaces:
+      enum.PokerUiKey.Key:
+        type: PokerTableBoundUserInterface
+  - type: ActivatableUI
+    key: enum.PokerUiKey.Key
+
+- type: entity
+  id: PokerTableFlatpack
+  parent: BaseFlatpack
+  name: poker table flatpack
+  description: Use a multitool to assemble a poker table.
+  components:
+  - type: Flatpack
+    entity: PokerTable
+
+- type: entity
+  id: CratePokerTable
+  parent: CrateGenericSteel
+  name: poker table crate
+  description: A flat-packed Texas hold'em table.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: PokerTableFlatpack
+
+- type: cargoProduct
+  id: CratePokerTable
+  icon:
+    sprite: EstacaoPirata/Objects/Misc/cards.rsi
+    state: deck_nanotrasen_full
+  product: CratePokerTable
+  cost: 2500
+  category: cargoproduct-category-name-fun
+  group: market

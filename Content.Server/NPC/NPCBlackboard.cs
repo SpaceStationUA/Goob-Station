@@ -44,7 +44,17 @@ public sealed partial class NPCBlackboard : IEnumerable<KeyValuePair<string, obj
     /// <summary>
     /// The specific blackboard for this NPC.
     /// </summary>
-    private readonly Dictionary<string, object> _blackboard = new();
+    private readonly Dictionary<string, object> _blackboard;
+
+    public NPCBlackboard()
+    {
+        _blackboard = new Dictionary<string, object>();
+    }
+
+    private NPCBlackboard(int capacity)
+    {
+        _blackboard = new Dictionary<string, object>(capacity);
+    }
 
     /// <summary>
     /// Should we allow setting values on the blackboard. This is true when we are planning.
@@ -61,10 +71,10 @@ public sealed partial class NPCBlackboard : IEnumerable<KeyValuePair<string, obj
 
     public NPCBlackboard ShallowClone()
     {
-        var dict = new NPCBlackboard();
+        var dict = new NPCBlackboard(_blackboard.Count);
         foreach (var item in _blackboard)
         {
-            dict.SetValue(item.Key, item.Value);
+            dict._blackboard[item.Key] = item.Value;
         }
         return dict;
     }

@@ -458,6 +458,10 @@ entities:
   entities:
   - uid: 39
     components:
+    - type: AccessReader
+      access:
+      - - Security
+    - type: ActivatableUIRequiresAccess
     - type: Transform
       pos: 0.5,1.5
       parent: 1

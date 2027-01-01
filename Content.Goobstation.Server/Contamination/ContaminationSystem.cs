@@ -297,6 +297,9 @@ public sealed partial class ContaminationSystem : EntitySystem
             return;
         }
 
+        if (amount > SterileLossThreshold)
+            RemComp<WashedHandsComponent>(mob);
+
         var comp = EnsureComp<ContaminationComponent>(mob);
         comp.HandGerms = Math.Min(MaxGerms, comp.HandGerms + amount);
         if (source != comp.Patient)
@@ -347,6 +350,7 @@ public sealed partial class ContaminationSystem : EntitySystem
             return;
         }
 
+        RemComp<WashedHandsComponent>(mob);
         var comp = EnsureComp<ContaminationComponent>(mob);
         if (comp.Patient != patient)
         {
@@ -408,6 +412,8 @@ public sealed partial class ContaminationSystem : EntitySystem
 
     public void WashHands(EntityUid mob, float fraction)
     {
+        SetHandsWashed(mob, fraction);
+
         if (!_query.TryComp(mob, out var comp))
             return;
 
@@ -449,6 +455,7 @@ public sealed partial class ContaminationSystem : EntitySystem
         if (load < StrainMin)
             return;
 
+        RemComp<WashedHandsComponent>(mob);
         var comp = EnsureComp<ContaminationComponent>(mob);
         comp.HandStrains[genotype] = Math.Min(1f, Math.Max(comp.HandStrains.GetValueOrDefault(genotype), load));
     }
@@ -512,11 +519,11 @@ public sealed partial class ContaminationSystem : EntitySystem
         if (IsParticipant(other) && other.Id < uid.Id)
             return;
 
-        if (IsWrapped(uid) || IsWrapped(other))
-            return;
-
         var surfaceA = Surface(uid);
         var surfaceB = Surface(other);
+
+        if (IsWrapped(surfaceA, other) || IsWrapped(surfaceB, uid))
+            return;
 
         if (EffectiveGerms(uid) > SterileLossThreshold)
             MarkNonSterile(surfaceB);
@@ -577,9 +584,12 @@ public sealed partial class ContaminationSystem : EntitySystem
             AddStrain(uid, genotype, load);
     }
 
-    private bool IsWrapped(EntityUid uid)
+    private bool IsWrapped(EntityUid uid, EntityUid other)
     {
-        return HasComp<DisposableComponent>(uid) && !_inventory.TryGetContainingSlot(uid, out _);
+        // Pirate: equipping protects only the contact with the wearer, not other held items.
+        return TryComp<DisposableComponent>(uid, out var disposable)
+            && (!_inventory.TryGetContainingSlot(uid, out _)
+                || disposable.EquippedTick == _timing.CurTick && Transform(uid).ParentUid == other);
     }
 
     private EntityUid Surface(EntityUid uid)
@@ -589,7 +599,7 @@ public sealed partial class ContaminationSystem : EntitySystem
 
     private float EffectiveGerms(EntityUid uid)
     {
-        return _handsQuery.HasComp(uid) ? GetHandGerms(uid) : GetGerms(uid);
+        return _handsQuery.HasComp(uid) ? GetContactHandGerms(uid) : GetGerms(uid);
     }
 
     private float RawGerms(EntityUid uid)

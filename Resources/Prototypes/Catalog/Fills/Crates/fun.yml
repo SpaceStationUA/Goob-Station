@@ -271,6 +271,8 @@
     containers:
       entity_storage: !type:AllSelector
         children:
+        - id: CarcBoxClassic # Pirate
+        - id: BoxPlaysetEvacPod # Pirate
         - id: ChessBoard
         - id: BackgammonBoard
         - id: ParchisBoard

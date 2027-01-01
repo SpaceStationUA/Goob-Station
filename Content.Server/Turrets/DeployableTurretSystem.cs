@@ -4,6 +4,7 @@ using Content.Server.NPC.HTN;
 using Content.Server.NPC.HTN.PrimitiveTasks.Operators.Combat.Ranged;
 using Content.Server.Power.Components;
 using Content.Server.TurretController;
+using Content.Shared._Pirate.Weapons.Ranged;
 using Content.Shared.Access;
 using Content.Shared.Destructible;
 using Content.Shared.DeviceNetwork;
@@ -32,9 +33,17 @@ public sealed partial class DeployableTurretSystem : SharedDeployableTurretSyste
     [Dependency] private readonly TurretTargetSettingsSystem _turretTargetingSettings = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
 
+    private EntityQuery<BatteryAmmoProviderComponent> _batteryAmmoQuery;
+    private EntityQuery<MultiMagazineAmmoProviderComponent> _multiMagQuery;
+    private EntityQuery<AppearanceComponent> _appearanceQuery;
+
     public override void Initialize()
     {
         base.Initialize();
+
+        _batteryAmmoQuery = GetEntityQuery<BatteryAmmoProviderComponent>();
+        _multiMagQuery = GetEntityQuery<MultiMagazineAmmoProviderComponent>();
+        _appearanceQuery = GetEntityQuery<AppearanceComponent>();
 
         SubscribeLocalEvent<DeployableTurretComponent, AmmoShotEvent>(OnAmmoShot);
         SubscribeLocalEvent<DeployableTurretComponent, ChargeChangedEvent>(OnChargeChanged);
@@ -170,20 +179,28 @@ public sealed partial class DeployableTurretSystem : SharedDeployableTurretSyste
             SetState(ent, false);
     }
 
-    private DeployableTurretState GetTurretState(Entity<DeployableTurretComponent> ent, DestructibleComponent? destructable = null, HTNComponent? htn = null)
+    private bool HasAmmoFast(Entity<DeployableTurretComponent> ent)
+    {
+        if (_batteryAmmoQuery.TryComp(ent.Owner, out var batteryAmmo) && !_multiMagQuery.HasComp(ent.Owner))
+            return (int) batteryAmmo.ShotsFloat > 0;
+
+        return HasAmmo(ent);
+    }
+
+    private DeployableTurretState GetTurretState(Entity<DeployableTurretComponent> ent, DestructibleComponent? destructable = null, HTNComponent? htn = null, TimeSpan? curTime = null)
     {
         Resolve(ent, ref destructable, ref htn);
 
         if (destructable?.IsBroken == true)
             return DeployableTurretState.Broken;
 
-        if (htn == null || !HasAmmo(ent))
+        if (htn == null || !HasAmmoFast(ent))
             return DeployableTurretState.Disabled;
 
         if (htn.Plan?.CurrentTask.Operator is GunOperator)
             return DeployableTurretState.Firing;
 
-        if (ent.Comp.AnimationCompletionTime > _timing.CurTime)
+        if (ent.Comp.AnimationCompletionTime > (curTime ?? _timing.CurTime))
             return ent.Comp.Enabled ? DeployableTurretState.Deploying : DeployableTurretState.Retracting;
 
         return ent.Comp.Enabled ? DeployableTurretState.Deployed : DeployableTurretState.Retracted;
@@ -193,13 +210,14 @@ public sealed partial class DeployableTurretSystem : SharedDeployableTurretSyste
     {
         base.Update(frameTime);
 
+        var curTime = _timing.CurTime;
         var query = EntityQueryEnumerator<DeployableTurretComponent, DestructibleComponent, HTNComponent>();
         while (query.MoveNext(out var uid, out var deployableTurret, out var destructible, out var htn))
         {
             // Check if the turret state has changed since the last update,
             // and if it has, inform the device network
             var ent = new Entity<DeployableTurretComponent>(uid, deployableTurret);
-            var newState = GetTurretState(ent, destructible, htn);
+            var newState = GetTurretState(ent, destructible, htn, curTime);
 
             if (newState != deployableTurret.CurrentState)
             {
@@ -208,7 +226,7 @@ public sealed partial class DeployableTurretSystem : SharedDeployableTurretSyste
 
                 SendStateUpdateToDeviceNetwork(ent);
 
-                if (TryComp<AppearanceComponent>(ent, out var appearance))
+                if (_appearanceQuery.TryComp(ent, out var appearance))
                     _appearance.SetData(ent, DeployableTurretVisuals.Turret, newState, appearance);
             }
         }

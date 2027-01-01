@@ -1,0 +1,141 @@
+# SPDX-FileCopyrightText: 2024-2026 Starlight
+# SPDX-License-Identifier: MIT
+# Adapted from ss14Starlight/space-station-14#6988.
+
+- type: entity
+  abstract: true
+  id: BaseRemoteControlPlushie
+  components:
+  - type: RemotePlushie
+  - type: Physics
+    bodyType: KinematicController
+    fixedRotation: true
+  - type: MobCollision
+  - type: InputMover
+  - type: MobMover
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.75
+    baseSprintSpeed: 4.95
+    baseAcceleration: 5
+    baseFriction: 0.3125
+  - type: LagCompensation
+
+- type: entity
+  parent: [BaseRemoteControlPlushie, BasePlushie]
+  id: PlushieFlox
+  components:
+  - type: Sprite
+    sprite: _Pirate/Mobs/Pets/flox.rsi
+    noRot: true
+    layers:
+    - state: flox
+      map: ["flox"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.RotationVisuals.RotationState:
+        flox:
+          Vertical: { state: flox }
+          Horizontal: { state: flox_rest }
+  - type: StandingState
+    downSound: null
+  - type: Crawler
+  - type: Rotatable
+  - type: Item
+    sprite: _Pirate/Mobs/Pets/flox.rsi
+    inhandVisuals:
+      left:
+      - state: flox-inhand-left
+      right:
+      - state: flox-inhand-right
+  - type: Clothing
+    quickEquip: false
+    sprite: _Pirate/Mobs/Pets/flox.rsi
+    slots:
+    - HEAD
+    clothingVisuals:
+      head:
+      - state: flox-equipped-HELMET
+  - type: FoodSequenceElement
+    entries:
+      CottonBurger: PlushieFlox
+
+- type: foodSequenceElement
+  id: PlushieFlox
+  name: food-sequence-cotton-burger-content-plushie-flox
+  sprites:
+  - sprite: _Pirate/Mobs/Pets/flox.rsi
+    state: flox
+
+- type: entity
+  id: HandheldRemoteControlToy
+  parent: [ BaseItem, PowerCellSlotSmallItem ]
+  components:
+  - type: ToyRemote
+  - type: Sprite
+    sprite: _Pirate/Objects/Devices/toy_remote_control.rsi
+    layers:
+    - state: toyremote_off
+    - map: [ "enum.ToggleableVisuals.Layer" ]
+      state: toyremote_on
+      visible: false
+  - type: Item
+    sprite: _Pirate/Objects/Devices/toy_remote_control.rsi
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        enum.ToggleableVisuals.Layer:
+          True: { visible: true }
+          False: { visible: false }
+  - type: PowerCellDraw
+    drawRate: 0.5
+    useCharge: 20
+  - type: ToggleCellDraw
+  - type: ItemToggle
+    onUse: true
+    onActivate: false
+    predictable: false
+  - type: StaticPrice
+    price: 500
+
+- type: entity
+  parent: CrateGenericSteel
+  id: CrateFunRemotePlushies
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: PlushieFlox
+        - id: PlushieRouny
+        - id: HandheldRemoteControlToy
+          amount: !type:ConstantNumberSelector
+            value: 2
+
+- type: cargoProduct
+  id: FunRemotePlushies
+  icon:
+    sprite: _Pirate/Mobs/Pets/flox.rsi
+    state: flox
+  product: CrateFunRemotePlushies
+  cost: 1500
+  category: cargoproduct-category-name-fun
+  group: market
+
+- type: entity
+  parent: BoxCardboard
+  id: BoxRemotePlushies
+  components:
+  - type: Storage
+    grid:
+    - 0,0,3,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: PlushieFlox
+        - id: PlushieRouny
+        - id: HandheldRemoteControlToy
+          amount: !type:ConstantNumberSelector
+            value: 2

@@ -6,6 +6,10 @@
   description: job-description-detective
   playTimeTracker: JobDetective
   requirements:
+  - !type:SpeciesRequirement # Pirate
+    inverted: true
+    species:
+    - Abductor
   - !type:RoleTimeRequirement
     role: JobSecurityOfficer
     time: 5h

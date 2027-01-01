@@ -66,6 +66,7 @@
             Chaplain: [ 1, 1 ]
             Librarian: [ 1, 2 ]
             Lawyer: [ 2, 3 ]
+            Magistrate: [ 1, 1 ]
             ServiceWorker: [ 4, 4 ]
             #engineering
             ChiefEngineer: [ 1, 1 ]
@@ -77,6 +78,7 @@
             Chemist: [ 2, 3 ]
             Paramedic: [ 1, 1 ]
             MedicalDoctor: [ 3, 5 ]
+            Surgeon: [ 1, 1 ]
             MedicalIntern: [ 8, 8 ]
             Psychologist: [ 1, 1 ]
             Virologist: [ 2, 2 ]
@@ -89,8 +91,10 @@
             #security
             HeadOfSecurity: [ 1, 1 ]
             Warden: [ 1, 1 ]
+            WardenHelper: [ 1, 1 ]
             Detective: [ 1, 1 ]
             SecurityOfficer: [ 4, 6 ]
+            Pilot: [ 1, 1 ]
             SecurityCadet: [ 8, 8 ]
             Brigmedic: [ 1, 1 ]
             #supply

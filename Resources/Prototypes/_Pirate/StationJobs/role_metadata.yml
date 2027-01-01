@@ -1,0 +1,53 @@
+- type: playTimeTracker
+  id: JobSurgeon
+
+- type: playTimeTracker
+  id: JobWardenHelper
+
+- type: playTimeTracker
+  id: JobPilot
+
+- type: playTimeTracker
+  id: JobMagistrate
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconPilot
+  icon:
+    sprite: /Textures/_Pirate/StationJobs/Interface/Misc/job_icons.rsi
+    state: Pilot
+  jobName: job-name-pilot
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconSurgeon
+  icon:
+    sprite: /Textures/_Pirate/StationJobs/Interface/Misc/job_icons.rsi
+    state: Surgeon
+  jobName: job-name-surgeon
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWardenHelper
+  icon:
+    sprite: /Textures/_Pirate/StationJobs/Interface/Misc/job_icons.rsi
+    state: WardenHelper
+  jobName: job-name-wardenhelper
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconMagistrate
+  icon:
+    sprite: /Textures/_Pirate/StationJobs/Interface/Misc/job_icons.rsi
+    state: Magistrate
+  jobName: job-name-magistrate
+
+- type: department
+  id: Legal
+  name: department-Legal
+  description: department-Legal-description
+  color: "#0c344d"
+  roles:
+  - Magistrate
+  - Lawyer
+  weight: 90

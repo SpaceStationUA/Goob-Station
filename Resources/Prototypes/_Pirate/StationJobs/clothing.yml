@@ -1,0 +1,390 @@
+- type: entity
+  parent: ClothingOuterBase
+  id: ClothingOuterRobesMagistrate
+  name: magistrate's robe
+  description: This robe commands authority.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/Misc/magistrate.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/Misc/magistrate.rsi
+
+- type: entity
+  parent: ClothingOuterBase
+  id: ClothingOuterRobesMagistrateAlt
+  name: magistrate's robe
+  description: An alternative robe that commands authority.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/Misc/magistrate_alt.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/Misc/magistrate_alt.rsi
+
+- type: entity
+  parent: ClothingOuterBase
+  id: ClothingOuterRobesMagistrateFancy
+  name: fancy magistrate's robe
+  description: Fancy robe for fancy man! Or woman...
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/Misc/magistrate_fancy.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/Misc/magistrate_fancy.rsi
+
+- type: entity
+  parent: ClothingOuterBase
+  id: ClothingOuterRobesMagistrateRed
+  name: blood-red magistrate's robe
+  description: Is this blood?
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/Misc/magistrate_red.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/Misc/magistrate_red.rsi
+
+- type: entity
+  parent: [ClothingOuterArmorBase, ClothingOuterWinterCoatToggleable, BaseSecurityContraband]
+  id: ClothingOuterWinterPilot
+  name: pilot winter coat
+  description: A heavy, armored jacket made from 'synthetic' animal furs special for pilot of the security.
+  components:
+  - type: StaticPrice
+    price: 25 # Cover the value of reclaimed materials.
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/WinterCoats/coatpilot.rsi
+    layers:
+    - state: Pilot-icon
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: Pilot-inhand-left
+      right:
+      - state: Pilot-inhand-right
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/WinterCoats/coatpilot.rsi
+    clothingVisuals:
+      outerClothing:
+      - state: Pilot-equipped-OUTERCLOTHING
+  - type: ToggleableClothing
+    clothingPrototypes:
+      head: ClothingHeadHatHoodWinterPilot
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.65
+        Slash: 0.65
+        Piercing: 0.65
+        Heat: 0.6
+  - type: ExplosionResistance
+    damageCoefficient: 0.65
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformJumpsuitPilot
+  name: pilot suit
+  description: Security pilot suit.
+  components:
+    - type: Sprite
+      sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpsuit/pilot.rsi
+    - type: Clothing
+      sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpsuit/pilot.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformJumpsuitMagistrate
+  name: magistrate's jumpsuit
+  description: Judge of space law.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpsuit/magistrate.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpsuit/magistrate.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformJumpsuitMagistrateFormal
+  name: magistrate's formal suit
+  description: Fancy judge of space law.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpsuit/magistrateformal.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpsuit/magistrateformal.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingUniformJumpskirtPilot
+  name: pilot skirt
+  description: Security pilot skirt.
+  components:
+    - type: Sprite
+      sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpskirt/pilot.rsi
+    - type: Clothing
+      sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpskirt/pilot.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingUniformJumpskirtMagistrate
+  name: magistrate's jumpskirt
+  description: Judge of space law.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpskirt/magistrate.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/Uniforms/Jumpskirt/magistrate.rsi
+
+- type: entity
+  parent: [ClothingHeadBase, BaseSecurityContraband]
+  id: ClothingHeadHatCapWardenAlt
+  name: warden's police hat
+  description: It's a special blue hat issued to the Warden of a security force.
+  components:
+    - type: Sprite
+      sprite: _Pirate/StationJobs/Clothing/Head/Hats/warden_alt.rsi
+    - type: Clothing
+      sprite: _Pirate/StationJobs/Clothing/Head/Hats/warden_alt.rsi
+    - type: Armor
+      coverage:
+      - Head
+      traumaDeductions:
+        Dismemberment: 0.2
+        OrganDamage: 0.2
+        BoneDamage: 0.2
+        VeinsDamage: 0
+        NerveDamage: 0
+      modifiers:
+        coefficients:
+          Blunt: 0.7
+          Slash: 0.7
+          Piercing: 0.7
+          Heat: 0.8
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatBeretSecurityPilot
+  name: pilot beret
+  description: Black beret with a silver badge.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Head/Hats/beret_pilot.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/Head/Hats/beret_pilot.rsi
+  - type: Armor
+    coverage:
+    - Head
+    traumaDeductions:
+      Dismemberment: 0.2
+      OrganDamage: 0.2
+      BoneDamage: 0.2
+      VeinsDamage: 0
+      NerveDamage: 0
+    modifiers:
+      coefficients:
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
+        Heat: 0.8
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatPwigFancy
+  name: fancy pwig
+  description: To be honest, those look ridiculous.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Head/Hats/true_wig.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/Head/Hats/true_wig.rsi
+
+- type: entity
+  parent: ClothingHeadHatHoodWinterBase
+  id: ClothingHeadHatHoodWinterPilot
+  categories: [ HideSpawnMenu ]
+  name: pilot coat hood
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Head/Hoods/Coat/hoodpilot.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/Head/Hoods/Coat/hoodpilot.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Heat: 0.8
+        Cold: 0.8
+
+- type: entity
+  parent: [ClothingHeadHeadHatBaseFlippable, BaseSecurityContraband]
+  id: ClothingHeadHatWardenHelper
+  name: warden cap
+  description: The perfect cap for aspiring wardens.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Head/Hats/Soft/wardsoft.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/Head/Hats/Soft/wardsoft.rsi
+  - type: Armor
+    coverage:
+    - Head
+    traumaDeductions:
+      Dismemberment: 0.2
+      OrganDamage: 0.2
+      BoneDamage: 0.2
+      VeinsDamage: 0
+      NerveDamage: 0
+    modifiers:
+      coefficients:
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
+        Heat: 0.8
+
+- type: entity
+  parent: [ClothingHeadHeadHatBaseFlipped, ClothingHeadHatWardenHelper]
+  id: ClothingHeadHatWardenHelperFlipped
+  name: warden cap
+
+- type: entity
+  parent: [ BaseSecurityContraband, ClothingOuterHardsuitBase ]
+  id: ClothingOuterHardsuitSecPilot
+  name: suit pilot security services
+  suffix: Empty
+  description: A special suit that protects against dangerous environments with low pressure. It is made of special fiber, which protects well from various factors, but is vulnerable to mechanical stress.  It has a "setup" for flying in a gravity-free environment. It holds 4.0 liters of gas.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/hardsuits/pilot.rsi
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/OuterClothing/hardsuits/pilot.rsi
+    equipSound: /Audio/Items/belt_equip.ogg
+    unequipSound: /Audio/Items/belt_equip.ogg
+    equipDelay: 2
+    unequipDelay: 1.2
+  - type: PressureProtection
+    highPressureMultiplier: 0.05
+    lowPressureMultiplier: 1000
+  - type: ToggleableClothing # Goobstation - Modsuits change
+    clothingPrototypes:
+      head: ClothingHeadHelmetHardsuitSecPilot
+  - type: TemperatureProtection
+    heatingCoefficient: 0.001
+    coolingCoefficient: 0.05
+  - type: FireProtection
+    reduction: 0.95
+  - type: ExplosionResistance
+    damageCoefficient: 0.70
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.75
+        Slash: 0.75
+        Piercing: 0.7
+        Heat: 0.45
+        Radiation: 0.3
+        Caustic: 0.7
+  - type: ClothingSpeedModifier
+    walkModifier: 1.0
+    sprintModifier: 1.0
+  - type: HeldSpeedModifier
+  - type: ActivatableUI
+    key: enum.SharedGasTankUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.SharedGasTankUiKey.Key:
+        type: GasTankBoundUserInterface
+  - type: CanMoveInAir
+  - type: MovementSpeedModifier
+    weightlessAcceleration: 1
+    weightlessFriction: 0.3
+    weightlessModifier: 1.2
+  - type: GroupExamine
+  - type: ProtectedFromStepTriggers
+    slots: WITHOUT_POCKET
+  - type: Jetpack
+    moleUsage: 0.0085
+  - type: GasTank
+    outputPressure: 42.6
+    air:
+      volume: 4
+
+- type: entity
+  parent: ClothingOuterHardsuitSecPilot
+  id: ClothingOuterHardsuitSecPilotFilled
+  name: suit pilot security services
+  suffix: Full
+  components:
+  - type: GasTank
+    outputPressure: 42.6
+    air:
+      volume: 4
+      temperature: 293.15
+      moles:
+        - 0.41571197 # oxygen
+        - 0.41571197 # nitrogen
+
+- type: entity
+  parent: [ BaseSecurityContraband, ClothingHeadHardsuitWithLightBase ]
+  id: ClothingHeadHelmetHardsuitSecPilot
+  name: helmet pilot security services
+  description: Helmet for the security service pilot's suit. It has a more powerful flashlight for better patrolling.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Head/hardsuits/pilot.rsi
+    layers:
+    - state: icon
+    - state: icon-unshaded
+      shader: unshaded
+    - state: light-overlay
+      visible: false
+      shader: unshaded
+      map: [ "light" ]
+  - type: Clothing
+    sprite: _Pirate/StationJobs/Clothing/Head/hardsuits/pilot.rsi
+    equippedPrefix: off
+    equipDelay: 1.5
+    unequipDelay: 1
+  - type: Item
+    size: Huge
+    heldPrefix: off
+  - type: PointLight
+    color: "#FED540"
+    radius: 7
+  - type: PressureProtection
+    highPressureMultiplier: 0.25
+    lowPressureMultiplier: 1000
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.90
+        Slash: 0.90
+        Piercing: 0.90
+        Heat: 0.90
+        Radiation: 0.80
+        Caustic: 0.95
+  - type: FireProtection
+    reduction: 0.99
+
+- type: entity
+  parent: ClothingBackpack
+  id: ClothingBackpackWarden
+  name: warden blue backpack
+  description: It's a very robust blue backpack.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Back/Backpacks/warden.rsi
+
+- type: entity
+  parent: ClothingBackpackSatchel
+  id: ClothingBackpackSatchelWarden
+  name: warden blue satchel
+  description: It's a very robust blue satchel.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Back/Satchels/warden.rsi
+
+- type: entity
+  parent: ClothingBackpackDuffel
+  id: ClothingBackpackDuffelWarden
+  name: warden blue duffel bag
+  description: It's a very robust blue duffel.
+  components:
+  - type: Sprite
+    sprite: _Pirate/StationJobs/Clothing/Back/Duffels/warden.rsi

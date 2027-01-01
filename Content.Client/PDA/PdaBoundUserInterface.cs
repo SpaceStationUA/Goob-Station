@@ -3,6 +3,7 @@
 using Content.Client.CartridgeLoader;
 using Content.Shared._Pirate.Reputation; // Pirate: traitor contracts.
 using Content.Shared._Pirate.Spy; // Pirate
+using Content.Shared._Pirate.StationAi; // Pirate
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.PDA;
@@ -35,6 +36,15 @@ namespace Content.Client.PDA
         private void CreateMenu()
         {
             _menu = this.CreateWindowCenteredLeft<PdaMenu>();
+
+            // Pirate: the AI's internal device has no flashlight or removable items.
+            if (EntMan.HasComponent<StationAiPdaComponent>(Owner))
+            {
+                _menu.FlashLightToggleButton.Visible = false;
+                _menu.EjectPenButton.Visible = false;
+                _menu.EjectIdButton.Visible = false;
+                _menu.EjectPaiButton.Visible = false;
+            }
 
             _menu.FlashLightToggleButton.OnToggled += _ =>
             {

@@ -13,7 +13,7 @@ public sealed partial class ShuttleSystem
     private void InitializeIFF()
     {
         SubscribeLocalEvent<IFFConsoleComponent, AnchorStateChangedEvent>(OnIFFConsoleAnchor);
-        SubscribeLocalEvent<IFFConsoleComponent, IFFShowIFFMessage>(OnIFFShow);
+        InitializeRadarSettings(); // Pirate
         SubscribeLocalEvent<IFFConsoleComponent, MapInitEvent>(OnInitIFFConsole);
         SubscribeLocalEvent<GridSplitEvent>(OnGridSplit);
     }
@@ -39,20 +39,15 @@ public sealed partial class ShuttleSystem
 
     private void OnIFFShow(EntityUid uid, IFFConsoleComponent component, IFFShowIFFMessage args)
     {
-        if (!TryComp(uid, out TransformComponent? xform) || xform.GridUid == null)
+        if (!TryComp(uid, out TransformComponent? xform) || xform.GridUid == null ||
+            !CanAdjustIFF(uid, args.Actor, xform)) // Pirate
         {
+            RefreshIFFConsole(uid, component); // Pirate: restore the actual state if the toggle was denied.
             return;
         }
 
-        if (!args.Show)
-        {
-            AddAllSupportedIFFFlags(xform, component);
-        }
-        else
-        {
-            RemoveIFFFlag(xform.GridUid.Value, IFFFlags.HideLabel);
-            RemoveIFFFlag(xform.GridUid.Value, IFFFlags.Hide);
-        }
+        // Pirate: the label is shared by all decks, so the visibility setting must be shared too.
+        SetRadarVisibility(xform.GridUid.Value, component, args.Show);
     }
 
     private void OnInitIFFConsole(EntityUid uid, IFFConsoleComponent component, MapInitEvent args)
@@ -62,33 +57,15 @@ public sealed partial class ShuttleSystem
             return;
         }
 
-        if (component.HideOnInit)
+        if (component.HideOnInit && !IsStationIFF(xform.GridUid.Value)) // Pirate
         {
-            AddAllSupportedIFFFlags(xform, component);
+            SetRadarVisibility(xform.GridUid.Value, component, false); // Pirate
         }
     }
 
     private void OnIFFConsoleAnchor(EntityUid uid, IFFConsoleComponent component, ref AnchorStateChangedEvent args)
     {
-        // If we anchor / re-anchor then make sure flags up to date.
-        if (!args.Anchored ||
-            !TryComp(uid, out TransformComponent? xform) ||
-            !TryComp<IFFComponent>(xform.GridUid, out var iff))
-        {
-            _uiSystem.SetUiState(uid, IFFConsoleUiKey.Key, new IFFConsoleBoundUserInterfaceState()
-            {
-                AllowedFlags = component.AllowedFlags,
-                Flags = IFFFlags.None,
-            });
-        }
-        else
-        {
-            _uiSystem.SetUiState(uid, IFFConsoleUiKey.Key, new IFFConsoleBoundUserInterfaceState()
-            {
-                AllowedFlags = component.AllowedFlags,
-                Flags = iff.Flags,
-            });
-        }
+        RefreshIFFConsole(uid, component); // Pirate
     }
 
     protected override void UpdateIFFInterfaces(EntityUid gridUid, IFFComponent component)
@@ -101,32 +78,7 @@ public sealed partial class ShuttleSystem
             if (xform.GridUid != gridUid)
                 continue;
 
-            _uiSystem.SetUiState(uid, IFFConsoleUiKey.Key, new IFFConsoleBoundUserInterfaceState()
-            {
-                AllowedFlags = comp.AllowedFlags,
-                Flags = component.Flags,
-            });
-        }
-    }
-
-    // Made this method to avoid copy and pasting.
-    /// <summary>
-    /// Adds all IFF flags that are allowed by AllowedFlags to the grid.
-    /// </summary>
-    private void AddAllSupportedIFFFlags(TransformComponent xform, IFFConsoleComponent component)
-    {
-        if (xform.GridUid == null)
-        {
-            return;
-        }
-
-        if ((component.AllowedFlags & IFFFlags.HideLabel) != 0x0)
-        {
-            AddIFFFlag(xform.GridUid.Value, IFFFlags.HideLabel);
-        }
-        if ((component.AllowedFlags & IFFFlags.Hide) != 0x0)
-        {
-            AddIFFFlag(xform.GridUid.Value, IFFFlags.Hide);
+            RefreshIFFConsole(uid, comp); // Pirate
         }
     }
 }

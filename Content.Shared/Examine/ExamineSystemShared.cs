@@ -2,6 +2,7 @@
 
 using System.Linq;
 using Content.Goobstation.Common.Examine; // Goobstation Change
+using Content.Shared._Pirate.TintedWindow; // Pirate
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction;
@@ -202,10 +203,27 @@ namespace Content.Shared.Examine
 
             if (rayResults.Count == 0) return true;
 
-            if (!ignoreInsideBlocker) return false;
-
             foreach (var result in rayResults)
             {
+                // Pirate: the server keeps the occluder enabled for both sides of a one-way window.
+                if (TryComp<TintedWindowComponent>(result.HitEntity, out var pane))
+                {
+                    var (pos, rotation) = _transform.GetWorldPositionRotation(result.HitEntity);
+                    if (!TintedWindowVisibility.BlocksView(pane, pos, rotation, origin.Position))
+                        continue;
+
+                    // The generic bounds below are axis-aligned. Check the rotated pane in local space.
+                    if (ignoreInsideBlocker && TryComp<OccluderComponent>(result.HitEntity, out var occluder) &&
+                        (occluder.LocalBounds.Contains((-rotation).RotateVec(origin.Position - pos)) ||
+                         occluder.LocalBounds.Contains((-rotation).RotateVec(other.Position - pos))))
+                        continue;
+
+                    return false;
+                }
+
+                if (!ignoreInsideBlocker)
+                    return false;
+
                 if (!TryComp(result.HitEntity, out OccluderComponent? o))
                 {
                     continue;
@@ -225,7 +243,8 @@ namespace Content.Shared.Examine
             return true;
         }
 
-        public bool InRangeUnOccluded(EntityUid origin, EntityUid other, float range = ExamineRange, Ignored? predicate = null, bool ignoreInsideBlocker = true)
+        public bool InRangeUnOccluded(EntityUid origin, EntityUid other, float range = ExamineRange, Ignored? predicate = null,
+            bool ignoreInsideBlocker = true, bool viewFromTarget = false) // Pirate
         {
             var ev = new InRangeOverrideEvent(origin, other);
             RaiseLocalEvent(origin, ref ev);
@@ -237,6 +256,10 @@ namespace Content.Shared.Examine
 
             var originPos = _transform.GetMapCoordinates(origin);
             var otherPos = _transform.GetMapCoordinates(other);
+
+            // Pirate: keep the sender's range overrides but trace sight from the listener.
+            if (viewFromTarget)
+                (originPos, otherPos) = (otherPos, originPos);
 
             return InRangeUnOccluded(originPos, otherPos, range, predicate, ignoreInsideBlocker);
         }

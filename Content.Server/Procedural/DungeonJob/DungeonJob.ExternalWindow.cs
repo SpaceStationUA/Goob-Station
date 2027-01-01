@@ -46,6 +46,10 @@ public sealed partial class DungeonJob
         // - Check if we have 3 tiles in a row that aren't corners and aren't obstructed
         foreach (var tile in validTiles)
         {
+            await SuspendDungeon();
+            if (!ValidateResume())
+                return;
+
             if (index > count)
                 break;
 
@@ -77,7 +81,7 @@ public sealed partial class DungeonJob
                     }
 
                     // Also check perpendicular that it is free
-                    foreach (var k in new [] {2, 6})
+                    for (var k = 2; k <= 6; k += 4)
                     {
                         var perp = (Direction) ((i * 2 + k) % 8);
                         var perpVec = perp.ToIntVec();

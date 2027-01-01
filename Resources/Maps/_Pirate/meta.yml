@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/20/2026 10:44:39
-  entityCount: 32623
+  entityCount: 32635
 maps:
 - 1
 grids:
@@ -11046,6 +11046,23 @@ entities:
     - type: Action
       originalIconColor: '#FFFFFFFF'
       container: 33625
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 33741
+    components:
+    - type: Transform
+      parent: 2
+      pos: -33.5,-5.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 33740
+    components:
+    - type: Transform
+      parent: 2
+      pos: -32.5,-6.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 18
@@ -15073,6 +15090,9 @@ entities:
           - Close
     - type: DeviceLinkSink
       invokeCounter: 1
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 364
     components:
     - type: Transform
@@ -21802,6 +21822,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -58.443115,-49.403034
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 33743
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.5,-0.5
 - proto: BoxShotgunIncendiary
   entities:
   - uid: 1231
@@ -154125,6 +154152,13 @@ entities:
     - type: Transform
       parent: 2
       pos: -20.788925,74.31397
+- proto: PokerTable
+  entities:
+  - uid: 9737
+    components:
+    - type: Transform
+      parent: 2
+      pos: 30.5,-3.5
 - proto: PollBooth
   entities:
   - uid: 19515
@@ -162114,7 +162148,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 30.5,-3.5
+      pos: 31.74,-0.72
   - uid: 20568
     components:
     - type: Transform
@@ -175350,6 +175384,62 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.5,-29.5
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 33748
+    components:
+    - type: Transform
+      parent: 2
+      pos: -2.5,43.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 33749
+    components:
+    - type: Transform
+      parent: 2
+      pos: -76.5,-17.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 33750
+    components:
+    - type: Transform
+      parent: 2
+      pos: -4.5,44.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 33751
+    components:
+    - type: Transform
+      parent: 2
+      pos: -28.5,-90.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 33747
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,43.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 33746
+    components:
+    - type: Transform
+      parent: 2
+      pos: 11.5,21.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 33745
+    components:
+    - type: Transform
+      parent: 2
+      pos: -3.5,29.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 33744
+    components:
+    - type: Transform
+      parent: 2
+      pos: -30.5,-60.5
 - proto: SpawnPointAdminAssistant
   entities:
   - uid: 22401
@@ -175444,7 +175534,7 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 33740
+  - uid: 33752
     components:
     - type: Transform
       parent: 2
@@ -181168,14 +181258,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -57.5,-31.5
-- proto: TableFancyBlack
-  entities:
-  - uid: 9737
-    components:
-    - type: Transform
-      parent: 2
-      rot: 1.5707963267948966 rad
-      pos: 30.5,-3.5
 - proto: TableGlass
   entities:
   - uid: 2051
@@ -183284,6 +183366,11 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5,-66.5
+  - uid: 33742
+    components:
+    - type: Transform
+      parent: 2
+      pos: 27.5,-0.5
 - proto: TapeDeck
   entities:
   - uid: 30932
@@ -183456,21 +183543,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -0.5,13.5
-  - uid: 23673
-    components:
-    - type: Transform
-      parent: 2
-      pos: 16.5,33.5
-  - uid: 23674
-    components:
-    - type: Transform
-      parent: 2
-      pos: 17.5,33.5
-  - uid: 23675
-    components:
-    - type: Transform
-      parent: 2
-      pos: 18.5,33.5
   - uid: 23676
     components:
     - type: Transform
@@ -183623,6 +183695,23 @@ entities:
     - type: Transform
       parent: 2
       pos: -22.5,-87.5
+- proto: WindowOneWay
+  entities:
+  - uid: 23673
+    components:
+    - type: Transform
+      parent: 2
+      pos: 16.5,33.5
+  - uid: 23674
+    components:
+    - type: Transform
+      parent: 2
+      pos: 17.5,33.5
+  - uid: 23675
+    components:
+    - type: Transform
+      parent: 2
+      pos: 18.5,33.5
 - proto: TintedWindowTransparent
   entities:
   - uid: 30994

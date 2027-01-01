@@ -27,6 +27,7 @@ namespace Content.Server.Entry
             "RotationDrawDepth", // RMC14
             "ToggleableLightWieldable", // Goobstation
             "HideClothingLayerClothing", // Goobstation
+            "CopySpriteAppearance", // Pirate: hostage weapon indicator
             "ItemSlotRenderer", // WWDP EDIT
         };
     }

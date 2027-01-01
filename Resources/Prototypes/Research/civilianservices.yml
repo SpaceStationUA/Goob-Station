@@ -130,6 +130,7 @@
   - FauxTileDarkAstroGrass
   - FauxTileLightAstroGrass
   - FauxTileAstroIce
+  - LatheDecorativesFlatpackerCircuitboard # Pirate
   - FauxTileAstroSnow
   - FauxTileAstroAsteroidSand
   - FauxTileDesertAstroSand
@@ -152,6 +153,7 @@
   cost: 7500
   recipeUnlocks:
   - StasisBedMachineCircuitboard
+  - RadiationBodyBag # Pirate
   - StasisOperatingTableCircuitboard # Corvax-Goob-StasisOperatingTable
   - CryoPodMachineCircuitboard
   - CryostasisBeaker

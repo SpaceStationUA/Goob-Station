@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Client.Clickable;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Server.GameStates; // Pirate
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests
@@ -64,6 +65,7 @@ namespace Content.IntegrationTests.Tests
             await server.WaitPost(() =>
             {
                 serverEnt = serverEntManager.SpawnEntity(prototype, testMap.GridCoords);
+                server.System<PvsOverrideSystem>().AddSessionOverride(serverEnt, pair.Player!); // Pirate: keep the test eye unrotated.
                 serverEntManager.System<SharedTransformSystem>().SetWorldRotation(serverEnt, angle);
             });
 

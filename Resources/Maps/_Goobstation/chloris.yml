@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 06/27/2026 00:32:21
-  entityCount: 47823
+  entityCount: 47832
 maps:
 - 1
 grids:
@@ -23892,6 +23892,9 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 166.5,94.5
       parent: 2
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
 - proto: AirlockExternalGlassShuttleMiningFilled
   entities:
   - uid: 24431
@@ -263944,6 +263947,69 @@ entities:
     - type: Transform
       pos: 60.5,142.5
       parent: 2
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 210911
+    components:
+    - type: Transform
+      parent: 2
+      pos: 138.5,94.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 210912
+    components:
+    - type: Transform
+      parent: 2
+      pos: 166.5,94.5
+- proto: CarcBoxClassic
+  entities:
+  - uid: 210913
+    components:
+    - type: Transform
+      parent: 2
+      pos: 48.5,113.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 210914
+    components:
+    - type: Transform
+      parent: 2
+      pos: 140.5,94.5
+- proto: BoxBodyBagRadiation
+  entities:
+  - uid: 210915
+    components:
+    - type: Transform
+      parent: 2
+      pos: 70.5,81.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 210910
+    components:
+    - type: Transform
+      parent: 2
+      pos: 144.5,96.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 210909
+    components:
+    - type: Transform
+      parent: 2
+      pos: 138.5,136.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 210908
+    components:
+    - type: Transform
+      parent: 2
+      pos: 137.5,116.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 210907
+    components:
+    - type: Transform
+      parent: 2
+      pos: 33.5,133.5
 - proto: SpawnPointAtmos
   entities:
   - uid: 41278
@@ -264048,11 +264114,11 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 210907
+  - uid: 210916
     components:
     - type: Transform
-      pos: 76.5,39.5
       parent: 2
+      pos: 76.5,39.5
 - proto: SpawnPointCargoTechnician
   entities:
   - uid: 5831
@@ -276695,24 +276761,6 @@ entities:
       rot: 3.141592653589793 rad
       pos: 86.5,62.5
       parent: 2
-  - uid: 43382
-    components:
-    - type: Transform
-      rot: -1.5707963267948966 rad
-      pos: 128.5,114.5
-      parent: 2
-  - uid: 43383
-    components:
-    - type: Transform
-      rot: -1.5707963267948966 rad
-      pos: 128.5,115.5
-      parent: 2
-  - uid: 43384
-    components:
-    - type: Transform
-      rot: -1.5707963267948966 rad
-      pos: 128.5,116.5
-      parent: 2
   - uid: 43387
     components:
     - type: Transform
@@ -276747,6 +276795,26 @@ entities:
     components:
     - type: Transform
       pos: 116.5,169.5
+      parent: 2
+- proto: WindowOneWay
+  entities:
+  - uid: 43382
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 128.5,114.5
+      parent: 2
+  - uid: 43383
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 128.5,115.5
+      parent: 2
+  - uid: 43384
+    components:
+    - type: Transform
+      rot: -1.5707963267948966 rad
+      pos: 128.5,116.5
       parent: 2
 - proto: ToiletDirtyWater
   entities:

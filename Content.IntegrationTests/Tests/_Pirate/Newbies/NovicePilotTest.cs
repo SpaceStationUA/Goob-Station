@@ -26,12 +26,18 @@ public sealed class NovicePilotTest
         var entities = server.EntMan;
         var map = await pair.CreateTestMap();
         EntityUid user = default;
+        EntityUid console = default;
         await server.WaitAssertion(() =>
         {
             user = entities.SpawnEntity("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, user);
             NoviceTestPlaytime.Set(server.ResolveDependency<PlayTimeTrackingManager>(), pair.Player!, hours);
-            var console = entities.SpawnEntity("ComputerShuttle", map.GridCoords);
+            console = entities.SpawnEntity("ComputerShuttle", map.GridCoords);
+        });
+        // Allow the console to enter the pilot's PVS before taking control.
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
             var pilot = entities.AddComponent<PilotComponent>(user);
             pilot.Console = console;
             pilot.HeldButtons = ShuttleButtons.StrafeRight | (diagonal ? ShuttleButtons.StrafeUp : ShuttleButtons.None);
@@ -63,12 +69,18 @@ public sealed class NovicePilotTest
         var entities = server.EntMan;
         var map = await pair.CreateTestMap();
         EntityUid user = default;
+        EntityUid console = default;
         await server.WaitAssertion(() =>
         {
             user = entities.SpawnEntity("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, user);
             NoviceTestPlaytime.Set(server.ResolveDependency<PlayTimeTrackingManager>(), pair.Player!, 0);
-            var console = entities.SpawnEntity("ComputerShuttle", map.GridCoords);
+            console = entities.SpawnEntity("ComputerShuttle", map.GridCoords);
+        });
+        // Allow the console to enter the pilot's PVS before taking control.
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
             var pilot = entities.AddComponent<PilotComponent>(user);
             pilot.Console = console;
             var physics = server.System<SharedPhysicsSystem>();

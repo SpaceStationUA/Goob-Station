@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Goobstation.Common.CCVar;
+using Content.Server.Atmos;
+using Content.Server.NPC.Pathfinding;
+using Content.Server.Power;
+using Robust.Server.GameStates;
+using Robust.Server.Physics;
+using Robust.Shared;
+
 namespace Content.IntegrationTests;
 
 [SetUpFixture]
@@ -13,6 +21,20 @@ public sealed class PoolManagerTestEventHandler
     public void Setup()
     {
         PoolManager.Startup();
+
+        // Pirate: only NUnit gets these defaults. Benchmarks and tools also use PoolManager.
+        PoolManager.Instance.DefaultCvars.AddRange([
+            (CVars.NetPVS.Name, "true"),
+            (PvsNativeCVars.NetPvsNative.Name, "2"),
+            (PvsNativeCVars.NetPvsNativeWire.Name, "true"),
+            (PhysicsNativeCVars.BroadphaseNative.Name, "2"),
+            (PhysicsNativeCVars.SolverNative.Name, "2"),
+            (AtmosNativeCVars.AtmosNative.Name, "2"),
+            (PowerNativeCVars.PowerNative.Name, "2"),
+            (GoobCVars.DisablePathfinding.Name, "false"),
+            (PathfindingNativeCVars.PathNative.Name, "2"),
+        ]);
+
         // If the tests seem to be stuck, we try to end it semi-nicely
         _ = Task.Delay(MaximumTotalTestingTimeLimit).ContinueWith(_ =>
         {

@@ -26,6 +26,8 @@ public abstract partial class SharedGunSystem
         SubscribeLocalEvent<BatteryAmmoProviderComponent, DamageExamineEvent>(OnBatteryDamageExamine);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, PowerCellChangedEvent>(OnPowerCellChanged);
         SubscribeLocalEvent<BatteryAmmoProviderComponent, ChargeChangedEvent>(OnChargeChanged);
+        SubscribeLocalEvent<BatteryAmmoProviderComponent, BatteryStateChangedEvent>(OnBatteryAmmoLimit); // Pirate
+        SubscribeLocalEvent<BatteryAmmoProviderComponent, EntityUnpausedEvent>(OnBatteryAmmoUnpaused); // Pirate
     }
 
     private void OnBatteryExamine(Entity<BatteryAmmoProviderComponent> ent, ref ExaminedEvent args)
@@ -155,6 +157,13 @@ public abstract partial class SharedGunSystem
     // For when a power cell gets inserted or removed.
     private void OnPowerCellChanged(Entity<BatteryAmmoProviderComponent> ent, ref PowerCellChangedEvent args)
     {
+        // Pirate: a removed cell will no longer relay charge changes to its previous weapon.
+        if (args.Ejected && ent.Comp.NextUpdate != null)
+        {
+            RefreshBatteryAmmo(ent);
+            return;
+        }
+
         UpdateShots(ent);
     }
 
@@ -182,6 +191,7 @@ public abstract partial class SharedGunSystem
             ent.Comp.NextUpdate = Timing.CurTime + TimeSpan.FromSeconds(-(currentCharge % ent.Comp.FireCost) / currentChargeRate);
             ent.Comp.ChargeTime = TimeSpan.FromSeconds(-ent.Comp.FireCost / currentChargeRate);
         }
+        TrackBatteryUpdate(ent.Comp); // Pirate
         Dirty(ent);
     }
 
@@ -220,15 +230,22 @@ public abstract partial class SharedGunSystem
     private void UpdateBattery(float frameTime)
     {
         var curTime = Timing.CurTime;
+        // Pirate: skip idle scans on the server. Client prediction can rewind these timestamps.
+        if (_netManager.IsServer && curTime < _nextBatteryAmmoUpdate)
+            return;
+        _nextBatteryAmmoUpdate = TimeSpan.MaxValue;
         var hitscanQuery = EntityQueryEnumerator<BatteryAmmoProviderComponent>();
         while (hitscanQuery.MoveNext(out var uid, out var provider))
         {
-            if (provider.NextUpdate == null || curTime < provider.NextUpdate)
+            if (provider.NextUpdate == null)
                 continue;
-            UpdateShots((uid, provider));
-            provider.NextUpdate += provider.ChargeTime; // Queue another update for when we reach the next full charge.
-            Dirty(uid, provider);
-            // TODO: Stop updating when full or empty.
+            if (curTime >= provider.NextUpdate)
+            {
+                UpdateShots((uid, provider));
+                provider.NextUpdate += provider.ChargeTime;
+                Dirty(uid, provider);
+            }
+            TrackBatteryUpdate(provider);
         }
     }
 }

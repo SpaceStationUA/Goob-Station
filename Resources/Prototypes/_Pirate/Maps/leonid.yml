@@ -43,6 +43,7 @@
             ChiefMedicalOfficer: [ 1, 1 ]
             Chemist: [ 3, 3 ]
             MedicalDoctor: [ 6, 6 ]
+            Surgeon: [ 1, 1 ]
             Paramedic: [ 2, 2 ]
             MedicalIntern: [ 6, 6 ]
             Virologist: [ 2, 2 ]
@@ -55,11 +56,14 @@
             #security
             HeadOfSecurity: [ 1, 1 ]
             Warden: [ 1, 1 ]
+            WardenHelper: [ 1, 1 ]
             SecurityInstructor: [ 1, 1 ]
             SecurityOfficer: [ 6, 6 ]
+            Pilot: [ 1, 1 ]
             Detective: [ 1, 1 ]
             SecurityCadet: [ 6, 6 ]
             Lawyer: [ 3, 3 ]
+            Magistrate: [ 1, 1 ]
             Brigmedic: [ 1, 1 ]
             #supply
             Quartermaster: [ 1, 1 ]

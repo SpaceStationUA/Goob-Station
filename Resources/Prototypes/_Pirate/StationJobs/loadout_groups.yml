@@ -1,0 +1,105 @@
+- type: loadoutGroup
+  id: MagistrateHead
+  name: loadout-group-magistrate-head
+  loadouts:
+  - MagistrateHeadPwig
+  - MagistrateHeadPwigFancy
+
+- type: loadoutGroup
+  id: MagistrateJumpsuit
+  name: loadout-group-magistrate-jumpsuit
+  loadouts:
+  - MagistrateJumpsuit
+  - MagistrateJumpskirt
+  - MagistrateJumpsuitFormal
+
+- type: loadoutGroup
+  id: MagistrateOuterClothing
+  name: loadout-group-magistrate-outerclothing
+  loadouts:
+  - MagistrateOuterClothingRobe
+  - MagistrateOuterClothingRobeAlt
+  - MagistrateOuterClothingRobeFancy
+  - MagistrateOuterClothingRobeRed
+
+- type: loadoutGroup
+  id: SurgeonHead
+  name: loadout-group-surgeon-head
+  loadouts:
+  - BlueSurgeryCap
+  - GreenSurgeryCap
+  - PurpleSurgeryCap
+
+- type: loadoutGroup
+  id: SurgeonJumpsuit
+  name: loadout-group-surgeon-jumpsuit
+  loadouts:
+  - MedicalBlueScrubs
+  - MedicalGreenScrubs
+  - MedicalPurpleScrubs
+
+- type: loadoutGroup
+  id: SurgeonScalpel
+  name: loadout-group-surgeon-scalpel
+  minLimit: 0
+  loadouts:
+  - SurgeonScalpelLaser
+
+- type: loadoutGroup
+  id: PilotHead
+  name: loadout-group-pilot-head
+  minLimit: 0
+  loadouts:
+  - SecurityPilotBeret
+  - SecurityHelmet
+  - SecurityHelmetAlt
+  - SecurityBeret
+  - SecurityHat
+  - TrooperHat
+
+- type: loadoutGroup
+  id: PilotJumpsuit
+  name: loadout-group-pilot-jumpsuit
+  loadouts:
+  - JumpsuitPilot
+  - JumpskirtPilot
+  - SecurityJumpsuit
+  - SecurityJumpskirt
+  - SecurityJumpsuitGrey
+  - SecurityJumpskirtGrey
+  - SeniorOfficerJumpsuit
+  - SeniorOfficerJumpskirt
+  - TrooperUniform
+
+- type: loadoutGroup
+  id: PilotOuterClothing
+  name: loadout-group-pilot-outerclothing
+  loadouts:
+  - OuterWinterPilot
+  - ArmorVest
+  - ArmorVestSlim
+  - SecurityOfficerWintercoat
+  - WinterCoatSeniorSecArmored
+
+- type: loadoutGroup
+  id: WardenBackpack
+  name: loadout-group-warden-backpack
+  loadouts:
+  - SecurityBackpack
+  - SecuritySatchel
+  - SecurityDuffel
+  - SecurityMessenger
+  - WardenBackpackAlt
+  - WardenSatchelAlt
+  - WardenDuffelAlt
+
+# Supply exactly one mask so a sterile mask never replaces a Vox breathing mask.
+- type: loadoutGroup
+  id: SurgeonMask
+  name: loadout-group-medical-mask
+  minLimit: 1
+  maxLimit: 1
+  hidden: true
+  loadouts:
+  - LoadoutSpeciesBreathToolMedical
+  - SurgeonSterileMask

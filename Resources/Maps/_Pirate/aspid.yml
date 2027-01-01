@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/21/2026 22:31:55
-  entityCount: 18797
+  entityCount: 18810
 maps:
 - 1
 grids:
@@ -8553,6 +8553,23 @@ entities:
     - type: Transform
       parent: 2
       pos: 6.043212,-25.311201
+- proto: ADTArenaConsoleBox
+  entities:
+  - uid: 18799
+    components:
+    - type: Transform
+      parent: 2
+      pos: -27.5,7.5
+- proto: ADTArenaTv
+  entities:
+  - uid: 18798
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.5,8.5
+      anchored: true
+    - type: Physics
+      bodyType: Static
 - proto: AirAlarm
   entities:
   - uid: 4
@@ -10841,6 +10858,9 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -53.5,38.5
+    - type: GridFill
+      path: /Maps/_Pirate/Shuttles/patrol.yml
+      addComponents: []
   - uid: 204
     components:
     - type: Transform
@@ -14963,6 +14983,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.3813915,33.67951
+- proto: BoxRemotePlushies
+  entities:
+  - uid: 18800
+    components:
+    - type: Transform
+      parent: 2
+      pos: -23.5,7.5
 - proto: BoxSterileMask
   entities:
   - uid: 847
@@ -95015,6 +95042,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 39.577625,52.527256
+- proto: PokerTable
+  entities:
+  - uid: 18801
+    components:
+    - type: Transform
+      parent: 2
+      pos: 1.5,4.5
 - proto: PortableGeneratorJrPacman
   entities:
   - uid: 13274
@@ -108067,6 +108101,70 @@ entities:
     - type: Transform
       parent: 2
       pos: 3.5,21.5
+- proto: EncryptionKeyLegal
+  entities:
+  - uid: 18802
+    components:
+    - type: Transform
+      parent: 8506
+    - type: Physics
+      canCollide: False
+- proto: LockerPilotFilledHardsuit
+  entities:
+  - uid: 18807
+    components:
+    - type: Transform
+      parent: 2
+      pos: -10.5,57.5
+- proto: DefaultStationBeaconPatrol
+  entities:
+  - uid: 18808
+    components:
+    - type: Transform
+      parent: 2
+      pos: -53.5,38.5
+- proto: ComputerShuttleRemoteControlSystemSecurity
+  entities:
+  - uid: 18809
+    components:
+    - type: Transform
+      parent: 2
+      pos: -16.5,44.5
+- proto: BoxPlaysetEvacPod
+  entities:
+  - uid: 18810
+    components:
+    - type: Transform
+      parent: 2
+      pos: -22.5,10.5
+- proto: SpawnPointPilot
+  entities:
+  - uid: 18806
+    components:
+    - type: Transform
+      parent: 2
+      pos: -17.5,42.5
+- proto: SpawnPointMagistrate
+  entities:
+  - uid: 18805
+    components:
+    - type: Transform
+      parent: 2
+      pos: 2.5,59.5
+- proto: SpawnPointWardenHelper
+  entities:
+  - uid: 18804
+    components:
+    - type: Transform
+      parent: 2
+      pos: -12.5,48.5
+- proto: SpawnPointSurgeon
+  entities:
+  - uid: 18803
+    components:
+    - type: Transform
+      parent: 2
+      pos: 10.5,25.5
 - proto: SpawnPointAdminAssistant
   entities:
   - uid: 15314
@@ -108141,7 +108239,7 @@ entities:
 # Pirate: bitrunners start in cargo.
 - proto: SpawnPointBitrunner
   entities:
-  - uid: 18798
+  - uid: 18811
     components:
     - type: Transform
       parent: 2
@@ -112404,6 +112502,7 @@ entities:
         key_slots: !type:Container
           ents:
           - 8507
+          - 18802
           showEnts: False
           occludes: True
         machine_board: !type:Container

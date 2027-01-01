@@ -13,14 +13,18 @@ public abstract partial class SharedGunSystem
     public void SetBatteryFireCost(Entity<BatteryAmmoProviderComponent> ent, float fireCost)
     {
         ent.Comp.FireCost = fireCost;
-        UpdateShots(ent);
+        RefreshBatteryAmmo(ent);
+        Dirty(ent);
+    }
 
+    private void RefreshBatteryAmmo(Entity<BatteryAmmoProviderComponent> ent)
+    {
+        UpdateShots(ent);
         var charge = new GetChargeEvent();
         RaiseLocalEvent(ent, ref charge);
         var chargeRate = _fireCostCells.TryGetBatteryFromEntityOrSlot(ent.Owner, out var battery)
             ? battery.Value.Comp.ChargeRate
             : 0f;
         UpdateNextUpdate(ent, charge.CurrentCharge, charge.MaxCharge, chargeRate);
-        Dirty(ent);
     }
 }

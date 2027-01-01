@@ -8,7 +8,8 @@
 
 import requests
 import os
-import subprocess
+import re
+import xml.etree.ElementTree as ET
 from typing import Iterable
 
 PUBLISH_TOKEN = os.environ["PUBLISH_TOKEN"]
@@ -82,10 +83,12 @@ def get_files_to_publish() -> Iterable[str]:
 
 
 def get_engine_version() -> str:
-    proc = subprocess.run(["git", "describe","--tags", "--abbrev=0"], stdout=subprocess.PIPE, cwd="RobustToolbox", check=True, encoding="UTF-8")
-    tag = proc.stdout.strip()
-    assert tag.startswith("v")
-    return tag[1:] # Cut off v prefix.
+    # Pirate: the server fork has untagged commits. The launcher needs its upstream client version.
+    props = ET.parse("RobustToolbox/MSBuild/Robust.Engine.Version.props")
+    version = props.findtext("./PropertyGroup/Version", "").strip()
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError(f"Invalid RobustToolbox version {version!r}")
+    return version
 
 
 if __name__ == '__main__':

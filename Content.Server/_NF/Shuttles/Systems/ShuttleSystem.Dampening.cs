@@ -2,6 +2,7 @@
 // Copyright (c) 2024 New Frontiers Contributors
 // See AGPLv3.txt for details.
 using Content.Server.Shuttles.Components;
+using Content.Shared.Shuttles.Components; // Pirate
 using Content.Shared._NF.Shuttles.Events;
 
 namespace Content.Server.Shuttles.Systems;
@@ -10,7 +11,8 @@ public sealed partial class ShuttleSystem
 {
     private void InitializeNf()
     {
-        SubscribeLocalEvent<ShuttleConsoleComponent, SetInertiaDampeningRequest>(OnSetInertiaDampening);
+        Subs.BuiEvents<ShuttleConsoleComponent>(ShuttleConsoleUiKey.Key, subs => // Pirate
+            subs.Event<SetInertiaDampeningRequest>(OnSetInertiaDampening));
     }
 
     private bool SetInertiaDampening(Entity<ShuttleComponent> shuttle, InertiaDampeningMode mode)
@@ -36,11 +38,23 @@ public sealed partial class ShuttleSystem
     {
         var targetShuttle = Transform(uid).GridUid;
 
-        // Stupid cargo shuttle doesn't let you change dampening remotely.
-        if (TryComp(uid, out DroneConsoleComponent? cargoConsole))
-            targetShuttle = cargoConsole.Entity;
+        // Pirate: drone consoles cache a helm, not a shuttle grid.
+        if (TryComp(uid, out DroneConsoleComponent? drone))
+        {
+            if (drone.Entity is not { } helm || !TryComp(helm, out ShuttleConsoleComponent? targetConsole))
+                return;
+
+            component = targetConsole;
+            targetShuttle = Transform(helm).GridUid;
+        }
+
+        if (targetShuttle != null)
+            targetShuttle = ResolveFTLShuttle(targetShuttle.Value);
 
         if (!TryComp(targetShuttle, out ShuttleComponent? shuttleComponent))
+            return;
+
+        if (!shuttleComponent.DampingModifiers.ContainsKey(args.Mode)) // Pirate
             return;
 
         if (SetInertiaDampening((targetShuttle.Value, shuttleComponent), args.Mode)
@@ -50,9 +64,8 @@ public sealed partial class ShuttleSystem
 
     public InertiaDampeningMode NfGetInertiaDampeningMode(EntityUid entity)
     {
-        var xform = Transform(entity);
-
-        if (!TryComp(xform.GridUid, out ShuttleComponent? shuttle))
+        // Pirate: the leading deck owns the requested mode and physics.
+        if (Transform(entity).GridUid is not { } grid || !TryComp(ResolveFTLShuttle(grid), out ShuttleComponent? shuttle))
             return InertiaDampeningMode.Dampen;
 
         if (shuttle.BodyModifier >= shuttle.DampingModifiers[InertiaDampeningMode.Anchor])
@@ -66,19 +79,22 @@ public sealed partial class ShuttleSystem
 
     public void NfSetPowered(EntityUid uid, ShuttleConsoleComponent component, bool powered)
     {
-        var targetShuttle = Transform(uid).GridUid;
+        if (Transform(uid).GridUid is not { } grid)
+            return;
+
+        var targetShuttle = ResolveFTLShuttle(grid); // Pirate
         if (!TryComp(targetShuttle, out ShuttleComponent? shuttleComponent))
             return;
 
         // Update dampening physics without adjusting requested mode.
         if (!powered)
-            SetInertiaDampening((targetShuttle.Value, shuttleComponent), InertiaDampeningMode.Anchor);
+            SetInertiaDampening((targetShuttle, shuttleComponent), InertiaDampeningMode.Anchor);
         else
         {
             // Update our dampening mode if we need to.
             var currentDampening = NfGetInertiaDampeningMode(uid);
             if (currentDampening != component.DampeningMode)
-                SetInertiaDampening((targetShuttle.Value, shuttleComponent), component.DampeningMode);
+                SetInertiaDampening((targetShuttle, shuttleComponent), component.DampeningMode);
         }
     }
 }
