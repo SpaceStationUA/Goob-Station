@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4.2.2
         with:
           repository: SpaceStationUA/RobustToolbox
-          ref: 35ded770a4a3da7853f7e15b6470524c6fcf0aca
+          ref: 9a312ad990acb2f35e345b92952a07fe7e4e8e9a
           persist-credentials: false
           submodules: true
 
