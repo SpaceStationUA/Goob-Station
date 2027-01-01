@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           cp ../Content.Benchmarks/DeltaTiming.cs.txt Robust.Server.IntegrationTests/GameStates/DeltaTiming.cs
           f=Robust.Server/GameStates/PvsSystem.GetStates.cs
-          sed -i "s/if (pvsSession.ReplayChanges/if (OptimizedProbe && pvsSession.ReplayChanges/" "$f"
+          sed -i "s/if (pvsSession.ReplayChanges/if (OptimizedProbe \&\& pvsSession.ReplayChanges/" "$f"
           sed -i "s/var replay = session.FromTick/var replay = !OptimizedProbe || session.FromTick/" Robust.Server/GameStates/PvsSystem.Pooling.cs
           sed -i '/private void GetAllEntityStates/i\    internal bool OptimizedProbe;' "$f"
           export MEASURE_OUTPUT="$RUNNER_TEMP/result.txt"
