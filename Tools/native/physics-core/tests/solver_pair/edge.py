@@ -61,3 +61,15 @@ check(ps.make_sleep_lone_world())
 check(ps.make_lone_world())
 assert all(totals.get(k,0) for k in (-1,0,2))
 print("SOLVER_EDGE_PARITY statuses",totals,"all byte outputs and scratch identical, zero mutation on fallback/invalid")
+for vals in [(0.0, -0.0), (-0.0, 0.0), (-0.0,-0.0), (0.25, 0.25), (-1.5,-1.5), (3.14,3.14), (0.25,0.25000003)]:
+    for warm in (0,1):
+        for count in (1,2):
+            for typ in (ps.MANIFOLD_FACE_A,ps.MANIFOLD_FACE_B):
+                world=ps.make_face_world(typ,count,5,warm)
+                world["body_angle"][:2]=vals
+                check(world)
+                world['cfg']['baumgarte']=-0.0
+                check(world)
+                world['cfg']['baumgarte']=0.0
+                check(world)
+print("SOLVER_EXTRA_PARITY total statuses including signed-zero and angle checks",totals)

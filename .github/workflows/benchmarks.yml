@@ -17,12 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      variants: orig scratch zero scratchzero outer inner man scratchinner same control
+      variants: orig same zero zerosame scratchzerosame zerosame2 same2 control
       pairs: Tools/native/physics-core/tests/solver_pair
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: "${{ inputs.recording == '' && 'recursive' || 'false' }}"
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         if: inputs.recording == ''

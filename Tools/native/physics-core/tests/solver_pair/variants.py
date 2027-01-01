@@ -40,8 +40,8 @@ def inline(s,name):
     assert s.count(old)==1
     return s.replace(old,'@inline\n'+old)
 
-def same(s):
-    start=s.index('fn solve_position_constraints(')
+def same(s, both=False):
+    start=s.index('fn solve_island(' if both else 'fn solve_position_constraints(')
     mid=s.index('            let qb = rotation_components(angle_b)',start)
     return s[:mid]+'''            // Pirate: coincident angles share the exact rotation pair, including signed zero.
             let qb = if angle_a.to_bits() == angle_b.to_bits() { qa } else { rotation_components(angle_b) }'''+s[mid+len('            let qb = rotation_components(angle_b)'):]
@@ -54,6 +54,7 @@ for variant in sys.argv[2:]:
     if 'scratch' in variant:s=scratch(s)
     if 'zero' in variant:s=zero(s)
     if 'same' in variant:s=same(s)
+    if 'same2' in variant:s=same(s,True)
     if 'outer' in variant:s=inline(s,'solve_island')
     if 'inner' in variant:s=inline(s,'solve_position_constraints')
     if 'man' in variant:s=inline(inline(s,'position_solver_manifold_init'),'initialize_manifold')
