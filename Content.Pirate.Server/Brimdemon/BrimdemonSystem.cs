@@ -143,13 +143,6 @@ public sealed partial class BrimdemonSystem : EntitySystem
 
         var steering = _steering.Register(uid, destination);
         steering.Range = 0.15f;
-
-        if (steering.Status == SteeringStatus.NoPath)
-        {
-            StopHunt(uid);
-            return HTNOperatorStatus.Failed;
-        }
-
         return HTNOperatorStatus.Continuing;
     }
 
