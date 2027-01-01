@@ -50,3 +50,78 @@ jobs:
           path: ${{ runner.temp }}/query.*
           if-no-files-found: error
           retention-days: 3
+  replay:
+    if: inputs.phase == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      variants: orig mask skip fold sentinel pred control
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/actions
+            Tools/native
+          persist-credentials: false
+      - uses: ./.github/actions/setup-blood
+      - name: Compile release variants
+        run: |
+          lscpu
+          cd Tools/native/physics-core
+          python3 tests/replay/variants.py "$RUNNER_TEMP" $variants
+          for candidate in $variants; do
+            (
+              cd "$RUNNER_TEMP/$candidate"
+              echo "::group::$candidate"
+              blood build . --release --opt 3 --emit cdylib --rt-prefix physics_core --emit-header physics_core.h -o libphysics_core.so
+              sha256sum libphysics_core.so
+              echo "::endgroup::"
+            )
+          done
+          gcc -O3 -Wall -o "$RUNNER_TEMP/bench" tests/replay/bench.c -ldl -lm
+      - name: Wait for captured inputs
+        env:
+          RUN_ID: ${{ inputs.run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          for i in $(seq 1 60); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.conclusion // .status')
+            if [[ "$state" == success ]]; then exit 0; fi
+            [[ "$state" != failure && "$state" != cancelled ]]
+            sleep 10
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run }}
+          name: queries
+          path: ${{ runner.temp }}/record
+      - name: Check ordered hits and measure CPU times
+        run: |
+          cd Tools/native/physics-core
+          set -euo pipefail
+          cpuid=$(python3 -c 'import os;print(min(os.sched_getaffinity(0)))')
+          images=()
+          for candidate in $variants; do images+=("$RUNNER_TEMP/$candidate/libphysics_core.so"); done
+          for station in delta box; do
+            for hz in 20 30 45; do
+              taskset -c "$cpuid" "$RUNNER_TEMP/bench" "$RUNNER_TEMP/record/query.$station.$hz" "${images[@]}" | tee "$station.$hz.log"
+              python3 tests/replay/summary.py "$station.$hz.log" $variants
+            done
+          done
+          for filter in 0 2; do
+            FILTER_MODE=$filter taskset -c "$cpuid" "$RUNNER_TEMP/bench" "$RUNNER_TEMP/record/query.delta.45" "${images[@]}" | tee "mode$filter.log"
+            python3 tests/replay/summary.py "mode$filter.log" $variants
+          done
+      - name: Verify all traversal changes
+        run: |
+          cd Tools/native/physics-core
+          for candidate in $variants; do
+            if [[ "$candidate" != control && "$candidate" != orig ]]; then
+              echo "::group::$candidate"
+              python3 tests/physics_stress.py "$RUNNER_TEMP/$candidate/libphysics_core.so"
+              echo "::endgroup::"
+            fi
+          done

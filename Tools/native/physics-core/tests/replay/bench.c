@@ -39,6 +39,22 @@ static void *read_blob(FILE *f, size_t bytes) {
     assert(p && fread(p,bytes,1,f)==1);
     return p;
 }
+static void thread_nodes(int enable) {
+    for (int k=0;k<tree_n;k++) {
+        Tree *tr=trees+k;
+        for(int j=tr->n-1;j>=0;j--) {
+            Node *n=tr->nodes+j;
+            n->tag&=3u;
+            if(!enable || (n->tag&1u)) continue;
+            assert((uint32_t)j+1<n->leaf && n->leaf<tr->n);
+            uint32_t extra=(tr->nodes[j+1].tag>>2)+(tr->nodes[n->leaf].tag>>2)+1;
+            assert(j+1u+2u*(tr->nodes[j+1].tag>>2)+1u==n->leaf);
+            assert(j+2u*extra<tr->n);
+            n->tag|=extra<<2;
+        }
+        if(enable)assert((tr->nodes[0].tag>>2)*2+1==tr->n);
+    }
+}
 static void load(char *path) {
     FILE *f=fopen(path,"rb");
     assert(f);
@@ -179,6 +195,8 @@ int main(int argc,char **argv) {
         }
         validate(images[0],images[i]);
     }
+    thread_nodes(1);
+    for (int i=0;i<m;i++) validate(images[0],images[i]);
     uint64_t expected=0;
     for (int i=0;i<n;i++) expected+=answers[i].total+answers[i].code;
     for (int j=0;j<2;j++) for (int i=0;i<m;i++) { run(images[i]); assert(sink==expected); }
