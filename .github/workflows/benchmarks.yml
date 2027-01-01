@@ -33,13 +33,15 @@ jobs:
     permissions:
       contents: read
     env:
-      PVS_PLANNERS: segmented initial split helper general
+      PVS_PLANNERS: winner
+      PVS_END_TO_END: '1'
       ROUND_MAP: ${{ matrix.scene }}
     steps:
       - uses: actions/checkout@v4.2.2
         with:
           submodules: ${{ matrix.scene != 'edge' && 'recursive' || 'false' }}
           persist-credentials: false
+          fetch-depth: 7
       - if: matrix.scene != 'edge'
         uses: actions/setup-dotnet@v4.3.1
         with:
@@ -51,7 +53,8 @@ jobs:
           lscpu | grep -E 'Model name|L[123][di]? cache'
           src=Tools/native/pvs-core
           lib=libpvs_core.so
-          python3 "$src/tests/candidates.py"
+          cp -a "$src" "$RUNNER_TEMP/winner"
+          git show aeb5dd672c674192c50595f4acea64af76389fca:"$src/direct.blood" > "$src/direct.blood"
           if [[ "$ROUND_MAP" == edge ]]; then
             (cd "$src" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
             base="$PWD/$src/$lib"
@@ -71,6 +74,7 @@ jobs:
           set -euo pipefail
           src=Tools/native/pvs-core
           lib=libpvs_core.so
+          python3 "$src/tests/direct_stress.py" "$PWD/$src/$lib" --threads 6 --iters 35 --enter
           for label in $PVS_PLANNERS; do
             echo "Measuring $label"
             variant="$RUNNER_TEMP/$label"
