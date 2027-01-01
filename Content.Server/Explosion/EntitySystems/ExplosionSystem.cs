@@ -8,6 +8,7 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Server.Destructible;
 using Content.Server.NodeContainer.EntitySystems;
 using Content.Server.NPC.Pathfinding;
+using Content.Shared._Pirate.Explosion.Components; // Pirate: stacking charges
 using Content.Shared.Atmos.Components;
 using Content.Shared.Camera;
 using Content.Shared.CCVar;
@@ -312,6 +313,8 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
         if (addLog) // dont log if already created a separate, more detailed, log.
             _adminLogger.Add(LogType.Explosion, LogImpact.High, $"Вибух ({typeId}) створено в {epicenter:coordinates} з інтенсивністю {totalIntensity} та спадом {slope}");
 
+        var stacks = HasComp<StackingExplosiveComponent>(cause); // Pirate: stacking charges
+
         // try to combine explosions on the same tile if they are the same type
         foreach (var queued in _queuedExplosions)
         {
@@ -323,6 +326,17 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             var direction = queued.Epicenter.Position - epicenter.Position;
             if (direction.LengthSquared() > dst2)
                 continue;
+
+            // Pirate start: stacking charges
+            if (queued.Stacks != stacks)
+                continue;
+
+            if (stacks)
+            {
+                StackExplosion(queued, totalIntensity);
+                return;
+            }
+            // Pirate end
 
             // they are close enough to combine so just add total intensity and prevent queuing another one
             queued.TotalIntensity += totalIntensity;
@@ -338,7 +352,11 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             TileBreakScale = tileBreakScale,
             MaxTileBreak = maxTileBreak,
             CanCreateVacuum = canCreateVacuum,
-            Cause = cause
+            Cause = cause,
+            // Pirate start: stacking charges
+            Stacks = stacks,
+            ChargeIntensity = totalIntensity,
+            // Pirate end
         };
         _explosionQueue.Enqueue(boom);
         _queuedExplosions.Add(boom);

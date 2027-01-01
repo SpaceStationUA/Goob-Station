@@ -15,36 +15,47 @@ namespace Content.IntegrationTests.Tests._Pirate.Weapons;
 public sealed class InstantC4SignalTest : InteractionTest
 {
     [Test]
-    public async Task SignalStartsTimerByDefault()
+    public async Task SignalDetonatesAtOnceByDefault()
     {
         await SpawnTarget("C4");
-        await PressSignaller();
         await RunSeconds(2);
-        Assert.That(HasComp<ActiveTimerTriggerComponent>());
-    }
-
-    [Test]
-    public async Task NoDelayDetonatesOnSignal()
-    {
-        await SpawnTarget("C4");
-        await PickNoDelay();
-        await RunSeconds(2);
-        Assert.That(SEntMan.Deleted(STarget!.Value), Is.False, "Picking the delay must not arm it.");
+        Assert.That(SEntMan.Deleted(STarget!.Value), Is.False, "It must not go off by itself.");
 
         await PressSignaller();
         await RunSeconds(1);
         Assert.That(SEntMan.Deleted(STarget!.Value));
     }
 
-    private async Task PickNoDelay()
+    [Test]
+    public async Task SignalStartsChosenDelay()
+    {
+        await SpawnTarget("C4");
+        await PickDelay(10);
+        await PressSignaller();
+        await RunSeconds(2);
+        Assert.That(HasComp<ActiveTimerTriggerComponent>());
+    }
+
+    [Test]
+    public async Task NoDelayCanBePickedAgain()
+    {
+        await SpawnTarget("C4");
+        await PickDelay(10);
+        await PickDelay(0);
+        await PressSignaller();
+        await RunSeconds(1);
+        Assert.That(SEntMan.Deleted(STarget!.Value));
+    }
+
+    private async Task PickDelay(double seconds)
     {
         await Server.WaitAssertion(() =>
         {
-            var text = Loc.GetString("timer-trigger-verb-set", ("time", 0d));
-            Assert.That(text, Does.Not.Contain("0"), "A zero delay has its own wording.");
+            var text = Loc.GetString("timer-trigger-verb-set", ("time", seconds));
+            Assert.That(text.Contains(seconds.ToString()), Is.EqualTo(seconds > 0), "A zero delay has its own wording.");
             var verbs = SEntMan.System<SharedVerbSystem>().GetLocalVerbs(STarget!.Value, SPlayer, typeof(AlternativeVerb));
             verbs.Single(v => v.Text == text).Act!();
-            Assert.That(Comp<TimerTriggerComponent>().Delay, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(Comp<TimerTriggerComponent>().Delay, Is.EqualTo(TimeSpan.FromSeconds(seconds)));
         });
         await RunTicks(5);
     }
