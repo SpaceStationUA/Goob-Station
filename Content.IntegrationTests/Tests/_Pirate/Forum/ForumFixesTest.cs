@@ -40,6 +40,7 @@ using Content.Shared.Verbs;
 using Robust.Client.GameStates;
 using Robust.Client.Timing;
 using Robust.Client.UserInterface;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.GameStates;
 using Robust.Shared.Localization;
@@ -190,8 +191,9 @@ public sealed class ForumFixesTest
             var body = em.GetComponent<BodyComponent>(uid);
             var damage = em.GetComponent<DamageableComponent>(uid);
             using var guard = client.ResolveDependency<IClientGameTiming>().StartStateApplicationArea();
-            client.ResolveDependency<IClientGameStateManager>().DetachImmediate(
-                [em.GetNetEntity(body.RootContainer.ContainedEntity!.Value)]);
+            // Leaving PVS now keeps contained entities. Simulate a root that hasn't replicated yet.
+            var root = body.RootContainer.ContainedEntity!.Value;
+            Assert.That(client.System<SharedContainerSystem>().Remove(root, body.RootContainer, reparent: false, force: true), Is.True);
             Assert.That(body.RootContainer.ContainedEntity, Is.Null);
 
             // Non-vital injuries can put the total over the death threshold.
@@ -286,7 +288,9 @@ public sealed class ForumFixesTest
             using var guard = client.ResolveDependency<IClientGameTiming>().StartStateApplicationArea();
             client.ResolveDependency<IClientGameStateManager>().DetachImmediate(
                 [em.GetNetEntity(clientPill), em.GetNetEntity(clientMask)]);
-            Assert.That(storage.Container.Contains(clientPill), Is.False);
+            Assert.That(em.GetComponent<MetaDataComponent>(clientPill).Flags.HasFlag(MetaDataFlags.Detached), Is.True);
+            Assert.That(em.GetComponent<MetaDataComponent>(clientMask).Flags.HasFlag(MetaDataFlags.Detached), Is.True);
+            Assert.That(storage.Container.Contains(clientPill), Is.True);
             Assert.That(storage.StoredItems[clientPill], Is.EqualTo(location));
             Assert.That(style.AltStyle, Is.True);
         });
