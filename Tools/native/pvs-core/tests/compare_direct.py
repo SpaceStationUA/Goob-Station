@@ -142,7 +142,7 @@ def main():
 
     for density in (100, 500, 2000, 8000):
         struct.pack_into("<IIBBBBIII", chunks, 0, 0, 1, 0,0,0,0, density, 0, density)
-        start = dict(session, chunk_inputs=[(0,1.)], from_tick=0, requested_full=1, new_limit=50, enter_limit=50)
+        start = dict(session, chunk_inputs=[(0,1.)], from_tick=0, requested_full=1, new_limit=50, enter_limit=200)
         compare(planners, f"fresh-{density}", meta, chunks, contents, initial,[start],measure=True)
         for k in (0, 1, 24, 25, 26, 40, 50, 51, 100, 101, density):
             small=dict(start, new_limit=k)

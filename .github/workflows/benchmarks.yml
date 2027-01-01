@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: read
     env:
-      PVS_PLANNERS: stop admission prior short
+      PVS_PLANNERS: segmented initial split helper general
       ROUND_MAP: ${{ matrix.scene }}
     steps:
       - uses: actions/checkout@v4.2.2
@@ -65,7 +65,7 @@ jobs:
             ! cmp -s "$base" "$variant/$lib" || exit 1
             echo "Built $label"
           done
-      - name: Require exact output, rollback, concurrent safety and profile 4 layouts
+      - name: Require exact output, rollback, concurrent safety and profile 5 layouts
         if: matrix.scene == 'edge'
         run: |
           set -euo pipefail
