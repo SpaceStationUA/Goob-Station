@@ -85,6 +85,8 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum "$CLIENT_ZIP"
+          # The checker resolver implements ILVerify.IResolver, private to Robust.Shared at compile time.
+          sed -i '/<PackageReference Include="Moq"/a\    <PackageReference Include="Microsoft.ILVerification" />' Robust.Client.IntegrationTests/Robust.Client.IntegrationTests.csproj
           cat >Robust.Client.IntegrationTests/PiratePackageSandbox.cs <<'CS'
           using System.IO.Compression;
           using NUnit.Framework;
