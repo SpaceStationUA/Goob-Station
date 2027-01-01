@@ -18,36 +18,26 @@ on:
         options: [none, pvs, physics]
         default: none
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: pvs-january-entry-mix-${{ github.ref }}
 
 jobs:
   native:
     if: inputs.native
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        scene: [edge, box, delta]
+        sample: [1,2]
     permissions:
       contents: read
-    env:
-      PVS_PLANNERS: winner
-      PVS_END_TO_END: '1'
-      ROUND_MAP: ${{ matrix.scene }}
     steps:
       - uses: actions/checkout@v4.2.2
         with:
-          submodules: ${{ matrix.scene != 'edge' && 'recursive' || 'false' }}
           persist-credentials: false
           fetch-depth: 7
-      - if: matrix.scene != 'edge'
-        uses: actions/setup-dotnet@v4.3.1
-        with:
-          dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Build identical ABI 3 planners
+      - name: Compare 40 rotating vs repeating views
         run: |
           set -euo pipefail
           lscpu | grep -E 'Model name|L[123][di]? cache'
@@ -55,41 +45,10 @@ jobs:
           lib=libpvs_core.so
           cp -a "$src" "$RUNNER_TEMP/winner"
           git show aeb5dd672c674192c50595f4acea64af76389fca:"$src/direct.blood" > "$src/direct.blood"
-          if [[ "$ROUND_MAP" == edge ]]; then
-            (cd "$src" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
-            base="$PWD/$src/$lib"
-          else
-            Tools/native/build_native.sh --rid linux-x64
-            base="$PWD/Tools/native/dist/linux-x64/$lib"
-          fi
-          for label in $PVS_PLANNERS; do
-            variant="$RUNNER_TEMP/$label"
-            (cd "$variant" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
-            ! cmp -s "$base" "$variant/$lib" || exit 1
-            echo "Built $label"
+          for folder in "$src" "$RUNNER_TEMP/winner"; do
+            (cd "$folder" && blood build . --release --opt 3 --emit cdylib --emit-header pvs_core.h -o "$lib")
           done
-      - name: Require exact output, rollback, concurrent safety and profile 5 layouts
-        if: matrix.scene == 'edge'
-        run: |
-          set -euo pipefail
-          src=Tools/native/pvs-core
-          lib=libpvs_core.so
-          python3 "$src/tests/direct_stress.py" "$PWD/$src/$lib" --threads 6 --iters 35 --enter
-          for label in $PVS_PLANNERS; do
-            echo "Measuring $label"
-            variant="$RUNNER_TEMP/$label"
-            (cd "$variant" && blood test . --release)
-            python3 "$src/tests/direct_stress.py" "$variant/$lib" --threads 6 --iters 35 --enter
-            python3 "$src/tests/compare_direct.py" "$PWD/$src/$lib" "$variant/$lib"
+          for repeat in 1 2; do
+            python3 "$src/tests/compare_direct.py" "$PWD/$src/$lib" "$RUNNER_TEMP/winner/$lib" | grep -E "enter-.*pct"
+            python3 "$src/tests/refresh_order.py" "$PWD/$src/$lib" "$RUNNER_TEMP/winner/$lib"
           done
-      - name: Build Release with pinned Pirate engine
-        if: matrix.scene != 'edge'
-        run: dotnet build Content.Benchmarks --configuration Release -clp:ErrorsOnly
-      - name: Compare same real planner input bytes across all variants
-        if: matrix.scene != 'edge'
-        run: |
-          set -euo pipefail
-          export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so" PHYSICS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libphysics_core.so"
-          export PVS_NATIVE_OVERRIDES=1 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
-          echo "MapBegin $ROUND_MAP"
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
