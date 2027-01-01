@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  id: PirateBitrunningGlitchOffer
+  name: digital anomaly
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+    state: glitch
+  - type: GhostRole
+    name: pirate-bitrunner-threat-police
+    description: pirate-bitrunner-threat-description
+    rules: pirate-bitrunner-threat-rules
+    mindRoles:
+    - MindRoleGhostRoleSoloAntagonist
+    reregister: false
+  - type: PirateBitrunningThreatOffer
+
+- type: entity
+  parent: PirateBitrunningGlitchOffer
+  id: PirateBitrunningTacticalOffer
+  components:
+  - type: GhostRole
+    name: pirate-bitrunner-threat-tac
+
+- type: entity
+  parent: PirateBitrunningGlitchOffer
+  id: PirateBitrunningGuardianOffer
+  components:
+  - type: GhostRole
+    name: pirate-bitrunner-threat-netguardian
+
+- type: startingGear
+  id: PirateBitrunningCyberPoliceGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitSuitBlack
+    shoes: ClothingShoesBootsLaceup
+    gloves: ClothingHandsGlovesColorBlack
+    eyes: ClothingEyesGlassesSunglasses
+    id: IDCardStandard
+
+- type: startingGear
+  parent: PirateBitrunningCyberPoliceGear
+  id: PirateBitrunningCyberTacGear
+  equipment:
+    head: ClothingHeadHelmetSwat
+    outerClothing: ClothingOuterArmorBulletproof
+    back: ClothingBackpackSecurity
+  inhand:
+  - WeaponRifleM90
+  storage:
+    back:
+    - MagazineRifle
+    - MagazineRifle
+    - MagazineRifle
+
+# SS14 uses the built-in gun on secondary fire, keeping the drill available for primary melee.
+- type: entity
+  parent: [ BaseSimpleMob, MobCombat, MobRobotic ]
+  id: PirateBitrunningNetguardian
+  name: netguardian prime
+  description: The network's last line of defense against organic intruders.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: Mobs/Aliens/hivebot.rsi
+    scale: 1.5, 1.5
+    layers:
+    - state: strong_attack
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+      color: "#f77186"
+    - sprite: _Pirate/Bitrunning/effects_bitrunning.rsi
+      state: glitch
+      shader: unshaded
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      500: Dead
+    stateAlertDict:
+      Alive: BorgHealth
+      Dead: BorgDead
+    showOverlays: false
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 1.5
+    baseSprintSpeed: 2.5
+  - type: MeleeWeapon
+    altDisarm: false
+    angle: 0
+    soundHit:
+      path: /Audio/Weapons/bladeslice.ogg
+    animation: WeaponArcClaw
+    damage:
+      types:
+        Piercing: 55
+  - type: RechargeBasicEntityAmmo
+    rechargeCooldown: 0.4
+  - type: BasicEntityAmmoProvider
+    proto: BulletHivebot
+    capacity: 6
+    count: 6
+  - type: Gun
+    fireRate: 8
+    useKey: false
+    shotsPerBurst: 6
+    selectedMode: Burst
+    availableModes:
+    - Burst
+    soundGunshot: /Audio/Weapons/Guns/Gunshots/smg.ogg

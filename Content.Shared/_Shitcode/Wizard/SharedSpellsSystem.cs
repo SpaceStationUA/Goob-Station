@@ -296,7 +296,8 @@ public abstract class SharedSpellsSystem : EntitySystem
             if (target == ev.Performer)
                 continue;
 
-            if (ghostQuery.HasComp(target) || spectralQuery.HasComp(target))
+            if (ghostQuery.HasComp(target) || spectralQuery.HasComp(target) ||
+                _whitelist.IsWhitelistPass(ev.Blacklist, target)) // Pirate: spell-specific target exclusions
                 continue;
 
             hasTargets = true;

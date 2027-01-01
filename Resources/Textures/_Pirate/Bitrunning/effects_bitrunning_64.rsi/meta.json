@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Adapted from Nova Sector (https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/effects/bitrunning_64.dmi).",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "glitch",
+      "delays": [
+        [
+          0.15,
+          0.1,
+          0.05,
+          0.15,
+          0.1,
+          0.05,
+          0.15,
+          0.1,
+          0.05
+        ]
+      ]
+    },
+    {
+      "name": "redshift"
+    }
+  ]
+}

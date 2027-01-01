@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Adapted from Nova Sector (https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/obj/devices/floppy_disks.dmi).",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "datadisk0"
+    },
+    {
+      "name": "datadisk1"
+    },
+    {
+      "name": "datadisk2"
+    },
+    {
+      "name": "datadisk3"
+    },
+    {
+      "name": "datadisk4"
+    },
+    {
+      "name": "datadisk5"
+    },
+    {
+      "name": "datadisk6"
+    },
+    {
+      "name": "datadisk7"
+    }
+  ]
+}

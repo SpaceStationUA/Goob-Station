@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Bitrunner states from Nova Sector icons/obj/clothing/under/cargo.dmi and icons/mob/clothing/under/cargo.dmi (https://github.com/NovaSector/NovaSector/tree/987e22df42e43c9793622708ed1ccb9967cff1fa/icons), matching tgstation/tgstation commit 3688db145cd2979bacb22c1e431cd6412b0838a8. Ported via STNP-SS13 by AgentMaper.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "equipped-INNERCLOTHING",
+      "directions": 4
+    }
+  ]
+}

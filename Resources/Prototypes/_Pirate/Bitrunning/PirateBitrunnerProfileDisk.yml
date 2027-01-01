@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunnerProfileDisk
+  name: DeForest biological simulation disk
+  description: Use in hand to cycle through your saved characters, then keep this disk with you when entering a netpod. Only compatible visual features are copied.
+  components:
+  - type: Sprite
+    sprite: _Pirate/Bitrunning/floppy_disks.rsi
+    state: datadisk0
+  - type: Item
+    size: Small
+  - type: StaticPrice
+    price: 0
+  - type: PirateBitrunnerProfileDisk

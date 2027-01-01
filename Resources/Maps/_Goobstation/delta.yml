@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 04/27/2026 05:25:29
-  entityCount: 38486
+  entityCount: 38487
 maps:
 - 113
 grids:
@@ -218842,6 +218842,14 @@ entities:
     - type: Transform
       pos: 8.5,6.5
       parent: 2
+# Pirate: bitrunners start in cargo.
+- proto: SpawnPointBitrunner
+  entities:
+  - uid: 38624
+    components:
+    - type: Transform
+      parent: 2
+      pos: 9.5,33.5
 - proto: SpawnPointCargoTechnician
   entities:
   - uid: 30283

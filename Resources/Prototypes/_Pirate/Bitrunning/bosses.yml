@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Nova's virtual_megafauna halves HP. Use the basic mob chassis so real megafauna AI,
+# achievements, gib thresholds, drops and area damage never run inside a simulation.
+- type: entity
+  id: PirateBitrunningBossBase
+  parent: BaseMob
+  abstract: true
+  save: true
+  components:
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeCircle
+          radius: 0.45
+        density: 1000
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: NoSlip
+  - type: NpcFactionMember
+    factions:
+    - SimpleHostile
+  - type: CombatMode
+  - type: MobState
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Megafauna
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      1250: Dead
+
+- type: entity
+  id: PirateBitrunningBossAshDrake
+  parent: PirateBitrunningBossBase
+  name: ash drake
+  description: The guardian of the Necropolis takes to the air just before it dives.
+  components:
+  - type: PirateBitrunningBoss
+    kind: AshDrake
+    domain: ash_drake
+  - type: Sprite
+    sprite: _Lavaland/Mobs/Bosses/96x96.rsi
+    layers:
+    - state: dragon
+      map: [ drake ]
+  - type: GenericVisualizer
+    visuals:
+      enum.PirateBitrunningBossVisuals.Airborne:
+        drake:
+          True: { state: dragon_swoop }
+          False: { state: dragon }
+
+- type: entity
+  id: PirateBitrunningBossBloodDrunkMiner
+  parent: PirateBitrunningBossBase
+  name: blood-drunk miner
+  description: A hunter who never came back from Lavaland. Watch the saw.
+  components:
+  - type: PirateBitrunningBoss
+    kind: BloodDrunkMiner
+    domain: blood_drunk_miner
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      650: Dead
+  # Keep the saw's two stances visible using Pirate's mining suit and in-hand sprites.
+  - type: Sprite
+    layers:
+    - sprite: _Pirate/Clothing/Modular/Mining/boots.rsi
+      state: sealed-equipped-FEET
+    - sprite: _Pirate/Clothing/Modular/Mining/chestplate.rsi
+      state: sealed-equipped-OUTERCLOTHING
+      color: "#ff8686"
+    - sprite: _Pirate/Clothing/Modular/Mining/gauntlets.rsi
+      state: sealed-equipped-HAND
+    - sprite: _Pirate/Clothing/Modular/Mining/helmet.rsi
+      state: sealed-equipped-HELMET
+    - sprite: _Pirate/Clothing/Modular/Mining/helmet.rsi
+      state: visor-unshaded
+      shader: unshaded
+      color: "#ff4444"
+    - sprite: Objects/Weapons/Guns/Basic/kinetic_accelerator.rsi
+      state: inhand-left
+    - sprite: Objects/Weapons/Melee/chainsaw.rsi
+      state: inhand-right
+      map: [ saw ]
+  - type: GenericVisualizer
+    visuals:
+      enum.PirateBitrunningBossVisuals.SawOpen:
+        saw:
+          True: { state: wielded-inhand-right }
+          False: { state: inhand-right }
+
+- type: entity
+  id: PirateBitrunningBossBubblegum
+  parent: PirateBitrunningBossBase
+  name: Bubblegum
+  description: The king of the slaughter demons can emerge from a pool of blood.
+  components:
+  - type: PirateBitrunningBoss
+    kind: Bubblegum
+    domain: bubblegum
+  - type: Sprite
+    sprite: _Lavaland/Mobs/Bosses/96x96.rsi
+    state: bubblegum
+
+- type: entity
+  id: PirateBitrunningBossColossus
+  parent: PirateBitrunningBossBase
+  name: Colossus
+  description: An ancient giant. Its bolts of judgement leave little room for error.
+  components:
+  - type: PirateBitrunningBoss
+    kind: Colossus
+    domain: colossus
+  - type: Sprite
+    sprite: _Lavaland/Mobs/Bosses/96x96.rsi
+    state: eva
+
+- type: entity
+  id: PirateBitrunningBossHierophant
+  parent: PirateBitrunningBossBase
+  name: Hierophant
+  description: A hovering metal club that makes its prey dance to the beat.
+  components:
+  - type: PirateBitrunningBoss
+    kind: Hierophant
+    domain: hierophant
+  - type: Sprite
+    sprite: _Lavaland/Mobs/Bosses/hierophant.rsi
+    state: hierophant
+
+- type: entity
+  id: PirateBitrunningBossWendigo
+  parent: PirateBitrunningBossBase
+  name: wendigo
+  description: A ravenous creature from the caves of Icemoon. It never takes its eyes off you.
+  components:
+  - type: PirateBitrunningBoss
+    kind: Wendigo
+    domain: wendigo
+  - type: Sprite
+    sprite: _Pirate/Demonology/Mobs/Monsters/Demons/dark.rsi
+    state: alive
+    scale: 2,2

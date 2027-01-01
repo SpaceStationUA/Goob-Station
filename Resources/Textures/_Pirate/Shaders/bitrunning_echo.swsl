@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+uniform sampler2D SCREEN_TEXTURE;
+uniform highp vec2 viewSize;
+uniform highp float hearing;
+
+void fragment()
+{
+    highp vec2 uv = FRAGCOORD.xy * SCREEN_PIXEL_SIZE.xy;
+    highp vec2 offset = abs(uv - vec2(0.5)) * viewSize;
+    highp float dist = max(offset.x, offset.y);
+    highp vec3 echo = vec3(0.0);
+    if (dist < 5.5 && hearing > 0.5)
+    {
+        highp vec2 pixel = SCREEN_PIXEL_SIZE.xy;
+        highp vec3 color = zTextureSpec(SCREEN_TEXTURE, uv).rgb;
+        highp vec3 dx = abs(color - zTextureSpec(SCREEN_TEXTURE, uv + vec2(pixel.x, 0.0)).rgb);
+        highp vec3 dy = abs(color - zTextureSpec(SCREEN_TEXTURE, uv + vec2(0.0, pixel.y)).rgb);
+        highp float outline = smoothstep(0.08, 0.50, length(dx + dy));
+        highp float phase = fract(TIME - dist * 0.04);
+        highp float pulse = smoothstep(0.0, 0.2, phase) * (1.0 - smoothstep(0.7, 1.0, phase));
+        echo = vec3(0.75, 0.94, 1.0) * outline * (0.45 + pulse * 0.55);
+    }
+    COLOR = vec4(echo, 1.0);
+}

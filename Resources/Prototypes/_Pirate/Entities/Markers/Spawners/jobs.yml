@@ -11,3 +11,16 @@
       - state: green
       - sprite: _Pirate/Nyanotrasen/Markers/jobs.rsi
         state: nyanomantis
+
+- type: entity
+  id: SpawnPointBitrunner
+  parent: SpawnPointJobBase
+  name: bitrunner
+  components:
+  - type: SpawnPoint
+    job_id: Bitrunner
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: _Pirate/Clothing/Uniforms/Jumpsuit/bitrunner.rsi
+      state: icon

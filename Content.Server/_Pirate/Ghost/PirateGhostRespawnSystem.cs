@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Content.Goobstation.Common.Cloning;
+using Content.Server._Pirate.Bitrunning;
 using Content.Server._Pirate.CaptureTheFlag;
 using Content.Server._Pirate.CorticalBorer;
 using Content.Server.GameTicking;
@@ -74,7 +75,7 @@ public sealed class PirateGhostRespawnSystem : EntitySystem
 
     private void OnMindRemoved(Entity<MindContainerComponent> ent, ref MindRemovedMessage args)
     {
-        if (args.Mind.Comp.UserId is not { } userId)
+        if (args.Mind.Comp.UserId is not { } userId || HasComp<PirateBitrunningTemporaryMindComponent>(args.Mind))
             return;
 
         var wasInCryo = HasComp<CryostorageContainedComponent>(ent.Owner);
@@ -102,7 +103,7 @@ public sealed class PirateGhostRespawnSystem : EntitySystem
 
     private void OnMindAdded(Entity<MindContainerComponent> ent, ref MindAddedMessage args)
     {
-        if (args.Mind.Comp.UserId is not { } userId)
+        if (args.Mind.Comp.UserId is not { } userId || HasComp<PirateBitrunningTemporaryMindComponent>(args.Mind))
             return;
 
         if (HasComp<GhostComponent>(ent.Owner))

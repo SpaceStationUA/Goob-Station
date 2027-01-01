@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# NovaSector/NovaSector@987e22df42e43c9793622708ed1ccb9967cff1fa, code/modules/spells/spell_types/shapeshift
+
+- type: entity
+  parent: BaseActionPolymorph
+  id: ActionPirateBitrunnerDrake
+  name: Dragon form
+  description: Become a lesser ash drake with fiery breath and powerful claws.
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: _Lavaland/Mobs/Bosses/96x96.rsi
+      state: dragon
+  - type: InstantAction
+    event: !type:PolymorphActionEvent
+      protoId: PirateBitrunnerDrake
+
+- type: entity
+  parent: BaseActionPolymorph
+  id: ActionPirateBitrunnerPolarBear
+  name: Polar bear form
+  description: Become a resilient polar bear with a powerful melee attack.
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: Mobs/Animals/bear.rsi
+      state: bear
+  - type: InstantAction
+    event: !type:PolymorphActionEvent
+      protoId: PirateBitrunnerPolarBear
+
+# Keep the inventory and disks on the original avatar. Only the new form gets a revert action.
+- type: polymorph
+  id: PirateBitrunnerDrake
+  configuration:
+    entity: PirateBitrunningDrake
+    delay: 10
+    inventory: None
+    transferDamage: true
+    allowRepeatedMorphs: false
+    revertOnDeath: true
+    revertOnCrit: true
+    revertOnDelete: true
+
+- type: polymorph
+  id: PirateBitrunnerPolarBear
+  configuration:
+    entity: PirateBitrunningPolarBear
+    delay: 10
+    inventory: None
+    transferDamage: true
+    allowRepeatedMorphs: false
+    revertOnDeath: true
+    revertOnCrit: true
+    revertOnDelete: true
+
+# Pirate: start from a controllable body to avoid the AI, ghost takeover and boss abilities of the NPCs.
+- type: entity
+  abstract: true
+  parent: [ BaseSimpleMob, MobBloodstream, MobAtmosExposed, MobFlammable ]
+  id: PirateBitrunningForm
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: NpcFactionMember
+    factions:
+    - NanoTrasen
+  - type: Body
+    bodyType: Simple
+    prototype: Animal
+  - type: CombatMode
+  - type: Puller
+    needsHands: false
+  - type: MeleeWeapon
+    hidden: true
+    angle: 0
+    animation: WeaponArcClaw
+    soundHit:
+      path: /Audio/Weapons/Xeno/alien_claw_flesh3.ogg
+    damage:
+      types:
+        Slash: 25
+        Structural: 40
+
+- type: entity
+  parent: PirateBitrunningForm
+  id: PirateBitrunningDrake
+  name: lesser ash drake
+  description: A virtual ash drake. Its fire is hot enough to burn other avatars.
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Mobs/Bosses/96x96.rsi
+    scale: 0.5,0.5
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: dragon
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: dragon
+      Dead:
+        Base: dragon_dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      200: Dead
+  - type: MeleeWeapon
+    damage:
+      types:
+        Slash: 30
+        Structural: 80
+  - type: ActionGrant
+    actions:
+    - ActionDragonsBreath
+
+- type: entity
+  parent: PirateBitrunningForm
+  id: PirateBitrunningPolarBear
+  name: polar bear
+  description: A virtual polar bear with thick fur and sharp claws.
+  components:
+  - type: Sprite
+    sprite: Mobs/Animals/bear.rsi
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: bear
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: bear
+      Dead:
+        Base: bear_dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      300: Dead

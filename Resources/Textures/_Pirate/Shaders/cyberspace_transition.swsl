@@ -1,0 +1,50 @@
+// Pirate: full-screen glitch/static transition on entering or leaving a virtual domain.
+// Pirate: defaults live in the shader prototype; GLES forbids uniform initializers.
+uniform sampler2D SCREEN_TEXTURE;
+
+uniform highp float progress; // 0.0 - 1.0 transition progress
+uniform highp float returning; // 0.0 = entering cyberspace, 1.0 = returning
+
+highp float hash(highp vec2 p)
+{
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+void fragment()
+{
+    highp vec2 uv = FRAGCOORD.xy * SCREEN_PIXEL_SIZE.xy;
+    highp float t = clamp(progress, 0.0, 1.0);
+    highp float intensity = sin(t * 3.14159265);
+    intensity = intensity * intensity;
+    highp float peak = intensity * intensity * intensity;
+
+    // Horizontal tearing in blocks.
+    highp float band = floor(uv.y * 48.0);
+    highp float tear = (hash(vec2(band, floor(TIME * 18.0))) - 0.5) * 0.05 * intensity;
+    highp vec2 torn = uv + vec2(tear, 0.0);
+
+    // Chromatic split grows with the effect intensity.
+    highp float split = 0.006 * intensity + 0.004 * peak;
+    highp vec4 base = zTextureSpec(SCREEN_TEXTURE, torn);
+    highp float red = zTextureSpec(SCREEN_TEXTURE, torn + vec2(split, 0.0)).r;
+    highp float blue = zTextureSpec(SCREEN_TEXTURE, torn - vec2(split, 0.0)).b;
+    highp vec3 color = vec3(red, base.g, blue);
+
+    // Static noise and scanlines.
+    highp float noise = hash(floor(uv * vec2(640.0, 360.0)) + floor(TIME * 24.0));
+    highp float scan = 0.5 + 0.5 * sin((uv.y + TIME * 0.15) * 800.0);
+    color += (noise - 0.5) * 0.25 * intensity;
+    color *= 1.0 - 0.18 * intensity * scan;
+
+    // Cyan tint when entering, green tint when returning, plus a midpoint flash.
+    highp vec3 tint = returning > 0.5 ? vec3(0.45, 1.0, 0.75) : vec3(0.35, 0.85, 1.0);
+    color = mix(color, color * tint + tint * 0.12, 0.35 * intensity);
+    color = mix(color, tint * 1.15, peak * 0.75);
+
+    // Vignette surge.
+    highp float dist = distance(uv, vec2(0.5, 0.5));
+    highp float vignette = smoothstep(0.25, 0.75, dist) * intensity * 0.8;
+    color *= 1.0 - vignette;
+
+    COLOR = vec4(clamp(color, 0.0, 1.0), 1.0);
+}

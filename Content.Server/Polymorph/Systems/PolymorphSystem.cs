@@ -6,6 +6,7 @@ using Content.Server.Inventory;
 using Content.Server.Mind.Commands;
 using Content.Server.Polymorph.Components;
 using Content.Shared._DV.Polymorph;
+using Content.Shared._Pirate.Bitrunning; // Pirate
 using Content.Shared._Goobstation.Wizard.BindSoul;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
@@ -420,7 +421,8 @@ public sealed partial class PolymorphSystem : EntitySystem
 
         _tag.AddTag(uid, SharedBindSoulSystem.IgnoreBindSoulTag); // Goobstation
 
-        if (_mindSystem.TryGetMind(uid, out var mindId, out var mind))
+        // Pirate: virtual avatars move a visit in PolymorphedEvent. The real body keeps its mind.
+        if (!HasComp<PirateBitrunningAvatarComponent>(uid) && _mindSystem.TryGetMind(uid, out var mindId, out var mind))
             _mindSystem.TransferTo(mindId, child, mind: mind);
 
         _tag.RemoveTag(uid, SharedBindSoulSystem.IgnoreBindSoulTag); // Goobstation
@@ -541,7 +543,8 @@ public sealed partial class PolymorphSystem : EntitySystem
 
         _tag.AddTag(uid, SharedBindSoulSystem.IgnoreBindSoulTag); // Goobstation
 
-        if (_mindSystem.TryGetMind(uid, out var mindId, out var mind))
+        // Pirate: virtual avatars move a visit in PolymorphedEvent. The real body keeps its mind.
+        if (!HasComp<PirateBitrunningAvatarComponent>(uid) && _mindSystem.TryGetMind(uid, out var mindId, out var mind))
             _mindSystem.TransferTo(mindId, parent, mind: mind);
 
         _tag.RemoveTag(uid, SharedBindSoulSystem.IgnoreBindSoulTag); // Goobstation

@@ -47,3 +47,5 @@ loadout-group-reporter-head = Головний убір репортера
 loadout-group-hands-rings = Каблучки
 loadout-group-armbands = Пов'язки
 loadout-group-security-armbands = Пов'язки служби безпеки
+loadout-group-bitrunner-jumpsuit = Уніформа бітранера
+loadout-group-bitrunner-id = Посвідчення бітранера

@@ -36,6 +36,19 @@
         - !type:ReagentCondition
           reagent: Tranquility
           min: 25
+        # Pirate: only virtual avatars use the temporary mutation.
+        - !type:HasComponentCondition
+          components:
+          - type: PirateBitrunningAvatar
+          inverted: true
+      - !type:PirateGondolaMutation
+        conditions:
+        - !type:HasComponentCondition
+          components:
+          - type: PirateBitrunningAvatar
+        - !type:ReagentCondition
+          reagent: Tranquility
+          min: 5
 
 - type: reagent
   id: BingleJuice

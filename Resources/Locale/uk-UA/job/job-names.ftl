@@ -103,6 +103,7 @@ JobBorg = Кіборг
 JobBotanist = Ботанік
 JobBoxer = Боксер
 JobCaptain = Капітан
+JobBitrunner = Бітранер
 JobCargoTechnician = Вантажник
 JobCentralCommandOfficial = Представник Центкому
 JobChaplain = Капелан

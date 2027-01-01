@@ -1,0 +1,11 @@
+pirate-bitrunner-netpod-no-power = Капсула без живлення.
+pirate-quantum-shutdown-start = { $operator } починає вимкнення домену. Не відходьте від консолі й не закривайте вікно протягом 20 секунд.
+pirate-quantum-shutdown-unavailable = Не вдалося почати вимкнення. Підійдіть ближче до консолі.
+pirate-quantum-shutdown-interrupted = Вимкнення перервано. Домен продовжує працювати.
+pirate-quantum-shutdown-stopped = Домен вимкнено.
+pirate-bitrunner-domain-shutdown = Сервер вимикається! Маєте 20 секунд, щоб дістатися до виходу.
+pirate-bitrunner-domain-shutdown-interrupted = Вимкнення скасовано. Можете продовжувати завдання.
+pirate-bitrunner-domain-safe-exit = Безпечно від’єднатися
+pirate-bitrunner-domain-paid = За доставку ви отримали { $points } балів. Виберіть «Безпечно від’єднатися» в меню аватара або зачекайте 30 секунд.
+pirate-bitrunner-domain-completed = Сховище розшифровано! Виберіть «Безпечно від’єднатися» в меню аватара або зачекайте 30 секунд.
+pirate-bitrunner-domain-aborted = З’єднання з доменом втрачено.

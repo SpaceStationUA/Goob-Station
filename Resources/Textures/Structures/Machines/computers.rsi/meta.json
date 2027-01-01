@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/bd6873fd4dd6a61d7e46f1d75cd4d90f64c40894. comm_syndie made by Veritius, based on comm. generic_panel_open made by Errant, commit https://github.com/space-wizards/space-station-14/pull/32273, comms_wizard and wizard_key by ScarKy0, request- variants transfer made by EmoGarbage404 (github), xenorobot by Samuka-C (github), ai-fixer-progress and -purge sprites made by chromiumboy, generic_syndie_keys and request-syndie modified from generic_keys and request by SlamBamActionman |  Xenobiology by SolsticeOfTheWinter for Goobstation , viro made by Ilya246 and Gallagin based on the other sprites. xenorobot by Samuka-C (github). ai-fixer-progress and -purge sprites made by chromiumboy. Ukrainian lettering by Pirate (error).",
+  "copyright": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/bd6873fd4dd6a61d7e46f1d75cd4d90f64c40894. comm_syndie made by Veritius, based on comm. generic_panel_open made by Errant, commit https://github.com/space-wizards/space-station-14/pull/32273, comms_wizard and wizard_key by ScarKy0, request- variants transfer made by EmoGarbage404 (github), xenorobot by Samuka-C (github), ai-fixer-progress and -purge sprites made by chromiumboy, generic_syndie_keys and request-syndie modified from generic_keys and request by SlamBamActionman |  Xenobiology by SolsticeOfTheWinter for Goobstation , viro made by Ilya246 and Gallagin based on the other sprites. xenorobot by Samuka-C (github). ai-fixer-progress and -purge sprites made by chromiumboy. Ukrainian lettering by Pirate (error). | bitrunning and mining_keyboard from bitrunning and mining in Nova Sector (https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/obj/machines/computer.dmi)",
   "size": {
     "x": 32,
     "y": 32
@@ -2494,6 +2494,122 @@
         {
             "name": "wizard_key",
             "directions": 4
+        },
+        {
+            "name": "bitrunning",
+            "directions": 4,
+            "delays":             [
+                [
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1
+                ],
+                [
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1
+                ],
+                [
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1
+                ],
+                [
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1,
+                    0.1
+                ]
+            ]
+        },
+        {
+            "name": "mining_keyboard",
+            "directions": 4,
+            "delays":             [
+                [
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1
+                ],
+                [
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1
+                ],
+                [
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1
+                ],
+                [
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1,
+                    1.0,
+                    0.1
+                ]
+            ]
         }
     ]
 }

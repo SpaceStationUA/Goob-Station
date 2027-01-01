@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: AlwaysPoweredLightSodium
+  id: PirateBitrunningInvisibleLightSodium
+  suffix: Invisible
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    visible: false
+  - type: LampGlow
+    enabled: false
+  - type: Physics
+    canCollide: false
+  - type: Godmode
+
+- type: entity
+  parent: AlwaysPoweredlightYellow
+  id: PirateBitrunningInvisibleLightYellow
+  suffix: Invisible
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    visible: false
+  - type: LampGlow
+    enabled: false
+  - type: Physics
+    canCollide: false
+  - type: Godmode

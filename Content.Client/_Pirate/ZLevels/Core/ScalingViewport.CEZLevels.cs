@@ -679,6 +679,7 @@ public sealed partial class ScalingViewport
         if (!disposing)
             return;
 
+        InvalidateViewport();
         DisposeZCropViewports();
 
         if (_zApertureOverlay != null)

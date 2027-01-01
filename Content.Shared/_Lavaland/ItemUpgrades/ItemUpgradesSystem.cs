@@ -21,6 +21,7 @@ public sealed partial class ItemUpgradesSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<ItemUpgradeableComponent, EntInsertedIntoContainerMessage>(OnUpgradeInserted);
+        SubscribeLocalEvent<ItemUpgradeableComponent, EntRemovedFromContainerMessage>(OnUpgradeRemoved); // Pirate
         SubscribeLocalEvent<ItemUpgradeableComponent, ItemSlotInsertAttemptEvent>(OnItemSlotInsertAttemptEvent);
         SubscribeLocalEvent<ItemUpgradeableComponent, ExaminedEvent>(OnExamine);
 
@@ -51,6 +52,14 @@ public sealed partial class ItemUpgradesSystem : EntitySystem
     {
         // Update some characteristics here.
         if (TryComp(ent.Owner, out GunComponent? gun))
+            _gun.RefreshModifiers((ent.Owner, gun));
+    }
+
+    // Pirate: removing a module while holding the gun must also refresh its cached modifiers.
+    private void OnUpgradeRemoved(Entity<ItemUpgradeableComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (!TerminatingOrDeleted(ent.Owner) && HasComp<ItemUpgradeComponent>(args.Entity) &&
+            TryComp<GunComponent>(ent.Owner, out var gun))
             _gun.RefreshModifiers((ent.Owner, gun));
     }
 

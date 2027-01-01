@@ -1,0 +1,18 @@
+- type: entity
+  parent: CrateGenericSteel
+  id: PirateCrateBitrunning
+  name: bitrunning equipment crate
+  description: A complete bitrunning station for two. Unpack each flatpack with the included multitool.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: PirateQuantumServerFlatpack
+        - id: PirateQuantumConsoleFlatpack
+        - id: PirateNetpodFlatpack
+          amount: 2
+        - id: PirateByteforgeFlatpack
+        - id: PirateBitrunnerVendorFlatpack
+        - id: PirateHostMonitorFlatpack
+        - id: Multitool

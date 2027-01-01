@@ -41,6 +41,7 @@
     weight: 0
   - type: LateJobUnlockRule
     jobsToAdd:
+      Bitrunner: 1 # Pirate
       CargoTechnician: 1
       SalvageSpecialist: 1
 

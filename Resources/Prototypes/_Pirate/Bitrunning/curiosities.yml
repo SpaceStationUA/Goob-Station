@@ -1,0 +1,33 @@
+- type: entity
+  parent: BaseItem
+  id: PirateBitrunningCuriosity
+  name: encrypted lockbox
+  description: A secondary objective. Drop it on a delivery pad before leaving the domain.
+  components:
+  - type: Sprite
+    sprite: Objects/Storage/Briefcases/briefcase_brown.rsi
+    state: icon
+    color: "#79D5FF"
+  - type: Item
+    size: Normal
+  - type: PirateBitrunningCuriosity
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerSmgDisk
+  name: "compiled bitrunning gear: submachine gun"
+  components:
+  - type: PirateBitrunnerDisk
+    choices:
+    - WeaponSubMachineGunDrozd
+    selected: 0
+
+- type: entity
+  parent: PirateBaseBitrunnerDisk
+  id: PirateBitrunnerMilsimDisk
+  name: "compiled bitrunning gear: ancient military simulator"
+  components:
+  - type: PirateBitrunnerDisk
+    choices:
+    - PirateBitrunningMilsimBeacon
+    selected: 0

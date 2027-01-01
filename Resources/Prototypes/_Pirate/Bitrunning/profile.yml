@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: radioChannel
+  id: PirateBitrunning
+  name: pirate-bitrunner-channel
+  keycode: 'ґ'
+  frequency: 1491
+  color: "#8ddde8"
+
+- type: entity
+  parent: ClothingHeadsetCargo
+  id: PirateClothingHeadsetBitrunner
+  name: bitrunning radio headset
+  description: A headset connecting bitrunners to cargo and science.
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - PirateEncryptionKeyBitrunner
+      - EncryptionKeyCommon
+
+- type: entity
+  parent: EncryptionKeyCargo
+  id: PirateEncryptionKeyBitrunner
+  name: bitrunning encryption key
+  description: An encryption key for supply and science frequencies.
+  components:
+  - type: EncryptionKey
+    channels:
+    - Supply
+    - Science
+    - PirateBitrunning
+    defaultChannel: Supply
