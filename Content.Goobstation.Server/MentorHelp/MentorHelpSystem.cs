@@ -102,15 +102,11 @@ public sealed partial class MentorHelpSystem : EntitySystem
 
     public bool CanMentor(ICommonSession session)
     {
-        return CanProject(session)
-               || session.Status == SessionStatus.InGame && _admin.HasAdminFlag(session, AdminFlags.Mentorhelp);
-    }
-
-    // Pirate: responding to tickets does not automatically grant hologram access.
-    private bool CanProject(ICommonSession session)
-    {
+        // Pirate: existing mentors can also project while handling their own claimed ticket.
         return session.Status == SessionStatus.InGame
-               && (_whitelist.HasRole(session.UserId, MentorRole) || CanModerate(session));
+               && (_admin.HasAdminFlag(session, AdminFlags.Mentorhelp)
+                   || _whitelist.HasRole(session.UserId, MentorRole)
+                   || CanModerate(session));
     }
 
     public void SetMentor(NetUserId user, string username, bool mentor, ICommonSession? actor)
@@ -304,7 +300,7 @@ public sealed partial class MentorHelpSystem : EntitySystem
                 Close(ticket, Loc.GetString("mentor-help-closed", ("name", session.Name)), session);
                 break;
 
-            case MentorTicketAction.Project when ticket.Mentor == session.UserId && CanProject(session): // Pirate
+            case MentorTicketAction.Project when ticket.Mentor == session.UserId && CanMentor(session): // Pirate
                 if (!_hologram.TryProject(session, ticket, out var reason))
                     _chat.DispatchServerMessage(session, Loc.GetString(reason));
                 break;
@@ -360,13 +356,10 @@ public sealed partial class MentorHelpSystem : EntitySystem
             return;
 
         var canMentor = CanMentor(session);
-        var canProject = CanProject(session);
         if (!canMentor)
             ReleaseHeldTickets(session.UserId, session.Name);
-        else if (!canProject) // Pirate: loss of projection access may leave reply access intact.
-            _hologram.EndProjection(session.UserId, "mentor-hologram-return-manual");
 
-        RaiseNetworkEvent(new MentorAccessEvent(canMentor, CanModerate(session), canProject), session);
+        RaiseNetworkEvent(new MentorAccessEvent(canMentor, CanModerate(session)), session);
 
         foreach (var ticket in _tickets.Values)
         {

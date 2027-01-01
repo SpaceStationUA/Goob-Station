@@ -27,7 +27,6 @@ public sealed partial class MentorHelpWindow : FancyWindow
     private NetUserId? _user;
     private bool _canMentor;
     private bool _canModerate;
-    private bool _canProject; // Pirate
     private bool _asking;
     private int? _selected;
     private int? _shownTicket;
@@ -62,10 +61,9 @@ public sealed partial class MentorHelpWindow : FancyWindow
         _user = user;
         _canMentor = system.CanMentor;
         _canModerate = system.CanModerate;
-        _canProject = system.CanProject;
         _tickets = system.Tickets;
         RelayNotice.Visible = system.DiscordRelay;
-        HologramButton.Visible = _canProject;
+        HologramButton.Visible = _canMentor;
 
         if (_selected is { } selected && !_tickets.ContainsKey(selected))
             _selected = null;
@@ -183,7 +181,7 @@ public sealed partial class MentorHelpWindow : FancyWindow
 
         AcceptButton.Visible = _canMentor && !own && ticket is { Status: MentorTicketStatus.Open };
         ReleaseButton.Visible = holding;
-        ProjectButton.Visible = holding && _canProject; // Pirate
+        ProjectButton.Visible = holding && _canMentor; // Pirate
         ProjectButton.Text = Loc.GetString(ticket is { Projecting: true } ? "mentor-help-return" : "mentor-help-project");
         EndButton.Visible = active && (own || holding || _canModerate);
 

@@ -13,7 +13,6 @@ public sealed partial class MentorHelpSystem : EntitySystem
 
     public bool CanMentor { get; private set; }
     public bool CanModerate { get; private set; }
-    public bool CanProject { get; private set; } // Pirate
     public bool DiscordRelay { get; private set; } // Pirate
 
     public event Action? Updated;
@@ -42,7 +41,6 @@ public sealed partial class MentorHelpSystem : EntitySystem
     {
         CanMentor = ev.CanMentor;
         CanModerate = ev.CanModerate;
-        CanProject = ev.CanProject; // Pirate
         Updated?.Invoke();
     }
 

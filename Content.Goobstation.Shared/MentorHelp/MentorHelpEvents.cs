@@ -4,11 +4,10 @@ using Robust.Shared.Serialization;
 namespace Content.Goobstation.Shared.MentorHelp;
 
 [Serializable, NetSerializable]
-public sealed class MentorAccessEvent(bool canMentor, bool canModerate, bool canProject) : EntityEventArgs
+public sealed class MentorAccessEvent(bool canMentor, bool canModerate) : EntityEventArgs
 {
     public readonly bool CanMentor = canMentor;
     public readonly bool CanModerate = canModerate;
-    public readonly bool CanProject = canProject; // Pirate: existing staff may answer without projecting.
 }
 
 [Serializable, NetSerializable]
