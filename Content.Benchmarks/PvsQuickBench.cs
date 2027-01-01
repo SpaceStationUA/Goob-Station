@@ -13,6 +13,10 @@ using System.Threading.Tasks;
 using Content.IntegrationTests;
 using Content.IntegrationTests.Pair;
 using Content.Server.Mind;
+using Content.Server.Power;
+using Content.Server.Atmos;
+using Content.Server.NPC.Pathfinding;
+using Robust.Server.Physics;
 using Content.Shared.Warps;
 using Robust.Server.GameStates;
 using Robust.Shared;
@@ -23,6 +27,8 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 using Robust.UnitTesting;
@@ -43,7 +49,7 @@ public static class PvsQuickBench
         Test,
     }
 
-    private const string Map = "Maps/_Goobstation/box.yml";
+    private static readonly string Map = $"Maps/_Goobstation/{Environment.GetEnvironmentVariable("ROUND_MAP")}.yml";
     private const int ShuffleTicks = 10;
     private const int StaticIterations = 30;
     private const int DirtyIterations = 20;
@@ -54,17 +60,36 @@ public static class PvsQuickBench
         // Launched via `dotnet run --project Content.Benchmarks`, cwd is bin/Content.Benchmarks.
         ProgramShared.PathOffset = "";
 #endif
+        Console.WriteLine("WholeStartup " + Map);
         PoolManager.Startup();
 
         var logOut = Environment.GetEnvironmentVariable("PVS_NATIVE_DEBUG") != null ? Console.Out : StreamWriter.Null;
-        var pair = await PoolManager.GetServerClient(testContext: new ExternalTestContext("PvsQuick", logOut));
+        var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = true, Dirty = true, Connected = false }, testContext: new ExternalTestContext("PvsQuick", logOut));
         try
         {
             var entMan = pair.Server.ResolveDependency<IEntityManager>();
             pair.Server.CfgMan.SetCVar(CVars.NetPVS, true);
+            var cfg = pair.Server.CfgMan;
+            cfg.SetCVar(CVars.GameAutoPauseEmpty, false);
+            cfg.SetCVar(CVars.NetPvsCompressLevel, -1);
+            cfg.SetCVar(CVars.ReplayServerRecordingEnabled, true);
+            cfg.SetCVar(CVars.ReplayMaxCompressedSize, 2097152L);
+            cfg.SetCVar(CVars.ReplayMaxUncompressedSize, 4194304L);
+            cfg.SetCVar(CVars.NetTickrate, int.Parse(Environment.GetEnvironmentVariable("ROUND_HZ")!));
+            cfg.SetCVar(CVars.TargetMinimumTickrate, 20);
+            cfg.SetCVar(PhysicsNativeCVars.NativeLib, Environment.GetEnvironmentVariable("PHYSICS_CORE_LIB")!);
+            cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, 2);
+            cfg.SetCVar(PhysicsNativeCVars.SolverNative, 2);
+            cfg.SetCVar(PathfindingNativeCVars.PathNativeLib, Environment.GetEnvironmentVariable("PATH_CORE_LIB")!);
+            cfg.SetCVar(PathfindingNativeCVars.PathNative, 2);
+            cfg.SetCVar(Content.Goobstation.Common.CCVar.GoobCVars.DisablePathfinding, false);
+            cfg.SetCVar(AtmosNativeCVars.AtmosNativeLib, Environment.GetEnvironmentVariable("ATMOS_CORE_LIB")!);
+            cfg.SetCVar(AtmosNativeCVars.AtmosNative, 2);
+            cfg.SetCVar(PowerNativeCVars.PowerNativeLib, Environment.GetEnvironmentVariable("POWER_CORE_LIB")!);
+            cfg.SetCVar(PowerNativeCVars.PowerNative, 2);
             var parallelEnv = Environment.GetEnvironmentVariable("PVS_PARALLEL");
             pair.Server.CfgMan.SetCVar(CVars.ThreadParallelCount, parallelEnv != null ? int.Parse(parallelEnv) : 0);
-            pair.Server.CfgMan.SetCVar(CVars.NetPvsAsync, false);
+            pair.Server.CfgMan.SetCVar(CVars.NetPvsAsync, true);
             var nativeModeEnv = Environment.GetEnvironmentVariable("PVS_NATIVE");
             var nativeMode = string.IsNullOrEmpty(nativeModeEnv) ? 0 : int.Parse(nativeModeEnv);
             if (!string.IsNullOrEmpty(nativeModeEnv))
@@ -93,19 +118,14 @@ public static class PvsQuickBench
                     throw new Exception("Map load failed");
             });
 
+            Console.WriteLine("WholeLoaded " + entMan.EntityCount);
             var spawns = entMan.AllComponentsList<WarpPointComponent>()
                 .OrderBy(x => x.Component.Location)
                 .Select(x => entMan.GetComponent<TransformComponent>(x.Uid).Coordinates)
                 .ToArray();
 
             var players = await pair.Server.AddDummySessions(playerCount);
-            // Dummy sessions are created with status Connected; PVS skips sessions that are not InGame.
-            // No engine edits wanted, so set it through the internal interface via reflection.
-            var sessionInternal = typeof(ICommonSession).Assembly.GetType("Robust.Shared.Player.ICommonSessionInternal")!;
-            var setStatus = sessionInternal.GetMethod("SetStatus")!;
-            foreach (var player in players)
-                setStatus.Invoke(player, new object[] { SessionStatus.InGame });
-
+            // The whole game needs all session systems, including the gas overlay, to observe InGame.
             await pair.Server.WaitPost(() =>
             {
                 var mind = pair.Server.System<MindSystem>();
@@ -114,7 +134,12 @@ public static class PvsQuickBench
                     var pos = spawns[i % spawns.Length];
                     var uid = entMan.SpawnEntity("MobHuman", pos);
                     pair.Server.ConsoleHost.ExecuteCommand($"setoutfit {entMan.GetNetEntity(uid)} CaptainGear");
-                    mind.ControlMob(players[i].UserId, uid);
+                    var player = players[i];
+                    mind.ControlMob(player.UserId, uid);
+                    if (player.Status == SessionStatus.Connected)
+                        pair.Server.PlayerMan.JoinGame(player);
+                    if (player.Status != SessionStatus.InGame || player.AttachedEntity != uid)
+                        throw new InvalidOperationException("Dummy session failed to join its assigned body");
                 }
             });
 
@@ -210,6 +235,144 @@ public static class PvsQuickBench
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
             }
 
+            if (Environment.GetEnvironmentVariable("BLOOD_DURATION") == "1")
+            {
+                const int size = 360;
+                var actors = players.Select(x => x.AttachedEntity!.Value).ToArray();
+                var centers = actors.Select(x => entMan.GetComponent<TransformComponent>(x).Coordinates).ToArray();
+                var offsets = Enumerable.Range(0, 120)
+                    .Select(t => new System.Numerics.Vector2(MathF.Cos(MathF.Tau * t / 120), MathF.Sin(MathF.Tau * t / 120)) * 1.5f).ToArray();
+                var moves = 0;
+                var skipped = 0;
+                long beforeCpu = 0;
+                long mainCpu = 0;
+                RunnerProbe.After = () => mainCpu += DirectCompare.Cpu(3) - beforeCpu;
+                RunnerProbe.Move = () =>
+                {
+                    if (moves is 0 or 1 or 10 or 100 or 359)
+                        Console.WriteLine($"WholeWarmup moved={moves} ticks={RunnerProbe.Times.Count}");
+                    beforeCpu = DirectCompare.Cpu(3);
+                    for (var i = 0; i < actors.Length; i++)
+                    {
+                        if (!entMan.EntityExists(actors[i]) || players[i].AttachedEntity != actors[i])
+                        {
+                            skipped++;
+                            continue;
+                        }
+                        transformSys.SetCoordinates(actors[i], centers[i].Offset(offsets[(moves + i * 17) % offsets.Length]));
+                    }
+                    moves++;
+                };
+
+                var native = new PhysicsQuickBench.NativeCompareCounters(entMan.System<SharedBroadphaseSystem>(), entMan.System<SharedPhysicsSystem>());
+                var atmos = entMan.System<Content.Server.Atmos.EntitySystems.AtmosphereSystem>();
+                var power = entMan.System<Content.Server.Power.EntitySystems.PowerNetSystem>();
+                var pathfinding = entMan.System<Content.Server.NPC.Pathfinding.PathfindingSystem>();
+                long Counter(object obj, string name)
+                {
+                    if (obj.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) == null)
+                        throw new MissingFieldException(name);
+                    return ReadBackendSignal(obj, name);
+                }
+                void ReportBackends(int block)
+                {
+                    var fallbacks = native.GetBpLong("Fallbacks") + native.GetSolverLong("Fallbacks") +
+                                    Counter(atmos, "_nativeFallbacks") + Counter(power, "_nativeFallbacks") +
+                                    Counter(pathfinding, "_nativeFallbacks");
+                    Console.WriteLine($"WholeBackends {block} {native.GetBpLong("NativeSingleQueries")} {native.GetBpLong("NativeContactQueries")} {native.GetSolverLong("NativeIslands")} {Counter(atmos, "_nativeLindaRuns")} {Counter(atmos, "_nativeMonstermosRuns")} {Counter(atmos, "_nativeDeltaPressureRuns")} {Counter(power, "_nativeCutoverTicks")} {Counter(pathfinding, "_nativeAStarRuns")} {Counter(pathfinding, "_nativeBfsRuns")} {fallbacks} {pair.Server.Timing.CurTime.TotalSeconds:F1}");
+                    Console.WriteLine($"WholeBranches {block} bp={native.GetBpLong("Fallbacks")} solver={native.GetSolverLong("Fallbacks")} atmos={Counter(atmos, "_nativeFallbacks")} power={Counter(power, "_nativeFallbacks")} path={Counter(pathfinding, "_nativeFallbacks")} expected={RunnerProbe.ExpectedPathMisses} "+string.Join(" ", RunnerProbe.Drops.OrderBy(kv=>kv.Key).Select(kv=>$"{kv.Key}={kv.Value}")));
+                }
+                Console.WriteLine($"WholeStart {Map} async={cfg.GetCVar(CVars.NetPvsAsync)} cpus={Environment.ProcessorCount} players={actors.Length} rate={cfg.GetCVar(CVars.NetTickrate)} centers={centers.Distinct().Count()}");
+                Console.WriteLine($"WholeAssemblies {typeof(SharedPhysicsSystem).Assembly.ManifestModule.ModuleVersionId} {typeof(Content.Server.NPC.Pathfinding.PathfindingSystem).Assembly.ManifestModule.ModuleVersionId} {pvs?.GetType().Assembly.ManifestModule.ModuleVersionId}");
+                var errors = pair.ServerLogHandler.FailingLogs;
+                Console.WriteLine($"WholeBefore logs={errors.Count}");
+                foreach (var entry in errors.Take(2))
+                    Console.WriteLine(entry);
+                var priorErrors = errors.Count;
+                ReportBackends(-1);
+                var record = Environment.GetEnvironmentVariable("REPLAY_MODE") == "on";
+                var rec = pair.Server.ResolveDependency<Robust.Shared.Replays.IReplayRecordingManager>();
+                await pair.Server.WaitPost(() =>
+                {
+                    if (rec.IsRecording || (record && !rec.TryStartRecording(RunnerProbe.Disk(),"probe")))
+                        throw new InvalidOperationException("recording start");
+                });
+                RunnerProbe.Active = true;
+                try
+                {
+                    var rounds = int.Parse(Environment.GetEnvironmentVariable("WHOLE_BLOCKS") ?? "6");
+                    for (var block = 0; block < rounds; block++)
+                    {
+                        RunnerProbe.Fast = block % 4 is 1 or 2;
+                        var pr = RunnerProbe.PrepareReplay;
+                        var er = RunnerProbe.EncodeReplay;
+                        var cr = RunnerProbe.CompressReplay;
+                        var wr = RunnerProbe.WriteReplay;
+                        var qt = RunnerProbe.ReplayWait;
+                        var by = RunnerProbe.Bytes;
+                        var fr = RunnerProbe.Frames;
+                        var prior = ReadBackendCounters(pvs);
+                        var ac = GC.GetTotalAllocatedBytes(false);
+                        var gs = GC.CollectionCount(2);
+                        mainCpu = 0;
+                        RunnerProbe.Times.Clear();
+                        RunnerProbe.Stages.Clear();
+                        var clock = DirectCompare.Cpu(2);
+                        var start = Stopwatch.GetTimestamp();
+                        if (block == 0)
+                        {
+                            await pair.Server.WaitRunTicks(20).WaitAsync(TimeSpan.FromSeconds(60));
+                            Console.WriteLine($"WholeEarly complete={RunnerProbe.Times.Count} logs={errors.Count-priorErrors}");
+                            foreach (var error in errors.Skip(priorErrors).Take(3))
+                                Console.WriteLine(error);
+                            Console.Out.Flush();
+                        }
+                        await pair.Server.WaitRunTicks(block == 0 ? size - 20 : size).WaitAsync(TimeSpan.FromSeconds(135));
+                        var cost = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                        var cpu = (DirectCompare.Cpu(2) - clock) / 1e6;
+                        var alloc = GC.GetTotalAllocatedBytes(false) - ac;
+                        var measured = RunnerProbe.Times.Order().Select(x => 1000.0 * x / Stopwatch.Frequency).ToArray();
+                        var delta = Delta(prior, ReadBackendCounters(pvs));
+                        var memory = GC.GetGCMemoryInfo();
+                        Console.WriteLine($"DurationBlock {block} {measured.Length} {cost/size:F4} {cpu/size:F4} {measured.Average():F4} {measured[size/2]:F4} {measured[size*95/100]:F4} {measured[size*99/100]:F4} {measured[^1]:F4} {alloc/size} {memory.HeapSizeBytes/1048576} {memory.FragmentedBytes/1048576} {GC.CollectionCount(2)-gs} {entMan.EntityCount} {delta.CutoverTicks} {delta.WireAssembledSessions} {skipped}");
+                        Console.WriteLine($"DurationParts {block} "+string.Join(" ", RunnerProbe.Stages.OrderByDescending(x => x.Value).Take(64).Select(x => $"{x.Key}={1e6*x.Value/Stopwatch.Frequency/size:F2}")));
+                        Console.WriteLine($"WholeMain {block} {mainCpu / (1e6 * size):F5}");
+                        double Micro(long deltaTicks) => deltaTicks * 1e6 / Stopwatch.Frequency / size;
+                        Console.WriteLine($"ReplayBlock {block} {record} {RunnerProbe.Fast} {RunnerProbe.Frames-fr} {Micro(RunnerProbe.PrepareReplay-pr):F3} {Micro(RunnerProbe.EncodeReplay-er):F3} {Micro(RunnerProbe.CompressReplay-cr):F3} {Micro(RunnerProbe.WriteReplay-wr):F3} {Micro(RunnerProbe.ReplayWait-qt):F3} {(RunnerProbe.Bytes-by)/size}");
+                        if (rec.IsRecording != record || RunnerProbe.Frames-fr != (record ? size : 0)) throw new Exception("wrong frame count");
+                        ReportBackends(block);
+                        if (errors.Count != priorErrors)
+                        {
+                            Console.WriteLine($"WholeErrors {errors.Count-priorErrors}");
+                            foreach (var message in errors.Skip(priorErrors).Take(3))
+                                Console.WriteLine(message);
+                            Console.Out.Flush();
+                            throw new InvalidOperationException("Server logged errors during fixed population benchmark");
+                        }
+                        Console.Out.Flush();
+                        ValidateBackend(nativeMode, ReadBackendSignal(pvs, "_nativeAvailable") != 0, delta, size, playerCount, true, true, "duration");
+                        if (measured.Length != size || skipped != 0) throw new InvalidOperationException("Changed population");
+                    }
+                    if (record) await pair.Server.WaitPost(() => rec.StopRecording());
+                    if (moves != size * rounds) throw new InvalidOperationException("Run did not finish");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"WholeStopped moves={moves}, completed={RunnerProbe.Times.Count}: {ex}");
+                    Console.Out.Flush();
+                    if (ex is TimeoutException)
+                        Environment.Exit(91);
+                    throw;
+                }
+                finally
+                {
+                    RunnerProbe.Active = false;
+                    RunnerProbe.Move = null;
+                    RunnerProbe.After = null;
+                }
+                return;
+            }
+
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);
@@ -279,14 +442,13 @@ public static class PvsQuickBench
         }
         finally
         {
-            try
-            {
-                await pair.DisposeAsync();
-            }
-            catch
-            {
-                // Quick benchmark process is about to exit; ignore NUnit log assertions from test pair recycling.
-            }
+            Console.WriteLine($"WholeReturning errors={pair.ServerLogHandler.FailingLogs.Count}");
+            Console.Out.Flush();
+            await pair.Server.RemoveAllDummySessions().WaitAsync(TimeSpan.FromSeconds(30));
+            Console.WriteLine("WholeDisconnected");
+            // No recycling between processes. Check the simulation errors directly above.
+            await pair.KillAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            Console.WriteLine("WholeReturned");
             PoolManager.Shutdown();
         }
     }
