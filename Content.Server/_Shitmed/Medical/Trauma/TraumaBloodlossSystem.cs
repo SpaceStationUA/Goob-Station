@@ -1,3 +1,4 @@
+using Content.Server._Pirate.Medical.WoundPressure;
 using Content.Server._Shitmed.Medical.Tourniquet;
 using Content.Server.Body.Systems;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas; // Pirate
@@ -91,19 +92,16 @@ public sealed partial class TraumaBloodlossSystem : EntitySystem
         while (query.MoveNext(out var uid, out var bleed, out var bloodstream))
         {
             var amount = _totals.GetValueOrDefault(uid);
-            if (amount < bleed.Amount)
-                _blood.ReduceConstantBleed((uid, bloodstream), bleed.Amount - amount);
+            // Pirate: clotting can reduce the previous trauma floor. Any excess belongs to other sources.
+            var previous = MathF.Min(bleed.Amount, bloodstream.BleedAmountNotFromWounds);
+            if (amount < previous)
+                _blood.ReduceConstantBleed((uid, bloodstream), previous - amount);
+            else if (amount > previous)
+                _blood.TryModifyBleedAmount((uid, bloodstream), amount - previous);
 
             bleed.Amount = amount;
             if (amount <= 0f)
-            {
                 _stopped.Add(uid);
-                continue;
-            }
-
-            var deficit = amount - bloodstream.BleedAmountNotFromWounds;
-            if (deficit > 0)
-                _blood.TryModifyBleedAmount((uid, bloodstream), deficit);
         }
 
         foreach (var uid in _stopped)
@@ -118,7 +116,7 @@ public sealed partial class TraumaBloodlossSystem : EntitySystem
         var query = EntityQueryEnumerator<TraumaBloodlossComponent, TraumaComponent>();
         while (query.MoveNext(out var uid, out var bloodloss, out var trauma))
         {
-            if (_timing.CurTime < bloodloss.SuppressedUntil
+            if (HasComp<WoundPressureComponent>(uid) // Pirate: suppress only while the artery is held.
                 || EntityManager.IsQueuedForDeletion(uid) // Pirate: surgery already removed this trauma.
                 || trauma.HoldingWoundable is not { } woundable
                 || !TryComp<BodyPartComponent>(woundable, out var part)

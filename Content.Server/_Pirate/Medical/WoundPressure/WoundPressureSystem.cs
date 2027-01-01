@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
+using Content.Shared.Body.Part;
 using Content.Shared.Hands;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -51,7 +53,7 @@ public sealed class WoundPressureSystem : EntitySystem
             return;
         }
 
-        if (patient.Comp.BleedAmount <= 0 || _state.IsDead(patient) || !_hands.TryGetEmptyHand(user, out _))
+        if (!CanStart(patient.Owner, user))
             return;
 
         args.Verbs.Add(new AlternativeVerb
@@ -62,27 +64,49 @@ public sealed class WoundPressureSystem : EntitySystem
         });
     }
 
-    public bool TryApply(EntityUid patient, EntityUid user)
+    public bool CanStart(EntityUid patient, EntityUid user, EntityUid? artery = null)
+        => !HasComp<WoundPressureComponent>(artery ?? patient) && _hands.TryGetEmptyHand(user, out _) &&
+            CanApply(patient, user, artery);
+
+    public bool TryApply(EntityUid patient, EntityUid user, EntityUid? artery = null)
     {
         // PullingSystem matches virtual hands by their blocker. Never use the dragged patient as blocker.
-        if (HasComp<WoundPressureComponent>(patient) || !CanApply(patient, user) ||
+        if (!CanStart(patient, user, artery) ||
             !_virtual.TrySpawnVirtualItemInHand(user, user, out var item))
             return false;
 
-        AddComp<WoundPressureHandComponent>(item.Value).Patient = patient;
-        var pressure = AddComp<WoundPressureComponent>(patient);
+        var target = artery ?? patient;
+        AddComp<WoundPressureHandComponent>(item.Value).Target = target;
+        var pressure = AddComp<WoundPressureComponent>(target);
+        pressure.Patient = patient;
         pressure.User = user;
         pressure.HandItem = item.Value;
         return true;
     }
 
-    private bool CanApply(EntityUid patient, EntityUid user)
-        => !TerminatingOrDeleted(user) && TryComp<BloodstreamComponent>(patient, out var blood) &&
-            blood.BleedAmount > 0 && !_state.IsDead(patient) && !_state.IsIncapacitated(user) &&
-            _blocker.CanInteract(user, patient) && _interaction.InRangeAndAccessible(user, patient, range: 1.5f);
+    private bool CanApply(EntityUid patient, EntityUid user, EntityUid? artery)
+    {
+        if (TerminatingOrDeleted(user) || !TryComp<BloodstreamComponent>(patient, out var blood) ||
+            _state.IsDead(patient) || _state.IsIncapacitated(user))
+            return false;
 
-    private bool IsHolding(Entity<WoundPressureComponent> patient)
-        => CanApply(patient, patient.Comp.User) && _hands.IsHolding(patient.Comp.User, patient.Comp.HandItem);
+        // A held artery can have no active bleeding. Release it if the injured limb detaches.
+        if (artery is { } uid)
+        {
+            if (EntityManager.IsQueuedForDeletion(uid) || !HasComp<TraumaBloodlossComponent>(uid) ||
+                !TryComp<TraumaComponent>(uid, out var trauma) ||
+                !TryComp<BodyPartComponent>(trauma.HoldingWoundable, out var part) || part.Body != patient)
+                return false;
+        }
+        else if (blood.BleedAmount <= 0)
+            return false;
+
+        return _blocker.CanInteract(user, patient) && _interaction.InRangeAndAccessible(user, patient, range: 1.5f);
+    }
+
+    private bool IsHolding(Entity<WoundPressureComponent> target)
+        => CanApply(target.Comp.Patient, target.Comp.User, target.Owner == target.Comp.Patient ? null : target.Owner) &&
+            _hands.IsHolding(target.Comp.User, target.Comp.HandItem);
 
     private void OnBleed(Entity<WoundPressureComponent> patient, ref BleedModifierEvent args)
     {
@@ -94,9 +118,9 @@ public sealed class WoundPressureSystem : EntitySystem
     private void OnReleased(Entity<HandsComponent> user, ref VirtualItemDeletedEvent args)
     {
         if (args.User == user.Owner && TryComp<WoundPressureHandComponent>(args.VirtualItem, out var hand) &&
-            !TerminatingOrDeleted(hand.Patient) && TryComp<WoundPressureComponent>(hand.Patient, out var pressure) &&
+            !TerminatingOrDeleted(hand.Target) && TryComp<WoundPressureComponent>(hand.Target, out var pressure) &&
             pressure.HandItem == args.VirtualItem)
-            RemComp<WoundPressureComponent>(hand.Patient);
+            RemComp<WoundPressureComponent>(hand.Target);
     }
 
     private void OnShutdown(Entity<WoundPressureComponent> patient, ref ComponentShutdown args)

@@ -1,4 +1,5 @@
 using Content.Goobstation.Shared.Medical.Injuries;
+using Content.Server._Pirate.Medical.WoundPressure;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
 using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
 using Content.Shared.Body.Components;
@@ -9,13 +10,12 @@ using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Random;
-using Robust.Shared.Timing;
 
 namespace Content.Goobstation.Server.Medical.Injuries;
 
 public sealed partial class HandTreatmentSystem : EntitySystem
 {
-    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private WoundPressureSystem _pressure = default!; // Pirate
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private InjurySystem _injury = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -23,10 +23,9 @@ public sealed partial class HandTreatmentSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private TraumaSystem _trauma = default!;
 
-    private static readonly TimeSpan PressureMargin = TimeSpan.FromSeconds(1.5);
-
+    // Pirate: OrganChipSystem already handles InteractionVerb on BodyComponent.
     [SubscribeLocalEvent]
-    private void OnGetVerbs(Entity<BodyComponent> ent, ref GetVerbsEvent<InteractionVerb> args)
+    private void OnGetVerbs(Entity<BodyComponent> ent, ref GetVerbsEvent<Verb> args)
     {
         if (!args.CanAccess
             || !args.CanInteract
@@ -38,11 +37,12 @@ public sealed partial class HandTreatmentSystem : EntitySystem
         foreach (var trauma in traumas)
         {
             if (!TryComp<HandTreatableTraumaComponent>(trauma, out var treatable)
+                || treatable.HoldsPressure && !_pressure.CanStart(ent.Owner, user, trauma.Owner)
                 || !_injury.TryGetPart(trauma.Comp, out var part, out _))
                 continue;
 
             var treated = trauma;
-            args.Verbs.Add(new InteractionVerb
+            args.Verbs.Add(new Verb
             {
                 Text = Loc.GetString(treatable.Verb, ("part", PartName(part.Value.Comp))),
                 Act = () => StartTreatment(ent, user, (treated.Owner, treated.Comp, treatable)),
@@ -56,26 +56,31 @@ public sealed partial class HandTreatmentSystem : EntitySystem
         if (TerminatingOrDeleted(trauma) || !_injury.TryGetPart(trauma.Comp1, out var part, out _))
             return;
 
-        var self = body == user;
-        var doAfter = new DoAfterArgs(
-            EntityManager,
-            user,
-            self ? trauma.Comp2.SelfDelay : trauma.Comp2.Delay,
-            new HandTreatTraumaDoAfterEvent(GetNetEntity(trauma.Owner)),
-            body,
-            body)
-        {
-            BreakOnMove = true,
-            BreakOnDamage = !trauma.Comp2.HoldsPressure,
-            NeedHand = true,
-            BlockDuplicate = true,
-        };
-
-        if (!_doAfter.TryStartDoAfter(doAfter))
-            return;
-
+        // Pirate: an artery is held by an actual free hand, just like general wound pressure.
         if (trauma.Comp2.HoldsPressure)
-            HoldPressure(trauma.Owner, trauma.Comp2, self);
+        {
+            if (!_pressure.TryApply(body, user, trauma.Owner))
+                return;
+        }
+        else
+        {
+            var doAfter = new DoAfterArgs(
+                EntityManager,
+                user,
+                body == user ? trauma.Comp2.SelfDelay : trauma.Comp2.Delay,
+                new HandTreatTraumaDoAfterEvent(GetNetEntity(trauma.Owner)),
+                body,
+                body)
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+                NeedHand = true,
+                BlockDuplicate = true,
+            };
+
+            if (!_doAfter.TryStartDoAfter(doAfter))
+                return;
+        }
 
         _popup.PopupEntity(
             Loc.GetString(trauma.Comp2.StartPopup,
@@ -93,6 +98,7 @@ public sealed partial class HandTreatmentSystem : EntitySystem
             || args.Handled
             || !TryGetEntity(args.Trauma, out var uid)
             || !TryComp<HandTreatableTraumaComponent>(uid, out var treatable)
+            || treatable.HoldsPressure
             || !TryComp<TraumaComponent>(uid, out var trauma)
             || !_injury.TryGetPart(trauma, out var part, out var body)
             || body != ent.Owner)
@@ -100,13 +106,6 @@ public sealed partial class HandTreatmentSystem : EntitySystem
 
         args.Handled = true;
         var self = args.User == ent.Owner;
-
-        if (treatable.HoldsPressure)
-        {
-            HoldPressure(uid.Value, treatable, self);
-            args.Repeat = true;
-            return;
-        }
 
         _injury.CausePain(ent, part.Value, treatable.Pain);
         _audio.PlayPvs(treatable.Sound, ent);
@@ -119,12 +118,6 @@ public sealed partial class HandTreatmentSystem : EntitySystem
 
         _trauma.RemoveTrauma((uid.Value, trauma));
         Popup(ent, treatable.SuccessPopup, part.Value.Comp);
-    }
-
-    private void HoldPressure(EntityUid trauma, HandTreatableTraumaComponent treatable, bool self)
-    {
-        if (TryComp<TraumaBloodlossComponent>(trauma, out var bloodloss))
-            bloodloss.SuppressedUntil = _timing.CurTime + (self ? treatable.SelfDelay : treatable.Delay) + PressureMargin;
     }
 
     private void Popup(EntityUid body, LocId? message, BodyPartComponent part)

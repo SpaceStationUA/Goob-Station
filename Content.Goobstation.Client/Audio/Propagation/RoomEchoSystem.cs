@@ -91,7 +91,7 @@ public sealed partial class RoomEchoSystem : EntitySystem
 
     // Pirate: short-lived sounds must not keep the per-frame query active after echo is disabled.
     [SubscribeLocalEvent]
-    private void OnAudioShutdown(Entity<AudioComponent> ent, ref ComponentShutdown args)
+    private void OnAudioTerminating(Entity<AudioComponent> ent, ref EntityTerminatingEvent args)
     {
         _applied.Remove(ent.Owner);
     }

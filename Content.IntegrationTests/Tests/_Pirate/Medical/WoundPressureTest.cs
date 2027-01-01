@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server._Pirate.Medical.WoundPressure;
+using Content.Server._Shitmed.Medical.Trauma;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Components;
+using Content.Shared._Shitmed.Medical.Surgery.Traumas.Systems;
+using Content.Shared._Shitmed.Medical.Surgery.Wounds.Components;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.Body.Events;
 using Content.Shared.Body.Systems;
 using Content.Shared.Hands.EntitySystems;
@@ -58,6 +63,55 @@ public sealed class WoundPressureTest
             Assert.That(bleed.BleedAmount, Is.EqualTo(4f));
             Assert.That(hands.IsHolding(user, second), Is.True);
         });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task HoldingAnArterySuppressesOnlyThatVesselUntilRelease()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid patient = default, user = default, artery = default;
+        var rate = 0f;
+        var tick = server.Timing.TickRate + 2;
+        await server.WaitAssertion(() =>
+        {
+            patient = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            user = em.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var trauma = server.System<TraumaSystem>();
+            foreach (var (arm, _) in server.System<SharedBodySystem>().GetBodyChildrenOfType(patient, BodyPartType.Arm))
+            {
+                var part = em.GetComponent<WoundableComponent>(arm);
+                Assert.That(trauma.TryInflictTrauma((arm, part), TraumaSystem.VeinsDamage, 40), Is.True);
+            }
+
+            Assert.That(trauma.TryGetBodyTraumas(patient, out var arteries, TraumaSystem.VeinsDamage), Is.True);
+            Assert.That(arteries!, Has.Count.EqualTo(2));
+            artery = arteries![0].Owner;
+            rate = em.GetComponent<TraumaBloodlossComponent>(artery).Amount;
+        });
+
+        await pair.RunTicksSync(tick);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<ConstantBleedComponent>(patient).Amount, Is.EqualTo(2 * rate));
+            Assert.That(server.System<WoundPressureSystem>().TryApply(patient, user, artery), Is.True);
+        });
+
+        await pair.RunTicksSync(tick);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<ConstantBleedComponent>(patient).Amount, Is.EqualTo(rate));
+            var hand = em.GetComponent<WoundPressureComponent>(artery).HandItem;
+            Assert.That(server.System<SharedHandsSystem>().TryDrop(user, hand), Is.True);
+            Assert.That(em.HasComponent<WoundPressureComponent>(artery), Is.False);
+        });
+
+        await pair.RunTicksSync(tick);
+        await server.WaitAssertion(() =>
+            Assert.That(em.GetComponent<ConstantBleedComponent>(patient).Amount, Is.EqualTo(2 * rate)));
         await pair.CleanReturnAsync();
     }
 

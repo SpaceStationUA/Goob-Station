@@ -358,9 +358,7 @@
   - type: HandTreatableTrauma
     verb: artery-pressure-verb
     startPopup: artery-pressure-start
-    holdsPressure: true
-    delay: 4
-    selfDelay: 4
+    holdsPressure: true # Pirate: lasts until the hand is released.
 
 - type: entity
   id: NerveDamage

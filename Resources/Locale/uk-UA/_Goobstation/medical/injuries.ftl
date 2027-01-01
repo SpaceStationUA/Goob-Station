@@ -26,7 +26,7 @@ injury-part = { $symmetry ->
            *[other] частина тіла
         }
     }
-artery-pressure-verb = Притиснути рану ({ $part })
+artery-pressure-verb = Притиснути артерію ({ $part })
 artery-pressure-start = { CAPITALIZE(THE($user)) } сильно притискає рану в { THE($target) } ({ $part }).
 dislocation-induced = Ви відчуваєте, як кістка вискакує із суглоба ({ $part })!
 dislocation-arm-limp = Ваша рука безсило звисає!
