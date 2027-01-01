@@ -657,6 +657,8 @@ public sealed partial class PathfindingSystem
             return UpdateAStarPath(request);
         }
 
+        if (CollectQueries)
+            lock (_recorded) _recorded.Add(nativeQuery);
         var args = BuildRawArgs(nativeQuery);
         var status = _nativeSolveAStar(ref args);
         if (_readTrap?.Invoke() is > 0)
@@ -714,6 +716,8 @@ public sealed partial class PathfindingSystem
             return UpdateBFSPath(_random, request);
         }
 
+        if (CollectQueries)
+            lock (_recorded) _recorded.Add(nativeQuery);
         var args = BuildRawArgs(nativeQuery);
         var status = _nativeSolveBfs(ref args);
         if (_readTrap?.Invoke() is > 0)

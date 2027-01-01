@@ -828,7 +828,7 @@ public static class NpcQuickBench
                         return a.Uid.CompareTo(b.Uid);
                     });
 
-                    var modes = new[] { 0, 3, 2, 1 };
+                    var modes = new[] { 2, 1 };
                     var modeStats = new List<CompareModeStats>(modes.Length);
                     Console.WriteLine($"=== NpcQuickBench PATH_COMPARE ({mapArg}, map={mapPath}) ===");
                     Console.WriteLine($"Config: warmup={warmupTicks}, iters={measureTicks}, dt={dt:F2}s, seed={DefaultSeed}, NPC_PARALLEL={threadParallel}, ParallelProcessCount={parallelCount}");
@@ -972,8 +972,12 @@ public static class NpcQuickBench
                         DrainWarmup(pathSys, timing, dt, c1Pending);
                         c1Completed = 0; c1PathOk = 0; c1PathNo = 0; c1Submitted = 0; c1Alloc = 0;
                         probe.ResetCounters();
+                        pathSys.CollectQueries = mode == 2;
                         for (var t = 0; t < measureTicks; t++)
                             StepC1(t, warmupTicks + t);
+                        pathSys.CollectQueries = false;
+                        if (mode == 2)
+                            pathSys.MeasureCandidates(mapArg);
                         var c1Counters = probe.Snapshot();
                         var c1Sort = (double[]) c1Us.Clone();
                         Array.Sort(c1Sort);
