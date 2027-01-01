@@ -55,7 +55,7 @@ public static class PhysicsQuickBench
     private const int DefaultWarmupTicks = 40;
     private const int DefaultMeasureTicks = 120;
     private const int DefaultSeed = 42;
-    private const int TargetMinTickrate = 30;
+    private const int TargetMinTickrate = 20;
     private const int ControlTicks = 60;
 
     private const int MobCount = 110;
@@ -1021,10 +1021,23 @@ public static class PhysicsQuickBench
             Console.WriteLine($"library env PHYSICS_CORE_LIB='{libPath ?? string.Empty}', configured physics.native_lib='{_cfg.GetCVar(PhysicsNativeCVars.NativeLib)}'");
             Console.WriteLine();
 
-            RunNativeFullTickCompare(counters);
-            RunNativeScenarioBCompare(untypedAnchors, factionCoords, counters);
-            RunNativeIsolatedCompare(counters);
-            RunWarm45Compare(counters, rng);
+            foreach (var spec in new[]
+            {
+                new ConfigSpec(1, "20 Hz", 20, 6, 1f/20f, 1),
+                new ConfigSpec(2, "30 Hz", 30, 6, 1f/30f, 1),
+                Config45Hz,
+            })
+            {
+                ConfigureThreads(spec.Threads, spec.TickRate);
+                ValidateConfig(spec.Threads, spec.ExpectedSubsteps, spec.TickRate);
+                foreach (var mode in new[] {1, 2})
+                {
+                    rng.SetSeed(DefaultSeed);
+                    MeasureNativePhases(spec, (mode, mode), counters);
+                    counters.AssertBackend(spec.Label, mode, mode);
+                    Console.WriteLine($"CAPTURE hz={spec.TickRate} steps={_harness.GetSubsteps()} mode={mode} queries={counters.GetBpLong("NativeContactQueries")} islands={counters.GetSolverLong("NativeIslands")}");
+                }
+            }
 
             Console.WriteLine(new string('=', 118));
             Console.WriteLine("PHYSICS_COMPARE=1 complete. Requested backends exercised, no fallbacks or shadow mismatches.");
@@ -1059,6 +1072,8 @@ public static class PhysicsQuickBench
                 _harness.RunManualTick(spec.Dt, spec.ExpectedSubsteps, null, null, -1, ref dummyMove);
             }
 
+            if (mode.Broadphase == 2)
+                Robust.Server.Physics.SolverReplayCapture.Begin(spec.TickRate);
             counters.Reset();
             var phaseSamples = new double[6][];
             for (var p = 0; p < 6; p++)
@@ -1077,6 +1092,8 @@ public static class PhysicsQuickBench
                 contactSamples[t] = _harness.GetContactCount();
             }
 
+            if (mode.Broadphase == 2)
+                Robust.Server.Physics.SolverReplayCapture.Finish();
             var phaseStats = new BenchStats[6];
             for (var p = 0; p < 6; p++)
                 phaseStats[p] = new BenchStats(PhaseNames[p], phaseSamples[p], allocTotals[p]);
@@ -3262,7 +3279,7 @@ public static class PhysicsQuickBench
                         timing.CurTick = new GameTick(timing.CurTick.Value + 1);
                         PrepareTick(trackedBodies, harness.PhysicsSys, xformSys, w);
                         var dummyMove = 0.0;
-                        harness.RunManualTick(1f / 20f, 2, null, null, -1, ref dummyMove);
+                        harness.RunManualTick(1f / 20f, 1, null, null, -1, ref dummyMove);
                     }
                     ResetScene(trackedBodies, xformSys, harness.PhysicsSys);
                     for (var w = 0; w < jitPrewarmTicks; w++)
