@@ -195,6 +195,35 @@ fn direct_apply_group(mut run: DirectRun, group: ExpandGroup) needs { std.Unsafe
     direct_apply_children(mut run, group.nodes, 0, group.nodes.len())
 }
 
+// Pirate: a full-state or initial session does not use previous-tick shortcuts.
+fn direct_scan_initial(
+    mut run: DirectRun, contents_addr: u64, start: u64, count: u64, vis_mask: u32
+) needs { std.Unsafe } {
+    let contents_ptr = std.ffi.Ptr.from_raw<u32>(contents_addr)
+    let meta_ptr = std.ffi.Ptr.from_raw<RawMeta>(run.meta_addr)
+    for ci in 0..count {
+        let idx = contents_ptr.read_at(start + ci)
+        let i = idx.to_u64()
+        if i < run.meta_len {
+            let w = i >> 6u64
+            let bit = 1u64 << (i & 63u64)
+            if (run.seen_bits[w] & bit) != 0u64 {
+                continue
+            }
+            let meta = meta_ptr.read_at(i)
+            let vm = meta.vis_mask.to_u32()
+            if (vis_mask & vm) == vm {
+                let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
+                // Only from tick zero do all remaining entities require admission.
+                if run.from_tick == 0u32 && (run.budget.new_count >= run.budget.new_limit
+                    || run.budget.enter_count >= run.budget.enter_limit) {
+                    break
+                }
+            }
+        }
+    }
+}
+
 fn direct_run_session(
     meta_addr: u64,
     meta_len: u32,
@@ -341,6 +370,12 @@ fn direct_run_session(
             count = content_limit - start
         }
 
+        if !may_continue {
+            direct_scan_initial(mut run, contents_addr, start, count, vis_mask)
+            chi += 1
+            continue
+        }
+
         for ci in 0..count {
             let idx = contents_ptr.read_at(start + ci)
             let i = idx.to_u64()
@@ -356,7 +391,7 @@ fn direct_run_session(
                     // Pirate: a previous-tick entity needs no entry budget, even with a
                     // missing or stale ACK. Keep its index whether it needs a state or not.
                     let d = data_ptr.read_at(i)
-                    if may_continue && d.last_seen == previous && (meta.flags & 0x7fu8) < 4 {
+                    if d.last_seen == previous && (meta.flags & 0x7fu8) < 4 {
                         run.seen_bits[w] = run.seen_bits[w] | bit
                         run.indices.push(idx)
                         if d.entity_last_acked < from_tick || d.last_left_view >= from_tick {
@@ -364,7 +399,7 @@ fn direct_run_session(
                         } else if meta.last_modified > from_tick {
                             run.states.push(PlanEntry { index: idx, action: 3u32, base_tick: from_tick })
                         }
-                    } else if !may_continue || (run.budget.new_count < new_limit && run.budget.enter_count < enter_limit) {
+                    } else if run.budget.new_count < new_limit && run.budget.enter_count < enter_limit {
                         let _ = direct_add_entity_with_meta(mut run, idx, i, w, bit, meta)
                     }
                 }
