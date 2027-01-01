@@ -4,7 +4,6 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using Content.Goobstation.UIKit.UserInterface.RichText;
-using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -378,33 +377,12 @@ public struct CustomRichTextEntry
             {
                 LayoutContainer.SetPosition(control, pos);
 
-                if (staticSprite is not null &&
-                    staticSprite.IsVisible &&
-                    staticSprite.Entity is not null &&
-                    _entManager.TryGetComponent<MetaDataComponent>(staticSprite.Entity, out var metaData) &&
-                    _entManager.TryGetComponent<SpriteComponent>(staticSprite.Entity, out var spriteComp) &&
-                    !metaData.Deleted)
+                // Pirate: draw the fitted snapshot, including after the original leaves the game.
+                if (staticSprite?.GetInlineSprite() is { } sprite && !_entManager.Deleted(sprite.Owner))
                 {
-                    var spritePos = new Vector2(
-                            pos.X + (staticSprite.SetWidth/2),
-                            pos.Y + (staticSprite.SetHeight/2));
-                    float spriteScaleX;
-                    float spriteScaleY;
-                    if (spriteComp.Icon is not null)
-                    {
-                        spriteScaleX = staticSprite.SetWidth / spriteComp.Icon.Default.Size.X;
-                        spriteScaleY = staticSprite.SetHeight / spriteComp.Icon.Default.Size.Y;
-                    }
-                    else
-                    {
-                        spriteScaleX = 1f;
-                        spriteScaleY = 1f;
-                    }
-
-                    screenHandle.DrawEntity(staticSprite.Entity.Value,
-                            spritePos * uiScale,
-                            new Vector2(spriteScaleX, spriteScaleY) * uiScale,
-                            Angle.Zero);
+                    var spritePos = pos + staticSprite.SetSize / 2;
+                    screenHandle.DrawEntity(sprite.Owner, spritePos * uiScale, staticSprite.Scale * uiScale,
+                        Angle.Zero, sprite: sprite.Comp);
                 }
             }
 

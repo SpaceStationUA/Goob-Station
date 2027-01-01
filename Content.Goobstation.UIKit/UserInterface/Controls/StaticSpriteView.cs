@@ -18,6 +18,7 @@ public class StaticSpriteView : Control
     protected readonly IEntityManager EntMan;
 
     private SpriteComponent? _cachedSprite;
+    private List<(IComponent Owner, SpriteComponent.Layer Layer)>? _temporaryLayers; // Pirate
     private readonly Angle _cachedWorldRotation = Angle.Zero;
 
     [ViewVariables]
@@ -182,6 +183,7 @@ public class StaticSpriteView : Control
 
     public void Reset()
     {
+        _temporaryLayers = null; // Pirate
         EntMan.DeleteEntity(Entity?.Owner);
         Entity = null;
         RealEntity = null;
@@ -209,6 +211,52 @@ public class StaticSpriteView : Control
         NetEnt = EntMan.GetNetEntity(uid);
         RealEntity = uid;
     }
+
+    // Pirate: chat draws the hidden view manually, bypassing normal layout and Stretch.
+    // Include offsets and all visible layers, even when the first is a 1x1 placeholder.
+    internal void FitInlineSprite()
+    {
+        SpriteOffset = true;
+        Scale = Vector2.One;
+        UpdateSize();
+        if (_spriteSize.X <= 0 || _spriteSize.Y <= 0)
+        {
+            Scale = Vector2.Zero;
+            return;
+        }
+
+        var scale = MathF.Min(SetWidth / _spriteSize.X, SetHeight / _spriteSize.Y);
+        Scale = float.IsFinite(scale) && scale > 0 ? new Vector2(scale) : Vector2.Zero;
+
+        if (RealEntity is { } source && Sprite is { } snapshot)
+        {
+            var ev = new CollectInlineSpriteLayersEvent(snapshot);
+            EntMan.EventBus.RaiseLocalEvent(source, ref ev);
+            _temporaryLayers = ev.TemporaryLayers;
+        }
+    }
+
+    // Pirate: discard released render targets without losing the rest of the icon in chat history.
+    public Entity<SpriteComponent>? GetInlineSprite()
+    {
+        if (!IsVisible || Scale == Vector2.Zero || Entity is not { } sprite || sprite.Comp.Deleted)
+            return null;
+
+        if (_temporaryLayers is { } layers)
+        {
+            for (var i = layers.Count - 1; i >= 0; i--)
+            {
+                if (!layers[i].Owner.Deleted)
+                    continue;
+
+                SpriteSystem!.LayerSetTexture(layers[i].Layer, Texture.Transparent);
+                layers.RemoveAt(i);
+            }
+        }
+
+        return sprite;
+    }
+
     protected override Vector2 MeasureOverride(Vector2 availableSize)
     {
         // TODO Make this get called when sprite bounds/properties update?
@@ -221,7 +269,8 @@ public class StaticSpriteView : Control
         if (ResolveEntity() is not {} ent)
             return;
 
-        var spriteBox = ent.Comp.CalculateRotatedBoundingBox(default,  _worldRotation ?? Angle.Zero, _eyeRotation)
+        SpriteSystem ??= EntMan.System<SpriteSystem>();
+        var spriteBox = SpriteSystem.CalculateBounds(ent, default, _worldRotation ?? Angle.Zero, _eyeRotation)
             .CalcBoundingBox();
 
         if (!SpriteOffset)

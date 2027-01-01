@@ -51,6 +51,43 @@ namespace Content.IntegrationTests.Tests._Pirate.Forum;
 [TestFixture]
 public sealed class ForumFixesTest
 {
+    [TestCase("FloorAstroSnow", false)]
+    [TestCase("FloorSnow", true)]
+    public async Task OnlyNaturalSnowExposesOccupantsToWeather(string floor, bool exposed)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap(true, floor);
+        await pair.Server.WaitAssertion(() =>
+        {
+            var weather = pair.Server.System<Content.Server.Weather.WeatherSystem>();
+            Assert.That(weather.CanWeatherAffect(map.Grid.Owner, map.Grid.Comp, map.Tile), Is.EqualTo(exposed));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("PoweredSmallLight")]
+    [TestCase("Poweredlight")]
+    public async Task LightInNarrowCorridorIsClearOfOppositeWall(string fixture)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            server.System<SharedMapSystem>().SetTile(map.Grid, new Vector2i(0, -1), map.Tile.Tile);
+            var center = map.GridCoords.Offset(new Vector2(0.5f, 0.5f));
+            var wall = em.SpawnAttachedTo("WallSolid", center.Offset(-Vector2.UnitY));
+            var lamp = em.SpawnAttachedTo(fixture, center);
+            var light = em.GetComponent<Robust.Server.GameObjects.PointLightComponent>(lamp);
+            var (position, rotation) = server.System<SharedTransformSystem>().GetWorldPositionRotation(lamp);
+            var source = position + rotation.RotateVec(light.Offset);
+            Assert.That(server.System<OccluderSystem>().ContainsPoint(
+                em.GetComponent<OccluderComponent>(wall), em.GetComponent<TransformComponent>(wall), source), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task LightStepReducesShoeVolumeOnServerAndClient()
     {

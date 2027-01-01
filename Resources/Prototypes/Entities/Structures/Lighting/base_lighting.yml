@@ -37,7 +37,7 @@
     energy: 0.8
     radius: 10
     softness: 1
-    offset: "0, -0.5"
+    offset: "0, -0.45" # Pirate: the edge of an adjacent wall occludes the light source.
   - type: LampGlow # Pirate: light effects
   - type: Damageable
     damageContainer: Inorganic
@@ -333,7 +333,7 @@
     enabled: false
   - type: PointLight
     enabled: false
-    offset: "0, -0.5"
+    offset: "0, -0.45" # Pirate: keep the source inside the fixture's tile.
   - type: ContainerContainer
     containers:
       light_bulb: !type:ContainerSlot

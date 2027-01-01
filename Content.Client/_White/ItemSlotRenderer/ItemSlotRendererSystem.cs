@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Client.Hands;
+using Content.Goobstation.UIKit.UserInterface; // Pirate
 using Content.Shared.Containers.ItemSlots;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -32,12 +33,27 @@ public sealed class ItemSlotRendererSystem : EntitySystem
 
     public override void Initialize()
     {
+        SubscribeLocalEvent<ItemSlotRendererComponent, CollectInlineSpriteLayersEvent>(OnCollectLayers); // Pirate
         SubscribeLocalEvent<ItemSlotRendererComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ItemSlotRendererComponent, ComponentRemove>(OnRemove);
         SubscribeLocalEvent<ItemSlotRendererComponent, EntInsertedIntoContainerMessage>(OnInsertIntoContainer);
         SubscribeLocalEvent<ItemSlotRendererComponent, EntRemovedFromContainerMessage>(OnRemoveFromContainer);
 
     }
+
+    // Pirate: only layers that actually reference a render target expire with the renderer.
+    private void OnCollectLayers(Entity<ItemSlotRendererComponent> ent, ref CollectInlineSpriteLayersEvent args)
+    {
+        foreach (var target in ent.Comp.CachedRT.Values)
+        {
+            foreach (var layer in args.Snapshot.LayerData)
+            {
+                if (layer.Texture == target.Texture)
+                    (args.TemporaryLayers ??= []).Add((ent.Comp, layer));
+            }
+        }
+    }
+
     private void OnInsertIntoContainer(EntityUid uid, ItemSlotRendererComponent comp, EntInsertedIntoContainerMessage args)
     {
         if (args.Container is not ContainerSlot) // Pirate: also update remote bags during state application.
