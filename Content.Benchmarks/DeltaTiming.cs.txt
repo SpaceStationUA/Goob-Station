@@ -1,0 +1,70 @@
+using NUnit.Framework;
+using Robust.Server.GameStates;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Utility;
+using Robust.Shared.Serialization;
+using System.Diagnostics;
+
+namespace Robust.UnitTesting.Server.GameStates;
+
+public sealed class DeltaTiming : RobustIntegrationTest
+{
+    [Test]
+    public async Task Compare()
+    {
+        var server = StartServer(new() { Pool = false });
+        await server.WaitIdleAsync();
+        await server.WaitPost(() =>
+        {
+            var entities = server.EntMan;
+            var pvs = server.System<PvsSystem>();
+            var serializer = server.ResolveDependency<IRobustSerializer>();
+            using var memory = new ResizableMemoryRegion<PvsData>(1);
+            var replay = new PvsSession(null!, memory) { DisableCulling = true };
+            var map = server.System<SharedMapSystem>().CreateMap();
+            var coords = new EntityCoordinates(map, System.Numerics.Vector2.One);
+            var items = Enumerable.Range(0, 1024).Select(_ => entities.SpawnEntity(null, coords)).ToArray();
+            using var output = new MemoryStream();
+            for (int i=0; i<9; i++)
+            {
+                replay.LastReceivedAck=server.Timing.CurTick;
+                server.PvsTick([]);
+                int count = new[]{64, 256, 1024}[i%3];
+                foreach (var uid in items.Take(count)) entities.Dirty(uid, server.Transform(uid));
+                var added = entities.SpawnEntity(null,coords);
+                entities.Dirty(added,server.Transform(added));
+                if(i>=6)
+                {
+                    server.PvsTick([]);
+                    entities.Dirty(added,server.Transform(added));
+                    foreach(var uid in items.Take(count)) entities.Dirty(uid, server.Transform(uid));
+                }
+                byte[]? baseline=null;
+                List<double>[] times = [new(),new()];
+                for(int b=0;b<52;b++)
+                {
+                    int which = b%4 is 1 or 2 ? 1 : 0;
+                    pvs.OptimizedProbe=which==1;
+                    var gs=pvs.ComputeSessionState(replay);
+                    Assert.That(replay.States.Count, Is.GreaterThanOrEqualTo(count+1));
+                    output.SetLength(0);
+                    serializer.SerializeDirect(output,gs);
+                    baseline??=output.ToArray();
+                    if(!output.GetBuffer().AsSpan(0, (int)output.Length).SequenceEqual(baseline))
+                        Assert.Fail("Serialized replay delta mismatch");
+                    pvs.ClearSessionState(replay);
+                    var start=Stopwatch.GetTimestamp();
+                    for(int j=0;j<80;j++)
+                    {
+                        pvs.ComputeSessionState(replay);
+                        pvs.ClearSessionState(replay);
+                    }
+                    double us=Stopwatch.GetElapsedTime(start).TotalMicroseconds/80;
+                    if(b>=12) times[which].Add(us);
+                }
+                TestContext.Progress.WriteLine($"DeltaTime {i} entities={count} two={i>=6} bytes={baseline!.Length} old={times[0].Order().ElementAt(10):F2} new={times[1].Order().ElementAt(10):F2}");
+            }
+        });
+    }
+}
