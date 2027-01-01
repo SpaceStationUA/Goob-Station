@@ -48,13 +48,27 @@ jobs:
           set -euo pipefail
           sed -i 's/private sealed class NativeCompareCounters/internal sealed class NativeCompareCounters/' Content.Benchmarks/PhysicsQuickBench.cs
           python3 Content.Benchmarks/duration.py RobustToolbox
+          python3 Content.Benchmarks/linda_options.py
+          for variant in equal defer both;do
+            (cd "$RUNNER_TEMP/$variant" && blood build . --release --opt 3 --emit cdylib --rt-prefix atmos_core --emit-header atmos_core.h -o libatmos_core.so)
+            python3 Tools/native/atmos-core/tests/atmos_stress.py "$RUNNER_TEMP/$variant/libatmos_core.so"
+          done
           Tools/native/build_native.sh --rid linux-x64
           dotnet build Content.Benchmarks --configuration Release -clp:ErrorsOnly
-      - name: Measure gas transfers across the native boundary over 45 minutes of simulated play
+      - name: Measure gas transfers across the native boundary over 38 minutes of simulated play
         run: |
           set -euo pipefail
           for core in power path atmos physics pvs; do
             export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
           done
           export ROUND_MAP=${{ matrix.map }} ROUND_HZ=20 BLOOD_DURATION=1 PVS_PARALLEL=6 PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1
-          WHOLE_BLOCKS=153 timeout --kill-after=10s 1430s dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 32
+          export LINDA_CAPTURE="$RUNNER_TEMP/round.dat"
+          : > "$LINDA_CAPTURE"
+          WHOLE_BLOCKS=126 timeout --kill-after=10s 1430s dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 32
+      - name: Compare all four versions on the same captured batches
+        run: |
+          set -euo pipefail
+          libs=("$PWD/Tools/native/dist/linux-x64/libatmos_core.so" "$RUNNER_TEMP"/{equal,defer,both}/libatmos_core.so)
+          sha256sum "${libs[@]}"
+          cpu=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
+          taskset -c "$cpu" python3 Tools/native/atmos-core/tests/replay_linda.py "$RUNNER_TEMP/round.dat" "${libs[@]}"
