@@ -13,7 +13,4 @@
   equipment:
     outerClothing: ClothingOuterApronSurgeon
 
-- type: loadout
-  id: SurgeonPDA
-  equipment:
-    id: SurgeonPDA
+# Pirate: SurgeonGear always includes the surgeon's PDA.

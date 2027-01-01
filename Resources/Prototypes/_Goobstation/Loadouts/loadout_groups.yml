@@ -1778,8 +1778,4 @@
   - RegularLabCoat
   - MedicalDoctorWintercoat
 
-- type: loadoutGroup
-  id: SurgeonPDA
-  name: loadout-group-surgeon-id
-  loadouts:
-  - SurgeonPDA
+# Pirate: SurgeonGear supplies the PDA without a loadout group.

@@ -59,4 +59,3 @@ loadout-group-radiohost-jumpsuit = Сорочка
 loadout-group-surgeon-head = Головний убір хірурга
 loadout-group-surgeon-jumpsuit = Уніформа хірурга
 loadout-group-surgeon-outerclothing = Верхній одяг хірурга
-loadout-group-surgeon-id = Посвідчення хірурга

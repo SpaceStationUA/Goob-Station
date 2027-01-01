@@ -76,4 +76,3 @@ loadout-group-radiohost-jumpsuit = Shirt
 loadout-group-surgeon-head = Surgeon head
 loadout-group-surgeon-jumpsuit = Surgeon jumpsuit
 loadout-group-surgeon-outerclothing = Surgeon outer clothing
-loadout-group-surgeon-id = Surgeon ID

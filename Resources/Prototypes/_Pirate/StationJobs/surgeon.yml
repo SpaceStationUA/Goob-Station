@@ -41,6 +41,7 @@
   equipment:
     ears: ClothingHeadsetMedical
     belt: ClothingBeltSurgicalBoardFilled
+    id: SurgeonPDA
 
 - type: chameleonOutfit
   id: SurgeonChameleonOutfit
