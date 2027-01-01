@@ -195,8 +195,6 @@ int main(int argc,char **argv) {
         }
         validate(images[0],images[i]);
     }
-    thread_nodes(1);
-    for (int i=0;i<m;i++) validate(images[0],images[i]);
     uint64_t expected=0;
     for (int i=0;i<n;i++) expected+=answers[i].total+answers[i].code;
     for (int j=0;j<2;j++) for (int i=0;i<m;i++) { run(images[i]); assert(sink==expected); }

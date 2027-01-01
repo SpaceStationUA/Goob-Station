@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      variants: orig mask skip fold sentinel pred control
+      variants: orig inline dispatch split triple lift lift2 lift3 ordered control
     steps:
       - uses: actions/checkout@v4
         with:
