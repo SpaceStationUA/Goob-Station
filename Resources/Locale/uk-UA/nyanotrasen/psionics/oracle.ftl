@@ -1,3 +1,4 @@
+verb-categories-oracle-insert-desired = Передати Оракулу
 oracle-demand-1 = Я вимагаю один {$item}! Не питайте чому.
 oracle-demand-2 = В обмін на жадані знання принесіть мені один {$item}!
 oracle-demand-3 = Я дам вам дар божеств в обмін на один {$item}!
