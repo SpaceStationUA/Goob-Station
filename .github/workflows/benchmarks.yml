@@ -60,7 +60,7 @@ jobs:
           assert s.count(k)==1
           path.write_text(s.replace(k+'\n','').replace(c,c+'\n'+k,1))
           PY
-          if dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Debug --no-restore --filter "FullyQualifiedName~ReplayAfterTimeLimitStartsWithFullState" --logger 'console;verbosity=normal' -- NUnit.ConsoleOut=0 > "$RUNNER_TEMP/old.log" 2>&1; then
+          if dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Debug --filter "FullyQualifiedName~ReplayAfterTimeLimitStartsWithFullState" --logger 'console;verbosity=normal' -- NUnit.ConsoleOut=0 > "$RUNNER_TEMP/old.log" 2>&1; then
             echo 'Previous version also passed'
             exit 1
           fi
