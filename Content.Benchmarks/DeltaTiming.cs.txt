@@ -63,7 +63,7 @@ public sealed class DeltaTiming : RobustIntegrationTest
                     double us=Stopwatch.GetElapsedTime(start).TotalMicroseconds/80;
                     if(b>=12) times[which].Add(us);
                 }
-                TestContext.Progress.WriteLine($"DeltaTime {i} entities={count} two={i>=6} bytes={baseline!.Length} old={times[0].Order().ElementAt(10):F2} new={times[1].Order().ElementAt(10):F2}");
+                File.AppendAllText(Environment.GetEnvironmentVariable("MEASURE_OUTPUT")!, $"DeltaTime {i} entities={count} two={i>=6} bytes={baseline!.Length} old={times[0].Order().ElementAt(10):F2} new={times[1].Order().ElementAt(10):F2}\n");
             }
         });
     }

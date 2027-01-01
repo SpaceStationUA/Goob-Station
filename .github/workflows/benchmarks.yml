@@ -41,4 +41,7 @@ jobs:
           f=Robust.Server/GameStates/PvsSystem.GetStates.cs
           sed -i 's/var singleReplayTick = /var singleReplayTick = OptimizedProbe \&\& /' "$f"
           sed -i '/private void GetAllEntityStates/i\    internal bool OptimizedProbe;' "$f"
+          export MEASURE_OUTPUT="$RUNNER_TEMP/result.txt"
           dotnet test Robust.Server.IntegrationTests/Robust.Server.IntegrationTests.csproj -c Release --filter 'FullyQualifiedName~DeltaTiming' --logger 'console;verbosity=detailed' -- NUnit.ConsoleOut=0
+          cat "$MEASURE_OUTPUT"
+          test "$(wc -l < "$MEASURE_OUTPUT")" -eq 9
