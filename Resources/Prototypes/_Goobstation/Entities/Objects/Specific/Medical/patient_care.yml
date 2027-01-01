@@ -75,7 +75,7 @@
         - ReagentId: Saline
           Quantity: 200
   - type: Label
-    currentLabel: saline
+    currentLabel: фізрозчин # Pirate
 
 - type: entity
   parent: BaseItem
