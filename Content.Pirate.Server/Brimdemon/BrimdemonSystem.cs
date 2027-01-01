@@ -9,10 +9,10 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Mining.Components;
 using Content.Shared.Mobs;
-using Content.Shared.Movement.Components;
-using Content.Shared.Movement.Systems;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Throwing;
 using Content.Shared.Weapons.Melee;
@@ -143,6 +143,13 @@ public sealed partial class BrimdemonSystem : EntitySystem
 
         var steering = _steering.Register(uid, destination);
         steering.Range = 0.15f;
+
+        if (steering.Status == SteeringStatus.NoPath)
+        {
+            StopHunt(uid);
+            return HTNOperatorStatus.Failed;
+        }
+
         return HTNOperatorStatus.Continuing;
     }
 

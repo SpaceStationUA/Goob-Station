@@ -344,7 +344,20 @@ public sealed class LegionCoreUseSystem : EntitySystem
 
     private void UpdateReplaced(EntityUid uid, LegionCorruptedComponent corrupted, TimeSpan now)
     {
-        var changed = corrupted.Replaced.RemoveAll(e => Deleted(e) || _mobState.IsDead(e)) > 0;
+        var origin = Transform(uid).Coordinates;
+        var rangeSq = corrupted.Range * corrupted.Range;
+
+        var changed = corrupted.Replaced.RemoveAll(e =>
+        {
+            if (Deleted(e) || _mobState.IsDead(e))
+                return true;
+
+            var coords = Transform(e).Coordinates;
+            if (!coords.TryDistance(EntityManager, origin, out var dist))
+                return true;
+
+            return dist * dist > rangeSq;
+        }) > 0;
 
         var needMore = corrupted.ReplaceTarget == 0 || corrupted.Replaced.Count < corrupted.ReplaceTarget;
         if (needMore && now >= corrupted.NextPick)
@@ -352,7 +365,7 @@ public sealed class LegionCoreUseSystem : EntitySystem
             corrupted.NextPick = now + TimeSpan.FromSeconds(1);
 
             var candidates = new List<EntityUid>();
-            foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(Transform(uid).Coordinates, corrupted.Range))
+            foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(origin, corrupted.Range))
             {
                 if (mob.Owner != uid && !_mobState.IsDead(mob.Owner) && !corrupted.Replaced.Contains(mob.Owner))
                     candidates.Add(mob.Owner);

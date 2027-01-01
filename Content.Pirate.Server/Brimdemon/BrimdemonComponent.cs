@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Shared.Damage;
 using Robust.Shared.Audio;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
 namespace Content.Pirate.Server.Brimdemon;
@@ -52,6 +53,7 @@ public sealed partial class BrimdemonComponent : Component
     [DataField] public float ScreamSpeed = 6f;
     [DataField] public SoundSpecifier ScreamSound = new SoundPathSpecifier("/Audio/Effects/demon_attack1.ogg");
 
+
     [DataField(required: true)] public DamageSpecifier WallDamage = default!;
     [DataField(required: true)] public DamageSpecifier OreDamage = default!;
     [DataField] public float RetractTime = 0.7f;
@@ -77,7 +79,7 @@ public sealed partial class BrimdemonComponent : Component
 
     [DataField] public List<BrimdemonChargeSound> ChargeSounds = new()
     {
-        new() { Sound = new SoundPathSpecifier("/Audio/_Pirate/Brimdemon/brimdemon_charge.ogg"), Length = 1f },
+        new() { Sound = new SoundPathSpecifier("/Audio/Effects/tesla_consume.ogg"), Length = 1.3f },
     };
     public EntityUid? ChargeStream;
     public bool SecondPhase;
