@@ -95,10 +95,12 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
 
         // Pirate: breathing and damage events can change the set of bodies during the tick.
         _dueRespirators.Clear();
-        var query = EntityQueryEnumerator<RespiratorComponent, BodyComponent>();
-        while (query.MoveNext(out var uid, out var respirator, out _))
+        // Pirate: only look up pause state and body membership for due breaths.
+        var query = AllEntityQuery<RespiratorComponent>();
+        while (query.MoveNext(out var uid, out var respirator))
         {
-            if (curTime >= respirator.NextUpdate)
+            if (curTime >= respirator.NextUpdate && TryComp<MetaDataComponent>(uid, out var meta) &&
+                !meta.EntityPaused && _bodyQuery.HasComp(uid))
                 _dueRespirators.Add((uid, respirator));
         }
 

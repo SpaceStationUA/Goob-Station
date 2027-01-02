@@ -49,10 +49,15 @@ namespace Content.Shared.Body.Systems
 
         public override void Update(float frameTime)
         {
-            var query = EntityQueryEnumerator<StomachComponent, OrganComponent, SolutionContainerManagerComponent>();
-            while (query.MoveNext(out var uid, out var stomach, out var organ, out var sol))
+            // Pirate: skip the organ and solution lookups between digestion ticks.
+            var now = _gameTiming.CurTime;
+            var query = AllEntityQuery<StomachComponent>();
+            while (query.MoveNext(out var uid, out var stomach))
             {
-                if (_gameTiming.CurTime < stomach.NextUpdate)
+                if (now < stomach.NextUpdate ||
+                    !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused ||
+                    !TryComp<OrganComponent>(uid, out var organ) ||
+                    !TryComp<SolutionContainerManagerComponent>(uid, out var sol))
                     continue;
 
                 stomach.NextUpdate += stomach.AdjustedUpdateInterval;

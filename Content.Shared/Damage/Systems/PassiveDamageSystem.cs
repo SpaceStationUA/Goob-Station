@@ -40,12 +40,14 @@ public sealed class PassiveDamageSystem : EntitySystem
         base.Update(frameTime);
         var curTime = _timing.CurTime;
 
-        // Go through every entity with the component
-        var query = EntityQueryEnumerator<PassiveDamageComponent, DamageableComponent>();
-        while (query.MoveNext(out var uid, out var comp, out var damage))
+        // Pirate: resolve damage and pause state only when the interval has elapsed.
+        var query = AllEntityQuery<PassiveDamageComponent>();
+        var damageable = GetEntityQuery<DamageableComponent>();
+        while (query.MoveNext(out var uid, out var comp))
         {
-            // Make sure they're up for a damage tick
-            if (comp.NextDamage > curTime)
+            if (comp.NextDamage > curTime ||
+                !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused ||
+                !damageable.TryGetComponent(uid, out var damage))
                 continue;
 
             if (comp.DamageCap != 0 && damage.TotalDamage >= comp.DamageCap)

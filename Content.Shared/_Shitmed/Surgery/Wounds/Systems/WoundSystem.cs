@@ -133,15 +133,14 @@ public sealed partial class WoundSystem : EntitySystem
 
         _woundJobQueue.Process();
 
-        // If this still causes lag, we go with the nuclear option of also checking for ConsciousnessComponent :niceportrait:
-        using var query = EntityQueryEnumerator<BodyComponent, DamageableComponent>();
-        while (query.MoveNext(out var ent, out var body, out var damageable))
+        // Pirate: skip simple bodies and pending timers before looking up other components.
+        using var query = AllEntityQuery<BodyComponent>();
+        while (query.MoveNext(out var ent, out var body))
         {
-            if (TerminatingOrDeleted(ent)
-                || Paused(ent)
-                || body.BodyType == BodyType.Simple
+            if (body.BodyType == BodyType.Simple || _timing.CurTime < body.HealAt
+                || !TryComp<MetaDataComponent>(ent, out var meta) || meta.EntityPaused || TerminatingOrDeleted(ent, meta)
+                || !TryComp<DamageableComponent>(ent, out var damageable)
                 || _timing.CurTime - damageable.LastModifiedTime < _minimumTimeBeforeHeal
-                || _timing.CurTime < body.HealAt
                 || _mobState.IsIncapacitated(ent)
                 || !_body.TryGetRootPart(ent, out var rootPart, body: body))
                 continue;

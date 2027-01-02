@@ -45,10 +45,11 @@ public sealed partial class ThermalRegulatorSystem : EntitySystem // Pirate: gen
     public override void Update(float frameTime)
     {
         var curTime = _gameTiming.CurTime;
-        var query = EntityQueryEnumerator<ThermalRegulatorComponent>();
+        // Pirate: check the timer before looking up pause state.
+        var query = AllEntityQuery<ThermalRegulatorComponent>();
         while (query.MoveNext(out var uid, out var regulator))
         {
-            if (curTime < regulator.NextUpdate)
+            if (curTime < regulator.NextUpdate || !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused)
                 continue;
 
             regulator.NextUpdate += regulator.UpdateInterval;
