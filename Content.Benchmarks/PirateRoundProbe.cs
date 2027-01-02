@@ -52,6 +52,13 @@ public static class PirateRoundProbe
             var cfg = server.CfgMan;
             cfg.SetCVar(CVars.NetTickrate, 45);
             cfg.SetCVar(CVars.NetPVS, true);
+            // The integration pool forces one worker unless this CVar is restored explicitly.
+            cfg.SetCVar(CVars.ThreadParallelCount, 0);
+            var parallel = server.ResolveDependency<Robust.Shared.Threading.IParallelManager>();
+            var limit = Math.Min(Environment.ProcessorCount, parallel.ParallelProcessCount);
+            Console.WriteLine($"PARALLEL cvar={cfg.GetCVar(CVars.ThreadParallelCount)} available={parallel.ParallelProcessCount} limit={limit}");
+            if (limit < 2 || limit != Environment.ProcessorCount)
+                throw new InvalidOperationException("Native parallel planning is disabled or limited");
             cfg.SetCVar(CVars.NetPvsAsync, true);
             cfg.SetCVar(CVars.NetPvsCompressLevel, -1);
             cfg.SetCVar(CVars.ReplayMaxCompressedSize, 2097152L);
