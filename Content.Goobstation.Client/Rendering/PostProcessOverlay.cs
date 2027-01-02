@@ -28,7 +28,6 @@ public sealed partial class PostProcessOverlay : Overlay
     [Dependency] private ILightManager _light = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IPrototypeManager _proto = default!;
-    [Dependency] private ITileDefinitionManager _tileDefs = default!;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
     public override bool RequestScreenTexture => true;
@@ -64,7 +63,6 @@ public sealed partial class PostProcessOverlay : Overlay
         _emissionShader = _proto.Index(EmissionShader).InstanceUnique();
         _albedoShader = _proto.Index(AlbedoShader).InstanceUnique();
         _maskShader = _proto.Index(MaskShader).InstanceUnique();
-        _isStationTile = IsStationTile;
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)

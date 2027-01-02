@@ -1,0 +1,16 @@
+ent-OrganAnomalocaridBrain = мозок
+    .desc = Саме тут обертаються кубики.
+ent-OrganAnomalocaridEyes = великі вологі очі
+    .desc = О боже, там усередині хтось застряг!! А, заждіть, це ж ваше відображення.
+ent-OrganAnomalocaridHeart = серце
+    .desc = Від одного шматочка ж нічого не станеться…
+ent-OrganAnomalocaridKidneys = нирки
+    .desc = Фе! Вони липкі й тягнуться!
+ent-OrganAnomalocaridLiver = печінка
+    .desc = Без неї вам не жити.
+ent-OrganAnomalocaridLungs = книжкові зябра
+    .desc = Бібліотекар точно захоче на це поглянути.
+ent-OrganAnomalocaridStomach = шлунок
+    .desc = Гидота!
+ent-OrganAnomalocaridTongue = золотий квиток
+    .desc = Омріяний їстівний квиток на екскурсію фабрикою Знижкового Дена! На жаль, схоже, термін дії пропозиції сплив багато років тому…

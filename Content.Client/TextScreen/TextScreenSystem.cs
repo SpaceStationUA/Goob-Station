@@ -28,7 +28,7 @@ namespace Content.Client.TextScreen;
 /// <summary>
 ///     The TextScreenSystem draws text in the game world using 3x5 sprite states for each character.
 /// </summary>
-public sealed class TextScreenSystem : VisualizerSystem<TextScreenVisualsComponent>
+public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisualsComponent> // Goob
 {
     [Dependency] private readonly IGameTiming _gameTiming = default!;
     [Dependency] private readonly IResourceCache _resourceCache = default!; // Pirate: screen text
@@ -258,6 +258,7 @@ public sealed class TextScreenSystem : VisualizerSystem<TextScreenVisualsCompone
         if (!TryComp<SpriteComponent>(uid, out var sprite))
             return;
 
+        timer.DrawnSecond = GetSecond(timer); // Goob
         var time = TimeToString(
             (_gameTiming.CurTime - timer.Target).Duration(),
             false,
@@ -304,6 +305,9 @@ public sealed class TextScreenSystem : VisualizerSystem<TextScreenVisualsCompone
                 OnTimerFinish(uid, screen);
                 continue;
             }
+
+            if (timer.DrawnSecond == GetSecond(timer)) // Goob
+                continue;
 
             BuildTimerLayers(uid, timer, screen);
             DrawLayers(uid, timer.LayerStatesToDraw);

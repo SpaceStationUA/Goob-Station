@@ -27,7 +27,12 @@ public sealed partial class CloudVisualsSystem : EntitySystem
     public override void Shutdown()
     {
         base.Shutdown();
-        _overlay.RemoveOverlay<CloudOverlay>();
+        // Pirate: removing the overlay alone leaves the smoke targets cached on the viewport.
+        if (_overlay.TryGetOverlay<CloudOverlay>(out var overlay))
+        {
+            _overlay.RemoveOverlay(overlay);
+            overlay.Dispose();
+        }
         Foam.Dispose();
         Bubbles.Dispose();
         DisposeSmoke();

@@ -49,13 +49,14 @@ public sealed class StarlightOverlay : Overlay
         var handle = args.WorldHandle;
         var lightOverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
         var bounds = lightOverlay.EnlargedBounds;
-        var target = lightOverlay.GetCachedForViewport(viewport).EnlargedLightTarget;
+        var lightRes = lightOverlay.GetCachedForViewport(viewport);
+        var target = lightRes.EnlargedLightTarget;
         var starlight = new Color(color.R * strength, color.G * strength, color.B * strength);
 
         _grids.Clear();
         _maps.FindGridsIntersecting(args.MapId, bounds, ref _grids, approx: true);
 
-        var lightScale = viewport.LightRenderTarget.Size / (Vector2) viewport.Size;
+        var lightScale = BeforeLightTargetOverlay.GetScale(viewport);
         var scale = viewport.RenderScale / (Vector2.One / lightScale);
 
         handle.RenderInRenderTarget(target,
@@ -93,7 +94,7 @@ public sealed class StarlightOverlay : Overlay
                 }
 
                 handle.SetTransform(Matrix3x2.Identity);
-            }, null);
+            }, lightOverlay.BeginDraw(lightRes, args.MapUid));
     }
 
     // The map enumerator advances along local Y and skips empty tiles. Only join exact neighbours.

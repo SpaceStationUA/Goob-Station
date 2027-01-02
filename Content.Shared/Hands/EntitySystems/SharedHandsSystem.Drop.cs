@@ -251,7 +251,7 @@ public abstract partial class SharedHandsSystem
             return;
         }
 
-        Dirty(ent);
+        // Goob - no dirty cuz container already updates correctly, hopefully this doesnt break anything
 
         if (doDropInteraction)
             _interactionSystem.DroppedInteraction(ent, entity.Value);

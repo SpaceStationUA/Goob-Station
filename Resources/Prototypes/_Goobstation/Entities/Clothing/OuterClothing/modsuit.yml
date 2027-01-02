@@ -253,6 +253,8 @@
       - state: equipped-OUTERCLOTHING-sealed-vox
       outerClothing-hydrakin:
       - state: equipped-OUTERCLOTHING-sealed-hydrakin
+      outerClothing-anomalocarid:
+      - state: equipped-OUTERCLOTHING-sealed-anomalocarid
   - type: ExplosionResistance
     damageCoefficient: 0.4
   - type: ModifyDelayedKnockdown
@@ -441,6 +443,8 @@
       - state: equipped-OUTERCLOTHING-sealed-vox
       outerClothing-hydrakin:
       - state: equipped-OUTERCLOTHING-sealed-hydrakin
+      outerClothing-anomalocarid:
+      - state: equipped-OUTERCLOTHING-sealed-anomalocarid
   - type: ExplosionResistance
     damageCoefficient: 0.35
   - type: Armor
@@ -536,6 +540,8 @@
       - state: equipped-OUTERCLOTHING-sealed-vox
       outerClothing-hydrakin:
       - state: equipped-OUTERCLOTHING-sealed-hydrakin
+      outerClothing-anomalocarid:
+      - state: equipped-OUTERCLOTHING-sealed-anomalocarid
   - type: ExplosionResistance
     damageCoefficient: 0.45
   - type: Armor
@@ -726,6 +732,8 @@
       - state: equipped-OUTERCLOTHING-sealed-vox
       outerClothing-hydrakin:
       - state: equipped-OUTERCLOTHING-sealed-hydrakin
+      outerClothing-anomalocarid:
+      - state: equipped-OUTERCLOTHING-sealed-anomalocarid
   - type: ExplosionResistance
     damageCoefficient: 0.5
   - type: Armor
@@ -812,6 +820,8 @@
       - state: equipped-OUTERCLOTHING-sealed-resomi
       outerClothing-vox:
       - state: equipped-OUTERCLOTHING-sealed-vox
+      outerClothing-anomalocarid:
+      - state: equipped-OUTERCLOTHING-sealed-anomalocarid
   - type: ExplosionResistance
     damageCoefficient: 0.4
   - type: ModifyDelayedKnockdown
