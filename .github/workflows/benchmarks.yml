@@ -65,10 +65,6 @@ jobs:
           cat "$RUNNER_TEMP/bench-files"
           test "$(wc -l < "$RUNNER_TEMP/bench-files")" -eq 3
           Tools/native/build_native.sh --rid linux-x64
-          file=RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs
-          sed -i '/public void TickUpdate(float frameTime, bool noPredictions)/i\        public static System.Action<string, long, long>? BenchTime;' "$file"
-          sed -i '/updReg.System.Update(frameTime);/c\                        var allocated = System.GC.GetAllocatedBytesForCurrentThread(); var start = Stopwatch.GetTimestamp(); updReg.System.Update(frameTime); BenchTime?.Invoke(updReg.ProfileName, Stopwatch.GetTimestamp() - start, System.GC.GetAllocatedBytesForCurrentThread() - allocated);' "$file"
-          grep -n BenchTime "$file"
           git restore --source "$baseline" --worktree --pathspec-from-file="$RUNNER_TEMP/bench-files"
           git diff --exit-code "$baseline" -- Content.Shared Content.Server
           dotnet build Content.Benchmarks -c Release -v:q
@@ -80,7 +76,7 @@ jobs:
             sha256sum "bin/control/$dll.dll" "bin/Content.Benchmarks/$dll.dll"
             if cmp -s "bin/control/$dll.dll" "bin/Content.Benchmarks/$dll.dll"; then exit 1; fi
           done
-      - name: Compare chemistry and allocations on 60 bodies
+      - name: Compare whole simulation and isolated metabolism for 120 bodies
         run: |
           set -euo pipefail
           for core in power path atmos physics pvs; do
@@ -92,6 +88,6 @@ jobs:
             if [[ "$2" == control ]]; then dir=control; fi
             (cd "bin/$dir" && dotnet Content.Benchmarks.dll --round-probe "$1" "$2" "$3")
           }
-          for build in control candidate candidate control; do
+          for build in control candidate candidate control candidate control control candidate; do
             compare box "$build" off
           done
