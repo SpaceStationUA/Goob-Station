@@ -70,11 +70,19 @@ public static partial class PoolManager
         Assert.That(passed);
     }
 
+    private static int _reportedWorkers;
     public static async Task<TestPair> GetServerClient(
         PoolSettings? settings = null,
         ITestContextLike? testContext = null)
     {
-        return await Instance.GetPair(settings, testContext);
+        var pair = await Instance.GetPair(settings, testContext);
+        if (System.Threading.Interlocked.Exchange(ref _reportedWorkers, 1) == 0)
+        {
+            var cfg = pair.Server.CfgMan.GetCVar(Robust.Shared.CVars.ThreadParallelCount);
+            var count = pair.Server.ResolveDependency<Robust.Shared.Threading.IParallelManager>().ParallelProcessCount;
+            TestContext.Progress.WriteLine($"BENCH_THREADS cvar={cfg} count={count} cpu={Environment.ProcessorCount}");
+        }
+        return pair;
     }
 
     public static void Startup(params Assembly[] extra)

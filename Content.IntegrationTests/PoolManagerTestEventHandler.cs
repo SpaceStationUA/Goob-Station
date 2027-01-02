@@ -24,6 +24,7 @@ public sealed class PoolManagerTestEventHandler
 
         // Pirate: only NUnit gets these defaults. Benchmarks and tools also use PoolManager.
         PoolManager.Instance.DefaultCvars.AddRange([
+            (CVars.ThreadParallelCount.Name, Environment.GetEnvironmentVariable("PIRATE_TEST_POOL") ?? "1"),
             (CVars.NetPVS.Name, "true"),
             (PvsNativeCVars.NetPvsNative.Name, "2"),
             (PvsNativeCVars.NetPvsNativeWire.Name, "true"),
