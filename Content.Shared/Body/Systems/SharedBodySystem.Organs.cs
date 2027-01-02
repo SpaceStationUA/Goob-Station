@@ -222,13 +222,10 @@ public partial class SharedBodySystem
             return new List<Entity<T, OrganComponent>> {result.Value};
         // Goobstation end
 
-        var query = GetEntityQuery<T>();
+        // Pirate: fill the snapshot directly without building nested iterators for every part.
         var list = new List<Entity<T, OrganComponent>>(3);
-        foreach (var organ in GetBodyOrgans(entity.Owner, entity.Comp))
-        {
-            if (query.TryGetComponent(organ.Id, out var comp))
-                list.Add((organ.Id, comp, organ.Component));
-        }
+        if (TryGetRootPart(entity.Owner, out var root, entity.Comp))
+            CollectBodyOrgans(root.Value, GetEntityQuery<T>(), list);
 
         return list;
     }

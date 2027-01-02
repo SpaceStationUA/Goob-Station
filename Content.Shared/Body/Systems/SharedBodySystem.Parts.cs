@@ -654,9 +654,10 @@ public partial class SharedBodySystem
         if (!Resolve(partId, ref part, logMissing: false))
             yield break;
 
-        foreach (var containerSlotId in part.Organs.Keys.Select(GetOrganContainerId))
+        // Pirate: reuse the slot name across parts without a LINQ iterator.
+        foreach (var slotId in part.Organs.Keys)
         {
-            if (!Containers.TryGetContainer(partId, containerSlotId, out var container))
+            if (!Containers.TryGetContainer(partId, OrganContainerId(slotId), out var container))
                 continue;
 
             foreach (var containedEnt in container.ContainedEntities)
@@ -725,7 +726,7 @@ public partial class SharedBodySystem
     {
         foreach (var slotId in part.Children.Keys)
         {
-            var containerSlotId = GetPartSlotContainerId(slotId);
+            var containerSlotId = PartContainerId(slotId); // Pirate: cache the name, never the entity.
 
             if (!Containers.TryGetContainer(partId, containerSlotId, out var container))
                 continue;
