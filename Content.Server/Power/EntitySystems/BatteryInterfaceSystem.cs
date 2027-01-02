@@ -27,6 +27,9 @@ public sealed class BatteryInterfaceSystem : EntitySystem
     [Dependency] private readonly UserInterfaceSystem _uiSystem = null!;
     [Dependency] private readonly SharedBatterySystem _battery = null!;
 
+    // Pirate: box the UI key once for the server.
+    private static readonly Enum UiKey = BatteryUiKey.Key;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -75,9 +78,9 @@ public sealed class BatteryInterfaceSystem : EntitySystem
 
     public override void Update(float frameTime)
     {
-        var query = EntityQueryEnumerator<BatteryInterfaceComponent, BatteryComponent, PowerNetworkBatteryComponent>();
-
-        while (query.MoveNext(out var uid, out var batteryInterface, out var battery, out var netBattery))
+        // Pirate: closed interfaces need no state updates.
+        var query = EntityQueryEnumerator<ActiveUserInterfaceComponent, BatteryInterfaceComponent, BatteryComponent, PowerNetworkBatteryComponent>();
+        while (query.MoveNext(out var uid, out _, out var batteryInterface, out var battery, out var netBattery))
         {
             UpdateUI(uid, batteryInterface, battery, netBattery);
         }
@@ -89,13 +92,13 @@ public sealed class BatteryInterfaceSystem : EntitySystem
         BatteryComponent battery,
         PowerNetworkBatteryComponent netBattery)
     {
-        if (!_uiSystem.IsUiOpen(uid, BatteryUiKey.Key))
+        if (!_uiSystem.IsUiOpen(uid, UiKey))
             return;
 
         var currentCharge = _battery.GetCharge((uid, battery));
         _uiSystem.SetUiState(
             uid,
-            BatteryUiKey.Key,
+            UiKey,
             new BatteryBuiState
             {
                 Capacity = battery.MaxCharge,
