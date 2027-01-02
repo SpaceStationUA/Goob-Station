@@ -1,0 +1,1 @@
+ent-BaseMobAnomalocarid = Уріст МакБлблбл

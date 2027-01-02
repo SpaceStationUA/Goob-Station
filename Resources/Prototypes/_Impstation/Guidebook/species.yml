@@ -1,0 +1,4 @@
+﻿- type: guideEntry
+  id: Anomalocarid
+  name: species-name-anomalocarid # Pirate
+  text: "/ServerInfo/_Impstation/Guidebook/Mobs/Anomalocarid.xml"

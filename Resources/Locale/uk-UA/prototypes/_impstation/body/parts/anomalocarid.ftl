@@ -1,0 +1,13 @@
+ent-ChestAnomalocarid = грудна клітка аномалокарида
+ent-GroinAnomalocarid = пах аномалокарида
+ent-HeadAnomalocarid = голова аномалокарида
+ent-LeftArmAnomalocarid = ліва рука аномалокарида
+ent-LeftFootAnomalocarid = ліва стопа аномалокарида
+ent-LeftHandAnomalocarid = ліва кисть аномалокарида
+ent-LeftLegAnomalocarid = ліва нога аномалокарида
+ent-PartAnomalocarid = частина тіла аномалокарида
+ent-PartAnomalocarid2 = частина тіла аномалокарида
+ent-RightArmAnomalocarid = права рука аномалокарида
+ent-RightFootAnomalocarid = права стопа аномалокарида
+ent-RightHandAnomalocarid = права кисть аномалокарида
+ent-RightLegAnomalocarid = права нога аномалокарида

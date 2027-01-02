@@ -1,0 +1,13 @@
+chat-speech-verb-name-anomalocarid = Аномалокарид
+chat-speech-verb-anomalocarid-1 = булькає
+chat-speech-verb-anomalocarid-2 = клацає
+chat-speech-verb-anomalocarid-3 = булькотить
+chat-speech-verb-name-anomalocarid-exclamation = Вигук аномалокарида
+chat-speech-verb-anomalocarid-exclamation-1 = пищить
+chat-speech-verb-anomalocarid-exclamation-2 = цвірінькає
+chat-speech-verb-name-anomalocarid-exclamation-strong = Гучний вигук аномалокарида
+chat-speech-verb-anomalocarid-exclamation-strong-1 = верещить
+chat-speech-verb-anomalocarid-exclamation-strong-2 = кричить
+chat-speech-verb-name-anomalocarid-stutter = Затинання аномалокарида
+chat-speech-verb-anomalocarid-stutter-1 = хрипить
+chat-speech-verb-anomalocarid-stutter-2 = клекоче

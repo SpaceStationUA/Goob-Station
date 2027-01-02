@@ -262,8 +262,11 @@ public struct CustomRichTextEntry
         float lineHeightScale = 1)
     {
         var screenHandle = (DrawingHandleScreen) handle;
-        // The first pass calculates bounds and positions controls. It must not render content.
-        var bounds = DrawBoxContent(
+
+        if (IsInBox)
+        {
+            // Pirate: measure boxed content without drawing it twice.
+            var bounds = DrawBoxContent(
                 tagManager,
                 handle,
                 defaultFont,
@@ -275,9 +278,6 @@ public struct CustomRichTextEntry
                 lineHeightScale,
                 drawContent: false);
 
-        // Draw background box
-        if (IsInBox)
-        {
             if (!context.Font.TryPeek(out var font))
                 font = defaultFont;
 
