@@ -234,14 +234,13 @@ public sealed class NukeOpsTest
         var totalTicks = (int) Math.Ceiling(totalSeconds / server.Timing.TickPeriod.TotalSeconds);
         var increment = 5;
         var damage = entMan.GetComponent<DamageableComponent>(player);
-        // Pirate: IPCs, greys and some neocytes do not breathe. A missing expected respirator must still fail.
-        var prototype = entMan.GetComponent<MetaDataComponent>(player).EntityPrototype!;
-        var checkBreathing = prototype.HasComp<RespiratorComponent>(entMan.ComponentFactory) ||
-                             entMan.HasComponent<RespiratorComponent>(player);
+        // Pirate: require breathing for other commanders even if a prototype accidentally drops Respirator.
+        var prototypeId = entMan.GetComponent<MetaDataComponent>(player).EntityPrototype!.ID;
+        var canBeBreathless = prototypeId is "MobAbductor" or "MobIPC" or "MobNeoKin" or "MobSynth";
         for (var tick = 0; tick < totalTicks; tick += increment)
         {
             await pair.RunTicksSync(increment);
-            if (checkBreathing)
+            if (!canBeBreathless || entMan.HasComponent<RespiratorComponent>(player))
             {
                 var resp = entMan.GetComponent<RespiratorComponent>(player);
                 Assert.That(resp.SuffocationCycles, Is.LessThanOrEqualTo(resp.SuffocationCycleThreshold));
