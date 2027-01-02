@@ -1,0 +1,13 @@
+
+@export("atmos_core_heat_probe")
+pub fn heat_probe_abi(m: u64, h: u64, out_ptr: u64, n: i32) -> i32 {
+    provide { std.Unsafe } {
+        let mm = std.ffi.Ptr.from_raw<f32>(m)
+        let hh = std.ffi.Ptr.from_raw<f32>(h)
+        let dst = std.ffi.MutPtr.from_raw<f32>(out_ptr)
+        for i in 0..n.to_u64() {
+            dst.write_at(i, get_heat_capacity(mm, hh, i, false))
+        }
+        0i32
+    }
+}

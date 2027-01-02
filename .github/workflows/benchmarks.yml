@@ -56,27 +56,20 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Build Release benchmarks and Blood libraries
-        id: compile
+      - name: Compare checked heat capacity kernels and language boundaries
         run: |
-          Tools/native/build_native.sh --rid linux-x64
-          file=RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs
-          sed -i '/public void TickUpdate(float frameTime, bool noPredictions)/i\        public static System.Action<string, long, long>? BenchTime;' "$file"
-          sed -i '/updReg.System.Update(frameTime);/c\                        var allocated = System.GC.GetAllocatedBytesForCurrentThread(); var start = Stopwatch.GetTimestamp(); updReg.System.Update(frameTime); BenchTime?.Invoke(updReg.ProfileName, Stopwatch.GetTimestamp() - start, System.GC.GetAllocatedBytesForCurrentThread() - allocated);' "$file"
-          grep -n BenchTime "$file"
-          dotnet build Content.Benchmarks --configuration Release -v:q
-      - name: Compare equivalent battery updates
-        run: |
-          for map in box delta; do
-            dotnet run -c Release --no-build --project Content.Benchmarks -- --churn "$map"
-          done
-      - name: Profile server-only simulation and compare DATAS
-        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: |
-          for core in power path atmos physics pvs; do
-            export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
-          done
-          export DOTNET_gcServer=1 DOTNET_TieredPGO=1
-          for datas in 0 1 1 0; do
-            DOTNET_GCDynamicAdaptationMode="$datas" dotnet run -c Release --no-build --project Content.Benchmarks -- --tick-hot box
-          done
+          set -euo pipefail
+          core="$PWD/Tools/native/atmos-core"
+          cd Tools/HeatProbe
+          curl -fsSL --retry 3 https://github.com/ispc/ispc/releases/download/v1.32.0/ispc-v1.32.0-linux.tar.gz -o "$RUNNER_TEMP/ispc.tar.gz"
+          echo "faf266bda2b702d68976ffd26bbd36c1ddba43424cc3c44f25b092cd1aa1f64a  $RUNNER_TEMP/ispc.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/ispc.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/ispc-v1.32.0-linux/bin/ispc" heat.ispc --target=sse2-i32x4 --opt=disable-fma --pic -O3 -o heat.o
+          clang -shared heat.o -o libheat_ispc.so
+          rustc --version
+          rustc --crate-type cdylib -C opt-level=3 -C target-cpu=native heat.rs -o libheat_rust.so
+          cat wrapper.txt >> "$core/solver.blood"
+          (cd "$core" && blood build . --release --opt 3 --emit cdylib --rt-prefix atmos_core -o libatmos_core.so)
+          dotnet build -c Release
+          export LD_LIBRARY_PATH="$PWD:$core:${LD_LIBRARY_PATH:-}"
+          dotnet run --no-build -c Release
