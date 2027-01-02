@@ -13,7 +13,7 @@ public sealed class EmitSoundSystem : SharedEmitSoundSystem
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly INetManager _net = default!;
 
-    public override void Update(float frameTime)
+    private void OriginalTimer(float frameTime)
     {
         base.Update(frameTime);
         var query = EntityQueryEnumerator<SpamEmitSoundComponent>();
@@ -24,6 +24,31 @@ public sealed class EmitSoundSystem : SharedEmitSoundSystem
                 continue;
 
             if (_timing.CurTime >= soundSpammer.NextSound)
+            {
+                if (soundSpammer.PopUp != null)
+                    Popup.PopupEntity(Loc.GetString(soundSpammer.PopUp), uid);
+                TryEmitSound(uid, soundSpammer, predict: false);
+
+                SpamEmitSoundReset((uid, soundSpammer));
+            }
+        }
+    }
+
+    public static bool BaselineTimers;
+    public override void Update(float frameTime)
+    {
+        if (BaselineTimers) { OriginalTimer(frameTime); return; }
+        base.Update(frameTime);
+        // Pirate: only resolve pause state for enabled, due emitters.
+        var query = AllEntityQuery<SpamEmitSoundComponent>();
+
+        while (query.MoveNext(out var uid, out var soundSpammer))
+        {
+            if (!soundSpammer.Enabled)
+                continue;
+
+            if (_timing.CurTime >= soundSpammer.NextSound &&
+                TryComp<MetaDataComponent>(uid, out var meta) && !meta.EntityPaused)
             {
                 if (soundSpammer.PopUp != null)
                     Popup.PopupEntity(Loc.GetString(soundSpammer.PopUp), uid);

@@ -72,7 +72,7 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
         Subs.CVar(_cfg, GoobCVars.BleedMultiplier, value => _bloodlossMultiplier = value, true); // Goobstation
     }
 
-    public override void Update(float frameTime)
+    private void OriginalTimer(float frameTime)
     {
         base.Update(frameTime);
 
@@ -81,6 +81,142 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
         while (query.MoveNext(out var uid, out var bloodstream))
         {
             if (curTime < bloodstream.NextUpdate)
+                continue;
+
+            bloodstream.NextUpdate += bloodstream.AdjustedUpdateInterval;
+            DirtyField(uid, bloodstream, nameof(BloodstreamComponent.NextUpdate)); // needs to be dirtied on the client so it can be rerolled during prediction
+
+            if (!SolutionContainer.ResolveSolution(uid, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution))
+                continue;
+
+            if (!_mobStateSystem.IsDead(uid))
+            {
+                // Pirate: apply regeneration modifiers before TryModifyBloodLevel scales the signed amount.
+                var regenEv = new BloodRegenerationModifierEvent((float) bloodstream.BloodRefreshAmount);
+                RaiseLocalEvent(uid, ref regenEv);
+                TryModifyBloodLevel(uid, FixedPoint2.New(regenEv.Amount));
+
+                TickBleed((uid, bloodstream));
+
+                // deal bloodloss damage if their blood level is below a threshold.
+                var bloodPercentage = GetBloodLevel(uid);
+                if (bloodPercentage < bloodstream.BloodlossThreshold)
+                {
+                    // bloodloss damage is based on the base value, and modified by how low your blood level is.
+                    // Pirate, Yooo Mr. Void, I cooked up a new bloodloss formula for ya
+                    var t = (0.8f - bloodPercentage) / 0.8f;
+                    var amt = bloodstream.BloodlossDamage * (1f + MathF.Pow(t, 2.1f) * 9f) * _bloodlossMultiplier;
+
+                    // Goob start
+                    var multiplierEv = new GetBloodlossDamageMultiplierEvent();
+                    RaiseLocalEvent(uid, multiplierEv);
+                    amt *= multiplierEv.Multiplier;
+                    // Goob end
+
+                    _damageableSystem.TryChangeDamage(uid, amt,
+                        ignoreResistances: false, interruptsDoAfters: false,
+                        splitDamage: SplitDamageBehavior.SplitEnsureAll, targetPart: TargetBodyPart.All);
+                    // Goobstation end
+                    // Apply dizziness as a symptom of bloodloss.
+                    // The effect is applied in a way that it will never be cleared without being healthy.
+                    // Multiplying by 2 is arbitrary but works for this case, it just prevents the time from running out
+                    _status.TrySetStatusEffectDuration(uid, Bloodloss);
+                }
+                else if (!_mobStateSystem.IsDead(uid))
+                {
+                    // If they're healthy, we'll try and heal some bloodloss instead.
+                    _damageableSystem.TryChangeDamage(
+                        uid,
+                        bloodstream.BloodlossHealDamage * bloodPercentage * _bloodlossMultiplier, // Goobstation
+                        ignoreResistances: true,
+                        interruptsDoAfters: false,
+                        ignoreBlockers: true,
+                        targetPart: TargetBodyPart.All,
+                        splitDamage: SplitDamageBehavior.SplitEnsureAll); // Shitmed Change
+
+                    _status.TryRemoveStatusEffect(uid, Bloodloss);
+                }
+            }
+            else
+            {
+                TickBleed((uid, bloodstream));
+            }
+
+            // Shitmed Change Start
+            var total = FixedPoint2.Zero;
+            foreach (var (bodyPart, _) in _body.GetBodyChildren(uid))
+            {
+                var totalPartBleeds = FixedPoint2.Zero; // Goobstation
+                foreach (var (wound, _) in _wound.GetWoundableWounds(bodyPart))
+                {
+                    if (!TryComp<BleedInflicterComponent>(wound, out var bleeds))
+                        continue;
+
+                    total += bleeds.BleedingAmount;
+                    totalPartBleeds += bleeds.BleedingAmount; // Goobstation
+                }
+
+                if (TryComp<WoundableComponent>(bodyPart, out var woundable)
+                    && woundable.Bleeds != totalPartBleeds) // Goobstation
+                {
+                    woundable.Bleeds = totalPartBleeds; // Goobstation
+                    Dirty(bodyPart, woundable); // Goobstation
+                }
+            }
+
+            var missingBlood = (bloodstream.BloodReferenceSolution.Volume - bloodstream.BloodSolution.Value.Comp.Solution.Volume) / bloodstream.VolumeScale; // Goob
+
+            bloodstream.BleedAmountFromWounds = (float) total; // why was it ever divided by 4? Goobstation
+
+            if (_consciousness.TryGetNerveSystem(uid, out var nerveSys))
+            {
+                if (!_consciousness.SetConsciousnessModifier(
+                        uid,
+                        nerveSys.Value,
+                        -missingBlood / 4,
+                        identifier: "Bleeding",
+                        type: ConsciousnessModType.Pain))
+                {
+                    _consciousness.AddConsciousnessModifier(
+                        uid,
+                        nerveSys.Value,
+                        -missingBlood / 4,
+                        identifier: "Bleeding",
+                        type: ConsciousnessModType.Pain);
+                }
+            }
+            // Shitmed Change End
+            // Goobstation start
+            bloodstream.BleedAmount = bloodstream.BleedAmountFromWounds + bloodstream.BleedAmountNotFromWounds;
+            bloodstream.BleedAmount = Math.Clamp(bloodstream.BleedAmount, 0, bloodstream.MaxBleedAmount);
+
+            DirtyFields(uid, bloodstream, null, nameof(BloodstreamComponent.BleedAmount), nameof(BloodstreamComponent.BleedAmountFromWounds));
+
+            if (bloodstream.BleedAmount == 0)
+                _alertsSystem.ClearAlert(uid, bloodstream.BleedingAlert);
+            else
+            {
+                var severity = (short) Math.Clamp(Math.Round(bloodstream.BleedAmount, MidpointRounding.ToZero), 0, 10);
+                _alertsSystem.ShowAlert(uid, bloodstream.BleedingAlert, severity);
+            }
+            // Goobstation end
+        }
+
+        UpdateWounds(frameTime);
+    }
+
+    public static bool BaselineTimers;
+    public override void Update(float frameTime)
+    {
+        if (BaselineTimers) { OriginalTimer(frameTime); return; }
+        base.Update(frameTime);
+
+        var curTime = _timing.CurTime;
+        // Pirate: check the timer before looking up pause state.
+        var query = AllEntityQuery<BloodstreamComponent>();
+        while (query.MoveNext(out var uid, out var bloodstream))
+        {
+            if (curTime < bloodstream.NextUpdate || !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused)
                 continue;
 
             bloodstream.NextUpdate += bloodstream.AdjustedUpdateInterval;

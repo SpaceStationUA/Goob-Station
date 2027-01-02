@@ -42,13 +42,30 @@ public sealed partial class ThermalRegulatorSystem : EntitySystem // Pirate: gen
         ent.Comp.NextUpdate += args.PausedTime;
     }
 
-    public override void Update(float frameTime)
+    private void OriginalTimer(float frameTime)
     {
         var curTime = _gameTiming.CurTime;
         var query = EntityQueryEnumerator<ThermalRegulatorComponent>();
         while (query.MoveNext(out var uid, out var regulator))
         {
             if (curTime < regulator.NextUpdate)
+                continue;
+
+            regulator.NextUpdate += regulator.UpdateInterval;
+            ProcessThermalRegulation((uid, regulator));
+        }
+    }
+
+    public static bool BaselineTimers;
+    public override void Update(float frameTime)
+    {
+        if (BaselineTimers) { OriginalTimer(frameTime); return; }
+        var curTime = _gameTiming.CurTime;
+        // Pirate: check the timer before looking up pause state.
+        var query = AllEntityQuery<ThermalRegulatorComponent>();
+        while (query.MoveNext(out var uid, out var regulator))
+        {
+            if (curTime < regulator.NextUpdate || !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused)
                 continue;
 
             regulator.NextUpdate += regulator.UpdateInterval;

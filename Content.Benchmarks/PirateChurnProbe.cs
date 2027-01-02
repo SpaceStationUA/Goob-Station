@@ -67,86 +67,38 @@ public static class PirateChurnProbe
                         Console.WriteLine($"ECS {map} {phase} {label} count={count} mean={dt.Average():F2} p50={dt[79]:F2} p95={dt[151]:F2} p99={dt[158]:F2} cpu_us={cpuUs:F2} B={bytes/(dt.Length*reps)}");
                         proc.Dispose();
                     }
-                    void Phase(string tag)
-                    {
-                        var bats = em.AllComponentsList<BatteryComponent>();
-                        var moving = bats.Count(e => e.Component.ChargeRate != 0f);
-                        var active = bats.Count(e => e.Component.ChargeRate > 0f && e.Component.State != BatteryState.Full
-                            || e.Component.ChargeRate < 0f && e.Component.State != BatteryState.Empty);
-                        Console.WriteLine($"LIVE {map} {tag} meta={em.Count<MetaDataComponent>()} items={em.Count<ItemComponent>()} batteries={bats.Count} moving={moving} active={active}");
-                        int Base() { system.BaselineUpdate(1f/45); return 1; }
-                        int Filter() { system.FilteredUpdate(1f/45); return 1; }
-                        int Set() { system.Update(1f/45); return 1; }
-                        var reps = active > 500 ? 8 : 48;
-                        for (var pass = 0; pass < 2; ++pass)
-                        {
-                            Measure(tag, "baseline", reps, Base);
-                            Measure(tag, "filtered", reps, Filter);
-                            Measure(tag, "tracked", reps, Set);
-                            Measure(tag, "tracked", reps, Set);
-                            Measure(tag, "filtered", reps, Filter);
-                            Measure(tag, "baseline", reps, Base);
-                        }
-                    }
-                    var ui = em.System<BatteryInterfaceSystem>();
-                    var body = em.System<Content.Shared.Body.Systems.SharedBodySystem>();
                     var spawns = em.AllComponentsList<Content.Shared.Warps.WarpPointComponent>().OrderBy(s => s.Component.Location).Select(s => em.GetComponent<TransformComponent>(s.Uid).Coordinates).ToArray();
-                    var people = Enumerable.Range(0, 64).Select(i => em.SpawnEntity("MobHuman", spawns[i%spawns.Length])).ToArray();
-                    int Organs()
+                    var people = Enumerable.Range(0, 80).Select(i => em.SpawnEntity("MobHuman", spawns[i%spawns.Length])).ToArray();
+                    var metadata=em.System<MetaDataSystem>();
+                    for (int i=0;i<people.Length;i+=10) metadata.SetEntityPaused(people[i],true);
+                    void Compare(string label, EntitySystem candidate, Action<bool> select)
                     {
-                        int total = 0;
-                        foreach (var uid in people)
-                            total += body.GetBodyOrganEntityComps<Content.Shared.Body.Components.LungComponent>(uid).Count;
-                        return total;
+                        foreach (var legacy in new[] {true, false, false, true})
+                        {
+                            select(legacy);
+                            Measure(label, legacy ? "legacy" : "fast", 14, () => {candidate.Update(.02f);return 1;});
+                        }
+                        select(false);
                     }
-                    var heat = em.System<Content.Server.Atmos.EntitySystems.AtmosphereSystem>();
-                    var gases = new Content.Shared.Atmos.GasMixture[2048];
-                    var rng = new Random(417);
-                    var capacities = new float[gases.Length];
-                    for (var i = 0; i < gases.Length; ++i)
+                    Compare("MetabolizerSystem", em.System<Content.Server.Body.Systems.MetabolizerSystem>(), old=>Content.Server.Body.Systems.MetabolizerSystem.BaselineTimers=old);
+                    Compare("RespiratorSystem", em.System<Content.Server.Body.Systems.RespiratorSystem>(), old=>Content.Server.Body.Systems.RespiratorSystem.BaselineTimers=old);
+                    Compare("ThermalRegulatorSystem", em.System<Content.Server.Body.Systems.ThermalRegulatorSystem>(), old=>Content.Server.Body.Systems.ThermalRegulatorSystem.BaselineTimers=old);
+                    Compare("EmitSoundSystem", em.System<Content.Server.Sound.EmitSoundSystem>(), old=>Content.Server.Sound.EmitSoundSystem.BaselineTimers=old);
+                    Compare("XATMagnetSystem", em.System<Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem>(), old=>Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem.BaselineTimers=old);
+                    Compare("SharedBloodstreamSystem", em.System<Content.Server.Body.Systems.BloodstreamSystem>(), old=>Content.Shared.Body.Systems.SharedBloodstreamSystem.BaselineTimers=old);
+                    Compare("StomachSystem", em.System<Content.Shared.Body.Systems.StomachSystem>(), old=>Content.Shared.Body.Systems.StomachSystem.BaselineTimers=old);
+                    Compare("PassiveDamageSystem", em.System<Content.Shared.Damage.Systems.PassiveDamageSystem>(), old=>Content.Shared.Damage.Systems.PassiveDamageSystem.BaselineTimers=old);
+                    Compare("PainSystem", em.System<Content.Shared._Shitmed.Medical.Surgery.Pain.Systems.PainSystem>(), old=>Content.Shared._Shitmed.Medical.Surgery.Pain.Systems.PainSystem.BaselineTimers=old);
+                    Compare("WoundSystem", em.System<Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems.WoundSystem>(), old=>Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems.WoundSystem.BaselineTimers=old);
+                    var boots = em.AllComponentsList<Content.Shared.Clothing.MagbootsComponent>().Where(e=>em.HasComponent<Content.Shared.Item.ItemToggle.Components.ItemToggleComponent>(e.Uid)).ToArray();
+                    if (boots.Length != 0)
                     {
-                        var mix = gases[i] = new Content.Shared.Atmos.GasMixture(2500f);
-                        for (var g=0;g<14;g++)
-                            if (i%7!=0 && (g<2 || i%5==0)) mix.SetMoles(g, rng.NextSingle() * MathF.ScaleB(1f, rng.Next(-25,15)));
+                        var toggle = em.GetComponent<Content.Shared.Item.ItemToggle.Components.ItemToggleComponent>(boots[^1].Uid);
+                        typeof(Content.Shared.Item.ItemToggle.Components.ItemToggleComponent).GetField("Activated")!.SetValue(toggle,true);
+                        Compare("MagnetOn", em.System<Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem>(),old=>Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem.BaselineTimers=old);
+                        typeof(Content.Shared.Item.ItemToggle.Components.ItemToggleComponent).GetField("Activated")!.SetValue(toggle,false);
+                        Compare("MagnetOff", em.System<Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem>(),old=>Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem.BaselineTimers=old);
                     }
-                    int Heat()
-                    {
-                        for (var i = 0; i < gases.Length; ++i)
-                            capacities[i] = heat.GetHeatCapacity(gases[i], true);
-                        return BitConverter.SingleToInt32Bits(capacities[98]);
-                    }
-                    for (var i=0;i<160;i++) { system.BaselineUpdate(.02f); system.Update(.02f); }
-                    foreach (var legacy in new [] {true, false, false, true})
-                    {
-                        Content.Shared.Body.Systems.SharedBodySystem.ProbeLegacy = legacy;
-                        Content.Server.Atmos.EntitySystems.AtmosphereSystem.LegacyHeat = legacy;
-                        var label = legacy ? "legacy" : "fast";
-                        Measure("organ64", label, 3, Organs);
-                        Measure("heat2048", label, 6, Heat);
-                        if (legacy) Measure("ui", label, 128, () => { ui.LegacyUpdate(.02f); return 1; });
-                        else Measure("ui", label, 128, () => { ui.Update(.02f); return 1; });
-                    }
-                    Content.Shared.Body.Systems.SharedBodySystem.ProbeLegacy = false;
-                    Phase("station");
-                    var cells = new EntityUid[3000];
-                    for (var i = 0; i < cells.Length; ++i)
-                    {
-                        var uid = cells[i] = em.SpawnEntity(null, MapCoordinates.Nullspace);
-                        em.AddComponent<BatteryComponent>(uid);
-                        system.SetMaxCharge(uid, 10000);
-                        system.SetCharge(uid, 5000);
-                    }
-                    void Enable(int i)
-                    {
-                        var recharger = em.AddComponent<BatterySelfRechargerComponent>(cells[i]);
-                        recharger.NextAutoRecharge = null;
-                        recharger.AutoRechargeRate = i % 2 == 0 ? 1 : -1;
-                        system.RefreshChargeRate(cells[i]);
-                    }
-                    for (var i=0;i<100;i++) Enable(i);
-                    Phase("mixed");
-                    for (var i=100;i<cells.Length;i++) Enable(i);
-                    Phase("dense");
                 });
             }
             finally

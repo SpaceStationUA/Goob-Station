@@ -47,9 +47,16 @@ public static class PirateTickProbe
             try
             {
                 var legacy = Environment.GetEnvironmentVariable("PROBE_LEGACY") == "1";
-                Content.Shared.Body.Systems.SharedBodySystem.ProbeLegacy = legacy;
-                Content.Shared.Power.EntitySystems.SharedBatterySystem.ProbeLegacyBattery = legacy;
-                Content.Server.Atmos.EntitySystems.AtmosphereSystem.LegacyHeat = legacy;
+                Content.Server.Body.Systems.MetabolizerSystem.BaselineTimers = legacy;
+                Content.Server.Body.Systems.RespiratorSystem.BaselineTimers = legacy;
+                Content.Server.Body.Systems.ThermalRegulatorSystem.BaselineTimers = legacy;
+                Content.Server.Sound.EmitSoundSystem.BaselineTimers = legacy;
+                Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem.BaselineTimers = legacy;
+                Content.Shared.Body.Systems.SharedBloodstreamSystem.BaselineTimers = legacy;
+                Content.Shared.Body.Systems.StomachSystem.BaselineTimers = legacy;
+                Content.Shared.Damage.Systems.PassiveDamageSystem.BaselineTimers = legacy;
+                Content.Shared._Shitmed.Medical.Surgery.Pain.Systems.PainSystem.BaselineTimers = legacy;
+                Content.Shared._Shitmed.Medical.Surgery.Wounds.Systems.WoundSystem.BaselineTimers = legacy;
                 Console.WriteLine($"SCENE legacy={legacy}");
                 var server = pair.Server;
                 var em = server.ResolveDependency<IEntityManager>();
@@ -108,7 +115,8 @@ public static class PirateTickProbe
                 EntitySystemManager.BenchTime = null;
                 Array.Sort(measurements);
                 Console.WriteLine($"TICK {map} avg={measurements.Average():F3} p50={measurements[399]:F3} p95={measurements[759]:F3} p99={measurements[791]:F3} cpu={cpuMs/iters:F3} bytes={alloc/iters} pauses_ms={gcMs:F2} gen0={GC.CollectionCount(0)-cycles} gen2={GC.CollectionCount(2)-gen2}");
-                var selected = rows.OrderByDescending(x => x.Value.Ticks).Take(68).Concat(rows.OrderByDescending(x => x.Value.Bytes).Take(15)).DistinctBy(x => x.Key);
+                Console.WriteLine($"END live={em.Count<MetaDataComponent>()} respirators={em.Count<Content.Server.Body.Components.RespiratorComponent>()} stomachs={em.Count<Content.Shared.Body.Components.StomachComponent>()}");
+                var selected = rows.OrderByDescending(x => x.Value.Ticks).Take(30).Concat(rows.OrderByDescending(x => x.Value.Bytes).Take(15)).Concat(rows.Where(x=>x.Key is "MetabolizerSystem" or "RespiratorSystem" or "ThermalRegulatorSystem" or "EmitSoundSystem" or "XATMagnetSystem" or "BloodstreamSystem" or "StomachSystem" or "PassiveDamageSystem" or "PainSystem" or "WoundSystem")).DistinctBy(x => x.Key);
                 foreach (var (name,row) in selected)
                 {
                     var vals = row.Times.Take(row.Count).Order().ToArray();

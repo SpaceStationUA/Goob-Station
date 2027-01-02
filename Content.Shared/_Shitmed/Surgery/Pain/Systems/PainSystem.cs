@@ -69,7 +69,7 @@ public sealed partial class PainSystem : EntitySystem
         InitAffliction();
     }
 
-    public override void Update(float frameTime)
+    private void OriginalTimer(float frameTime)
     {
         base.Update(frameTime);
 
@@ -93,6 +93,40 @@ public sealed partial class PainSystem : EntitySystem
         while (query.MoveNext(out var ent, out var nerveSystem))
         {
             if (TerminatingOrDeleted(ent) || _timing.CurTime < nerveSystem.NextUpdate)
+                continue;
+
+            nerveSystem.NextUpdate = _timing.CurTime + PainUpdateInterval;
+            _painJobQueue.EnqueueJob(new PainTimerJob(this, (ent, nerveSystem), PainJobTime));
+        }
+    }
+
+    public static bool BaselineTimers;
+    public override void Update(float frameTime)
+    {
+        if (BaselineTimers) { OriginalTimer(frameTime); return; }
+        base.Update(frameTime);
+
+        if (!_timing.IsFirstTimePredicted)
+            return;
+
+        _painJobQueue.Process();
+
+        // Process pain decay for all entities with active decay
+        var decayQuery = EntityQueryEnumerator<PainDecayComponent, NerveSystemComponent>();
+        while (decayQuery.MoveNext(out var uid, out var decay, out var nerveSystem))
+        {
+            if (TerminatingOrDeleted(uid))
+                continue;
+
+            UpdatePainDecay(uid, decay, nerveSystem);
+        }
+
+        // Pirate: check the pain timer before resolving metadata for pause and deletion.
+        using var query = AllEntityQuery<NerveSystemComponent>();
+        while (query.MoveNext(out var ent, out var nerveSystem))
+        {
+            if (_timing.CurTime < nerveSystem.NextUpdate ||
+                !TryComp<MetaDataComponent>(ent, out var meta) || meta.EntityPaused || TerminatingOrDeleted(ent, meta))
                 continue;
 
             nerveSystem.NextUpdate = _timing.CurTime + PainUpdateInterval;

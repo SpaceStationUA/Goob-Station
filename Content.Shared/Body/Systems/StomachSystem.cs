@@ -47,12 +47,69 @@ namespace Content.Shared.Body.Systems
             ent.Comp.Solution = null;
         }
 
-        public override void Update(float frameTime)
+        private void OriginalTimer(float frameTime)
         {
             var query = EntityQueryEnumerator<StomachComponent, OrganComponent, SolutionContainerManagerComponent>();
             while (query.MoveNext(out var uid, out var stomach, out var organ, out var sol))
             {
                 if (_gameTiming.CurTime < stomach.NextUpdate)
+                    continue;
+
+                stomach.NextUpdate += stomach.AdjustedUpdateInterval;
+
+                // Get our solutions
+                if (!_solutionContainerSystem.ResolveSolution((uid, sol), DefaultSolutionName, ref stomach.Solution, out var stomachSolution))
+                    continue;
+
+                if (organ.Body is not { } body || !_solutionContainerSystem.TryGetSolution(body, stomach.BodySolutionName, out var bodySolution))
+                    continue;
+
+                var transferSolution = new Solution();
+
+                var queue = new RemQueue<StomachComponent.ReagentDelta>();
+                foreach (var delta in stomach.ReagentDeltas)
+                {
+                    delta.Increment(stomach.AdjustedUpdateInterval);
+                    if (delta.Lifetime > stomach.DigestionDelay)
+                    {
+                        if (stomachSolution.TryGetReagent(delta.ReagentQuantity.Reagent, out var reagent))
+                        {
+                            if (reagent.Quantity > delta.ReagentQuantity.Quantity)
+                                reagent = new(reagent.Reagent, delta.ReagentQuantity.Quantity);
+
+                            stomachSolution.RemoveReagent(reagent);
+                            transferSolution.AddReagent(reagent);
+                        }
+
+                        queue.Add(delta);
+                    }
+                }
+
+                foreach (var item in queue)
+                {
+                    stomach.ReagentDeltas.Remove(item);
+                }
+
+                _solutionContainerSystem.UpdateChemicals(stomach.Solution.Value);
+
+                // Transfer everything to the body solution!
+                _solutionContainerSystem.TryAddSolution(bodySolution.Value, transferSolution);
+            }
+        }
+
+        public static bool BaselineTimers;
+        public override void Update(float frameTime)
+        {
+            if (BaselineTimers) { OriginalTimer(frameTime); return; }
+            // Pirate: skip the organ and solution lookups between digestion ticks.
+            var now = _gameTiming.CurTime;
+            var query = AllEntityQuery<StomachComponent>();
+            while (query.MoveNext(out var uid, out var stomach))
+            {
+                if (now < stomach.NextUpdate ||
+                    !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused ||
+                    !TryComp<OrganComponent>(uid, out var organ) ||
+                    !TryComp<SolutionContainerManagerComponent>(uid, out var sol))
                     continue;
 
                 stomach.NextUpdate += stomach.AdjustedUpdateInterval;

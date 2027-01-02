@@ -124,7 +124,7 @@ public sealed partial class WoundSystem : EntitySystem
                 _damageTypeToGroup[damageType] = group;
     }
 
-    public override void Update(float frameTime)
+    private void OriginalTimer(float frameTime)
     {
         base.Update(frameTime);
 
@@ -142,6 +142,36 @@ public sealed partial class WoundSystem : EntitySystem
                 || body.BodyType == BodyType.Simple
                 || _timing.CurTime - damageable.LastModifiedTime < _minimumTimeBeforeHeal
                 || _timing.CurTime < body.HealAt
+                || _mobState.IsIncapacitated(ent)
+                || !_body.TryGetRootPart(ent, out var rootPart, body: body))
+                continue;
+
+            body.HealAt = _timing.CurTime + TimeSpan.FromSeconds(1f / _medicalHealingTickrate);
+            foreach (var woundable in GetAllWoundableChildren(rootPart.Value))
+                if (woundable.Comp.CanHealDamage || woundable.Comp.CanHealBleeds)
+                    _woundJobQueue.EnqueueJob(new WoundJob(this, woundable, ent, WoundJobTime));
+        }
+    }
+
+    public static bool BaselineTimers;
+    public override void Update(float frameTime)
+    {
+        if (BaselineTimers) { OriginalTimer(frameTime); return; }
+        base.Update(frameTime);
+
+        if (!_timing.IsFirstTimePredicted)
+            return;
+
+        _woundJobQueue.Process();
+
+        // Pirate: skip simple bodies and pending timers before looking up other components.
+        using var query = AllEntityQuery<BodyComponent>();
+        while (query.MoveNext(out var ent, out var body))
+        {
+            if (body.BodyType == BodyType.Simple || _timing.CurTime < body.HealAt
+                || !TryComp<MetaDataComponent>(ent, out var meta) || meta.EntityPaused || TerminatingOrDeleted(ent, meta)
+                || !TryComp<DamageableComponent>(ent, out var damageable)
+                || _timing.CurTime - damageable.LastModifiedTime < _minimumTimeBeforeHeal
                 || _mobState.IsIncapacitated(ent)
                 || !_body.TryGetRootPart(ent, out var rootPart, body: body))
                 continue;

@@ -169,7 +169,7 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
         ent.Comp.MetabolizerTypes = types;
     }
 
-    public override void Update(float frameTime)
+    private void OriginalTimer(float frameTime)
     {
         base.Update(frameTime);
 
@@ -181,6 +181,39 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
             while (query.MoveNext(out var uid, out var comp))
             {
                 if (now >= comp.NextUpdate)
+                    _dueMetabolizers.Add((uid, comp));
+            }
+
+            foreach (var (uid, metab) in _dueMetabolizers)
+            {
+                if (metab.Deleted || now < metab.NextUpdate)
+                    continue;
+
+                metab.NextUpdate += metab.AdjustedUpdateInterval;
+                TryMetabolize((uid, metab));
+            }
+        }
+        finally
+        {
+            _dueMetabolizers.Clear();
+        }
+    }
+
+    public static bool BaselineTimers;
+    public override void Update(float frameTime)
+    {
+        if (BaselineTimers) { OriginalTimer(frameTime); return; }
+        base.Update(frameTime);
+
+        // Pirate: reagent effects can remove other organs. Snapshot only the due metabolizers.
+        var now = _gameTiming.CurTime;
+        try
+        {
+            // Pirate: only resolve pause state for organs whose timer is due.
+            var query = AllEntityQuery<MetabolizerComponent>();
+            while (query.MoveNext(out var uid, out var comp))
+            {
+                if (now >= comp.NextUpdate && TryComp<MetaDataComponent>(uid, out var meta) && !meta.EntityPaused)
                     _dueMetabolizers.Add((uid, comp));
             }
 

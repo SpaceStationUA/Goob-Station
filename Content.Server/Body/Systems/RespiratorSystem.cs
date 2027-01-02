@@ -87,7 +87,7 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
         ent.Comp.NextUpdate = _gameTiming.CurTime + interval - _metabolizer.GetBodyPhaseOffset(ent.Owner, interval);
     }
 
-    public override void Update(float frameTime)
+    private void OriginalTimer(float frameTime)
     {
         base.Update(frameTime);
 
@@ -99,6 +99,75 @@ public sealed partial class RespiratorSystem : EntitySystem // Goob - made parti
         while (query.MoveNext(out var uid, out var respirator, out _))
         {
             if (curTime >= respirator.NextUpdate)
+                _dueRespirators.Add((uid, respirator));
+        }
+
+        foreach (var (uid, respirator) in _dueRespirators)
+        {
+            if (respirator.Deleted || !_bodyQuery.HasComp(uid))
+                continue;
+
+            respirator.NextUpdate += respirator.AdjustedUpdateInterval;
+
+            var mobState = _mobStateQuery.CompOrNull(uid);
+            if (_mobState.IsDead(uid, mobState) || GoobHasBreathingImmunity(uid)) // Goob - Shitmed breathing immunity
+                continue;
+
+            var multiplier = ShitmedGetSaturationLossMultiplier((uid, respirator));
+            UpdateSaturation(uid, multiplier * (float) respirator.UpdateInterval.TotalSeconds, respirator); // Goob - use multiplier instead of just negating. from deltaV
+
+            if (!_mobState.IsIncapacitated(uid, mobState) && !_debrainedQuery.HasComp(uid)) // Goob - Cannot breathe when no brain. shitmed
+            {
+                switch (respirator.Status)
+                {
+                    case RespiratorStatus.Inhaling:
+                        Inhale((uid, respirator));
+                        respirator.Status = RespiratorStatus.Exhaling;
+                        break;
+                    case RespiratorStatus.Exhaling:
+                        Exhale((uid, respirator));
+                        respirator.Status = RespiratorStatus.Inhaling;
+                        break;
+                }
+            }
+
+            if (!GoobCanBreathe(uid, respirator, mobState)) // Goob edit
+            {
+                if (curTime >= respirator.LastGaspEmoteTime + respirator.GaspEmoteCooldown)
+                {
+                    respirator.LastGaspEmoteTime = curTime;
+                    _chat.TryEmoteWithChat(uid,
+                        respirator.GaspEmote,
+                        ChatTransmitRange.HideChat,
+                        ignoreActionBlocker: true);
+                }
+
+                TakeSuffocationDamage((uid, respirator));
+                respirator.SuffocationCycles += 1;
+                continue;
+            }
+
+            StopSuffocation((uid, respirator));
+            respirator.SuffocationCycles = 0;
+        }
+    }
+
+    public static bool BaselineTimers;
+    public override void Update(float frameTime)
+    {
+        if (BaselineTimers) { OriginalTimer(frameTime); return; }
+        base.Update(frameTime);
+
+        var curTime = _gameTiming.CurTime;
+
+        // Pirate: breathing and damage events can change the set of bodies during the tick.
+        _dueRespirators.Clear();
+        // Pirate: only look up pause state and body membership for due breaths.
+        var query = AllEntityQuery<RespiratorComponent>();
+        while (query.MoveNext(out var uid, out var respirator))
+        {
+            if (curTime >= respirator.NextUpdate && TryComp<MetaDataComponent>(uid, out var meta) &&
+                !meta.EntityPaused && _bodyQuery.HasComp(uid))
                 _dueRespirators.Add((uid, respirator));
         }
 
