@@ -129,6 +129,12 @@ public static class PirateRoundProbe
             var startTick = server.Timing.CurTick.Value;
             var replayBefore = record ? replay.GetReplayStats() : default;
             var times = new double[count];
+            var parts = EntitySystemManager.BenchParts;
+            var width = parts.Length;
+            var samples = new long[(count+1)*width];
+            var pauses = new long[count+1];
+            Array.Copy(parts, 0, samples, 0, width);
+            pauses[0] = GC.GetTotalPauseDuration().Ticks;
             using var process = Process.GetCurrentProcess();
             var gc = GC.GetTotalPauseDuration();
             var gen0 = GC.CollectionCount(0);
@@ -140,6 +146,8 @@ public static class PirateRoundProbe
                 var t0 = Stopwatch.GetTimestamp();
                 await Tick();
                 times[i] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                Array.Copy(parts, 0, samples, (i+1)*width, width);
+                pauses[i+1] = GC.GetTotalPauseDuration().Ticks;
             }
             var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
             var alloc = GC.GetTotalAllocatedBytes(true) - allocated;
@@ -151,6 +159,14 @@ public static class PirateRoundProbe
             var wireFallback = Get("_nativeWireFallbacks") - missed;
             var replayAfter = record ? replay.GetReplayStats() : default;
             Console.WriteLine($"ROUND-COUNTS build={build} ticks={advanced} native={successes} fallbacks={fallback} wire={wire} missing={wireFallback} entities={em.Count<MetaDataComponent>()} replayticks={replayAfter.Ticks-replayBefore.Ticks} replaybytes={replayAfter.UncompressedSize} zipped={replayAfter.Size}");
+            Console.WriteLine($"PARTS build={build} rate={Stopwatch.Frequency} width={width}");
+            var slice=new long[width];
+            for (var idx=0;idx<count;++idx)
+            {
+                for (var j=0;j<width;++j)
+                    slice[j]=samples[(idx+1)*width+j]-samples[idx*width+j];
+                Console.WriteLine($"PHASE {idx} {times[idx]:F6} {pauses[idx+1]-pauses[idx]} {string.Join(",",slice)}");
+            }
             Array.Sort(times);
             Console.WriteLine($"ROUND-PERF map={map} build={build} replay={record} avg={times.Average():F4} p50={times[count/2-1]:F4} p95={times[count*95/100-1]:F4} p99={times[count*99/100-1]:F4} max={times[^1]:F3} cpu={cpuMs/count:F4} bytes={alloc/count} pauses={gcMs:F2} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} overbudget={times.Count(t=>t>1000d/45)}");
             if (record)

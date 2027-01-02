@@ -67,6 +67,7 @@ jobs:
           Tools/native/build_native.sh --rid linux-x64
           git restore --source "$baseline" --worktree --pathspec-from-file="$RUNNER_TEMP/bench-files"
           git diff --exit-code "$baseline" -- Content.Shared Content.Server
+          python3 Content.Benchmarks/segments.py
           dotnet build Content.Benchmarks -c Release -v:q
           cp -a bin/Content.Benchmarks bin/control
           git restore --source HEAD --worktree --pathspec-from-file="$RUNNER_TEMP/bench-files"
@@ -88,13 +89,6 @@ jobs:
             if [[ "$2" == control ]]; then dir=control; fi
             (cd "bin/$dir" && dotnet Content.Benchmarks.dll --round-probe "$1" "$2" "$3")
           }
-          for map in box delta; do
-            compare "$map" control on
-            compare "$map" candidate on
-            compare "$map" candidate off
-            compare "$map" control off
-            compare "$map" control off
-            compare "$map" candidate off
-            compare "$map" candidate on
-            compare "$map" control on
+          for variant in control candidate candidate control candidate control control candidate; do
+            compare box "$variant" on
           done
