@@ -1042,10 +1042,10 @@ namespace Content.Shared.Chemistry.Components
 
         #region Enumeration
 
-        public IEnumerator<ReagentQuantity> GetEnumerator()
-        {
-            return Contents.GetEnumerator();
-        }
+        // Pirate: a direct foreach over a solution can use the list enumerator without boxing it.
+        public List<ReagentQuantity>.Enumerator GetEnumerator() => Contents.GetEnumerator();
+
+        IEnumerator<ReagentQuantity> IEnumerable<ReagentQuantity>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator()
         {

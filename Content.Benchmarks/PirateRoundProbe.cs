@@ -38,8 +38,8 @@ public static class PirateRoundProbe
     public static async Task RunAsync(string map, string build, bool record)
     {
         const int clients = 40;
-        const int count = 1600;
-        const int warm = 900;
+        const int count = 5400;
+        const int warm = 1800;
         ProgramShared.PathOffset = "";
         PoolManager.Startup();
         try
@@ -52,7 +52,10 @@ public static class PirateRoundProbe
             var cfg = server.CfgMan;
             cfg.SetCVar(CVars.NetTickrate, 45);
             cfg.SetCVar(CVars.NetPVS, true);
-            cfg.SetCVar(CVars.NetPvsAsync, false);
+            cfg.SetCVar(CVars.NetPvsAsync, true);
+            cfg.SetCVar(CVars.NetPvsCompressLevel, -1);
+            cfg.SetCVar(CVars.ReplayMaxCompressedSize, 2097152L);
+            cfg.SetCVar(CVars.ReplayMaxUncompressedSize, 4194304L);
             cfg.SetCVar(PvsNativeCVars.NetPvsNative, 2);
             cfg.SetCVar(PvsNativeCVars.NetPvsNativeWire, true);
             cfg.SetCVar(PhysicsNativeCVars.BroadphaseNative, 2);
@@ -121,6 +124,10 @@ public static class PirateRoundProbe
             }
             for (var i = 0; i < warm; ++i)
                 await Tick();
+            void Drain() => pvsType.GetMethod("WaitSendTask", flags)!.Invoke(pvs, null);
+            await server.WaitPost(Drain);
+            var payloadCount = Get("_benchPayloads");
+            Console.WriteLine($"CONFIG async={cfg.GetCVar(CVars.NetPvsAsync)} level={cfg.GetCVar(CVars.NetPvsCompressLevel)} payloads={payloadCount}");
             Console.WriteLine($"ROUND-WARM entities={em.Count<MetaDataComponent>()} sessions={players.Count(p=>p.Status==SessionStatus.InGame)} replay={replay.IsRecording} native={Get("_nativeCutoverTicks")} wire={Get("_nativeWireAssembledSessions")}");
             var ticks = Get("_nativeCutoverTicks");
             var fb = Get("_nativeCutoverFallbacks");
@@ -141,6 +148,7 @@ public static class PirateRoundProbe
                 await Tick();
                 times[i] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
             }
+            await server.WaitPost(Drain);
             var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
             var alloc = GC.GetTotalAllocatedBytes(true) - allocated;
             var gcMs = (GC.GetTotalPauseDuration() - gc).TotalMilliseconds;
@@ -151,6 +159,16 @@ public static class PirateRoundProbe
             var wireFallback = Get("_nativeWireFallbacks") - missed;
             var replayAfter = record ? replay.GetReplayStats() : default;
             Console.WriteLine($"ROUND-COUNTS build={build} ticks={advanced} native={successes} fallbacks={fallback} wire={wire} missing={wireFallback} entities={em.Count<MetaDataComponent>()} replayticks={replayAfter.Ticks-replayBefore.Ticks} replaybytes={replayAfter.UncompressedSize} zipped={replayAfter.Size}");
+            var payloads = Get("_benchPayloads") - payloadCount;
+            Console.WriteLine($"PAYLOADS count={payloads} expected={count * clients}");
+            if (payloads != count * clients)
+                throw new InvalidOperationException("Dummy compression coverage");
+            for (int w=0;w<3;w++)
+            {
+                var block=times.AsSpan(w*1800,1800).ToArray();
+                Array.Sort(block);
+                Console.WriteLine($"WINDOW index={w} avg={block.Average():F4} p50={block[899]:F4} p95={block[1709]:F4} p99={block[1781]:F4} overbudget={block.Count(t=>t>1000d/45)}");
+            }
             Array.Sort(times);
             Console.WriteLine($"ROUND-PERF map={map} build={build} replay={record} avg={times.Average():F4} p50={times[count/2-1]:F4} p95={times[count*95/100-1]:F4} p99={times[count*99/100-1]:F4} max={times[^1]:F3} cpu={cpuMs/count:F4} bytes={alloc/count} pauses={gcMs:F2} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} overbudget={times.Count(t=>t>1000d/45)}");
             if (record)

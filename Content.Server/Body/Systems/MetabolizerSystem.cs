@@ -46,6 +46,7 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
     private EntityQuery<SleepingComponent> _sleepingQuery;
     private static readonly ProtoId<MetabolismGroupPrototype> Gas = "Gas";
     private readonly List<ReagentQuantity> _metabolizeList = new(); // Goob
+    private readonly MetabolismExclusionEvent _exclusions = new(); // Pirate: reuse the list within this system.
     private readonly List<Entity<MetabolizerComponent>> _dueMetabolizers = new(); // Pirate
     private EntityQuery<BodyComponent> _bodyQuery;
     private int _nextBodySlot;
@@ -196,6 +197,7 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
         }
         finally
         {
+            _exclusions.Reagents.Clear(); // Pirate: release reagent data even after an interrupted tick.
             _dueMetabolizers.Clear();
         }
     }
@@ -247,7 +249,8 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
         var actualEntity = ent.Comp2?.Body ?? solUid;
 
         // Collecting blood reagent for filtering
-        var ev = new MetabolismExclusionEvent();
+        var ev = _exclusions; // Pirate: start each organ with an empty exclusion list.
+        ev.Reagents.Clear();
         RaiseLocalEvent(solUid, ref ev);
 
         // randomize the reagent list so we don't have any weird quirks

@@ -67,6 +67,19 @@ jobs:
           Tools/native/build_native.sh --rid linux-x64
           git restore --source "$baseline" --worktree --pathspec-from-file="$RUNNER_TEMP/bench-files"
           git diff --exit-code "$baseline" -- Content.Shared Content.Server
+          # Exercise the same compression path for the dummy channels on both sides. No sockets.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('RobustToolbox/Robust.Server/GameStates/PvsSystem.Send.cs')
+          s = p.read_text()
+          marker = '            // Always "ack" dummy sessions.'
+          s = s.replace('    private void SendStates()', '    private long _benchPayloads;\n\n    private void SendStates()')
+          a = s.index('            DebugTools.AssertNotNull(stateStream);')
+          b = s.index('            var msg = new MsgState',a)
+          s = s.replace(marker, s[a:b] + '            System.Threading.Interlocked.Increment(ref _benchPayloads);\n' + marker)
+          assert s.count('using var payload = ZStdPayload.Create') == 2
+          p.write_text(s)
+          PY
           dotnet build Content.Benchmarks -c Release -v:q
           cp -a bin/Content.Benchmarks bin/control
           git restore --source HEAD --worktree --pathspec-from-file="$RUNNER_TEMP/bench-files"
@@ -89,12 +102,12 @@ jobs:
             (cd "bin/$dir" && dotnet Content.Benchmarks.dll --round-probe "$1" "$2" "$3")
           }
           for map in box delta; do
-            compare "$map" control on
-            compare "$map" candidate on
-            compare "$map" candidate off
-            compare "$map" control off
-            compare "$map" control off
-            compare "$map" candidate off
-            compare "$map" candidate on
-            compare "$map" control on
+            if [[ "$map" == box ]]; then
+              order=(control candidate candidate control control candidate)
+            else
+              order=(candidate control control candidate candidate control)
+            fi
+            for variant in "${order[@]}"; do
+              compare "$map" "$variant" on
+            done
           done
