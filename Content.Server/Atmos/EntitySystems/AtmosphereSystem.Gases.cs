@@ -18,6 +18,7 @@ namespace Content.Server.Atmos.EntitySystems
 
         [Dependency] private readonly IPrototypeManager _protoMan = default!;
 
+        public static bool LegacyHeat;
         private GasReactionPrototype[] _gasReactions = [];
 
         /// <summary>
@@ -43,11 +44,11 @@ namespace Content.Server.Atmos.EntitySystems
                 return Atmospherics.SpaceHeatCapacity;
             }
 
-            Span<float> tmp = stackalloc float[moles.Length];
-            NumericsHelpers.Multiply(moles, GasSpecificHeats, tmp);
-            // Adjust heat capacity by speedup, because this is primarily what
-            // determines how quickly gases heat up/cool.
-            return MathF.Max(NumericsHelpers.HorizontalAdd(tmp), Atmospherics.MinimumHeatCapacity);
+            if (LegacyHeat)
+                return CalculateGeneralHeatCapacity(moles, GasSpecificHeats);
+
+            // Pirate: combine the multiply and sum for the station's padded gas layout.
+            return CalculateGasHeatCapacity(moles, GasSpecificHeats);
         }
 
         /// <summary>

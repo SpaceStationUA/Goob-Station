@@ -77,7 +77,7 @@ public static class PirateChurnProbe
                         int Base() { system.BaselineUpdate(1f/45); return 1; }
                         int Filter() { system.FilteredUpdate(1f/45); return 1; }
                         int Set() { system.Update(1f/45); return 1; }
-                        var reps = active > 500 ? 6 : 36;
+                        var reps = active > 500 ? 8 : 48;
                         for (var pass = 0; pass < 2; ++pass)
                         {
                             Measure(tag, "baseline", reps, Base);
@@ -88,6 +88,45 @@ public static class PirateChurnProbe
                             Measure(tag, "baseline", reps, Base);
                         }
                     }
+                    var ui = em.System<BatteryInterfaceSystem>();
+                    var body = em.System<Content.Shared.Body.Systems.SharedBodySystem>();
+                    var spawns = em.AllComponentsList<Content.Shared.Warps.WarpPointComponent>().OrderBy(s => s.Component.Location).Select(s => em.GetComponent<TransformComponent>(s.Uid).Coordinates).ToArray();
+                    var people = Enumerable.Range(0, 64).Select(i => em.SpawnEntity("MobHuman", spawns[i%spawns.Length])).ToArray();
+                    int Organs()
+                    {
+                        int total = 0;
+                        foreach (var uid in people)
+                            total += body.GetBodyOrganEntityComps<Content.Shared.Body.Components.LungComponent>(uid).Count;
+                        return total;
+                    }
+                    var heat = em.System<Content.Server.Atmos.EntitySystems.AtmosphereSystem>();
+                    var gases = new Content.Shared.Atmos.GasMixture[2048];
+                    var rng = new Random(417);
+                    var capacities = new float[gases.Length];
+                    for (var i = 0; i < gases.Length; ++i)
+                    {
+                        var mix = gases[i] = new Content.Shared.Atmos.GasMixture(2500f);
+                        for (var g=0;g<14;g++)
+                            if (i%7!=0 && (g<2 || i%5==0)) mix.SetMoles(g, rng.NextSingle() * MathF.ScaleB(1f, rng.Next(-25,15)));
+                    }
+                    int Heat()
+                    {
+                        for (var i = 0; i < gases.Length; ++i)
+                            capacities[i] = heat.GetHeatCapacity(gases[i], true);
+                        return BitConverter.SingleToInt32Bits(capacities[98]);
+                    }
+                    for (var i=0;i<160;i++) { system.BaselineUpdate(.02f); system.Update(.02f); }
+                    foreach (var legacy in new [] {true, false, false, true})
+                    {
+                        Content.Shared.Body.Systems.SharedBodySystem.ProbeLegacy = legacy;
+                        Content.Server.Atmos.EntitySystems.AtmosphereSystem.LegacyHeat = legacy;
+                        var label = legacy ? "legacy" : "fast";
+                        Measure("organ64", label, 3, Organs);
+                        Measure("heat2048", label, 6, Heat);
+                        if (legacy) Measure("ui", label, 128, () => { ui.LegacyUpdate(.02f); return 1; });
+                        else Measure("ui", label, 128, () => { ui.Update(.02f); return 1; });
+                    }
+                    Content.Shared.Body.Systems.SharedBodySystem.ProbeLegacy = false;
                     Phase("station");
                     var cells = new EntityUid[3000];
                     for (var i = 0; i < cells.Length; ++i)

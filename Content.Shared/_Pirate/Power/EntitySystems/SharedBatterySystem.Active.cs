@@ -9,6 +9,7 @@ public abstract partial class SharedBatterySystem
     // Linear charge can only cross a boundary if the rate points away from the current limit.
     private readonly HashSet<Entity<BatteryComponent>> _activeBatteries = new();
     private readonly List<Entity<BatteryComponent>> _batteryUpdates = new();
+    private bool _batteryUpdatesDirty;
 
     private static bool NeedsUpdate(BatteryComponent battery) =>
         battery.ChargeRate > 0f && battery.State != BatteryState.Full ||
@@ -19,35 +20,30 @@ public abstract partial class SharedBatterySystem
         if (!_netManager.IsServer)
             return;
 
-        if (!ent.Comp.Deleted && NeedsUpdate(ent.Comp))
-            _activeBatteries.Add(ent);
-        else
-            _activeBatteries.Remove(ent);
+        _batteryUpdatesDirty |= !ent.Comp.Deleted && NeedsUpdate(ent.Comp)
+            ? _activeBatteries.Add(ent)
+            : _activeBatteries.Remove(ent);
     }
 
     private void OnBatteryRemoved(Entity<BatteryComponent> ent, ref ComponentRemove args)
     {
-        _activeBatteries.Remove(ent);
+        _batteryUpdatesDirty |= _activeBatteries.Remove(ent);
     }
 
     private void UpdateActiveBatteries()
     {
-        if (_activeBatteries.Count == 0)
-            return;
-
-        // State handlers can remove a cell or change its rate during this pass.
-        _batteryUpdates.AddRange(_activeBatteries);
-        try
-        {
-            foreach (var (uid, battery) in _batteryUpdates)
-            {
-                if (!battery.Deleted && NeedsUpdate(battery) && !Paused(uid))
-                    UpdateState((uid, battery));
-            }
-        }
-        finally
+        // A state handler can remove a cell or change its rate. Rebuild the snapshot between passes.
+        if (_batteryUpdatesDirty)
         {
             _batteryUpdates.Clear();
+            _batteryUpdates.AddRange(_activeBatteries);
+            _batteryUpdatesDirty = false;
+        }
+
+        foreach (var (uid, battery) in _batteryUpdates)
+        {
+            if (!battery.Deleted && NeedsUpdate(battery) && !Paused(uid))
+                UpdateState((uid, battery));
         }
     }
 }

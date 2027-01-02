@@ -27,6 +27,9 @@ public sealed class BatteryInterfaceSystem : EntitySystem
     [Dependency] private readonly UserInterfaceSystem _uiSystem = null!;
     [Dependency] private readonly SharedBatterySystem _battery = null!;
 
+    // Pirate: box the UI key once for the server.
+    private static readonly Enum UiKey = BatteryUiKey.Key;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -73,17 +76,17 @@ public sealed class BatteryInterfaceSystem : EntitySystem
         netBattery.MaxSupply = Math.Clamp(args.Rate, ent.Comp.MinSupply, ent.Comp.MaxSupply);
     }
 
-    public override void Update(float frameTime)
+    public void LegacyUpdate(float frameTime)
     {
         var query = EntityQueryEnumerator<BatteryInterfaceComponent, BatteryComponent, PowerNetworkBatteryComponent>();
 
         while (query.MoveNext(out var uid, out var batteryInterface, out var battery, out var netBattery))
         {
-            UpdateUI(uid, batteryInterface, battery, netBattery);
+            LegacyUpdateUI(uid, batteryInterface, battery, netBattery);
         }
     }
 
-    private void UpdateUI(
+    private void LegacyUpdateUI(
         EntityUid uid,
         BatteryInterfaceComponent batteryInterface,
         BatteryComponent battery,
@@ -96,6 +99,62 @@ public sealed class BatteryInterfaceSystem : EntitySystem
         _uiSystem.SetUiState(
             uid,
             BatteryUiKey.Key,
+            new BatteryBuiState
+            {
+                Capacity = battery.MaxCharge,
+                Charge = currentCharge,
+                CanCharge = netBattery.CanCharge,
+                CanDischarge = netBattery.CanDischarge,
+                CurrentReceiving = netBattery.CurrentReceiving,
+                CurrentSupply = netBattery.CurrentSupply,
+                MaxSupply = netBattery.MaxSupply,
+                MaxChargeRate = netBattery.MaxChargeRate,
+                Efficiency = netBattery.Efficiency,
+                MaxMaxSupply = batteryInterface.MaxSupply,
+                MinMaxSupply = batteryInterface.MinSupply,
+                MaxMaxChargeRate = batteryInterface.MaxChargeRate,
+                MinMaxChargeRate = batteryInterface.MinChargeRate,
+                SupplyingNetworkHasPower = CheckHasPower<BatteryChargerComponent>(uid),
+                LoadingNetworkHasPower = CheckHasPower<BatteryDischargerComponent>(uid),
+            });
+
+        return;
+
+        bool CheckHasPower<TComp>(EntityUid entity) where TComp : BasePowerNetComponent
+        {
+            if (!TryComp(entity, out TComp? comp))
+                return false;
+
+            if (comp.Net == null)
+                return false;
+
+            return comp.Net.NetworkNode.LastCombinedMaxSupply > 0;
+        }
+    }
+    public override void Update(float frameTime)
+    {
+        if (SharedBatterySystem.ProbeLegacyBattery) { LegacyUpdate(frameTime); return; }
+        // Pirate: closed interfaces need no state updates.
+        var query = EntityQueryEnumerator<ActiveUserInterfaceComponent, BatteryInterfaceComponent, BatteryComponent, PowerNetworkBatteryComponent>();
+        while (query.MoveNext(out var uid, out _, out var batteryInterface, out var battery, out var netBattery))
+        {
+            UpdateUI(uid, batteryInterface, battery, netBattery);
+        }
+    }
+
+    private void UpdateUI(
+        EntityUid uid,
+        BatteryInterfaceComponent batteryInterface,
+        BatteryComponent battery,
+        PowerNetworkBatteryComponent netBattery)
+    {
+        if (!_uiSystem.IsUiOpen(uid, UiKey))
+            return;
+
+        var currentCharge = _battery.GetCharge((uid, battery));
+        _uiSystem.SetUiState(
+            uid,
+            UiKey,
             new BatteryBuiState
             {
                 Capacity = battery.MaxCharge,

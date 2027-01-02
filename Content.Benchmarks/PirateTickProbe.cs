@@ -46,6 +46,11 @@ public static class PirateTickProbe
                 testContext: new ExternalTestContext("PirateTick", StreamWriter.Null));
             try
             {
+                var legacy = Environment.GetEnvironmentVariable("PROBE_LEGACY") == "1";
+                Content.Shared.Body.Systems.SharedBodySystem.ProbeLegacy = legacy;
+                Content.Shared.Power.EntitySystems.SharedBatterySystem.ProbeLegacyBattery = legacy;
+                Content.Server.Atmos.EntitySystems.AtmosphereSystem.LegacyHeat = legacy;
+                Console.WriteLine($"SCENE legacy={legacy}");
                 var server = pair.Server;
                 var em = server.ResolveDependency<IEntityManager>();
                 var cfg = server.CfgMan;
@@ -70,7 +75,7 @@ public static class PirateTickProbe
                     for (var i = 0; i < 60; ++i)
                         em.SpawnEntity("MobHuman", pos[i % pos.Length]);
                 });
-                await server.WaitRunTicks(320);
+                await server.WaitRunTicks(700);
                 const int iters = 800;
                 Console.WriteLine($"SIM {map} tickrate={server.Timing.TickRate} gc_server={GCSettings.IsServerGC} DATAS={Environment.GetEnvironmentVariable("DOTNET_GCDynamicAdaptationMode")} count={em.Count<MetaDataComponent>()} cpu={Environment.ProcessorCount}");
                 var rows = new Dictionary<string,Row>();
@@ -103,7 +108,7 @@ public static class PirateTickProbe
                 EntitySystemManager.BenchTime = null;
                 Array.Sort(measurements);
                 Console.WriteLine($"TICK {map} avg={measurements.Average():F3} p50={measurements[399]:F3} p95={measurements[759]:F3} p99={measurements[791]:F3} cpu={cpuMs/iters:F3} bytes={alloc/iters} pauses_ms={gcMs:F2} gen0={GC.CollectionCount(0)-cycles} gen2={GC.CollectionCount(2)-gen2}");
-                var selected = rows.OrderByDescending(x => x.Value.Ticks).Take(38).Concat(rows.OrderByDescending(x => x.Value.Bytes).Take(15)).DistinctBy(x => x.Key);
+                var selected = rows.OrderByDescending(x => x.Value.Ticks).Take(68).Concat(rows.OrderByDescending(x => x.Value.Bytes).Take(15)).DistinctBy(x => x.Key);
                 foreach (var (name,row) in selected)
                 {
                     var vals = row.Times.Take(row.Count).Order().ToArray();

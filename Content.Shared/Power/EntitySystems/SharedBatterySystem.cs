@@ -126,8 +126,10 @@ public abstract partial class SharedBatterySystem : EntitySystem
         args.NewChargeRate += ent.Comp.AutoRechargeRate;
     }
 
+    public static bool ProbeLegacyBattery;
     public override void Update(float frameTime)
     {
+        if (ProbeLegacyBattery) { BaselineUpdate(frameTime); return; }
         var curTime = _timing.CurTime;
 
         // Update self-recharging cooldowns.

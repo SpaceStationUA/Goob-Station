@@ -344,7 +344,7 @@ public partial class SharedBodySystem
 
         foreach (var part in GetBodyChildren(bodyId, body))
         {
-            foreach (var organ in GetPartOrgans(part.Id, part.Component))
+            foreach (var organ in ProbeLegacy ? LegacyPartOrgans(part.Id, part.Component) : GetPartOrgans(part.Id, part.Component))
             {
                 yield return organ;
             }
@@ -410,7 +410,7 @@ public partial class SharedBodySystem
             if (!gibOrgans)
                 continue;
 
-            foreach (var organ in GetPartOrgans(part.Id, part.Component))
+            foreach (var organ in ProbeLegacy ? LegacyPartOrgans(part.Id, part.Component) : GetPartOrgans(part.Id, part.Component))
             {
                 _gibbingSystem.TryGibEntityWithRef(bodyId, organ.Id, GibType.Drop, GibContentsOption.Skip,
                     ref gibs, playAudio: false, launchImpulse: GibletLaunchImpulse * splatModifier,

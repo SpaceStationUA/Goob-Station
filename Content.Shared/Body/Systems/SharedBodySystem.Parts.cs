@@ -644,12 +644,14 @@ public partial class SharedBodySystem
 
     #endregion
 
+    public static bool ProbeLegacy;
+
     #region Queries
 
     /// <summary>
     /// Get all organs for the specified body part.
     /// </summary>
-    public IEnumerable<(EntityUid Id, OrganComponent Component)> GetPartOrgans(EntityUid partId, BodyPartComponent? part = null)
+    public IEnumerable<(EntityUid Id, OrganComponent Component)> LegacyPartOrgans(EntityUid partId, BodyPartComponent? part = null)
     {
         if (!Resolve(partId, ref part, logMissing: false))
             yield break;
@@ -657,6 +659,27 @@ public partial class SharedBodySystem
         foreach (var containerSlotId in part.Organs.Keys.Select(GetOrganContainerId))
         {
             if (!Containers.TryGetContainer(partId, containerSlotId, out var container))
+                continue;
+
+            foreach (var containedEnt in container.ContainedEntities)
+            {
+                if (!TryComp(containedEnt, out OrganComponent? organ))
+                    continue;
+
+                yield return (containedEnt, organ);
+            }
+        }
+    }
+
+    public IEnumerable<(EntityUid Id, OrganComponent Component)> GetPartOrgans(EntityUid partId, BodyPartComponent? part = null)
+    {
+        if (!Resolve(partId, ref part, logMissing: false))
+            yield break;
+
+        // Pirate: reuse the slot name across parts without a LINQ iterator.
+        foreach (var slotId in part.Organs.Keys)
+        {
+            if (!Containers.TryGetContainer(partId, OrganContainerId(slotId), out var container))
                 continue;
 
             foreach (var containedEnt in container.ContainedEntities)
@@ -725,7 +748,7 @@ public partial class SharedBodySystem
     {
         foreach (var slotId in part.Children.Keys)
         {
-            var containerSlotId = GetPartSlotContainerId(slotId);
+            var containerSlotId = ProbeLegacy ? GetPartSlotContainerId(slotId) : PartContainerId(slotId); // Pirate: cache the name, never the entity.
 
             if (!Containers.TryGetContainer(partId, containerSlotId, out var container))
                 continue;
