@@ -9,6 +9,7 @@
   markingLimits: MobAnomalocaridMarkingLimits
   dollPrototype: MobAnomalocaridDummy
   skinColoration: AnomalocaridToned
+  knowledge: Human # Pirate
   maleFirstNames: NamesAnomalocaridFirst
   femaleFirstNames: NamesAnomalocaridFirst
   lastNames: NamesAnomalocaridLast
