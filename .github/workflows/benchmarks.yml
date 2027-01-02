@@ -57,33 +57,26 @@ jobs:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
       - name: Build Release benchmarks and Blood libraries
+        id: compile
         run: |
           Tools/native/build_native.sh --rid linux-x64
-          file=RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
-          sed -i '/^internal sealed partial class PvsSystem$/ {n;a\    private static readonly int BenchLimit = int.Parse(Environment.GetEnvironmentVariable("PIRATE_PVS_CAP") ?? "9999");
-          }' "$file"
-          sed -i 's/Math.Clamp(_parallelMgr.ParallelProcessCount, 1, Environment.ProcessorCount)/Math.Clamp(_parallelMgr.ParallelProcessCount, 1, Math.Min(BenchLimit, Environment.ProcessorCount))/' "$file"
-          grep -n BenchLimit "$file"
+          file=RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs
+          sed -i '/public void TickUpdate(float frameTime, bool noPredictions)/i\        public static System.Action<string, long, long>? BenchTime;' "$file"
+          sed -i '/updReg.System.Update(frameTime);/c\                        var allocated = System.GC.GetAllocatedBytesForCurrentThread(); var start = Stopwatch.GetTimestamp(); updReg.System.Update(frameTime); BenchTime?.Invoke(updReg.ProfileName, Stopwatch.GetTimestamp() - start, System.GC.GetAllocatedBytesForCurrentThread() - allocated);' "$file"
+          grep -n BenchTime "$file"
           dotnet build Content.Benchmarks --configuration Release -v:q
-      - name: Churn and inactive systems on loaded stations
+      - name: Compare equivalent battery updates
         run: |
           for map in box delta; do
             dotnet run -c Release --no-build --project Content.Benchmarks -- --churn "$map"
           done
-      - name: Stagger and allocation baseline
-        if: success() || failure()
+      - name: Profile server-only simulation and compare DATAS
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: |
-          STAGGER_ITERS=480 STAGGER_WARMUP=100 dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-stagger delta
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-tail delta
-      - name: Sweep PVS planning limits
-        if: success() || failure()
-        run: |
-          export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
-          export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=120
-          max=$(nproc)
-          echo "cpus $max"
-          for cap in 6 4 3 2 1 1 2 3 4 6; do
-            if (( cap > max )); then continue; fi
-            echo "PIRATE_PVS_CAP=$cap"
-            PIRATE_PVS_CAP="$cap" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
+          for core in power path atmos physics pvs; do
+            export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
+          done
+          export DOTNET_gcServer=1 DOTNET_TieredPGO=1
+          for datas in 0 1 1 0; do
+            DOTNET_GCDynamicAdaptationMode="$datas" dotnet run -c Release --no-build --project Content.Benchmarks -- --tick-hot box
           done

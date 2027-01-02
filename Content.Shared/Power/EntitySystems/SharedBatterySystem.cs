@@ -29,6 +29,10 @@ public abstract partial class SharedBatterySystem : EntitySystem
 
         _disabledQuery = GetEntityQuery<EmpDisabledComponent>();
 
+        // Pirate: the authoritative simulation tracks only batteries moving towards a limit.
+        if (_netManager.IsServer)
+            SubscribeLocalEvent<BatteryComponent, ComponentRemove>(OnBatteryRemoved);
+
         SubscribeLocalEvent<BatteryComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<BatteryComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<BatteryComponent, EmpPulseEvent>(OnEmpPulse);
@@ -143,6 +147,44 @@ public abstract partial class SharedBatterySystem : EntitySystem
         }
 
         // Raise events when the battery is full or empty so that other systems can react and visuals can get updated.
+        // Pirate: keep the full scan for client prediction and rollback.
+        if (_netManager.IsServer)
+        {
+            UpdateActiveBatteries();
+            return;
+        }
+
+        var batteryQuery = EntityQueryEnumerator<BatteryComponent>();
+        while (batteryQuery.MoveNext(out var uid, out var battery))
+        {
+            if (battery.ChargeRate == 0f)
+                continue; // No need to check if it's constant.
+
+            UpdateState((uid, battery));
+        }
+    }
+
+    public void BaselineUpdate(float frameTime)
+    {
+        var curTime = _timing.CurTime;
+
+        // Update self-recharging cooldowns.
+        var rechargerQuery = EntityQueryEnumerator<BatterySelfRechargerComponent, BatteryComponent>();
+        while (rechargerQuery.MoveNext(out var uid, out var recharger, out var battery))
+        {
+            if (recharger.NextAutoRecharge == null || curTime < recharger.NextAutoRecharge)
+                continue;
+
+            // Goobstation
+            if (recharger.CanEmp && _disabledQuery.HasComponent(uid))
+                continue;
+
+            recharger.NextAutoRecharge = null; // Don't refresh every tick.
+            Dirty(uid, recharger);
+            RefreshChargeRate((uid, battery)); // Cooldown is over, apply the new recharge rate.
+        }
+
+        // Raise events when the battery is full or empty so that other systems can react and visuals can get updated.
         // Pirate: the server clock only moves forward. A clamped battery cannot leave its limit
         // until the rate changes or one of the charge setters updates its state.
         var server = _netManager.IsServer;
@@ -157,6 +199,44 @@ public abstract partial class SharedBatterySystem : EntitySystem
                 continue;
 
             UpdateState((uid, battery));
+        }
+    }
+
+    public void FilteredUpdate(float frameTime)
+    {
+        var curTime = _timing.CurTime;
+
+        // Update self-recharging cooldowns.
+        var rechargerQuery = EntityQueryEnumerator<BatterySelfRechargerComponent, BatteryComponent>();
+        while (rechargerQuery.MoveNext(out var uid, out var recharger, out var battery))
+        {
+            if (recharger.NextAutoRecharge == null || curTime < recharger.NextAutoRecharge)
+                continue;
+
+            // Goobstation
+            if (recharger.CanEmp && _disabledQuery.HasComponent(uid))
+                continue;
+
+            recharger.NextAutoRecharge = null; // Don't refresh every tick.
+            Dirty(uid, recharger);
+            RefreshChargeRate((uid, battery)); // Cooldown is over, apply the new recharge rate.
+        }
+
+        // Raise events when the battery is full or empty so that other systems can react and visuals can get updated.
+        // Pirate: the server clock only moves forward. A clamped battery cannot leave its limit
+        // until the rate changes or one of the charge setters updates its state.
+        var server = _netManager.IsServer;
+        var batteryQuery = AllEntityQuery<BatteryComponent>();
+        while (batteryQuery.MoveNext(out var uid, out var battery))
+        {
+            if (battery.ChargeRate == 0f)
+                continue; // No need to check if it's constant.
+
+            if (server && (battery.ChargeRate > 0f && battery.State == BatteryState.Full ||
+                           battery.ChargeRate < 0f && battery.State == BatteryState.Empty))
+                continue;
+
+            if (!Paused(uid)) UpdateState((uid, battery));
         }
     }
 

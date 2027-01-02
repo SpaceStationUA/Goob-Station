@@ -153,6 +153,8 @@ public abstract partial class SharedBatterySystem
             return;
 
         ent.Comp.State = newState;
+        if (ent.Comp.ChargeRate != 0f) // Pirate: wake on manual discharge, sleep at the limit.
+            TrackBattery((ent.Owner, ent.Comp));
         Dirty(ent);
 
         var changedEv = new BatteryStateChangedEvent(oldState, newState);
@@ -237,7 +239,10 @@ public abstract partial class SharedBatterySystem
 
         var refreshEv = new RefreshChargeRateEvent(ent.Comp.MaxCharge);
         RaiseLocalEvent(ent, ref refreshEv);
+        var oldRate = ent.Comp.ChargeRate;
         ent.Comp.ChargeRate = refreshEv.NewChargeRate;
+        if (oldRate != ent.Comp.ChargeRate) // Pirate: includes stopping and reversing.
+            TrackBattery((ent.Owner, ent.Comp));
         Dirty(ent);
 
         // Inform other systems about the new rate;
