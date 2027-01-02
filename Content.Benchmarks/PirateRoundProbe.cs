@@ -52,6 +52,13 @@ public static class PirateRoundProbe
             var cfg = server.CfgMan;
             cfg.SetCVar(CVars.NetTickrate, 45);
             cfg.SetCVar(CVars.NetPVS, true);
+            // The integration pool forces one worker unless this CVar is restored explicitly.
+            cfg.SetCVar(CVars.ThreadParallelCount, 0);
+            var parallel = server.ResolveDependency<Robust.Shared.Threading.IParallelManager>();
+            var limit = Math.Min(Environment.ProcessorCount, parallel.ParallelProcessCount);
+            Console.WriteLine($"PARALLEL cvar={cfg.GetCVar(CVars.ThreadParallelCount)} available={parallel.ParallelProcessCount} limit={limit}");
+            if (limit < 2 || limit != Environment.ProcessorCount)
+                throw new InvalidOperationException("Native parallel planning is disabled or limited");
             cfg.SetCVar(CVars.NetPvsAsync, true);
             cfg.SetCVar(CVars.NetPvsCompressLevel, -1);
             cfg.SetCVar(CVars.ReplayMaxCompressedSize, 2097152L);
@@ -129,6 +136,8 @@ public static class PirateRoundProbe
             var payloadCount = Get("_benchPayloads");
             Console.WriteLine($"CONFIG async={cfg.GetCVar(CVars.NetPvsAsync)} level={cfg.GetCVar(CVars.NetPvsCompressLevel)} payloads={payloadCount}");
             Console.WriteLine($"ROUND-WARM entities={em.Count<MetaDataComponent>()} sessions={players.Count(p=>p.Status==SessionStatus.InGame)} replay={replay.IsRecording} native={Get("_nativeCutoverTicks")} wire={Get("_nativeWireAssembledSessions")}");
+            if (pvsType.GetField("_nativeVisibilityJob", flags)!.GetValue(pvs) == null)
+                throw new InvalidOperationException("No parallel visibility commit during warmup");
             var ticks = Get("_nativeCutoverTicks");
             var fb = Get("_nativeCutoverFallbacks");
             var assembled = Get("_nativeWireAssembledSessions");
@@ -159,6 +168,9 @@ public static class PirateRoundProbe
             var wireFallback = Get("_nativeWireFallbacks") - missed;
             var replayAfter = record ? replay.GetReplayStats() : default;
             Console.WriteLine($"ROUND-COUNTS build={build} ticks={advanced} native={successes} fallbacks={fallback} wire={wire} missing={wireFallback} entities={em.Count<MetaDataComponent>()} replayticks={replayAfter.Ticks-replayBefore.Ticks} replaybytes={replayAfter.UncompressedSize} zipped={replayAfter.Size}");
+            if (Math.Min(Environment.ProcessorCount, parallel.ParallelProcessCount) != limit ||
+                pvsType.GetField("_nativeVisibilityJob", flags)!.GetValue(pvs) == null)
+                throw new InvalidOperationException("Parallel setting changed during run");
             var payloads = Get("_benchPayloads") - payloadCount;
             Console.WriteLine($"PAYLOADS count={payloads} expected={count * clients}");
             if (payloads != count * clients)
