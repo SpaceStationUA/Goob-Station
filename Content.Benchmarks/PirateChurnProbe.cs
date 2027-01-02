@@ -77,77 +77,16 @@ public static class PirateChurnProbe
                         Console.WriteLine($"ECS {map} {phase} {label} count={count} mean={dt.Average():F2} p50={dt[79]:F2} p95={dt[151]:F2} p99={dt[158]:F2} cpu_us={cpuUs:F2} B={bytes/(dt.Length*reps)}");
                         proc.Dispose();
                     }
-                    void Phase(string tag)
+                    var alarms=em.System<Content.Server.Atmos.Monitor.Systems.AtmosAlertsComputerSystem>();
+                    var grids = alarms.BenchGrids();
+                    if (grids.Length==0) throw new InvalidOperationException("no consoles");
+                    alarms.CheckParity(grids);
+                    foreach (var legacy in new[] {true, false, false, true})
                     {
-                        GC.Collect();
-                        GC.WaitForPendingFinalizers();
-                        var bats = em.AllComponentsList<BatteryComponent>();
-                        var moving = bats.Count(e => e.Component.ChargeRate != 0f);
-                        var active = bats.Count(e => e.Component.ChargeRate > 0f && e.Component.State != BatteryState.Full
-                            || e.Component.ChargeRate < 0f && e.Component.State != BatteryState.Empty);
-                        Console.WriteLine($"LIVE {map} {tag} meta={em.Count<MetaDataComponent>()} items={em.Count<ItemComponent>()} batteries={bats.Count()} moving={moving} active={active}");
-                        Measure(tag, "Battery.Update", 32, () => { system.BaselineUpdate(1f / 45); return 1; });
-                        Measure(tag, "Battery", 24, Scan<BatteryComponent>);
-                        Measure(tag, "Item", 4, Scan<ItemComponent>);
-                        Measure(tag, "Transform", 1, Scan<TransformComponent>);
-                    }
-                    foreach (var name in dicts.OrderBy(i=>i.Key.Name))
-                    {
-                        if (name.Value.Count!=0)
-                            Console.WriteLine($"TYPES {map} {name.Key.Name} {name.Value.Count}");
-                    }
-                    var cam = em.System<Content.Shared._ES.Camera.ESScreenshakeSystem>();
-                    var mag = em.System<Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem>();
-                    var damage = em.System<Content.Shared.Damage.Systems.PassiveDamageSystem>();
-                    damage.Update(.02f);
-                    void Compare(string label, int reps, Action action, Action<bool> set)
-                    {
-                        foreach (var legacy in new[] {true, false, false, true})
-                        {
-                            set(legacy);
-                            Measure(label, legacy ? "legacy" : "fast", reps, () => {action();return 1;});
-                        }
-                        set(false);
-                    }
-                    Compare("idleEye", 24, () => cam.Update(.02f), old=>Content.Shared._ES.Camera.ESScreenshakeSystem.BenchOld=old);
-                    Compare("damage", 24, () => damage.Update(.02f), old=>Content.Shared.Damage.Systems.PassiveDamageSystem.BenchOld=old);
-                    Compare("magnet", 12, () => mag.Update(.02f), old=>Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem.BenchOld=old);
-                    var eyes = em.AllComponentsList<EyeComponent>().Take(60).ToArray();
-                    foreach (var (uid,eye) in eyes)
-                    {
-                        var shake = em.EnsureComponent<Content.Shared._ES.Camera.ESScreenshakeComponent>(uid);
-                        for (int i=0;i<3;i++) shake.Commands.Add(new(null,null,TimeSpan.Zero,TimeSpan.FromHours(1+i)));
-                    }
-                    Console.WriteLine($"CAMERA active={eyes.Length}");
-                    Compare("activeEye", 24, () => cam.Update(.02f), old=>Content.Shared._ES.Camera.ESScreenshakeSystem.BenchOld=old);
-                    var boots = em.AllComponentsList<Content.Shared.Clothing.MagbootsComponent>().Where(e=>em.HasComponent<Content.Shared.Item.ItemToggle.Components.ItemToggleComponent>(e.Uid)).ToArray();
-                    Console.WriteLine($"MAGNET boots={boots.Length} active={boots.Count(e=>em.GetComponent<Content.Shared.Item.ItemToggle.Components.ItemToggleComponent>(e.Uid).Activated)}");
-                    if (boots.Length != 0)
-                    {
-                        var toggle = em.GetComponent<Content.Shared.Item.ItemToggle.Components.ItemToggleComponent>(boots[^1].Uid);
-                        typeof(Content.Shared.Item.ItemToggle.Components.ItemToggleComponent).GetField("Activated")!.SetValue(toggle,true);
-                        Compare("magnetActive", 12, () => mag.Update(.02f), old=>Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem.BenchOld=old);
-                    }
-                    Phase("fresh");
-                    for(var cycle=0; cycle<2; ++cycle)
-                    {
-                    var spike = new EntityUid[100000];
-                    for (var i = 0; i < spike.Length; ++i)
-                    {
-                        var uid = spike[i] = em.SpawnEntity(null, MapCoordinates.Nullspace);
-                        if (i < 15000)
-                            em.AddComponent<ItemComponent>(uid);
-                        if (i < 2500)
-                            em.AddComponent<BatteryComponent>(uid);
-                    }
-                    foreach (var id in spike)
-                        em.DeleteEntity(id);
-                    Phase("after");
-                    var before = Stopwatch.GetTimestamp();
-                    foreach (var type in new[] { typeof(BatteryComponent), typeof(ItemComponent), typeof(TransformComponent), typeof(MetaDataComponent) })
-                        dicts[type].TrimExcess();
-                    Console.WriteLine($"COMPACT_MS {Stopwatch.GetElapsedTime(before).TotalMilliseconds:F3}");
-                    Phase("compacted");
+                        Content.Server.Atmos.Monitor.Systems.AtmosAlertsComputerSystem.LegacyAlarms = legacy;
+                        Measure("closedConsole",legacy?"legacy":"fast",2,()=>{alarms.Update(1f); return grids.Length;});
+                        Measure("openData",legacy?"legacy":"fast",2,()=>alarms.ReadAll(grids,legacy));
+                        alarms.CheckParity(grids);
                     }
                 });
             }

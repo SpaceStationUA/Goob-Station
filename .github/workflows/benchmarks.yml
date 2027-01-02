@@ -65,7 +65,7 @@ jobs:
           sed -i '/updReg.System.Update(frameTime);/c\                        var allocated = System.GC.GetAllocatedBytesForCurrentThread(); var start = Stopwatch.GetTimestamp(); updReg.System.Update(frameTime); BenchTime?.Invoke(updReg.ProfileName, Stopwatch.GetTimestamp() - start, System.GC.GetAllocatedBytesForCurrentThread() - allocated);' "$file"
           grep -n BenchTime "$file"
           dotnet build Content.Benchmarks --configuration Release -v:q
-      - name: Compare secondary systems and repeat sparse ECS scans
+      - name: Compare open and closed station monitors
         run: |
           export DOTNET_TieredCompilation=0 DOTNET_gcServer=1 DOTNET_GCDynamicAdaptationMode=0
           for map in box delta; do
@@ -78,6 +78,6 @@ jobs:
             export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
           done
           export DOTNET_gcServer=1 DOTNET_TieredPGO=1
-          for old in 1 0 0 1; do
+          for old in 1 0 2 2 0 1; do
             DOTNET_GCDynamicAdaptationMode=0 PROBE_LEGACY="$old" dotnet run -c Release --no-build --project Content.Benchmarks -- --tick-hot box
           done

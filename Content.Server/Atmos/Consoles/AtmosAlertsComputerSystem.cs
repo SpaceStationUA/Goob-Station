@@ -20,7 +20,7 @@ using System.Linq;
 
 namespace Content.Server.Atmos.Monitor.Systems;
 
-public sealed class AtmosAlertsComputerSystem : SharedAtmosAlertsComputerSystem
+public sealed partial class AtmosAlertsComputerSystem : SharedAtmosAlertsComputerSystem
 {
     [Dependency] private readonly UserInterfaceSystem _userInterfaceSystem = default!;
     [Dependency] private readonly AirAlarmSystem _airAlarmSystem = default!;
@@ -90,9 +90,8 @@ public sealed class AtmosAlertsComputerSystem : SharedAtmosAlertsComputerSystem
         component.AtmosDevices = GetAllAtmosDeviceNavMapData(targetGrid.Value);
         Dirty(uid, component);
 
-        var airAlarmEntries = GetAlarmStateData(targetGrid.Value, AtmosAlertsComputerGroup.AirAlarm).ToArray(); // Pirate: multiz
-        var fireAlarmEntries = GetAlarmStateData(targetGrid.Value, AtmosAlertsComputerGroup.FireAlarm).ToArray(); // Pirate: multiz
-        UpdateUIState(uid, airAlarmEntries, fireAlarmEntries, component, xform); // Pirate: multiz
+        var (air, fire) = ReadAlarms(targetGrid.Value, true); // Pirate: multiz
+        UpdateUIState(uid, air, fire, component, xform); // Pirate: multiz
     }
 
     private EntityUid GetSelectedMonitoringGrid(EntityUid consoleUid, TransformComponent xform)
@@ -215,8 +214,11 @@ public sealed class AtmosAlertsComputerSystem : SharedAtmosAlertsComputerSystem
 
     #endregion
 
+    public static bool LegacyAlarms;
+    public void OffsetSecond() => _updateTimer = 1.5f;
     public override void Update(float frameTime)
     {
+        if (LegacyAlarms) {LegacyUpdate(frameTime);return;}
         base.Update(frameTime);
 
         _updateTimer += frameTime;
@@ -225,55 +227,7 @@ public sealed class AtmosAlertsComputerSystem : SharedAtmosAlertsComputerSystem
         {
             _updateTimer -= UpdateTime;
 
-            // Keep a list of UI entries for each gridUid, in case multiple consoles stand on the same grid
-            var airAlarmEntriesForEachGrid = new Dictionary<EntityUid, AtmosAlertsComputerEntry[]>();
-            var fireAlarmEntriesForEachGrid = new Dictionary<EntityUid, AtmosAlertsComputerEntry[]>();
-
-            var query = AllEntityQuery<AtmosAlertsComputerComponent, TransformComponent>();
-            while (query.MoveNext(out var ent, out var entConsole, out var entXform))
-            {
-                if (entXform?.GridUid == null)
-                    continue;
-
-                var gridUid = GetSelectedMonitoringGrid(ent, entXform); // Pirate: multiz
-                if (gridUid == EntityUid.Invalid) // Pirate: multiz
-                    continue; // Pirate: multiz
-
-                // Make a list of alarm state data for all the air and fire alarms on the grid
-                if (!airAlarmEntriesForEachGrid.TryGetValue(gridUid, out var airAlarmEntries)) // Pirate: multiz
-                {
-                    airAlarmEntries = GetAlarmStateData(gridUid, AtmosAlertsComputerGroup.AirAlarm).ToArray(); // Pirate: multiz
-                    airAlarmEntriesForEachGrid[gridUid] = airAlarmEntries; // Pirate: multiz
-                }
-
-                if (!fireAlarmEntriesForEachGrid.TryGetValue(gridUid, out var fireAlarmEntries)) // Pirate: multiz
-                {
-                    fireAlarmEntries = GetAlarmStateData(gridUid, AtmosAlertsComputerGroup.FireAlarm).ToArray(); // Pirate: multiz
-                    fireAlarmEntriesForEachGrid[gridUid] = fireAlarmEntries; // Pirate: multiz
-                }
-
-                // Determine the highest level of alert for the console (based on non-silenced alarms)
-                var highestAlert = AtmosAlarmType.Invalid;
-
-                foreach (var entry in airAlarmEntries)
-                {
-                    if (entry.AlarmState > highestAlert && !entConsole.SilencedDevices.Contains(entry.NetEntity))
-                        highestAlert = entry.AlarmState;
-                }
-
-                foreach (var entry in fireAlarmEntries)
-                {
-                    if (entry.AlarmState > highestAlert && !entConsole.SilencedDevices.Contains(entry.NetEntity))
-                        highestAlert = entry.AlarmState;
-                }
-
-                // Update the appearance of the console based on the highest recorded level of alert
-                if (TryComp<AppearanceComponent>(ent, out var entAppearance))
-                    _appearance.SetData(ent, AtmosAlertsComputerVisuals.ComputerLayerScreen, (int) highestAlert, entAppearance);
-
-                // If the console UI is open, send UI data to each subscribed session
-                UpdateUIState(ent, airAlarmEntries, fireAlarmEntries, entConsole, entXform);
-            }
+            RefreshMonitors(); // Pirate: one pass per monitored grid, full entries only for open UIs.
         }
     }
 
@@ -301,80 +255,6 @@ public sealed class AtmosAlertsComputerSystem : SharedAtmosAlertsComputerSystem
         // Set the UI state
         _userInterfaceSystem.SetUiState(uid, AtmosAlertsComputerUiKey.Key,
             new AtmosAlertsComputerBoundInterfaceState(airAlarmStateData, fireAlarmStateData, focusAlarmData));
-    }
-
-    private List<AtmosAlertsComputerEntry> GetAlarmStateData(EntityUid gridUid, AtmosAlertsComputerGroup group)
-    {
-        var alarmStateData = new List<AtmosAlertsComputerEntry>();
-
-        var queryAlarms = AllEntityQuery<AtmosAlertsDeviceComponent, AtmosAlarmableComponent, DeviceNetworkComponent, TransformComponent>();
-        while (queryAlarms.MoveNext(out var ent, out var entDevice, out var entAtmosAlarmable, out var entDeviceNetwork, out var entXform))
-        {
-            if (entXform.GridUid != gridUid)
-                continue;
-
-            if (!entXform.Anchored)
-                continue;
-
-            if (entDevice.Group != group)
-                continue;
-
-            if (!TryComp<MapGridComponent>(entXform.GridUid, out var mapGrid))
-                continue;
-
-            if (!TryComp<NavMapComponent>(entXform.GridUid, out var navMap))
-                continue;
-
-            // If emagged, change the alarm type to normal
-            var alarmState = (entAtmosAlarmable.LastAlarmState == AtmosAlarmType.Emagged) ? AtmosAlarmType.Normal : entAtmosAlarmable.LastAlarmState;
-
-            // Unpowered alarms can't sound
-            if (TryComp<ApcPowerReceiverComponent>(ent, out var entAPCPower) && !entAPCPower.Powered)
-                alarmState = AtmosAlarmType.Invalid;
-
-            // Create entry
-            var netEnt = GetNetEntity(ent);
-
-            var entry = new AtmosAlertsComputerEntry
-                (netEnt,
-                GetNetCoordinates(entXform.Coordinates),
-                entDevice.Group,
-                alarmState,
-                MetaData(ent).EntityName,
-                entDeviceNetwork.Address);
-
-            // Get the list of sensors attached to the alarm
-            var sensorList = TryComp<DeviceListComponent>(ent, out var entDeviceList) ? _deviceListSystem.GetDeviceList(ent, entDeviceList) : null;
-
-            if (sensorList?.Any() == true)
-            {
-                var alarmRegionSeeds = new HashSet<Vector2i>();
-
-                // If valid and anchored, use the position of sensors as seeds for the region
-                foreach (var (address, sensorEnt) in sensorList)
-                {
-                    if (!sensorEnt.IsValid() || !HasComp<AtmosMonitorComponent>(sensorEnt))
-                        continue;
-
-                    var sensorXform = Transform(sensorEnt);
-
-                    if (sensorXform.Anchored && sensorXform.GridUid == entXform.GridUid)
-                        alarmRegionSeeds.Add(_mapSystem.CoordinatesToTile(entXform.GridUid.Value, mapGrid, _transformSystem.GetMapCoordinates(sensorEnt, sensorXform)));
-                }
-
-                var regionProperties = new SharedNavMapSystem.NavMapRegionProperties(netEnt, AtmosAlertsComputerUiKey.Key, alarmRegionSeeds);
-                _navMapSystem.AddOrUpdateNavMapRegion(gridUid, navMap, netEnt, regionProperties);
-            }
-
-            else
-            {
-                _navMapSystem.RemoveNavMapRegion(entXform.GridUid.Value, navMap, netEnt);
-            }
-
-            alarmStateData.Add(entry);
-        }
-
-        return alarmStateData;
     }
 
     private AtmosAlertsFocusDeviceData? GetFocusAlarmData(EntityUid uid, EntityUid? focusDevice, EntityUid gridUid)
@@ -492,5 +372,184 @@ public sealed class AtmosAlertsComputerSystem : SharedAtmosAlertsComputerSystem
         component.AtmosDevices = GetAllAtmosDeviceNavMapData(grid); // Pirate: multiz
 
         Dirty(uid, component);
+    }
+    public void LegacyUpdate(float frameTime)
+    {
+        base.Update(frameTime);
+
+        _updateTimer += frameTime;
+
+        if (_updateTimer >= UpdateTime)
+        {
+            _updateTimer -= UpdateTime;
+
+            // Keep a list of UI entries for each gridUid, in case multiple consoles stand on the same grid
+            var airAlarmEntriesForEachGrid = new Dictionary<EntityUid, AtmosAlertsComputerEntry[]>();
+            var fireAlarmEntriesForEachGrid = new Dictionary<EntityUid, AtmosAlertsComputerEntry[]>();
+
+            var query = AllEntityQuery<AtmosAlertsComputerComponent, TransformComponent>();
+            while (query.MoveNext(out var ent, out var entConsole, out var entXform))
+            {
+                if (entXform?.GridUid == null)
+                    continue;
+
+                var gridUid = GetSelectedMonitoringGrid(ent, entXform); // Pirate: multiz
+                if (gridUid == EntityUid.Invalid) // Pirate: multiz
+                    continue; // Pirate: multiz
+
+                // Make a list of alarm state data for all the air and fire alarms on the grid
+                if (!airAlarmEntriesForEachGrid.TryGetValue(gridUid, out var airAlarmEntries)) // Pirate: multiz
+                {
+                    airAlarmEntries = GetAlarmStateData(gridUid, AtmosAlertsComputerGroup.AirAlarm).ToArray(); // Pirate: multiz
+                    airAlarmEntriesForEachGrid[gridUid] = airAlarmEntries; // Pirate: multiz
+                }
+
+                if (!fireAlarmEntriesForEachGrid.TryGetValue(gridUid, out var fireAlarmEntries)) // Pirate: multiz
+                {
+                    fireAlarmEntries = GetAlarmStateData(gridUid, AtmosAlertsComputerGroup.FireAlarm).ToArray(); // Pirate: multiz
+                    fireAlarmEntriesForEachGrid[gridUid] = fireAlarmEntries; // Pirate: multiz
+                }
+
+                // Determine the highest level of alert for the console (based on non-silenced alarms)
+                var highestAlert = AtmosAlarmType.Invalid;
+
+                foreach (var entry in airAlarmEntries)
+                {
+                    if (entry.AlarmState > highestAlert && !entConsole.SilencedDevices.Contains(entry.NetEntity))
+                        highestAlert = entry.AlarmState;
+                }
+
+                foreach (var entry in fireAlarmEntries)
+                {
+                    if (entry.AlarmState > highestAlert && !entConsole.SilencedDevices.Contains(entry.NetEntity))
+                        highestAlert = entry.AlarmState;
+                }
+
+                // Update the appearance of the console based on the highest recorded level of alert
+                if (TryComp<AppearanceComponent>(ent, out var entAppearance))
+                    _appearance.SetData(ent, AtmosAlertsComputerVisuals.ComputerLayerScreen, (int) highestAlert, entAppearance);
+
+                // If the console UI is open, send UI data to each subscribed session
+                UpdateUIState(ent, airAlarmEntries, fireAlarmEntries, entConsole, entXform);
+            }
+        }
+    }
+    private List<AtmosAlertsComputerEntry> GetAlarmStateData(EntityUid gridUid, AtmosAlertsComputerGroup group)
+    {
+        var alarmStateData = new List<AtmosAlertsComputerEntry>();
+
+        var queryAlarms = AllEntityQuery<AtmosAlertsDeviceComponent, AtmosAlarmableComponent, DeviceNetworkComponent, TransformComponent>();
+        while (queryAlarms.MoveNext(out var ent, out var entDevice, out var entAtmosAlarmable, out var entDeviceNetwork, out var entXform))
+        {
+            if (entXform.GridUid != gridUid)
+                continue;
+
+            if (!entXform.Anchored)
+                continue;
+
+            if (entDevice.Group != group)
+                continue;
+
+            if (!TryComp<MapGridComponent>(entXform.GridUid, out var mapGrid))
+                continue;
+
+            if (!TryComp<NavMapComponent>(entXform.GridUid, out var navMap))
+                continue;
+
+            // If emagged, change the alarm type to normal
+            var alarmState = (entAtmosAlarmable.LastAlarmState == AtmosAlarmType.Emagged) ? AtmosAlarmType.Normal : entAtmosAlarmable.LastAlarmState;
+
+            // Unpowered alarms can't sound
+            if (TryComp<ApcPowerReceiverComponent>(ent, out var entAPCPower) && !entAPCPower.Powered)
+                alarmState = AtmosAlarmType.Invalid;
+
+            // Create entry
+            var netEnt = GetNetEntity(ent);
+
+            var entry = new AtmosAlertsComputerEntry
+                (netEnt,
+                GetNetCoordinates(entXform.Coordinates),
+                entDevice.Group,
+                alarmState,
+                MetaData(ent).EntityName,
+                entDeviceNetwork.Address);
+
+            // Get the list of sensors attached to the alarm
+            var sensorList = TryComp<DeviceListComponent>(ent, out var entDeviceList) ? _deviceListSystem.GetDeviceList(ent, entDeviceList) : null;
+
+            if (sensorList?.Any() == true)
+            {
+                var alarmRegionSeeds = new HashSet<Vector2i>();
+
+                // If valid and anchored, use the position of sensors as seeds for the region
+                foreach (var (address, sensorEnt) in sensorList)
+                {
+                    if (!sensorEnt.IsValid() || !HasComp<AtmosMonitorComponent>(sensorEnt))
+                        continue;
+
+                    var sensorXform = Transform(sensorEnt);
+
+                    if (sensorXform.Anchored && sensorXform.GridUid == entXform.GridUid)
+                        alarmRegionSeeds.Add(_mapSystem.CoordinatesToTile(entXform.GridUid.Value, mapGrid, _transformSystem.GetMapCoordinates(sensorEnt, sensorXform)));
+                }
+
+                var regionProperties = new SharedNavMapSystem.NavMapRegionProperties(netEnt, AtmosAlertsComputerUiKey.Key, alarmRegionSeeds);
+                _navMapSystem.AddOrUpdateNavMapRegion(gridUid, navMap, netEnt, regionProperties);
+            }
+
+            else
+            {
+                _navMapSystem.RemoveNavMapRegion(entXform.GridUid.Value, navMap, netEnt);
+            }
+
+            alarmStateData.Add(entry);
+        }
+
+        return alarmStateData;
+    }
+    public EntityUid[] BenchGrids()
+    {
+        var result=new HashSet<EntityUid>();
+        var query = AllEntityQuery<AtmosAlertsComputerComponent, TransformComponent>();
+        while(query.MoveNext(out var uid, out _, out var xform))
+        {
+            var grid = GetSelectedMonitoringGrid(uid, xform);
+            if (grid != EntityUid.Invalid)
+                result.Add(grid);
+        }
+        return result.ToArray();
+    }
+
+    public int ReadAll(EntityUid[] grids, bool legacy)
+    {
+        int count=0;
+        foreach (var grid in grids)
+        {
+            var (air, fire) = legacy
+                ? (GetAlarmStateData(grid, AtmosAlertsComputerGroup.AirAlarm).ToArray(), GetAlarmStateData(grid, AtmosAlertsComputerGroup.FireAlarm).ToArray())
+                : ReadAlarms(grid, true);
+            count += air.Length+fire.Length;
+        }
+        return count;
+    }
+
+    public void CheckParity(EntityUid[] grids)
+    {
+        foreach(var grid in grids)
+        {
+            var oldAir = GetAlarmStateData(grid, AtmosAlertsComputerGroup.AirAlarm).ToArray();
+            var oldFire = GetAlarmStateData(grid, AtmosAlertsComputerGroup.FireAlarm).ToArray();
+            var map=Comp<NavMapComponent>(grid);
+            var regions=map.RegionProperties.ToDictionary(k=>k.Key,v=>new HashSet<Vector2i>(v.Value.Seeds));
+            var (air,fire) = ReadAlarms(grid, true, _alarmLevels);
+            if (!air.SequenceEqual(oldAir) || !fire.SequenceEqual(oldFire))
+                throw new InvalidOperationException("changed open alarm entries");
+            var (emptyAir,emptyFire)=ReadAlarms(grid,false,_alarmLevels);
+            if(emptyAir.Length!=0 || emptyFire.Length!=0 || _alarmLevels.Count!=air.Length+fire.Length || !_alarmLevels.ToHashSet().SetEquals(air.Concat(fire).Select(e=>(e.NetEntity,e.AlarmState))))
+                throw new InvalidOperationException("changed closed alarm states");
+            if(regions.Count!=map.RegionProperties.Count || regions.Any(k=>!k.Value.SetEquals(map.RegionProperties[k.Key].Seeds)))
+                throw new InvalidOperationException("changed seeds");
+            Console.WriteLine($"PARITY air={air.Length} fire={fire.Length} regions={regions.Count} seeds={regions.Values.Sum(x=>x.Count)}");
+        }
     }
 }

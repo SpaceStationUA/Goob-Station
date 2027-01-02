@@ -46,11 +46,9 @@ public static class PirateTickProbe
                 testContext: new ExternalTestContext("PirateTick", StreamWriter.Null));
             try
             {
-                var legacy = Environment.GetEnvironmentVariable("PROBE_LEGACY") == "1";
-                Content.Shared._ES.Camera.ESScreenshakeSystem.BenchOld = legacy;
-                Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem.BenchOld = legacy;
-                Content.Shared.Damage.Systems.PassiveDamageSystem.BenchOld = legacy;
-                Console.WriteLine($"SCENE legacy={legacy}");
+                var mode = Environment.GetEnvironmentVariable("PROBE_LEGACY");
+                Content.Server.Atmos.Monitor.Systems.AtmosAlertsComputerSystem.LegacyAlarms = mode == "1";
+                Console.WriteLine($"SCENE legacy={mode=="1"} shifted={mode=="2"}");
                 var server = pair.Server;
                 var em = server.ResolveDependency<IEntityManager>();
                 var cfg = server.CfgMan;
@@ -65,6 +63,8 @@ public static class PirateTickProbe
                 server.ResolveDependency<IRobustRandom>().SetSeed(42);
                 await server.WaitPost(() =>
                 {
+                    if (mode=="2")
+                        em.System<Content.Server.Atmos.Monitor.Systems.AtmosAlertsComputerSystem>().OffsetSecond();
                     var opts = DeserializationOptions.Default with { InitializeMaps = true };
                     if (!em.System<MapLoaderSystem>().TryLoadMap(new ResPath($"Maps/_Goobstation/{map}.yml"), out _, out _, opts))
                         throw new InvalidOperationException("Map load failed");
@@ -108,6 +108,9 @@ public static class PirateTickProbe
                 EntitySystemManager.BenchTime = null;
                 Array.Sort(measurements);
                 Console.WriteLine($"TICK {map} avg={measurements.Average():F3} p50={measurements[399]:F3} p95={measurements[759]:F3} p99={measurements[791]:F3} cpu={cpuMs/iters:F3} bytes={alloc/iters} pauses_ms={gcMs:F2} gen0={GC.CollectionCount(0)-cycles} gen2={GC.CollectionCount(2)-gen2}");
+                var peaks=rows.Where(x=>x.Key is "BrainOxygenSystem" or "AtmosAlertsComputerSystem" or "PassiveDamageSystem").ToArray();
+                var timing=Enumerable.Range(0,iters).Select(idx=>peaks.Sum(k=>k.Value.Times[idx])).ToArray();
+                Console.WriteLine($"HERD n={peaks.Length} mean={timing.Average():F2} p95={timing.Order().ElementAt(759):F2} p99={timing.Order().ElementAt(791):F2} max={timing.Max():F2} over1ms={timing.Count(t=>t>1000)}");
                 var selected = rows.OrderByDescending(x => x.Value.Ticks).Take(47).Concat(rows.OrderByDescending(x => x.Value.Bytes).Take(15)).Concat(rows.Where(x=>x.Key.Contains("XATMagnet") || x.Key.Contains("Screenshake") || x.Key.Contains("PassiveDamage") || x.Key.Contains("AtmosAlertsComputer"))).DistinctBy(x => x.Key);
                 foreach (var (name,row) in selected)
                 {
