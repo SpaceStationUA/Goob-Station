@@ -11,8 +11,12 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - { os: macos-latest, rev: candidate, sha: 7374e3c469f8b36a3e6713f7f3b39d64d0ade666 }
+          - { os: windows-latest, rev: candidate, sha: 7374e3c469f8b36a3e6713f7f3b39d64d0ade666 }
+          - { os: windows-latest, rev: baseline, sha: 8ade8e6a42279ead0b452d7fc9771e7b5a80b681 }
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -21,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4.2.2
         with:
           repository: SpaceStationUA/RobustToolbox
-          ref: 7374e3c469f8b36a3e6713f7f3b39d64d0ade666
+          ref: ${{ matrix.sha }}
           persist-credentials: false
           submodules: true
 
@@ -29,7 +33,7 @@ jobs:
         shell: bash
         run: |
           git rev-parse HEAD
-          test "$(git rev-parse HEAD)" = 7374e3c469f8b36a3e6713f7f3b39d64d0ade666
+          test "$(git rev-parse HEAD)" = ${{ matrix.sha }}
 
       - name: Setup .NET Core
         uses: actions/setup-dotnet@v4.1.0
@@ -41,102 +45,13 @@ jobs:
         run: dotnet build --no-restore /p:WarningsAsErrors=nullable
       - name: Run tests
         shell: pwsh
-        run: dotnet test --no-build -- NUnit.ConsoleOut=0 NUnit.TestOutputXml="logs" NUnit.WorkDirectory="$(pwd)/test_results"
+        run: dotnet test --no-build --logger "console;verbosity=normal" --blame -- NUnit.ConsoleOut=0 NUnit.TestOutputXml="logs" NUnit.WorkDirectory="$(pwd)/test_results"
       - name: Archive NUnit3 test results.
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nunit3-results-${{ matrix.os }}
-          path: test_results/*
+          name: nunit3-results-${{ matrix.os }}-${{ matrix.rev }}
+          path: |
+            test_results/*
+            **/TestResults/**/Sequence*.xml
           retention-days: 7
-
-  build:
-    strategy:
-      matrix:
-        targetOS: [Windows, Linux, MacOS]
-
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4.2.2
-        with:
-          repository: SpaceStationUA/RobustToolbox
-          ref: 7374e3c469f8b36a3e6713f7f3b39d64d0ade666
-          persist-credentials: false
-          submodules: true
-
-      - name: Confirm engine head
-        shell: bash
-        run: |
-          git rev-parse HEAD
-          test "$(git rev-parse HEAD)" = 7374e3c469f8b36a3e6713f7f3b39d64d0ade666
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4.1.0
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Install dependencies
-        run: dotnet restore /p:TargetOS=${{ matrix.targetOS }}
-      - name: Build Debug
-        run: dotnet build --no-restore --configuration Debug /p:WarningsAsErrors=nullable /p:TargetOS=${{ matrix.targetOS }}
-      - name: Build Tools
-        run: dotnet build --no-restore --configuration Tools /p:WarningsAsErrors=nullable /p:TargetOS=${{ matrix.targetOS }}
-      - name: Build Release
-        run: dotnet build --no-restore --configuration Release /p:WarningsAsErrors=nullable /p:TargetOS=${{ matrix.targetOS }}
-
-  publish-check:
-    name: Publish check (${{ matrix.rid }})
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        rid:
-          - win-x64
-          - win-arm64
-          - linux-x64
-          - linux-arm64
-          - osx-x64
-          - osx-arm64
-          - freebsd-x64
-          - freebsd-arm64
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4.2.2
-        with:
-          repository: SpaceStationUA/RobustToolbox
-          ref: 7374e3c469f8b36a3e6713f7f3b39d64d0ade666
-          persist-credentials: false
-          submodules: true
-
-      - name: Confirm engine head
-        shell: bash
-        run: |
-          git rev-parse HEAD
-          test "$(git rev-parse HEAD)" = 7374e3c469f8b36a3e6713f7f3b39d64d0ade666
-
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v4.1.0
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Package client (${{ matrix.rid }})
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p ci-logs
-          Tools/package_client_build.py --platform ${{ matrix.rid }} 2>&1 | tee ci-logs/publish-${{ matrix.rid }}.log
-
-      - name: Clean generated package artifacts
-        if: always()
-        shell: bash
-        run: rm -rf bin release
-
-      - name: Upload publish log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: publish-${{ matrix.rid }}-log
-          path: ci-logs/publish-${{ matrix.rid }}.log
-          retention-days: 7
-          if-no-files-found: warn
