@@ -24,7 +24,6 @@ using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
-using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Replays;
 using Robust.Shared.Utility;
@@ -83,10 +82,13 @@ public static class PirateRoundProbe
             var pos = em.AllComponentsList<WarpPointComponent>().OrderBy(x => x.Component.Location)
                 .Select(x => em.GetComponent<TransformComponent>(x.Uid).Coordinates).ToArray();
             var players = await server.AddDummySessions(clients);
-            var sessionInternal = typeof(ICommonSession).Assembly.GetType("Robust.Shared.Player.ICommonSessionInternal")!;
-            var setStatus = sessionInternal.GetMethod("SetStatus")!;
-            foreach (var player in players)
-                setStatus.Invoke(player, new object[] { SessionStatus.InGame });
+            // Normal login initializes per-session state such as the gas overlay chunk cache.
+            await server.WaitPost(() =>
+            {
+                foreach (var player in players)
+                    if (player.Status == SessionStatus.Connected)
+                        server.PlayerMan.JoinGame(player);
+            });
             var mobs = new EntityUid[clients];
             await server.WaitPost(() =>
             {
