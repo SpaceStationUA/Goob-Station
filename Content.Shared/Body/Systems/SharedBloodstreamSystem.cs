@@ -77,10 +77,11 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
         base.Update(frameTime);
 
         var curTime = _timing.CurTime;
-        var query = EntityQueryEnumerator<BloodstreamComponent>();
+        // Pirate: check the timer before looking up pause state.
+        var query = AllEntityQuery<BloodstreamComponent>();
         while (query.MoveNext(out var uid, out var bloodstream))
         {
-            if (curTime < bloodstream.NextUpdate)
+            if (curTime < bloodstream.NextUpdate || !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused)
                 continue;
 
             bloodstream.NextUpdate += bloodstream.AdjustedUpdateInterval;

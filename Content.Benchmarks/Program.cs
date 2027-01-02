@@ -12,6 +12,12 @@ namespace Content.Benchmarks
 
         public static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--round-probe")
+            {
+                PirateRoundProbe.RunAsync(args[1], args[2], args[3] == "on").GetAwaiter().GetResult();
+                return;
+            }
+
             if (args.Length > 0 && args[0] == "--quick-pvs")
             {
                 var count = args.Length > 1 ? int.Parse(args[1]) : 40;

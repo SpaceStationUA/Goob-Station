@@ -16,14 +16,16 @@ public sealed class EmitSoundSystem : SharedEmitSoundSystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        var query = EntityQueryEnumerator<SpamEmitSoundComponent>();
+        // Pirate: only resolve pause state for enabled, due emitters.
+        var query = AllEntityQuery<SpamEmitSoundComponent>();
 
         while (query.MoveNext(out var uid, out var soundSpammer))
         {
             if (!soundSpammer.Enabled)
                 continue;
 
-            if (_timing.CurTime >= soundSpammer.NextSound)
+            if (_timing.CurTime >= soundSpammer.NextSound &&
+                TryComp<MetaDataComponent>(uid, out var meta) && !meta.EntityPaused)
             {
                 if (soundSpammer.PopUp != null)
                     Popup.PopupEntity(Loc.GetString(soundSpammer.PopUp), uid);

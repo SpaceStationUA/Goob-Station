@@ -88,11 +88,12 @@ public sealed partial class PainSystem : EntitySystem
             UpdatePainDecay(uid, decay, nerveSystem);
         }
 
-        // Process regular pain updates
-        using var query = EntityQueryEnumerator<NerveSystemComponent>();
+        // Pirate: check the pain timer before resolving metadata for pause and deletion.
+        using var query = AllEntityQuery<NerveSystemComponent>();
         while (query.MoveNext(out var ent, out var nerveSystem))
         {
-            if (TerminatingOrDeleted(ent) || _timing.CurTime < nerveSystem.NextUpdate)
+            if (_timing.CurTime < nerveSystem.NextUpdate ||
+                !TryComp<MetaDataComponent>(ent, out var meta) || meta.EntityPaused || TerminatingOrDeleted(ent, meta))
                 continue;
 
             nerveSystem.NextUpdate = _timing.CurTime + PainUpdateInterval;

@@ -19,6 +19,8 @@ public sealed class XATMagnetSystem : BaseQueryUpdateXATSystem<XATMagnetComponen
     /// <summary> Pre-allocated and re-used collection.</summary>
     private HashSet<Entity<MagbootsComponent>> _magbootEntities = new();
 
+    private EntityUid? _activeBootsHint; // Pirate: recheck any positive result before scanning all pairs again.
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -30,9 +32,13 @@ public sealed class XATMagnetSystem : BaseQueryUpdateXATSystem<XATMagnetComponen
     /// <inheritdoc />
     protected override void UpdateXAT(Entity<XenoArtifactComponent> artifact, Entity<XATMagnetComponent, XenoArtifactNodeComponent> node, float frameTime)
     {
+        _magbootEntities.Clear();
+        // Pirate: preserve the exact range and containment checks whenever a pair is active.
+        if (!AnyActiveMagboots())
+            return;
+
         var coords = Transform(artifact.Owner).Coordinates;
 
-        _magbootEntities.Clear();
         _lookup.GetEntitiesInRange(coords, node.Comp1.MagbootsRange, _magbootEntities);
         foreach (var ent in _magbootEntities)
         {
@@ -42,6 +48,27 @@ public sealed class XATMagnetSystem : BaseQueryUpdateXATSystem<XATMagnetComponen
             Trigger(artifact, node);
             break;
         }
+    }
+
+    // Pirate: never cache a negative result. Modular suits can gain magboots at runtime.
+    private bool AnyActiveMagboots()
+    {
+        if (_activeBootsHint is { } last && TryComp<ItemToggleComponent>(last, out var previous) &&
+            previous.Activated && HasComp<MagbootsComponent>(last))
+            return true;
+
+        _activeBootsHint = null;
+        var boots = AllEntityQuery<MagbootsComponent, ItemToggleComponent>();
+        while (boots.MoveNext(out var uid, out _, out var toggle))
+        {
+            if (!toggle.Activated)
+                continue;
+
+            _activeBootsHint = uid;
+            return true;
+        }
+
+        return false;
     }
 
     private void OnMagnetActivated(ref SalvageMagnetActivatedEvent args)
