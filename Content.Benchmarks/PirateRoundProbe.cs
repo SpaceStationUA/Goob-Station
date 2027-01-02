@@ -38,8 +38,8 @@ public static class PirateRoundProbe
     public static async Task RunAsync(string map, string build, bool record)
     {
         const int clients = 40;
-        const int count = 5400;
-        const int warm = 1800;
+        const int count = 450;
+        const int warm = 4;
         ProgramShared.PathOffset = "";
         PoolManager.Startup();
         try
@@ -122,64 +122,66 @@ public static class PirateRoundProbe
                 await server.WaitPost(move);
                 await server.WaitRunTicks(1);
             }
-            for (var i = 0; i < warm; ++i)
-                await Tick();
             void Drain() => pvsType.GetMethod("WaitSendTask", flags)!.Invoke(pvs, null);
-            await server.WaitPost(Drain);
-            var payloadCount = Get("_benchPayloads");
-            Console.WriteLine($"CONFIG async={cfg.GetCVar(CVars.NetPvsAsync)} level={cfg.GetCVar(CVars.NetPvsCompressLevel)} payloads={payloadCount}");
-            Console.WriteLine($"ROUND-WARM entities={em.Count<MetaDataComponent>()} sessions={players.Count(p=>p.Status==SessionStatus.InGame)} replay={replay.IsRecording} native={Get("_nativeCutoverTicks")} wire={Get("_nativeWireAssembledSessions")}");
-            var ticks = Get("_nativeCutoverTicks");
-            var fb = Get("_nativeCutoverFallbacks");
-            var assembled = Get("_nativeWireAssembledSessions");
-            var missed = Get("_nativeWireFallbacks");
-            var startTick = server.Timing.CurTick.Value;
-            var replayBefore = record ? replay.GetReplayStats() : default;
-            var times = new double[count];
+            var pm = typeof(Robust.Shared.Threading.IParallelManager).Assembly.GetType("Robust.Shared.Threading.ParallelManager")!;
+            var toggle = pm.GetField("BenchParticipate")!;
+            long Read(string field) => (long)pm.GetField(field)!.GetValue(null)!;
             using var process = Process.GetCurrentProcess();
-            var gc = GC.GetTotalPauseDuration();
-            var gen0 = GC.CollectionCount(0);
-            var gen2 = GC.CollectionCount(2);
-            var allocated = GC.GetTotalAllocatedBytes(true);
-            var cpu = process.TotalProcessorTime;
-            for (var i = 0; i < count; ++i)
+            const string schedule = "ABBABAABBAABABBA" + "BAABABBAABBABAAB";
+            for (var n = -warm; n < schedule.Length; n++)
             {
-                var t0 = Stopwatch.GetTimestamp();
-                await Tick();
-                times[i] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                var inline = (n < 0 ? n % 2 == 0 : schedule[n] == 'B') ^ (map == "delta");
+                await server.WaitPost(() => toggle.SetValue(null, inline));
+                var startCalls = Read("BenchNowCalls");
+                var startElapsed = Read("BenchNowTime");
+                var startBatches = Read("BenchBatches");
+                var payloadCount = Get("_benchPayloads");
+                if (n == 0)
+                {
+                    Console.WriteLine($"CONFIG async={cfg.GetCVar(CVars.NetPvsAsync)} level={cfg.GetCVar(CVars.NetPvsCompressLevel)} payloads={payloadCount}");
+                    Console.WriteLine($"ROUND-WARM entities={em.Count<MetaDataComponent>()} sessions={players.Count(p=>p.Status==SessionStatus.InGame)} replay={replay.IsRecording}");
+                }
+                var ticks = Get("_nativeCutoverTicks");
+                var fb = Get("_nativeCutoverFallbacks");
+                var assembled = Get("_nativeWireAssembledSessions");
+                var missed = Get("_nativeWireFallbacks");
+                var startTick = server.Timing.CurTick.Value;
+                var replayBefore = record ? replay.GetReplayStats() : default;
+                var times = new double[count];
+                var gc = GC.GetTotalPauseDuration();
+                var gen0 = GC.CollectionCount(0);
+                var gen2 = GC.CollectionCount(2);
+                var allocated = GC.GetTotalAllocatedBytes(true);
+                var cpu = process.TotalProcessorTime;
+                for (var i = 0; i < count; ++i)
+                {
+                    var t0 = Stopwatch.GetTimestamp();
+                    await Tick();
+                    times[i] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                }
+                await server.WaitPost(Drain);
+                var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
+                var alloc = GC.GetTotalAllocatedBytes(true) - allocated;
+                var gcMs = (GC.GetTotalPauseDuration() - gc).TotalMilliseconds;
+                var advanced = server.Timing.CurTick.Value - startTick;
+                var successes = Get("_nativeCutoverTicks") - ticks;
+                var fallback = Get("_nativeCutoverFallbacks") - fb;
+                var wire = Get("_nativeWireAssembledSessions") - assembled;
+                var wireFallback = Get("_nativeWireFallbacks") - missed;
+                var replayAfter = record ? replay.GetReplayStats() : default;
+                var payloads = Get("_benchPayloads") - payloadCount;
+                var calls = Read("BenchNowCalls") - startCalls;
+                var elapsed = (Read("BenchNowTime") - startElapsed) * 1000.0 / Stopwatch.Frequency;
+                var batches = Read("BenchBatches") - startBatches;
+                if (advanced != count || successes != count || wire != count * clients || fallback != 0 || wireFallback != 0 ||
+                    payloads != count * clients || replayAfter.Ticks - replayBefore.Ticks != count || !replay.IsRecording ||
+                    calls == 0 || (bool)toggle.GetValue(null)! != inline)
+                    throw new InvalidOperationException($"Coverage {advanced} {successes} {wire} {payloads} {replayAfter.Ticks - replayBefore.Ticks} {calls}");
+                Console.WriteLine($"SWITCH map={map} n={n} inline={inline} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
+                Console.WriteLine($"MICROS {string.Join(",", times.Select(t=>(int)Math.Round(t * 1000)))}");
             }
-            await server.WaitPost(Drain);
-            var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
-            var alloc = GC.GetTotalAllocatedBytes(true) - allocated;
-            var gcMs = (GC.GetTotalPauseDuration() - gc).TotalMilliseconds;
-            var advanced = server.Timing.CurTick.Value - startTick;
-            var successes = Get("_nativeCutoverTicks") - ticks;
-            var fallback = Get("_nativeCutoverFallbacks") - fb;
-            var wire = Get("_nativeWireAssembledSessions") - assembled;
-            var wireFallback = Get("_nativeWireFallbacks") - missed;
-            var replayAfter = record ? replay.GetReplayStats() : default;
-            Console.WriteLine($"ROUND-COUNTS build={build} ticks={advanced} native={successes} fallbacks={fallback} wire={wire} missing={wireFallback} entities={em.Count<MetaDataComponent>()} replayticks={replayAfter.Ticks-replayBefore.Ticks} replaybytes={replayAfter.UncompressedSize} zipped={replayAfter.Size}");
-            var payloads = Get("_benchPayloads") - payloadCount;
-            Console.WriteLine($"PAYLOADS count={payloads} expected={count * clients}");
-            if (payloads != count * clients)
-                throw new InvalidOperationException("Dummy compression coverage");
-            for (int w=0;w<3;w++)
-            {
-                var block=times.AsSpan(w*1800,1800).ToArray();
-                Array.Sort(block);
-                Console.WriteLine($"WINDOW index={w} avg={block.Average():F4} p50={block[899]:F4} p95={block[1709]:F4} p99={block[1781]:F4} overbudget={block.Count(t=>t>1000d/45)}");
-            }
-            Array.Sort(times);
-            Console.WriteLine($"ROUND-PERF map={map} build={build} replay={record} avg={times.Average():F4} p50={times[count/2-1]:F4} p95={times[count*95/100-1]:F4} p99={times[count*99/100-1]:F4} max={times[^1]:F3} cpu={cpuMs/count:F4} bytes={alloc/count} pauses={gcMs:F2} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} overbudget={times.Count(t=>t>1000d/45)}");
-            if (record)
-            {
-                await server.WaitPost(replay.StopRecording);
-                await replay.WaitWriteTasks();
-                if (replayAfter.Ticks - replayBefore.Ticks != count || replayAfter.UncompressedSize == 0)
-                    throw new InvalidOperationException("Replay did not advance");
-            }
-            if (advanced != count || successes != count || wire != count * clients || fallback != 0 || wireFallback != 0)
-                throw new InvalidOperationException("Check PVS coverage before using results");
+            await server.WaitPost(replay.StopRecording);
+            await replay.WaitWriteTasks();
         }
         finally
         {

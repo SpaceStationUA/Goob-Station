@@ -57,16 +57,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Build control and candidate in Release using the same Blood
+      - name: Build Release with a scheduler toggle
         run: |
           set -euo pipefail
-          baseline=f55a16588da38a575511322a65e8f0246f60e6eb
-          git diff --name-only "$baseline" HEAD -- Content.Shared Content.Server > "$RUNNER_TEMP/bench-files"
-          cat "$RUNNER_TEMP/bench-files"
-          test "$(wc -l < "$RUNNER_TEMP/bench-files")" -ge 20
           Tools/native/build_native.sh --rid linux-x64
-          git restore --source "$baseline" --worktree --pathspec-from-file="$RUNNER_TEMP/bench-files"
-          git diff --exit-code "$baseline" -- Content.Shared Content.Server
+          python3 Content.Benchmarks/TryScheduler.py
           # Exercise the same compression path for the dummy channels on both sides. No sockets.
           python3 - <<'PY'
           from pathlib import Path
@@ -81,14 +76,6 @@ jobs:
           p.write_text(s)
           PY
           dotnet build Content.Benchmarks -c Release -v:q
-          cp -a bin/Content.Benchmarks bin/control
-          git restore --source HEAD --worktree --pathspec-from-file="$RUNNER_TEMP/bench-files"
-          git diff --exit-code HEAD -- Content.Shared Content.Server
-          dotnet build Content.Benchmarks -c Release -v:q --no-restore
-          for dll in Content.Server Content.Shared; do
-            sha256sum "bin/control/$dll.dll" "bin/Content.Benchmarks/$dll.dll"
-            if cmp -s "bin/control/$dll.dll" "bin/Content.Benchmarks/$dll.dll"; then exit 1; fi
-          done
       - name: Compare moving sessions on the same machine
         run: |
           set -euo pipefail
@@ -96,18 +83,6 @@ jobs:
             export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
           done
           export DOTNET_gcServer=1 DOTNET_TieredPGO=1 DOTNET_GCDynamicAdaptationMode=0
-          compare() {
-            dir=Content.Benchmarks
-            if [[ "$2" == control ]]; then dir=control; fi
-            (cd "bin/$dir" && dotnet Content.Benchmarks.dll --round-probe "$1" "$2" "$3")
-          }
           for map in box delta; do
-            if [[ "$map" == box ]]; then
-              order=(control candidate candidate control control candidate)
-            else
-              order=(candidate control control candidate candidate control)
-            fi
-            for variant in "${order[@]}"; do
-              compare "$map" "$variant" on
-            done
+            (cd bin/Content.Benchmarks && dotnet Content.Benchmarks.dll --round-probe "$map" paired on)
           done
