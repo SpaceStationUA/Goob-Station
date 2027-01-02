@@ -61,7 +61,7 @@ public sealed partial class BleedingSplatterSystem : SharedBleedingSplatterSyste
         _handsQuery = GetEntityQuery<HandsComponent>();
     }
 
-    public override void Update(float frameTime)
+    public void BenchOld(float frameTime)
     {
         base.Update(frameTime);
 
@@ -82,6 +82,40 @@ public sealed partial class BleedingSplatterSystem : SharedBleedingSplatterSyste
 
                 state = EnsureComp<BleedingSplatterComponent>(uid);
             }
+
+            TrackReservoir(uid, blood, state, xform, now);
+        }
+
+        var limbs = EntityQueryEnumerator<BleedingLimbComponent, TransformComponent>();
+        while (limbs.MoveNext(out var uid, out var limb, out var xform))
+        {
+            UpdateLimb(uid, limb, xform, now);
+        }
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        _accumulator += frameTime;
+        if (_accumulator < UpdateInterval)
+            return;
+
+        _accumulator = 0f;
+        var now = Timing.CurTime;
+
+        // Pirate: uninjured mobs without a splatter reservoir need no transform or pause lookup.
+        var query = AllEntityQuery<BloodstreamComponent>();
+        while (query.MoveNext(out var uid, out var blood))
+        {
+            if (!_stateQuery.TryComp(uid, out var state) && blood.BleedAmount <= 0f)
+                continue;
+
+            if (!TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused ||
+                !TryComp<TransformComponent>(uid, out var xform))
+                continue;
+
+            state ??= EnsureComp<BleedingSplatterComponent>(uid);
 
             TrackReservoir(uid, blood, state, xform, now);
         }

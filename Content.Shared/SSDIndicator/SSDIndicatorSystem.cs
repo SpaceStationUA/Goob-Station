@@ -92,7 +92,7 @@ public sealed class SSDIndicatorSystem : EntitySystem
         Dirty(uid, component);
     }
 
-    public override void Update(float frameTime)
+    public void BenchOld(float frameTime)
     {
         base.Update(frameTime);
 
@@ -123,6 +123,43 @@ public sealed class SSDIndicatorSystem : EntitySystem
                 || !ssd.HadPlayer // Goobstation
                 || ssd.NextUpdate > curTime
                 || ssd.FallAsleepTime > curTime
+                || TerminatingOrDeleted(uid))
+                continue;
+
+            _statusEffects.TryUpdateStatusEffectDuration(uid, StatusEffectSSDSleeping);
+            ssd.NextUpdate += ssd.UpdateInterval;
+            Dirty(uid, ssd);
+        }
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        if (!_net.IsServer)
+            return;
+
+        var curTime = _timing.CurTime;
+        var query = EntityQueryEnumerator<SSDIndicatorComponent>();
+
+        while (query.MoveNext(out var uid, out var ssd))
+        {
+            // Pirate: ActorComponent is authoritative when an attach event leaves stale SSD state behind.
+            if (HasComp<ActorComponent>(uid))
+            {
+                ClearSSDState(uid, ssd);
+                continue;
+            }
+
+            if (!_icSsdSleep)
+                continue;
+
+            // Pirate: only check sleep exemptions on disconnected players whose timer is due.
+            if (!ssd.IsSSD
+                || !ssd.HadPlayer // Goobstation
+                || ssd.NextUpdate > curTime
+                || ssd.FallAsleepTime > curTime
+                || HasComp<NOSSDSleepComponent>(uid)
                 || TerminatingOrDeleted(uid))
                 continue;
 

@@ -128,7 +128,7 @@ public sealed class DrainSystem : EntitySystem
         }
     }
 
-    public override void Update(float frameTime)
+    public void BenchOld(float frameTime)
     {
         base.Update(frameTime);
 
@@ -137,6 +137,83 @@ public sealed class DrainSystem : EntitySystem
         while (query.MoveNext(out var uid, out var drain, out var manager))
         {
             if (curTime < drain.NextUpdate)
+                continue;
+
+            drain.NextUpdate += drain.DrainInterval;
+            Dirty(uid, drain);
+
+            // Best to do this one every second rather than once every tick...
+            if (!_solutionContainerSystem.ResolveSolution((uid, manager), DrainComponent.SolutionName, ref drain.Solution, out var drainSolution))
+                continue;
+
+            if (drainSolution.Volume <= 0 && !drain.AutoDrain)
+            {
+                _ambientSound.SetAmbience(uid, false);
+                continue;
+            }
+
+            // Remove a bit from the buffer.
+            if (drainSolution.Volume > 0) // Pirate: an empty buffer has no chemistry to update.
+                _solutionContainerSystem.SplitSolution(drain.Solution.Value, drain.UnitsDestroyedPerSecond * drain.DrainInterval.TotalSeconds);
+
+            // This will ensure that UnitsPerSecond is per second...
+            var amount = drain.UnitsPerSecond * drain.DrainInterval.TotalSeconds;
+
+            if (drain.AutoDrain)
+            {
+                _puddles.Clear();
+                _lookup.GetEntitiesInRange(Transform(uid).Coordinates, drain.Range, _puddles);
+
+                if (_puddles.Count == 0 && drainSolution.Volume <= 0)
+                {
+                    _ambientSound.SetAmbience(uid, false);
+                    continue;
+                }
+
+                _ambientSound.SetAmbience(uid, true);
+
+                amount /= _puddles.Count;
+
+                foreach (var puddle in _puddles)
+                {
+                    // Queue the solution deletion if it's empty. EvaporationSystem might also do this
+                    // but queuedelete should be pretty safe.
+                    if (!_solutionContainerSystem.ResolveSolution(puddle.Owner, puddle.Comp.SolutionName, ref puddle.Comp.Solution, out var puddleSolution))
+                    {
+                        PredictedQueueDel(puddle);
+                        continue;
+                    }
+
+                    // Removes the lowest of:
+                    // the drain component's units per second adjusted for # of puddles
+                    // the puddle's remaining volume (making it cleanly zero)
+                    // the drain's remaining volume in its buffer.
+                    var transferSolution = _solutionContainerSystem.SplitSolution(puddle.Comp.Solution.Value,
+                        FixedPoint2.Min(FixedPoint2.New(amount), puddleSolution.Volume, drainSolution.AvailableVolume));
+
+                    drainSolution.AddSolution(transferSolution, _prototype);
+
+                    if (puddleSolution.Volume <= 0)
+                        PredictedQueueDel(puddle);
+                }
+            }
+
+            _solutionContainerSystem.UpdateChemicals(drain.Solution.Value);
+        }
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        // Pirate: look up the drain solution manager only when the timer is due.
+        var query = AllEntityQuery<DrainComponent>();
+        var curTime = _timing.CurTime;
+        while (query.MoveNext(out var uid, out var drain))
+        {
+            if (curTime < drain.NextUpdate ||
+                !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused ||
+                !TryComp<SolutionContainerManagerComponent>(uid, out var manager))
                 continue;
 
             drain.NextUpdate += drain.DrainInterval;

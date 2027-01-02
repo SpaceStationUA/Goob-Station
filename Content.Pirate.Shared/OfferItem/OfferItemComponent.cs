@@ -24,6 +24,9 @@ public sealed partial class OfferItemComponent : Component
 
     [DataField]
     public float MaxOfferDistance = 2f;
+
+    // The server clears a possible stale alert once on startup and after each receive mode.
+    public bool OfferAlertCleared;
 }
 
 public sealed partial class AcceptOfferAlertEvent : BaseAlertEvent;

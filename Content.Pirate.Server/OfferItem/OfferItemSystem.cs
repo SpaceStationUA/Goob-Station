@@ -27,7 +27,36 @@ public sealed class OfferItemSystem : SharedOfferItemSystem
         Receive(ent.Owner, ent);
     }
 
-    public override void Update(float frameTime)
+    public void BenchLookup(float frameTime)
+    {
+        base.Update(frameTime);
+
+        _alertsSystem.TryGet("Offer", out var alert);
+        var key = alert?.AlertKey;
+        var query = EntityQueryEnumerator<OfferItemComponent>();
+        while (query.MoveNext(out var uid, out var offerItem))
+        {
+            if (!offerItem.IsInReceiveMode &&
+                (offerItem.IsInOfferMode || offerItem.Target != null) &&
+                !TryGetOfferedItem(uid, offerItem, out _))
+            {
+                UnOffer(uid, offerItem);
+                continue;
+            }
+
+            if (!offerItem.IsInReceiveMode)
+            {
+                if (!key.HasValue || _alertsSystem.GetActiveAlerts(uid)?.ContainsKey(key.Value) == true)
+                    _alertsSystem.ClearAlert(uid, "Offer");
+
+                continue;
+            }
+
+            _alertsSystem.ShowAlert(uid, "Offer");
+        }
+    }
+
+    public void BenchOld(float frameTime)
     {
         base.Update(frameTime);
 
@@ -48,6 +77,37 @@ public sealed class OfferItemSystem : SharedOfferItemSystem
                 continue;
             }
 
+            _alertsSystem.ShowAlert(uid, "Offer");
+        }
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        var query = EntityQueryEnumerator<OfferItemComponent>();
+        while (query.MoveNext(out var uid, out var offerItem))
+        {
+            if (!offerItem.IsInReceiveMode &&
+                (offerItem.IsInOfferMode || offerItem.Target != null) &&
+                !TryGetOfferedItem(uid, offerItem, out _))
+            {
+                UnOffer(uid, offerItem);
+                continue;
+            }
+
+            if (!offerItem.IsInReceiveMode)
+            {
+                if (!offerItem.OfferAlertCleared)
+                {
+                    _alertsSystem.ClearAlert(uid, "Offer");
+                    offerItem.OfferAlertCleared = true;
+                }
+
+                continue;
+            }
+
+            offerItem.OfferAlertCleared = false;
             _alertsSystem.ShowAlert(uid, "Offer");
         }
     }

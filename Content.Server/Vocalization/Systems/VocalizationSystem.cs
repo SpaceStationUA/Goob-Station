@@ -90,7 +90,7 @@ public sealed partial class VocalizationSystem : EntitySystem
         _chat.TrySendInGameICMessage(entity, message, InGameICChatType.Speak, entity.Comp.HideChat ? ChatTransmitRange.HideChat : ChatTransmitRange.Normal);
     }
 
-    public override void Update(float frameTime)
+    public void BenchOld(float frameTime)
     {
         base.Update(frameTime);
 
@@ -103,6 +103,36 @@ public sealed partial class VocalizationSystem : EntitySystem
         {
             // go to next entity if it is too early for this one to speak
             if (currentGameTime < vocalizer.NextVocalizeInterval)
+                continue;
+
+            // set a new time for the speak interval, regardless of whether speaking works
+            var randomSpeakInterval = _random.Next(vocalizer.MinVocalizeInterval, vocalizer.MaxVocalizeInterval);
+            vocalizer.NextVocalizeInterval += randomSpeakInterval;
+
+            // if an admin updates the speak interval to be immediate, this loop will spam messages until the
+            // nextspeakinterval catches up with the current game time. Prevent this from happening
+            if (vocalizer.NextVocalizeInterval < _gameTiming.CurTime)
+                vocalizer.NextVocalizeInterval = _gameTiming.CurTime + randomSpeakInterval;
+
+            // try to speak
+            TrySpeak((uid, vocalizer));
+        }
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        // get current game time for delay
+        var currentGameTime = _gameTiming.CurTime;
+
+        // Pirate: skip pause checks between vocalizations.
+        var query = AllEntityQuery<VocalizerComponent>();
+        while (query.MoveNext(out var uid, out var vocalizer))
+        {
+            // go to next entity if it is too early for this one to speak
+            if (currentGameTime < vocalizer.NextVocalizeInterval ||
+                !TryComp<MetaDataComponent>(uid, out var meta) || meta.EntityPaused)
                 continue;
 
             // set a new time for the speak interval, regardless of whether speaking works
