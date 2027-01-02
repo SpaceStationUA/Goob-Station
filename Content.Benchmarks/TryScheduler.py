@@ -25,54 +25,46 @@ change('            return ParseNativeDirectOutput(outBuf, written, si, 1);',
             Interlocked.Add(ref BenchNative, parseBegin - startBenchNative);
             Interlocked.Add(ref BenchParse, parseEnd - parseBegin);
             return ok;''')
-change('''            var failed = 0;
-            Parallel.For(0, sessions.Length, opts, si =>
-            {
-                if (!PlanNativeSessionDirect(sessions, si))
-                    Interlocked.Exchange(ref failed, 1);
-            });
-            return failed == 0;''',
-'''            var failed = 0;
-            var startBenchPlan = '''+ts+''';
-            if (BenchVariant != 0)
-            {
-                var cursor = -1;
-                Parallel.For(0, Math.Min(sessions.Length, opts.MaxDegreeOfParallelism), opts, _ =>
-                {
-                    int si;
-                    while ((si = Interlocked.Increment(ref cursor)) < sessions.Length)
-                    {
-                        if (!PlanNativeSessionDirect(sessions, si))
-                            Interlocked.Exchange(ref failed, 1);
-                    }
-                });
-            }
-            else
-            {
-                Parallel.For(0, sessions.Length, opts, si =>
-                {
-                    if (!PlanNativeSessionDirect(sessions, si))
-                        Interlocked.Exchange(ref failed, 1);
-                });
-            }
-            BenchPlan += '''+ts+''' - startBenchPlan;
-            BenchCalls += sessions.Length;
-            return failed == 0;''')
 change('            _nativeCutoverTicks++;','            BenchVisible += visibleCount;\n            _nativeCutoverTicks++;')
-change('''            var parallelTasks = opts.MaxDegreeOfParallelism > 1 && taskCount >= 32;''',
-'''            var benchBuildStart = '''+ts+''';
-            var parallelTasks = opts.MaxDegreeOfParallelism > 1 && taskCount >= 32;''')
-change('            // Phase 3: assign states / assemble wire streams and finalize GameStates.',
-'''            BenchBuildTime += '''+ts+''' - benchBuildStart;
-            BenchTasks += taskCount;
-            // Phase 3: assign states / assemble wire streams and finalize GameStates.''')
-
-change('    public static long BenchWireBuilt = 0;', '''    public static long BenchWireBuilt = 0;
-    public static long BenchLimit = 0;''')
-change('        var parallelSessions = opts.MaxDegreeOfParallelism > 1 && sessions.Length >= 4;', '''        if (BenchVariant >= 2)
-            opts.MaxDegreeOfParallelism = Math.Min(opts.MaxDegreeOfParallelism, BenchVariant == 2 ? 3 : 2);
-        BenchLimit += opts.MaxDegreeOfParallelism;
-        var parallelSessions = opts.MaxDegreeOfParallelism > 1 && sessions.Length >= 4;''')
+change('    public static long BenchWireBuilt = 0;', """    public static long BenchWireBuilt = 0;
+    public static long BenchLimit = 0;
+    private ulong[] _priority = Array.Empty<ulong>();""")
+change("""            var failed = 0;
+            // Pirate: views vary in cost.""","""            var planStart = """+ts+""";
+            var failed = 0;
+            var ordered = (BenchVariant & 1) != 0;
+            if (ordered)
+            {
+                if (_priority.Length < sessions.Length)
+                    _priority = new ulong[sessions.Length];
+                for (var si = 0; si < sessions.Length; si++)
+                {
+                    var previousCount = sessions[si].LastSent?.PreviouslySent.Count ?? 0;
+                    _priority[si] = ((ulong)(int.MaxValue - previousCount) << 32) | (uint)si;
+                }
+                Array.Sort(_priority, 0, sessions.Length);
+                BenchLimit += sessions.Length;
+            }
+            // Pirate: views vary in cost.""")
+change("                    if (!PlanNativeSessionDirect(sessions, si))","                    if (!PlanNativeSessionDirect(sessions, ordered ? unchecked((int)_priority[si]) : si))")
+change("            return failed == 0;","""            BenchPlan += """+ts+""" - planStart;
+            BenchCalls += sessions.Length;
+            return failed == 0;""")
+change("""                    Parallel.For(0, sessions.Length, opts, FinalizeNativeSession);""","""                    var startFinish = """+ts+""";
+                    if ((BenchVariant & 2) == 0)
+                        Parallel.For(0, sessions.Length, opts, FinalizeNativeSession);
+                    else
+                    {
+                        var cursor = -1;
+                        Parallel.For(0, Math.Min(sessions.Length, opts.MaxDegreeOfParallelism), opts, _ =>
+                        {
+                            int si;
+                            while ((si = Interlocked.Increment(ref cursor)) < sessions.Length)
+                                FinalizeNativeSession(si);
+                        });
+                        BenchTasks += sessions.Length;
+                    }
+                    BenchBuildTime += """+ts+""" - startFinish;""")
 source.write_text(s)
 p=source.with_name('PvsSystem.Send.cs')
 s=p.read_text()

@@ -57,7 +57,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Compare scheduler limits with mixed simulated ACK delays
+      - name: Compare longest views first and dynamic finalization with mixed ACK delays
         run: |
           set -euo pipefail
           Tools/native/build_native.sh --rid linux-x64
