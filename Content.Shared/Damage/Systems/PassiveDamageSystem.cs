@@ -35,7 +35,7 @@ public sealed class PassiveDamageSystem : EntitySystem
     }
 
     // Every tick, attempt to damage entities
-    public override void Update(float frameTime)
+    public void LegacyUpdate(float frameTime)
     {
         base.Update(frameTime);
         var curTime = _timing.CurTime;
@@ -46,6 +46,52 @@ public sealed class PassiveDamageSystem : EntitySystem
         {
             // Make sure they're up for a damage tick
             if (comp.NextDamage > curTime)
+                continue;
+
+            if (comp.DamageCap != 0 && damage.TotalDamage >= comp.DamageCap)
+                continue;
+
+            // Set the next time they can take damage
+            comp.NextDamage = curTime + TimeSpan.FromSeconds(comp.Interval);
+
+            if (comp.PauseWhenStored && _containers.IsEntityInContainer(uid)) // Pirate
+                continue;
+
+            // Goobstation
+            if (comp.AllowedStates == null || !TryComp<MobStateComponent>(uid, out var mobState))
+            {
+                _damageable.TryChangeDamage(uid, comp.Damage, true, false);
+                continue; // Pirate: the other entities still need their ticks.
+            }
+
+            // Damage them
+            foreach (var allowedState in comp.AllowedStates)
+            {
+                if (allowedState != mobState.CurrentState)
+                    continue;
+
+                // Pirate: splitting over the body parts rounds small heals down to zero.
+                if (TryApplyPassiveHealing((uid, damage), comp))
+                    continue;
+
+                _damageable.ChangeDamage((uid, damage), comp.Damage, true, false, targetPart: TargetBodyPart.All, splitDamage: comp.SplitBehavior); // Goob - Shitmed Change
+            }
+        }
+    }
+
+    public static bool BenchOld;
+    public override void Update(float frameTime)
+    {
+        if (BenchOld) { LegacyUpdate(frameTime); return; }
+        base.Update(frameTime);
+        var curTime = _timing.CurTime;
+
+        // Pirate: resolve damage and pause state only when the interval has elapsed.
+        var query = AllEntityQuery<PassiveDamageComponent>();
+        var damageable = GetEntityQuery<DamageableComponent>();
+        while (query.MoveNext(out var uid, out var comp))
+        {
+            if (comp.NextDamage > curTime || Paused(uid) || !damageable.TryGetComponent(uid, out var damage))
                 continue;
 
             if (comp.DamageCap != 0 && damage.TotalDamage >= comp.DamageCap)

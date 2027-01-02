@@ -47,9 +47,9 @@ public static class PirateTickProbe
             try
             {
                 var legacy = Environment.GetEnvironmentVariable("PROBE_LEGACY") == "1";
-                Content.Shared.Body.Systems.SharedBodySystem.ProbeLegacy = legacy;
-                Content.Shared.Power.EntitySystems.SharedBatterySystem.ProbeLegacyBattery = legacy;
-                Content.Server.Atmos.EntitySystems.AtmosphereSystem.LegacyHeat = legacy;
+                Content.Shared._ES.Camera.ESScreenshakeSystem.BenchOld = legacy;
+                Content.Server.Xenoarchaeology.Artifact.XAT.XATMagnetSystem.BenchOld = legacy;
+                Content.Shared.Damage.Systems.PassiveDamageSystem.BenchOld = legacy;
                 Console.WriteLine($"SCENE legacy={legacy}");
                 var server = pair.Server;
                 var em = server.ResolveDependency<IEntityManager>();
@@ -108,7 +108,7 @@ public static class PirateTickProbe
                 EntitySystemManager.BenchTime = null;
                 Array.Sort(measurements);
                 Console.WriteLine($"TICK {map} avg={measurements.Average():F3} p50={measurements[399]:F3} p95={measurements[759]:F3} p99={measurements[791]:F3} cpu={cpuMs/iters:F3} bytes={alloc/iters} pauses_ms={gcMs:F2} gen0={GC.CollectionCount(0)-cycles} gen2={GC.CollectionCount(2)-gen2}");
-                var selected = rows.OrderByDescending(x => x.Value.Ticks).Take(68).Concat(rows.OrderByDescending(x => x.Value.Bytes).Take(15)).DistinctBy(x => x.Key);
+                var selected = rows.OrderByDescending(x => x.Value.Ticks).Take(47).Concat(rows.OrderByDescending(x => x.Value.Bytes).Take(15)).Concat(rows.Where(x=>x.Key.Contains("XATMagnet") || x.Key.Contains("Screenshake") || x.Key.Contains("PassiveDamage") || x.Key.Contains("AtmosAlertsComputer"))).DistinctBy(x => x.Key);
                 foreach (var (name,row) in selected)
                 {
                     var vals = row.Times.Take(row.Count).Order().ToArray();

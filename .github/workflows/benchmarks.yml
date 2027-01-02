@@ -65,7 +65,7 @@ jobs:
           sed -i '/updReg.System.Update(frameTime);/c\                        var allocated = System.GC.GetAllocatedBytesForCurrentThread(); var start = Stopwatch.GetTimestamp(); updReg.System.Update(frameTime); BenchTime?.Invoke(updReg.ProfileName, Stopwatch.GetTimestamp() - start, System.GC.GetAllocatedBytesForCurrentThread() - allocated);' "$file"
           grep -n BenchTime "$file"
           dotnet build Content.Benchmarks --configuration Release -v:q
-      - name: Compare station updates
+      - name: Compare secondary systems and repeat sparse ECS scans
         run: |
           export DOTNET_TieredCompilation=0 DOTNET_gcServer=1 DOTNET_GCDynamicAdaptationMode=0
           for map in box delta; do

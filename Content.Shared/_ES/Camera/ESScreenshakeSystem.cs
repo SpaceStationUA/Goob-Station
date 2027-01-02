@@ -21,6 +21,8 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private INetManager _net = default!;
 
+    // Pirate: reuse the predicate across active effects.
+    private Predicate<ESScreenshakeCommand> _expired = default!;
     private bool _reducedMotion;
     private float _intensity = 1f;
 
@@ -29,6 +31,7 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        _expired = command => _timing.CurTime >= command.CalculatedEnd; // Pirate
 
         SubscribeLocalEvent<ESScreenshakeComponent, ESGetEyeRotationEvent>(OnGetEyeRotation);
         SubscribeLocalEvent<ESScreenshakeComponent, GetEyeOffsetEvent>(OnGetEyeOffset);
@@ -42,7 +45,7 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
     }
 
 
-    public override void Update(float frameTime)
+    public void LegacyUpdate(float frameTime)
     {
         base.Update(frameTime);
 
@@ -64,6 +67,28 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
                 shake.Commands.Remove(command);
                 Dirty(ent, shake);
             }
+        }
+    }
+
+    public static bool BenchOld;
+    public override void Update(float frameTime)
+    {
+        if (BenchOld) { LegacyUpdate(frameTime); return; }
+        base.Update(frameTime);
+
+        // Pirate: enumerate the active effects instead of every eye on the station.
+        var shakers = EntityQueryEnumerator<ESScreenshakeComponent, EyeComponent>();
+        while (shakers.MoveNext(out var ent, out var shake, out _))
+        {
+            if (shake.Commands.Count == 0)
+            {
+                RemCompDeferred<ESScreenshakeComponent>(ent);
+                continue;
+            }
+
+            // Pirate: remove expired commands in place, preserving the next-tick component cleanup.
+            if (shake.Commands.RemoveWhere(_expired) != 0)
+                Dirty(ent, shake);
         }
     }
 

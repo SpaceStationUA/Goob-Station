@@ -27,8 +27,26 @@ public sealed class XATMagnetSystem : BaseQueryUpdateXATSystem<XATMagnetComponen
         SubscribeLocalEvent<SalvageMagnetActivatedEvent>(OnMagnetActivated);
     }
 
+    public static bool BenchOld;
+
     /// <inheritdoc />
     protected override void UpdateXAT(Entity<XenoArtifactComponent> artifact, Entity<XATMagnetComponent, XenoArtifactNodeComponent> node, float frameTime)
+    {
+        if (BenchOld) { CheckMagboots(artifact, node); return; }
+
+        // Pirate: avoid the spatial lookup when there are no active boots, including stored ones.
+        var boots = AllEntityQuery<MagbootsComponent, ItemToggleComponent>();
+        while (boots.MoveNext(out _, out _, out var toggle))
+        {
+            if (!toggle.Activated)
+                continue;
+
+            CheckMagboots(artifact, node);
+            break;
+        }
+    }
+
+    private void CheckMagboots(Entity<XenoArtifactComponent> artifact, Entity<XATMagnetComponent, XenoArtifactNodeComponent> node)
     {
         var coords = Transform(artifact.Owner).Coordinates;
 
