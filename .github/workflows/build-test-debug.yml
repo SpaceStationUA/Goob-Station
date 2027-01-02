@@ -16,7 +16,10 @@ on:
 
 env:
   # Pirate: mapped groups run independently; every other integration test falls through to the unmapped shard.
-  ENTITY_TEST_PATTERNS: Content.IntegrationTests.Tests.EntityTest
+  # Pirate: keep the two longest entity sweeps here. Run the other two with the lighter atmos group.
+  ENTITY_TEST_PATTERNS: >-
+    Content.IntegrationTests.Tests.EntityTest.SpawnAndDeleteAllEntitiesInTheSameSpot
+    Content.IntegrationTests.Tests.EntityTest.SpawnAndDeleteEntityCountTest
   ATMOS_CORE_TEST_PATTERNS: >-
     Content.IntegrationTests.Tests.Atmos.AirtightTest
     Content.IntegrationTests.Tests.Atmos.AlarmThresholdTest
@@ -28,6 +31,8 @@ env:
     Content.IntegrationTests.Tests.Atmos.GridJoinTest
     Content.IntegrationTests.Tests.Atmos.RoomSpacingTest
     Content.IntegrationTests.Tests.Atmos.SharedGasSpecificHeatsTest
+    Content.IntegrationTests.Tests.EntityTest.AllComponentsOneToOneDeleteTest
+    Content.IntegrationTests.Tests.EntityTest.SpawnAndDeleteAllEntitiesOnDifferentMaps
     Content.IntegrationTests.Tests._Pirate.Atmos.
     Content.IntegrationTests.Tests._Pirate.Temperature.
     Content.IntegrationTests.Tests._Pirate.Shuttles.
@@ -56,6 +61,8 @@ env:
     Content.IntegrationTests.Tests.Explosion
     Content.IntegrationTests.Tests.Fluids
     Content.IntegrationTests.Tests.Gravity
+    Content.IntegrationTests.Tests.Networking.
+    Content.IntegrationTests.Tests.Fax.
     Content.IntegrationTests.Tests.Physics
     Content.IntegrationTests.Tests.Power
     Content.IntegrationTests.Tests.Procedural
@@ -67,6 +74,8 @@ env:
     Content.IntegrationTests.Tests._Pirate.Chat.
     Content.IntegrationTests.Tests._Pirate.Crayon.
     Content.IntegrationTests.Tests._Pirate.CustomMarkings.
+    Content.IntegrationTests.Tests._Pirate.Tools.
+    Content.IntegrationTests.Tests._Pirate.UnderFurniture.
   MIND_TEST_PATTERNS: >-
     Content.IntegrationTests.Tests.Minds
     Content.IntegrationTests.Tests._Pirate.Ghost.
@@ -75,6 +84,10 @@ env:
     Content.IntegrationTests.Tests._Pirate.Humanoid.
     Content.IntegrationTests.Tests._Pirate.Genetics.
     Content.IntegrationTests.Tests._Pirate.Knowledge.
+    Content.IntegrationTests.Tests._Pirate.Administration.
+    Content.IntegrationTests.Tests._Pirate.Forum.
+    Content.IntegrationTests.Tests._Pirate.MalfAI.
+    Content.IntegrationTests.Tests._Pirate.Silicons.
   GAMEPLAY_VALIDATION_TEST_PATTERNS: >-
     Content.IntegrationTests.Tests.ConfigPresetTests
     Content.IntegrationTests.Tests.Guidebook
@@ -106,6 +119,10 @@ env:
     Content.IntegrationTests.Tests.FillLevelSpriteTest
     Content.IntegrationTests.Tests.MaterialArbitrageTest
     Content.IntegrationTests.Tests.Administration.Logs.
+    Content.IntegrationTests.Tests._Shitmed.
+    Content.IntegrationTests.Tests._Pirate.Medical.
+    Content.IntegrationTests.Tests._Pirate.Lockpicking.
+    Content.IntegrationTests.Tests._Pirate.Weapons.
 
 jobs:
   build:
