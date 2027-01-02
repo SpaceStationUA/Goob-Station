@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: MIT
-
 name: Benchmarks
 on:
   workflow_dispatch:
@@ -9,321 +8,46 @@ on:
         default: true
 permissions:
   contents: read
-
-env:
-  # Pirate: mapped groups run independently; every other integration test falls through to the unmapped shard.
-  ENTITY_TEST_PATTERNS: Content.IntegrationTests.Tests.EntityTest
-  ATMOS_CORE_TEST_PATTERNS: >-
-    Content.IntegrationTests.Tests.Atmos.AirtightTest
-    Content.IntegrationTests.Tests.Atmos.AlarmThresholdTest
-    Content.IntegrationTests.Tests.Atmos.AtmosMonitoringTest
-    Content.IntegrationTests.Tests.Atmos.ConstantsTest
-    Content.IntegrationTests.Tests.Atmos.DeltaPressureTest
-    Content.IntegrationTests.Tests.Atmos.GasArrayTest
-    Content.IntegrationTests.Tests.Atmos.GasMixtureTest
-    Content.IntegrationTests.Tests.Atmos.GridJoinTest
-    Content.IntegrationTests.Tests.Atmos.RoomSpacingTest
-    Content.IntegrationTests.Tests.Atmos.SharedGasSpecificHeatsTest
-    Content.IntegrationTests.Tests._Pirate.Atmos.
-    Content.IntegrationTests.Tests._Pirate.Temperature.
-    Content.IntegrationTests.Tests._Pirate.Shuttles.
-    Content.IntegrationTests.Tests._Pirate.Blueshield.
-    Content.IntegrationTests.Tests._Pirate.Crew.
-    Content.IntegrationTests.Tests.Round.
-    Content.IntegrationTests.Tests.RoundEndTest
-    Content.IntegrationTests.Tests.RestartRoundTest
-    Content.IntegrationTests.Tests.ResettingEntitySystemTests
-    Content.IntegrationTests.Tests.Replays.
-  VALIDATION_SERIALIZATION_TEST_PATTERNS: >-
-    Content.IntegrationTests.Tests.Mapping
-    Content.IntegrationTests.Tests.PrototypeSaveTest
-    Content.IntegrationTests.Tests.PrototypeTests
-    Content.IntegrationTests.Tests.SaveLoad
-  VALIDATION_MAP_TEST_PATTERNS: Content.IntegrationTests.Tests.PostMapInitTest
-  WORLD_TEST_PATTERNS: >-
-    Content.IntegrationTests.Tests.Atmos.TileAtmosphereTest
-    Content.IntegrationTests.Tests.Chasm
-    Content.IntegrationTests.Tests.Climbing
-    Content.IntegrationTests.Tests.Construction
-    Content.IntegrationTests.Tests.DeviceLinking
-    Content.IntegrationTests.Tests.DeviceNetwork
-    Content.IntegrationTests.Tests.Doors
-    Content.IntegrationTests.Tests.Disposal
-    Content.IntegrationTests.Tests.Explosion
-    Content.IntegrationTests.Tests.Fluids
-    Content.IntegrationTests.Tests.Gravity
-    Content.IntegrationTests.Tests.Physics
-    Content.IntegrationTests.Tests.Power
-    Content.IntegrationTests.Tests.Procedural
-    Content.IntegrationTests.Tests.Shuttle
-    Content.IntegrationTests.Tests.Station
-    Content.IntegrationTests.Tests.Tiles
-    Content.IntegrationTests.Tests.Weldable
-    Content.IntegrationTests.Tests.Wires
-    Content.IntegrationTests.Tests._Pirate.Chat.
-    Content.IntegrationTests.Tests._Pirate.Crayon.
-    Content.IntegrationTests.Tests._Pirate.CustomMarkings.
-  MIND_TEST_PATTERNS: >-
-    Content.IntegrationTests.Tests.Minds
-    Content.IntegrationTests.Tests._Pirate.Ghost.
-    Content.IntegrationTests.Tests._Pirate.Newbies.
-    Content.IntegrationTests.Tests._Pirate.StarlightSpecies.
-    Content.IntegrationTests.Tests._Pirate.Humanoid.
-    Content.IntegrationTests.Tests._Pirate.Genetics.
-    Content.IntegrationTests.Tests._Pirate.Knowledge.
-  GAMEPLAY_VALIDATION_TEST_PATTERNS: >-
-    Content.IntegrationTests.Tests.ConfigPresetTests
-    Content.IntegrationTests.Tests.Guidebook
-    Content.IntegrationTests.Tests.Linter
-    Content.IntegrationTests.Tests.Localization
-    Content.IntegrationTests.Tests.Sprite
-    Content.IntegrationTests.Tests.StartTest
-    Content.IntegrationTests.Tests.WizdenContentFreeze
-    Content.IntegrationTests.Tests.Actions
-    Content.IntegrationTests.Tests.Body
-    Content.IntegrationTests.Tests.Buckle
-    Content.IntegrationTests.Tests.Chemistry
-    Content.IntegrationTests.Tests.Damageable
-    Content.IntegrationTests.Tests.Destructible
-    Content.IntegrationTests.Tests.GameObjects
-    Content.IntegrationTests.Tests.GameRules
-    Content.IntegrationTests.Tests.Hands
-    Content.IntegrationTests.Tests.Interaction
-    Content.IntegrationTests.Tests.Mousetrap
-    Content.IntegrationTests.Tests.Movement
-    Content.IntegrationTests.Tests.NPC
-    Content.IntegrationTests.Tests.Nutrition
-    Content.IntegrationTests.Tests.Puller
-    Content.IntegrationTests.Tests.Roles
-    Content.IntegrationTests.Tests.Storage
-    Content.IntegrationTests.Tests.Strip
-    Content.IntegrationTests.Tests.Weapons
-    Content.IntegrationTests.Tests.DummyIconTest
-    Content.IntegrationTests.Tests.FillLevelSpriteTest
-    Content.IntegrationTests.Tests.MaterialArbitrageTest
-    Content.IntegrationTests.Tests.Administration.Logs.
-
+  actions: read
 jobs:
-  build:
-    name: Build test binaries
+  confirm:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 8
     steps:
-      - name: Checkout Master
-        uses: actions/checkout@v4.2.2
-
-      - name: Setup Submodule
-        run: git submodule update --init --recursive
-
-
-      - name: Show pinned engine version
-        run: git -C RobustToolbox rev-parse HEAD
-
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v4.3.1 # Pirate: fix .NET download redirects
+      - uses: actions/checkout@v4.2.2
         with:
-          dotnet-version: 10.0.x
-
-      - uses: ./.github/actions/setup-blood
-
-      - name: Build Blood native cores (linux-x64)
-        run: Tools/native/build_native.sh --rid linux-x64
-
-      # Pirate: one build supplies all eight test groups, including Content.Tests.
-      - name: Install dependencies
-        run: dotnet restore Content.IntegrationTests/Content.IntegrationTests.csproj
-
-      - name: Build Project
-        run: dotnet build Content.IntegrationTests/Content.IntegrationTests.csproj --configuration DebugOpt --no-restore /m
-
-      - name: Bundle test binaries and engine resources
-        shell: bash
-        run: |
-          # Pirate: tar stores identical dependencies just once and restores both paths.
-          for file in bin/Content.Tests/*.{dll,pdb}; do
-            shared="bin/Content.IntegrationTests/${file##*/}"
-            if [[ ! "$file" -ef "$shared" ]] && cmp -s "$file" "$shared"; then
-              ln -f "$shared" "$file"
-            fi
-          done
-          tar -cf "$RUNNER_TEMP/test-build.tar" \
-            bin/Content.*/*.json \
-            bin/Content.IntegrationTests/*.{dll,pdb} \
-            bin/Content.IntegrationTests/runtimes/linux-x64 \
-            bin/Content.Tests/*.{dll,pdb} \
-            Tools/native/dist/linux-x64 \
-            RobustToolbox/Resources
-
-      - name: Save build artifacts
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          dotnet-version: 10.0.403
+      - uses: actions/download-artifact@v4
         with:
           name: build-output
-          path: ${{ runner.temp }}/test-build.tar
-          retention-days: 1
-          if-no-files-found: error
-
-  tests:
-    name: ${{ matrix.name }}
-    needs: build
-    strategy:
-      fail-fast: false
-      # Pirate: balance work across the existing eight jobs, shared with other workflows.
-      max-parallel: 4
-      matrix:
-        include:
-          - name: Entity integration tests
-            shard: entity
-          - name: Atmos core integration tests
-            shard: atmos-core
-          - name: Validation serialization integration tests
-            shard: validation-serialization
-          - name: Validation map integration tests
-            shard: validation-map
-          - name: World, atmos tile, and unit tests
-            shard: world-unit
-          - name: Mind integration tests
-            shard: minds
-          - name: Gameplay and core validation integration tests
-            shard: gameplay-validation
-          - name: Unmapped integration tests
-            shard: unmapped
-
-    runs-on: ubuntu-latest
-    # Pirate: the expanded RT 270 integration suite exceeds the default job limit.
-    timeout-minutes: 60
-
-    steps:
-    - name: Checkout Master
-      uses: actions/checkout@v4.2.2
-
-    - &dotnet
-      name: Setup .NET Core
-      uses: actions/setup-dotnet@v6.0.0
-      with:
-        dotnet-version: 10.0.403
-
-    - name: Download build artifacts
-      uses: actions/download-artifact@v4
-      with:
-        name: build-output
-        path: ${{ runner.temp }}
-
-    # Pirate: use the resources from the same engine revision as the compiled assemblies.
-    - name: Extract test binaries and engine resources
-      run: tar -xf "$RUNNER_TEMP/test-build.tar"
-
-    - name: Link unit test runtimes
-      if: matrix.shard == 'world-unit'
-      run: ln -s "$GITHUB_WORKSPACE/bin/Content.IntegrationTests/runtimes" bin/Content.Tests/runtimes
-
-    - name: Run ${{ matrix.name }}
-      timeout-minutes: 60
-      env:
-        TEST_SHARD: ${{ matrix.shard }}
-        DOTNET_TieredPGO: 0
-        PVS_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libpvs_core.so
-        POWER_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libpower_core.so
-        ATMOS_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libatmos_core.so
-        PATH_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libpath_core.so
-        PHYSICS_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libphysics_core.so
-      run: |
-        set -euo pipefail
-        nproc
-        case "$TEST_SHARD" in
-          entity|gameplay-validation|validation-serialization|world-unit) sequence=(1 0);;
-          *) sequence=(0 1);;
-        esac
-        for variant in "${sequence[@]}"; do
-          (
+          path: ${{ runner.temp }}
+          github-token: ${{ github.token }}
+          run-id: 53315951711
+      - name: Use test binaries and Blood from both variants of the worker count comparison
+        run: |
+          set -euo pipefail
+          sha256sum "$RUNNER_TEMP/test-build.tar"
+          tar -xf "$RUNNER_TEMP/test-build.tar"
+          ln -s "$GITHUB_WORKSPACE/bin/Content.IntegrationTests/runtimes" bin/Content.Tests/runtimes
+          nproc
+          grep MemTotal /proc/meminfo
+          command -v /usr/bin/time
+      - name: Report effective thread count on the initialized server
+        env:
+          DOTNET_TieredPGO: 0
+          PVS_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libpvs_core.so
+          POWER_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libpower_core.so
+          ATMOS_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libatmos_core.so
+          PATH_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libpath_core.so
+          PHYSICS_CORE_LIB: ${{ github.workspace }}/Tools/native/dist/linux-x64/libphysics_core.so
+        run: |
+          set -euo pipefail
+          for variant in 1 0; do
             export PIRATE_TEST_POOL="$variant"
-            export DOTNET_gcServer=1
-            test_args=(bin/Content.IntegrationTests/Content.IntegrationTests.dll)
-            nunit_args=(NUnit.ConsoleOut=0)
-
-            read -r -a entity_patterns <<< "$ENTITY_TEST_PATTERNS"
-            read -r -a atmos_core_patterns <<< "$ATMOS_CORE_TEST_PATTERNS"
-            read -r -a validation_serialization_patterns <<< "$VALIDATION_SERIALIZATION_TEST_PATTERNS"
-            read -r -a validation_map_patterns <<< "$VALIDATION_MAP_TEST_PATTERNS"
-            read -r -a world_patterns <<< "$WORLD_TEST_PATTERNS"
-            read -r -a mind_patterns <<< "$MIND_TEST_PATTERNS"
-            read -r -a gameplay_validation_patterns <<< "$GAMEPLAY_VALIDATION_TEST_PATTERNS"
-
-            case "$TEST_SHARD" in
-              entity)
-                patterns=("${entity_patterns[@]}")
-                comparison="~"
-                separator="|"
-                ;;
-              atmos-core)
-                patterns=("${atmos_core_patterns[@]}")
-                comparison="~"
-                separator="|"
-                ;;
-              validation-serialization)
-                patterns=("${validation_serialization_patterns[@]}")
-                comparison="~"
-                separator="|"
-                ;;
-              validation-map)
-                patterns=("${validation_map_patterns[@]}")
-                comparison="~"
-                separator="|"
-                ;;
-              world-unit)
-                patterns=("${world_patterns[@]}")
-                comparison="~"
-                separator="|"
-                ;;
-              minds)
-                patterns=("${mind_patterns[@]}")
-                comparison="~"
-                separator="|"
-                ;;
-              gameplay-validation)
-                patterns=("${gameplay_validation_patterns[@]}")
-                comparison="~"
-                separator="|"
-                ;;
-              unmapped)
-                # Pirate: capture the executing tests if the native test host terminates.
-                test_args+=(--blame)
-                patterns=(
-                  "${entity_patterns[@]}"
-                  "${atmos_core_patterns[@]}"
-                  "${validation_serialization_patterns[@]}"
-                  "${validation_map_patterns[@]}"
-                  "${world_patterns[@]}"
-                  "${mind_patterns[@]}"
-                  "${gameplay_validation_patterns[@]}"
-                )
-                comparison="!~"
-                separator="&"
-                ;;
-              *)
-                echo "Unknown test shard: $TEST_SHARD" >&2
-                exit 1
-                ;;
-            esac
-
-            if [[ ${#patterns[@]} -gt 0 ]]; then
-              test_filter=""
-              for pattern in "${patterns[@]}"; do
-                if [[ -n "$test_filter" ]]; then
-                  test_filter+="$separator"
-                fi
-                test_filter+="FullyQualifiedName${comparison}${pattern}"
-              done
-              test_args+=(--filter "$test_filter")
-            fi
-
-            test_args+=(--logger "console;verbosity=detailed")
-            nunit_args+=(NUnit.MapWarningTo=Failed)
-
-            base="$RUNNER_TEMP/result-$variant"
-            test_args+=(--results-directory "$RUNNER_TEMP/test-sequence-$variant" --logger "trx;LogFileName=results.trx")
-            echo "BEGIN variant=$variant shard=$TEST_SHARD"
-            /usr/bin/time -f "COST variant=$variant shard=$TEST_SHARD seconds=%e ram=%M cpu=%U system=%S" dotnet test "${test_args[@]}" -- "${nunit_args[@]}" > "$base.log" || { grep 'Failed ' "$base.log" | head -20 || true; tail -150 "$base.log"; exit 1; }
-            grep -E "BENCH_THREADS|discovered|Total (tests|time):|^ *Passed:" "$base.log"
-            python3 .github/ci-names.py "$RUNNER_TEMP/test-sequence-$variant/results.trx" "$variant" "$TEST_SHARD"
-          )
-        done
+            dotnet test bin/Content.IntegrationTests/Content.IntegrationTests.dll --filter 'FullyQualifiedName~PvsNativeTest.TestUiEntityStateIsNeverShared' --logger "console;verbosity=detailed" -- NUnit.ConsoleOut=2 > "$RUNNER_TEMP/cvar-$variant.txt" || { tail -100 "$RUNNER_TEMP/cvar-$variant.txt"; exit 1; }
+            grep -E 'BENCH_THREADS|Total tests|Passed:|Test Run Successful' "$RUNNER_TEMP/cvar-$variant.txt"
+            grep -q "BENCH_THREADS cvar=$variant count=" "$RUNNER_TEMP/cvar-$variant.txt"
+          done
