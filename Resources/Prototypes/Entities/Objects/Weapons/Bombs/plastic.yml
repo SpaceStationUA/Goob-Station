@@ -70,8 +70,8 @@
     keysIn:
     - trigger
     - stuck
-    delay: 10
-    delayOptions: [10, 30, 60, 120, 300]
+    delay: 0 # Pirate: no delay by default, was 10
+    delayOptions: [0, 10, 30, 60, 120, 300] # Pirate: 0 detonates at once
     initialBeepDelay: 0
     beepSound: /Audio/Machines/Nuke/general_beep.ogg
   - type: DeviceLinkSink
@@ -84,6 +84,7 @@
     intensitySlope: 5
     maxIntensity: 30
     canCreateVacuum: false
+  - type: StackingExplosive # Pirate: several charges at once add up their damage
   - type: ExplodeOnTrigger
     keysIn:
     - timer

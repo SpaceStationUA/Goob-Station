@@ -957,4 +957,9 @@ public sealed class QueuedExplosion(ExplosionPrototype proto)
     public int MaxTileBreak;
     public bool CanCreateVacuum;
     public EntityUid? Cause; // The entity that exploded, for logging purposes.
+    // Pirate start: stacking charges
+    public bool Stacks;
+    public float ChargeIntensity; // Total intensity of the first charge.
+    public float Charges = 1f;
+    // Pirate end
 }
