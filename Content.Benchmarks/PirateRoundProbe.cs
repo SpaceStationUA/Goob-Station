@@ -38,8 +38,8 @@ public static class PirateRoundProbe
     public static async Task RunAsync(string map, string build, bool record)
     {
         const int clients = 40;
-        const int count = 450;
-        const int warm = 4;
+        const int count = 360;
+        const int warm = 8;
         ProgramShared.PathOffset = "";
         PoolManager.Startup();
         try
@@ -124,14 +124,40 @@ public static class PirateRoundProbe
             }
             void Drain() => pvsType.GetMethod("WaitSendTask", flags)!.Invoke(pvs, null);
             var pm = pvsType;
-            var toggle = pm.GetField("BenchDynamic")!;
+            var toggle = pm.GetField("BenchVariant")!;
             long Read(string field) => (long)pm.GetField(field)!.GetValue(null)!;
             using var process = Process.GetCurrentProcess();
-            const string schedule = "ABBABAABBAABABBA" + "BAABABBAABBABAAB";
-            for (var n = -warm; n < schedule.Length; n++)
+            var order = new[] { "ABDC", "BCAD", "CDBA", "DACB" };
+            var narrow = Environment.GetEnvironmentVariable("BENCH_NARROW")!;
+            var wide = Environment.GetEnvironmentVariable("BENCH_WIDE")!;
+            if (string.IsNullOrEmpty(wide) || string.IsNullOrEmpty(narrow) || wide == narrow)
+                throw new InvalidOperationException("CPU lists required");
+            for (var n = -warm; n < 64; n++)
             {
-                var dynamicJobs = (n < 0 ? n % 2 == 0 : schedule[n] == 'B') ^ (map == "delta");
-                await server.WaitPost(() => toggle.SetValue(null, dynamicJobs));
+                var group = (n + warm) / 4;
+                var row = group / 2;
+                var fewer = ((row + group) % 2 == 0) ^ (map == "delta");
+                var variant = order[(row + (map == "delta" ? 2 : 0)) % 4][(n + warm) % 4] - 'A';
+                if (n % 4 == 0)
+                {
+                    var cpus = fewer ? narrow : wide;
+                    using var affinity = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "taskset",
+                        ArgumentList = { "-a", "-p", "-c", cpus, Environment.ProcessId.ToString() },
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true
+                    })!;
+                    var details = await affinity.StandardOutput.ReadToEndAsync();
+                    await affinity.WaitForExitAsync();
+                    if (affinity.ExitCode != 0 || details.Length == 0)
+                        throw new InvalidOperationException("Failed to constrain this diagnostic process");
+                    Console.WriteLine($"AFFINITY n={n} fewer={fewer} cpus={cpus} reported={Environment.ProcessorCount} lines={details.Count(c => c == '\n')}");
+                }
+                await server.WaitPost(() => toggle.SetValue(null, variant));
+                var startBuild = Read("BenchBuildTime");
+                var startTasks = Read("BenchTasks");
+                var startBuilt = Read("BenchWireBuilt");
                 var startNative = Read("BenchNative");
                 var startParse = Read("BenchParse");
                 var startCalls = Read("BenchCalls");
@@ -172,6 +198,9 @@ public static class PirateRoundProbe
                 var wireFallback = Get("_nativeWireFallbacks") - missed;
                 var replayAfter = record ? replay.GetReplayStats() : default;
                 var payloads = Get("_benchPayloads") - payloadCount;
+                var buildMs = (Read("BenchBuildTime") - startBuild) * 1000.0 / Stopwatch.Frequency;
+                var numTasks = Read("BenchTasks") - startTasks;
+                var built = Read("BenchWireBuilt") - startBuilt;
                 var native = (Read("BenchNative") - startNative) * 1000.0 / Stopwatch.Frequency;
                 var parse = (Read("BenchParse") - startParse) * 1000.0 / Stopwatch.Frequency;
                 var calls = Read("BenchCalls") - startCalls;
@@ -179,9 +208,9 @@ public static class PirateRoundProbe
                 var batches = Read("BenchVisible") - startBatches;
                 if (advanced != count || successes != count || wire != count * clients || fallback != 0 || wireFallback != 0 ||
                     payloads != count * clients || replayAfter.Ticks - replayBefore.Ticks != count || !replay.IsRecording ||
-                    calls != count * clients || batches <= 0 || (bool)toggle.GetValue(null)! != dynamicJobs)
+                    calls != count * clients || batches <= 0 || (int)toggle.GetValue(null)! != variant || numTasks <= 0 || (built > 0) != ((variant & 2) != 0))
                     throw new InvalidOperationException($"Coverage {advanced} {successes} {wire} {payloads} {replayAfter.Ticks - replayBefore.Ticks} {calls}");
-                Console.WriteLine($"SWITCH map={map} n={n} inline={dynamicJobs} native={native/count:F5} parse={parse/count:F5} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
+                Console.WriteLine($"SWITCH map={map} n={n} fewer={fewer} variant={variant} tasks={numTasks} built={built} buildtime={buildMs/count:F5} native={native/count:F5} parse={parse/count:F5} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
                 Console.WriteLine($"MICROS {string.Join(",", times.Select(t=>(int)Math.Round(t * 1000)))}");
             }
             await server.WaitPost(replay.StopRecording);

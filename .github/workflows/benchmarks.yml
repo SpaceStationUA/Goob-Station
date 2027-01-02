@@ -57,7 +57,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Compare built-in partitioning with one claim at a time for Blood PVS sessions
+      - name: Build the diagnostic variants on the published Blood engine
         run: |
           set -euo pipefail
           Tools/native/build_native.sh --rid linux-x64
@@ -76,13 +76,30 @@ jobs:
           p.write_text(s)
           PY
           dotnet build Content.Benchmarks -c Release -v:q
-      - name: Compare moving sessions on the same machine
+      - name: Compare the same workload while changing this process CPU affinity
         run: |
           set -euo pipefail
           for core in power path atmos physics pvs; do
             export "${core^^}_CORE_LIB=$PWD/Tools/native/dist/linux-x64/lib${core}_core.so"
           done
           export DOTNET_gcServer=1 DOTNET_TieredPGO=1 DOTNET_GCDynamicAdaptationMode=0
+          export LC_ALL=C
+          python3 - <<'PY' >> "$RUNNER_TEMP/allowed-cpus"
+          import os,pathlib
+          cores={}
+          allowed=sorted(os.sched_getaffinity(0))
+          for i in allowed:
+              base=pathlib.Path('/sys/devices/system/cpu')/f'cpu{i}'/'topology'
+              k=tuple((base/f).read_text().strip() for f in ['physical_package_id','core_id'])
+              cores.setdefault(k,i)
+          assert len(allowed)==4 and len(cores)>=2,(allowed,cores)
+          print('export BENCH_WIDE='+','.join(map(str,allowed)))
+          print('export BENCH_NARROW='+','.join(map(str,list(cores.values())[:2])))
+          PY
+          source "$RUNNER_TEMP/allowed-cpus"
+          test -n "$BENCH_WIDE" && test -n "$BENCH_NARROW"
+          echo "PVS benchmark: $BENCH_WIDE or $BENCH_NARROW"
+          command -v taskset
           for map in box delta; do
             (cd bin/Content.Benchmarks && dotnet Content.Benchmarks.dll --round-probe "$map" paired on)
           done
