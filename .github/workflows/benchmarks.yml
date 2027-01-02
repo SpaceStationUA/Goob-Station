@@ -57,7 +57,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Build the diagnostic variants on the published Blood engine
+      - name: Compare scheduler limits with mixed simulated ACK delays
         run: |
           set -euo pipefail
           Tools/native/build_native.sh --rid linux-x64
@@ -76,7 +76,7 @@ jobs:
           p.write_text(s)
           PY
           dotnet build Content.Benchmarks -c Release -v:q
-      - name: Compare the same workload while changing this process CPU affinity
+      - name: Simulate 1 through 8 tick ACKs while varying available CPUs
         run: |
           set -euo pipefail
           for core in power path atmos physics pvs; do

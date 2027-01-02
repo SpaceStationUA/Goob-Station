@@ -165,6 +165,7 @@ public static class PirateRoundProbe
                 var startBuild = Read("BenchBuildTime");
                 var startTasks = Read("BenchTasks");
                 var startBuilt = Read("BenchWireBuilt");
+                var startLimit = Read("BenchLimit");
                 var startNative = Read("BenchNative");
                 var startParse = Read("BenchParse");
                 var startCalls = Read("BenchCalls");
@@ -208,6 +209,7 @@ public static class PirateRoundProbe
                 var buildMs = (Read("BenchBuildTime") - startBuild) * 1000.0 / Stopwatch.Frequency;
                 var numTasks = Read("BenchTasks") - startTasks;
                 var built = Read("BenchWireBuilt") - startBuilt;
+                var degree = Read("BenchLimit") - startLimit;
                 var native = (Read("BenchNative") - startNative) * 1000.0 / Stopwatch.Frequency;
                 var parse = (Read("BenchParse") - startParse) * 1000.0 / Stopwatch.Frequency;
                 var calls = Read("BenchCalls") - startCalls;
@@ -215,9 +217,9 @@ public static class PirateRoundProbe
                 var batches = Read("BenchVisible") - startBatches;
                 if (advanced != count || successes != count || wire != count * clients || fallback != 0 || wireFallback != 0 ||
                     payloads != count * clients || replayAfter.Ticks - replayBefore.Ticks != count || !replay.IsRecording ||
-                    calls != count * clients || batches <= 0 || (int)toggle.GetValue(null)! != variant || numTasks <= 0 || (built > 0) != ((variant & 2) != 0))
+                    calls != count * clients || batches <= 0 || (int)toggle.GetValue(null)! != variant || numTasks <= 0 || (n >= 0 && built != 140L * count) || degree != (variant == 3 ? 2 : variant == 2 ? 3 : 4) * count)
                     throw new InvalidOperationException($"Coverage {advanced} {successes} {wire} {payloads} {replayAfter.Ticks - replayBefore.Ticks} {calls}");
-                Console.WriteLine($"SWITCH map={map} n={n} fewer={fewer} variant={variant} tasks={numTasks} built={built} buildtime={buildMs/count:F5} native={native/count:F5} parse={parse/count:F5} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
+                Console.WriteLine($"SWITCH map={map} n={n} fewer={fewer} variant={variant} tasks={numTasks} delay={built} workers={degree/count} buildtime={buildMs/count:F5} native={native/count:F5} parse={parse/count:F5} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
                 Console.WriteLine($"MICROS {string.Join(",", times.Select(t=>(int)Math.Round(t * 1000)))}");
             }
             await server.WaitPost(replay.StopRecording);

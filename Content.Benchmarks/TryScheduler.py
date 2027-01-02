@@ -34,7 +34,7 @@ change('''            var failed = 0;
             return failed == 0;''',
 '''            var failed = 0;
             var startBenchPlan = '''+ts+''';
-            if ((BenchVariant & 1) != 0)
+            if (BenchVariant != 0)
             {
                 var cursor = -1;
                 Parallel.For(0, Math.Min(sessions.Length, opts.MaxDegreeOfParallelism), opts, _ =>
@@ -62,40 +62,36 @@ change('            _nativeCutoverTicks++;','            BenchVisible += visible
 change('''            var parallelTasks = opts.MaxDegreeOfParallelism > 1 && taskCount >= 32;''',
 '''            var benchBuildStart = '''+ts+''';
             var parallelTasks = opts.MaxDegreeOfParallelism > 1 && taskCount >= 32;''')
-change('''                if (parallelTasks)
-                {
-                    Parallel.For<NativeWireWorker>(''',
-'''                if (parallelTasks && (BenchVariant & 2) != 0)
-                {
-                    const int stepSize = 8;
-                    var cursor = 0;
-                    Parallel.For(0, opts.MaxDegreeOfParallelism, opts, _ =>
-                    {
-                        var worker = AcquireNativeWireWorker();
-                        try
-                        {
-                            while (true)
-                            {
-                                var start = Interlocked.Add(ref cursor, stepSize) - stepSize;
-                                if (start >= taskCount)
-                                    break;
-                                var end = Math.Min(taskCount, start + stepSize);
-                                for (var ti = start; ti < end; ti++)
-                                    BuildNativeStateTaskWithWire(ti, worker);
-                            }
-                        }
-                        finally
-                        {
-                            ReleaseNativeWireWorker(worker);
-                        }
-                    });
-                    BenchWireBuilt += taskCount;
-                }
-                else if (parallelTasks)
-                {
-                    Parallel.For<NativeWireWorker>(''')
 change('            // Phase 3: assign states / assemble wire streams and finalize GameStates.',
 '''            BenchBuildTime += '''+ts+''' - benchBuildStart;
             BenchTasks += taskCount;
             // Phase 3: assign states / assemble wire streams and finalize GameStates.''')
+
+change('    public static long BenchWireBuilt = 0;', '''    public static long BenchWireBuilt = 0;
+    public static long BenchLimit = 0;''')
+change('        var parallelSessions = opts.MaxDegreeOfParallelism > 1 && sessions.Length >= 4;', '''        if (BenchVariant >= 2)
+            opts.MaxDegreeOfParallelism = Math.Min(opts.MaxDegreeOfParallelism, BenchVariant == 2 ? 3 : 2);
+        BenchLimit += opts.MaxDegreeOfParallelism;
+        var parallelSessions = opts.MaxDegreeOfParallelism > 1 && sessions.Length >= 4;''')
 source.write_text(s)
+p=source.with_name('PvsSystem.Send.cs')
+s=p.read_text()
+change('PvsThreadResources resource, GameTick sendTick)', 'PvsThreadResources resource, GameTick sendTick, int index)')
+change('_pvs.SendSessionState(data, resource, _pvs._sendTick);','_pvs.SendSessionState(data, resource, _pvs._sendTick, index);')
+change('''            // Always "ack" dummy sessions.
+            data.RequestedFull = false;
+            lock (data)
+            {
+                data.LastReceivedAck = sendTick;
+            }''','''            // Always "ack" dummy sessions.
+            var delay = data.ForceSendReliably ? 0u : (uint)(index % 8);
+            System.Threading.Interlocked.Add(ref BenchWireBuilt, delay);
+            var ack = sendTick.Value > delay ? sendTick - delay : GameTick.Zero;
+            data.RequestedFull = false;
+            lock (data)
+            {
+                if (data.LastReceivedAck >= ack)
+                    return;
+                data.LastReceivedAck = ack;
+            }''')
+p.write_text(s)
