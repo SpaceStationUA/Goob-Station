@@ -12,6 +12,7 @@ namespace Content.Benchmarks
 
         public static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--churn") { PirateChurnProbe.RunAsync(args[1]).GetAwaiter().GetResult(); return; }
             if (args.Length > 0 && args[0] == "--quick-pvs")
             {
                 var count = args.Length > 1 ? int.Parse(args[1]) : 40;

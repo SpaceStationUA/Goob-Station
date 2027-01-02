@@ -522,13 +522,13 @@ public static class PvsQuickBench
     }
 
     private readonly record struct Measurement(double MsPerTick, double CpuMsPerTick, double BytesPerTick,
-        double Gen0PerTick, BackendCounters Backend, double P50, double P95);
+        double Gen0PerTick, BackendCounters Backend, double P50, double P95, double P99);
 
     private static void PrintResult(string label, Measurement result)
     {
         Console.WriteLine($"{label}: {result.MsPerTick:F3} ms/tick, cpu {result.CpuMsPerTick:F3} cpu-ms/tick, " +
                           $"alloc {result.BytesPerTick / 1024.0 / 1024.0:F2} MiB/tick ({result.BytesPerTick:F0} B/tick), " +
-                          $"gen0 {result.Gen0PerTick:F2}, p50 {result.P50:F3} ms, p95 {result.P95:F3} ms");
+                          $"gen0 {result.Gen0PerTick:F2}, p50 {result.P50:F3} ms, p95 {result.P95:F3} ms, p99 {result.P99:F3} ms");
     }
 
     private static Measurement Measure(
@@ -574,6 +574,6 @@ public static class PvsQuickBench
             gen0Total / (double)iterations,
             Delta(backendBefore, backendAfter),
             samples[(iterations - 1) / 2],
-            samples[(int)Math.Ceiling(iterations * 0.95) - 1]);
+            samples[(int)Math.Ceiling(iterations * 0.95) - 1], samples[(int)Math.Ceiling(iterations * 0.99) - 1]);
     }
 }
