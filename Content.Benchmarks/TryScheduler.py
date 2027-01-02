@@ -69,9 +69,7 @@ change('            // Phase 3: assign states / assemble wire streams and finali
 
 change('    public static long BenchWireBuilt = 0;', '''    public static long BenchWireBuilt = 0;
     public static long BenchLimit = 0;''')
-change('        var parallelSessions = opts.MaxDegreeOfParallelism > 1 && sessions.Length >= 4;', '''        if (BenchVariant >= 2)
-            opts.MaxDegreeOfParallelism = Math.Min(opts.MaxDegreeOfParallelism, BenchVariant == 2 ? 3 : 2);
-        BenchLimit += opts.MaxDegreeOfParallelism;
+change('        var parallelSessions = opts.MaxDegreeOfParallelism > 1 && sessions.Length >= 4;', '''        BenchLimit += opts.MaxDegreeOfParallelism;
         var parallelSessions = opts.MaxDegreeOfParallelism > 1 && sessions.Length >= 4;''')
 source.write_text(s)
 p=source.with_name('PvsSystem.Send.cs')

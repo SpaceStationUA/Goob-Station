@@ -38,7 +38,7 @@ public static class PirateRoundProbe
     public static async Task RunAsync(string map, string build, bool record)
     {
         const int clients = 40;
-        const int count = 360;
+        const int count = 450;
         const int warm = 8;
         ProgramShared.PathOffset = "";
         PoolManager.Startup();
@@ -134,17 +134,18 @@ public static class PirateRoundProbe
             var toggle = pm.GetField("BenchVariant")!;
             long Read(string field) => (long)pm.GetField(field)!.GetValue(null)!;
             using var process = Process.GetCurrentProcess();
-            var order = new[] { "ABDC", "BCAD", "CDBA", "DACB" };
+            var order = new[] { "ABBA", "BAAB" };
+            var origin = server.Timing.CurTime;
             var narrow = Environment.GetEnvironmentVariable("BENCH_NARROW")!;
             var wide = Environment.GetEnvironmentVariable("BENCH_WIDE")!;
             if (string.IsNullOrEmpty(wide) || string.IsNullOrEmpty(narrow) || wide == narrow)
                 throw new InvalidOperationException("CPU lists required");
-            for (var n = -warm; n < 64; n++)
+            for (var n = -warm; n < 540; n++)
             {
-                var group = (n + warm) / 4;
-                var row = group / 2;
-                var fewer = ((row + group) % 2 == 0) ^ (map == "delta");
-                var variant = order[(row + (map == "delta" ? 2 : 0)) % 4][(n + warm) % 4] - 'A';
+                var group = n < 0 ? (n + warm) / 4 : n / 4;
+                var row = group / 4;
+                var fewer = (group % 4 == (map == "box" ? 1 : 2));
+                var variant = order[(row + group + (map == "delta" ? 1 : 0)) % 2][(n + warm) % 4] - 'A';
                 if (n % 4 == 0)
                 {
                     var cpus = fewer ? narrow : wide;
@@ -217,9 +218,14 @@ public static class PirateRoundProbe
                 var batches = Read("BenchVisible") - startBatches;
                 if (advanced != count || successes != count || wire != count * clients || fallback != 0 || wireFallback != 0 ||
                     payloads != count * clients || replayAfter.Ticks - replayBefore.Ticks != count || !replay.IsRecording ||
-                    calls != count * clients || batches <= 0 || (int)toggle.GetValue(null)! != variant || numTasks <= 0 || (n >= 0 && built != 140L * count) || degree != (variant == 3 ? 2 : variant == 2 ? 3 : 4) * count)
-                    throw new InvalidOperationException($"Coverage {advanced} {successes} {wire} {payloads} {replayAfter.Ticks - replayBefore.Ticks} {calls}");
-                Console.WriteLine($"SWITCH map={map} n={n} fewer={fewer} variant={variant} tasks={numTasks} delay={built} workers={degree/count} buildtime={buildMs/count:F5} native={native/count:F5} parse={parse/count:F5} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
+                    calls != count * clients || batches <= 0 || (int)toggle.GetValue(null)! != variant || numTasks <= 0 || (n >= 0 && built != 140L * count) || degree != 4 * count)
+                    throw new InvalidOperationException($"Coverage {advanced} {successes} {wire} {payloads} {replayAfter.Ticks - replayBefore.Ticks} {calls} delay={built} n={n} fallback={fallback} missing={wireFallback} level={degree/count}");
+                process.Refresh();
+                var age = (server.Timing.CurTime - origin).TotalSeconds;
+                var online = players.Count(p=>p.Status==SessionStatus.InGame);
+                if (online != clients)
+                    throw new InvalidOperationException($"Inactive clients at n={n}: {online}");
+                Console.WriteLine($"SWITCH age={age:F4} pool={System.Threading.ThreadPool.ThreadCount} rss={process.WorkingSet64} heap={GC.GetTotalMemory(false)} replaybytes={replayAfter.UncompressedSize} packed={replayAfter.Size} online={online} map={map} n={n} fewer={fewer} variant={variant} tasks={numTasks} delay={built} workers={degree/count} buildtime={buildMs/count:F5} native={native/count:F5} parse={parse/count:F5} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
                 Console.WriteLine($"MICROS {string.Join(",", times.Select(t=>(int)Math.Round(t * 1000)))}");
             }
             await server.WaitPost(replay.StopRecording);
