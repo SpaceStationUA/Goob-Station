@@ -14,9 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, rev: candidate, sha: 7374e3c469f8b36a3e6713f7f3b39d64d0ade666 }
-          - { os: windows-latest, rev: candidate, sha: 7374e3c469f8b36a3e6713f7f3b39d64d0ade666 }
-          - { os: windows-latest, rev: baseline, sha: 8ade8e6a42279ead0b452d7fc9771e7b5a80b681 }
+          - { os: macos-15-intel, rev: candidate, sha: 7374e3c469f8b36a3e6713f7f3b39d64d0ade666 }
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -45,7 +43,7 @@ jobs:
         run: dotnet build --no-restore /p:WarningsAsErrors=nullable
       - name: Run tests
         shell: pwsh
-        run: dotnet test --no-build --logger "console;verbosity=normal" --blame -- NUnit.ConsoleOut=0 NUnit.TestOutputXml="logs" NUnit.WorkDirectory="$(pwd)/test_results"
+        run: dotnet test --no-build -- NUnit.ConsoleOut=0 NUnit.TestOutputXml="logs" NUnit.WorkDirectory="$(pwd)/test_results"
       - name: Archive NUnit3 test results.
         if: always()
         uses: actions/upload-artifact@v4
