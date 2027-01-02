@@ -123,18 +123,20 @@ public static class PirateRoundProbe
                 await server.WaitRunTicks(1);
             }
             void Drain() => pvsType.GetMethod("WaitSendTask", flags)!.Invoke(pvs, null);
-            var pm = typeof(Robust.Shared.Threading.IParallelManager).Assembly.GetType("Robust.Shared.Threading.ParallelManager")!;
-            var toggle = pm.GetField("BenchParticipate")!;
+            var pm = pvsType;
+            var toggle = pm.GetField("BenchDynamic")!;
             long Read(string field) => (long)pm.GetField(field)!.GetValue(null)!;
             using var process = Process.GetCurrentProcess();
             const string schedule = "ABBABAABBAABABBA" + "BAABABBAABBABAAB";
             for (var n = -warm; n < schedule.Length; n++)
             {
-                var inline = (n < 0 ? n % 2 == 0 : schedule[n] == 'B') ^ (map == "delta");
-                await server.WaitPost(() => toggle.SetValue(null, inline));
-                var startCalls = Read("BenchNowCalls");
-                var startElapsed = Read("BenchNowTime");
-                var startBatches = Read("BenchBatches");
+                var dynamicJobs = (n < 0 ? n % 2 == 0 : schedule[n] == 'B') ^ (map == "delta");
+                await server.WaitPost(() => toggle.SetValue(null, dynamicJobs));
+                var startNative = Read("BenchNative");
+                var startParse = Read("BenchParse");
+                var startCalls = Read("BenchCalls");
+                var startElapsed = Read("BenchPlan");
+                var startBatches = Read("BenchVisible");
                 var payloadCount = Get("_benchPayloads");
                 if (n == 0)
                 {
@@ -170,14 +172,16 @@ public static class PirateRoundProbe
                 var wireFallback = Get("_nativeWireFallbacks") - missed;
                 var replayAfter = record ? replay.GetReplayStats() : default;
                 var payloads = Get("_benchPayloads") - payloadCount;
-                var calls = Read("BenchNowCalls") - startCalls;
-                var elapsed = (Read("BenchNowTime") - startElapsed) * 1000.0 / Stopwatch.Frequency;
-                var batches = Read("BenchBatches") - startBatches;
+                var native = (Read("BenchNative") - startNative) * 1000.0 / Stopwatch.Frequency;
+                var parse = (Read("BenchParse") - startParse) * 1000.0 / Stopwatch.Frequency;
+                var calls = Read("BenchCalls") - startCalls;
+                var elapsed = (Read("BenchPlan") - startElapsed) * 1000.0 / Stopwatch.Frequency;
+                var batches = Read("BenchVisible") - startBatches;
                 if (advanced != count || successes != count || wire != count * clients || fallback != 0 || wireFallback != 0 ||
                     payloads != count * clients || replayAfter.Ticks - replayBefore.Ticks != count || !replay.IsRecording ||
-                    calls == 0 || (bool)toggle.GetValue(null)! != inline)
+                    calls != count * clients || batches <= 0 || (bool)toggle.GetValue(null)! != dynamicJobs)
                     throw new InvalidOperationException($"Coverage {advanced} {successes} {wire} {payloads} {replayAfter.Ticks - replayBefore.Ticks} {calls}");
-                Console.WriteLine($"SWITCH map={map} n={n} inline={inline} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
+                Console.WriteLine($"SWITCH map={map} n={n} inline={dynamicJobs} native={native/count:F5} parse={parse/count:F5} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
                 Console.WriteLine($"MICROS {string.Join(",", times.Select(t=>(int)Math.Round(t * 1000)))}");
             }
             await server.WaitPost(replay.StopRecording);

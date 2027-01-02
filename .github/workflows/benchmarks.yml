@@ -57,7 +57,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: ./.github/actions/setup-blood
-      - name: Build Release with a scheduler toggle
+      - name: Compare built-in partitioning with one claim at a time for Blood PVS sessions
         run: |
           set -euo pipefail
           Tools/native/build_native.sh --rid linux-x64
