@@ -828,7 +828,10 @@ public static class NpcQuickBench
                         return a.Uid.CompareTo(b.Uid);
                     });
 
-                    var modes = new[] { 0, 3, 2, 1 };
+                    var schedule = new[] { "012", "021", "120", "102", "201", "210" };
+                    var modes = Enumerable.Repeat(2, 3 + 18).ToArray();
+                    using var process = System.Diagnostics.Process.GetCurrentProcess();
+                    var block = -4;
                     var modeStats = new List<CompareModeStats>(modes.Length);
                     Console.WriteLine($"=== NpcQuickBench PATH_COMPARE ({mapArg}, map={mapPath}) ===");
                     Console.WriteLine($"Config: warmup={warmupTicks}, iters={measureTicks}, dt={dt:F2}s, seed={DefaultSeed}, NPC_PARALLEL={threadParallel}, ParallelProcessCount={parallelCount}");
@@ -858,6 +861,16 @@ public static class NpcQuickBench
 
                     foreach (var mode in modes)
                     {
+                        block++;
+                        var variant = schedule[((block+3)/3 + (mapArg == "delta" ? 3 : 0))%6][(block+3)%3] - '0';
+                        pathSys.BenchPathVariant = variant;
+                        var cap = variant == 0 ? parallelCount : Math.Clamp(parallelCount, 1, Environment.ProcessorCount);
+                        parallelOptions.MaxDegreeOfParallelism = cap;
+                        pathSys.BenchDynamic = 0;
+                        pathSys.BenchRequests = 0;
+                        var costStart = process.TotalProcessorTime;
+                        var allocStart = GC.GetTotalAllocatedBytes(true);
+                        var pauseStart = GC.GetTotalPauseDuration();
                         pair.Server.CfgMan.SetCVar(PathfindingNativeCVars.PathNative, mode);
                         rng.SetSeed(DefaultSeed);
                         var stats = new CompareModeStats { Mode = mode };
@@ -1121,6 +1134,15 @@ public static class NpcQuickBench
                             stats.A.Counters.ShadowMismatches + stats.C1.Counters.ShadowMismatches + stats.C2.Counters.ShadowMismatches,
                             Math.Max(stats.A.Counters.ShadowMaxCostDiff, Math.Max(stats.C1.Counters.ShadowMaxCostDiff, stats.C2.Counters.ShadowMaxCostDiff)),
                             stats.A.Counters.Fallbacks + stats.C1.Counters.Fallbacks + stats.C2.Counters.Fallbacks);
+                        var cpuMs = (process.TotalProcessorTime-costStart).TotalMilliseconds;
+                        var allBytes = GC.GetTotalAllocatedBytes(true) - allocStart;
+                        var gcPause = (GC.GetTotalPauseDuration()-pauseStart).TotalMilliseconds;
+                        var aggregate = stats.AggregateCounters;
+                        Console.WriteLine($"SCHED map={mapArg} n={block} variant={variant} effective={pathSys.BenchLimit} requests={pathSys.BenchRequests} dynamic={pathSys.BenchDynamic} cpu={cpuMs:F4} bytes={allBytes} gc={gcPause:F2} astar={aggregate.NativeAStarRuns} bfs={aggregate.NativeBfsRuns} fallbacks={aggregate.Fallbacks} queue={pathQueue.Count}");
+                        foreach (var (label, line) in new[] { ("A", stats.A), ("C1", stats.C1), ("C2", stats.C2) })
+                            Console.WriteLine($"PATHJOB label={label} avg={line.MeanUs:F4} p50={line.P50Us:F4} p95={line.P95Us:F4} p99={line.P99Us:F4} perpath={line.UsPerPath:F4} updated={line.Completed} submitted={line.Submitted} ok={line.PathOk} fail={line.PathNo} grid={line.GridAvgUs:F5}");
+                        if (pathSys.BenchLimit != cap || (pathSys.BenchDynamic > 0) != (variant == 2) || pathSys.BenchRequests == 0 || aggregate.Fallbacks != 0)
+                            throw new InvalidOperationException("Unexpected path work coverage");
                         modeStats.Add(stats);
                     }
 

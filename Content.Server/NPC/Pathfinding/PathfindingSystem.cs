@@ -110,6 +110,10 @@ namespace Content.Server.NPC.Pathfinding
             _transform.OnGlobalMoveEvent -= OnMoveEvent;
         }
 
+        public int BenchPathVariant;
+        public int BenchLimit;
+        public long BenchRequests;
+        public long BenchDynamic;
         public override void Update(float frameTime)
         {
             base.Update(frameTime);
@@ -117,6 +121,9 @@ namespace Content.Server.NPC.Pathfinding
                 return;
 
             var parallelProcessCount = _parallel.ParallelProcessCount;
+            if (BenchPathVariant != 0)
+                parallelProcessCount = Math.Clamp(parallelProcessCount, 1, Environment.ProcessorCount);
+            BenchLimit = parallelProcessCount;
             if (_parallelOptions.MaxDegreeOfParallelism != parallelProcessCount)
                 _parallelOptions.MaxDegreeOfParallelism = parallelProcessCount;
 
@@ -145,12 +152,18 @@ namespace Content.Server.NPC.Pathfinding
 
         private void ProcessPathBatch(int amount, ParallelOptions options, PathResult[] results)
         {
+            BenchRequests += amount;
             if (amount == 1 || options.MaxDegreeOfParallelism <= 1)
             {
                 for (var i = 0; i < amount; i++)
                 {
                     ProcessPathRequest(i, results);
                 }
+            }
+            else if (BenchPathVariant == 2)
+            {
+                BenchDynamic += amount;
+                RunDynamicBatch(amount, options, results);
             }
             else
             {
@@ -209,6 +222,17 @@ namespace Content.Server.NPC.Pathfinding
             var newCount = writeIndex + tailCount;
             if (newCount < totalCount)
                 _pathRequests.RemoveRange(newCount, totalCount - newCount);
+        }
+
+        private void RunDynamicBatch(int amount, ParallelOptions options, PathResult[] results)
+        {
+            var cursor = -1;
+            Parallel.For(0, Math.Min(amount, options.MaxDegreeOfParallelism), options, _ =>
+            {
+                int index;
+                while ((index = Interlocked.Increment(ref cursor)) < amount)
+                    ProcessPathRequest(index, results);
+            });
         }
 
         private void ProcessPathRequest(int index, PathResult[] results)
