@@ -305,6 +305,14 @@ def check_steady_chunk(lib, chunks, contents):
         result = call(lib, meta, chunks, contents, [data], build_pack([limited]), len(expected))
         assert result == (len(expected), expected)
 
+    # A requested full state with a nonzero from-tick still includes previous
+    # entities from later chunks even after the entry budget was exhausted.
+    full_update = dict(later, requested_full=1)
+    expected = struct.pack(f"<II{len(continued)}II", 1, len(continued), *continued, len(continued))
+    expected += b"".join(struct.pack("<III", idx, 1, 0) for idx in continued)
+    result = call(lib, meta, chunks, contents, [data], build_pack([full_update]), len(expected))
+    assert result == (len(expected), expected)
+
     # Even previously acknowledged indices count as entering at tick zero.
     first = [3, 4, 5, 6, 7, 8, 2, 1, 100]
     for full in (0, 1):
@@ -313,6 +321,16 @@ def check_steady_chunk(lib, chunks, contents):
         expected += b"".join(struct.pack("<III", idx, 1 if full else 2, 0 if full else 99) for idx in first)
         result = call(lib, meta, chunks, contents, [data], build_pack([initial]), len(expected))
         assert result == (len(expected), expected)
+
+    # At tick zero the missing ACK for 104 spends the last new slot. Even
+    # acknowledged indices later in the current chunk cannot be admitted.
+    first = [3, 4, 5, 6, 7, 8, 2, 1, *range(100, 105)]
+    initial = dict(later, from_tick=0, enter_limit=N)
+    expected = struct.pack(f"<II{len(first)}II", 1, len(first), *first, len(first))
+    acks = {102: 98, 104: 0}
+    expected += b"".join(struct.pack("<III", idx, 2, acks.get(idx, 99)) for idx in first)
+    result = call(lib, meta, chunks, contents, [data], build_pack([initial]), len(expected))
+    assert result == (len(expected), expected)
 
     # Empty index and state blocks must not shift the following session.
     empty = (ctypes.c_ubyte * DATA_BYTES).from_buffer_copy(struct.pack("<IIII", 100, 0, 99, 0) * N)
