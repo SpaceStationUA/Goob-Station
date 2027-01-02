@@ -210,6 +210,51 @@ public static class PvsQuickBench
                 pvsType.GetField("ForceSerializeForBenchmarks", flags)?.SetValue(pvs, true);
             }
 
+            if (pvs != null && pvsType != null && Environment.GetEnvironmentVariable("PVS_SCALING") == "1")
+            {
+                var movers = players.Select(x => x.AttachedEntity!.Value).ToArray();
+                var startPos = movers.Select(x => entMan.GetComponent<TransformComponent>(x).Coordinates).ToArray();
+                var perTick = dirtyTargets.Where((_,i) => i % 100 == 0).ToArray();
+                var limit = pvsType.GetField("BenchLimit")!;
+                var stages = (long[])pvsType.GetField("BenchSteps")!.GetValue(null)!;
+                void MovePlayers(int step) => pair.Server.WaitPost(() =>
+                {
+                    for (int m=0; m < movers.Length; ++m)
+                    {
+                        float t = MathF.Tau * (step % 180) / 180f + m * 1.33f;
+                        float r = (m % 4) switch { 0 => 4f, 1 => 2f, 2 => 3f, _ => 0f };
+                        if (r==0f) continue;
+                        var pos=startPos[m].Offset(new System.Numerics.Vector2(r * MathF.Cos(t), r * MathF.Sin(t)));
+                        transformSys.SetCoordinates(movers[m],pos);
+                    }
+                }).Wait();
+                Console.WriteLine($"SCALING sessions={playerCount} cpus={Environment.ProcessorCount} moves={movers.Length} dirty={perTick.Length}");
+                var caps = Environment.ProcessorCount>=6 ? new[]{6,4,2,3,3,2,4,6} : new[]{4,3,2,2,3,4};
+                foreach(var mode in new[]{"Moving", "Mixed", "Static"})
+                {
+                    foreach (var cap in caps)
+                    {
+                        var n=mode=="Moving"?180:80;
+                        limit.SetValue(null,cap);
+                        Action<int>? action=mode=="Moving"?MovePlayers:null;
+                        for(int warmup=0;warmup<20;warmup++)
+                        {
+                            action?.Invoke(160+warmup);
+                            if(mode!="Static")Dirty(pair,entMan,perTick);
+                            pair.Server.PvsTick(players);
+                        }
+                        Array.Clear(stages);
+                        var result=Measure(pair,players,perTick,entMan,mode!="Static",n,pvs,action);
+                        ValidateBackend(nativeMode, ReadBackendSignal(pvs, "_nativeAvailable") != 0, result.Backend, n, playerCount, benchSerialize, nativeWire, mode);
+                        Console.WriteLine($"PIRATE_PVS_CAP={cap}");
+                        PrintBackend(mode,result.Backend,n,nativeMode,benchSerialize,nativeWire);
+                        PrintResult(mode+"Tick",result);
+                        Console.WriteLine($"STAGES {mode} {cap} "+string.Join(" ",stages.Take(7).Select(x=>(x * 1e6 / n / Stopwatch.Frequency).ToString("F2")))+$" tasks={stages[7]/n} visible={stages[8]/n} degree={stages[9]/n}");
+                    }
+                }
+                return;
+            }
+
             // Warm up static ticks.
             for (var i = 0; i < 5; i++)
                 pair.Server.PvsTick(players);
@@ -538,7 +583,7 @@ public static class PvsQuickBench
         IEntityManager entMan,
         bool dirty,
         int iterations,
-        object? pvs)
+        object? pvs, Action<int>? move = null)
     {
         var sw = new Stopwatch();
         long allocTotal = 0;
@@ -550,6 +595,7 @@ public static class PvsQuickBench
 
         for (var i = 0; i < iterations; i++)
         {
+            move?.Invoke(i);
             if (dirty)
                 Dirty(pair, entMan, targets);
 

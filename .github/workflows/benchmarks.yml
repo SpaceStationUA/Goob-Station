@@ -60,30 +60,47 @@ jobs:
         run: |
           Tools/native/build_native.sh --rid linux-x64
           file=RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs
-          sed -i '/^internal sealed partial class PvsSystem$/ {n;a\    private static readonly int BenchLimit = int.Parse(Environment.GetEnvironmentVariable("PIRATE_PVS_CAP") ?? "9999");
-          }' "$file"
-          sed -i 's/Math.Clamp(_parallelMgr.ParallelProcessCount, 1, Environment.ProcessorCount)/Math.Clamp(_parallelMgr.ParallelProcessCount, 1, Math.Min(BenchLimit, Environment.ProcessorCount))/' "$file"
+          python3 - <<'PY'
+          import pathlib
+          file=pathlib.Path('RobustToolbox/Robust.Server/GameStates/PvsSystem.NativeCutover.cs')
+          text=file.read_text()
+          i=text.index('    private bool SerializeStatesNative()')
+          text=text[:i]+"""    public static int BenchLimit = 9999;
+              public static readonly long[] BenchSteps = new long[10];
+              private static void BenchStamp(ref long start, int idx)
+              {
+                  var now = System.Diagnostics.Stopwatch.GetTimestamp();
+                  BenchSteps[idx] += now-start;
+                  start=now;
+              }
+
+          """+text[i:]
+          text=text.replace('Math.Clamp(_parallelMgr.ParallelProcessCount, 1, Environment.ProcessorCount)', 'Math.Clamp(_parallelMgr.ParallelProcessCount, 1, Math.Min(Environment.ProcessorCount, BenchLimit))')
+          i=text.index('    private bool SerializeStatesNative()')
+          a,b=text[:i],text[i:]
+          b=b.replace('        var sessions = _sessions;', '        var startBench = System.Diagnostics.Stopwatch.GetTimestamp();\n        var sessions = _sessions;',1)
+          def insert(find,add):
+              global b
+              assert find in b,find
+              b=b.replace(find,add+'\n'+find,1)
+          insert('            PrepareNativeDirectPacks(sessions, parallelSessions);','            BenchStamp(ref startBench,0);')
+          insert('            if (!NativePlanStatesDirect(sessions, parallelSessions, opts))','            BenchStamp(ref startBench,1);')
+          insert('            // Phase 2:','            BenchStamp(ref startBench,2);')
+          insert('            var parallelTasks =','            BenchStamp(ref startBench,3);')
+          insert('            _nativeUseWireThisTick = useNativeWire;','            BenchStamp(ref startBench,4);')
+          insert('            committing = true;','            BenchStamp(ref startBench,5);')
+          insert('            _nativeCutoverTicks++;','            BenchStamp(ref startBench,6);BenchSteps[7]+=taskCount;BenchSteps[8]+=visibleCount;BenchSteps[9]+=opts.MaxDegreeOfParallelism;')
+          file.write_text(a+b)
+          PY
           grep -n BenchLimit "$file"
           dotnet build Content.Benchmarks --configuration Release -v:q
-      - name: Churn and inactive systems on loaded stations
-        run: |
-          for map in box delta; do
-            dotnet run -c Release --no-build --project Content.Benchmarks -- --churn "$map"
-          done
-      - name: Stagger and allocation baseline
-        if: success() || failure()
-        run: |
-          STAGGER_ITERS=480 STAGGER_WARMUP=100 dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-stagger delta
-          dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-tail delta
-      - name: Sweep PVS planning limits
-        if: success() || failure()
+      - name: Measure PVS with movement and serialized sessions
         run: |
           export PVS_CORE_LIB="$PWD/Tools/native/dist/linux-x64/libpvs_core.so"
-          export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_BENCH_MIXED=1 PVS_ITERS=120
-          max=$(nproc)
-          echo "cpus $max"
-          for cap in 6 4 3 2 1 1 2 3 4 6; do
-            if (( cap > max )); then continue; fi
-            echo "PIRATE_PVS_CAP=$cap"
-            PIRATE_PVS_CAP="$cap" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
+          export PVS_NATIVE=2 PVS_NATIVE_WIRE=1 PVS_BENCH_SERIALIZE=1 PVS_SCALING=1
+          export DOTNET_TieredCompilation=0 DOTNET_gcServer=1 DOTNET_GCDynamicAdaptationMode=0
+          echo "available cores $(nproc)"
+          for setting in 4 6; do
+            echo "WORKERS=$setting"
+            DOTNET_PROCESSOR_COUNT="$setting" dotnet run -c Release --no-build --project Content.Benchmarks -- --quick-pvs 40
           done
