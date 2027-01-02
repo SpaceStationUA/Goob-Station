@@ -50,6 +50,8 @@ public sealed class PvsCommandTest
         lastApplied = meta.LastStateApplied;
         await client.ExecuteCommand("fullstatereset");
         await pair.RunTicksSync(10);
+        // Pirate: a budget-limited full snapshot can recreate this net entity on a later tick.
+        meta = client.MetaData(pair.ToClientUid(entity));
         Assert.That(meta.LastStateApplied, Is.GreaterThan(lastApplied));
 
         await server.WaitPost(() => server.EntMan.DeleteEntity(entity));
