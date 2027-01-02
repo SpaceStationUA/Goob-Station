@@ -243,6 +243,7 @@ public sealed partial class BounceLightOverlay : Overlay
         _traceShaderInst.SetParameter("LIGHT_TEXTURE", light.Texture);
         _traceShaderInst.SetParameter("targetSize", sizeF);
         _traceShaderInst.SetParameter("maxDistance", maxDistance);
+        _traceShaderInst.SetParameter("edgeFade", MathF.Max(1f, pixelsPerTile)); // Pirate: fade at the viewport edge.
         _traceShaderInst.SetParameter("rays", _rendering.BounceRays);
         _traceShaderInst.SetParameter("HISTORY_TEXTURE", history.Texture);
         _traceShaderInst.SetParameter("EMISSION_TEXTURE", emission.Texture);
@@ -315,9 +316,10 @@ public sealed partial class BounceLightOverlay : Overlay
             var smooth = new TextureSampleParameters { Filter = true };
             res.SeedA = _clyde.CreateRenderTarget(size, seedFormat, name: "gi-seed-a");
             res.SeedB = _clyde.CreateRenderTarget(size, seedFormat, name: "gi-seed-b");
-            res.History = _clyde.CreateRenderTarget(size, format, name: "gi-history");
+            // Pirate: zooming and movement sample the previous frame between texels.
+            res.History = _clyde.CreateRenderTarget(size, format, smooth, name: "gi-history");
             res.Bounce = _clyde.CreateRenderTarget(size, format, smooth, name: "gi-bounce");
-            res.Accumulated = _clyde.CreateRenderTarget(size, format, name: "gi-accumulated");
+            res.Accumulated = _clyde.CreateRenderTarget(size, format, smooth, name: "gi-accumulated");
             res.Emission = _clyde.CreateRenderTarget(size, format, smooth, name: "gi-emission-reprojected");
             res.Albedo = _clyde.CreateRenderTarget(size, format, smooth, name: "gi-albedo-reprojected");
             res.BlurBuffer = _clyde.CreateRenderTarget(size, format, smooth, name: "gi-bounce-blur");
