@@ -177,10 +177,11 @@ public sealed class MetabolizerSystem : SharedMetabolizerSystem
         var now = _gameTiming.CurTime;
         try
         {
-            var query = EntityQueryEnumerator<MetabolizerComponent>();
+            // Pirate: only resolve pause state for organs whose timer is due.
+            var query = AllEntityQuery<MetabolizerComponent>();
             while (query.MoveNext(out var uid, out var comp))
             {
-                if (now >= comp.NextUpdate)
+                if (now >= comp.NextUpdate && TryComp<MetaDataComponent>(uid, out var meta) && !meta.EntityPaused)
                     _dueMetabolizers.Add((uid, comp));
             }
 
