@@ -73,6 +73,7 @@ public sealed class KnowledgePrototypeIntegrityTest
         new Dictionary<string, string>
         {
             ["Abductor"] = "Human",
+            ["Anomalocarid"] = "Human",
             ["Arachnid"] = "Arachnid",
             ["Asakim"] = "Human",
             ["Avali"] = "Human",

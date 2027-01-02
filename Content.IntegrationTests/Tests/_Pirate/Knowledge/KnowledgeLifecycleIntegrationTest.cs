@@ -310,6 +310,7 @@ public sealed class KnowledgeLifecycleIntegrationTest
 
     [TestCase("Human")]
     [TestCase("Ovinia")]
+    [TestCase("Anomalocarid")]
     public async Task PlayerSpawnAppliesSpeciesAndSavedKnowledgeToTheFinalMob(string species)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
