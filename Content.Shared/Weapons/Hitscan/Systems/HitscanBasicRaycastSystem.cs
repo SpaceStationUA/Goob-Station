@@ -45,6 +45,46 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem // Goob
     {
         var shooter = args.Shooter ?? args.Gun;
         var mapCords = _transform.ToMapCoordinates(args.FromCoordinates);
+
+        #region Pirate: aimed direct shots
+        if (args.ForcedTarget is { } forcedTarget && !TerminatingOrDeleted(forcedTarget))
+        {
+            var targetCoords = _transform.GetMapCoordinates(forcedTarget);
+            if (targetCoords.MapId == mapCords.MapId)
+            {
+                var delta = targetCoords.Position - mapCords.Position;
+                var distance = delta.Length();
+                var shotDirection = distance > 0f ? delta.Normalized() : args.ShotDirection;
+
+                FireEffects(args.FromCoordinates, distance, shotDirection.ToAngle(), ent.Owner,
+                    CompOrNull<PredictedShooterComponent>(ent)?.Shooter);
+
+                _log.Add(LogType.HitScanHit,
+                    $"{ToPrettyString(shooter):user} hit {ToPrettyString(forcedTarget):target}"
+                    + $" using {ToPrettyString(args.Gun):entity}.");
+
+                var directData = new HitscanRaycastFiredData
+                {
+                    ShotDirection = shotDirection,
+                    Gun = args.Gun,
+                    Shooter = args.Shooter,
+                    HitEntity = forcedTarget,
+                    HitCoordinates = targetCoords,
+                };
+
+                var directAttemptEvent = new AttemptHitscanRaycastFiredEvent { Data = directData };
+                RaiseLocalEvent(ent, ref directAttemptEvent);
+
+                if (directAttemptEvent.Cancelled)
+                    return;
+
+                var directHitEvent = new HitscanRaycastFiredEvent { Data = directData };
+                RaiseLocalEvent(ent, ref directHitEvent);
+                return;
+            }
+        }
+        #endregion
+
         var ray = new CollisionRay(mapCords.Position, args.ShotDirection, (int) ent.Comp.CollisionMask);
         var rayCastResults = _physics.IntersectRay(mapCords.MapId, ray, ent.Comp.MaxDistance, shooter, false);
         rayCastResults = ExcludePiggybackMount(shooter, rayCastResults); // Goob

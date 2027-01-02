@@ -35,6 +35,11 @@ public record struct HitscanTraceEvent
     /// Target that was being aimed at (Not necessarily hit).
     /// </summary>
     public EntityUid? Target;
+
+    /// <summary>
+    /// Target that must be hit directly, ignoring anything in between. Used by aimed shots at moving targets.
+    /// </summary>
+    public EntityUid? ForcedTarget; // Pirate: aimed direct shots
 }
 
 /// <summary>
