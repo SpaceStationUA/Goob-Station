@@ -23,7 +23,7 @@ public partial struct ReagentId : IEquatable<ReagentId>
     /// Any additional data that is unique to this reagent type. E.g., for blood this could be DNA data.
     /// </summary>
     [DataField("data")]
-    public List<ReagentData>? Data { get; private set; } = new();
+    public List<ReagentData>? Data { get; private set; } // Pirate: both constructors initialize their own list.
 
     public ReagentId(string prototype, List<ReagentData>? data)
     {

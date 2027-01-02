@@ -60,11 +60,15 @@ jobs:
       - name: Build control and candidate in Release using the same Blood
         run: |
           set -euo pipefail
-          baseline=f55a16588da38a575511322a65e8f0246f60e6eb
+          baseline=e0bc8d77ea6af998b60a3cc8c66337c379bb3812
           git diff --name-only "$baseline" HEAD -- Content.Shared Content.Server > "$RUNNER_TEMP/bench-files"
           cat "$RUNNER_TEMP/bench-files"
-          test "$(wc -l < "$RUNNER_TEMP/bench-files")" -ge 20
+          test "$(wc -l < "$RUNNER_TEMP/bench-files")" -eq 3
           Tools/native/build_native.sh --rid linux-x64
+          file=RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs
+          sed -i '/public void TickUpdate(float frameTime, bool noPredictions)/i\        public static System.Action<string, long, long>? BenchTime;' "$file"
+          sed -i '/updReg.System.Update(frameTime);/c\                        var allocated = System.GC.GetAllocatedBytesForCurrentThread(); var start = Stopwatch.GetTimestamp(); updReg.System.Update(frameTime); BenchTime?.Invoke(updReg.ProfileName, Stopwatch.GetTimestamp() - start, System.GC.GetAllocatedBytesForCurrentThread() - allocated);' "$file"
+          grep -n BenchTime "$file"
           git restore --source "$baseline" --worktree --pathspec-from-file="$RUNNER_TEMP/bench-files"
           git diff --exit-code "$baseline" -- Content.Shared Content.Server
           dotnet build Content.Benchmarks -c Release -v:q
@@ -76,7 +80,7 @@ jobs:
             sha256sum "bin/control/$dll.dll" "bin/Content.Benchmarks/$dll.dll"
             if cmp -s "bin/control/$dll.dll" "bin/Content.Benchmarks/$dll.dll"; then exit 1; fi
           done
-      - name: Compare moving sessions on the same machine
+      - name: Compare chemistry and allocations on 60 bodies
         run: |
           set -euo pipefail
           for core in power path atmos physics pvs; do
@@ -88,13 +92,6 @@ jobs:
             if [[ "$2" == control ]]; then dir=control; fi
             (cd "bin/$dir" && dotnet Content.Benchmarks.dll --round-probe "$1" "$2" "$3")
           }
-          for map in box delta; do
-            compare "$map" control on
-            compare "$map" candidate on
-            compare "$map" candidate off
-            compare "$map" control off
-            compare "$map" control off
-            compare "$map" candidate off
-            compare "$map" candidate on
-            compare "$map" control on
+          for build in control candidate candidate control; do
+            compare box "$build" off
           done
