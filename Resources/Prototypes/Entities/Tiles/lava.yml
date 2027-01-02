@@ -9,6 +9,7 @@
     snap:
     - Wall
   components:
+  - type: PuddleSink
   - type: TileEmission
     color: "#FF4500"
   - type: StepTrigger
@@ -17,29 +18,25 @@
     blacklist:
       tags:
         - Catwalk
-    triggerGroups: # Goobstation
+    triggerGroups:
       types:
         - Lava
   - type: TileEntityEffect
     effects:
     - !type:Flammable
-      multiplier: 2.5 # Lavaland Change
+      multiplier: 2.5
       multiplierOnExisting: 0.75
     - !type:Ignite
-  # Lavaland Change start
     - !type:AdjustTemperature
-      amount: 10000 # thermal energy, not temperature!
+      amount: 10000
     - !type:MovementSpeedModifier
       walkSpeedModifier: 0.6
       sprintSpeedModifier: 0.6
-  # Lavaland Change end
-  # Goobstation - fishing
   - type: FishingSpot
     fishList: !type:NestedSelector
       tableId: LavaFishingLootTable
     fishDefaultTimer: 25.0
     fishTimerVariety: 15.0
-  # Goobstation - fishing
   - type: Transform
     anchored: true
   - type: SyncSprite
@@ -72,7 +69,6 @@
           - ItemMask
         density: 1000
         hard: false
-    # Goobstation - fishing
       fishing:
         shape:
           !type:PhysShapeCircle
@@ -83,9 +79,8 @@
         - HighImpassable
         density: 1000
         hard: false
-    # Goobstation - fishing
   - type: Tag
     tags:
       - HideContextMenu
-  - type: CosmicCorruptible # DeltaV - Cosmic Cult
+  - type: CosmicCorruptible
     convertTo: FloorCosmicDecay

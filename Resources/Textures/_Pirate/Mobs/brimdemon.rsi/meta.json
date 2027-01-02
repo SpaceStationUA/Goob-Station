@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "tgstation icons/mob/simple/lavaland/lavaland_monsters.dmi, glow layers derived from emissive masks; beam frames from icons/mob/simple/lavaland/lavaland_monsters.dmi",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "brimdemon_glow",
+      "directions": 4
+    },
+    {
+      "name": "brimdemon_firing_glow",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.2,
+          0.2,
+          0.1,
+          0.2,
+          0.2,
+          0.3
+        ],
+        [
+          0.3,
+          0.2,
+          0.2,
+          0.1,
+          0.2,
+          0.2,
+          0.3
+        ],
+        [
+          0.3,
+          0.2,
+          0.2,
+          0.1,
+          0.2,
+          0.2,
+          0.3
+        ],
+        [
+          0.3,
+          0.2,
+          0.2,
+          0.1,
+          0.2,
+          0.2,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "telegraph",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "brimbeam_free_start",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "brimbeam_free_mid",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "brimbeam_free_end",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    }
+  ]
+}

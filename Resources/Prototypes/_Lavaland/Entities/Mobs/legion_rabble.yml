@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  name: Rabble
+  id: LavalandMobLegionMonkey
+  parent: LavalandMobBase
+  description: You can see what was once a monkey under the shifting mass of corruption. It doesn't have enough biomass to reproduce.
+  components:
+  - type: Physics
+    bodyType: KinematicController
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 185
+        restitution: 0.0
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: WeatherImmune
+  - type: NpcFactionMember
+    factions:
+    - Lavafauna
+  - type: Fauna
+  - type: HTN
+    rootTask:
+      task: SimpleHostileCompound
+    blackboard:
+      VisionRadius: !type:Single
+        7
+      AggroVisionRadius: !type:Single
+        8
+      NavSmash: !type:Bool
+        true
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _Lavaland/Mobs/lavaland_monsters.rsi
+    offset: 0, 0.22
+    layers:
+    - map: ["enum.DamageStateVisualLayers.Base"]
+      state: legion_monkey
+  - type: MeleeWeapon
+    altDisarm: false
+    angle: 0
+    soundHit:
+      path: /Audio/Effects/demon_attack1.ogg
+    animation: WeaponArcBite
+    damage:
+        types:
+          Slash: 5
+  - type: Tag
+    tags:
+    - CannotSuicide
+  - type: CombatMode
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4
+    baseSprintSpeed: 4
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: LegionRabble
+  - type: CombatPower
+    factor: 4
+
+- type: entity
+  parent: BaseBullet
+  id: LegionBoneProjectile
+  categories: [ HideSpawnMenu ]
+  name: bone shard
+  components:
+  - type: Sprite
+    noRot: false
+    sprite: Objects/Materials/materials.rsi
+    layers:
+    - state: bones
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 4
+  - type: TimedDespawn
+    lifetime: 0.45

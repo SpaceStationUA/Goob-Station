@@ -4,24 +4,31 @@
   id: LavalandHeavyMobs
   table: !type:GroupSelector
     children:
-    - id: MobLegion
-    - !type:GroupSelector
-      children:
-      - id: MobLavalandGoliath
-        weight: 99
-      - id: MobLavalandGoliathAncient
+      - !type:GroupSelector
         weight: 1
+        children:
+          - id: MobLegion
+            weight: 0.9
+          - id: LavalandMobLegionMonkey
+            weight: 0.1
+      - !type:GroupSelector
+        weight: 1
+        children:
+          - id: MobLavalandGoliath
+            weight: 99
+          - id: MobLavalandGoliathAncient
+            weight: 1
 
 - type: entityTable
   id: LavalandLightMobs
   table: !type:GroupSelector
     children:
-    - id: MobCarpDungeon
-    - !type:GroupSelector
-      children:
-      - id: MobWatcherLavaland
-      - id: MobWatcherMagmawing
-      - id: MobWatcherIcewing
+      - id: MobCarpDungeon
+      - !type:GroupSelector
+        children:
+          - id: MobWatcherLavaland
+          - id: MobWatcherMagmawing
+          - id: MobWatcherIcewing
 
 - type: entity
   name: lavaland heavy mob spawner
@@ -29,14 +36,14 @@
   parent: ProximitySpawnerBase
   suffix: Lavaland, Proximity
   components:
-  - type: Sprite
-    layers:
-    - state: red
-    - sprite: Mobs/Aliens/Asteroid/goliath.rsi
-      state: goliath
-  - type: SpawnTableOnTrigger
-    table: !type:NestedSelector
-      tableId: LavalandHeavyMobs
+    - type: Sprite
+      layers:
+        - state: red
+        - sprite: Mobs/Aliens/Asteroid/goliath.rsi
+          state: goliath
+    - type: SpawnTableOnTrigger
+      table: !type:NestedSelector
+        tableId: LavalandHeavyMobs
 
 - type: entity
   name: lavaland light mob spawner
@@ -44,11 +51,11 @@
   parent: ProximitySpawnerBase
   suffix: Lavaland, Proximity
   components:
-  - type: Sprite
-    layers:
-    - state: red
-    - sprite: Mobs/Aliens/Asteroid/goliath.rsi
-      state: goliath
-  - type: SpawnTableOnTrigger
-    table: !type:NestedSelector
-      tableId: LavalandLightMobs
+    - type: Sprite
+      layers:
+        - state: red
+        - sprite: Mobs/Aliens/Asteroid/goliath.rsi
+          state: goliath
+    - type: SpawnTableOnTrigger
+      table: !type:NestedSelector
+        tableId: LavalandLightMobs

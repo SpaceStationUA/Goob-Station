@@ -1,0 +1,397 @@
+- type: htnCompound
+  id: LostMinerCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: OrderedTargets
+        - !type:HTNCompoundTask
+          task: BeforeMeleeAttackTargetCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: IdleCompound
+
+- type: damageModifierSet
+  id: LostMiner
+  coefficients:
+    Asphyxiation: 0
+    Bloodloss: 0
+    Radiation: 0
+
+- type: entity
+  id: BulletLostMinerMarker
+  parent: BulletCharge
+  name: kinetic marker
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: LostMinerMarkerProjectile
+      duration: 8
+      bonusDamage:
+        types:
+          Piercing: 10
+
+- type: entity
+  id: EffectLostMinerBluespaceBurst
+  parent: EffectFlashBluespace
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: PointLight
+      radius: 3.5
+      energy: 5
+    - type: EmitSoundOnSpawn
+      sound:
+        path: /Audio/Effects/Lightning/lightningbolt.ogg
+        params:
+          volume: -10
+
+- type: entity
+  id: BulletLostMinerRepeater
+  parent: BulletKinetic
+  name: proto-kinetic bolt
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: Projectile
+      damage:
+        types:
+          Blunt: 8
+          Structural: 0
+    - type: TimedDespawn
+      lifetime: 0.55
+
+- type: entity
+  id: BolaLostMiner
+  parent: Bola
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: LostMinerBola
+      lifetime: 60
+      decayDrops:
+        - PartRodMetal1
+        - PartRodMetal1
+        - PartRodMetal1
+        - PartRodMetal1
+        - ZiptiesBroken
+
+- type: entity
+  id: LostMinerTrophyBackpack
+  parent: BaseItem
+  name: old trophy satchel
+  description: An old, sagging cloth satchel crammed with trophies. The stitching looks ready to give way the moment anyone tries to open it.
+  components:
+    - type: Sprite
+      sprite: Clothing/Back/Satchels/salvage.rsi
+      state: icon
+    - type: Item
+      size: Large
+    - type: LostMinerTornBag
+      sound:
+        path: /Audio/Effects/packetrip.ogg
+      items:
+        - id: AirlossAutoInjector
+          amount: 0
+          maxAmount: 2
+        - id: BruteAutoInjector
+          amount: 0
+          maxAmount: 2
+        - id: BurnAutoInjector
+          amount: 0
+          maxAmount: 2
+        - id: Brutepack1
+          amount: 1
+          maxAmount: 3
+        - id: Ointment1
+          amount: 0
+          maxAmount: 2
+        - id: Gauze1
+          amount: 1
+          maxAmount: 3
+        - id: FoodMeatGoliath
+          amount: 1
+          maxAmount: 3
+        - id: MaterialBones1
+          amount: 2
+          maxAmount: 5
+        - id: MaterialGoliathHide1
+          amount: 0
+          maxAmount: 2
+        - id: MaterialLegionSkull1
+          amount: 0
+          maxAmount: 2
+        - id: MaterialWatcherWing1
+          amount: 0
+          maxAmount: 2
+        - id: MaterialWatcherMagmaWing1
+          amount: 0
+          maxAmount: 2
+        - id: MaterialWatcherIceWing1
+          amount: 0
+          maxAmount: 2
+
+- type: entity
+  id: LostMinerClothScraps
+  parent: MaterialCloth1
+  suffix: Lost miner scraps
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: Stack
+      count: 4
+
+- type: bossMusic
+  id: LostMiner
+  fade: true
+  fadeInTime: 4
+  fadeOutTime: 6
+  sound:
+    path: /Audio/_Lavaland/Mobs/Bosses/miniboss_fight.ogg
+    params:
+      volume: -6
+
+- type: entity
+  id: MobLostMiner
+  parent:
+    - SimpleSpaceMobBase
+    - MobCombat
+  name: lost miner
+  description: A miner destined to wander forever, engaged in an endless hunt.
+  components:
+    - type: Sprite
+      drawdepth: Mobs
+      noRot: true
+      sprite: _Pirate/Mobs/LostMiner/lost-miner.rsi
+      layers:
+        - map: ["base"]
+          state: equipped-OUTERCLOTHING
+        - map: ["unshaded"]
+          state: equipped-OUTERCLOTHING-unshaded
+          shader: unshaded
+        - map: ["crusher"]
+          sprite: _Lavaland/Objects/Weapons/Crushers/crusher_glaive-inhands.rsi
+          state: wielded-inhand-right
+        - map: ["repeater"]
+          sprite: _Lavaland/Objects/Weapons/Guns/Basic/kinetic_repeater.rsi
+          state: wielded-inhand-right
+          visible: false
+    - type: Appearance
+    - type: GenericVisualizer
+      visuals:
+        enum.LostMinerVisuals.Pose:
+          crusher:
+            TwoHand:
+              visible: true
+              state: wielded-inhand-right
+            OneHand:
+              visible: true
+              state: inhand-right
+            Repeater:
+              visible: false
+          repeater:
+            TwoHand:
+              visible: false
+            OneHand:
+              visible: false
+            Repeater:
+              visible: true
+        enum.MobStateVisuals.State:
+          base:
+            Alive:
+              state: equipped-OUTERCLOTHING
+            Dead:
+              state: dead
+          unshaded:
+            Alive:
+              visible: true
+            Dead:
+              visible: false
+          crusher:
+            Dead:
+              visible: false
+          repeater:
+            Dead:
+              visible: false
+    - type: InputMover
+    - type: MobMover
+    - type: MovementSpeedModifier
+      baseWalkSpeed: 2.3
+      baseSprintSpeed: 3.87
+    - type: MobState
+      allowedStates:
+        - Alive
+        - Dead
+    - type: MobThresholds
+      thresholds:
+        0: Alive
+        800: Dead
+    - type: Damageable
+      damageContainer: Biological
+      damageModifierSet: LostMiner
+    - type: Destructible
+      thresholds: []
+    - type: TemperatureProtection
+      heatingCoefficient: 0
+      coolingCoefficient: 0
+    - type: PressureProtection
+      highPressureMultiplier: 0
+      lowPressureMultiplier: 1000
+    - type: NpcFactionMember
+      factions:
+        - Lavafauna
+    - type: HTN
+      rootTask:
+        task: LostMinerCompound
+      blackboard:
+        VisionRadius: !type:Single
+          15
+        AggroVisionRadius: !type:Single
+          20
+        NavSmash: !type:Bool
+          false
+        NavInteract: !type:Bool
+          true
+    - type: MeleeWeapon
+      altDisarm: false
+      angle: 60
+      animation: WeaponArcSlash
+      attackRate: 0.78
+      damage:
+        types:
+          Piercing: 8
+          Slash: 4
+          Structural: 5
+      soundHit:
+        path: /Audio/Weapons/smash.ogg
+    - type: ThreatSignature
+      warnRange: 25
+      dangerRange: 10
+    - type: GpsThreatSignature
+      color: "#FFD700"
+    - type: Aggressive
+      forgiveRange: 20
+    - type: BossMusic
+      soundId: LostMiner
+    - type: LostMiner
+      meleeTakenMultiplier: 2
+      rangedTakenMultiplier: 0.65
+      stripComponents:
+        - Bloodstream
+        - Metabolizer
+        - Respirator
+        - InjectableSolution
+        - SlowOnDamage
+      regenDelay: 6
+      regenPerSecond: 2
+      deathDrops:
+        - id: LostMinerTrophyBackpack
+        - id: WeaponCrusherGlaive
+          upgradeChoices:
+            - options:
+                - id: CrusherUpgradeHandleLight
+                  weight: 5
+                - id: CrusherUpgradeHandleWeights
+                  weight: 3
+              noneWeight: 2
+          upgrades:
+            - id: CrusherUpgradeMainMarker
+              chance: 0.11
+              failDrops:
+                - AnomalyCoreBluespace
+                - CrusherUpgradeFrame
+              failEffect: EffectLostMinerBluespaceBurst
+        - id: WeaponProtoKineticRepeater
+          upgrades:
+            - id: PKAUpgradeRange
+      dustDelay: 120
+      dustProto: Ash
+      markerProjectile: BulletLostMinerMarker
+      markerMinRange: 2.5
+      markerMaxRange: 12
+      markerSpeed: 25
+      markerCooldown: 5
+      markerSound:
+        path: /Audio/Weapons/plasma_cutter.ogg
+      bolaProto: BolaLostMiner
+      bolaMinRange: 3
+      bolaMaxRange: 9
+      bolaSpeed: 12
+      bolaWindup: 0.6
+      poseResetDelay: 0.7
+      bolaCooldownMin: 9
+      bolaCooldownMax: 15
+      bolaSpawnOffset: 0.9
+      bolaSound:
+        path: /Audio/Weapons/punchmiss.ogg
+      repeaterProjectile: BulletLostMinerRepeater
+      repeaterMinRange: 5
+      repeaterMaxRange: 14
+      repeaterSpeed: 30
+      repeaterBurst: 3
+      repeaterShotInterval: 0.3
+      repeaterDrawTime: 0.6
+      repeaterHolsterDelay: 0.6
+      repeaterCooldown: 7
+      repeaterSound:
+        path: /Audio/Weapons/plasma_cutter.ogg
+      repeaterSpread: 6
+      chaseCloseRange: 3
+      chaseFailMin: 4
+      chaseFailMax: 7
+      targetRadius: 20
+      targetPickInterval: 0.5
+      attackerMemory: 8
+      stages:
+        - damage: 0
+          speedMultiplier: 1.0
+          shouts:
+            - lost-miner-stage-1-1
+            - lost-miner-stage-1-2
+            - lost-miner-stage-1-3
+            - lost-miner-stage-1-4
+            - lost-miner-stage-1-5
+        - damage: 270
+          speedMultiplier: 1.1
+          shouts:
+            - lost-miner-stage-2-1
+            - lost-miner-stage-2-2
+            - lost-miner-stage-2-3
+            - lost-miner-stage-2-4
+            - lost-miner-stage-2-5
+        - damage: 540
+          speedMultiplier: 1.2
+          shouts:
+            - lost-miner-stage-3-1
+            - lost-miner-stage-3-2
+            - lost-miner-stage-3-3
+            - lost-miner-stage-3-4
+            - lost-miner-stage-3-5
+      burstDamageMin: 30
+      burstDamageMax: 50
+      burstDuration: 4
+      burstSpeedMultiplier: 1.4
+      shoutCooldownMin: 5
+      shoutCooldownMax: 10
+      burstShouts:
+        - lost-miner-burst-1
+        - lost-miner-burst-2
+        - lost-miner-burst-3
+        - lost-miner-burst-4
+        - lost-miner-burst-5
+        - lost-miner-burst-6
+        - lost-miner-burst-7
+        - lost-miner-burst-8
+        - lost-miner-burst-9
+        - lost-miner-burst-10
+        - lost-miner-burst-11
+        - lost-miner-burst-12
+      laughSound:
+        path: /Audio/Voice/Human/manlaugh1.ogg
+        params:
+          pitch: 0.8
+          volume: 8
+      rageLaughStage: 2
+      rageLaughSounds:
+        - path: /Audio/Voice/Human/manlaugh1.ogg
+          params:
+            pitch: 0.5
+            volume: 9
+        - path: /Audio/Effects/demon_attack1.ogg
+          params:
+            volume: 6

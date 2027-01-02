@@ -1,0 +1,166 @@
+- type: Tag
+  id: CrusherTrophy
+
+- type: Tag
+  id: CrusherTrophyLegionSkull
+
+- type: entity
+  id: CrusherTrophyLegionSkull
+  parent: BaseItem
+  name: legion skull trophy
+  description: A legion skull, wiped clean as much as was possible, on a bracket. It still hovers faintly in the air, so on Lavaland a crusher it is mounted on feels lighter and strikes come a little faster.
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Objects/Weapons/Upgrades/crusher_trophies.rsi
+    state: legion-skull
+  - type: Item
+    size: Small
+  - type: ItemUpgrade
+    name: crusher-trophy-legion-skull-name
+    uniqueGroup: crusherTrophyLegionSkull
+  - type: CrusherTrophyLegionSkull
+    bonusAttackRate: 0.1
+  - type: StaticPrice
+    price: 600
+  - type: Tag
+    tags:
+    - CrusherTrophy
+    - CrusherTrophyLegionSkull
+  - type: Construction
+    graph: CrusherTrophyLegionSkullConstructionGraph
+    node: trophy
+
+- type: constructionGraph
+  id: CrusherTrophyLegionSkullConstructionGraph
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: trophy
+      steps:
+      - material: LegionSkull
+        amount: 1
+        doAfter: 5
+      - material: CrusherUpgradeFrame
+        amount: 1
+  - node: trophy
+    entity: CrusherTrophyLegionSkull
+
+- type: construction
+  id: CrusherTrophyLegionSkullConstruction
+  graph: CrusherTrophyLegionSkullConstructionGraph
+  category: construction-category-miner
+  targetNode: trophy
+  objectType: Item
+
+- type: Tag
+  id: BrimdemonFang
+
+- type: Tag
+  id: CrusherTrophyBrimFang
+
+- type: entity
+  id: BrimdemonFang
+  parent: BaseItem
+  name: brimdemon fang
+  description: A hardened fang that would clearly pierce any rock with ease.
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Objects/Weapons/Upgrades/crusher_trophies.rsi
+    state: brimdemon_claws
+  - type: Item
+    size: Tiny
+  - type: EmbeddableProjectile
+  - type: DamageOtherOnHit
+    damage:
+      types:
+        Piercing: 1
+  - type: StaticPrice
+    price: 150
+  - type: Tag
+    tags:
+    - BrimdemonFang
+
+- type: entity
+  id: CrusherTrophyBrimFang
+  parent: BaseItem
+  name: brimdemon fang trophy
+  description: Adorned with the wings of opposing elements, this fang helps a crusher shatter the hardest rock and split the thickest ice.
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Objects/Weapons/Upgrades/crusher_trophies.rsi
+    layers:
+    - state: brimdemon_claws-upgraide
+    - state: brimdemon_claws_ligh-upgraide
+      shader: unshaded
+  - type: Item
+    size: Small
+  - type: EmbeddableProjectile
+  - type: DamageOtherOnHit
+    damage:
+      types:
+        Piercing: 1
+  - type: ItemUpgrade
+    name: crusher-trophy-brim-fang-name
+    uniqueGroup: crusherTrophyBrimFang
+  - type: CrusherTrophyBrimFang
+    structuralDamage:
+      types:
+        Structural: 15
+    creatureDamage:
+      types:
+        Piercing: 5
+        Heat: 5
+        Cold: 5
+    lavalandParents:
+    - LavalandMobBase
+    - MobGoliath
+    - MobWatcherBase
+    - MobLegion
+    - MobLegionSkull
+    - MobHivelord
+    - MobHivelordBrood
+    - MobBasilisk
+    - MobMegafaunaHierophant
+    - MobMegafaunaChildishOni
+    - MobMegafaunaSerpentGod
+    - LavalandElitePandora
+  - type: StaticPrice
+    price: 1000
+  - type: Tag
+    tags:
+    - CrusherTrophy
+    - CrusherTrophyBrimFang
+  - type: Construction
+    graph: CrusherTrophyBrimFangConstructionGraph
+    node: trophy
+
+- type: constructionGraph
+  id: CrusherTrophyBrimFangConstructionGraph
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: trophy
+      steps:
+      - material: WatcherMagmaWing
+        amount: 1
+        doAfter: 6
+      - material: WatcherIceWing
+        amount: 1
+      - material: CrusherUpgradeFrame
+        amount: 1
+      - tag: BrimdemonFang
+        name: construction-step-brimdemon-fang
+        icon:
+          sprite: _Lavaland/Objects/Weapons/Upgrades/crusher_trophies.rsi
+          state: brimdemon_claws
+  - node: trophy
+    entity: CrusherTrophyBrimFang
+
+- type: construction
+  id: CrusherTrophyBrimFangConstruction
+  graph: CrusherTrophyBrimFangConstructionGraph
+  category: construction-category-miner
+  targetNode: trophy
+  objectType: Item

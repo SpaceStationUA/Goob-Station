@@ -5,14 +5,12 @@ using Content.Shared.Movement.Events;
 using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Weapons.Misc;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
 namespace Content.Shared.Chasm;
 
-/// <summary>
-///     Handles making entities fall into chasms when stepped on.
-/// </summary>
 public sealed class ChasmSystem : EntitySystem
 {
     [Dependency] private readonly IGameTiming _timing = default!;
@@ -28,13 +26,13 @@ public sealed class ChasmSystem : EntitySystem
         SubscribeLocalEvent<ChasmComponent, StepTriggeredOffEvent>(OnStepTriggered);
         SubscribeLocalEvent<ChasmComponent, StepTriggerAttemptEvent>(OnStepTriggerAttempt);
         SubscribeLocalEvent<ChasmFallingComponent, UpdateCanMoveEvent>(OnUpdateCanMove);
+        SubscribeLocalEvent<ChasmFallingComponent, ContainerGettingInsertedAttemptEvent>(OnInsertAttempt);
     }
 
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
-        // don't predict queuedels on client
         if (_net.IsClient)
             return;
 
@@ -44,7 +42,6 @@ public sealed class ChasmSystem : EntitySystem
             if (_timing.CurTime < chasm.NextDeletionTime)
                 continue;
 
-            // Lavaland Change start: Jaunter
             var ev = new _Lavaland.Chasm.BeforeChasmFallingEvent(uid);
             RaiseLocalEvent(uid, ref ev);
             if (ev.Cancelled)
@@ -53,7 +50,6 @@ public sealed class ChasmSystem : EntitySystem
                 _blocker.UpdateCanMove(uid);
                 continue;
             }
-            // Lavaland Change end: Jaunter
 
             QueueDel(uid);
         }
@@ -61,7 +57,6 @@ public sealed class ChasmSystem : EntitySystem
 
     private void OnStepTriggered(EntityUid uid, ChasmComponent component, ref StepTriggeredOffEvent args)
     {
-        // already doomed
         if (HasComp<ChasmFallingComponent>(args.Tripper))
             return;
 
@@ -88,6 +83,11 @@ public sealed class ChasmSystem : EntitySystem
         }
 
         args.Continue = true;
+    }
+
+    private void OnInsertAttempt(EntityUid uid, ChasmFallingComponent component, ContainerGettingInsertedAttemptEvent args)
+    {
+        args.Cancel();
     }
 
     private void OnUpdateCanMove(EntityUid uid, ChasmFallingComponent component, UpdateCanMoveEvent args)

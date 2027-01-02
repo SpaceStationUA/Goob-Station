@@ -3,7 +3,7 @@
 - type: shopInventory
   id: SalvageVendorInventory
   listings:
-  - id: GlowstoneDropperFilled25 # Pirate
+  - id: GlowstoneDropperFilled25
     cost: 30
   - id: DrinkWhiskeyBottleFull
     cost: 100
@@ -17,8 +17,8 @@
     cost: 200
   - id: SeismicCharge
     cost: 200
-  # TODO: laser pointer 300, toy facehugger 300
-  # TODO: stabilizing serum for 400
+  - id: LegionCoreStabilizer
+    cost: 400
   - id: BoxMarkerBeacons
     cost: 300
   - id: LavalandJaunter
@@ -35,7 +35,7 @@
     cost: 500
   - id: DeathRattleLavalandImplanter
     cost: 500
-    overrideName: shop-listing-deathrattle-implant-lavaland # stupid implanter structure raagh
+    overrideName: shop-listing-deathrattle-implant-lavaland
   - id: ClothingShoesBootsJack
     cost: 550
   - id: MineralScanner
@@ -44,20 +44,20 @@
     cost: 600
   - id: MedkitBurnFilled
     cost: 600
-  - id: GPSSuitModule # Pirate: salvage modsuit modules
-    cost: 600 # Pirate: salvage modsuit modules
+  - id: GPSSuitModule
+    cost: 600
   - id: DoubleEmergencyOxygenTankFilled
     cost: 650
   - id: DoubleEmergencyNitrogenTankFilled
     cost: 650
   - id: DeathRattleLavalandImplanter
     cost: 700
-    overrideName: shop-listing-deathrattle-implant-lavaland-pirate # Pirates: death rattle update
+    overrideName: shop-listing-deathrattle-implant-lavaland-pirate
   - id: ClothingMaskWeldingGas
     cost: 750
-  - id: SpaceCash2000 # Pirate: mining cash rate
+  - id: SpaceCash2000
     cost: 750
-  - id: KineticHolsterSuitModule # Pirate
+  - id: KineticHolsterSuitModule
     cost: 750
   - id: MiningDrill
     cost: 800
@@ -79,26 +79,26 @@
     cost: 1050
   - id: WeaponCrusherDagger
     cost: 1050
-  - id: JetpackMini #goob
+  - id: JetpackMini
     cost: 1100
   - id: AdvancedMineralScanner
     cost: 1150
   - id: PKAUpgradeDamage
     cost: 1200
-  - id: OreBagSuitModule # Pirate: salvage modsuit modules
-    cost: 1200 # Pirate: salvage modsuit modules
-  - id: MagnetSuitModule # Pirate: salvage modsuit modules
-    cost: 1200 # Pirate: salvage modsuit modules
+  - id: OreBagSuitModule
+    cost: 1200
+  - id: MagnetSuitModule
+    cost: 1200
   - id: ClothingBackpackDuffelSalvageConscription
     cost: 1250
-  - id: DrillSuitModule # Pirate: salvage modsuit modules
-    cost: 1400 # Pirate: salvage modsuit modules
+  - id: DrillSuitModule
+    cost: 1400
   - id: LuxuryMedipen
     cost: 1500
   - id: WeaponPlasmaCutter
     cost: 1500
-  - id: HolsterSuitModule # Pirate: salvage modsuit modules
-    cost: 1500 # Pirate: salvage modsuit modules
+  - id: HolsterSuitModule
+    cost: 1500
   - id: BorgModuleAdvancedMining
     cost: 2000
   - id: ClothingHandsGlovesCombat
@@ -113,14 +113,13 @@
     cost: 2000
   - id: ClothingOuterHardsuitSalvage
     cost: 2000
-  - id: JetpackBlue #goob
+  - id: JetpackBlue
     cost: 2250
-    #TODO: super resonator for 2500
-  - id: WeaponSuperPlasmaCutter # Pirate
+  - id: WeaponSuperPlasmaCutter
     cost: 3000
   - id: ClothingOuterHardsuitLuxury
-    cost: 3000 #still costs more than just buying it with spesos you got from vendor but whatever
-  - id: ClothingModularControllerPrototypePreassembled # Pirate
+    cost: 3000
+  - id: ClothingModularControllerPrototypePreassembled
     cost: 3000
   - id: MedkitCombatFilled
     cost: 3000
@@ -128,27 +127,23 @@
     cost: 3000
   - id: ClothingEyesNightVisionGoggles
     cost: 3500
-  - id: MagnetAdvancedSuitModule # Pirate: salvage modsuit modules
-    cost: 3500 # Pirate: salvage modsuit modules
+  - id: MagnetAdvancedSuitModule
+    cost: 3500
   - id: MiningDrillDiamond
-    cost: 4000 #Mostly for flexing
-  #region Pirate: salvage modsuit modules
+    cost: 4000
   - id: NightVisorSuitModule
     cost: 4000
   - id: ArmorBossterSuitModule
     cost: 4000
   - id: JetpackAdvancedSuitModule
     cost: 4500
-  #endregion Pirate: salvage modsuit modules
-  - id: ClothingModularControllerAsteroidPreassembled # Pirate
+  - id: ClothingModularControllerAsteroidPreassembled
     cost: 6000
-  - id: ProjectileDampenerSuitModule # Pirate: salvage modsuit modules
-    cost: 8000 # Pirate: salvage modsuit modules
-  - id: ClothingModularControllerMiningPreassembled # Pirate
+  - id: ProjectileDampenerSuitModule
+    cost: 8000
+  - id: ClothingModularControllerMiningPreassembled
     cost: 10000
-  - id: ClothingNeckEnsembleSalvager #Earn. It.
+  - id: ClothingNeckEnsembleSalvager
     cost: 10000
   - id: CrateCargoClarkeAssembly
-    cost: 12500 #TODO: Make modules real
-  # TODO: luxury elite bar capsule for 10k
-  # TODO: mining drone stuff
+    cost: 12500

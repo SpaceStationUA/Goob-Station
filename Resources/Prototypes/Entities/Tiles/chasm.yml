@@ -9,6 +9,7 @@
     snap:
     - Wall
   components:
+  - type: PuddleSink
   - type: Chasm
   - type: StepTrigger
     requiredTriggeredSpeed: 0
@@ -16,7 +17,7 @@
     blacklist:
       tags:
       - Catwalk
-    triggerGroups: # Goobstation
+    triggerGroups:
       types:
       - Chasm
   - type: Transform

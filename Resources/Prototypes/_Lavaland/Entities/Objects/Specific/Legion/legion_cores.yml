@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseItem
+  id: LegionCore
+  name: legion core
+  description: >-
+    A strange, pulsing core torn from a legion. Use it in hand to heal yourself, or use it on someone else.
+    It heals terrifyingly fast, but the legion whispers back. Left alone, it decays within minutes unless it is stabilized.
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Objects/Specific/legion_core.rsi
+    state: core
+  - type: Item
+    size: Small
+  - type: LegionCoreHeal
+    useSound:
+      path: /Audio/Effects/demon_attack1.ogg
+      params:
+        volume: -4
+        pitch: 0.8
+  - type: StabilizableCore
+    decayTime: 300
+  - type: StaticPrice
+    price: 400
+
+- type: entity
+  parent: BaseItem
+  id: LegionCoreInert
+  name: inert legion core
+  description: >-
+    A dull, lifeless core. Whatever healing power it once held has long faded.
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Objects/Specific/legion_core.rsi
+    state: inert
+  - type: Item
+    size: Small
+  - type: StaticPrice
+    price: 5
+
+- type: entity
+  parent: BaseItem
+  id: LegionCoreStabilizer
+  name: stabilizing serum
+  description: >-
+    A potent chemical that halts the decay of legion cores. Use it on a core before it is too late.
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Objects/Specific/legion_core.rsi
+    layers:
+    - state: stabilizer
+      map: [ "base" ]
+  - type: Item
+    size: Tiny
+  - type: CoreStabilizer
+    useSound:
+      path: /Audio/Items/hypospray.ogg
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.CoreStabilizerVisuals.Used:
+        base:
+          True: { state: stabilizer_used }
+          False: { state: stabilizer }
+  - type: StaticPrice
+    price: 150
+
+- type: entity
+  id: EffectLegionCoreDestroyed
+  categories: [ HideSpawnMenu ]
+  name: decaying core
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Objects/Specific/legion_core.rsi
+    drawdepth: Effects
+    noRot: true
+    state: destroyed
+  - type: TimedDespawn
+    lifetime: 0.75
+
+- type: statusEffect
+  id: LegionCoreAdrenaline
+  alert: LegionCoreRegeneration
+  alwaysAllowed: true
+
+- type: alert
+  id: LegionCoreRegeneration
+  icons:
+  - sprite: _Lavaland/Objects/Specific/legion_core.rsi
+    state: alert
+  name: alerts-legion-core-name
+  description: alerts-legion-core-desc

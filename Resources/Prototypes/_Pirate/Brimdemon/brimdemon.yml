@@ -1,0 +1,254 @@
+- type: entity
+  id: LavalandMobBrimdemon
+  parent: LavalandMobBase
+  name: брімдемон
+  description: Нестабільна істота, схожа на величезний рогатий череп. Майже на будь-який подразник відповідає променем пекельної енергії.
+  components:
+  - type: Physics
+    bodyType: KinematicController
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.375
+        density: 300
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: NpcFactionMember
+    factions:
+    - SimpleHostile
+  - type: NPCRetaliation
+  - type: StepTriggerImmune
+    whitelist:
+      types:
+      - Chasm
+  - type: HTN
+    rootTask:
+      task: BrimdemonCompound
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _Lavaland/Mobs/lavaland_monsters.rsi
+    layers:
+    - map: [ "body" ]
+      state: brimdemon
+    - map: [ "glow" ]
+      sprite: _Pirate/Mobs/brimdemon.rsi
+      state: brimdemon_glow
+      shader: unshaded
+    - map: [ "telegraph" ]
+      sprite: _Pirate/Mobs/brimdemon.rsi
+      state: telegraph
+      shader: unshaded
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.BrimdemonVisuals.State:
+        body:
+          Idle: { state: brimdemon }
+          Charging: { state: brimdemon }
+          Firing: { state: brimdemon_firing }
+          Dead: { state: brimdemon_dead }
+        glow:
+          Idle: { state: brimdemon_glow, visible: true }
+          Charging: { state: brimdemon_glow, visible: true }
+          Firing: { state: brimdemon_firing_glow, visible: true }
+          Dead: { visible: false }
+        telegraph:
+          Idle: { visible: false }
+          Charging: { visible: true }
+          Firing: { visible: false }
+          Dead: { visible: false }
+  - type: PointLight
+    color: "#b3122e"
+    radius: 5
+    energy: 1.1
+    softness: 2
+  - type: Brimdemon
+    beamHitDamage:
+      types:
+        Heat: 18
+    beamTickDamage:
+      types:
+        Heat: 3
+    burstDamage:
+      types:
+        Heat: 20
+    secondHitDamage:
+      types:
+        Heat: 14
+    secondTickDamage:
+      types:
+        Heat: 2.5
+    wallDamage:
+      types:
+        Structural: 12
+    oreDamage:
+      types:
+        Structural: 3
+  - type: Fauna
+  - type: Aggressive
+    forgiveRange: 20
+  - type: BossMusic
+    soundId: Miniboss
+  - type: Butcherable
+    spawned:
+    - id: FoodMeat
+    - id: MaterialBones1
+      amount: 2
+    - id: BrimdemonFang
+  - type: MeleeWeapon
+    altDisarm: false
+    angle: 0
+    attackRate: 1.66
+    soundHit:
+      path: /Audio/Effects/demon_attack1.ogg
+    animation: WeaponArcBite
+    damage:
+      types:
+        Piercing: 7.5
+  - type: Tag
+    tags:
+    - CannotSuicide
+  - type: CombatMode
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 3
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      350: Dead
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: CombatPower
+    factor: 4
+
+- type: htnCompound
+  id: BrimdemonCompound
+  branches:
+  - tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:UtilityOperator
+        proto: BrimdemonTargets
+    - !type:HTNPrimitiveTask
+      operator: !type:BrimdemonHuntOperator
+  - tasks:
+    - !type:HTNCompoundTask
+      task: IdleCompound
+
+- type: entity
+  id: BrimdemonBeam
+  abstract: true
+  name: пекельний промінь
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    layers:
+    - sprite: _Pirate/Mobs/brimdemon.rsi
+      state: brimbeam_free_mid
+      shader: unshaded
+  - type: TimedDespawn
+    lifetime: 8
+
+- type: entity
+  id: BrimdemonBeamStart
+  parent: BrimdemonBeam
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    layers:
+    - sprite: _Pirate/Mobs/brimdemon.rsi
+      state: brimbeam_free_start
+      shader: unshaded
+
+- type: entity
+  id: BrimdemonBeamMid
+  parent: BrimdemonBeam
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  id: BrimdemonBeamMidLit
+  parent: BrimdemonBeam
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    color: "#c2102a"
+    radius: 3.2
+    energy: 1.1
+    softness: 2
+
+- type: entity
+  id: BrimdemonBeamEnd
+  parent: BrimdemonBeam
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    layers:
+    - sprite: _Pirate/Mobs/brimdemon.rsi
+      state: brimbeam_free_end
+      shader: unshaded
+  - type: PointLight
+    color: "#c2102a"
+    radius: 3.2
+    energy: 1.3
+    softness: 2
+
+- type: entity
+  id: BrimdemonBurstFlash
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    color: "#ff4444"
+    radius: 3
+    energy: 4
+  - type: TimedDespawn
+    lifetime: 0.4
+
+- type: lavalandGridRuin
+  id: BrimdemonLair
+  path: /Maps/_Pirate/Lavaland/ruin_brimdemon_home.yml
+  priority: -1
+  minDistance: 120
+  spawnAttempts: 20
+
+- type: entity
+  id: SpawnerRandomBrimdemonLavaland
+  name: спавнер брімдемона
+  parent: ProximitySpawnerBase
+  suffix: Lavaland, Proximity
+  components:
+  - type: Sprite
+    layers:
+    - state: red
+    - sprite: Mobs/Aliens/Asteroid/goliath.rsi
+      state: goliath
+  - type: SpawnTableOnTrigger
+    table: !type:GroupSelector
+      children:
+      - id: LavalandMobBrimdemon
+
+- type: utilityQuery
+  id: BrimdemonTargets
+  query:
+  - !type:NearbyHostilesQuery
+  considerations:
+  - !type:TargetIsAliveCon
+    curve: !type:BoolCurve
+  - !type:TargetDistanceCon
+    curve: !type:PresetCurve
+      preset: TargetDistance
+  - !type:TargetHealthCon
+    curve: !type:PresetCurve
+      preset: TargetHealth
+  - !type:TargetAccessibleCon
+    curve: !type:BoolCurve
+  - !type:TargetInLOSOrCurrentCon
+    curve: !type:BoolCurve
