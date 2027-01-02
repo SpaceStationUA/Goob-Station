@@ -162,14 +162,15 @@ public static class PirateRoundProbe
                     Console.WriteLine($"AFFINITY n={n} fewer={fewer} cpus={cpus} reported={Environment.ProcessorCount} lines={details.Count(c => c == '\n')}");
                 }
                 await server.WaitPost(() => toggle.SetValue(null, variant));
-                var startBuild = Read("BenchBuildTime");
-                var startTasks = Read("BenchTasks");
-                var startBuilt = Read("BenchWireBuilt");
-                var startNative = Read("BenchNative");
-                var startParse = Read("BenchParse");
-                var startCalls = Read("BenchCalls");
-                var startElapsed = Read("BenchPlan");
-                var startBatches = Read("BenchVisible");
+                var startSendQueue = Read("BenchSendQueue");
+                var startSendWait = Read("BenchSendWait");
+                var startLeaveQueue = Read("BenchLeaveQueue");
+                var startLeaveWait = Read("BenchLeaveWait");
+                var startAckWait = Read("BenchAckWait");
+                var startSendGroups = Read("BenchSendGroups");
+                var startLeaveGroups = Read("BenchLeaveGroups");
+                var startAcks = Read("BenchAcks");
+                var startParallelPlans = Read("BenchParallelPlans");
                 var payloadCount = Get("_benchPayloads");
                 if (n == 0)
                 {
@@ -205,19 +206,21 @@ public static class PirateRoundProbe
                 var wireFallback = Get("_nativeWireFallbacks") - missed;
                 var replayAfter = record ? replay.GetReplayStats() : default;
                 var payloads = Get("_benchPayloads") - payloadCount;
-                var buildMs = (Read("BenchBuildTime") - startBuild) * 1000.0 / Stopwatch.Frequency;
-                var numTasks = Read("BenchTasks") - startTasks;
-                var built = Read("BenchWireBuilt") - startBuilt;
-                var native = (Read("BenchNative") - startNative) * 1000.0 / Stopwatch.Frequency;
-                var parse = (Read("BenchParse") - startParse) * 1000.0 / Stopwatch.Frequency;
-                var calls = Read("BenchCalls") - startCalls;
-                var elapsed = (Read("BenchPlan") - startElapsed) * 1000.0 / Stopwatch.Frequency;
-                var batches = Read("BenchVisible") - startBatches;
+                var costSendQueue = (Read("BenchSendQueue") - startSendQueue) * 1000.0 / Stopwatch.Frequency / count;
+                var costSendWait = (Read("BenchSendWait") - startSendWait) * 1000.0 / Stopwatch.Frequency / count;
+                var costLeaveQueue = (Read("BenchLeaveQueue") - startLeaveQueue) * 1000.0 / Stopwatch.Frequency / count;
+                var costLeaveWait = (Read("BenchLeaveWait") - startLeaveWait) * 1000.0 / Stopwatch.Frequency / count;
+                var costAckWait = (Read("BenchAckWait") - startAckWait) * 1000.0 / Stopwatch.Frequency / count;
+                var costSendGroups = (Read("BenchSendGroups") - startSendGroups);
+                var costLeaveGroups = (Read("BenchLeaveGroups") - startLeaveGroups);
+                var costAcks = (Read("BenchAcks") - startAcks);
+                var costParallelPlans = (Read("BenchParallelPlans") - startParallelPlans);
                 if (advanced != count || successes != count || wire != count * clients || fallback != 0 || wireFallback != 0 ||
                     payloads != count * clients || replayAfter.Ticks - replayBefore.Ticks != count || !replay.IsRecording ||
-                    calls != count * clients || batches <= 0 || (int)toggle.GetValue(null)! != variant || numTasks <= 0 || (built > 0) != ((variant & 2) != 0))
-                    throw new InvalidOperationException($"Coverage {advanced} {successes} {wire} {payloads} {replayAfter.Ticks - replayBefore.Ticks} {calls}");
-                Console.WriteLine($"SWITCH map={map} n={n} fewer={fewer} variant={variant} tasks={numTasks} built={built} buildtime={buildMs/count:F5} native={native/count:F5} parse={parse/count:F5} ticks={advanced} wire={wire} payloads={payloads} calls={calls} batches={batches} scheduler={elapsed/count:F5} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
+                    costParallelPlans != count * clients || costSendGroups != count * ((variant & 1) != 0 ? 10 : 40) ||
+                    costLeaveGroups != count * ((variant & 2) != 0 ? 10 : 20) || costAcks == 0)
+                    throw new InvalidOperationException($"Coverage {advanced} native={successes} plans={costParallelPlans} {wire} payload={payloads} ticks={replayAfter.Ticks - replayBefore.Ticks} jobs={costSendGroups},{costLeaveGroups},{costAcks}");
+                Console.WriteLine($"SWITCH map={map} n={n} fewer={fewer} variant={variant} ticks={advanced} wire={wire} payloads={payloads} sendqueue={costSendQueue:F6} sendwait={costSendWait:F6} leavequeue={costLeaveQueue:F6} leavewait={costLeaveWait:F6} ackwait={costAckWait:F6} sendgroups={costSendGroups} leavegroups={costLeaveGroups} acks={costAcks} parallelplans={costParallelPlans} avg={times.Average():F5} cpu={cpuMs/count:F5} bytes={alloc/count} pauses={gcMs:F3} gen0={GC.CollectionCount(0)-gen0} gen2={GC.CollectionCount(2)-gen2} entities={em.Count<MetaDataComponent>()}");
                 Console.WriteLine($"MICROS {string.Join(",", times.Select(t=>(int)Math.Round(t * 1000)))}");
             }
             await server.WaitPost(replay.StopRecording);
