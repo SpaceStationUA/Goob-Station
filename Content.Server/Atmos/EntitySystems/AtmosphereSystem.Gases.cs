@@ -43,11 +43,8 @@ namespace Content.Server.Atmos.EntitySystems
                 return Atmospherics.SpaceHeatCapacity;
             }
 
-            Span<float> tmp = stackalloc float[moles.Length];
-            NumericsHelpers.Multiply(moles, GasSpecificHeats, tmp);
-            // Adjust heat capacity by speedup, because this is primarily what
-            // determines how quickly gases heat up/cool.
-            return MathF.Max(NumericsHelpers.HorizontalAdd(tmp), Atmospherics.MinimumHeatCapacity);
+            // Pirate: combine the multiply and sum for the station's padded gas layout.
+            return CalculateGasHeatCapacity(moles, GasSpecificHeats);
         }
 
         /// <summary>
