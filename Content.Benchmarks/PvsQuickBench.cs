@@ -48,6 +48,68 @@ public static class PvsQuickBench
     private const int StaticIterations = 30;
     private const int DirtyIterations = 20;
 
+    private static async Task CheckFullReset(int mode)
+    {
+        var pair = await PoolManager.GetServerClient(
+            new PoolSettings { Connected = true, Dirty = true },
+            testContext: new ExternalTestContext("PvsBudgetReset", StreamWriter.Null));
+        try
+        {
+            var (server, client) = pair;
+            server.CfgMan.SetCVar(CVars.NetPVS,true);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNative,mode);
+            server.CfgMan.SetCVar(PvsNativeCVars.NetPvsNativeWire,true);
+            server.CfgMan.SetCVar(CVars.NetPvsAsync,false);
+            await pair.CreateTestMap();
+            var entMan=server.EntMan;
+            var overrides=server.System<PvsOverrideSystem>();
+            var probes=new EntityUid[3];
+            await server.WaitPost(() =>
+            {
+                EntityUid Make()
+                {
+                    var uid=entMan.SpawnEntity("MobHuman", MapCoordinates.Nullspace);
+                    overrides.AddSessionOverride(uid,pair.Player!);
+                    return uid;
+                }
+                probes[0]=Make();
+                for(var j=0;j<105;j++)
+                {
+                    var other = entMan.SpawnEntity(null,MapCoordinates.Nullspace);
+                    overrides.AddSessionOverride(other,pair.Player!);
+                }
+                probes[1]=Make();
+                probes[2]=Make();
+                overrides.AddForceSend(probes[2],pair.Player!);
+            });
+            await pair.RunTicksSync(32);
+            var ids=probes.Select(uid=>entMan.GetNetEntity(uid)).ToArray();
+            var before=ids.Select(net=>client.EntMan.GetComponent<MetaDataComponent>(client.EntMan.GetEntity(net))).ToArray();
+            await server.ExecuteCommand("dirty");
+            await pair.RunTicksSync(10);
+            await client.ExecuteCommand("resetallents");
+            await pair.RunTicksSync(5);
+            var previous=before.Select(m=>m.LastStateApplied).ToArray();
+            await client.ExecuteCommand("fullstatereset");
+            for(int t=1;t<=20;t++)
+            {
+                await pair.RunTicksSync(1);
+                foreach(var i in new[]{0,1,2})
+                {
+                    var live=client.EntMan.TryGetEntity(ids[i], out var current) && client.EntMan.HasComponent<MetaDataComponent>(current.Value)
+                        ? client.EntMan.GetComponent<MetaDataComponent>(current.Value) : null;
+                    if (t is 1 or 3 or 5 or 10 or 20)
+                        Console.WriteLine($"RESET native={mode} slot={i} age={t} before={previous[i]} refTick={before[i].LastStateApplied} originalDeleted={before[i].Deleted} currentTick={live?.LastStateApplied} same={ReferenceEquals(live,before[i])} server={server.Timing.CurTick}");
+                    if (t==20 && (live==null || live.LastStateApplied<=previous[i]))
+                        throw new InvalidOperationException($"Live PVS probe {i} did not receive a new state");
+                }
+            }
+            var pvs=GetPvsInstance(pair,FindPvsType()!);
+            Console.WriteLine($"RESET requested={mode} native={ReadBackendSignal(pvs,"_nativeCutoverTicks")} fallbacks={ReadBackendSignal(pvs,"_nativeCutoverFallbacks")}");
+        }
+        finally { await pair.DisposeAsync(); }
+    }
+
     public static async Task RunAsync(int playerCount)
     {
 #if !DEBUG
@@ -55,6 +117,7 @@ public static class PvsQuickBench
         ProgramShared.PathOffset = "";
 #endif
         PoolManager.Startup();
+        await CheckFullReset(Environment.ProcessorCount == 4 ? 2 : 0);
 
         var logOut = Environment.GetEnvironmentVariable("PVS_NATIVE_DEBUG") != null ? Console.Out : StreamWriter.Null;
         var pair = await PoolManager.GetServerClient(testContext: new ExternalTestContext("PvsQuick", logOut));
@@ -230,16 +293,22 @@ public static class PvsQuickBench
                 }).Wait();
                 Console.WriteLine($"SCALING sessions={playerCount} cpus={Environment.ProcessorCount} moves={movers.Length} dirty={perTick.Length}");
                 var caps = Environment.ProcessorCount>=6 ? new[]{6,4,2,3,3,2,4,6} : new[]{4,3,2,2,3,4};
-                foreach(var mode in new[]{"Moving", "Mixed", "Static"})
+                for(int step=0;step<720;step++)
+                {
+                    MovePlayers(step);
+                    Dirty(pair,entMan,perTick);
+                    pair.Server.PvsTick(players);
+                }
+                foreach(var mode in new[]{"Moving","Mixed","Static","Moving"})
                 {
                     foreach (var cap in caps)
                     {
-                        var n=mode=="Moving"?180:80;
+                        var n=mode=="Moving"?360:160;
                         limit.SetValue(null,cap);
                         Action<int>? action=mode=="Moving"?MovePlayers:null;
-                        for(int warmup=0;warmup<20;warmup++)
+                        for(int warmup=0;warmup<180;warmup++)
                         {
-                            action?.Invoke(160+warmup);
+                            action?.Invoke(warmup);
                             if(mode!="Static")Dirty(pair,entMan,perTick);
                             pair.Server.PvsTick(players);
                         }
