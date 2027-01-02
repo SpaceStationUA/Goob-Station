@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Numerics;
 using Content.Shared.Camera;
 using Content.Shared.CCVar;
@@ -21,6 +20,8 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private INetManager _net = default!;
 
+    // Pirate: reuse the predicate across active effects.
+    private Predicate<ESScreenshakeCommand> _expired = default!;
     private bool _reducedMotion;
     private float _intensity = 1f;
 
@@ -29,6 +30,7 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        _expired = command => _timing.CurTime >= command.CalculatedEnd; // Pirate
 
         SubscribeLocalEvent<ESScreenshakeComponent, ESGetEyeRotationEvent>(OnGetEyeRotation);
         SubscribeLocalEvent<ESScreenshakeComponent, GetEyeOffsetEvent>(OnGetEyeOffset);
@@ -46,9 +48,9 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
     {
         base.Update(frameTime);
 
-        // TODO mirror might make sense to never remove individual commands and only remove the comp if theyre all > calculatedend instead.
-        var shakers = EntityQueryEnumerator<EyeComponent, ESScreenshakeComponent>();
-        while (shakers.MoveNext(out var ent, out var eye, out var shake))
+        // Pirate: enumerate the active effects instead of every eye on the station.
+        var shakers = EntityQueryEnumerator<ESScreenshakeComponent, EyeComponent>();
+        while (shakers.MoveNext(out var ent, out var shake, out _))
         {
             if (shake.Commands.Count == 0)
             {
@@ -56,14 +58,9 @@ public sealed partial class ESScreenshakeSystem : EntitySystem
                 continue;
             }
 
-            foreach (var command in shake.Commands.ToList())
-            {
-                // handle removing old commands
-                if (_timing.CurTime < command.CalculatedEnd)
-                    continue;
-                shake.Commands.Remove(command);
+            // Pirate: remove expired commands in place, preserving the next-tick component cleanup.
+            if (shake.Commands.RemoveWhere(_expired) != 0)
                 Dirty(ent, shake);
-            }
         }
     }
 
