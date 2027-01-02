@@ -26,12 +26,13 @@ public sealed class MetabolismExclusionTest
         {
             var body = server.System<SharedBodySystem>();
             var solutions = server.System<SharedSolutionContainerSystem>();
+            var bloodstream = server.System<SharedBloodstreamSystem>();
 
             Solution Prepare(string reference)
             {
                 var uid = em.SpawnAttachedTo("MobHuman", map.GridCoords);
                 var blood = em.GetComponent<BloodstreamComponent>(uid);
-                blood.BloodReferenceSolution.SetContents([new ReagentQuantity(reference, 2)]);
+                bloodstream.ChangeBloodReagents((uid, blood), new Solution([new ReagentQuantity(reference, 2)]));
                 Assert.That(solutions.TryGetSolution(uid, blood.BloodSolutionName, out _, out var mixture), Is.True);
                 mixture!.CanReact = false;
                 mixture.SetContents([new ReagentQuantity("Gold", 2), new ReagentQuantity("Silver", 2)]);
