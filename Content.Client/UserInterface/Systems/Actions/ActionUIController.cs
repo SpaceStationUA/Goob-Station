@@ -609,7 +609,14 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
         PopulateActions(actions);
     }
 
-    private void SetAction(ActionButton button, EntityUid? actionId, bool updateSlots = true)
+    // Pirate: an explicit edit supersedes the layout saved before unequipping an item.
+    private void ForgetSavedLayout()
+    {
+        if (_playerManager.LocalEntity is { } player)
+            _savedActions.Remove(player);
+    }
+
+    internal void SetAction(ActionButton button, EntityUid? actionId, bool updateSlots = true)
     {
         if (_actionsSystem == null)
             return;
@@ -622,7 +629,10 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
             if (_container?.TryGetButtonIndex(button, out position) ?? false)
             {
                 if (_actions.Count > position && position >= 0)
+                {
                     _actions.RemoveAt(position);
+                    ForgetSavedLayout();
+                }
             }
         }
         else if (button.TryReplaceWith(actionId.Value, _actionsSystem) &&
@@ -632,10 +642,12 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
             if (position >= _actions.Count)
             {
                 _actions.Add(actionId);
+                ForgetSavedLayout();
             }
-            else
+            else if (_actions[position] != actionId)
             {
                 _actions[position] = actionId;
+                ForgetSavedLayout();
             }
         }
 
@@ -887,6 +899,7 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
         if (_actionsSystem == null)
             return;
 
+        ForgetSavedLayout(); // Pirate: loading an explicit layout also replaces the saved order.
         _actions.Clear();
         foreach (var assign in assignments)
         {

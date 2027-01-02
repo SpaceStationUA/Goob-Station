@@ -4,6 +4,7 @@ blend_mode none;
 uniform sampler2D LIGHT_TEXTURE;
 uniform highp vec2 targetSize;
 uniform highp float maxDistance;
+uniform highp float edgeFade; // Pirate: one tile in trace pixels.
 uniform lowp int rays;
 uniform sampler2D HISTORY_TEXTURE;
 uniform highp float historyWeight;
@@ -49,7 +50,6 @@ void fragment()
     highp vec2 wall;
     highp vec3 sum = vec3(0.0);
     highp float count = float(rays);
-    highp float escaped = 0.0;
     highp vec3 floorSum = vec3(0.0);
 
     if (wallDistance(origin, wall) >= 0.5)
@@ -69,10 +69,7 @@ void fragment()
             {
                 highp vec2 p = origin + dir * travelled;
                 if (p.x < 0.0 || p.y < 0.0 || p.x >= targetSize.x || p.y >= targetSize.y)
-                {
-                    escaped += 1.0;
                     break;
-                }
 
                 highp float d = wallDistance(p, wall);
                 if (d < 1.0)
@@ -96,7 +93,9 @@ void fragment()
                         bounced += previous.rgb * previous.a * feedback;
                     }
 
-                    sum += bounced;
+                    // Pirate: a surface leaving the screen should fade out instead of vanishing in one frame.
+                    highp vec2 edge = min(wall, targetSize - wall);
+                    sum += bounced * smoothstep(0.5, 0.5 + edgeFade, min(edge.x, edge.y));
                     break;
                 }
 
@@ -129,8 +128,8 @@ void fragment()
     }
 
     highp vec4 history = texture2D(HISTORY_TEXTURE, origin / targetSize);
-    highp float known = count - escaped;
-    highp vec3 traced = known > 0.5 ? sum / known : vec3(0.0);
+    // Pirate: rays leaving the viewport must not amplify the remaining samples.
+    highp vec3 traced = sum / count;
     traced += floorSum * (floorBounce / (count * maxDistance));
     COLOR = vec4(mix(traced, history.rgb, historyWeight * history.a), 1.0);
 }
