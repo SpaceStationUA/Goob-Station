@@ -234,3 +234,18 @@
     - BlueshiftAntagScheduler
     - GlimmerEventScheduler
     - BlueshiftShuttleVote
+
+- type: gamePreset
+  id: DynamicMode
+  alias:
+    - dynamicmode
+  name: dynamic-mode-title
+  description: dynamic-mode-description
+  showInVote: true
+  minPlayers: 20
+  votedLobbyExtension: 90
+  votedMessage: dynamic-mode-voted
+  rules:
+    - DynamicMode
+    - DynamicModeDirector
+    - GlimmerEventScheduler

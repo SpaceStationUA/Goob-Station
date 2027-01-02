@@ -115,12 +115,7 @@ public sealed partial class SpyRuleSystem
 
     private void InstallUplink(EntityUid pda, EntityUid mind, SpyRoleComponent role)
     {
-        if (role.OwnedUplink is { } old && TryComp<SpyUplinkComponent>(old, out var previous))
-        {
-            // Earned rewards stay on the original device until someone takes them.
-            previous.OwnerMind = null;
-            UpdateRewards((old, previous));
-        }
+        ReleaseUplink(role);
 
         var uplink = EnsureComp<SpyUplinkComponent>(pda);
         uplink.RingtoneCode = role.RingtoneCode ??= _ringer.GenerateRingtone();
@@ -129,6 +124,17 @@ public sealed partial class SpyRuleSystem
         uplink.Rule = role.Rule;
         role.OwnedUplink = pda;
         Dirty(pda, uplink);
+    }
+
+    public bool ReleaseUplink(SpyRoleComponent role)
+    {
+        if (role.OwnedUplink is not { } uid || !TryComp<SpyUplinkComponent>(uid, out var uplink))
+            return false;
+
+        // Earned rewards stay on the original device until someone takes them.
+        uplink.OwnerMind = null;
+        UpdateRewards((uid, uplink));
+        return uplink.AvailableRewards.Count > 0;
     }
 
     private void OnRingtoneCode(Entity<SpyUplinkComponent> ent, ref RingerUplinkCodeAttemptEvent args)

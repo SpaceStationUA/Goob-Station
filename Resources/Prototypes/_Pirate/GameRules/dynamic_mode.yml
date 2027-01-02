@@ -1,0 +1,453 @@
+# Tuned for about 30 connected players: 3 observers, 23 ready at round start and 4 late joiners.
+- type: entity
+  id: DynamicMode
+  parent: BaseGameRule
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: DynamicMode
+    budgetPerPlayer: 1.2
+    minBudget: 8
+    playersPerAntag: 8
+    playersPerSecurity: 8
+    medicalMultipliers: [ 0.85, 0.95 ]
+    typeCountWeights: [ 2, 9, 11, 3 ]
+    teamChance: 0.2
+    antags:
+    - rule: BlueshiftTraitor
+      weight: 15
+      purchaseWeight: 2
+      cost: 7
+      minPlayers: 5
+      minSecurity: 1
+      max: 4
+      removedByMindshield: true
+    - rule: BlueshiftVampire
+      weight: 12
+      cost: 10
+      minPlayers: 8
+      minSecurity: 2
+      max: 2
+    - rule: BlueshiftChangeling
+      weight: 9
+      cost: 10
+      minPlayers: 12
+      minSecurity: 2
+      max: 2
+    - rule: BloodBrothers
+      weight: 8
+      cost: 7
+      minPlayers: 8
+      minSecurity: 1
+    - rule: BlueshiftHeretic
+      weight: 6
+      cost: 13
+      minPlayers: 12
+      minSecurity: 2
+      max: 2
+    - rule: BlueshiftThief
+      weight: 6
+      cost: 4
+      minPlayers: 5
+      minSecurity: 1
+      max: 2
+    - rule: BlueshiftDevil
+      weight: 3
+      cost: 9
+      minPlayers: 12
+      minSecurity: 1
+    - rule: BlueshiftSiliconLiberation
+      weight: 3
+      cost: 9
+      minPlayers: 8
+      minSecurity: 1
+    - rule: SpyRuleRoundstart
+      weight: 6
+      cost: 7
+      minPlayers: 12
+      minSecurity: 2
+      max: 2
+      removedByMindshield: true
+    - rule: Hitman
+      weight: 4
+      cost: 8
+      minPlayers: 12
+      minSecurity: 2
+    - rule: CorporateAgent
+      weight: 2
+      cost: 7
+      minPlayers: 15
+      minSecurity: 1
+      allowMindshield: true # Only shielded heads of staff can be agents.
+    teams:
+    - rule: Revolutionary
+      weight: 3
+      minPlayers: 15
+      minSecurity: 4
+      minCommand: 2
+    - rule: BloodCult
+      weight: 3
+      minPlayers: 16
+      minSecurity: 3
+      minCommand: 1
+      minCandidates: 3
+    - rule: BlueshiftCosmicCult
+      weight: 3
+      minPlayers: 18
+      minSecurity: 3
+      minCommand: 1
+      minCandidates: 2
+    - rule: Nukeops
+      weight: 3
+      minPlayers: 22
+      minSecurity: 4
+      minCommand: 1
+      minCandidates: 3
+    - rule: Wizard
+      weight: 2
+      minPlayers: 20
+      minSecurity: 4
+      minCommand: 1
+    - rule: BlobGameMode
+      weight: 1
+      minPlayers: 28
+      minSecurity: 5
+      minCommand: 1
+    - rule: XenomorphsInfestationRoundstart
+      weight: 1
+      minPlayers: 28
+      minSecurity: 5
+      minCommand: 1
+      minCandidates: 2
+    - rule: Gangwars
+      weight: 2
+      minPlayers: 20 # One leader per 10 players; a lone gang has no rivals.
+      minSecurity: 3
+      minCommand: 1
+      minCandidates: 2
+    - rule: Conspirators
+      weight: 2
+      minPlayers: 15
+      minSecurity: 2
+      minCommand: 1
+      minCandidates: 3
+    - rule: Shadowling
+      weight: 2
+      minPlayers: 20
+      minSecurity: 4
+      minCommand: 1
+    - rule: Honkops
+      weight: 1
+      minPlayers: 20
+      minSecurity: 4
+      minCommand: 1
+      minCandidates: 3
+    - rule: Zombie
+      weight: 1
+      minPlayers: 22
+      minSecurity: 4
+      minCommand: 1
+    - rule: Letoferol
+      weight: 1
+      minPlayers: 20
+      minSecurity: 4
+      minCommand: 1
+    - rule: WizardDuel
+      weight: 1
+      minPlayers: 22
+      minSecurity: 4
+      minCommand: 1
+      minCandidates: 3
+    - rule: OopsAllThieves
+      weight: 1
+      minPlayers: 18
+      minSecurity: 2
+      minCommand: 1
+      minCandidates: 3
+    - rule: Xenoborgs
+      weight: 1
+      minPlayers: 28
+      minSecurity: 5
+      minCommand: 1
+      minCandidates: 5
+    mediumThreats:
+    - rule: BountyHunterSpawn
+      weight: 20
+      earliest: 25m
+      security: 1
+      crew: 12
+      ghosts: 1
+      conditions:
+      - !type:BountyHunterTargetCondition
+    - rule: BlueshiftParadoxCloneSpawn
+      weight: 12
+      earliest: 25m
+      security: 2
+      crew: 12
+      ghosts: 1
+    - rule: BorerSpawn
+      weight: 6
+      earliest: 25m
+      security: 2
+      medical: 1
+      crew: 15
+      ghosts: 1
+    - rule: KingRatMigration
+      weight: 6
+      earliest: 25m
+      security: 2
+      crew: 18
+      ghosts: 1
+    - rule: HitmanShuttle
+      weight: 6
+      earliest: 25m
+      security: 2
+      medical: 1
+      crew: 18
+      ghosts: 1
+    - rule: TunnelClownMidround
+      weight: 4
+      earliest: 25m
+      security: 3
+      medical: 1
+      crew: 15
+      ghosts: 1
+    - rule: BlueshiftMalfAiMidround
+      weight: 4
+      earliest: 25m
+      security: 3
+      crew: 18
+      conditions:
+      - !type:MalfAiAvailableCondition
+    - rule: NinjaSpawn
+      weight: 4
+      earliest: 30m
+      security: 3
+      crew: 18
+      ghosts: 1
+    - rule: MimeAssassinMidround
+      weight: 4
+      earliest: 30m
+      security: 3
+      medical: 1
+      crew: 18
+      ghosts: 1
+    - rule: DarkPriestMidround
+      weight: 4
+      earliest: 30m
+      security: 3
+      medical: 1
+      crew: 18
+      ghosts: 1
+    - rule: BlueshiftSpacePirates
+      weight: 4
+      earliest: 35m
+      security: 4
+      medical: 1
+      crew: 20
+      ghosts: 3
+    - rule: VoxRaidersMidround
+      weight: 2
+      earliest: 35m
+      security: 4
+      medical: 2
+      crew: 22
+      ghosts: 3
+    - rule: Fugitive
+      weight: 4
+      earliest: 25m
+      security: 2
+      crew: 12
+      ghosts: 1
+    - rule: SkiaSpawn
+      weight: 3
+      earliest: 25m
+      security: 2
+      medical: 1
+      crew: 18
+      ghosts: 1
+    - rule: SyndicateRecruiter
+      weight: 3
+      earliest: 25m
+      security: 2
+      crew: 15
+      ghosts: 1
+    - rule: ButlerSpawn
+      weight: 2
+      earliest: 25m
+      security: 1
+      crew: 12
+      ghosts: 1
+    - rule: AsakimShuttle
+      weight: 2
+      earliest: 25m
+      security: 2
+      crew: 15
+      ghosts: 1
+    - rule: Deserters
+      weight: 3
+      earliest: 30m
+      security: 3
+      medical: 1
+      crew: 18
+      ghosts: 1
+    - rule: DerelictCyborgSyndicateSpawn
+      weight: 2
+      earliest: 30m
+      security: 3
+      crew: 18
+      ghosts: 1
+    - rule: DerelictSyndicateAssaultCyborgSpawn
+      weight: 2
+      earliest: 30m
+      security: 3
+      medical: 1
+      crew: 18
+      ghosts: 1
+    - rule: ContractorSpawnMidround
+      weight: 3
+      earliest: 30m
+      security: 3
+      medical: 1
+      crew: 18
+      ghosts: 1
+    - rule: DarkLordMidround
+      weight: 2
+      earliest: 30m
+      security: 4
+      medical: 1
+      crew: 20
+      ghosts: 1
+    - rule: WraithMidround
+      weight: 2
+      earliest: 40m
+      security: 3
+      medical: 1
+      crew: 20
+      ghosts: 1
+    - rule: SyndicateListeningOutpostSpawn
+      weight: 2
+      earliest: 45m
+      security: 3
+      crew: 20
+      ghosts: 2
+    - rule: LaughterDemonSummon
+      weight: 1
+      earliest: 45m
+      security: 3
+      crew: 18
+      ghosts: 1
+    - rule: BlueshiftMalfAiDoomsdayMidround
+      weight: 1
+      earliest: 45m
+      security: 4
+      crew: 20
+      conditions:
+      - !type:MalfAiAvailableCondition
+    heavyThreats:
+    - rule: DragonSpawn
+      weight: 3
+      earliest: 50m
+      security: 4
+      medical: 2
+      crew: 22
+      ghosts: 1
+    - rule: LoneOpsSpawn
+      weight: 3
+      earliest: 50m
+      security: 4
+      medical: 1
+      crew: 22
+      ghosts: 1
+    - rule: SlaughterDemonMidround
+      weight: 3
+      earliest: 50m
+      security: 4
+      medical: 2
+      crew: 20
+      ghosts: 1
+    - rule: BlobSpawn
+      weight: 2
+      earliest: 50m
+      security: 4
+      medical: 2
+      crew: 25
+      ghosts: 1
+    - rule: ZombieOutbreak
+      weight: 1
+      earliest: 60m
+      security: 4
+      medical: 3
+      crew: 25
+    - rule: XenomorphsInfestation
+      weight: 1
+      earliest: 50m
+      security: 5
+      medical: 3
+      crew: 28
+      ghosts: 2
+    - rule: WizardMidround
+      weight: 2
+      earliest: 50m
+      security: 4
+      medical: 2
+      crew: 22
+      ghosts: 1
+    - rule: ColossusSpawn
+      weight: 2
+      earliest: 50m
+      security: 4
+      medical: 2
+      crew: 22
+      ghosts: 1
+    - rule: VoidwalkerSpawn
+      weight: 2
+      earliest: 50m
+      security: 4
+      medical: 2
+      crew: 22
+      ghosts: 1
+    - rule: ReplicatorSpawn
+      weight: 2
+      earliest: 50m
+      security: 4
+      medical: 1
+      crew: 22
+      ghosts: 1
+    - rule: BingleSpawn
+      weight: 1
+      earliest: 50m
+      security: 4
+      medical: 2
+      crew: 25
+      ghosts: 1
+    - rule: HasturMidround
+      weight: 1
+      earliest: 50m
+      security: 5
+      medical: 3
+      crew: 25
+      ghosts: 1
+    - rule: SingulothKnightsMidround
+      weight: 1
+      earliest: 50m
+      security: 5
+      medical: 2
+      crew: 25
+      ghosts: 3
+    - rule: TerrorSpidersSpawn
+      weight: 1
+      earliest: 50m
+      security: 5
+      medical: 3
+      crew: 28
+      ghosts: 1
+
+# The parent director leaves antagonists to other rules; its table here also drops the ghost-role antags.
+- type: entity
+  id: DynamicModeDirector
+  parent: BlueshiftDirector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SelectedGameRules
+    scheduledGameRules: !type:NestedSelector
+      tableId: BlueshiftNeutralEventsTable
