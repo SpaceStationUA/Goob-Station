@@ -2,6 +2,7 @@
 
 using System.Linq;
 using Content.Client.UserInterface.Systems.Inventory.Controls;
+using Content.Shared.Hands.Components;
 using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client.UserInterface.Systems.Hands.Controls;
@@ -40,17 +41,28 @@ public sealed class HandsContainer : ItemSlotUIContainer<HandButton>
             _grid.AddChild(newButton);
         }
 
-        _grid.Columns = Math.Min(_grid.ChildCount, MaxButtonsPerRow);
+        UpdateHandLayout();
         return base.AddButton(newButton);
     }
 
-    public override void RemoveButton(string handName)
+    // Pirate: keep the slot lookup and the nested grid in sync when a hand returns.
+    public override void RemoveButton(HandButton button)
     {
-        var button = GetButton(handName);
-        if (button == null)
-            return;
-        base.RemoveButton(button);
-        _grid.RemoveChild(button);
+        RemoveButtonFromDict(button);
+        button.Orphan();
+        UpdateHandLayout();
+    }
+
+    private void UpdateHandLayout()
+    {
+        if (_grid.ChildCount > 0)
+            _grid.Columns = Math.Min(_grid.ChildCount, MaxButtonsPerRow);
+
+        // Pirate: HotbarGui puts the right-hand status panel first. Leave extra hands in their original order.
+        if (_grid.ChildCount == 2
+            && _grid.GetChild(0) is HandButton { HandLocation: HandLocation.Left }
+            && _grid.GetChild(1) is HandButton { HandLocation: HandLocation.Right } right)
+            right.SetPositionInParent(0);
     }
 
     public bool TryGetLastButton(out HandButton? control)
